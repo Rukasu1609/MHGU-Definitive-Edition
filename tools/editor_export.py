@@ -16,6 +16,8 @@ Output (JSON):
                    tables the editor reads
   texts            {GMD name: [[base, [[string, ...] per language]], ...]} by base: the TXTA strings appended to
                    their texts
+  quests           [[list index, quest ID], ...]: the quest list entries that are the mod's (the manifest's
+                   save_format), which its save files split by
 """
 import hashlib, io, json, os, re, sys, urllib.request, zipfile
 
@@ -55,6 +57,9 @@ def main(rel, out):
     m = json.loads(fetch(rel, 'manifest.json'))
     if m.get('release') != rel:
         sys.exit('manifest.json of v%s is release %s' % (rel, m.get('release')))
+    fmt = m.get('save_format') or {}
+    if fmt.get('version') != 1:
+        sys.exit('v%s: save_format %s, not 1 (core 3.0.0 and later)' % (rel, fmt.get('version')))
     core = next(p for p in m['packages'] if p['kind'] == 'core')
     z = fetch(rel, core['zip'])
     if sha(z) != core['sha256']:
@@ -95,11 +100,12 @@ def main(rel, out):
     blocks(texts, 'text')
     res = dict(release=rel, langs=list(portdata.TEXT_LANGS), items=sorted(items, key=lambda i: i['id']),
                tables={k: [[b, r, h] for b, _, r, h in v] for k, v in tables.items()},
-               texts={k: [[b, t] for b, _, t in v] for k, v in texts.items()})
+               texts={k: [[b, t] for b, _, t in v] for k, v in texts.items()}, quests=fmt['quests'])
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, 'w', encoding='utf-8') as f:
         json.dump(res, f, ensure_ascii=False, separators=(',', ':'))
-    print('v%s: %d item slots, %d tables, %d texts -> %s' % (rel, len(items), len(tables), len(texts), out))
+    print('v%s: %d item slots, %d tables, %d texts, %d quests -> %s' % (rel, len(items), len(tables), len(texts),
+                                                                      len(fmt['quests']), out))
 
 
 if __name__ == '__main__':
