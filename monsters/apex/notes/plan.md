@@ -82,8 +82,8 @@ u stays in the arc too: the parent's shell def names it by path (C). 8 arcs, 14.
   package) whose boss of the alias ID becomes this entry while it is installed (checked by tools/alloc.py; its header
   emits PORT_UPGRADES {quest, alias ID, upgraded ID}).
 - main.c standin_swap: after the swap to 0x144 in 11453, 0x344 if the apex entry is installed (port_installed: its
-  arc); em_arc_request also requests em068_03.arc when 0x144's arc is requested in 11453 (or before the quest is
-  known, as the stand-in's own request). hunt_all_slot counts it through the same swap.
+  arc); em_arc_request also requests em068_03.arc when 0x144's arc is requested in 11453 (the quest is known at
+  every GU arc request: main.c em_arc_request_c). hunt_all_slot counts it through the same swap.
 - the frenzy row of 11453: { 11453, 0x344, 9, 0 } (4U m11022: Apex Tidal state 9, its only boss, C by
   dump/frenzy_quests.csv), only met while 0x344 runs (quest_state matches the ID); to add in module/frenzy.c.
 - the Tidal package: its module's `IS_HER` tests (em068_01.c, em068_01_fx.c: EN_ID == 0x144) accept 0x344 too, so her

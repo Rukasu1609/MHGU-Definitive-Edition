@@ -79,14 +79,12 @@ static uint32_t swap_id(uint32_t id)
  * (Rajang 0x17 -> Apex Rajang 0x317 in Desert Seltas' 11138). */
 static const uint32_t s_upgrades[PORT_UPGRADE_COUNT][4] = PORT_UPGRADES;   /* {quest, parent ID, upgraded ID, only} */
 
-/* the upgraded ID of id in quest qid (0 = not known yet: every upgrade of a ported parent; a GU-native parent's arc
- * is in GU quests too, so its upgrade waits for the quest), installed; 0 = none */
+/* the upgraded ID of id in quest qid, installed; 0 = none */
 static uint32_t upgrade(uint32_t id, uint32_t qid)
 {
-    for (uint32_t u = 0; u < PORT_UPGRADE_COUNT; u++) {
+    for (uint32_t u = 0; qid && u < PORT_UPGRADE_COUNT; u++) {
         int m = port_by_em(s_upgrades[u][2]);
-        if (id == s_upgrades[u][1] && (qid ? qid == s_upgrades[u][0] : port_by_em(id) >= 0) && m >= 0 &&
-            port_installed(m))
+        if (id == s_upgrades[u][1] && qid == s_upgrades[u][0] && m >= 0 && port_installed(m))
             return s_upgrades[u][2];
     }
     return 0;
@@ -170,23 +168,37 @@ int quest_prep_c(uint32_t *regs)
     return 0;
 }
 
-/* 0x15334c(mgr, id): requests nativeNX/arc/enemy/em%03d_%02d.arc (kind 48); the quest loader's path */
+/* 0x15334c(mgr, id): requests nativeNX/arc/enemy/em%03d_%02d.arc (kind 48). GU's callers (C, all direct): the quest
+ * start state machine 0x5d74 in its state 4 (0x62e4 -> preload list 0x3b512c on [0x188ad90]+0x1b68, 0x62ec -> 0x6a0988)
+ * and the running quest's boss loader 0x3a4694 (sQuest_vt7 0x39f8b8 -> 0x3a1c68 case 2, same list). State 4 is set
+ * only at 0x7618, right after state 3 ran the quest setup 0x3ade34 (0x75c0, writes [[0x188ad90]+0xe0]) and cleared the
+ * accepted quest (0x7608), so port_quest_id() is the running quest at every request (C; in game too: Gogmazios' 11491
+ * with Dalamadur installed requested only em089, issue5 / issue11 logs, though both stand in Kushala 0x18).
+ * With a stand-in, also request the arc of each installed monster it stands in for in this quest, so it is resident
+ * before the spawn-prep swap (without it the swapped ID's arc came only at spawn: dtbase null, crash at 0x71284); the
+ * call re-enters this hook with the monster's ID and passes through. No quest = no extra arc (Gogmazios' rule loaded
+ * every stand-in's arc then; no GU caller gets there, and a GU-native parent like an Apex one is in GU quests too). */
 int em_arc_request_c(uint32_t *regs)
 {
 #ifdef TEST_SWAP
     regs[R1] = swap_id(regs[R1] & 0xffff);
 #endif
-    uint32_t id = regs[R1] & 0xffff, q = port_quest_id();
+    uint32_t id = regs[R1] & 0xffff, q = port_quest_id(), lr = regs[LR] - MAIN_BASE;
     int m = port_by_em(id);
-    if (m >= 0) logf("mhgu-de: em_arc_request %s id=%x lr=%x", port_monsters[m].name, regs[R1], regs[LR] - MAIN_BASE);
-    /* the quest is not known here (preload list 0x3b512c): with a stand-in, also request the arc of each installed
-     * monster it stands in for, so it is resident before the spawn-prep swap (the call re-enters this hook with the
-     * monster's ID and passes through). Its other quests skip the arc, but only when the quest is KNOWN (0 = load) */
+    if (m >= 0) logf("mhgu-de: em_arc_request %s id=%x lr=%x", port_monsters[m].name, regs[R1], lr);
+#ifdef TEST_FRENZY
+    else logf("mhgu-de: em_arc_request quest %u id=%x lr=%x", q, regs[R1], lr);
+#endif
+    if (!q) {
+        static uint32_t s_n;
+        if (++s_n <= 8) logf("mhgu-de: em_arc_request id=%x lr=%x with no quest: no stand-in arcs", regs[R1], lr);
+        return 0;
+    }
     for (m = 0; m < PORT_N; m++) {
         const struct port_monster *p = &port_monsters[m];
         if (!((p->standin_id && id == p->standin_id) || (p->standin_alt && id == p->standin_alt)) ||
             !port_installed(m)) continue;
-        if (q && port_quest_owner(q, 0) != PORT_OWNER(m) && !port_guest(m, q)) continue;
+        if (port_quest_owner(q, 0) != PORT_OWNER(m) && !port_guest(m, q)) continue;
         FN(void (*)(uint32_t, uint32_t), 0x15334c)(regs[R0], p->em_id);
     }
     /* and the arc of the monster that upgrades this one in the quest (the request of the stand-in's re-enters here) */
