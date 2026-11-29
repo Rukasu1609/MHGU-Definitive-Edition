@@ -1,4 +1,4 @@
-# Frenzy package: the frenzy arcs of the 29 GU-native species 4U can frenzy (tools/frenzy_arc.py SPECIES), each GU's
+# Frenzy package: the frenzy arcs of the 29 GU-native species 4U can frenzy (tools/frenzy_arc.py SPECIES; + AREA_ONLY: Gore Magala with 4U Heaven's Mount area data), each GU's
 # own arc + 4U's frenzy layer as enemy\emNNN_15.arc (variant 15), loaded instead of GU's arc by the core while a
 # frenzy quest names that boss (module/frenzy.c frenzy_arc_path), and 4U's frenzy quests of GU-native monsters
 # (allocations.toml [[shared]], the [[quest]] tables below; shared/frenzy/tools/build_frenzy_quest.py). GU's own arcs and quests stay

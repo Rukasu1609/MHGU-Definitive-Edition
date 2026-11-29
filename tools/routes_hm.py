@@ -14,6 +14,9 @@ word 17, sleep / eating areas = its class' slot 66 (frenzy_arc HEAVENS_MOUNT). A
 gets GU Rathalos' map-24 record shapes (DONOR: a GU species of that map, kinds 1 / 2 / 4 as GU Diablos' map-5 shapes
 in routes_seltas; every value from the 4U data); area_eat keeps the species' own map-24 record where GU has one, else
 takes its own eating row in the donor's record (routes_seltas.area_eat_file). area_patrol stays GU's.
+A 4U hop the alias has no exit for and no walk over the links (Gore Magala's flights into 8) can go over a
+pass-through area (frenzy_arc PASS_THROUGH, pass_through below): one of the alias' areas outside the species' 4U ones,
+entered only to cross to the other end of such a hop.
 """
 import os, sys
 
@@ -52,8 +55,38 @@ def alias_graph():
     return {a: [b for b in ns if b] for a, ns in g.items() if a}
 
 
-def plan(e4, scripts, sleep, eat):
-    """routes_seltas' map plan of 4U em e4's stage 5 on the alias (scripts: its 4U em_cmd reduced to em e4)"""
+def pass_through(v, areas, adj, exits, route, timers):
+    """bridges the 4U hops a -> b the alias has no exit for over area v (not one of the species' 4U areas) where the
+    alias has a -> v and v -> b (DEVIATION, the maintainer's choice for Gore Magala, 2026-11-29); in place: v joins
+    the areas, takes b's place among a's neighbours and in a's routing by the area it came from (several b merged in
+    equal shares), and is left by the area it came from: toward the b's of that area its 4U routing picks (its rules
+    merged over the areas it came from), else equally. Stay timers 1 s (G: map_info's smallest; 0 = GU's 432000-frame
+    default, 0xc87a8 C). Returns the bridged hops"""
+    assert v not in areas, ('pass-through area is one of its 4U areas', v)
+    ends = {a: [b for b in adj[a] if b not in exits[a] and v in exits[a] and b in exits[v]] for a in areas}
+    ends = {a: bs for a, bs in ends.items() if bs}
+    assert ends, ('pass-through area bridges nothing', v)
+    route[v] = {}
+    for a, bs in ends.items():
+        adj[a] = sorted(set(adj[a]) - set(bs) | {v})
+        r = route.get(a, {})
+        came = [r.pop(b) for b in bs if b in r]
+        if came:
+            r[v] = [(w / len(came), z) for c in came for w, z in c]
+        acc = {}
+        for w, z in (x for c in r.values() for x in c):
+            if z in bs: acc[z] = acc.get(z, 0) + w
+        route[v][a] = sorted((w, z) for z, w in acc.items()) or [(1.0, b) for b in bs]
+    adj[v] = sorted(ends)
+    areas.append(v)
+    areas.sort()
+    timers[v] = (60, 60, 60)
+    return sorted((a, b) for a, bs in ends.items() for b in bs)
+
+
+def plan(e4, scripts, sleep, eat, via=()):
+    """routes_seltas' map plan of 4U em e4's stage 5 on the alias (scripts: its 4U em_cmd reduced to em e4); via =
+    pass-through areas (pass_through)"""
     e = routes.emd_stage('em%03d' % e4, STAGE)
     areas = sorted(a for a in e['dist'] if 0 < a < N_AREAS)
     assert areas, ('no 4U stage-5 data', e4)
@@ -61,26 +94,30 @@ def plan(e4, scripts, sleep, eat):
     assert set(sleep) | set(eat) <= set(areas), ('sleep / eat area not one of its areas', e4, sleep, eat, areas)
     adj = {a: [b for b, v in enumerate(e['dist'][a]) if v == 1 and b != a and b in areas] for a in areas}
     exits = alias_graph()
+    where, route = routes.routing(scripts, STAGE)
+    bridged = {v: pass_through(v, areas, adj, exits, route, e['timers']) for v in via}
     links = {a: [b for b in adj[a] if b in exits[a]] for a in areas}
     assert all(set(routes.hops(links, a)) == set(areas) for a in areas), ('areas not connected on the alias', e4, links)
-    where, route = routes.routing(scripts, STAGE)
     return [dict(stage=STAGE, map=MAP, areas=areas, adj=adj, links=links,
                  hops={a: routes.hops(links, a) for a in areas}, dist=e['dist'], route=route, timers=e['timers'],
-                 where=where, stay=areas, sleep=sleep, eat=eat)]
+                 where=where, stay=areas, sleep=sleep, eat=eat, bridged=bridged)]
 
 
-def area_files(rom, e4, cmd, files, sleep, eat, notes):
+def area_files(rom, e4, cmd, files, sleep, eat, notes, via=()):
     """{kind: data}: GU's area files of the species (files = {kind: data}, the four of FILES) with map 24 from 4U em
-    e4's stage 5; cmd = its 4U em_cmd (EMC)"""
+    e4's stage 5; cmd = its 4U em_cmd (EMC); via = pass-through areas (pass_through)"""
     lens = open(paths.GU_MAIN, 'rb').read()[emc.LEN_TABLE:emc.LEN_TABLE + emc.LEN_COUNT]
     scripts = [[emc.em_only(s, e4, lens) for s in g] for g in emc.parse(cmd)[1]]
-    P = plan(e4, scripts, sleep, eat)
+    P = plan(e4, scripts, sleep, eat, via)
     p = P[0]
     walked = sorted((a, b) for a in p['areas'] for b in p['adj'][a] if b not in p['links'][a])
     notes.append('Heaven\'s Mount (map %d) from 4U em%03d stage %d: areas %s, links %s, 4U hops without an alias exit '
                  '(walked over the links) %s, routing %s, sleep %s, eat %s' % (
                      MAP, e4, STAGE, p['areas'], p['links'], walked or 'none', p['where'] or 'none (equal shares)',
                      sleep, eat))
+    for v, hs in p['bridged'].items():
+        notes.append('pass-through area %d (not one of its 4U areas, stay timers 1 s): 4U hops %s go over it; it leaves '
+                     'it by the area it came from: %s' % (v, hs, p['route'][v]))
     out = {}
     for kind, fn in FILES.items():
         out[kind] = fn(files[kind], rom, P, notes) if kind == 'map_info' else fn(files[kind], rom, P, notes, DONOR)
