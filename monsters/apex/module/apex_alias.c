@@ -5,7 +5,7 @@
  * and saves. GU's 9 leftover "variant == 3" Apex gates read the full ID's variant instead: the core's frenzy_gate_1..9
  * (module/frenzy.c). C = read in code (GU v1.4 main).
  *
- * NOT WIRED (module/build.py HOOKS is edited elsewhere right now): one mid hook returning 0, so its two displaced
+ * Wired in module/build.py HOOKS: one mid hook returning 0, so its two displaced
  * instructions run as GU's:
  *   ('apex_alias_setup', 0x6FB48)   setup 0x6fb14, right after its variant store 0x6fb44 (`strb r0, [r5, r1]`):
  *                                   r5 = this, the ID is at +0xb5f0 since 0x6fb34; displaced `ubfx r0, r7, #12, #1` /
