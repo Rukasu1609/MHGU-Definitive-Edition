@@ -4,8 +4,8 @@ below GU's own Zamtrios, G2, and Hyper Zamtrios, G3), so the rank values are GU'
 11376 = 4U m10830 "Advanced: Tiger-sharq" (G★8, the Dunes; 2026-11-29, with the core's frenzy engine): the same quest as
 m10821 (spawn record, stat block, minutes, C) except its spawn byte +0xF = 1 (frenzied: module/frenzy.c s_quests row
 {11376, 0x143, 1}), its money and rewards (its own 4U rows A / B; its G1 money is not used either), its text, and
-its subquest 0x4004 "Suppress its Frenzy (2x)", which has no GU type: m10821's subquest (dorsal fin, code 2) and its
-4U text instead (a GAP the frenzy engine may close later). Ranked as 11493 (G3, the maintainer).
+its subquest 0x4004 "Suppress its Frenzy (2x)": the mod's subquest type (tools/quest4u.py SUBQ_FRENZY {ID, 2}, counted
+by module/frenzy.c) with its 4U text. Ranked as 11493 (G3, the maintainer).
 
   build_em067_01_quest.py [--hp-table N] [--out DIR]       (both quests)
 
@@ -42,7 +42,6 @@ ALLOC = alloc.monster('tigerstripe_zamtrios')
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x143; Zamtrios 0x43, swapped to 0x143 at spawn (main.c)
 SOURCES = ('m10821', 'm10830')                       # 4U quest of quests[0], quests[1]
 ARC_4U, STAGE_4U, EM_4U = 'quest01.arc', 17, 92
-SUB_4U = 'm10821'                                    # the subquest (and its text) of both: m10830's 0x4004 has no GU type
 Q4U_DIR = os.path.join(ROOT, 'dump/romfs/loc/data')
 TPL = 11327                       # G3 Hub Dunes, one hunt
 ROWS_GU = 11330                   # GU's G3 Zamtrios hunt (Hyper): the stat rows
@@ -89,8 +88,8 @@ def build(R, a, q4s, QID, SRC_4U):
     em4, area4, pos4 = spawn_4u(q4)
     frenzy = q4[spawn_rec_flag(q4)]
     assert em4 == EM_4U and frenzy == (SRC_4U == 'm10830'), 'not the Tigerstripe spawn of %s' % SRC_4U
-    q_sub = q4s['loc\\quest\\' + SUB_4U][1]
-    assert struct.unpack_from('<IHH', q4, 0xDC) == ((0x204, 92, 3) if SRC_4U == SUB_4U else (0x4004, 92, 2)), SRC_4U
+    sub4 = struct.unpack_from('<IHH', q4, 0xDC)
+    assert sub4 == ((0x204, 92, 3) if SRC_4U == 'm10821' else (0x4004, 92, 2)), SRC_4U
 
     # --- questData: the template's (G3 = stars 13, Hub, Dunes, start area, +0x1A, flags, money), then 4U's values
     qd = bytearray(tpl['loc\\quest\\questData\\questData_%07d' % TPL][1])
@@ -104,8 +103,10 @@ def build(R, a, q4s, QID, SRC_4U):
     qd[0x16] = struct.unpack_from('<I', q4, 0xB4)[0]       # 50 min (4U)
     qd[0x1F] = 1; struct.pack_into('<HH', qd, 0x20, EM_ID, 1)
     qd[0x24:0x29] = bytes(5)                               # no second objective (the template's Monoblos)
-    # subquest {u8 type, u16 target, u16 code}: type 8 = wound / sever; target = the real ID like the objective
-    qd[0x29] = 8; struct.pack_into('<HH', qd, 0x2A, EM_ID, SUB_CODE)
+    # subquest {u8 type, u16 target, u16 code}: type 8 = wound / sever (m10821), the mod's frenzy type with 4U's count
+    # (m10830); target = the real ID like the objective
+    if sub4[0] == 0x204: struct.pack_into('<BHH', qd, 0x29, 8, EM_ID, SUB_CODE)
+    else: struct.pack_into('<BHH', qd, 0x29, quest4u.SUBQ_FRENZY, EM_ID, sub4[2])
     # money / points (+0x31: fee, 0, reward, sub reward, academy, 0, sub academy, HRP, sub HRP): the template's (G3)
     # boss record {u16 id, subtype, aura, restore, HP / attack / other rows, byte 8, u16 size %, size table, stamina}:
     # the stand-in Zamtrios, GU's G3 Zamtrios rows (ROWS_GU) with aura 0; byte 8 = 2, size table 5 and stamina 3 as
@@ -156,8 +157,6 @@ def build(R, a, q4s, QID, SRC_4U):
 
     # --- text (4U, 5 languages) + arc layout + files (tools/quest4u.py)
     t4 = text4u(q4)
-    for lang, strs in text4u(q_sub).items():               # m10830: m10821's subquest text (its subquest, above)
-        t4[lang][6] = strs[6]
     gmds = quest4u.quest_gmds(tpl, TPL, sid, t4)
     quest4u.write(a.out, quest4u.assemble(res, link, gmds, qd, sid))
     print('quest %d: stage %d, %d min, em %#x (stand-in %#x), rows %d/%d/%d, spawn area %d %s, "%s"' % (
@@ -168,8 +167,7 @@ def build(R, a, q4s, QID, SRC_4U):
     for (slot, _, _), e in zip(intr, kept):
         if e['state']: print('quest %d: frenzy row { %d, %#x, %d }   /* 4U %s intruder, slot %d */' % (
             QID, QID, INTRUDERS[SRC_4U][e['em']][0], e['state'], SRC_4U, slot))
-    if frenzy: print('quest %d: frenzy row { %d, %#x, %d } (4U %s spawn byte +0xF); subquest 0x4004 -> %s\'s (GAP)' % (
-        QID, QID, EM_ID, frenzy, SRC_4U, SUB_4U))
+    if frenzy: print('quest %d: frenzy row { %d, %#x, %d } (4U %s spawn byte +0xF)' % (QID, QID, EM_ID, frenzy, SRC_4U))
 
 
 def gu_rows(R):

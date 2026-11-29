@@ -16,8 +16,7 @@ G stays G. 4U's caravan quests (numbers below 10000) go to GU's village as singl
 allocations.toml pools.quests; the maintainer, 2026-11-29), placed among GU's VILLAGE quests of the species; its guild
 quests to the hub. GU's loader filter 0x3b8090 passes loose village questData at ★1..10 (C, notes/porting-guide.md).
 Village ★6 holds rank classes 0 (Low, 601..621) and 3 (High, 622..641), ★10 classes 3 and 5 (G): a village quest names
-its class (QUESTS rank), and every search on the village (template, base, intruder rows, subquest stand-in, supply box,
-sub money) keeps to it (GU.rank).
+its class (QUESTS rank), and every search on the village (template, base, intruder rows, supply box, sub money) keeps to it (GU.rank).
   star      the GU board (questData +0x12, from the template); the CSV's placement except where marked in QUESTS.
   tpl       GU template: its stars, rank class, money, flags, start area, questPlus and board (an explicit one, or
             pick_template: a regular quest of that board (village: that rank class, on every village board +0x11 =
@@ -54,12 +53,11 @@ Objectives: hunt (1), capture (0x81 -> GU 2), deliver (2 -> GU 5 {GU item, count
   template (2628). 62201's wound objective (0x204, the maintainer: kept) -> GU type 8 {ID, break code} as a main
   objective, which no GU quest has (C): G whether GU's clear check reads it.
 Subquests: 0x204 wound / break {em, 4U part} -> GU type 8 {ID, break code} (PART_CODE: GU's subquest texts of the
-  species, C where the texts match, S from GU's combined codes); 2 deliver -> GU 5; 1 hunt -> GU 1. 0x4004 (suppress
-  the frenzy N times) and 0x2004 (G: not traced) have no GU type: a GU subquest of the same species (like_gu: its
-  record and its English / French / German / Italian / Spanish text), logged as a gap; the engine may count overcomes
-  later. Sub money: the template's when it has a subquest of that GU type, else a GU quest's of that board, star (and
-  rank class) with one, else 0 (no subquest: 0, as GU's quests without one). like_gu: a type-8 subquest on that
-  species, nearest star, on the quest's board and rank class.
+  species, C where the texts match, S from GU's combined codes); 2 deliver -> GU 5; 1 hunt -> GU 1; 0x2004 topple while
+  mounted -> GU 9 (GU's state word for type 9 is 4U's 0x2004, C; 4U's count 0 = once in both, 0x3a8b34 / 4U's
+  condition code); 0x4004 suppress the frenzy N times -> our type 14 {ID, 4U's count} (quest4u.SUBQ_FRENZY, counted by
+  module/frenzy.c). Texts: 4U's. Sub money: the template's when it has a subquest of that GU type (ours: a wound's, 8),
+  else a GU quest's of that board, star (and rank class) with one, else 0 (no subquest: 0, as GU's quests without one).
 Rewards: 4U's rows A / B (and the subquest row when it differs from A) through quest4u.rem_4u, items by English name
   (a 4U item GU lacks is left out, its chance to the row's most likely item); slots 3 / 4 the template's. No 4U quest
   reward row holds a frenzy crystal (C).
@@ -79,7 +77,7 @@ ROOT = os.path.dirname(os.path.dirname(PKG))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import paths                        # noqa: E402
 sys.path.insert(0, paths.GU_PY)
-import alloc, arcpack, gear4u, gmd, quest4u, tour4u   # noqa: E402
+import alloc, arcpack, gear4u, quest4u, tour4u   # noqa: E402
 from items4u import EXE, EXE_BASE, msg4u, text_4u   # noqa: E402
 from quest4u import (arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS, REWARD_ROWS_4U, SUB_ROW_4U,  # noqa: E402
                      STATS_4U, NANDO_4U)
@@ -272,17 +270,6 @@ class GU:
             if r[0] == gid and not r[2] and d[0xD6] and self.regular(qid): return d[0xD6]
         raise KeyError('no GU quest with %#x first' % gid)
 
-    def like_gu(self, gid, star):
-        """a GU quest with a type-8 subquest on gid, nearest star"""
-        c = [(abs(d[0x12] - star), qid) for qid, d in self.qd.items() if d[0x29] == 8 and
-             struct.unpack_from('<H', d, 0x2A)[0] == gid and self.regular(qid)]
-        return min(c)[1]
-
-    def sub_text(self, qid):
-        f = self.arc(qid)
-        return {lang: gmd.gmd_strings(f['%s\\quest\\questData\\questData_%07d_%s' % (lang, qid, lang)][1])[6]
-                for lang in quest4u.LANGS}
-
 
 def pick_template(G, star, obj, stage, targets):
     """a regular quest of G's board (and rank class) of that star with that objective type (1 hunt, 2 capture; else a hunt), not urgent, no aura:
@@ -381,7 +368,6 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         for b in bosses: b['round'] = 0
 
     # --- subquest
-    sub_text, gap = None, None
     t, e, n = sub4
     if t == 0:
         sub = bytes(5)
@@ -392,19 +378,18 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         sub = struct.pack('<BHH', 5, gu_item(e), n)
     elif t == 1:
         sub = struct.pack('<BHH', 1, gid_of(e), n)
-    else:                                                   # 0x4004 / 0x2004: no GU type
-        assert t in (0x4004, 0x2004), (m4, sub4)
-        frz = bosses[0]['gid'] if t == 0x2004 else gid_of(e)
-        like = G.like_gu(frz, star)
-        sub = bytes(G.qd[like][0x29:0x2E])
-        sub_text = G.sub_text(like)
-        gap = '4U subquest %#x %s has no GU type: GU q%d\'s subquest %s and text instead (GAP)' % (
-            t, 'suppress the frenzy %dx' % n if t == 0x4004 else '(not traced)', like, sub.hex(' '))
+    elif t == 0x4004:                                       # suppress the frenzy N times: our type (module/frenzy.c)
+        sub = struct.pack('<BHH', quest4u.SUBQ_FRENZY, gid_of(e), n)
+    else:                                                   # topple while mounted: GU's own type, 4U's count (0: once)
+        assert (t, e) == (0x2004, 0), (m4, sub4)
+        sub = struct.pack('<BHH', quest4u.SUBQ_MOUNT, 0, n)
     qd[0x29:0x2E] = sub
+    money_kind = 8 if sub[0] == quest4u.SUBQ_FRENZY else sub[0]   # no GU quest has ours: a wound's, as GU's monster
+                                                                   # subquests
     if not sub[0]:
         for o in (0x3D, 0x49, 0x51): struct.pack_into('<I', qd, o, 0)
-    elif tpl['loc\\quest\\questData\\questData_%07d' % tpl_id][1][0x29] != sub[0]:   # sub money of that kind
-        mq = [q for q, d in sorted(G.qd.items()) if d[0x12] == star and d[0x29] == sub[0] and G.regular(q)]
+    elif tpl['loc\\quest\\questData\\questData_%07d' % tpl_id][1][0x29] != money_kind:   # sub money of that kind
+        mq = [q for q, d in sorted(G.qd.items()) if d[0x12] == star and d[0x29] == money_kind and G.regular(q)]
         src = G.qd[mq[0]] if mq else bytes(0x60)
         for o in (0x3D, 0x49, 0x51): qd[o:o + 4] = src[o:o + 4]
 
@@ -549,8 +534,6 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
 
     # --- text (4U, 5 languages) + arc layout + files
     t4 = text4u(q4)
-    if sub_text:
-        for lang, s in sub_text.items(): t4[lang][6] = s
     gmds = quest4u.quest_gmds(tpl, tpl_id, sid, t4)
     qd = bytes(qd)
     quest4u.write(out, quest4u.assemble(res, link, gmds, qd, sid))
@@ -560,7 +543,6 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
               qd[0x1F:0x29].hex(' '), qd[0x1D], qd[0x29:0x2E].hex(' '), info, intr_info or 'none',
               list(qd[0xD6:0xDB]), st_id, len(zak), ' (4U species GU lacks, left out: %s)' % sorted(gone) if gone else '',
               t4['eng'][0]))
-    if gap: print('quest %d: %s' % (qid, gap))
     for slot, gid, state in frenzy:
         print('quest %d: frenzy row { %d, 0x%x, %d }   /* 4U %s slot %d */' % (qid, qid, gid, state, m4, slot))
 
