@@ -3,7 +3,11 @@ name = "black_diablos"
 kind = "monster"
 title = "Black Diablos"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.2.7"       # bump on every published change of this monster's files (data, assets or code); 0.2.7: quests
+version = "0.2.8"       # bump on every published change of this monster's files (data, assets or code); 0.2.8:
+                        # the 4U frenzy layer for the core frenzy engine (his em100 tint and group-50 frenzy meshes on
+                        # the body, the aura and start records in his own PEL u em007_02u, file ID 0x10ccd); requires
+                        # the frenzy package: 11380's Seregios and Rajang are frenzied (4U m11011, their em0NN_15
+                        # arcs, module/frenzy.c), 4U's OUTBREAK board icon on 11380; 0.2.7: quests
                         # 11378..11380, file IDs 0x10cc0.. (off the maintainer's draft #58's claims); 0.2.6: of
                         # several 4U twins the one with the nearest UVs (34 body seam triangles); 0.2.5: his
                         # colours from his own 4U maps on GU's detail (0.2.4's tail club looked yellowish); 0.2.4: his
@@ -17,7 +21,7 @@ version = "0.2.7"       # bump on every published change of this monster's files
                         # table, 2/17, eating cost, carves, gear, 3 hub quests, Notes 134; core 3.2.0); 0.0.1: its
                         # allocations.toml IDs only (the draft PR)
 requires_core = "3.2.0"    # oldest core module (exefs) that runs this version
-requires = []              # packages it needs besides the core (maps/<name>; later shared utilities)
+requires = ["frenzy"]      # packages it needs besides the core (maps/<name>; later shared utilities)
 code = "em007_02"          # C prefix of its module code (hooks gated on GU variant 2)
 gu_class = "uEm007_00"     # GU's Diablos class runs it as variant 2 (module/build.py: registry DTI = donor's)
 

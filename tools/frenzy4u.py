@@ -81,6 +81,9 @@ SPECIES = {
     0x105: (41, 0xfe6d10), 0x139: (49, 0xfec710), 0x143: (92, 0xfd9d64),
     0x144: (93, 0),  # Tidal: 0xfdb2a4 opens with type 9 (refused), not filled
     0x14c: (94, 0xfdcca4), 0x145: (95, 0xfde1fc), 0x146: (96, 0xfdf368), 0x107: (101, 0xff97a8),
+    # Black Diablos (Diablos variant 2) on uEm099 0x8d324c, Blue Yian Kut-Ku (Kut-Ku variant 1) on uEm007 0x6f4cbc: the
+    # 10/217 case takes no em test, the same script as Diablos' / Kut-Ku's (C, disp4u.py with W+0x1c0 = 100 / 8)
+    0x207: (100, 0xff8708), 0x108: (8, 0xfd3010),
 }
 
 

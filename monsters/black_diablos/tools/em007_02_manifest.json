@@ -3,7 +3,7 @@
  "id": "0x207",
  "registry_index": 151,
  "file_id_base": "0x10cc0",
- "file_count": 13,
+ "file_count": 14,
  "manifest": [
   {
    "field": 0,
@@ -114,10 +114,10 @@
   },
   {
    "field": 17,
-   "file_id": "0x845b",
-   "path": "effect\\pel\\em\\em007_00u",
+   "file_id": "0x10ccd",
+   "path": "effect\\pel\\em\\em007_02u",
    "type": "0x5a525c16",
-   "source": "shared (GU em007_00, its file ID)"
+   "source": "GU em007_00u + the 4U frenzy aura records"
   },
   {
    "field": 18,
@@ -408,15 +408,29 @@
    "path": "enemy\\hagi\\hagi_s4_em007_02",
    "type": "0x33a84e14",
    "path_hash": "0x6a6b04f6"
+  },
+  {
+   "file_id": "0x10ccd",
+   "path": "effect\\pel\\em\\em007_02u",
+   "type": "0x5a525c16",
+   "path_hash": "0xeeb60a6e"
   }
  ],
  "notes": [
   "4U em100.arc: 84 files = em099.arc's (motions, camera, effects, sounds, sound call), own: ['enemy\\\\em100\\\\data\\\\em100_cmd', 'enemy\\\\em100\\\\mod\\\\em100', 'enemy\\\\em100\\\\mod\\\\em100_01_BM', 'enemy\\\\em100\\\\mod\\\\em100_01_NM_MIRROR', 'enemy\\\\em100\\\\mod\\\\em100_02_BM', 'enemy\\\\em100\\\\mod\\\\em100_02_NM_MIRROR', 'enemy\\\\em100\\\\mod\\\\em100_03_BM', 'enemy\\\\em100\\\\mod\\\\em100_03_NM_MIRROR', 'enemy\\\\em100\\\\mod\\\\em100_04_BM', 'enemy\\\\em100\\\\mod\\\\em100_tail']; attackdata / hitsize / bodydata / cambodydata = em099's",
+  "frenzy model: GU material XfBAN__E0__m50_wing: + ['Normal_to_VirusLv1', 'VirusLv1_to_Normal']",
+  "frenzy model: GU material XfB_N__E_m00_body01: + ['Normal_to_VirusLv1', 'VirusLv1_to_Normal']",
+  "frenzy model: 4U material XfB_N__E_m00_body02: same entries as the ones already on its GU material",
+  "frenzy model: frenzy material XfB_0__m02_add (4U XfB_0__m02_add, GU material 3): add_const, states ['BSAddAlpha', 'DSZTestWrite', 'RSMeshBias5'], texture em007_00_04_BM (4U's, converted)",
+  "frenzy model: frenzy material XfB_0__m01_eye_frenzy (4U XfB_0__m01_eye, GU material 4): frenzy_em007_00_XfB_0__m01_eye, states ['BSSolid', 'DSZTestWrite', 'RSMesh'], texture em007_00_01_BM (4U's, converted)",
+  "frenzy model: frenzy mesh: 4U mesh 11 (group 50, XfB_0__m02_add, 102 vertices) -> GU group 50, material 3 new",
+  "frenzy model: frenzy mesh: 4U mesh 12 (group 50, XfB_0__m01_eye, 16 vertices) -> GU group 50, material 4 new",
+  "frenzy model: overlay: 2 meshes in groups [50], hidden in all 11 parts states",
   "recolour: 6190 GU triangles matched to their 4U twin (corners within 2e-04), 890 to the nearest whole 4U triangle; 34 with twins on different UV places",
   "recolour: em007_00_BM (1024, 1024), 76.3 % of the texels inside a triangle, detail scale 4.0",
   "recolour: em007_00_wing_BM (512, 512), 65.4 % of the texels inside a triangle, detail scale 4.0",
   "model: GU em007_00 body + tail MOD / MRL / textures under em007_02 paths (GU's entry order), albedo maps ['em007_00_BM', 'em007_00_wing_BM'] recoloured",
-  "parts states: 11 (GU layout), groups dropped (not in his model): [], hidden at spawn: []",
+  "parts states: 11 (GU layout), groups dropped (not in his model): [], hidden at spawn: [50]",
   "dttune +0x38: his 4U 4300 x GU 4500 / 4U Diablos 4300 = 4500",
   "dttune +0x370: his 4U 120 x GU 100 / 4U Diablos 120 = 100",
   "dttune +0x5ec: his 4U 780.0 x GU 680.0 / 4U Diablos 780.0 = 680.0",
@@ -432,6 +446,14 @@
   "map_info block 5: areas [1, 2, 3, 4, 5, 7, 10], eat [7], sleep [5] (= GU Diablos'), stay timers his 4U (s) {1: (120, 90, 180), 2: (180, 150, 240), 3: (90, 60, 180), 4: (120, 90, 180), 5: (120, 120, 180), 7: (180, 150, 240), 10: (60, 30, 90)} (GU Diablos {1: (90, 30, 180), 2: (90, 40, 240), 3: (90, 30, 180), 4: (90, 30, 240), 5: (90, 30, 180), 7: (90, 30, 300), 10: (90, 30, 180)})",
   "area_select map 5 from his 4U routing (g0 s1): {1: [(2, 3, [(3, 70), (4, 30)]), (2, 4, [(4, 70), (3, 30)]), (4, 255, [(4, 100)]), (0, 255, [(3, 70), (4, 30)])], 2: [(2, 7, [(7, 100)]), (4, 255, [(7, 100)]), (0, 255, [(7, 100)])], 3: [(2, 1, [(4, 70), (1, 30)]), (2, 4, [(1, 70), (4, 30)]), (4, 255, [(4, 100)]), (0, 255, [(1, 70), (4, 30)])], 4: [(2, 1, [(5, 50), (10, 19), (1, 16), (3, 15)]), (2, 3, [(5, 50), (10, 19), (1, 16), (3, 15)]), (2, 5, [(5, 50), (10, 19), (1, 16), (3, 15)]), (2, 10, [(5, 50), (10, 19), (1, 16), (3, 15)]), (4, 255, [(5, 100)]), (0, 255, [(5, 50), (10, 19), (1, 16), (3, 15)])], 5: [(2, 4, [(4, 100)]), (0, 255, [(4, 100)])], 7: [(2, 2, [(10, 70), (2, 30)]), (2, 10, [(2, 70), (10, 30)]), (4, 255, [(10, 100)]), (0, 255, [(2, 70), (10, 30)])], 10: [(2, 4, [(7, 70), (4, 30)]), (2, 7, [(4, 70), (7, 30)]), (4, 255, [(4, 100)]), (0, 255, [(4, 70), (7, 30)])]}",
   "carves: 4U em100 G tables in hagi s4 (tools/hagi_em007_02.py)",
-  "shared from em007_00: 431 files kept, 21 dropped (replaced or its model)"
+  "shared from em007_00: 430 files kept, 22 dropped (replaced or its model)",
+  "aura: MEF 1013 -> PEL u list 2 record 4013, em099_014 element 0, joint 3, every 40 f",
+  "aura: MEF 1014 -> PEL u list 2 record 4014, em099_014 element 1, joint 3, every 20 f",
+  "aura: MEF 1015 -> PEL u list 2 record 4015, em099_014 element 2, joint 3, every 30 f",
+  "aura: MEF 1018 -> PEL u list 2 record 4018, em099_013 element -1, joint 3, every 40 f",
+  "aura: MEF 1019 -> PEL u list 2 record 4019, qe013_009 element -1, joint -1, every 0 f",
+  "aura: MEF 1026 -> PEL u list 2 record 4026, qe013_009 element -1, joint -1, every 0 f",
+  "aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
+  "aura: 9 files added (['cm000', 'cm000_000', 'cm000_000', 'cm000_GSM_HQ_NOMIP', 'em099_013', 'em099_014', 'qe001', 'qe001_BM_NOMIP', 'qe013_009']), 0 shipped by the port already"
  ]
 }
