@@ -233,3 +233,19 @@ the log (gogreport.py-style lines for state, weaken counts, Wystone timers, boun
   & bit" (correct); frenzy-apex.md "test helper 0xa1fc8 = 4U 0x936418" reads as Apex-only.
 - frenzy-apex.md says the Apex weaken threshold uses "0xffeea4 / 0xfff27c" per em; the choice between them is the quest
   predicate 0x6b3970, and rank class 2 uses a flat 115 (0x94c878, C).
+
+## The maintainer's account of 4U's Wystones (2026-11-29; replaces the item-pouch reading above)
+- Not pouch items: chosen at the Wyceum (Dundorma) before a quest and linked to the hunter like equipment; not in the
+  item pouch or box, cannot be stolen.
+- Used like a Whetstone (unsheathe, kneel, one swipe; much shorter than the Whetstone), by every weapon class including
+  bows / bowguns. Lasts its duration, then recharges before it can be used again; reusable during the quest.
+- Effects only against frenzied / Apex monsters (not Gore / Shagaru / Chaotic Gore), and they knock the frenzy / Apex
+  state out faster (Lv2 faster than Lv1; the buffs are the same at both levels):
+  | stone | effect | duration | cooldown | unlock |
+  | Brace | defense up | 110 s | 90 s | Lv1: caravan 9★ "Forge Ahead"; Lv2: request "In the Name of Science!" |
+  | Force | attack x1.20 | 70 s | 110 s | Lv1: "Forge Ahead"; Lv2: "In the Name of Science!" |
+  | Element | element x1.20, statuses work on Apex | 80 s | 90 s | Lv1: request "Improve the Wyceum"; Lv2: "In the Name of Science!" |
+  | Drive | Mind's Eye (attack x1.16), lets you hit Apex | 65 s | 130 s | Lv1: "Improve the Wyceum"; Lv2: "In the Name of Science!" |
+- "Improve the Wyceum" unlocks after the G-rank Guild Quests "Advanced: Tiger Sharq" and "Advanced: Spider Study";
+  "In the Name of Science!" after "Advanced: Escaped Convicts" and "Advanced: Lab Partners", and it also unlocks
+  carrying two Wystones at once. Two at once stack their buffs but don't knock the frenzy out any faster.
