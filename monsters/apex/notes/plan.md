@@ -95,6 +95,27 @@ u stays in the arc too: the parent's shell def names it by path (C). 8 arcs, 14.
 0x3NN in the quest file; the Apex state per slot (frenzy rows by slot); requires heavens_mount (11017) and the
 battlequarters map (11019 / 11028 / 11032); 10805 / 10923's Apex intruders as cross-package guests.
 
+## Rewards (2026-11-29, tools/items_apex.py; static checks only)
+- Items (C): 4U 1646 Zenith Wyvern Gem / 1647 Zenith Wyvern Gem L -> GU 3064 / 3065, appended by apex_rajang (the
+  package's first entry; all 8 data files ship in core): DUMMY template + 4U rarity 8 / 9, icon 28, colours 5 / 10,
+  sell 5000 / 6000, buy 50000 / 60000, GU category 9 (the same-icon materials' rule). Text: 4U's five; Chinese
+  lang/zh_*.toml itemData.6128..6131 (this project's: GU's 龍玉 / 大龍玉 + 極限).
+- Gems = the 4U Apex ems' break group 1 (C): the core's crystal entry of an Apex ID rolls it (frenzy.c
+  frenzy_crystal_group, frenzy4u.py frenzy_apex crystal): Gravios / Tidal 85/15, Diablos / Tigrex / Zinogre 60/40,
+  Rajang / Deviljho 10/90 (G); Seregios 60/40 G, 100 % Gem at High.
+- Breaks (C): BUI4 (G) for all 8, BUI2 (High) for Seregios, from the 4U Apex em's groups mapped to the parent's GU conds
+  (items_apex.py SPECIES; checked against the 4U base em's groups by item names, the Tidal port's layout for Apex
+  Tidal). Capture = cond 10 (group 0) through GU's break list.
+- Carves (C): hagi s4 (s2 for Seregios too) = the 4U Apex body / tail / shiny tables in the parent's layout (matched
+  by items); s0..s3 GU's filler; Zinogre's GU-only kind-4 Fulgurbug table left out (as Stygian's). Own files under
+  emNNN_03 paths (build_apex_arc.py OWN_ORDER 46..50).
+- Items: every other 4U item by its English name; T.Najarala Piel / Cortex / Splasher = the Tidal port's 3048..3050.
+  SUBSTITUTE (not 4U's item): 4U 1538 Twisted Stouthorn (Apex Diablos horn break 82 %) -> GU Majestic Horn, GU's own
+  stand-in in GU Diablos' G horn group.
+- 11453's Apex Tidal (0x344) gets these through its ID (items.c bui_record_c, the em068_03 arc's hagi).
+- Playtest: an Apex G quest's reward screen (break rewards per part, capture, a gem line), carving body / tail, shiny
+  drops; 11453 with the apex package installed.
+
 ## Needs a playtest
 The Lv2 look and the Apex effects 4027 / 4028 / 4030 (visual), the alias (each class runs its parent's code: Diablos,
 Gravios, Tidal first), the grafted AI (an Apex picks its Apex attacks only while Apex), HP, and that GU's own monster of

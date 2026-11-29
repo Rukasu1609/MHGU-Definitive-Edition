@@ -90,7 +90,7 @@
  *  - frenzy_crystal_group 0x354484 (break record, cond) -> the group, called by the reward screen 0x3828e8 for each
  *    break list entry on the monster's record (0x3a3874; GU has one for each of the 29 species in every bui_s file, C;
  *    the ports' are module/items.c's): CRYSTAL_COND answers the species' 4U group 1 at the quest's rank, which GU's
- *    screen rolls once (count 1: table 0x1629d78 = 1 roll, C).
+ *    screen rolls once (count 1: table 0x1629d78 = 1 roll, C); an Apex ID its 4U Apex em's group 1 (frenzy_apex).
  * Not ported: flags 0x2 / 0x4 / 0x200 (meanings G), 0x20 tired (no GU counterpart of 4U 0x93efb0 found: the W pair
  * 0x711e8 is a getter), 0x100 hitzone add (4U getter 0x947a34: no GU site found), the overcome SE 0xef (GU request 239,
  * S: GU's request function for the common quest bank not traced), the frenzy start sting 0x2fd110 (every class's start
@@ -1504,6 +1504,9 @@ int frenzy_crystal_group_c(uint32_t *regs)
     regs[R0] = 0;
     for (int k = 0; k < FRENZY_SPECIES_N; k++)
         if (frenzy_species[k].gu_id == id) regs[R0] = (uint32_t)(uintptr_t)frenzy_species[k].crystal[r];
+    /* an Apex registry ID (variant 3) rolls its 4U Apex em's own group 1 (the Zenith Wyvern Gems), not its base's */
+    for (int k = 0; (id >> 8 & 15) == 3 && k < FRENZY_APEX_N; k++)
+        if ((frenzy_apex[k].gu_id & 0xff) == (id & 0xff)) regs[R0] = (uint32_t)(uintptr_t)frenzy_apex[k].crystal[r];
     logf("frenzy: crystal group for %x, rank class %d%s", id, r, regs[R0] ? "" : ": no species row");
     return 1;
 }

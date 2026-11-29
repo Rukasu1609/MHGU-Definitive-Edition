@@ -312,6 +312,8 @@ installable package with its own card; port quests with a GU-native frenzied par
   species' 4U break group 1 at the quest's rank (frenzy4u.py CRYSTAL_GU; Pure Frenzy Crystal 1645 = the appended
   item 3063, in the frenzy package's own data file frenzy.bin, shipped in core: shared/frenzy/tools/items_frenzy.py,
   notes/items-append.md).
+  An Apex ID (variant 3) rolls its 4U Apex em's own group 1 instead, the Zenith Wyvern Gems 3064 / 3065 (apex package,
+  monsters/apex/notes/plan.md "Rewards").
 - Done in Phase 3 (engine): s_start rows for all 37 species (4U group-16 picks, C), overcome scripts (state class 0 =
   10/217; the runner mode is the state class, C; 4 port script addresses corrected), per-species show / hide groups
   under 4U cond 10 (s_look), Stygian's sz_rest_w4u reads the engine (frenzy_flag).

@@ -912,6 +912,12 @@ file_ids = [0x10ac0, 0x10aff]
 save = "lease"
 name_entry = 21                     # the parent's (GU's entry = its registry index)
 notes = false
+items = [3064, 3065]                # appended after the frenzy package's: 4U 1646 / 1647 Zenith Wyvern Gem / Gem L, the
+                                    # 8 Apex' break group 1 (monsters/apex/tools/items_apex.py); in the first Apex
+                                    # entry's data file, as the package's first entry (all 8 data files ship in core)
+
+[monster.append]
+items = 2
 
 [[monster]]
 name = "apex_deviljho"                   # Apex Deviljho

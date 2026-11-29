@@ -15,6 +15,8 @@ An Apex arc = its parent's arc (GU's emNNN_00 for 7, the Tidal Najarala port's e
   effects   the Apex MEF records 1027 / 1028 / 1030 (group = the 4U Apex em, files 100..102 in the 4U Apex arc, C) as
             PEL u list-2 records + 3000 (frenzy_arc.aura with groups), their EFLs and resources converted.
   AI        the parent's GU table with 4U's Apex blocks grafted in (tools/apex_ai.py).
+  carves    the hagi files s0..s4 (manifest fields 46..50): the 4U Apex em's carve / shiny tables in the parent's
+            layout (tools/items_apex.py carves; filler where 4U has no table of that rank).
   tuning    dttune / dtbase = the parent's + the bytes where tools/dt_convert.py (donor = the parent's GU file) gives
             the 4U Apex != the 4U base (the Tidal port's rule for her own differences): HP, ailment and range blocks
             the vote maps. Where GU retuned a byte the Apex changes: the HP is GU's x (4U Apex / 4U base), anything
@@ -36,7 +38,7 @@ import paths
 sys.path.insert(1, paths.GU_PY)
 from romfs import RomFS
 import alloc, arcpack, dt_convert, emc, emdata4u, frenzy_arc, guemu, gu_schema, portdata
-import apex_ai
+import apex_ai, items_apex
 
 # entry -> parent arc (GU id or port arc), 4U base em, 4U Apex em, GU em, the parent's variant (the alias)
 SPECIES = {
@@ -53,7 +55,7 @@ APEX_MEF = (1027, 1028, 1030)     # group = the 4U Apex em in every Apex arc (C)
 FILES_TABLE, FILEID_TABLE = 0x1732A68, 0x15A0CE0
 T = dict(MOD=0x58A15856, MRL=0x2749C8A8, XFS=0x7CD0E77E, EMC=0x3AABBA02, PEL=0x5A525C16)
 # manifest fields that may hold an own file, in ID order (append only: IDs never move once shipped)
-OWN_ORDER = [0, 3, 17, 32, 33, 37, 40, 41, 42, 43, 16]
+OWN_ORDER = [0, 3, 17, 32, 33, 37, 40, 41, 42, 43, 16, 46, 47, 48, 49, 50]
 HP = 0x38                         # dttune file offset of the base HP (u16; notes/data.md: obj+0x64 = 4U etd +0x10)
 REVIEW = os.path.join(MON, 'notes', 'ai-review.md')
 
@@ -255,6 +257,9 @@ def build(entry, img, rom, review):
     table, rep = ai_table(entry, img, rom, par)
     review += apex_ai.report_lines(entry, rep)
     repl = {par.field(37): table}
+    # ---- carves: the 4U Apex tables in the parent's hagi layout (tools/items_apex.py carves)
+    hagi = items_apex.carves(entry, {k: par.data(k) for k in range(46, 51)}, rom, log=lambda n: notes.append('carves: ' + n))
+    repl.update({par.field(k): d for k, d in hagi.items()})
     d33 = gu_field(par.gu_arc, sp['parent'], 'dttune')
     d32 = gu_field(par.gu_arc, sp['parent'], 'dtbase')
     tune, ch = dt_delta('dttune', d33, par.data(33), sp['e4b'], sp['e4a'], notes)
