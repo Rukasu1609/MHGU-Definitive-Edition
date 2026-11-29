@@ -53,6 +53,12 @@ SUB_CODE = 2
 REMS = ('rem_921%s', 'rem_922%s')           # rows A / B (4U em 92, row, quest 10821 / 10830: its last 3 digits): no GU
                                              # quest uses the names
 SETNAME = 'b_m%02dem067_00' % STAGE          # no GU quest has Zamtrios on the Dunes (name unused, checked)
+# 4U's random intruders GU has: {4U em: (GU ID, GU quest, boss slot)}, the GU intruder record of the same rank whose
+# rows they take (quest4u.intruders_gu). m10821 (C, its +0xCC list): Plum D.Hermitaur (4U 108, weight 50) and Pink
+# Rathian (3, 40) are not in GU: left out; Rajang (19, weight 10, state 1 = frenzied: module/frenzy.c s_quests) takes
+# GU's G3 Hub Rajang intruder record (11303 slot 3, 71 / 94 / 86, as Tidal Najarala's m10822). 30 % in 4U -> 3 %.
+INTRUDERS = {'m10821': {19: (0x17, 11303, 3)}}
+INTRUDER_ICON = 106                         # GU's board icon of an intruder: every GU quest with intruders lists it (C)
 ICON = alloc.board_byte(ALLOC['ui_icon'])   # board icon: Tigerstripe's cell (module/icons.c; 4U m10821 +0xE8 = 102 = icon 101 + 1,
                                              # its second icon 84 is a label cell, not a monster)
 
@@ -109,7 +115,12 @@ def build(R, a, q4s, QID, SRC_4U):
     assert struct.unpack_from('<H', q4, quest4u.STATS_4U)[0] == 100
     boss = struct.pack('<HBBBBBBBHBB', BOSS_ID, 0, 0, 1, hp, atk, other, 2, 100, 5, 3)
     qd[0x64:0x64 + 65] = boss + bytes(52)
-    qd[0xD6:0xDB] = bytes(([ICON] + quest4u.outbreak_icons(q4) + [0] * 5)[:5])
+    intr, intr_info, intr_out = [], [], []
+    if SRC_4U in INTRUDERS:              # m10830 keeps the template's +0xCC fields (none)
+        intr, intr_info, intr_out = quest4u.intruders_gu(
+            R, qd, q4, INTRUDERS[SRC_4U], tpl['quest\\boss\\setEmMain\\b_m%02dem044_00' % STAGE][1],
+            lambda gid, slot: 'b_m%02dem%03d_%02d' % (STAGE, gid & 0xff, 80 + slot))   # _8x: no GU / package name
+    qd[0xD6:0xDB] = bytes(([ICON] + [INTRUDER_ICON] * bool(intr) + quest4u.outbreak_icons(q4) + [0] * 5)[:5])
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
     qd = bytes(qd)
@@ -135,7 +146,11 @@ def build(R, a, q4s, QID, SRC_4U):
     res.append(('quest\\supp\\supp_' + sid, T_SUPP, tpl['quest\\supp\\supp_%07d' % TPL][1]))
     plus = tnames[14]
     res.append(('quest\\plus\\questPlus_' + plus, T_PLUS, tpl['quest\\plus\\questPlus_' + plus][1]))
-    link = tlink[:8] + ref(T_SET, SETNAME) + ref(T_SET, 'b_m00em000_00') * 4 + ref(T_ESL, 'z_m00d_000') * 3
+    set_refs = [SETNAME] + ['b_m00em000_00'] * 4
+    for slot, nm, data in intr:
+        res.append(('quest\\boss\\setEmMain\\' + nm, T_SET, data))
+        set_refs[slot] = nm
+    link = tlink[:8] + b''.join(ref(T_SET, n) for n in set_refs) + ref(T_ESL, 'z_m00d_000') * 3
     link += b''.join(ref(T_REM, r) for r in REM) + ref(T_SUPP, 'supp_' + sid) + ref(T_PLUS, plus)
     assert len(link) == 308
 
@@ -147,6 +162,12 @@ def build(R, a, q4s, QID, SRC_4U):
     quest4u.write(a.out, quest4u.assemble(res, link, gmds, qd, sid))
     print('quest %d: stage %d, %d min, em %#x (stand-in %#x), rows %d/%d/%d, spawn area %d %s, "%s"' % (
         QID, qd[0x14], qd[0x16], EM_ID, BOSS_ID, hp, atk, other, area4, pos4[:3], t4['eng'][0]))
+    if intr_info: print('quest %d: intruders %s, %d %% from minute %d at %d %%; 4U intruders not added (4U em): %s' % (
+        QID, intr_info, *qd[0xCC:0xCF], intr_out))
+    kept = [e for e in quest4u.intruders_4u(q4) if e['em'] in INTRUDERS.get(SRC_4U, {})]   # intruders_gu's order
+    for (slot, _, _), e in zip(intr, kept):
+        if e['state']: print('quest %d: frenzy row { %d, %#x, %d }   /* 4U %s intruder, slot %d */' % (
+            QID, QID, INTRUDERS[SRC_4U][e['em']][0], e['state'], SRC_4U, slot))
     if frenzy: print('quest %d: frenzy row { %d, %#x, %d } (4U %s spawn byte +0xF); subquest 0x4004 -> %s\'s (GAP)' % (
         QID, QID, EM_ID, frenzy, SRC_4U, SUB_4U))
 

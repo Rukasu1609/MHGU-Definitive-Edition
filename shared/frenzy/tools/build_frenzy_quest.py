@@ -36,6 +36,9 @@ Rows (HP / attack / other) per boss (rows()):
             maintainer: never below GU's own quest of that species at that rank). Other (defense / status) = base's.
   partner   (boss index): rows by the 4U ratio of this boss to that boss in the same quest, on that boss's GU rows
             (floored at its own base when it has one).
+  rows_from (QUESTS, boss index: GU quest): the base's rows (HP / attack / other) from that quest's first boss, of
+            another species, when GU has no record of the species of the quest's kind at that star (single vs single,
+            multi vs multi; asserted); the record bytes stay the species' own.
   as        (boss index): that boss's rows (2628).
   none      the base's rows (1.0).
   Size % = 4U's (0 -> 100). A 4U spawn count above 1 (Seltas Queen's Seltas: 99 / 5) = GU's restore count (its
@@ -123,15 +126,20 @@ QUESTS = {
     517: dict(star=6, rank=0, rows={0: ('ref', 518)}),
     # 517 / 603 / 606 / 620 / 622: GU's village ★6 Low Rank (class 0) records of the species (605 / 610 / 607 / 603)
     603: dict(star=6, rank=0, rows={0: ('ref', 2602)}),
-    606: dict(star=6, rank=0, rows={0: ('ref', 10318), 1: ('ref', 10318)}),
-    # no GU village Low Rank multi Tigrex: GU's ★6 single (605) for both; 4U 0.95 / 0.91 of m10318, floored
+    606: dict(star=6, rank=0, rows={0: ('ref', 10318), 1: ('ref', 10318)}, rows_from={0: 607, 1: 607}),
+    # no GU village Low Rank multi Tigrex (★6 single 605 only): multi vs multi, GU's ★6 two-boss rows (607 Rathian +
+    # Rathalos, 11/19/5, as 611) for both, Tigrex's own record bytes (605); 4U 0.95 / 0.91 of m10318 (4U's only plain
+    # Low Rank two-boss Tigrex quest, Tigrex + Zinogre), floored
     615: dict(star=4, rank=0, rows={0: ('ref', 612), 1: ('partner', 0)}),
     # GU's village two-Tetsucabra hunt is ★4 (419, multi vs multi; the CSV's). Zamtrios has no GU Low Rank quest: his
     # rows by 4U's ratio to the Tetsucabra here
     616: dict(star=6, rank=0, rows={0: ('ref', 502), 1: ('none',)}),
     # Iodrome: GU's village ★6 multi record (616, two Iodrome + Najarala); Gore Magala (no frenzy, 4U list 1 = second
     # round): GU's ★6 Gore (602) as is. Not the CSV's ★5: its q519 is a type-4 quest (no regular record of either at ★5)
-    620: dict(star=6, rank=0, rows={0: ('ref', 511)}),
+    620: dict(star=6, rank=0, rows={0: ('ref', 511)}, rows_from={0: 605}),
+    # one Rathalos (the Rathian is an intruder): single vs single (4U m00511, single). GU's only ★6 village LR Rathalos
+    # is the two-boss 607 (11/19/5): GU's ★6 single rows instead, Tigrex's (605, 17/18/5, as every ★6 LR single), the
+    # Rathalos's own record bytes (607)
     622: dict(star=6, rank=0, rows={0: ('ref', 624)}),
     908: dict(star=10, rank=3, rows={0: ('ref', 10605)}),
     # 908 / 909 / 910 / 2628: GU's village ★10 High Rank (class 3; ★10 also holds class 5 = G) records
@@ -419,10 +427,16 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         found = G.base_record(b['gid'], star, tiers(multi))
         base_q, base = found if found else (None, None)
         bytes_q, bytes_r = found if found else G.nearest_record(b['gid'], star)
+        if i in spec.get('rows_from', {}):
+            base_q = spec['rows_from'][i]
+            d = G.qd[base_q]
+            assert d[0x12] == star and G.regular(base_q) and G.slots(d)[0][2] == ('multi' if multi else 'single'), (
+                m4, base_q, 'rows_from: a GU quest of the same kind at that star and rank class')
+            base = base[:4] + G.recs(d)[0][4:7] + base[7:]
         r4 = stats_block(q4, b['block'])
         how = spec['rows'][i]
         hp, atk, other = (base[4], base[5], base[6]) if base else (None, None, None)
-        note = 'base q%s' % base_q
+        note = 'base q%s' % base_q + (' (record bytes of q%d)' % bytes_q if i in spec.get('rows_from', {}) else '')
         if how[0] == 'ref':
             rq = quest_4u(how[1])
             rb = next(j for j, s in enumerate(spawns_4u(rq)) if s[0] == b['em'])
