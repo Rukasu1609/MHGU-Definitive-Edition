@@ -618,7 +618,11 @@ Notes: monsters/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-a
 - Monster area data on a stage the donor class never visits: append another GU monster's records for that map
   (XFS files: tools/xfs.py parse / build round-trip; map_info: 12-B header + 28 x 86-B blocks, block = map number);
   Stygian's area_files() in build_em057_01_arc.py. Choose a donor of the same build that lives there.
-- Village quest IDs (1000..1099) load like hub ones: the loader filter 0x3b8090 passes village stars 7..10 (C).
+- Village quest IDs load like hub ones, every village star: in a village scene the loader filter 0x3b8090 passes
+  village ★1..10 (rank windows at [0x183ca48] = 0x162cdc5: village Low ★1..6 (bytes 0 / 1), village High ★7..10
+  (8 / 9); hub Low 1..3 (4 / 5), High 4..7 (12 / 13), G 11..14 (16 / 17); a star passes when byte + 1 <= it <= byte
+  + 1, C). The hub scenes (0, 7) take no village ID, so a village quest is never listed online. (Corrected
+  2026-11-29: an earlier reading of the table one byte off gave 'village 7..10'.)
 - 4U quest layouts: objectives +0xCB / +0xCC (type 1 hunt, 0x81 capture), subquest +0xDC (0x204 wound / sever with
   4U part codes, 2 deliver), stat blocks +0x34 + 8 per first-list spawn; spawn byte +0xF = frenzy (1 / 2) or Apex
   (9), which GU lacks. GU: capture = objective type 2, second target at +0x24 with clear rule +0x1D = 1.
