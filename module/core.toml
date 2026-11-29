@@ -14,7 +14,15 @@ version = "3.2.0"          # 3.2.0: Black Diablos (uEm007_00 variant 2: variant 
                            #        its own data file (allocations.toml [[map]] append, the board name), its 3
                            #        Harvest Tours 744 / 10445 / 11137 (appended after Blue Yian Kut-Ku's quests);
                            #        a map's own battle theme for monsters without one (allocations.toml [[map]]
-                           #        bgm_ids, bgm.c map_theme: Sunken Hollow's 4U bgm_stage_02);
+                           #        bgm_ids, bgm.c map_theme: Sunken Hollow's 4U bgm_stage_02); 4U's frenzy
+                           #        (frenzy.c: frenzied / Apex states per quest row, overcome, frenzy crystals,
+                           #        subquest type 14, OUTBREAK board icons, intruder states), shared packages
+                           #        (allocations.toml [[shared]]: the frenzy package's quests and its own data
+                           #        file frenzy.bin; data slots monsters / maps / shared, port.h), the 8 Apex as
+                           #        variant aliases of their parents (apex_alias.c, GU op 0x91 answered), quests
+                           #        upgraded while a package is installed (upgrade_in), Wystones (wystone.c,
+                           #        wystone_ui.c: the Item Box's Manage Wystones, item bar slots, per-character save
+                           #        bytes), 4U sounds in the core's own sound request (se4u.c);
                            # 3.1.2: G-rank Crimson Fatalis' heat haze at full strength in its zone, half outside it
                            #        (em013_06_zone.c);
                            # 3.1.1: battle theme hooks at the selector's four calls, off the bytes the Forge
