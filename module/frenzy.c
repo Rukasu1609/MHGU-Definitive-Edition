@@ -67,7 +67,24 @@
  *  - the enemy arc path (stage_alias.c's hook on 0x15339c, kind 48): in a quest whose s_quests row names a GU-native
  *    boss, its arc request opens our copy enemy\emNNN_15.arc (variant nibble 15, unused by GU and the mod: 0x4ecf8
  *    splits the ID into em, variant bits 8..11, small bit 12, C); the request's key keeps GU's ID (as the stage
- *    aliases), so GU's own file and GU's quests stay untouched.
+ *    aliases), so GU's own file and GU's quests stay untouched. When that arc is not installed (no frenzy package),
+ *    the request keeps GU's arc (the boss loads unfrenzied-looking: no missing file is opened), and port.c keeps every
+ *    such quest unavailable (frenzy_quest_ready), as a ported monster's quests stay unavailable without its map.
+ *  - boss slot (C): the quest object [0x188ad90] keeps 5 boss slots at +0x12d4 + 16 i (0x3aa104: u32 spawn serial,
+ *    u16 ID, u32 spawn record): slots 0 / 1 = the bosses (quest start 0x3adbcc -> 0x3a9f84: serial = spawn count +
+ *    10 x wave), 2..4 = the intruders (the scheduler 0x3a08e8 arms one at 0x3a16fc: serial 60 + slot); 0x5d628 hands
+ *    the serial to the monster (rec+0x1b6, setup 0x6fb14), and GU finds a slot's monster by it (0x5e438). A row with
+ *    a slot is for the monster whose serial is that slot's (4U keeps the state per spawn record, byte +0xF, also in
+ *    its intruder entries {u32 chance, 0x28-byte record}).
+ *  - frenzy_tally 0x3a6108 (quest, enemy, 0) = 4U 0x6aaaa8 (S: the same kill / capture kind getter 0x81640 = 4U
+ *    0x930080, the capture reward call 0x3a6f54(.., 0, 1, 0) = 4U 0x6a8920(.., 0, 1, 0), the tally 0x3a75c8): 4U's
+ *    frenzy crystals (C, 4U 0x6aaaa8 -> 0x6a8920(mgr, em, 1, 2)): a monster killed or captured that is frenzied now
+ *    or was once (W+0x544) adds one entry to the quest's break list (GU quest+0x564 count, +0x566 {u16 ID, u8 cond, u8
+ *    count, u16 flags}, the adder 0x3a6f54's merge), cond CRYSTAL_COND, which no GU record holds.
+ *  - frenzy_crystal_group 0x354484 (break record, cond) -> the group, called by the reward screen 0x3828e8 for each
+ *    break list entry on the monster's record (0x3a3874; GU has one for each of the 29 species in every bui_s file, C;
+ *    the ports' are module/items.c's): CRYSTAL_COND answers the species' 4U group 1 at the quest's rank, which GU's
+ *    screen rolls once (count 1: table 0x1629d78 = 1 roll, C).
  * Not ported: flags 0x2 / 0x4 / 0x200 (meanings G), 0x20 tired (no GU counterpart of 4U 0x93efb0 found: the W pair
  * 0x711e8 is a getter), 0x100 hitzone add (4U getter 0x947a34: no GU site found), the overcome SE 0xef (GU request 239,
  * S: GU's request function for the common quest bank not traced), the frenzy start sting 0x2fd110 (every class's start
@@ -140,19 +157,58 @@ static const struct { uint8_t floor; const char *what; } s_sites[] = {
 #define HIT_SITE(n) int frenzy_hit_##n##_c(uint32_t *regs) { (void)regs; s_hit_site = n; return 0; }
 HIT_SITE(0) HIT_SITE(1) HIT_SITE(2) HIT_SITE(3) HIT_SITE(4)
 
-/* the frenzy state a quest gives a GU monster at spawn; filled by the frenzy quests (Phase 4) */
+/* the frenzy state a quest gives a GU monster at spawn (slot: GU boss slot + 1, frenzy.h); the frenzy package's quests
+ * add theirs (Phase 4), 513 / 60001 by slot (two Khezu 1 / 2, two Rathalos 0 / 2) */
 static const struct frenzy_quest s_quests[] = {
 #ifdef TEST_FRENZY
-    { 10629, 0x20, 2 },    /* test: GU hub HR 6-star "Quartz Rivalry", Tigrex (its only large monster, an intruder),
+    { 10629, 0x20, 2, 0 }, /* test: GU hub HR 6-star "Quartz Rivalry", Tigrex (its only large monster, an intruder),
                               state 2: the first frenzy (fake sleep chain) at 5..8 min or HP < 75 % */
 #endif
-    /* the ports' frenzied bosses, the state byte +0xF of each 4U quest's boss spawn (C); their GU-native partners
-     * wait for their em0NN_15 arcs (Phase 3): 10778 em057 2, 1024 em077 1, 10780 em005 2, 11140 em076 1, 11373 em017 1 */
-    { 10778, 0x139, 2 }, { 10779, 0x139, 2 }, { 1024, 0x139, 1 },                       /* Stygian m10612 m10616 m01029 */
-    { 10780, 0x105, 3 }, { 1025, 0x105, 1 }, { 10783, 0x105, 2 }, { 11451, 0x105, 1 },  /* B. Gravios m10611 m00911 m10615 m10927 */
-    { 11371, 0x146, 1 },                                                                /* Shrouded m10914 */
-    { 11140, 0x14c, 1 }, { 11373, 0x14c, 1 }, { 11373, 0x145, 1 },                      /* Desert Seltas m10818, both m10928 */
-    { 0, 0, 0 },
+    /* the ports' frenzied bosses and their GU-native partners (in shared/frenzy's em0NN_15 arcs), the state byte +0xF
+     * of each 4U quest's boss spawn (C) */
+    { 10778, 0x139, 2, 0 }, { 10778, 0x39, 2, 0 }, { 10779, 0x139, 2, 0 },    /* Stygian m10612 (+ Zinogre) m10616 */
+    { 1024, 0x139, 1, 0 }, { 1024, 0x4d, 1, 0 },                              /* m01029 (+ Seregios) */
+    { 10780, 0x105, 3, 0 }, { 10780, 0x05, 2, 0 },                            /* B. Gravios m10611 (+ Gravios) */
+    { 1025, 0x105, 1, 0 }, { 10783, 0x105, 2, 0 }, { 11451, 0x105, 1, 0 },    /* m00911 m10615 m10927 */
+    { 11371, 0x146, 1, 0 },                                                   /* Shrouded m10914 */
+    { 11140, 0x14c, 1, 0 }, { 11140, 0x4c, 1, 0 },                            /* Desert Seltas m10818 (+ Seltas) */
+    { 11373, 0x14c, 1, 0 }, { 11373, 0x145, 1, 0 }, { 11373, 0x11, 1, 0 },    /* m10928 (+ Cephadrome) */
+    /* the ports' GU-native intruders (quest4u.intruders_gu: boss slots 2.. in 4U's order), 4U's state +0xF (C) */
+    { 11368, 0x3d, 1, 3 }, { 11368, 0x17, 1, 4 },                            /* Tidal m10822: Lagombi, Rajang */
+    { 11370, 0x11, 1, 3 }, { 11370, 0x13, 1, 4 },                            /* Shrouded m10902: Cephadrome, Daimyo */
+    { 11430, 0x10, 1, 3 },                                                   /* B. Gravios m10923: Iodrome */
+    { 11427, 0x15, 1, 3 }, { 11427, 0x01, 1, 4 }, { 11427, 0x17, 1, 5 },     /* Stygian m10930: Congalala, Rathian, Rajang */
+    { 11376, 0x143, 1, 0 },                                                  /* Tigerstripe m10830 */
+    /* the frenzy package's quests (shared/frenzy/tools/build_frenzy_quest.py QUESTS): GU slot k holds 4U's k-th boss
+     * spawn, intruders from slot 2 */
+    { 10233, 0x03, 1, 1 }, { 10233, 0x03, 2, 2 },                            /* 4U 513 */
+    { 10336, 0x20, 2, 0 },                                                   /* 517 */
+    { 10337, 0x3f, 2, 0 },                                                   /* 603 */
+    { 10338, 0x20, 2, 0 },                                                   /* 606 (both) */
+    { 10234, 0x42, 1, 0 }, { 10234, 0x43, 2, 0 },                            /* 615 */
+    { 10339, 0x10, 1, 0 },                                                   /* 616 */
+    { 10340, 0x02, 1, 0 }, { 10340, 0x01, 1, 3 },                            /* 620 (+ intruder Rathian) */
+    { 10341, 0x39, 2, 0 }, { 10341, 0x15, 2, 3 },                            /* 622 (+ intruder Congalala) */
+    { 10786, 0x3f, 1, 0 },                                                   /* 908 */
+    { 10787, 0x2b, 1, 0 },                                                   /* 909 */
+    { 10788, 0x02, 1, 0 }, { 10788, 0x45, 1, 0 }, { 10788, 0x4c, 1, 0 },     /* 910 */
+    { 10789, 0x39, 2, 0 },                                                   /* 2628 */
+    { 10235, 0x42, 2, 0 }, { 10235, 0x43, 3, 0 },                            /* 10319 */
+    { 10342, 0x20, 2, 0 },                                                   /* 10322 */
+    { 10343, 0x39, 2, 0 },                                                   /* 10323 */
+    { 10793, 0x20, 2, 0 },                                                   /* 10522 */
+    { 10672, 0x39, 2, 0 },                                                   /* 10528 */
+    { 10673, 0x02, 2, 0 },                                                   /* 10529 */
+    { 10674, 0x45, 2, 0 }, { 10674, 0x4c, 1, 0 },                            /* 10530 */
+    { 10794, 0x3f, 2, 0 },                                                   /* 10618 */
+    { 11251, 0x43, 1, 0 },                                                   /* 10827 (both) */
+    { 10344, 0x02, 2, 2 },                                                   /* 60001 (slot 0's Rathalos: state 0) */
+    { 10548, 0x3d, 2, 0 }, { 10548, 0x15, 2, 0 },                            /* 60121 */
+    { 10795, 0x4d, 2, 0 },                                                   /* 60142 */
+    { 11375, 0x12, 2, 0 },                                                   /* 60242 */
+    { 11252, 0x15, 1, 0 },                                                   /* 62201 */
+    { 11377, 0x2b, 1, 0 },                                                   /* 62203 */
+    { 0 },
 };
 
 /* the start action per species: 4U's class actions of the frenzy start, played as steps of our one action (GU arcs have
@@ -442,6 +498,7 @@ struct frz {
     float step_t;               /* the start step's wait */
     uint8_t vis_logged;         /* TEST_FRENZY: the overlay state last logged + 1 */
     uint8_t aura_logged;        /* TEST_FRENZY: the aura state last logged + 1 */
+    uint8_t crystal;            /* its crystal entry was added (frenzy_tally) */
     float aura;                 /* 4U W+0x7938: the 1013 timer */
     int16_t counter, thr;       /* W+0x7af6, W+0x7af4 */
     float wait, window, cooldown, decay;   /* mVirusWaitTimer, mAntiVirusWaitTimer, mVirusChangeTimer, W+0x7af8 */
@@ -459,11 +516,49 @@ static uint32_t rnd(void)
     return s_rand;
 }
 
-static uint8_t quest_state(uint32_t quest, uint16_t id)
+/* the state of ID id in boss slot `slot` of the quest (slot < 0: any row of the ID, for the arc) */
+static uint8_t quest_state(uint32_t quest, uint16_t id, int slot)
 {
     for (const struct frenzy_quest *q = s_quests; quest && q->quest; q++)
-        if (q->quest == quest && q->em_id == id) return q->state;
+        if (q->quest == quest && q->em_id == id && (slot < 0 || !q->slot || q->slot == slot + 1)) return q->state;
     return 0;
+}
+
+#define QUEST_SLOT  0x12d4u   /* 5 x 16 B: u32 spawn serial, u16 ID (header: boss slot) */
+#define REC_SERIAL  0x1b6     /* u16 spawn serial */
+static int boss_slot(void *self)
+{
+    const uint8_t *q = *(uint8_t **)MAIN(QUEST_MGR);
+    uint16_t serial = FIELD(uint16_t, REC(self), REC_SERIAL);
+    for (int i = 0; q && i < 5; i++)
+        if (FIELD(uint16_t, q, QUEST_SLOT + 4 + 16 * i) && (uint16_t)FIELD(uint32_t, q, QUEST_SLOT + 16 * i) == serial)
+            return i;
+    return -1;
+}
+
+/* the species' frenzy arc enemy\emNNN_15.arc is installed (checked once per species) */
+typedef uint32_t (*fsEntryType_t)(uint32_t *type, const char *path);
+#define fsEntryType FN(fsEntryType_t, 0x13f049c)     /* nn::fs::GetEntryType (port.c) */
+static int arc_installed(uint16_t id)
+{
+    static uint8_t s_state[256];                    /* by em number: 0 not checked, 1 yes, 2 no */
+    uint32_t em = id & 0xff, type = 0;
+    char path[48], *p = path;
+    if (!s_state[em]) {
+        for (const char *c = "app:/nativeNX/arc/enemy/em"; *c; ) *p++ = *c++;
+        *p++ = (char)('0' + em / 100); *p++ = (char)('0' + em / 10 % 10); *p++ = (char)('0' + em % 10);
+        for (const char *c = "_15.arc"; (*p++ = *c++); ) ;
+        s_state[em] = !fsEntryType(&type, path) && type == 1 ? 1 : 2;
+        logf("frenzy: %s %s", path, s_state[em] == 1 ? "installed" : "NOT installed (no frenzy package)");
+    }
+    return s_state[em] == 1;
+}
+
+int frenzy_quest_ready(uint32_t quest)
+{
+    for (const struct frenzy_quest *q = s_quests; quest && q->quest; q++)
+        if (q->quest == quest && port_by_em(q->em_id) < 0 && !arc_installed(q->em_id)) return 0;
+    return 1;
 }
 
 static struct frz *find(void *self)
@@ -531,7 +626,7 @@ static struct frz *state_of(void *self)
     uint8_t type;
     if (f) return f;
     quest = port_quest_id();
-    if (!(type = quest_state(quest, id))) return 0;
+    if (!(type = quest_state(quest, id, boss_slot(self)))) return 0;
     for (int k = 0; k < FRENZY_SPECIES_N; k++) {
         if (frenzy_species[k].gu_id != id) continue;
         for (int i = 0; i < FRZ_N; i++) {
@@ -539,6 +634,7 @@ static struct frz *state_of(void *self)
             f = &s_frz[i];
             *f = (struct frz){ .self = self, .sp = &frenzy_species[k], .quest = quest, .id = id, .type = type,
                                .serial = FIELD(uint16_t, self, EN_ACT_SERIAL) };
+            logf("frenzy: %x is boss slot %d", id, boss_slot(self));
             spawn(f);
             return f;
         }
@@ -1007,10 +1103,63 @@ void frenzy_arc_path(uint32_t *regs)
 {
     static uint32_t s_quest;
     uint32_t id = regs[R3] & 0xffff, quest = port_quest_id();
-    if (regs[R2] != 48 || !quest_state(quest, (uint16_t)id) || port_by_em(id) >= 0) return;
+    if (regs[R2] != 48 || !quest_state(quest, (uint16_t)id, -1) || port_by_em(id) >= 0 || !arc_installed((uint16_t)id))
+        return;
     regs[R3] = (regs[R3] & ~0xf00u) | 0xf00u;
     if (s_quest != quest) {
         s_quest = quest;
         logf("frenzy: quest %u: enemy arc %x -> variant 15", quest, id);   /* logf has no field widths */
     }
+}
+
+/* 4U's frenzy crystals (header: frenzy_tally, frenzy_crystal_group) */
+#define CRYSTAL_COND 240        /* GU's conds are 10..60 (table 0x162a736) and 10 for a capture (0x3a6f54) */
+#define QUEST_BRK_N  0x564      /* u8 break list entries (at most 60, 0x3a6f54) */
+#define QUEST_BRK    0x566      /* 6-byte entries {u16 ID, u8 cond, u8 count, u16 flags} */
+int frenzy_tally_c(uint32_t *regs)
+{
+    uint8_t *q = (uint8_t *)regs[R0];
+    struct frz *f = regs[R2] ? 0 : find((void *)regs[R1]);
+    uint32_t n, i;
+    if (!f || f->crystal || !(f->on || f->once)) return 0;
+    f->crystal = 1;
+    n = q[QUEST_BRK_N];
+    for (i = 0; i < n; i++) {
+        uint8_t *e = q + QUEST_BRK + 6 * i;
+        if (FIELD(uint16_t, e, 0) == f->id && e[2] == CRYSTAL_COND && !FIELD(uint16_t, e, 4)) break;
+    }
+    if (i < n) q[QUEST_BRK + 6 * i + 3]++;
+    else if (n < 60) {
+        uint8_t *e = q + QUEST_BRK + 6 * n;
+        FIELD(uint16_t, e, 0) = f->id;
+        e[2] = CRYSTAL_COND;
+        e[3] = 1;
+        FIELD(uint16_t, e, 4) = 0;
+        q[QUEST_BRK_N] = (uint8_t)(n + 1);
+    } else {
+        logf("frenzy: %x: break list full, no crystal", f->id);
+        return 0;
+    }
+    logf("frenzy: %x killed / captured (frenzied %u, once %u): crystal entry added", f->id, f->on, f->once);
+    return 0;
+}
+
+/* the quest's rank byte [[quest + 0xa4] + 44] (module/items.c: GU's files s1 Low, s2 High, s4 G; 0x3a6f54 reads > 4
+ * as 1) -> LR / HR / G (G: 3, a file no rank of ours names, read as HR) */
+int frenzy_crystal_group_c(uint32_t *regs)
+{
+    const uint8_t *rec = (const uint8_t *)regs[R0], *q, *info;
+    uint16_t id;
+    int r;
+    if ((regs[R1] & 0xff) != CRYSTAL_COND) return 0;
+    id = FIELD(uint16_t, rec, 4);
+    q = *(uint8_t **)MAIN(QUEST_MGR);
+    info = q ? FIELD(const uint8_t *, q, 0xa4) : 0;
+    r = info ? info[44] : 1;
+    r = r == 4 ? 2 : r == 2 || r == 3 ? 1 : 0;
+    regs[R0] = 0;
+    for (int k = 0; k < FRENZY_SPECIES_N; k++)
+        if (frenzy_species[k].gu_id == id) regs[R0] = (uint32_t)(uintptr_t)frenzy_species[k].crystal[r];
+    logf("frenzy: crystal group for %x, rank class %d%s", id, r, regs[R0] ? "" : ": no species row");
+    return 1;
 }

@@ -22,6 +22,9 @@ the Queen's: module/port.c port_guest).
 [[map]] entries: a map package (maps/<name>) that owns quest IDs, never a registry index: its Harvest Tours (`quests`,
 described by the map's package.toml [[tour]] tables: tours()), appended to the quest list right after the quests of
 the monster `append_after` (module/quest.c).
+[[shared]] entries: a shared package (shared/<name>) that owns quest IDs (the frenzy package's quests): `quests`,
+described by its package.toml [[quest]] tables {quest, from_4u, map: the map package whose stage alias it runs on,
+optional}, appended after the quests and tours of the monster `append_after`, like a map's tours (pkg_quests()).
 """
 import os, struct, sys, tomllib
 
@@ -102,6 +105,22 @@ def tours(reg=None):
     """every tour quest, in quest-list order: [dict(quest, map, after, spec)], from maps/<map>/package.toml [[tour]]"""
     return [dict(quest=t['quest'], map=mp['name'], after=mp.get('append_after'), spec=t)
             for mp in maps(reg) for t in paths.package_toml(mp['name']).get('tour', [])]
+
+
+def shared(reg=None):
+    """[[shared]] entries: shared packages that own quest IDs (the frenzy package's quests)"""
+    return (reg or load()).get('shared', [])
+
+
+def pkg_quests(reg=None):
+    """every quest a map or shared package owns, in quest-list order: the tours (tours()), then the shared packages'
+    quests; dict(quest, pkg = the owning package, map = the map package of its stage alias or None, after, tour)"""
+    out = [dict(t, pkg=t['map'], tour=True) for t in tours(reg)]
+    for e in shared(reg):
+        for q in paths.package_toml(e['name']).get('quest', []):
+            out.append(dict(quest=q['quest'], pkg=e['name'], map=q.get('map'), after=e.get('append_after'), spec=q,
+                            tour=False))
+    return out
 
 
 def stages():
@@ -277,6 +296,7 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             if len(owners) != 1 or owners[0] is m or package(owners[0]) != package(m):
                 errs.append('%s: guest_in %d is no quest of another entry of its package' % (m['name'], q))
     errs += check_maps(reg, seen)
+    errs += check_shared(reg, seen)
     errs += check_packages(reg)
     if gu_main and os.path.exists(gu_main):        # the em IDs must be free in GU's own registry
         img = open(gu_main, 'rb').read()
@@ -335,6 +355,41 @@ def check_maps(reg, seen):
     return errs
 
 
+def check_shared(reg, seen):
+    """[[shared]] entries: a shared package each, quests from the pool that no other entry takes, append_after a
+    monster, its package.toml [[quest]] tables naming exactly those quests, and each `map` a map package with a stage
+    alias that the package requires"""
+    errs, names = [], [m['name'] for m in monsters(reg)]
+    for e in shared(reg):
+        name = e.get('name')
+        if name not in paths.shared():
+            errs.append('shared entry %r: no shared/%s/package.toml' % (name, name)); continue
+        extra = set(e) - {'name', 'quests', 'append_after'}
+        if extra: errs.append('shared %s: unknown keys %s' % (name, sorted(extra)))
+        if e.get('append_after') not in names:
+            errs.append('shared %s: append_after %r is no monster entry' % (name, e.get('append_after')))
+        for q in e.get('quests', []):
+            if q not in reg['pools']['quests']: errs.append('shared %s: quest %d not in the pool' % (name, q))
+            if ('quests', q) in seen: errs.append('shared %s: quest %d already taken by %s' % (name, q, seen['quests', q]))
+            seen['quests', q] = name
+        pk = paths.package_toml(name)
+        qs = pk.get('quest', [])
+        if [q.get('quest') for q in qs] != e.get('quests', []):
+            errs.append('shared %s: quests %s, its package.toml [[quest]] tables name %s (same order)' % (
+                name, e.get('quests'), [q.get('quest') for q in qs]))
+        for q in qs:
+            extra = set(q) - {'quest', 'from_4u', 'map'}
+            if extra: errs.append('shared %s: quest %s: unknown keys %s' % (name, q.get('quest'), sorted(extra)))
+            if not isinstance(q.get('from_4u'), int): errs.append('shared %s: quest %s: no from_4u' % (name, q.get('quest')))
+            mp = q.get('map')
+            if mp is not None and (mp not in stages() or mp not in pk.get('requires', [])):
+                errs.append('shared %s: quest %s: map %r is no required map package with a [stage]' % (
+                    name, q.get('quest'), mp))
+    if len(shared(reg)) > len({e.get('name') for e in shared(reg)}):
+        errs.append('a shared package has two [[shared]] entries')
+    return errs
+
+
 def check_packages(reg=None):
     """package dependencies: every `requires` names a map package (maps/<name>/package.toml, kind "map") or a shared
     one (shared/<name>/package.toml, kind "utility"), an entry with stage_alias requires exactly one map whose folder
@@ -367,6 +422,9 @@ def check_packages(reg=None):
         t = paths.package_toml(s)
         if t.get('name') != s or t.get('kind') != 'utility':
             errs.append('shared/%s/package.toml: name = its folder and kind = "utility"' % s)
+        for r in t.get('requires', []):     # the installer installs a utility's requires with it (maps only)
+            if r not in maps: errs.append('shared %s: requires %r, which is no map package' % (s, r))
+            used.add(r)
     toured = {e['name'] for e in globals()['maps'](reg) if e.get('quests')}
     brought = set()
     for b in paths.bundles():
@@ -388,7 +446,7 @@ def header(reg=None):
            '#define PORT_MONSTER_COUNT %du' % len(reg['monster']),
            '#define PORT_NOTES_COUNT %du' % sum('notes_entry' in m for m in reg['monster']),
            '#define PORT_ITEM_COUNT %du' % item_count(reg),
-           '#define PORT_TOUR_COUNT %du' % len(tours(reg)),
+           '#define PORT_TOUR_COUNT %du' % len(pkg_quests(reg)),
            '#define PORT_STAGE_COUNT %du' % len(stages()),
            '#define PORT_MAP_DATA_COUNT %du' % len(map_data(reg)),
            '#define PORT_FILE_ID_MIN 0x%xu' % reg['pools']['file_ids'][0],

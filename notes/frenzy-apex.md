@@ -260,8 +260,10 @@ installable package with its own card; port quests with a GU-native frenzied par
   shared/frenzy/romfs/nativeNX/arc/enemy/emNNN_15.arc, ~450 MB). tools/release.py zips it as shared-frenzy-<v>.zip;
   the installer reads the kind as Utility (installer/core/src/manifest.rs): installed only with a package whose
   `requires` names it (tools/alloc.py accepts map and shared packages there).
-- Open: which package carries the frenzy quests and requires "frenzy" (the core has no `requires`); the core should
-  treat a frenzy quest as unavailable when its arc is missing (as port_installed does for a missing map).
+- Port packages whose quests have a frenzied GU-native boss require "frenzy" (Stygian, Black Gravios, Desert Seltas).
+  Without its arc such a quest stays unavailable (port.c port_quest_present -> frenzy_quest_ready, as a missing map
+  keeps a monster's quests off the board), and the arc request keeps GU's arc (no missing file is opened: a guest
+  without the package in a host's quest).
 
 ## Engine findings from Tests 1-3 (2026-11-29, GU Tigrex in 10629)
 - Recomp's interpreter has no NEON widening ops: a vectorised s16 sum crashed Test 1. module/build.py now fails the
@@ -286,8 +288,22 @@ installable package with its own card; port quests with a GU-native frenzied par
 ## Phase 2 (list B) state
 - Every port's arc carries the aura and start records (frenzy_arc.add_aura); Black Gravios and Tigerstripe also get
   the Lv1 tint entries (the other 6 had them).
-- Engine rows merged: SPECIES (frenzy4u.py), s_aura, s_quests for the ports' own bosses. Their GU-native partners
-  (10778 em057 2, 1024 em077 1, 10780 em005 2, 11140 em076 1, 11373 em017 1) wait for Phase 3 arcs.
+- Engine rows merged: SPECIES (frenzy4u.py), s_aura, s_quests for the ports' own bosses and their GU-native partners
+  (10778 em057 2, 1024 em077 1, 10780 em005 2, 11140 em076 1, 11373 em017 1).
+- Rows by boss slot (C): a row may name the GU boss slot (frenzy.h `slot` = slot + 1; 3..5 = intruders): the monster
+  whose spawn serial (rec+0x1b6) is that slot's (quest +0x12d4 + 16 i, 0x3aa104), GU's own slot -> monster link
+  (0x5e438). Intruders spawn in slots 2..4 (serial 60 + slot, 0x3a16fc), so their rows need no other hook.
+- Intruder states (4U, C): 10805 Apex Rajang 20 (Desert Seltas ships it as GU Rajang: Phase 5); 10821 (Tigerstripe:
+  Plum Daimyo Hermitaur / Pink Rathian / Rajang, all 1); 10822 (Lagombi 1, Red Khezu 1, Rajang 1); 10902 (Cephadrome 1, Daimyo 1,
+  Tigerstripe 1); 10923 (Iodrome 1, Azure Rathalos 1, Apex Seregios 20: Phase 5); 10930 (Congalala 1, Rathian 1,
+  Rajang 1). Restored (2026-11-29, tools/quest4u.py intruders_gu, frenzy.c rows by slot): 11368 Lagombi / Rajang,
+  11370 Cephadrome / Daimyo, 11430 Iodrome, 11427 Congalala / Rathian / Rajang, with 4U's weights, chance and timing.
+  Left out: Red Khezu and Azure Rathalos (not in GU), Apex Seregios (state 20 rerolls to 9..19, all Apex: Phase 5),
+  Tigerstripe in 11370 (another package's monster: a cross-package guest, alloc.py / main.c). GU's pick (0x3ab588, C)
+  spreads the weight of a left-out entry over the others in proportion (4U: that share brings none).
+- Frenzy crystals (C): frenzy.c frenzy_tally (GU 0x3a6108 = 4U 0x6aaaa8) adds a break-list entry with cond 240 for a
+  monster killed / captured while frenzied or after its first frenzy; frenzy_crystal_group (0x354484) answers the
+  species' 4U break group 1 at the quest's rank (frenzy4u.py CRYSTAL_GU; Pure Frenzy Crystal 1645 left out).
 - Done in Phase 3 (engine): s_start rows for all 37 species (4U group-16 picks, C), overcome scripts (state class 0 =
   10/217; the runner mode is the state class, C; 4 port script addresses corrected), per-species show / hide groups
   under 4U cond 10 (s_look), Stygian's sz_rest_w4u reads the engine (frenzy_flag).

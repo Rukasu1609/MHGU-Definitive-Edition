@@ -307,6 +307,8 @@ HOOKS = [
     ('frenzy_unpack_begin', 0xCC154), ('frenzy_unpack', 0xCC830),    # byte 19 = the frenzy flags
     ('frenzy_aura', 0xA42C0),      # GU 0xa4274 past its gates: 4U's frenzy aura instead of GU's rage / tired posts (MID_EXIT)
     ('frenzy_dtor', 0xC9D98),      # uFestaEnemy dtor: the frenzy entry freed
+    ('frenzy_tally', 0x3A6108),    # the quest's kill / capture report (= 4U 0x6aaaa8): a frenzied monster's crystal entry
+    ('frenzy_crystal_group', 0x354484),  # break record group lookup (reward screen 0x3828e8): the crystal group
 ]
 # weapon / sharpness table load exits (gear.c GEAR_HOOK wrappers, out/gear_hooks.inc), "name 0xSITE", written by
 # monsters/gogmazios/tools/gear_weapons_em089.py (gu_class finds and checks each class's site)
@@ -619,18 +621,22 @@ def monsters_c(stub=False):
     out.append('    {0}' if not stages else '')
     out.append('};')
     out.append('const struct port_tour port_tours[] = {')
-    for t in alloc.tours():                  # quest-list order (tools/alloc.py tours)
-        out.append('    {%d, %d, %d},   /* %s */' % (t['quest'], stages.index(t['map']) + 1, port[t['after']],
-                                                  t['map']))
-    out.append('    {0}' if not alloc.tours() else '')
+    pq = alloc.pkg_quests()
+    for t in pq:                             # quest-list order (tools/alloc.py pkg_quests): tours, shared packages'
+        assert t['map'] or not t['tour'], (t['quest'], 'a tour without its map')
+        out.append('    {%d, %d, %d, %d},   /* %s%s */' % (t['quest'], stages.index(t['map']) + 1 if t['map'] else 0,
+                                                       port[t['after']], int(t['tour']), t['pkg'],
+                                                       ' on %s' % t['map'] if t['map'] and not t['tour'] else ''))
+    out.append('    {0}' if not pq else '')
     out.append('};')
     import board_order                       # tools/board_order.py: each ported quest's anchor on its board (C10)
     rows = [] if stub else board_order.plan()[1]   # stub: no board rows, for a compile without GU's files (it reads
                                                    # GU's quest boards: tools/ci_compile.py)
     out.append('const struct port_board port_boards[] = {')
-    for m, q, a, why in rows:
-        out.append('    {%d, %d, %d, %d},   /* %s: %s */' % (q['qid'], a, port[m['name']], m['quests'].index(q['qid']),
-                                                          m['name'], why.replace('*/', '')))
+    pqi = [t['quest'] for t in alloc.pkg_quests()]
+    for m, q, a, why in rows:                # a shared package's quest: monster 255, k = its port_tours index
+        mk = (port[m['name']], m['quests'].index(q['qid'])) if m['name'] in port else (255, pqi.index(q['qid']))
+        out.append('    {%d, %d, %d, %d},   /* %s: %s */' % (q['qid'], a, mk[0], mk[1], m['name'], why.replace('*/', '')))
     out.append('    {0}' if not rows else '')
     out.append('};')
     out.append('const int port_board_n = %d;' % len(rows))

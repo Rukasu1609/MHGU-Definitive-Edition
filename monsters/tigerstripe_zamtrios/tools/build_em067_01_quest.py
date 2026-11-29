@@ -1,10 +1,13 @@
 """build_em067_01_quest.py : the Tigerstripe Zamtrios quest for MHGU, EXTRA G3 Hub quest 11493 = 4U m10821 "Grand
 Finals Confrontation" (4U data: notes/content-data.md section 4). Rank: G3, a deviation (user 2026-10-27: 4U's G1 sits
-below GU's own Zamtrios, G2, and Hyper Zamtrios, G3), so the rank values are GU's G3 ones (Sources). 4U m10830 "Advanced: Tiger-sharq" is not ported:
-its Tigerstripe spawns frenzied (spawn record +0xF = 1, subquest "Suppress its Frenzy (2x)"), and GU has no frenzied
-monsters (user, 2026-10-20: drop it unless importing the frenzy is easy; it is 4U's whole frenzy system).
+below GU's own Zamtrios, G2, and Hyper Zamtrios, G3), so the rank values are GU's G3 ones (Sources). Second quest
+11376 = 4U m10830 "Advanced: Tiger-sharq" (G★8, the Dunes; 2026-11-29, with the core's frenzy engine): the same quest as
+m10821 (spawn record, stat block, minutes, C) except its spawn byte +0xF = 1 (frenzied: module/frenzy.c s_quests row
+{11376, 0x143, 1}), its money and rewards (its own 4U rows A / B; its G1 money is not used either), its text, and
+its subquest 0x4004 "Suppress its Frenzy (2x)", which has no GU type: m10821's subquest (dorsal fin, code 2) and its
+4U text instead (a GAP the frenzy engine may close later). Ranked as 11493 (G3, the maintainer).
 
-  build_em067_01_quest.py [--hp-table N] [--out DIR]
+  build_em067_01_quest.py [--hp-table N] [--out DIR]       (both quests)
 
 Writes (default DIR = monsters/tigerstripe_zamtrios/romfs): the quest arc, loose questData / questLink and the 5 GMDs
 (tools/quest4u.py assemble / write). All new files; the quest shows up through the module's quest_group hook
@@ -36,9 +39,10 @@ from quest4u import (arc_files, text4u, ref, LANGS, T_SET, T_ESL, T_REM, T_SUPP,
 from romfs import RomFS             # noqa: E402
 
 ALLOC = alloc.monster('tigerstripe_zamtrios')
-QID = ALLOC['quests'][0]
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x143; Zamtrios 0x43, swapped to 0x143 at spawn (main.c)
-SRC_4U, ARC_4U, STAGE_4U, EM_4U = 'm10821', 'quest01.arc', 17, 92
+SOURCES = ('m10821', 'm10830')                       # 4U quest of quests[0], quests[1]
+ARC_4U, STAGE_4U, EM_4U = 'quest01.arc', 17, 92
+SUB_4U = 'm10821'                                    # the subquest (and its text) of both: m10830's 0x4004 has no GU type
 Q4U_DIR = os.path.join(ROOT, 'dump/romfs/loc/data')
 TPL = 11327                       # G3 Hub Dunes, one hunt
 ROWS_GU = 11330                   # GU's G3 Zamtrios hunt (Hyper): the stat rows
@@ -46,7 +50,8 @@ STAGE = 5                         # GU Dunes = 4U Dunes (stage 17), user's choic
 # GU subquest code: decimal digits, each a break group (GU Zamtrios quests: 1 head, 2 top fin, 14 head + tail);
 # 4U's dorsal fin = 4U break group 3 = GU group 2 (tools/items_em067_01.py)
 SUB_CODE = 2
-REMS = ('rem_921821', 'rem_922821')          # rows A / B (4U em 92, row, quest 10821): no GU quest uses the names
+REMS = ('rem_921%s', 'rem_922%s')           # rows A / B (4U em 92, row, quest 10821 / 10830: its last 3 digits): no GU
+                                             # quest uses the names
 SETNAME = 'b_m%02dem067_00' % STAGE          # no GU quest has Zamtrios on the Dunes (name unused, checked)
 ICON = alloc.board_byte(ALLOC['ui_icon'])   # board icon: Tigerstripe's cell (module/icons.c; 4U m10821 +0xE8 = 102 = icon 101 + 1,
                                              # its second icon 84 is a label cell, not a monster)
@@ -64,14 +69,22 @@ def main():
                                                  'HP x 3.6); a lower table = shorter tests')
     ap.add_argument('--out', default=os.path.join(MON, 'romfs'))
     a = ap.parse_args()
-    sid = '%07d' % QID
-
     R = RomFS(paths.GU_ROMFS)
+    q4s = arc_files(open(os.path.join(Q4U_DIR, ARC_4U), 'rb').read())
+    for QID, SRC_4U in zip(ALLOC['quests'], SOURCES):
+        build(R, a, q4s, QID, SRC_4U)
+
+
+def build(R, a, q4s, QID, SRC_4U):
+    sid = '%07d' % QID
     tpl = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % TPL))
-    q4 = arc_files(open(os.path.join(Q4U_DIR, ARC_4U), 'rb').read())['loc\\quest\\' + SRC_4U][1]
+    q4 = q4s['loc\\quest\\' + SRC_4U][1]
     assert q4[4:8] == b'v005' and struct.unpack_from('<H', q4, 0xC0)[0] == int(SRC_4U[1:]) and q4[0xC4] == STAGE_4U
     em4, area4, pos4 = spawn_4u(q4)
-    assert em4 == EM_4U and q4[spawn_rec_flag(q4)] == 0, 'not a plain Tigerstripe spawn'
+    frenzy = q4[spawn_rec_flag(q4)]
+    assert em4 == EM_4U and frenzy == (SRC_4U == 'm10830'), 'not the Tigerstripe spawn of %s' % SRC_4U
+    q_sub = q4s['loc\\quest\\' + SUB_4U][1]
+    assert struct.unpack_from('<IHH', q4, 0xDC) == ((0x204, 92, 3) if SRC_4U == SUB_4U else (0x4004, 92, 2)), SRC_4U
 
     # --- questData: the template's (G3 = stars 13, Hub, Dunes, start area, +0x1A, flags, money), then 4U's values
     qd = bytearray(tpl['loc\\quest\\questData\\questData_%07d' % TPL][1])
@@ -109,13 +122,14 @@ def main():
            ('quest\\zako\\emSetList\\z_m00d_000', T_ESL, tpl['quest\\zako\\emSetList\\z_m00d_000'][1])]
     # rewards: rows A / B from 4U (items: tools/items_em067_01.py), slots 2 / 3 the template's (G3 Hub coins),
     # slot 4 (subquest) = row A's table, as in 4U (its subquest list is row A's)
-    rems = {name: quest4u.rem_4u(q4, row, items_em067_01.gu_item) for row, name in zip(REWARD_ROWS_4U, REMS)}
+    rem_names = tuple(r % SRC_4U[-3:] for r in REMS)
+    rems = {name: quest4u.rem_4u(q4, row, items_em067_01.gu_item) for row, name in zip(REWARD_ROWS_4U, rem_names)}
     assert struct.unpack_from('<I', q4, SUB_ROW_4U)[0] == struct.unpack_from('<I', q4, REWARD_ROWS_4U[0])[0], \
         'the 4U subquest rewards are not row A'
     tlink = tpl['loc\\quest\\questLink\\questLink_%07d' % TPL][1]
     # 15 refs: 5 setEmMain, 3 emSetList, 5 rem, supp, questPlus
     tnames = [tlink[8 + 20 * i + 4:8 + 20 * (i + 1)].split(b'\0')[0].decode() for i in range(15)]
-    REM = [REMS[0], REMS[1], tnames[10], tnames[11], REMS[0]]
+    REM = [rem_names[0], rem_names[1], tnames[10], tnames[11], rem_names[0]]
     for r in sorted(set(REM)):
         res.append(('quest\\rem\\' + r, T_REM, rems[r] if r in rems else tpl['quest\\rem\\' + r][1]))
     res.append(('quest\\supp\\supp_' + sid, T_SUPP, tpl['quest\\supp\\supp_%07d' % TPL][1]))
@@ -127,10 +141,14 @@ def main():
 
     # --- text (4U, 5 languages) + arc layout + files (tools/quest4u.py)
     t4 = text4u(q4)
+    for lang, strs in text4u(q_sub).items():               # m10830: m10821's subquest text (its subquest, above)
+        t4[lang][6] = strs[6]
     gmds = quest4u.quest_gmds(tpl, TPL, sid, t4)
     quest4u.write(a.out, quest4u.assemble(res, link, gmds, qd, sid))
     print('quest %d: stage %d, %d min, em %#x (stand-in %#x), rows %d/%d/%d, spawn area %d %s, "%s"' % (
         QID, qd[0x14], qd[0x16], EM_ID, BOSS_ID, hp, atk, other, area4, pos4[:3], t4['eng'][0]))
+    if frenzy: print('quest %d: frenzy row { %d, %#x, %d } (4U %s spawn byte +0xF); subquest 0x4004 -> %s\'s (GAP)' % (
+        QID, QID, EM_ID, frenzy, SRC_4U, SUB_4U))
 
 
 def gu_rows(R):

@@ -8,6 +8,7 @@
 #include "util.h"
 #include "game.h"
 #include "port.h"
+#include "frenzy.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
@@ -211,22 +212,24 @@ int port_tour_of(uint32_t quest_id)
     return -1;
 }
 
-/* a tour ships in its map's package: its questData file and the map's stage arc */
+/* a tour ships in its map's package: its questData file and the map's stage arc; a shared package's quest: its
+ * questData file (the package's own files come with it), and its map's stage arc when it runs on one */
 int port_tour_present(int t)
 {
     static uint8_t s_present[PORT_TOUR_N + 1];       /* 0 not checked, 1 yes, 2 no */
     if (t < 0 || t >= PORT_TOUR_N) return 0;
     if (!s_present[t]) {
         const struct port_tour *pt = &port_tours[t];
-        s_present[t] = questdata_present(pt->quest) && pt->stage && port_stage_installed(&port_stages[pt->stage - 1])
-                       ? 1 : 2;
-        logf("mhgu-de: tour %u (%s) %s", pt->quest, port_stages[pt->stage ? pt->stage - 1 : 0].name,
-             s_present[t] == 1 ? "present" : "NOT present");
+        s_present[t] = questdata_present(pt->quest) && (pt->stage ? port_stage_installed(&port_stages[pt->stage - 1])
+                                                                  : !pt->tour) ? 1 : 2;
+        logf("mhgu-de: %s %u (%s) %s", pt->tour ? "tour" : "package quest", pt->quest,
+             pt->stage ? port_stages[pt->stage - 1].name : "GU stage", s_present[t] == 1 ? "present" : "NOT present");
     }
     return s_present[t] == 1;
 }
 
-/* present = nativeNX/loc/quest/questData/questData_%07d.ext exists */
+/* present = nativeNX/loc/quest/questData/questData_%07d.ext exists and, when it has a frenzied GU-native boss, its
+ * frenzy arc (the frenzy package it requires) */
 int port_quest_present(int m, int k)
 {
     static uint8_t s_present[PORT_N][PORT_QUESTS];   /* 0 not checked, 1 yes, 2 no */
@@ -238,6 +241,10 @@ int port_quest_present(int m, int k)
     uint32_t r = fs_entry_type(&type, path);
     s_present[m][k] = !r && type == 1 ? 1 : 2;
     if (s_present[m][k] != 1) logf("mhgu-de: %s quest %u NOT present (%s)", port_monsters[m].name, id, path);
+    else if (!frenzy_quest_ready(id)) {             /* a frenzied GU-native boss without its arc (frenzy.c) */
+        s_present[m][k] = 2;
+        logf("mhgu-de: %s quest %u NOT present (its frenzy arcs are missing)", port_monsters[m].name, id);
+    }
     return s_present[m][k] == 1;
 }
 
@@ -312,7 +319,7 @@ const struct port_stage *port_running_stage(void)
     int m = port_quest_owner(id, 0), t;
     if (m >= 0) return port_monsters[m].stage && port_installed(m) ? &port_stages[port_monsters[m].stage - 1] : 0;
     t = port_tour_of(id);
-    return t >= 0 && port_tour_present(t) ? &port_stages[port_tours[t].stage - 1] : 0;
+    return t >= 0 && port_tours[t].stage && port_tour_present(t) ? &port_stages[port_tours[t].stage - 1] : 0;
 }
 
 /* port_running_stage, only while the running quest's stage is the map's GU stage: a monster with a map can have quests

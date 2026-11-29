@@ -26,7 +26,9 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
           10775, 10776, 10777, 10778, 10779, 11426, 11427, 11428, 11429, 1023, 1024, 10780, 11430, 10781, 1025,
           1056, 10782, 10783, 11451, 1057, 1058, 1059, 10784, 10785, 11452, 11368, 11453,
           1062, 11370, 11371, 841, 10547, 11372, 1068, 11138, 11139, 11140, 11374, 11373, 11498, 11499, 11497,
-          11378, 11379, 11380, 737, 744, 10445, 11137, 10450, 11255]
+          11378, 11379, 11380, 737, 744, 10445, 11137, 10450, 11255,
+          10233, 10336, 10337, 10338, 10234, 10339, 10340, 10341, 10786, 10787, 10788, 10789, 10235, 10342, 10343,
+          10793, 10672, 10673, 10674, 10794, 11251, 10344, 10548, 10795, 11375, 11252, 11377, 11376]
                                         # entry; v1.0 RomFS); 107NN = Hub HR 7, 114NN = Hub G4 (the ID's digits decide
                                         # which hub loads it, the questData bytes the rank: plan.md Dalamadur 6.),
                                         # 10NN = village ★10 (Stygian Zinogre, 2026-10-28); 10780 / 11430 / 10781 /
@@ -67,7 +69,13 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
                                         # unshipped Sunken Hollow / Berserk Tetsucabra work). Exceptions to the "only
                                         # the quests 4U has" rule, the user's: Monoblos' hub copies, Blue Yian Kut-Ku's
                                         # hub copy 10450 and his G2 addition 11255 (marked as additions everywhere)
-quest_slots =[1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 1110114, 1110115]
+                                        # 10233 .. 11377 (the frenzy quests, shared/frenzy, 2026-11-29) and 11376
+                                        # (Tigerstripe's 4U m10830): no q%07d.arc in the v1.4 RomFS, no quest_group entry,
+                                        # not in the catalog 0x1595e98, C; 102NN / 103NN / 105NN / 106NN / 107NN = Hub
+                                        # 2 / 3 / 5 / 6 / 7 stars, 112NN / 113NN = G2 / G3; 11377 is a G4 quest under a
+                                        # 113NN ID (GU's board comes from questData +0x12, the loader only wants NN 1..99:
+                                        # 11493 is the other way round)
+quest_slots = [1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 1110114, 1110115, 1111011]
                                         # quest_group group-127 entries renamed in memory. 1010007 / 1010177 / 1110009 /
                                         # 1110114 / 1110115 (indexes 1307 / 1329 / 1314 / 1393 / 1394, 2026-10-21):
                                         # absent from the catalog, like 1011048 /
@@ -75,7 +83,8 @@ quest_slots =[1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 111
                                         # catalog 0x1595e98 (205 x {u32 quest, u32 serial}), so no save can hold them
                                         # (their RomFS files exist, unused by our own IDs). 1011009 / 1011003 ARE in
                                         # that catalog (to verify: a downloaded event quest of that ID would share
-                                        # the slot)
+                                        # the slot). 1111011 (index 1461, group 127, 2026-11-29: Tigerstripe's second
+                                        # quest; not in the catalog, C; 1111010 is the appended quests' placeholder)
 items = [2977, 2990]                    # DUMMY materials (more needs ~24 code patches)
 decorations = [2889, 2899]              # DUMMY decorations (type 3)
 bgm_ids = [0x900, 0x9ff]                # stream sequence IDs absent from GU's bgm_bt (bgm_stqr hook)
@@ -160,8 +169,8 @@ icon_4u = 101                           # its quest's board icon (4U m10821 +0xE
 notes_entry = 124
 items = [2986, 2990]                    # 4U 1357..1361 (T.Zamtrios Shard, Piel, Grandfin, Sawtooth+, Tailbrand)
 standin_id = 0x43                       # its quests name Zamtrios (loader-visible), swapped to 0x143 at spawn
-quests = [11493]                        # 4U m10821 (m10830 dropped: its frenzied spawn needs 4U's frenzy system)
-quest_slots = [1011048]
+quests = [11493, 11376]                 # 4U m10821, m10830 (its frenzied spawn: the core's frenzy engine, 2026-11-29)
+quest_slots = [1011048, 1111011]
 armor_models = [436, 437]               # 4U Zamtrios Z Blademaster / Gunner (unused in GU)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's; unused in GU)
@@ -900,3 +909,17 @@ append = {stage_name = 1}               # its own data file (maps/sunken_hollow/
                                         # the board name "S. Hollow" (TXTA), as no monster of it names the stage yet
 bgm_ids = [0x905]                       # its own battle theme, 4U bgm_stage_02, for monsters without a theme of their
                                         # own (the maintainer, 2026-11-29; module/bgm.c map_theme)
+
+# ---- shared packages (shared/<name>) that own quest IDs, never a registry index ------------------------------------
+# Their quests ([[quest]] in the package's package.toml) are appended to the quest list right after the quests (and
+# tours) of `append_after`, like a map's tours (module/quest.c, tools/alloc.py pkg_quests); the order never changes.
+
+[[shared]]
+name = "frenzy"                         # shared/frenzy: 4U's frenzy quests of GU-native monsters (notes/frenzy-apex.md
+                                        # "Frenzy quests"), in 4U number order: 513 517 603 606 615 616 620 622 908 909 910
+                                        # 2628 10319 10322 10323 10522 10528 10529 10530 10618 10827 60001 60121 60142
+                                        # 60242 62201 62203
+quests = [10233, 10336, 10337, 10338, 10234, 10339, 10340, 10341, 10786, 10787, 10788, 10789, 10235, 10342, 10343,
+          10793, 10672, 10673, 10674, 10794, 11251, 10344, 10548, 10795, 11375, 11252, 11377]
+append_after = "blue_yian_kut_ku"       # after the last monster entry and the Sunken Hollow tours: no earlier quest's
+                                        # list index moves

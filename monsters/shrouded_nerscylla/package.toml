@@ -4,7 +4,10 @@ title = "Shrouded Nerscylla"
 class = "Temnoceran"       # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "0.1.19"      # bump on every published change of this monster's files (data, assets or code); 0.1.19:
                         # the 4U frenzy aura in the arc (PEL u 4013..4015 from 4U MEF 1013..1015) for the core frenzy
-                        # engine; her 4U AI's op 0x87 blocks (a target test, not frenzy) whole again; 0.1.18:
+                        # engine; her 4U AI's op 0x87 blocks (a target test, not frenzy) whole again; 11370 gets 4U
+                        # m10902's frenzied intruders Cephadrome and Daimyo Hermitaur (GU's intruder system,
+                        # tools/quest4u.py intruders_gu; Tigerstripe Zamtrios: another package's monster, not yet),
+                        # so it requires the frenzy package; 0.1.18:
                         # rebuilt on Arch: arcs recompressed, same content; 0.1.17:
                         # her Nightfall Blaster HBGs' 4U crouching fire, internal ammo, recoil, reload and deviation
                         # (tools/weapons4u.py, issue #51; data only, core 3.1.0); 0.1.16:
@@ -28,6 +31,7 @@ version = "0.1.19"      # bump on every published change of this monster's files
                         # debris (cm200_067) no longer on her moves, 4U's dust at her dig-in again; 0.1.1: GU's ground trail while she travels under the ground; 0.1.0: the first build
 requires_core = "2.0.0"    # oldest core module (exefs) that runs this version: the first with her hooks, the
                            # weapons' own sharpness (KIRX, module/gear.c) and armor past the 576 "listed" bits
+requires = ["frenzy"]      # packages it needs besides the core: 11370's frenzied intruders (em0NN_15 arcs)
 code = "em070_01"          # C prefix of its module code (hooks gated on her ID)
 gu_class = "uEm070_00"     # GU's Nerscylla class runs it as variant 1 (module/build.py: registry DTI = donor's)
 

@@ -3,7 +3,10 @@ name = "stygian_zinogre"
 kind = "monster"
 title = "Stygian Zinogre"
 class = "Fanged Beast"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "1.0.8"       # bump on every published change of this monster's files (data, assets or code); 1.0.8:
+version = "1.0.9"       # bump on every published change of this monster's files (data, assets or code); 1.0.9:
+                        # requires the frenzy package: 10778's Zinogre and 1024's Seregios are frenzied (4U m10612 /
+                        # m01029, their em0NN_15 arcs, module/frenzy.c); 11427 gets 4U m10930's frenzied intruders
+                        # Congalala, Rathian and Rajang (GU's intruder system, tools/quest4u.py intruders_gu); 1.0.8:
                         # the 4U frenzy aura in the arc (PEL u 4013..4015 from 4U MEF 1013..1015) for the core frenzy
                         # engine; 1.0.7:
                         # the Tigrex / Zinogre board icons in 10777 / 10778 are GU's regular ones, were the Hyper ones
@@ -12,7 +15,7 @@ version = "1.0.8"       # bump on every published change of this monster's files
                         # was 1: their first item always drawn): 11429's rows A and B; 1.0.5:
                         # its Chinese text (lang/zh_TW.toml, zh_CN.toml; core 2.1.0)
 requires_core = "1.7.3"    # oldest core module (exefs) that runs this version: its sound-variable / aura hooks (issue #8)
-requires = ["heavens_mount"]  # packages it needs besides the core (maps/<name>; later shared utilities)
+requires = ["heavens_mount", "frenzy"]  # packages it needs besides the core (maps/<name>; later shared utilities)
 code = "em057_01"          # C prefix of its module code (hooks gated on GU variant 1)
 gu_class = "uEm057_00"     # GU's Zinogre class runs it as variant 1 (module/build.py: registry DTI = donor's)
 

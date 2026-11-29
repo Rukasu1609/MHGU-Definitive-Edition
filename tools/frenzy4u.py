@@ -26,7 +26,7 @@ Marks: C = read in 4U code or data, S = strong (notes/frenzy-apex.md).
 """
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import emdata4u, paths
+import emdata4u, items4u, paths
 
 MEM_4U = os.path.join(paths.DUMP, 'exefs_v11', 'mem.bin')
 BASE_4U = 0x100000
@@ -34,6 +34,14 @@ THR, THR_G = 0xffecb8, 0xffedae
 TIMER_A, TIMER_B = 0xf3a2b8, 0xf3a2fe
 EM_COUNT = 123                     # 4U em ids 0..122: the threshold tables are contiguous (0xffecb8 + 2 * 123)
 SPEED_MAX = 8                      # pairs per speed table (the longest 4U table seen holds 5)
+# Frenzy crystals (C, 4U 0x6aaaa8): a monster killed or captured while frenzied, frenzied at spawn or overcome once
+# (W+0x544) adds one entry of break group 1 to the quest's break list (0x6a8920(mgr, em, 1, 2)), rolled once at the
+# reward screen from the em's group 1 at the quest's rank (getter 0x68effc; rank 0x6bc55c = 1 low, 2 high, 3 G).
+# Group 1 holds only the crystals: 4U 688 Frenzy Shard, 689 Frenzy Crystal, 690 Vile Frenzy Crystal -> GU 2134..2136;
+# 1645 Pure Frenzy Crystal has no GU item: left out, so GU's roll (weights summed, GU 0x3828e8) lands on the others.
+CRYSTAL_GU = {688: 2134, 689: 2135, 690: 2136, 1645: None}
+CRYSTAL_RANKS = (1, 2, 3)
+CRYSTAL_N = 4                      # entries per rank (the longest 4U group 1 holds 3), then the chance-255 end
 
 # GU em ID -> (4U em, 4U 10/217 overcome script address or 0 = not filled). List C of notes/frenzy-apex.md. Marks: C =
 # the dispatch read (0x949634 + the class's 10/x dispatcher); the class / em of each address in the comment.
@@ -100,6 +108,17 @@ def script_c(mem, gu, addr):
     return recs + ['static const struct frenzy_step %s[] = { %s };' % (name, ', '.join(items))], name
 
 
+def crystals(mem, em):
+    """C initializer of frenzy_species.crystal: em's 4U break group 1 per CRYSTAL_RANKS, GU items"""
+    ranks = []
+    for r in CRYSTAL_RANKS:
+        grp = items4u.breaks_em(mem, em, [(1, 1)], r, lambda k: CRYSTAL_GU[k])
+        ents = [(c, n, i) for c, n, i in (grp[0][1] if grp else []) if i]
+        if len(ents) > CRYSTAL_N: sys.exit('frenzy4u: 4U em%03d group 1 rank %d: %d entries' % (em, r, len(ents)))
+        ranks.append('{ %s }' % ', '.join(['{ %d, %d, %d }' % e for e in ents] + ['{ 255, 0, 0 }']))
+    return '{ %s }' % ', '.join(ranks)
+
+
 def header(stub=False):
     """frenzy_data.h; stub: no species, zero timers (tools/ci_compile.py: CI has no 4U inputs)"""
     if stub:
@@ -127,9 +146,9 @@ def header(stub=False):
             lines, sname = script_c(mem, gu, script)
             out += lines
         tab = lambda t: '{ %s }' % ', '.join('{ %d, %d }' % x for x in t) if t else '{ { 0, 0 } }'
-        rows.append('    { 0x%02x, %d, 0x%x, %d, %d, %ff, %ff, %ff, %ff, %d, %d, %d, %d, %s, %s, %s },'
+        rows.append('    { 0x%02x, %d, 0x%x, %d, %d, %ff, %ff, %ff, %ff, %d, %d, %d, %d, %s, %s, %s, %s },'
                     % (gu, em, flags, tired, hz, stam, rate, cap_atk, cap_oth, thr[em], thr_g[em], len(atk), len(oth),
-                       tab(atk), tab(oth), sname))
+                       tab(atk), tab(oth), sname, crystals(mem, em)))
     out += ['static const struct frenzy_species frenzy_species[] = {'] + rows + ['};',
             '#define FRENZY_SPECIES_N %d' % len(rows)]
     for name, a in (('frenzy_timer_a', TIMER_A), ('frenzy_timer_b', TIMER_B)):

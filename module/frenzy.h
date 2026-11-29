@@ -7,6 +7,9 @@
 struct frenzy_mrec { uint32_t motion; float blend, start; uint32_t flags, count, last; };
 struct frenzy_step { uint32_t type; const void *value; };   /* type 0 / 1: a record; 3: frames; 0xfe / 0xff: end */
 
+/* a GU break reward group entry (GU 0x3828e8 reads {u8 chance, u8 count, u16 item}, closed by chance 255, C) */
+struct frenzy_crystal { uint8_t chance, count; uint16_t item; };
+
 /* one species: 4U's frenzy block (etd word 32), its two overcome thresholds, its overcome reaction script */
 struct frenzy_species {
     uint16_t gu_id;
@@ -19,6 +22,7 @@ struct frenzy_species {
     uint8_t n_atk, n_other;
     int16_t atk[8][2], other[8][2]; /* (weight, speed %) */
     const struct frenzy_step *overcome;   /* 0 = not filled: the overcome runs without a motion */
+    struct frenzy_crystal crystal[3][5];  /* 4U break group 1 at 4U rank 1 / 2 / 3 (LR / HR / G) as a GU reward group */
 };
 
 /* 4U 0x68e524's records (the u8 after the chance dropped) */
@@ -33,12 +37,16 @@ struct frenzy_timer { uint16_t step_s, chance, after_s, max_s, hp_pct; };
 #define FRZ_POWER     0x80    /* attack power class + 1 */
 #define FRZ_HITZONE   0x100   /* hitzone values + (not ported: no GU site, frenzy.c) */
 
-/* the 4U frenzy state a quest gives a GU monster at spawn (1..5 frenzy, 9..24 Apex: not yet) */
-struct frenzy_quest { uint32_t quest; uint16_t em_id; uint8_t state; };
+/* the 4U frenzy state a quest gives a GU monster at spawn (1..5 frenzy, 9..24 Apex: not yet). slot: the GU boss slot
+ * + 1 the row is for (1, 2 the quest's bosses, 3..5 its intruders), 0 = every monster of that ID in the quest */
+struct frenzy_quest { uint32_t quest; uint16_t em_id; uint8_t state, slot; };
 
 /* 4U's frenzy fields of a monster as the engine keeps them: field 0x53a (frenzied), 0x544 (frenzied at spawn or once
  * overcome / started), 0x545 (Apex once: 0 until Apex is ported); 0 for a monster without a frenzy state */
 uint32_t frenzy_flag(void *self, uint32_t field);
+
+/* 1 = every frenzy arc the quest's rows need is installed (port.c: a quest without them stays unavailable) */
+int frenzy_quest_ready(uint32_t quest);
 
 /* stage_alias.c's arc path hook passes kind-48 (enemy arc) requests here */
 void frenzy_arc_path(uint32_t *regs);

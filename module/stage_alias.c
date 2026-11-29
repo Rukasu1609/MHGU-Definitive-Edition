@@ -114,7 +114,7 @@ static const struct port_stage *quest_stage(uint32_t id)  /* a listed quest's st
     int m = port_quest_owner(id, 0), t;
     if (m >= 0) return port_monsters[m].stage && port_installed(m) ? &port_stages[port_monsters[m].stage - 1] : 0;
     t = port_tour_of(id);
-    return t >= 0 && port_tour_present(t) ? &port_stages[port_tours[t].stage - 1] : 0;
+    return t >= 0 && port_tours[t].stage && port_tour_present(t) ? &port_stages[port_tours[t].stage - 1] : 0;
 }
 
 static void stage_name_swap(uint32_t *regs, uint32_t rec, const char *site)
