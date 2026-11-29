@@ -7,7 +7,7 @@ carves() gives the hagi files that build_apex_arc.py puts in each Apex arc (mani
 
 Marks: C = read in 4U / GU data.
 Items (C, 4U item table and text): 4U 1646 Zenith Wyvern Gem / 1647 Zenith Wyvern Gem L, the 4U Apex ems' break group
-1, and 4U 1538 Twisted Stouthorn (Apex Diablos' horn break), which no GU item matches -> GU 3064 / 3065 / 3066 appended
+1, and 4U 1538 Twisted Stouthorn (Apex Diablos' horn break), which no GU item matches -> GU 3071 / 3072 / 3073 appended
 (allocations.toml apex_rajang items: the package's first entry holds them; every Apex data file ships in core, so the
 item records exist whatever is installed). Record = GU's DUMMY
 template + 4U's rarity / icon / colour / price, GU category = the most common one of the GU materials with the same

@@ -28,8 +28,8 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
           1062, 11370, 11371, 841, 10547, 11372, 1068, 11138, 11139, 11140, 11374, 11373, 11498, 11499, 11497,
           11378, 11379, 11380, 737, 744, 10445, 11137, 10450, 11255,
           431, 642, 643, 644, 430, 647, 645, 646, 1060, 1061, 1063, 1064, 10235, 10342, 10343,
-          10793, 10672, 10673, 10674, 10794, 11251, 10344, 10548, 10795, 11375, 11252, 11377, 11376,
-          1065, 11378, 11379, 11380, 11381, 11382, 11383, 11384, 11385, 11386, 11387, 11388, 11389, 11390]
+          10793, 10672, 10673, 10674, 10794, 11257, 10344, 10548, 10795, 11375, 11258, 11377, 11376,
+          1065, 11391, 11392, 11393, 11381, 11382, 11383, 11384, 11385, 11386, 11387, 11388, 11389, 11390]
                                         # entry; v1.0 RomFS); 107NN = Hub HR 7, 114NN = Hub G4 (the ID's digits decide
                                         # which hub loads it, the questData bytes the rank: plan.md Dalamadur 6.),
                                         # 10NN = village ★10 (Stygian Zinogre, 2026-10-28); 10780 / 11430 / 10781 /
@@ -79,9 +79,13 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
                                         # the class comes from questData +0x13), 102NN / 103NN / 105NN / 106NN / 107NN = Hub
                                         # 2 / 3 / 5 / 6 / 7 stars, 112NN / 113NN = G2 / G3; 11377 is a G4 quest under a
                                         # 113NN ID (GU's board comes from questData +0x12, the loader only wants NN 1..99:
-                                        # 11493 is the other way round). 1065 / 11378 .. 11390 (the Apex quests,
+                                        # 11493 is the other way round). 1065 / 11381 .. 11393 (the Apex quests,
                                         # monsters/apex, 2026-11-29: the same check; 1065 = village 10-star G class,
-                                        # 113NN = G4 questData under 113NN IDs as 11377)
+                                        # 113NN = G4 questData under 113NN IDs as 11377). Rebased on #60 (2026-11-30):
+                                        # the Apex 11378..11380 became 11391..11393 (Black Diablos' since #60), the
+                                        # frenzy 11251 / 11252 became 11257 / 11258 (11251..11254: the unshipped Sunken
+                                        # Hollow / Berserk Tetsucabra work above); the same check (no q%07d.arc, no
+                                        # questData, not in the catalog 0x1595e98, C)
 quest_slots = [1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 1110114, 1110115, 1111011]
                                         # quest_group group-127 entries renamed in memory. 1010007 / 1010177 / 1110009 /
                                         # 1110114 / 1110115 (indexes 1307 / 1329 / 1314 / 1393 / 1394, 2026-10-21):
@@ -922,9 +926,9 @@ upgrade_in = [11138]                # Desert Seltas' 11138 (4U m10805: an Apex R
                                     # 0x17 intruder becomes 0x317 while the apex package is installed (the maintainer)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
 stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
-items = [3064, 3066]                # appended after the frenzy package's: 4U 1646 / 1647 Zenith Wyvern Gem / Gem L, the
+items = [3071, 3073]                # appended after the frenzy package's: 4U 1646 / 1647 Zenith Wyvern Gem / Gem L, the
                                     # 8 Apex' break group 1, and 4U 1538 Twisted Stouthorn, Apex Diablos' horn break
-                                    # (3066, 2026-11-29: unreleased, nothing appended after it; monsters/apex/tools/
+                                    # (3073, 2026-11-29: unreleased, nothing appended after it; monsters/apex/tools/
                                     # items_apex.py); in the first Apex entry's data file, as the package's first entry
                                     # (all 8 data files ship in core)
 
@@ -961,7 +965,7 @@ save = "lease"
 name_entry = 44                     # the parent's (GU's entry = its registry index)
 notes = false
 standin_id = 0x39                   # its quests name the parent (loader-visible), swapped to its ID at spawn
-quests = [11378]                    # 4U m11017 (monsters/apex/tools/build_apex_quest.py)
+quests = [11391]                    # 4U m11017 (monsters/apex/tools/build_apex_quest.py)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
 stage_alias = [24, 30]              # Heaven's Mount (maps/heavens_mount), as Stygian Zinogre's
 
@@ -994,7 +998,7 @@ save = "lease"
 name_entry = 114                    # the parent's (GU's entry = its registry index)
 notes = false
 standin_id = 0x7                    # its quests name the parent (loader-visible), swapped to its ID at spawn
-quests = [1065, 11380, 11389]       # 4U m01028 m11020 m60246 (monsters/apex/tools/build_apex_quest.py)
+quests = [1065, 11393, 11389]       # 4U m01028 m11020 m60246 (monsters/apex/tools/build_apex_quest.py)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
 
 [[monster]]
@@ -1025,7 +1029,7 @@ save = "lease"
 name_entry = 27                     # the parent's (GU's entry = its registry index)
 notes = false
 standin_id = 0x20                   # its quests name the parent (loader-visible), swapped to its ID at spawn
-quests = [11379]                    # 4U m11019 (monsters/apex/tools/build_apex_quest.py)
+quests = [11392]                    # 4U m11019 (monsters/apex/tools/build_apex_quest.py)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
 stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
 
@@ -1085,7 +1089,7 @@ name = "frenzy"                         # shared/frenzy: 4U's frenzy quests of G
                                         # 2628 10319 10322 10323 10522 10528 10529 10530 10618 10827 60001 60121 60142
                                         # 60242 62201 62203
 quests = [431, 642, 643, 644, 430, 647, 645, 646, 1060, 1061, 1063, 1064, 10235, 10342, 10343,
-          10793, 10672, 10673, 10674, 10794, 11251, 10344, 10548, 10795, 11375, 11252, 11377]
+          10793, 10672, 10673, 10674, 10794, 11257, 10344, 10548, 10795, 11375, 11258, 11377]
 append_after = "blue_yian_kut_ku"       # after the last monster entry and the Sunken Hollow tours: no earlier quest's
                                         # list index moves
 items = [3070, 3070]                    # appended: 4U 1645 Pure Frenzy Crystal, the frenzy engine's G-rank crystal
