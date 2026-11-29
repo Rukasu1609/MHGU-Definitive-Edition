@@ -326,6 +326,21 @@ HOOKS = [
     # 4U's Wystones (wystone.c)
     ('wystone_tick', 0x2A49E8),    # hunter status update 0x2a49c0 before its 0x27bcd0 test (r4 = player): the timers
     ('wystone_brace', 0x1793F8),   # hunter damage-taken calc 0x178b00 at its float -> int: Brace x0.75
+    ('wystone_whet_jump', 0x2D6700),  # Whetstone action 0x2d6634 step 1: a stone's use takes the frame-96 jump (MID_EXIT)
+    ('wystone_whet_use', 0x2D67A8),   # its frame 260 past the 0x3a5ed0 test: the stone activates (MID_EXIT)
+    ('wystone_whet_se', 0x2D68CC),    # its frame 274: no weapon sound for a stone (MID_EXIT)
+    ('wystone_dmg_m', 0x1774F8),   # hunter melee handler 0x176ad0 at raw + element: Force / Element / Drive, Apex rule
+    ('wystone_dmg_s', 0x173F9C),   # hunter shot handler 0x173a24, the same
+    ('wystone_status', 0x9D8C0),   # monster status add 0x9d8b4 (vt+0x40c): none on an Apex hit without Element (MID_EXIT)
+    # the Wystone selection in the Item Box menu (wystone_ui.c)
+    ('wui_menu_setup', 0x5C3FAC),  # cUIOLeftMenu setup (r1 type, r2 entries): the village menu shows one more row
+    ('wui_count', 0x7145D4),       # the box's top cursor setup 0x714598 (r5 GU's entry count): one more entry
+    ('wui_row', 0x5C20F8),         # the menu's row loop past each row's text: our row, the scroll, the highlight (r9)
+    ('wui_panel', 0x5C2610),       # the sub-list window's place (r1 the cursor row): minus the scroll
+    ('wui_frame', 0x5C5700),       # cUIOListWindow's cursor frame (r2 the cursor row): minus the scroll
+    ('wui_subtext', 0x5C25CC),     # the menu's sub-list texts done: our two slot rows
+    ('wui_open', 0x71416C),        # the box's confirm (r5 the entry): ours opens its sub-list (MID_EXIT)
+    ('wui_sub', 0x7140FC),         # the box's state 3 before its case switch: our sub-list's update
 ]
 # weapon / sharpness table load exits (gear.c GEAR_HOOK wrappers, out/gear_hooks.inc), "name 0xSITE", written by
 # monsters/gogmazios/tools/gear_weapons_em089.py (gu_class finds and checks each class's site)
@@ -360,6 +375,12 @@ MID_EXIT = {
     'frenzy_act': 0xA5CC0,       # frenzy.c: past the slot-125 call, our action ran instead
     'frenzy_aura': 0xA440C,      # frenzy.c: 0xa4274's pop, GU's rage / tired posts skipped while frenzied
     'frenzy_op91': 0x855A0,      # frenzy.c: the dispatcher's advance (r0 = 0: the Apex block's body runs)
+    # wystone.c
+    'wystone_whet_jump': 0x2D674C, # the frame-96 -> 238 jump
+    'wystone_whet_use': 0x2D68B8,  # past the item use, sharpness and Protective Polish
+    'wystone_whet_se': 0x2D69B4,   # past the frame-274 sound: the motion end test
+    'wystone_status': 0x9DB10,     # 0x9d8b4's epilogue: no status added
+    'wui_open': 0x714298,          # wystone_ui.c: the frame's end past the cases (0x713db8's common tail)
     'frenzy_bounce_b': 0x178374, # frenzy.c: movne r10, r9 with the trampoline's NE flags: hit class 0 (bounce)
     'frenzy_bounce_g': 0x174AE8, # frenzy.c: movne r0, #0, the same
     'frenzy_gate_1': 0xDE577C, 'frenzy_gate_2': 0xDEFD28, 'frenzy_gate_3': 0xE8220C,   # frenzy.c: the gates'
@@ -941,7 +962,8 @@ def main():
     srcs = [os.path.join(HERE, f) for f in ('crt0.S', 'main.c', 'util.c', 'port.c', 'quest.c', 'items.c', 'gear.c',
                                             'notes.c', 'stage_alias.c', 'bgm.c', 'icons.c', 'save.c',
                                             'modsave.c', 'savefile.c', 'b0gate.c', 'shell.c', 'efx.c',
-                                            'shellswap.c', 'nextact.c', 'frenzy.c', 'wystone.c')]
+                                            'shellswap.c', 'nextact.c', 'frenzy.c', 'wystone.c',
+                                            'wystone_ui.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]
