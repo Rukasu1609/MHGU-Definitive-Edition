@@ -3,7 +3,7 @@
  "id": "0x320",
  "registry_index": 157,
  "file_id_base": "0x10c40",
- "file_count": 5,
+ "file_count": 10,
  "manifest": [
   {
    "field": 0,
@@ -299,38 +299,38 @@
   },
   {
    "field": 46,
-   "file_id": "0x875b",
-   "path": "enemy\\hagi\\hagi_s0_em032_00",
+   "file_id": "0x10c45",
+   "path": "enemy\\hagi\\hagi_s0_em032_03",
    "type": "0x33a84e14",
-   "source": "shared (em032_00, its file ID)"
+   "source": "Apex (own)"
   },
   {
    "field": 47,
-   "file_id": "0x875c",
-   "path": "enemy\\hagi\\hagi_s1_em032_00",
+   "file_id": "0x10c46",
+   "path": "enemy\\hagi\\hagi_s1_em032_03",
    "type": "0x33a84e14",
-   "source": "shared (em032_00, its file ID)"
+   "source": "Apex (own)"
   },
   {
    "field": 48,
-   "file_id": "0x875d",
-   "path": "enemy\\hagi\\hagi_s2_em032_00",
+   "file_id": "0x10c47",
+   "path": "enemy\\hagi\\hagi_s2_em032_03",
    "type": "0x33a84e14",
-   "source": "shared (em032_00, its file ID)"
+   "source": "Apex (own)"
   },
   {
    "field": 49,
-   "file_id": "0x875e",
-   "path": "enemy\\hagi\\hagi_s3_em032_00",
+   "file_id": "0x10c48",
+   "path": "enemy\\hagi\\hagi_s3_em032_03",
    "type": "0x33a84e14",
-   "source": "shared (em032_00, its file ID)"
+   "source": "Apex (own)"
   },
   {
    "field": 50,
-   "file_id": "0x875f",
-   "path": "enemy\\hagi\\hagi_s4_em032_00",
+   "file_id": "0x10c49",
+   "path": "enemy\\hagi\\hagi_s4_em032_03",
    "type": "0x33a84e14",
-   "source": "shared (em032_00, its file ID)"
+   "source": "Apex (own)"
   }
  ],
  "files": [
@@ -363,6 +363,36 @@
    "path": "enemy\\cmd_tbl\\em032_03_cmdtbl",
    "type": "0x3aabba02",
    "path_hash": "0xd7c925d9"
+  },
+  {
+   "file_id": "0x10c45",
+   "path": "enemy\\hagi\\hagi_s0_em032_03",
+   "type": "0x33a84e14",
+   "path_hash": "0x64f91ef8"
+  },
+  {
+   "file_id": "0x10c46",
+   "path": "enemy\\hagi\\hagi_s1_em032_03",
+   "type": "0x33a84e14",
+   "path_hash": "0x8b3b75c6"
+  },
+  {
+   "file_id": "0x10c47",
+   "path": "enemy\\hagi\\hagi_s2_em032_03",
+   "type": "0x33a84e14",
+   "path_hash": "0x600ccec5"
+  },
+  {
+   "file_id": "0x10c48",
+   "path": "enemy\\hagi\\hagi_s3_em032_03",
+   "type": "0x33a84e14",
+   "path_hash": "0x8fcea5fb"
+  },
+  {
+   "file_id": "0x10c49",
+   "path": "enemy\\hagi\\hagi_s4_em032_03",
+   "type": "0x33a84e14",
+   "path_hash": "0x6d12be82"
   }
  ],
  "notes": [
@@ -383,6 +413,9 @@
   "apex aura: MEF 1030 -> PEL u list 2 record 4030, em121_100 element -1, joint -1, every 18 f",
   "apex aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
   "apex aura: MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
+  "carves: apex_tigrex field 50: parent table 0 = 4U body",
+  "carves: apex_tigrex field 50: parent table 1 = 4U tail",
+  "carves: apex_tigrex field 50: parent table 2 = 4U shiny",
   "dttune: base HP 5000 -> 5200 (parent 5000 x 4U Apex 5200 / 4U base 5000; C: 4U etd +0x10)",
   "dttune: 2 bytes of the 4U em011 -> em121 differences applied",
   "dttune +0xb4 (4U etd word 24, ailment block, S): bytes [] of 12 from the 4U Apex, [8, 9] kept as the parent's (retuned there)",

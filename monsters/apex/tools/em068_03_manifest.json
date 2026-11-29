@@ -3,7 +3,7 @@
  "id": "0x344",
  "registry_index": 156,
  "file_id_base": "0x10c00",
- "file_count": 4,
+ "file_count": 5,
  "manifest": [
   {
    "field": 0,
@@ -318,10 +318,10 @@
   },
   {
    "field": 50,
-   "file_id": "0x10993",
-   "path": "enemy\\hagi\\hagi_s4_em068_01",
+   "file_id": "0x10c04",
+   "path": "enemy\\hagi\\hagi_s4_em068_03",
    "type": "0x33a84e14",
-   "source": "shared (em068_01, its file ID)"
+   "source": "Apex (own)"
   }
  ],
  "files": [
@@ -348,6 +348,12 @@
    "path": "enemy\\cmd_tbl\\em068_03_cmdtbl",
    "type": "0x3aabba02",
    "path_hash": "0xadc50a4d"
+  },
+  {
+   "file_id": "0x10c04",
+   "path": "enemy\\hagi\\hagi_s4_em068_03",
+   "type": "0x33a84e14",
+   "path_hash": "0xca4fd196"
   }
  ],
  "notes": [
@@ -357,6 +363,8 @@
   "apex aura: MEF 1030 -> PEL u list 2 record 4030, em120_100 element -1, joint -1, every 18 f",
   "apex aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
   "apex aura: MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
+  "carves: apex_tidal_najarala field 50: parent table 0 = 4U body",
+  "carves: apex_tidal_najarala field 50: parent table 1 = 4U shiny",
   "dttune: 4 bytes of the 4U em093 -> em120 differences applied",
   "dttune +0xb4 (4U etd word 24, ailment block, S): bytes [8, 10] of 12 from the 4U Apex, [9, 11] kept as the parent's (retuned there)",
   "dtbase: 5 bytes of the 4U em093 -> em120 differences applied",

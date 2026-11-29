@@ -40,7 +40,11 @@ SPEED_MAX = 8                      # pairs per speed table (the longest 4U table
 # Group 1 holds only the crystals: 4U 688 Frenzy Shard, 689 Frenzy Crystal, 690 Vile Frenzy Crystal -> GU 2134..2136;
 # 1645 Pure Frenzy Crystal (G rank) has no GU item: the frenzy package's appended one (allocations.toml [[shared]]
 # frenzy items, its data file frenzy.bin: shared/frenzy/tools/items_frenzy.py).
-CRYSTAL_GU = {688: 2134, 689: 2135, 690: 2136, 1645: alloc.data_entry('frenzy')['items'][0]}
+# The 4U Apex ems have a group 1 of their own (C, items4u.breaks_em of em 112..122): 4U 1646 Zenith Wyvern Gem / 1647
+# Zenith Wyvern Gem L, no GU item: the apex package's appended ones (allocations.toml apex_rajang items,
+# monsters/apex/tools/items_apex.py); an Apex registry ID rolls its Apex em's group (frenzy.c frenzy_crystal_group).
+CRYSTAL_GU = {688: 2134, 689: 2135, 690: 2136, 1645: alloc.data_entry('frenzy')['items'][0],
+              1646: alloc.data_entry('apex_rajang')['items'][0], 1647: alloc.data_entry('apex_rajang')['items'][0] + 1}
 CRYSTAL_RANKS = (1, 2, 3)
 CRYSTAL_N = 4                      # entries per rank (the longest 4U group 1 holds 3), then the chance-255 end
 # Apex (C): the GU base ID of each 4U Apex em (notes/apex-wystones.md A1; Apex Tidal's base is the Tidal port 0x144).
@@ -164,7 +168,7 @@ def header(stub=False):
     for gu, em in sorted(APEX.items()):
         thr, alt = (struct.unpack_from('<H', mem, a + 2 * em - BASE_4U)[0] for a in (APEX_THR, APEX_THR_ALT))
         normal = struct.unpack_from('<h', mem, APEX_NORMAL + 2 * APEX_ORDER.index(em) - BASE_4U)[0]
-        rows.append('    { 0x%02x, %d, %d, %d, %d },' % (gu, em, thr, alt, normal))
+        rows.append('    { 0x%02x, %d, %d, %d, %d, %s },' % (gu, em, thr, alt, normal, crystals(mem, em)))
     out += ['static const struct frenzy_apex frenzy_apex[] = {'] + rows + ['};', '#define FRENZY_APEX_N %d' % len(rows)]
     for name, a in (('frenzy_timer_a', TIMER_A), ('frenzy_timer_b', TIMER_B)):
         recs = [struct.unpack_from('<HBBHHH', mem, a - BASE_4U + 10 * k) for k in range(4)]

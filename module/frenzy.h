@@ -25,9 +25,10 @@ struct frenzy_species {
     struct frenzy_crystal crystal[3][5];  /* 4U break group 1 at 4U rank 1 / 2 / 3 (LR / HR / G) as a GU reward group */
 };
 
-/* one Apex species (tools/frenzy4u.py APEX): its GU base ID, 4U Apex em, weaken thresholds (4U 0xffeea4 / 0xfff27c)
- * and the seconds it stays normal after a weakening (0xffec86) */
-struct frenzy_apex { uint16_t gu_id; uint8_t em4u; int16_t thr, thr_alt, normal_s; };
+/* one Apex species (tools/frenzy4u.py APEX): its GU base ID, 4U Apex em, weaken thresholds (4U 0xffeea4 / 0xfff27c),
+ * the seconds it stays normal after a weakening (0xffec86) and the Apex em's own break group 1 (the Zenith Wyvern Gems),
+ * which its crystal entry rolls in place of the base's */
+struct frenzy_apex { uint16_t gu_id; uint8_t em4u; int16_t thr, thr_alt, normal_s; struct frenzy_crystal crystal[3][5]; };
 
 /* 4U 0x68e524's records (the u8 after the chance dropped) */
 struct frenzy_timer { uint16_t step_s, chance, after_s, max_s, hp_pct; };
