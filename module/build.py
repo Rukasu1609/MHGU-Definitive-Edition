@@ -693,6 +693,10 @@ def monsters_c(stub=False):
     out.append('    {0}' if not rows else '')
     out.append('};')
     out.append('const int port_board_n = %d;' % len(rows))
+    qm = [(q, stages.index(mp) + 1, m['name']) for m in MONSTERS for q, mp in m.get('quest_maps', [])]
+    out.append('const struct port_quest_map port_quest_maps[] = {%s};' % (' '.join(
+        '{%d, %d}, /* %s */' % r for r in qm) or '{0, 0}'))
+    out.append('const int port_quest_map_n = %d;' % len(qm))
     data = alloc.data_entries()              # data slots: monsters (index = port index), maps (PORT_N + port_stages[].data),
     names = [m['name'] for m in MONSTERS] + data_maps   # then the shared packages'
     names += [e['name'] for e in data if e['name'] not in names]

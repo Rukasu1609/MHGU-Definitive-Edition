@@ -82,6 +82,16 @@ struct port_board {
 #define PORT_BOARD_PKG 255
 extern const struct port_board port_boards[];       /* out/port_monsters.c */
 extern const int port_board_n;
+
+/* A monster entry's quest on another map than its stage_alias' (allocations.toml quest_maps) */
+struct port_quest_map {
+    uint32_t quest;
+    uint8_t stage;                        /* 1 + the map's port_stages index */
+};
+extern const struct port_quest_map port_quest_maps[];   /* out/port_monsters.c */
+extern const int port_quest_map_n;
+/* 1 + the port_stages index entry m's quest id runs on (its quest_maps row, else the entry's own); 0 = a GU stage */
+int port_quest_stage(int m, uint32_t id);
 #define PORT_LANGS 5          /* eng fre ger ita spa: text order in every data section */
 #define PORT_QUESTS 12        /* quests per entry (module/build.py QUESTS_PER_ENTRY) */
 
