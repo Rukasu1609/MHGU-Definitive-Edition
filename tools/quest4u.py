@@ -296,6 +296,11 @@ def intruders_gu(R, qd, q4, keep, base_set, set_name):
             '' if b[0] == gid else ': %#x' % b[0]))
     chance, minute, start = intrude_4u(q4)
     w = [e['weight'] for e in kept]
+    # GU's pick (0x3ab588, C) hands a left-out monster's weight to the kept ones, where 4U's brought no intruder: the
+    # quest chance shrinks by that share, so each kept monster comes as often as in 4U (the maintainer, 2026-11-29)
+    if kept and len(kept) < len(ents):
+        chance = round(chance * sum(w) / sum(e['weight'] for e in ents))
+        info.append('quest chance %d %% (4U %d %% x kept weight share)' % (chance, intrude_4u(q4)[0]))
     qd[QD_INTRUDE:QD_INTRUDE + 9] = bytes([chance, minute, start, 0, 0, 0] + w + [0] * (3 - len(w))) if kept \
         else bytes(9)
     flags = struct.unpack_from('<H', qd, 0x16F)[0]
