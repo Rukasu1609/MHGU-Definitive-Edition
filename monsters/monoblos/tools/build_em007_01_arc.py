@@ -43,7 +43,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
-import alloc, arcpack, emc, emdata4u, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, portdata, tex
+import alloc, arcpack, emc, emdata4u, frenzy_arc, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, portdata, tex
 
 NAME = 'monoblos'
 ALLOC = alloc.monster(NAME)
@@ -759,6 +759,10 @@ def main():
     assert gman[22] == -1, 'GU em007_00 has a bank-4 PSL now'
     files, fields = effects(gfile(17), gfile(18), notes)
     ents += files
+    # the frenzy aura (module/frenzy.c): the MEF's aura / start records (1013..1015, 1016, 1018, 1019, 1026) as PEL u list-2 records + 3000 after GU's; its
+    # EFL em101_014 and the files it names are shipped by effects() already (the start burst's qe013 files added), in his conversion (Dunes soil): kept
+    ents, aura_notes = frenzy_arc.add_aura('em007_01', 101, SRC_4U, ents)
+    notes += aura_notes
     own.update(fields)
     dtb = open(os.path.join(DT_DIR, 'dt_em101_gu_ranges', 'dtbase.bin'), 'rb').read()
     assert dtb == gfile(32), 'dtbase of 4U em101 differs from GU em007_00\'s: own it'

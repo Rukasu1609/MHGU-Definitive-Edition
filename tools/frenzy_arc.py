@@ -200,9 +200,20 @@ def overlay_texture(gid, e4, r4, name, rg, arc_names, P):
     return path, src, True
 
 
-AURA_IDS = (1013, 1014, 1015)     # 4U 0x919f38: 0x3f5 / 0x3f6 / 0x3f7 (C); its 1018 needs the pose byte W+0x790d (not ported)
+AURA_IDS = (1013, 1014, 1015)     # 4U 0x919f38: 0x3f5 / 0x3f6 / 0x3f7 (C)
+# taken when the species' MEF has them (module/frenzy.c start_post / frenzy_aura): 1018 the pose's (4U 0x91a18c, C),
+# 1016 / 1019 / 1026 the start chain's (Tigrex 1/19, 1/50, C); 1016 / 1019 / 1026 are kind-1 records of group 13 =
+# effect\efl\qe\qe013 (efl4u2gu.GROUP_EFL; the Gogmazios port ships qe013 files the same way, S)
+START_IDS = (1016, 1018, 1019, 1026)
 AURA_PEL = 3000                   # PEL id = MEF id + 3000 (frenzy.c AURA_PEL): GU's own 1015 is the Seltas Queen's; no
                                   # GU PEL u list 2 of the 29 species uses 2000..9999 (C, scanned)
+
+
+def aura_path(r, e4):
+    if r['kind'] == 5 and r['grp'] == e4:
+        return 'effect\\efl\\em\\em%03d\\em%03d_%03d' % (e4, e4, r['file'])
+    assert r['kind'] == 1 and r['grp'] == 13, 'em%03d: MEF %d outside its own EFL family and qe013' % (e4, r['id'])
+    return efl4u2gu.GROUP_EFL[13] % r['file']
 
 
 def aura(gid, e4, p4, ents):
@@ -210,9 +221,8 @@ def aura(gid, e4, p4, ents):
     appended to list 2, notes"""
     E = efl4u2gu
     S = E.sources(p4, [])
-    recs = [r for r in E.mef_records(S[('effect\\mef\\em\\em%03d_0' % e4, E.T['MEF'])]) if r['id'] in AURA_IDS]
-    assert recs, 'em%03d: no MEF aura record %s' % (e4, AURA_IDS)
-    assert all(r['kind'] == 5 and r['grp'] == e4 for r in recs), 'em%03d: an aura record outside its own EFL family' % e4
+    recs = [r for r in E.mef_records(S[('effect\\mef\\em\\em%03d_0' % e4, E.T['MEF'])]) if r['id'] in AURA_IDS + START_IDS]
+    assert {r['id'] for r in recs} >= set(AURA_IDS), 'em%03d: no MEF aura record %s' % (e4, AURA_IDS)
     pel = 'effect\\pel\\em\\%su' % gid
     gp = [d for p, t, d in ents if (p, t) == (pel, E.T['PEL'])]
     assert len(gp) == 1, '%s: no PEL %s' % (gid, pel)
@@ -222,10 +232,10 @@ def aura(gid, e4, p4, ents):
     for _ in range(n2):
         gu_ids.add(struct.unpack_from('<H', body2, i + 1 + body2[i] + 2 + 0x30)[0])
         i += 1 + body2[i] + 2 + 160
-    assert not gu_ids & {i + AURA_PEL for i in AURA_IDS}, '%s: GU\'s PEL u list 2 has an aura id already' % gid
+    assert not gu_ids & {r['id'] + AURA_PEL for r in recs}, '%s: GU\'s PEL u list 2 has an aura id already' % gid
     new, need, notes = {}, set(), []
     for r in recs:
-        path = 'effect\\efl\\em\\em%03d\\em%03d_%03d' % (e4, e4, r['file'])
+        path = aura_path(r, e4)
         d4 = S[(path, E.T['EFL'])]
         if path not in new:
             new[path] = (E.T['EFL'], E.convert_efl(d4, intensity=True))
@@ -234,16 +244,31 @@ def aura(gid, e4, p4, ents):
         body2 += E.pel_record(path, dict(r, id=r['id'] + AURA_PEL), S, motion=True, mef_rotation=True)
         notes.append('aura: MEF %d -> PEL u list 2 record %d, %s element %d, joint %d, every %g f' % (
             r['id'], r['id'] + AURA_PEL, path.split('\\')[-1], r['k'], r['joint'], r['interval']))
-    res = []
-    for p in sorted(need):
-        found = [t for (q, t) in S if q == p]
-        assert found and set(found) <= {E.T['TEX'], E.T['EAN']}, '%s: aura resource %s not a texture / animation' % (gid, p)
-        for t in found:
-            res.append((p, t, E.convert_tex(S[(p, t)]) if t == E.T['TEX'] else E.convert_ean(S[(p, t)])))
-    res.sort(key=lambda e: e[1] != E.T['TEX'])          # efl4u2gu.effect_set's load order: textures, animations, EFLs
+    conv, log = {'TEX': {}, 'EAN': {}, 'MRL': {}, 'MOD': {}}, []
+    E.resources(S, need, conv, log, {})
+    assert not [l for l in log if 'MISSING' in l or 'NOT converted' in l], (gid, log)
+    notes += ['aura: ' + l for l in log if l.startswith('MODEL')]
+    res = [(p, E.T[k], conv[k][p]) for k in ('TEX', 'EAN', 'MRL', 'MOD') for p in sorted(conv[k])]   # effect_set's load order
     out = gp[0][:8] + b''.join(struct.pack('<I', n) + b for n, b in lists[:2])
     out += struct.pack('<I', n2 + len(recs)) + body2
     return res + [(p, t, d) for p, (t, d) in new.items()], pel, out, notes
+
+
+def add_aura(gid, e4, p4, ents):
+    """a port's arc entries with the aura in: its PEL u replaced, the aura's files it does not ship yet put before it
+    (its own conversions of the same paths kept: their soil / chunk colours), notes"""
+    res, pel, pel_u, notes = aura(gid, e4, p4, ents)
+    have = {(p, t) for p, t, _ in ents}
+    add = [e for e in res if (e[0], e[1]) not in have]
+    out = []
+    for p, t, d in ents:
+        if (p, t) == (pel, efl4u2gu.T['PEL']):
+            out += add
+            d = pel_u
+        out.append((p, t, d))
+    notes.append('aura: %d files added (%s), %d shipped by the port already' % (
+        len(add), sorted(p.split('\\')[-1] for p, t, _ in add), len(res) - len(add)))
+    return out, notes
 
 
 def build(gid, lv2=False):

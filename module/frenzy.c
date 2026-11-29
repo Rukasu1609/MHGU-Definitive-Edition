@@ -146,6 +146,12 @@ static const struct frenzy_quest s_quests[] = {
     { 10629, 0x20, 2 },    /* test: GU hub HR 6-star "Quartz Rivalry", Tigrex (its only large monster, an intruder),
                               state 2: the first frenzy (fake sleep chain) at 5..8 min or HP < 75 % */
 #endif
+    /* the ports' frenzied bosses, the state byte +0xF of each 4U quest's boss spawn (C); their GU-native partners
+     * wait for their em0NN_15 arcs (Phase 3): 10778 em057 2, 1024 em077 1, 10780 em005 2, 11140 em076 1, 11373 em017 1 */
+    { 10778, 0x139, 2 }, { 10779, 0x139, 2 }, { 1024, 0x139, 1 },                       /* Stygian m10612 m10616 m01029 */
+    { 10780, 0x105, 3 }, { 1025, 0x105, 1 }, { 10783, 0x105, 2 }, { 11451, 0x105, 1 },  /* B. Gravios m10611 m00911 m10615 m10927 */
+    { 11371, 0x146, 1 },                                                                /* Shrouded m10914 */
+    { 11140, 0x14c, 1 }, { 11373, 0x14c, 1 }, { 11373, 0x145, 1 },                      /* Desert Seltas m10818, both m10928 */
     { 0, 0, 0 },
 };
 
@@ -197,6 +203,15 @@ struct aura_row { uint16_t gu_id; uint8_t joint; uint8_t iv[4]; };
 static const struct aura_row s_aura[] = {
     { 0x20, 3, { 40, 20, 30, 40 } },    /* Tigrex: em011_0 -> em011_017 elements 0 / 1 / 2, 1018 em011_018 (C) */
     { 0x45, 1, { 40, 20, 30, 0 } },     /* Seltas Queen: em026_0 -> em026_002 elements 0 / 1 / 2 (C), 1018 not read */
+    /* the ports (their 4U MEFs, C; the joint of 1013 / 1014; a 1015 on another joint is in its PEL record) */
+    { 0x105, 3, { 40, 20, 30, 60 } },   /* Black Gravios: em040_0 in em041.arc */
+    { 0x139, 3, { 40, 20, 30, 60 } },   /* Stygian Zinogre: em048_0 in em049.arc */
+    { 0x143, 3, { 40, 20, 30, 40 } },   /* Tigerstripe Zamtrios em092 (1015 on joint 132) */
+    { 0x144, 11, { 40, 20, 30, 40 } },  /* Tidal Najarala em093 (1015 on 12, 1018 on 13) */
+    { 0x14c, 1, { 40, 20, 30, 60 } },   /* Desert Seltas em094 */
+    { 0x145, 1, { 40, 20, 30, 40 } },   /* Desert Seltas Queen em095 */
+    { 0x146, 1, { 40, 20, 30, 40 } },   /* Shrouded Nerscylla em096 */
+    { 0x107, 4, { 40, 20, 30, 40 } },   /* Monoblos em101 (1015 and 1018 on 3) */
 };
 
 struct frz {

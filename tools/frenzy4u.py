@@ -37,6 +37,11 @@ SPECIES = {
     0x4c: (25, 0), 0x45: (26, 0xfde1d4),  # Seltas Queen: uEm026 10/217's script (q2_actions.py, C)
     0x46: (27, 0), 0x12: (30, 0), 0x03: (36, 0), 0x04: (38, 0), 0x05: (40, 0), 0x2b: (42, 0), 0x3f: (44, 0),
     0x3d: (47, 0), 0x39: (48, 0), 0x4d: (88, 0), 0x07: (99, 0), 0x11: (105, 0), 0x13: (107, 0),
+    # the ports (variant 1 ids), their 4U class's 10/217 script (S: Black Gravios / Stygian = uEm038 / uEm048's
+    # reaction scripts); 4U runs Desert Seltas' with runner mode 5 and Shrouded's with 6, frenzy.c always 0 (G: the
+    # mode's meaning not traced); Tidal's script not parsed
+    0x105: (41, 0xfe6d10), 0x139: (49, 0xfec710), 0x143: (92, 0xfd9dd4), 0x144: (93, 0),
+    0x14c: (94, 0xfdd08c), 0x145: (95, 0xfde1d4), 0x146: (96, 0xfdf8a0), 0x107: (101, 0xff97a8),
 }
 
 

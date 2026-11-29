@@ -2,7 +2,9 @@
 name = "tidal_najarala"
 title = "Tidal Najarala"
 class = "Snake Wyvern"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.2.14"      # bump on every published change of this monster's files (data, assets or code); 0.2.14:
+version = "0.2.15"      # bump on every published change of this monster's files (data, assets or code); 0.2.15:
+                        # the 4U frenzy aura in the arc (PEL u 4013..4015 from 4U MEF 1013..1015) for the core frenzy
+                        # engine; 0.2.14:
                         # rebuilt on Arch: arcs recompressed, same content; 0.2.13:
                         # her Azure Blast HBGs' 4U crouching fire, internal ammo, recoil, reload and deviation
                         # (tools/weapons4u.py, issue #51; data only, core 3.1.0); 0.2.12:
