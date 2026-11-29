@@ -249,3 +249,9 @@ the log (gogreport.py-style lines for state, weaken counts, Wystone timers, boun
 - "Improve the Wyceum" unlocks after the G-rank Guild Quests "Advanced: Tiger Sharq" and "Advanced: Spider Study";
   "In the Name of Science!" after "Advanced: Escaped Convicts" and "Advanced: Lab Partners", and it also unlocks
   carrying two Wystones at once. Two at once stack their buffs but don't knock the frenzy out any faster.
+
+## The maintainer's Wystone decisions for GU (2026-11-29)
+- Chosen like Hunter Arts: a Wystone selection beside GU's equipment / Hunter Arts setup, linked to the hunter like gear.
+- Used from the item bar: the chosen stone(s) sit at the END of the item bar (not in the pouch, never consumed); using
+  one plays the Whetstone motion (shortened), then the entry greys out while recharging.
+- Unlocks: all unlocked from the start (every stone, both levels, two slots): no Forge Ahead / request mapping.
