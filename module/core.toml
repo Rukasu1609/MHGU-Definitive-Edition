@@ -3,7 +3,17 @@
 # version (tools/release.py). Bump on every published change of the module or of any data file.
 name = "core"
 title = "MHGU Definitive Edition core"
-version = "3.1.2"          # 3.1.2: G-rank Crimson Fatalis' heat haze at full strength in its zone, half outside it
+version = "3.2.0"          # 3.2.0: Black Diablos (uEm007_00 variant 2: variant aliases, his eating cost, 2/17) and
+                           #        Blue Yian Kut-Ku (uEm008_00 variant 1: his eating cost), their quests 11378..
+                           #        11380 / 737, 10450, 11255 (appended); a hub G quest on another G star than its
+                           #        ID's (Black Diablos' 113NN on G4: quest.c quest_award_star for GU's clear-award
+                           #        counter 0x3b85d8); a village quest's gate for its GU monsters (section QGAT,
+                           #        quest.c gate_open, tools/quest_gates.py: Sunken Hollow's rule); monsterName's
+                           #        empty entry 249 as a name entry (alloc.py NAME_EMPTY, items.c, portdata.py);
+                           #        the Sunken Hollow map's stage hooks (ceiling, direct, Khezu sound; stage_alias.c) and
+                           #        its own data file (allocations.toml [[map]] append, the board name), its 3
+                           #        Harvest Tours 744 / 10445 / 11137 (appended after Blue Yian Kut-Ku's quests);
+                           # 3.1.2: G-rank Crimson Fatalis' heat haze at full strength in its zone, half outside it
                            #        (em013_06_zone.c);
                            # 3.1.1: battle theme hooks at the selector's four calls, off the bytes the Forge
                            #        plugin FFXIVGenU checks (bgm.c, build.py PLUGIN_CHECKED, issue #57); the quest

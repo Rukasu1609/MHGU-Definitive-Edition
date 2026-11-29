@@ -83,13 +83,14 @@ static void item_names(int m, const char **str, uint32_t n, uint32_t lang, const
     if (s) logf("mhgu-de: item text %s: %u %s names set", path, done, port_monsters[m].name);
 }
 
-static int is_dummy(const char *s)       /* GU's unused names 'dummy1'..'dummy7' */
+static int is_dummy(const char *s)       /* GU's unused names 'dummy1'..'dummy7', and its empty entries */
 {
+    if (s && !s[0]) return 1;            /* 249, empty in every language (tools/alloc.py NAME_EMPTY) */
     return s && s[0] == 'd' && s[1] == 'u' && s[2] == 'm' && s[3] == 'm' && s[4] == 'y' && s[5] >= '1' &&
            s[5] <= '9' && !s[6];
 }
 
-/* NAME: u32 monsterName entry, u32 name[lang]; replaced only while the entry still holds a dummy name */
+/* NAME: u32 monsterName entry, u32 name[lang]; replaced only while the entry still holds a dummy (or empty) name */
 static void monster_name(int m, const char **str, uint32_t n, uint32_t lang)
 {
     const uint8_t *s = port_section(m, "NAME", 0, 0);

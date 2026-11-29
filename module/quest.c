@@ -204,16 +204,90 @@ static int star_board_open(uint32_t id)
     return !qlist_find(mgr, QLIST_DAILY, id, &l, &n);
 }
 
+/* GU's boss-demo manager [0x18570d0] (124 B, made at boot with the other game singletons: 0x3d8b10 -> 0x14c370). Bit
+ * k of its words +0x64.. = boss demo k of table 0x15a06fc has played: tested before it plays (0x14c7b8 / 0x14cad8),
+ * set after it played (0x14e4b8), saved with the character (0x14c5c8) and loaded with it (0x14c628: +0x64 / +0x68 /
+ * +0x6c, so demos k < 96 only; tools/quest_gates.py) */
+#define DEMO_MGR 0x18570d0u
+#define DEMO_SAVED 96u
+static int gu_demo_seen(uint32_t k)
+{
+    const uint8_t *mgr = *(const uint8_t *volatile *)MAIN(DEMO_MGR);
+    return mgr && k < DEMO_SAVED && FIELD(uint32_t, mgr, 0x64 + 4 * (k >> 5)) >> (k & 31) & 1;
+}
+
+/* sUserInfo [0x1897f78] +0x72c: u16 hunts[137], then u16 captures[137] (+0x112), by GU registry index (save.c) */
+#define GU_INDEXES 137u
+static int gu_hunted(uint32_t index)
+{
+    const uint8_t *save = *(const uint8_t *volatile *)MAIN(0x1897f78u);
+    return save && index < GU_INDEXES &&
+           (FIELD(uint16_t, save, 0x72c + 2 * index) || FIELD(uint16_t, save, 0x72c + 0x112 + 2 * index));
+}
+
+/* A ported village quest with GU monsters waits until the player has met each of them in GU: section QGAT of its
+ * monster's data file (tools/quest_gates.py; Sunken Hollow's rule, user 2026-11-08 / 2026-11-10): GU's own
+ * "cutscene seen" bit of its intro cutscene, else slain or captured once in any quest. Hub quests and tours have no
+ * record (they open with their star, as GU's own: GU plays these cutscenes in village quests only). Record {u32
+ * quest, u32 n, QGAT_CONDS x {u32 kind, u32 value}}: open when every condition holds (QG_DEMO: demo k seen; QG_HUNT:
+ * registry index slain or captured once; any other kind never holds). Returns the first condition not met (bit 31 |
+ * kind << 24 | value; 0 = open; no section or no record = open, as an older data file). */
+#define QGAT_CONDS 8
+#define QGAT_RECORD (8 + 8 * QGAT_CONDS)
+enum { QG_DEMO = 1, QG_HUNT = 2 };
+static uint32_t gate_wait(int m, uint32_t id)
+{
+    uint32_t size = 0;
+    const uint8_t *g = port_section(m, "QGAT", 0, &size);
+    if (!g || size < 4) return 0;
+    for (uint32_t i = 0, n = PORT_U32(g, 0); i < n && 4 + QGAT_RECORD * (i + 1) <= size; i++) {
+        const uint8_t *r = g + 4 + QGAT_RECORD * i;
+        if (PORT_U32(r, 0) != id) continue;
+        for (uint32_t k = 0; k < PORT_U32(r, 4) && k < QGAT_CONDS; k++) {
+            uint32_t kind = PORT_U32(r, 8 + 8 * k), v = PORT_U32(r, 12 + 8 * k);
+            if (!(kind == QG_DEMO ? gu_demo_seen(v) : kind == QG_HUNT ? gu_hunted(v) : 0))
+                return 1u << 31 | (kind & 0x7fu) << 24 | (v & 0xffffffu);
+        }
+        return 0;
+    }
+    return 0;
+}
+
+/* gate_wait, logged on every change of a quest's state (the boards ask often) */
+static int gate_open(int m, uint32_t id)
+{
+    static uint32_t s_wait[PORT_N][PORT_QUESTS];      /* 0 not asked, 1 open, else what it waited for */
+    uint32_t w = gate_wait(m, id), now = w ? w : 1, kind = w >> 24 & 0x7fu, v = w & 0xffffffu;
+    for (int k = 0; k < PORT_QUESTS; k++) {
+        if (port_monsters[m].quests[k] != id) continue;
+        if (s_wait[m][k] != now) {
+            if (w && kind == QG_DEMO)
+                logf("mhgu-de: %s quest %u waits: GU intro cutscene %u not seen yet", port_monsters[m].name, id, v);
+            else if (w && kind == QG_HUNT)
+                logf("mhgu-de: %s quest %u waits: GU monster (registry index %u) not slain or captured yet",
+                     port_monsters[m].name, id, v);
+            else if (w)
+                logf("mhgu-de: %s quest %u waits: unknown condition kind %u", port_monsters[m].name, id, kind);
+            else if (s_wait[m][k] > 1)
+                logf("mhgu-de: %s quest %u open: its GU monsters are met", port_monsters[m].name, id);
+            s_wait[m][k] = now;
+        }
+        break;
+    }
+    return !w;
+}
+
 /* 0x3b2174(_, id) -> bool: "quest unlocked?" (script check_quest_unlocked has no rule for our IDs). Mid hook 0x3b2194,
  * before its check call 0x3d7e90: r1 = &result byte, r2 = id; nonzero -> 0x3b219c returns the byte (build.py
  * MID_EXIT). Not at the entry: the Forge plugin Key Quest Markers checks its first 0x20 bytes (issue #10). A ported
  * quest follows its star board (star_board_open): answering 1 let the Hunt of the Day list ported quests of ranks
- * not reached yet, and the village take them (issue #46). Tours stay unlocked. */
+ * not reached yet, and the village take them (issue #46); a village quest with a QGAT record also waits for its GU
+ * monsters (gate_open). Tours stay unlocked. */
 int quest_unlocked_c(uint32_t *regs)
 {
     int m = port_quest_owner(regs[R2], 0), t = port_tour_of(regs[R2]);
     if (m >= 0 ? !port_installed(m) : !port_tour_present(t)) return 0;
-    *(uint8_t *)(uintptr_t)regs[R1] = (uint8_t)(m < 0 || star_board_open(regs[R2]));
+    *(uint8_t *)(uintptr_t)regs[R1] = (uint8_t)(m < 0 || (star_board_open(regs[R2]) && gate_open(m, regs[R2])));
     return 1;
 }
 
@@ -350,6 +424,49 @@ int tour_board_c(uint32_t *regs)
         }
     if (port_quest_owner(regs[R1], 0) < 0) board_place_ported((void *)(uintptr_t)regs[R0], regs[R1], regs[R2]);
     s_putting = 0;
+    return 0;
+}
+
+/* A ported hub G quest on another G star than its ID's digits (Black Diablos' 11378..11380: 113NN IDs, star byte 14,
+ * because no 114NN ID is free; the user, 2026-11-29). GU puts every quest on its board, star tab, star list and Hunt of
+ * the Day by the questData star (record +14, board_put above), and its ID tests only read the hub and the rank class
+ * (is_G 0x3b9e50, the loader filter 0x3b8090: 113NN and 114NN are both hub G, C). The one place where ID star 13 and
+ * 14 differ (C, two helpers' whole-binary scans) is the clear-award counter 0x3b85d8 (this = [0x188ae38], called from
+ * 0x6c02c8 after the save update): per listed quest it takes r9 = (id / 100) % 100 and counts the uncleared quests of
+ * each G star (slots star + 51 / + 55, 0x3b8f64..0x3b9024) for the "all G★N quests cleared" awards (save
+ * [0x1897f78]+0xc70, 0x3f1950; S). Mid hook 0x3b87ec `rsb r9, r2, r1, lsr #5` (re-run after this, then `movw r2,
+ * #0x5ac5`): r0 = id / 100 = r1 >> 5, r2 = (id / 10000) * 100, r4 = id % 100 (the mls at 0x3b87e8 ran), r8 = id (not
+ * saved). regs[R2] = r0 - s makes r9 = s, the quest's board star. Every other quest, and a ported one whose record is
+ * not loaded, keeps GU's counting. The loop runs once per listed quest (~1500 per call): one compare for GU's IDs.
+ * The other ported hub quest with a mismatch, Tigerstripe Zamtrios' 11493 (ID star 14, on the G3 board), now counts
+ * under G3 too (seen in the user's test log 2026-11-29). */
+#define AWARD_G_FIRST 11u
+#define AWARD_G_LAST 14u
+int quest_award_star_c(uint32_t *regs)
+{
+    static uint32_t s_lo, s_hi, s_logged;
+    uint32_t id = regs[R0] * 100u + regs[R4], star = regs[R0] % 100u;
+    if (!s_hi) {                              /* the ported hub G IDs' range, once (none: an empty range) */
+        s_lo = ~0u, s_hi = 1;
+        for (int m = 0; m < PORT_N; m++)
+            for (int k = 0; k < PORT_QUESTS; k++) {
+                uint32_t q = port_monsters[m].quests[k];
+                if (q / 10000u != 1u || (q / 100u) % 100u < AWARD_G_FIRST || (q / 100u) % 100u > AWARD_G_LAST) continue;
+                if (q < s_lo) s_lo = q;
+                if (q > s_hi) s_hi = q;
+            }
+    }
+    if (id < s_lo || id > s_hi || star < AWARD_G_FIRST || star > AWARD_G_LAST) return 0;
+    int m = port_quest_owner(id, 0);
+    if (m < 0 || !port_installed(m)) return 0;
+    void *mgr = *(void *volatile *)MAIN(0x188ae38u);
+    void *res = mgr ? qres_find(mgr, id) : 0;
+    uint8_t *r = res ? qres_record(res, 0) : 0;
+    if (!r || FIELD(uint32_t, r, 8) != id) return 0;
+    uint32_t s = (uint8_t)r[14];
+    if (s < AWARD_G_FIRST || s > AWARD_G_LAST || s == star) return 0;
+    regs[R2] = regs[R0] - s;
+    if (s_logged++ < 4) logf("mhgu-de: award count: quest %u counts as G star %u (ID star %u)", id, s, star);
     return 0;
 }
 

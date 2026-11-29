@@ -50,7 +50,8 @@ CACHE = os.path.join(ROOT, 'dump', 'stage_cache')        # converted textures (s
 
 T_MOD, T_MRL, T_TEX = 0x58A15856, 0x2749C8A8, 0x241F5DEB
 KEEP = set()            # alias --keep-* fallbacks: 'sets', 'filters', 'gimmicks', 'koware'
-FMT_4U = {0x59DC400B: 28, 0x3F78800C: 32, 0x82917009: 24}
+FMT_4U = {0x59DC400B: 28, 0x3F78800C: 32, 0x82917009: 24, 0x6180300A: 32}
+FMT_4U_NOCOL = {0x82917009, 0x6180300A}   # no vertex colour (read_mesh_4u)
 GU_FMT, GU_STRIDE = 0x207D603B, 24
 NORMAL_W = 3            # top 2 bits of the packed normal: 3 on the GU stage vertices (see check)
 
@@ -78,8 +79,13 @@ def read_mesh_4u(d, m, x):
     nrm = v[:, 12:15].view(np.int8).astype(np.float64) / 127.0
     uv = np.frombuffer(v[:, 16:24].tobytes(), '<f4').reshape(-1, 2)
     # 0x82917009 (24 B, 4U Heaven's Mount m05a02d -sky00 / -river): the 28-B layout without the colour -> neutral
-    # RGB 127 (= 1.0 in both games' vertex colour scale; 255 was 2.0), alpha 255
-    col = v[:, 24:28].copy() if st >= 28 else np.tile(np.uint8([127, 127, 127, 255]), (len(v), 1))
+    # RGB 127 (= 1.0 in both games' vertex colour scale; 255 was 2.0), alpha 255. 0x6180300A (32 B, 4U Sunken Hollow
+    # m02a00d-a00..a02 props): the same + 4 zero bytes + snorm8 tangent (tools/mod4u2gu.py RIGID_TAN_4U): no colour
+    if x['fmt'] in FMT_4U_NOCOL:
+        assert x['fmt'] != 0x6180300A or not v[:, 24:28].any(), '4U 0x6180300A bytes 24..27 are not zero'
+        col = np.tile(np.uint8([127, 127, 127, 255]), (len(v), 1))
+    else:
+        col = v[:, 24:28].copy()
     return pos, nrm, uv, col
 
 
@@ -94,12 +100,15 @@ def encode_mesh_gu(pos, nrm, uv, col):
     return out
 
 
-def hidden_4u(col):
-    """a 4U stage mesh whose vertex alpha is 0 everywhere draws nothing in 4U (S: 4U's XfB shaders scale by vertex
-    alpha), while GU's templates ignore it: dropped. The only one in m05 / m08 / m19 (C, scan 2026-10-28): m05a03d's
-    XfBAW_1__m00_52, 31 vertices, unlit rock00 over a 6700 x 2900 x 6300 span (a flat fogged sheet in area 3, test
-    2026-10-28)."""
-    return not col[:, 3].any()
+def hidden_4u(col, name):
+    """a 4U stage mesh whose vertex alpha is 0 everywhere draws nothing in 4U when its material is one of the alpha
+    shaders (S: 4U's XfBA* shaders scale by vertex alpha), while GU's templates ignore it: dropped. The only one in
+    m05 / m08 / m19 (C, scan 2026-10-28): m05a03d's XfBAW_1__m00_52, 31 vertices, unlit rock00 over a 6700 x 2900 x
+    6300 span (a flat fogged sheet in area 3, test 2026-10-28). The opaque XfB_* shaders do not use vertex alpha: 4U
+    m02a06d's sky and distant cliffs (meshes 22 / 27 / 41..44, XfB_W_0 / XfB_N_W_0, alpha 0 everywhere) are drawn in
+    4U and were missing in GU (Sunken Hollow test 2026-11-02: "area 6 has no skybox"); m02 is the only stage with such
+    meshes (C, scan of m02 / m05 / m08 / m19), so m05 / m08 / m19 outputs are unchanged."""
+    return not col[:, 3].any() and name.startswith('XfBA')
 
 
 # 4U vertex colour floor (convert_models; 0 = off, set by the alias builds that opt in). 4U stage vertex RGB (127 =
@@ -148,7 +157,7 @@ def convert_models(sources, drop_groups=(), solid_alpha=()):
         eo = m['envelopes_off']
         for mi, x in enumerate(m['mesh_list']):
             pos, nrm, uv, col = read_mesh_4u(d, m, x)
-            if hidden_4u(col) or x['group'] in drop_groups: continue
+            if hidden_4u(col, m['material_names'][x['material']]) or x['group'] in drop_groups: continue
             if mrllib.name_hash(m['material_names'][x['material']]) in solid_alpha: col[:, 3] = 255
             if VCOL_FLOOR:
                 c = col[:, :3].astype(np.float64)
@@ -214,8 +223,8 @@ def check_model(dg, sources, drop_groups=()):
         ib4 = np.frombuffer(m['ib'], '<u2')
         for x in m['mesh_list']:
             pos, nrm, uv, col = read_mesh_4u(d, m, x)
-            if hidden_4u(col) or x['group'] in drop_groups: continue
-            xg = mg['mesh_list'][k]; k += 1
+            if hidden_4u(col, m['material_names'][x['material']]) or x['group'] in drop_groups: continue
+            xg =mg['mesh_list'][k]; k += 1
             b = mg['offsets']['vb'] + xg['vertexStart'] * GU_STRIDE
             v = np.frombuffer(dg[b:b + xg['numVertices'] * GU_STRIDE], np.uint8).reshape(-1, GU_STRIDE)
             p = np.frombuffer(v[:, 0:12].tobytes(), '<f4').reshape(-1, 3)
@@ -1263,10 +1272,11 @@ def relation_pairs(fl, strict=True):
     return pairs
 
 
-def relation_table(fl):
-    """[(floor, [(attr, dir, path) per destination 0..n-1])] for floors 0..max id."""
+def relation_table(fl, pairs=None):
+    """[(floor, [(attr, dir, path) per destination 0..n-1])] for floors 0..max id (pairs: relation_pairs(fl) unless
+    the caller passes its own, e.g. with GU's level transitions added)."""
     n = max(fl) + 1
-    pairs = relation_pairs(fl)
+    pairs = relation_pairs(fl) if pairs is None else pairs
     adj = {a: sorted(b for (x, b) in pairs if x == a) for a in range(n)}
     rows = []
     for a in range(n):

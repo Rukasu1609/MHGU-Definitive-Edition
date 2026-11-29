@@ -440,7 +440,7 @@ static void gmd_append(uint8_t *m, uint32_t expect, const uint8_t *sec, const ui
  * TXTA entry (16 B): GMD name, base (expected string count), count, strings (u32 offsets [5][count]) */
 void gmd_text_loaded(uint8_t *msg, const char *name, uint32_t lang)
 {
-    for (int m = 0; m < PORT_N; m++) {
+    for (int m = 0; m < PORT_D; m++) {             /* the maps' own data files' texts after the monsters' */
         const uint8_t *s;
         for (int k = 0; (s = port_section(m, "TXTA", k, 0)) != 0; k++)
             for (uint32_t i = 0, n = PORT_U32(s, 0); i < n; i++) {

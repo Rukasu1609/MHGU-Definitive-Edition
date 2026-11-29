@@ -69,6 +69,29 @@ def maps(reg=None):
     return (reg or load()).get('map', [])
 
 
+def map_entry(name, reg=None):
+    for mp in maps(reg):
+        if mp['name'] == name: return mp
+    raise KeyError('no [[map]] %r in allocations.toml' % name)
+
+
+def map_data(reg=None):
+    """the [[map]] entries with a data file of their own ([map.append]: a map no monster names, Sunken Hollow, carries
+    its board name), in allocations.toml order: data slots PORT_N + k (module/port.h PORT_D), their TXTA strings after
+    every monster's (module/gear.c, offset)"""
+    return [mp for mp in maps(reg) if mp.get('append')]
+
+
+ROUTE_FIELDS = {'area_link': 40, 'area_eat': 41, 'map_info': 42, 'area_select': 43, 'area_patrol': 44}   # GU manifest fields
+
+
+def route_path(em, kind, folder):
+    """path of a map's copy of GU monster em's (e.g. 'em021_00') area file `kind` (ROUTE_FIELDS), shipped in its
+    map_com arc (maps/<map>/package.toml [routes]); module/build.py puts its hash in port_stages[].routes (module/port.c
+    route_c)"""
+    return 'enemy\\%s\\%s_m%02d' % (kind, em, folder)
+
+
 def tours(reg=None):
     """every tour quest, in quest-list order: [dict(quest, map, after, spec)], from maps/<map>/package.toml [[tour]]"""
     return [dict(quest=t['quest'], map=mp['name'], after=mp.get('append_after'), spec=t)
@@ -106,9 +129,10 @@ def stage_map(m):
 
 
 def offset(name, table, sub=None, reg=None):
-    """records the monsters listed before `name` append to `table` (weapons: sub = 'w00'..)"""
+    """records the monsters listed before `name` append to `table` (weapons: sub = 'w00'..); a map's own data file
+    (map_data) comes after every monster, then the earlier such maps"""
     n = 0
-    for m in monsters(reg):
+    for m in monsters(reg) + map_data(reg):
         if m['name'] == name: return n
         a = m.get('append', {}).get(table, 0)
         n += a.get(sub, 0) if isinstance(a, dict) else a
@@ -117,6 +141,11 @@ def offset(name, table, sub=None, reg=None):
 
 GU_ITEMS = 2991                          # GU's item records (IDs 0..2990), notes/items-append.md
 NAME_DUMMY = ((105, 111), (221, 227))    # monsterName's entries 'dummy1'..'dummy7': first list, second list
+# Entries GU leaves empty in all five languages (C, 2026-11-28): 249, the second list's twin of the nameless registry
+# index 133 (em087, a quest object); 133 itself is that object's own entry and stays out. 222 was the last dummy, so the
+# next monster takes 249 (a proposal to the maintainer, issue of Black Diablos / Blue Yian Kut-Ku; module/items.c
+# renames an empty entry as it does a dummy one)
+NAME_EMPTY = (249,)
 
 
 def item_count(reg=None):
@@ -221,8 +250,9 @@ def check(reg=None, gu_main=paths.GU_MAIN):
         if len(m.get('quests', [])) > QUESTS_PER_ENTRY:
             errs.append('%s: more than %d quests' % (m['name'], QUESTS_PER_ENTRY))
         ne = m.get('name_entry', 0)                     # one of monsterName's dummy entries, first or second list
-        if not any(a <= ne <= b for a, b in NAME_DUMMY):
-            errs.append('%s: name_entry %d is no dummy entry %s' % (m['name'], ne, NAME_DUMMY))
+        if not any(a <= ne <= b for a, b in NAME_DUMMY) and ne not in NAME_EMPTY:
+            errs.append('%s: name_entry %d is no dummy entry %s or empty entry %s' % (m['name'], ne, NAME_DUMMY,
+                                                                                       NAME_EMPTY))
         n_app = m.get('append', {}).get('items', 0)     # appended items: IDs right after GU's and the earlier ones
         if n_app:
             first = GU_ITEMS + offset(m['name'], 'items', reg=reg)
@@ -264,8 +294,14 @@ def check_maps(reg, seen):
         name = mp.get('name')
         if name not in paths.maps():
             errs.append('map entry %r: no maps/%s/package.toml' % (name, name)); continue
-        extra = set(mp) - {'name', 'quests', 'append_after'}
+        extra = set(mp) - {'name', 'quests', 'append_after', 'append'}
         if extra: errs.append('map %s: unknown keys %s' % (name, sorted(extra)))
+        if set(mp.get('append', {})) - {'stage_name'} or mp.get('append', {}).get('stage_name', 1) != 1:
+            errs.append('map %s: [map.append] holds only stage_name = 1 (its board name)' % name)
+        named = [m['name'] for m in monsters(reg) if m.get('append', {}).get('stage_name') and
+                 m.get('stage_alias', [0, 0])[1] == paths.package_toml(name).get('folder')]
+        if mp.get('append') and named:
+            errs.append('map %s: its board name is also %s\'s ([monster.append] stage_name)' % (name, named))
         if mp.get('append_after') not in names:
             errs.append('map %s: append_after %r is no monster entry' % (name, mp.get('append_after')))
         for q in mp.get('quests', []):
@@ -304,12 +340,14 @@ def check_packages(reg=None):
         if mp and paths.package_toml(mp).get('gu_stage') != m['stage_alias'][0]:
             errs.append('%s: stage_alias %s, its map %s has gu_stage %s' % (m['name'], m['stage_alias'], mp,
                                                                           paths.package_toml(mp).get('gu_stage')))
+    for b in paths.bundles():                  # a map with tours and no monster yet comes with the Harvest Tours card
+        used |= set(paths.package_toml(b).get('requires', []))
     for mp in maps:
         t = paths.package_toml(mp)
         if t.get('name') != mp or t.get('kind') != 'map' or not isinstance(t.get('folder'), int):
             errs.append('maps/%s/package.toml: name = its folder, kind = "map" and a folder number' % mp)
         if mp not in used:
-            errs.append('map %s is required by no monster' % mp)
+            errs.append('map %s is required by no monster and no bundle' % mp)
     toured = {e['name'] for e in globals()['maps'](reg) if e.get('quests')}
     brought = set()
     for b in paths.bundles():
@@ -333,6 +371,7 @@ def header(reg=None):
            '#define PORT_ITEM_COUNT %du' % item_count(reg),
            '#define PORT_TOUR_COUNT %du' % len(tours(reg)),
            '#define PORT_STAGE_COUNT %du' % len(stages()),
+           '#define PORT_MAP_DATA_COUNT %du' % len(map_data(reg)),
            '#define PORT_FILE_ID_MIN 0x%xu' % reg['pools']['file_ids'][0],
            '#define PORT_DATA_POOL %du' % DATA_POOL]
     for k, m in enumerate(reg['monster']):
