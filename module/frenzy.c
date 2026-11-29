@@ -90,13 +90,19 @@ typedef int (*animFind_t)(void *set, const char *name);
 #define animFind   FN(animFind_t, 0xb0bb0c)          /* the material's animation set obj+0x74, by name (C) */
 typedef void (*animPlay_t)(void *mat, uint32_t slot, uint32_t index);
 #define animPlay   FN(animPlay_t, 0xb0cab0)          /* [4U 0x636b64] (C) */
-#define CALLER_PLAYER 0x171b74u                      /* 0x9d6f8's return addresses in the player hit handler */
-#define CALLER_SHELL  0x17420cu                      /* and in the player-shell handler (C) */
+/* 4U's per-hit floor: 1 for a hunter's melee hit, 2 for a shot. The kind is marked just before the player hit handler
+ * (0x171b70) and the player-shell handler (0x174208) call 0x9d6f8 (C): reading 0x9d6f8's saved lr does not work on
+ * MHGU Recomp, whose recompiled code leaves another value in that slot (Test 1: always 0x11f1ee8) */
+static int32_t s_hit_floor;
+
+int frenzy_hit_melee_c(uint32_t *regs) { (void)regs; s_hit_floor = 1; return 0; }
+int frenzy_hit_shot_c(uint32_t *regs) { (void)regs; s_hit_floor = 2; return 0; }
 
 /* the frenzy state a quest gives a GU monster at spawn; filled by the frenzy quests (Phase 4) */
 static const struct frenzy_quest s_quests[] = {
 #ifdef TEST_FRENZY
-    { 10605, 0x45, 1 },    /* test: GU hub HR 6-star Seltas Queen quest, the Queen frenzied at spawn */
+    { 10629, 0x20, 1 },    /* test: GU hub HR 6-star "Quartz Rivalry", Tigrex (its only large monster, an intruder)
+                              frenzied at spawn */
 #endif
     { 0, 0, 0 },
 };
@@ -110,6 +116,11 @@ static const struct start_row s_start[] = {
     /* Seltas Queen: 4U 1/44 (0x308, the lead-in) then her roar 1/46 (0x5); GU 0xf93330 plays the same motions with
      * blend 8 / 10 (C) */
     { 0x45, { 0x308, 0x5 }, { 8.0f, 10.0f }, 1 },
+    /* Tigrex: 4U picks the start from his EMC group 16 (0x94603c: 0x93d584(this, 16)), whose test (class condition 5,
+     * 0x715bbc: W+0x544 and +0x545 clear) sends a first frenzy to 1/18 -> 1/19 -> 1/29 and every later one, and a
+     * monster frenzied at spawn (W+0x544 = 1), to 1/50: the roar helper 0x708140(3), motion 0x1a, blend 12 (C). GU
+     * uEm032_00 keeps 1/18, 1/19, 1/29 with 4U's motions but has no 1/50 (C) */
+    { 0x20, { 0x1a, 0 }, { 12.0f, 0.0f }, 1 },
 };
 
 struct frz {
@@ -414,14 +425,12 @@ int frenzy_pick_c(uint32_t *regs)
 int frenzy_hit_c(uint32_t *regs)
 {
     struct frz *f = find((void *)regs[R5]);
-    int32_t d = (int16_t)regs[R0], v, floor;
-    uint32_t caller = regs[17] - MAIN_BASE;            /* 0x9d6f8's saved lr: past d8 and r4..r11 */
+    int32_t d = (int16_t)regs[R0], v, floor = s_hit_floor;
+    s_hit_floor = 0;                                   /* other callers of 0x9d6f8 (not a hunter's hit) count nothing */
     if (!f || !f->on || d < 1) return 0;
-    if (caller == CALLER_PLAYER) floor = 1;
-    else if (caller == CALLER_SHELL) floor = 2;
-    else {
+    if (!floor) {
 #ifdef TEST_FRENZY
-        logf("frenzy: %x hit %d from handler lr %x: not counted", f->id, d, caller);
+        logf("frenzy: %x hit %d from another handler: not counted", f->id, d);
 #endif
         return 0;
     }
