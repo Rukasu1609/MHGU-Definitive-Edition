@@ -36,53 +36,53 @@ zh_CN = "MH4U的狂龙怪物，用于狂龙任务"
 # alias it runs on (none: a GU stage). Placement, templates and rows: shared/frenzy/tools/build_frenzy_quest.py QUESTS.
 
 [[quest]]
-quest = 10233
+quest = 431
 from_4u = 513
 
 [[quest]]
-quest = 10336
+quest = 642
 from_4u = 517
 
 [[quest]]
-quest = 10337
+quest = 643
 from_4u = 603
 
 [[quest]]
-quest = 10338
+quest = 644
 from_4u = 606
 
 [[quest]]
-quest = 10234
+quest = 430
 from_4u = 615
 
 [[quest]]
-quest = 10339
+quest = 647
 from_4u = 616
 
 [[quest]]
-quest = 10340
+quest = 645
 from_4u = 620
 map = "heavens_mount"
 
 [[quest]]
-quest = 10341
+quest = 646
 from_4u = 622
 map = "heavens_mount"
 
 [[quest]]
-quest = 10786
+quest = 1060
 from_4u = 908
 
 [[quest]]
-quest = 10787
+quest = 1061
 from_4u = 909
 
 [[quest]]
-quest = 10788
+quest = 1063
 from_4u = 910
 
 [[quest]]
-quest = 10789
+quest = 1064
 from_4u = 2628
 
 [[quest]]
