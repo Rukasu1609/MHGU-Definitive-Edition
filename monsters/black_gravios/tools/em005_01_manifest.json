@@ -473,8 +473,10 @@
   "aura: MEF 1018 -> PEL u list 2 record 4018, em040_022 element -1, joint 3, every 60 f",
   "aura: MEF 1019 -> PEL u list 2 record 4019, qe013_009 element -1, joint -1, every 0 f",
   "aura: MEF 1026 -> PEL u list 2 record 4026, qe013_009 element -1, joint -1, every 0 f",
+  "aura: MEF 1031 -> PEL u list 2 record 4031, em040_103 element -1, joint -1, every 0 f",
   "aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
-  "aura: 0 files added ([]), 10 shipped by the port already",
+  "aura: MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
+  "aura: 0 files added ([]), 14 shipped by the port already",
   "carves: 4U em041 High / G tables in hagi s2 / s4 (tools/hagi_em005_01.py)",
   "kept effect\\pel\\em\\em005_00u although replaced: named by ['shell\\\\em\\\\em005_00_shell02\\\\em005_00_02', 'shell\\\\em\\\\em005_00_shell13\\\\em005_00_13']",
   "shared from em005_00: 491 files kept, 24 dropped (replaced or its model)"

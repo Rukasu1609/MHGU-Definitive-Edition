@@ -315,6 +315,8 @@ HOOKS = [
     ('frenzy_tally', 0x3A6108),    # the quest's kill / capture report (= 4U 0x6aaaa8): a frenzied monster's crystal entry
     ('frenzy_crystal_group', 0x354484),  # break record group lookup (reward screen 0x3828e8): the crystal group
     ('frenzy_subq_init', 0x3AC044),  # objective init 0x3abc00 at its subquest state load: our subquest type active
+    ('frenzy_notice', 0x4E4EF4),   # sSoundControl's scan 0x4e4224 at a unit's first notice (r6 unit, r1 = &sting flag):
+                                   # 4U's frenzy / Apex jingle 19 / 20 instead of GU's sting (frenzy.c)
     # Apex (frenzy.c header: Apex)
     ('frenzy_op91', 0x852BC),      # EMC dispatcher 0x82f80's op 0x91 case: 4U's Apex test for an Apex state (MID_EXIT)
     ('frenzy_bounce_b', 0x17836C), # blade hit class (0x178030) after its +10 & 0x2000 load: Apex hardness (MID_EXIT)
@@ -324,7 +326,6 @@ HOOKS = [
     ('frenzy_gate_4', 0xF7CCF8), ('frenzy_gate_5', 0xF7DFC8), ('frenzy_gate_6', 0xF8AF48),
     ('frenzy_gate_7', 0xFDDDF8), ('frenzy_gate_8', 0xFE1158), ('frenzy_gate_9', 0xFEBCCC),
     # 4U's Wystones (wystone.c)
-    ('wystone_tick', 0x2A49E8),    # hunter status update 0x2a49c0 before its 0x27bcd0 test (r4 = player): the timers
     ('wystone_brace', 0x1793F8),   # hunter damage-taken calc 0x178b00 at its float -> int: Brace x0.75
     ('wystone_whet_jump', 0x2D6700),  # Whetstone action 0x2d6634 step 1: a stone's use takes the frame-96 jump (MID_EXIT)
     ('wystone_whet_use', 0x2D67A8),   # its frame 260 past the 0x3a5ed0 test: the stone activates (MID_EXIT)
@@ -333,22 +334,26 @@ HOOKS = [
     ('wystone_dmg_s', 0x173F9C),   # hunter shot handler 0x173a24, the same
     ('wystone_status', 0x9D8C0),   # monster status add 0x9d8b4 (vt+0x40c): none on an Apex hit without Element (MID_EXIT)
     # the Wystone selection in the Item Box menu (wystone_ui.c)
-    ('wui_menu_setup', 0x5C3FAC),  # cUIOLeftMenu setup (r1 type, r2 entries): the village menu shows one more row
+    ('gui_patch', 0xB7F988),       # rGUI_vt16 (the .gui fixup) entry: menu_left's tenth row and line (raw file)
+    ('wui_init', 0x5C1D7C),        # cUIOLeftMenu init at its list descriptor: ten rows for a patched GUI
+    ('wui_menu_setup', 0x5C3FAC),  # cUIOLeftMenu setup (r1 type, r2 entries): our entry, GU's 8 lines, our tenth line
     ('wui_count', 0x7145D4),       # the box's top cursor setup 0x714598 (r5 GU's entry count): one more entry
-    ('wui_row', 0x5C20F8),         # the menu's row loop past each row's text: our row, the scroll, the highlight (r9)
-    ('wui_panel', 0x5C2610),       # the sub-list window's place (r1 the cursor row): minus the scroll
-    ('wui_frame', 0x5C5700),       # cUIOListWindow's cursor frame (r2 the cursor row): minus the scroll
-    ('wui_subtext', 0x5C25CC),     # the menu's sub-list texts done: our two slot rows
+    ('wui_entry', 0x714040),       # the box's cursor row -> +0x70: the entry (ours 9, GU's 6..8 on rows 7..9)
+    ('wui_restore_a', 0x713BE8),   # the box setup's row from +0x70: the entry's row (MID_EXIT)
+    ('wui_restore_b', 0x7145DC),   # 0x714598's row from +0x70, the same (MID_EXIT)
+    ('wui_grey', 0x713CAC),        # the box setup's greyed rows: GU's rows 6..8 one lower (MID_EXIT)
+    ('wui_row', 0x5C20F8),         # the menu's row loop past each row's text: our row, GU's lower rows, the tenth row
+    ('wui_subtext', 0x5C25CC),     # the menu's sub-list texts done: our two slot rows / the picker's five
     ('wui_open', 0x71416C),        # the box's confirm (r5 the entry): ours opens its sub-list (MID_EXIT)
     ('wui_sub', 0x7140FC),         # the box's state 3 before its case switch: our sub-list's update
     # the chosen Wystones at the end of the item bar (wystone.c "The item bar")
-    ('wyb_slot', 0x19B670),        # pouch slot getter (mgr, index): our indices 50 / 51 -> our slot
-    ('wyb_find', 0x19B6E4),        # pouch slot by item: a stone's mark -> our slot
-    ('wyb_next', 0x19BFCC),        # the bar's step (mgr, index, back): the stones after GU's last entry
-    ('wyb_rec', 0x192530),         # item record getter (behind 0x194228): a mark -> the stone's record (icon, colour)
-    ('wyb_name', 0x550744),        # a panel's item name line: 4U's stone name
-    ('wyb_icon', 0x54EA34),        # 0x54e96c before its rect call: a stone's sprite draws our item atlas (4U's icon)
-    ('wyb_use', 0x2EB9E0),         # request handler 0x2e9d54's item command at its slot: our slot -> wystone_use (MID_EXIT)
+    ('wyb_classify', 0x2F80F8),    # item-use classifier vt+0x5b8 entry: a stone -> the Whetstone's action 90 when ready
+    ('wyb_slot', 0x287FEC),        # the local player's slot by index (entry): our indices 50 / 51 -> our slot
+    ('wyb_sel', 0x650F04),         # the bar selector vt39's slot call: our indices -> our slot (MID_EXIT)
+    ('wyb_hud', 0x60F34C),         # the HUD's slot call, the same (MID_EXIT)
+    ('wyb_form', 0x563290),        # cUIOFormItemWindow's slot call, the same (MID_EXIT)
+    ('wyb_next', 0x19BFCC),        # the bar's step (mgr, index, back): the stones between GU's entries before 40 and 40
+    ('wyb_icon', 0x650D04),        # the bar selector vt38 after an entry's 0x54e96c: 4U's icon, grey; the bar's SE 425 / 431
 ]
 # weapon / sharpness table load exits (gear.c GEAR_HOOK wrappers, out/gear_hooks.inc), "name 0xSITE", written by
 # monsters/gogmazios/tools/gear_weapons_em089.py (gu_class finds and checks each class's site)
@@ -389,7 +394,9 @@ MID_EXIT = {
     'wystone_whet_se': 0x2D69B4,   # past the frame-274 sound: the motion end test
     'wystone_status': 0x9DB10,     # 0x9d8b4's epilogue: no status added
     'wui_open': 0x714298,          # wystone_ui.c: the frame's end past the cases (0x713db8's common tail)
-    'wyb_use': 0x2ECEE0,           # wystone.c: the request handler's "done" return (r6 = 1)
+    'wui_restore_a': 0x713BF0, 'wui_restore_b': 0x7145E4,   # wystone_ui.c: past GU's two loads of +0x13a / +0x70
+    'wui_grey': 0x713CB4,          # wystone_ui.c: past GU's last two greyed-row stores (done in C)
+    'wyb_sel': 0x650F08, 'wyb_hud': 0x60F350, 'wyb_form': 0x563294,   # wystone.c: past the slot call, r0 = our slot
     'frenzy_bounce_b': 0x178374, # frenzy.c: movne r10, r9 with the trampoline's NE flags: hit class 0 (bounce)
     'frenzy_bounce_g': 0x174AE8, # frenzy.c: movne r0, #0, the same
     'frenzy_gate_1': 0xDE577C, 'frenzy_gate_2': 0xDEFD28, 'frenzy_gate_3': 0xE8220C,   # frenzy.c: the gates'
@@ -483,6 +490,10 @@ WORD_PATCHES = [
     (0x55FF3C, 0xE352007A, cmp_imm(0xE352007A, NOTES_PAIR_BOUND)),  # count by type (unrolled by two, see above)
     (0x55FF84, 0xE35E007B, cmp_imm(0xE35E007B, NOTES_COUNT)),  # n-th entry of a type
     (0x5B0CB8, 0xE355007B, cmp_imm(0xE355007B, NOTES_COUNT)),  # list screen: visible entries in display order
+    # sSoundControl's scan 0x4e4224: a 4U leftover stores entry state 6 instead of 5 at a notice when statusBit(0x20)
+    # (Apex) holds, and only state 5 picks a battle theme: `bl 0xa1fc8` -> `mov r0, #0`, so an Apex (frenzy.c, the only
+    # writer of that bit, S) gets its theme pick (frenzy_bgm)
+    (0x4E44F4, 0xEBEEF6B3, 0xE3A00000),
 ]
 
 

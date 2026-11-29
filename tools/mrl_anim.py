@@ -137,6 +137,19 @@ CONSTANT_MAP = {
 }
 
 
+def specular_relative(gu_rgb, gu_shininess, normal4):
+    """Opt-in specular mapping (gu_entries extra=) for 4U tracks on a GU material of GU's own model (the frenzy / Apex
+    arcs, tools/frenzy_arc.py). TRACK_MAP's (r w, g w, b w, w) puts 4U's gloss amount w into the fourth float of the
+    track, which lands on GU's $Globals.fShininess (float 47, right after fSpecularColor's three: the specular
+    exponent, GU em007_00 body 20, em032_00 16, C): Apex Diablos got a magenta sheen at exponent 0.3 over his whole
+    body (the maintainer: "too purple"). Here GU's own exponent stays and the colour is GU's scaled by the 4U key over
+    the 4U material's normal value (normal4 = its static fMaterialStdSpecular rgb x w), so a key equal to 4U's normal
+    value (every *_to_Normal end) gives GU's own colour back."""
+    assert all(normal4), 'a 4U normal specular channel is 0: no relative colour (%s)' % (normal4,)
+    f = lambda v, a: tuple(g * c * v[3] / n for g, c, n in zip(gu_rgb, v[:3], normal4)) + (gu_shininess,)
+    return {('CBMaterialStd', 'fMaterialStdSpecular'): [(('$Globals', 'fSpecularColor'), f, None)]}
+
+
 def animated_targets(entries4):
     """set of (GU cb, GU var) that the converted tracks of these 4U entries write."""
     out = set()

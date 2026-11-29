@@ -4,6 +4,7 @@ kind = "monster"
 title = "Black Gravios"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "1.0.6"       # bump on every published change of this monster's files (data, assets or code); 1.0.6:
+                        # 4U's overcome effect in the arc (MEF 1031 -> PEL 4031, tools/frenzy_arc.py aura);
                         # requires the frenzy package: 10780's Gravios is frenzied (4U m10611, its em005_15 arc,
                         # module/frenzy.c); 11430 gets 4U m10923's frenzied intruder Iodrome (GU's intruder system,
                         # tools/quest4u.py intruders_gu; Azure Rathalos: not in GU) and GU's intruder board icon,

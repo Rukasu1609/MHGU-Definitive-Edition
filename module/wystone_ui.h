@@ -7,9 +7,7 @@
  * stone (no character, an empty slot, or bytes that are no valid selection) */
 int wystone_sel(int slot, int *type, int *level);
 
-/* 4U's item name of a stone (type WYSTONE_BRACE .. WYSTONE_DRIVE, level 1 / 2) in the game's language, 0 = none (the
- * item bar's entries, wystone.c) */
-const char *wystone_name(int type, int level);
-
 /* items.c: the language index (items.c LANGS) of the Lb_ItemBoxMsg GMD the game loaded */
 void wystone_ui_lang(uint32_t lang);
+/* items.c: the itemData rGUIMessage the game loaded, its strings appended (the stones' names and descriptions) */
+void wystone_ui_items(const uint8_t *msg);

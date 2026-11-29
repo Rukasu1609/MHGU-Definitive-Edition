@@ -242,6 +242,7 @@ int item_text_loaded_c(uint32_t *regs)
      * names written into the old one were lost (test 2026-10-21: every DUMMY material named DUMMY) */
     const char **str = FIELD(const char **, msg, 0x98);
     uint32_t n = FIELD(uint32_t, msg, 0x88);
+    if (str_eq(name, "itemData")) wystone_ui_items(msg);   /* the Wystone menu's names and help lines */
     for (int m = 0; m < PORT_N; m++) {
         if (str_eq(name, "itemData")) item_names(m, str, n, lang, path);
         else if (str_eq(name, "monsterName")) monster_name(m, str, n, lang);

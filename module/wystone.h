@@ -15,16 +15,13 @@
 int wystone_sel(int slot, int *type, int *level) __attribute__((weak, visibility("hidden")));
 
 /* 1 = the hunter (GU player object) has a Wystone of that type active now [4U 0xb485b0 / 0xb4820c / 0xb46f90 /
- * 0xb485f8: pw+0x1f8 bit 0x100000 / 0x200000 (slot timer > 0) and the slot's type] */
+ * 0xb485f8: pw+0x1f8 bit 0x100000 / 0x200000 (slot timer > 0) and the slot's type]; from the quest time of its use */
 int wystone_active(void *hunter, uint32_t type);
 
-/* the hunter's stone in a slot for the item bar: its type (0 = none) and level; *state 0 = ready, 1 = active,
- * 2 = recharging (the entry greys out unless 0: 4U 0xb3e0d8 refuses a stone with either timer > 0) */
-int wystone_slot(void *hunter, int slot, int *level, int *state);
-
-/* use the slot's stone (the item bar's use): 1 = GU's Whetstone action (90) started as 4U's shortened swipe, the
- * stone activates at its frame 260; 0 = no stone, not ready, or already using one */
-int wystone_use(void *hunter, int slot);
+/* the appended item of a stone (the frenzy package's items after its crystal: Lv1 Brace .. Drive, then Lv2) */
+int wystone_item(int type, int level);
+/* the stone of an item ID: its type (0 = no stone) and *level (level may be a null pointer) */
+int wystone_of(uint32_t item, int *level);
 
 /* the overcome / weaken bonus of the hunter's best active slot (4U 0xb46708: Lv1 0.16, Lv2 0.28), 0 for none */
 float wystone_overcome_bonus(void *hunter);

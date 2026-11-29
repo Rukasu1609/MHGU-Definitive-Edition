@@ -12,11 +12,14 @@
  * is skipped, the caller's next instruction runs): a registered monster (the unit found by the key has one of its em
  * types, or the entry says one, or it says one of its stand-ins while one of its quests runs) -> *has = 1, *id = phase
  * 1 or 2 by its phase getter. Not at the selector itself: the Forge plugin FFXIVGenU hooks it, checks 0x4ec bytes of
- * it and copies its first two words unrelocated (issue #57); a plugin's hook there runs for every other monster. */
+ * it and copies its first two words unrelocated (issue #57); a plugin's hook there runs for every other monster.
+ * Before all of them: 4U's frenzy / Apex music (frenzy.c frenzy_bgm: by the monsters' pose byte, as 4U's scan), its
+ * sequences in the frenzy package's own STQR; GU's per-frame re-selection (0x4e51c8's tail) switches to it and back. */
 #include <stdint.h>
 #include "game.h"
 #include "util.h"
 #include "port.h"
+#include "frenzy.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
@@ -91,6 +94,13 @@ static int select_theme(uint32_t *regs)
 {
     const uint16_t *e = (const uint16_t *)regs[R1];
     if (!e || !regs[R2] || !regs[R3]) return 0;
+    void *fs;
+    uint32_t fid = frenzy_bgm(&fs);
+    if (fid) {                                  /* 4U's frenzy / Apex music wins over every theme (frenzy.c) */
+        *(uint8_t *)regs[R2] = 1;
+        *(uint32_t *)regs[R3] = fid;
+        return 1;
+    }
     uint32_t type = e[0] & 0xff;
     void *mgr = *(void **)MAIN(UNIT_MGR_PTR);
     void *mon = mgr ? unit_by_key(mgr, e[3]) : 0;
@@ -130,6 +140,11 @@ int bgm_select_d_c(uint32_t *regs) { return select_theme(regs); }   /* 0x4e5b00 
  * without this the id did not resolve in GU's bgm_bt (loaded from loc/arc/quest.arc) and the battle stayed silent. */
 int bgm_stqr_c(uint32_t *regs)
 {
+    void *fs = frenzy_bgm_stqr(regs[R1]);
+    if (fs) {
+        regs[R0] = (uint32_t)(uintptr_t)fs;
+        return 0;
+    }
     for (uint32_t i = 0; i < s_count; i++) {
         const struct port_bgm *b = s_bgm[i].b;
         if (regs[R1] != b->ids[0] && regs[R1] != b->ids[1]) continue;

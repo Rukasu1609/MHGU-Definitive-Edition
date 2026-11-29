@@ -19,7 +19,8 @@ kept (same order, names and contents) except the model, its MRL and its parts st
        raster states (the depth bias: 4U lifts the coplanar overlay with RSMeshBiasN, without it the overlay
        z-fights with the body, Gogmazios' tar lesson), its type and its constant colour; + 4U's frenzy material
        animations (Normal_to_VirusLv1, VirusLv1_to_Normal) on GU's materials of the same name (tools/mrl_anim.py
-       gu_entries; GU's own entries kept first). Layout as GU's: header, textures, entries, parameter blocks,
+       gu_entries; GU's own entries kept first; specular tracks relative to GU's own colour and exponent,
+       mrl_anim.specular_relative). Layout as GU's: header, textures, entries, parameter blocks,
        animation blocks, each in material order, parameter blocks 16-aligned (C: rebuilding an untouched GU MRL gives its bytes, asserted).
   TEX  the overlay's texture where GU has none: 4U's own (a 64x64 vein texture on 15 species, Daimyo's 512x256
        atlas whose layout GU's differs from: corr -0.08, C) as a GU BC3 texture before the MRL; the 5 species of
@@ -373,6 +374,10 @@ AURA_IDS = (1013, 1014, 1015)     # 4U 0x919f38: 0x3f5 / 0x3f6 / 0x3f7 (C)
 # 1016 / 1019 / 1026 the start chain's (Tigrex 1/19, 1/50, C); 1016 / 1019 / 1026 are kind-1 records of group 13 =
 # effect\efl\qe\qe013 (efl4u2gu.GROUP_EFL; the Gogmazios port ships qe013 files the same way, S)
 START_IDS = (1016, 1018, 1019, 1026)
+# the overcome / Apex weakening effect: every frenzy class's vt47 posts MEF 1031 at the start of its 10/217 right after
+# 0x937664 (1032 at 10/225, a reaction the engine does not run; C: the 27 class sites of both literals, e.g. Tigrex
+# 0x7155f0, Diablos 0x8d5c78); module/frenzy.c posts it at its overcome action, whose script is 10/217's
+OVERCOME_IDS = (1031,)
 AURA_PEL = 3000                   # PEL id = MEF id + 3000 (frenzy.c AURA_PEL): GU's own 1015 is the Seltas Queen's; no
                                   # GU PEL u list 2 of the 29 species uses 2000..9999 (C, scanned)
 
@@ -390,7 +395,7 @@ def aura_path(r, e4, groups=()):
     return efl4u2gu.GROUP_EFL[13] % r['file']
 
 
-def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS, need=AURA_IDS, groups=()):
+def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS + OVERCOME_IDS, need=AURA_IDS, groups=()):
     """[(path, type, bytes)] of the aura's EFLs and their resources, GU's PEL u path and its bytes with the aura records
     appended to list 2, notes. ids / need / groups: the MEF records taken / required and the EFL groups besides the
     species' own (the Apex records 1027 / 1028 / 1030 of group = the 4U Apex em: monsters/apex/tools/build_apex_arc.py)"""
@@ -458,6 +463,18 @@ def heavens_mount(rom, gid, e4, ents, ents4, notes):
     return {p: new[k] for p, k in kinds.items()}
 
 
+def specular_map(m, cb_offsets, r4, h4):
+    """mrl_anim.specular_relative for GU material m (its own fSpecularColor / fShininess) under the frenzy entries of 4U
+    material h4 (its static fMaterialStdSpecular as the normal value)"""
+    def gu(var):
+        fo, rows, cols = mrl.cb_layout(0x22, '$Globals')[var]
+        return struct.unpack_from('<%df' % (rows * cols), m['block'], cb_offsets['$Globals'] + 4 * fo)
+    m4 = [x for x in r4['mats'] if x['name'] == h4][0]
+    std = [v for n, t, v in m4['params'] if t == 1 and n == 'CBMaterialStd'][0]
+    normal4 = mrl_anim.static_constants(m4['block'][std:])[('$Globals', 'fSpecularColor')]
+    return mrl_anim.specular_relative(gu('fSpecularColor'), gu('fShininess')[0], normal4)
+
+
 def build(gid, lv2=False):
     if gid not in SPECIES and gid not in AREA_ONLY:
         raise SystemExit('%s: not one of the 29 GU-native species 4U can frenzy (SPECIES) nor AREA_ONLY' % gid)
@@ -502,21 +519,23 @@ def build(gid, lv2=False):
             notes.append('4U material %s (%d frenzy entries) has no GU material of its name: not converted' % (name4, len(sel)))
             continue
         i = [k for k, m in enumerate(rg['mats']) if m['name'] == h][0]
-        if i in conv:
-            cbw, done = conv[i]
-            assert mrl_anim.gu_entries(sel, cbw) == done, '%s: 4U %s differs from the entries already on its GU material' % (gid, name4)
-            notes.append('4U material %s: same entries as the ones already on its GU material' % name4)
-            continue
         m = rg['mats'][i]
-        cbw = {}
+        cbw, cbo = {}, {}
         for k in range(m['words'][6] & 0xFFF):
             a, v, word = struct.unpack_from('<III', m['block'], 12 * k)
-            if a & 0xF == 1: cbw[mrl.rec_name(0x22, word)] = word
+            if a & 0xF == 1: cbw[mrl.rec_name(0x22, word)], cbo[mrl.rec_name(0x22, word)] = word, v
+        spec = specular_map(m, cbo, r4, h4) if any(
+            mrl_anim.var_name(0x20, t['cb'], t['var'])[1] == 'fMaterialStdSpecular' for e in sel for t in e['tracks']) else None
+        if i in conv:
+            cbw, done = conv[i]
+            assert mrl_anim.gu_entries(sel, cbw, extra=spec) == done, '%s: 4U %s differs from the entries already on its GU material' % (gid, name4)
+            notes.append('4U material %s: same entries as the ones already on its GU material' % name4)
+            continue
         old = mrl_anim.parse(m['anim']) if m['anim'] else []
         assert not {e['name'] for e in old} & set(want), '%s: GU material %08x has frenzy entries already' % (gid, h)
         old = [dict(name=e['name'], frames=e['frames'], flags=e['flags'], tracks=e['tracks']) for e in old]
         assert not old or mrl_anim.build(old) == m['anim'], '%s: GU animation block of %08x does not round-trip' % (gid, h)
-        conv[i] = cbw, mrl_anim.gu_entries(sel, cbw)
+        conv[i] = cbw, mrl_anim.gu_entries(sel, cbw, extra=spec)
         anims[i] = mrl_anim.build(old + conv[i][1])
         dropped = sum(1 for e in sel for t in e['tracks'] if mrl_anim.var_name(0x20, t['cb'], t['var']) not in mrl_anim.TRACK_MAP)
         gname = [n for n in mg['material_names'] if mrl.name_hash(n) == h][0]

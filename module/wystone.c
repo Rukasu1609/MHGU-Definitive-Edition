@@ -8,31 +8,34 @@
  * motion 525 (0xb5acc4, the Whetstone action 0xb580dc plays the same motion) jumping from frame 96 to 238, at frame
  * 260 0xb3cacc: the used item -> type, the slot holding it, active timer = the type's duration. A stone is usable
  * when both its timers are 0 (0xb3e0d8). Durations / recharges in frames (0xb3cbf4 / 0xb184e8 jump tables): below.
+ * At quest start 0xb3bc00 the chosen stones become fixed item-bar entries {item, 99} (the pouch copies removed).
  *
- * GU sites (the module's own; C as read unless marked):
- *  - wystone_tick 0x2a49e8 (in 0x2a49c0, the hunter status update with GU's virus tick, r4 = the player, before its
- *    0x27bcd0 test): the local hunter's slots from the selection (wystone_sel, a level per slot: the maintainer's
- *    decision, 4U shared one) at its first update after the quest start, then the timers with GU's timerDown (the
- *    player's own time step, 4U 0xb0709c's pair); the end of a use (the action no longer 90) gives player+0x2520 back.
- *  - the use (wystone_use, called by the item bar): GU's Whetstone action is common action 90 (the player action
- *    switch 0x2cbfcc on player+0x250a, case 0x2cce08 -> 0x2d6634; C), started as GU starts common actions:
- *    0x2b6e94(player, 0, 90, 0, 0) (vt+0x68c; S: GU's own calls pass 0 for common actions, 1 for weapon ones).
- *    The mark is player+0x2520, the item in use, which GU's action variable message carries to the other machines
- *    (nFestaNetwork::netPlActionVariableProcedure 0x2092a8 stores the message's item there, S): WY_ITEM | slot, type,
- *    level (no GU item ID has 0xfe in its high byte), so every machine's copy of the action runs 4U's shortened swipe
- *    and knows the stone. In 0x2d6634 (4U 0xb580dc, W; 4U's stone action 0xb5acc4 plays the same motion):
+ * The stones are the appended items STONE_FIRST + (level - 1) * 4 + type - 1, right after the Pure Frenzy Crystal in
+ * the frenzy package's items (allocations.toml [[shared]] frenzy, shared/frenzy/tools/items_frenzy.py: 4U's
+ * 1237..1240 / 1813..1816 with their own records
+ * and text), never in the pouch or box. GU sites (C as read unless marked):
+ *  - the use goes through GU's own item use: the item bar's request handler 0x2e9d54 takes the selected slot
+ *    (0x287fec, 0x2eb424), asks vt+0x5b8 = 0x2f80f8(pl, u16 *kind, u16 *action, flags, _, item, ..) (items 56 / 252 /
+ *    362: kind 1, action 90 = the Whetstone, gunners only with skill 89), gates the use by the hunter's state like a
+ *    Whetstone, writes player+0x2520 = the item and starts action 90 (0x2ab670, with GU's network action message,
+ *    S). wyb_classify (0x2f80f8's entry): a stone -> kind 1 / action 90 while its slot is ready, else 255 (GU's
+ *    "cannot use"); the pouch count, vt+0x5bc and the skill-89 test are skipped (every weapon class uses stones).
+ *  - in the Whetstone action 0x2d6634 (common action 90; 4U 0xb580dc, W), when player+0x2520 is a stone (on every
+ *    machine: GU's action message carries +0x2520, nFestaNetwork::netPlActionVariableProcedure 0x2092a8, S):
  *    - wystone_whet_jump 0x2d6700 (step 1's head): -> 0x2d674c, the frame-96 -> 238 jump GU takes with Speed
  *      Sharpening (4U 0xb5acfc takes it always);
  *    - wystone_whet_use 0x2d67a8 (frame 260, past the 0x3a5ed0(mgr, 5, 1) test = 4U 0x6b4014(mgr, 5)): the stone
- *      activates (4U 0xb3cacc), no item use / sharpness / Protective Polish -> 0x2d68b8;
+ *      activates (4U 0xb3cacc), no item use / sharpness / Protective Polish -> 0x2d68b8; a remote hunter's stone
+ *      becomes known here;
  *    - wystone_whet_se 0x2d68cc (frame 274): no weapon-class sound (4U has no frame 274) -> 0x2d69b4.
+ *  - timers: no per-frame hook. Activation stores the quest time; the state is computed when asked (quest time = the
+ *    quest manager [0x188ad90]: limit +0xcc minutes, remaining +0x1c in units of 1 / [[0x2126764]+56] s, as the
+ *    intruder scheduler 0x3a0f64 reads them; it stands still while the quest clock does, S).
  *  - sounds (se4u.c; 4U's quest bank group 33): while a stone is active, 4U's player update re-requests SE 425
- *    anti_virus_effect_loop every 60 f at the player (0xb362ac: pw+0x1f8 & 0x300000, timer pw+0x2d8 run every frame,
- *    at <= 0 0xb37294 = the aura effect + 0x2fce0c(425) and the timer = 60; C): no looped request, nothing to stop.
- *    SE 426 anti_virus_item_effect (activation) and 424 anti_virus_togi (swipe) have no request in 4U's code (the
- *    stone action 0xb5acc4 tests frames 96 / 260 only, 0xb3cacc requests none; G: motion / effect data, not found):
- *    426 plays at the activation (frame 260), 424 replaces GU's frame-274 weapon sound (G: by their names). The
- *    player's area for the gate: unit +0x1054 as for monsters and shells (S).
+ *    anti_virus_effect_loop every 60 f at the player (0xb362ac / 0xb37294, C); SE 426 anti_virus_item_effect at the
+ *    activation, 424 anti_virus_togi in place of GU's frame-274 weapon sound (G: by their names, no 4U request
+ *    found); 431 at a recharge end, the local hunter's only (4U 0xb18560). 425 and 431 come from the item bar's draw
+ *    (wyb_icon, every frame of a quest), the hunter's area for the gate: unit +0x1054 as for monsters (S).
  *  - damage dealt (4U 0xbe9c64's factors, which GU dropped): the hunter melee handler 0x176ad0 at 0x1774f8 (raw s16 +
  *    element s20, after the raw product attack+56 x .. and GU's skill / weapon factors; kind 29's fixed damage skips
  *    it) and the shot handler 0x173a24 at 0x173f9c (raw s18 + element s20); r6 = the attack record, r9 = the monster,
@@ -53,44 +56,33 @@
  *    wystone_hit_take / wystone_overcome_bonus.
  * LDN (S): each machine computes the hits of its own hunter (the handlers run on the attacker's machine) and the
  * damage its own hunter takes, so those effects need only the local hunter's slots; a remote hunter's stone becomes
- * known on a machine when its copy of the action reaches frame 260 with the mark (the overcome bonus of its hits on a
- * machine that counts them). The recharge end plays 4U's SE 431 (se4u.c). Not ported: the HUD, the aura effect of
+ * known on a machine when its copy of action 90 reaches frame 260 with the stone in +0x2520 (the overcome bonus of
+ * its hits on a machine that counts them); nothing is consumed there either. Not ported: the HUD, the aura effect of
  * 0xb37294.
  *
- * The item bar (4U 0xb3bc00: types 1..4 become fixed bar entries {item, 99}, pouch copies removed; the bar refuses a
- * stone while a timer > 0, 0xb3e0d8). GU (C): the bar's selection is the local player's u16 +0x3298, an index into
- * the pouch manager's 50 slots {u16 item, s16 count} at mgr+26 (mgr = [0x183a828]): 0..23 the pouch, 32..49 more
- * stacks, 24..31 only while 0x27c7ec(player, 1); the slot getter 0x19b670(mgr, index, mode) returns 0 past 49. The
- * bar steps with 0x19bfcc(mgr, index, back) (forward order 0..23, 32..39, 40..49, 24..31 (gated), wrapping to 0; its
- * back table 0x1625bb0: 0 -> 31, 24 -> 49, 32 -> 23, 40 -> 39), skipping slots with count < 1 or an item 0x194250
- * refuses; callers: the player's left / right 0x2f7f38 (0x2880fc), cUIOCPanelItemSelector vt39 0x650d20 (its
- * neighbour chain), cUIOFormItemWindow 0x562f60, the pouch add 0x19b7fc / removal 0x19d354 (which leave an index
- * past 49 alone, 0x19ba2c). Drawing: icon cell = item record +0x18, colour +0x19 (0x54e96c, from vt38 each frame),
- * name 0x550744 (record +0x08 x 2 -> itemData text, cached per panel), count 0x55080c (none for the Whetstone's
- * record). Use: the player's request handler 0x2e9d54 (local players only, 0x27bcd0), command 238 / 255: the selected
- * slot 0x287fec(player, +0x3298, 2) (0x2eb414) or by item 0x28802c (0x2eb9cc), both meeting at 0x2eb9e0; the item
- * goes to vt+0x5b8 = 0x2f80f8 (items 56 / 252 / 362: kind 1, action 90), then +0x2520 = the item and the action.
- * Ours: virtual indices 50 / 51 (BAR_IDX + slot), never pouch slots (not stolen, not consumed, not saved):
- *  - wyb_slot 0x19b670 / wyb_find 0x19b6e4: a static slot {mark, 1} (the mark = the use mark below, so the item
- *    record, the name and the use know the stone); {0, 0} for a slot without a stone;
- *  - wyb_next 0x19bfcc: GU's order, then the stones at its end (where GU's step wraps), then GU's first again;
- *  - wyb_rec 0x192530 (the item record getter behind 0x194228): a mark -> a copy of the Whetstone's record (icon 42,
- *    count shown as the Whetstone's) in 4U's colour of the stone (4U item table: 7 / 6 / 1 / 5), grey (10) while the
- *    local slot is active or recharging;
- *  - wyb_icon 0x54ea34 (0x54e96c before it sets the icon sprite's rect): a stone's sprite draws our item atlas
- *    (icons.c icons_item_own, tools/ui_icons.py ITEM_ATLASES) at 4U's icon of its type, any other item's its own
- *    texture again; no atlas: the Whetstone's icon stays;
- *  - wyb_name 0x550744: 4U's item name of the stone (wystone_ui.c);
- *  - wyb_use 0x2eb9e0: our slot -> wystone_use; started: the handler returns at 0x2ecee0 (its "done" exit, r6 = 1),
- *    else the slot reads as none (GU's "nothing to use" path, the next command).
- * The bar is the local player's (0x276278, 0x27bcd0); other machines see the action 90 with the mark (above). */
+ * The item bar. GU (C): the bar's selection is the local player's u16 +0x3298, an index into the pouch manager's 50
+ * slots {u16 item, s16 count} at mgr+26 (mgr = [0x183a828]): 0..23 the pouch, 32..49 more stacks, 24..31 only while
+ * 0x27c7ec(player, 1); the slot getter 0x19b670(mgr, index, mode) returns 0 past 49. The bar steps with 0x19bfcc(mgr,
+ * index, back) (forward order 0..23, 32..39, 40..49, 24..31 (gated), wrapping to 0; the quest starts on 40, the
+ * fixed quest items 40..49), skipping slots with count < 1 or an item 0x194250 refuses. Ours: virtual indices 50 / 51
+ * (BAR_IDX + slot), never pouch slots (not stolen, not consumed, not saved), answered at the bar's own readers, not
+ * in GU's generic slot getter (notes "Load times"):
+ *  - wyb_slot 0x287fec (the local player's slot by index, 0x19b670 behind 0x27bcd0: the request handler 0x2eb424, the
+ *    bar's 0x2d9818 / 0x120fb14), wyb_sel 0x650f04 (cUIOCPanelItemSelector vt39 0x650d20, the neighbour chain),
+ *    wyb_hud 0x60f34c (the HUD 0x60ebc0), wyb_form 0x563290 (cUIOFormItemWindow 0x562f60): our index -> a static
+ *    slot {stone, 1} ({0, 0} for a slot without a stone);
+ *  - wyb_next 0x19bfcc: the stones between GU's entries before 40 and 40 (the end of the bar the player scrolls to);
+ *  - wyb_icon 0x650d04 (the selector's vt38 loop right after its 0x54e96c call of an entry, r4 the panel, r6 the
+ *    entry's offset in [r4+0x98]): a stone's sprite draws 4U's icon of its type from our item atlas (icons.c
+ *    icons_item_own, tools/ui_icons.py ITEM_ATLASES; no atlas: the record's Whetstone icon stays), grey (10, S)
+ *    while active or recharging; any other item's sprite its own texture again. */
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
+#include "port.h"        /* alloc.h: SHARED_FRENZY_ITEM_FIRST */
 #include "frenzy.h"
 #include "wystone.h"
 #include "se4u.h"
-#include "wystone_ui.h"
 #include "icons.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
@@ -101,29 +93,31 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define FORCE_RATE 1.2f         /* 4U s25 / s27 (0xbea590) */
 #define ELEMENT_RATE 1.2f       /* 4U 0xbeb1f8 */
 #define DRIVE_RATE 1.16f        /* 4U 0xbea5ec */
-#define PL_ACTION 0x250a        /* u16: the common action number (0x2cbfcc) */
 #define PL_ITEM   0x2520        /* u16: the item in use (the Whetstone action's, 0x2d67b8) */
 #define ACT_WHETSTONE 90
-#define WY_ITEM 0xfe00u         /* the mark: | slot << 4 | type << 1 | level - 1 */
-#define IS_MARK(v) (((v) & 0xffe0u) == WY_ITEM)
-#define AURA_FRAMES 60.0f       /* 4U 0xb35fe0 */
+#define KIND_COMMON 1           /* 0x2f8a58: the Whetstone's kind */
+#define KIND_NONE 255           /* 0x2f810c: nothing to use */
+#define STONE_FIRST (SHARED_FRENZY_ITEM_FIRST + 1)   /* the frenzy package's items: the crystal, then the stones */
+#define FPS_4U 30.0f            /* 4U's timers count 30 f per second */
+#define AURA_SEC 2.0f           /* 4U 0xb35fe0: 60 f */
+#define QUEST_MGR  0x188ad90u   /* the quest manager (quest.c, frenzy.c) */
+#define QM_LIMIT   0xcc         /* int: the quest's minutes */
+#define QM_LEFT    0x1c         /* the quest time left (0x3a0f80) */
+#define TIME_UNIT  0x2126764u   /* [x]+56: f32 units of QM_LEFT per second (0x3a0f78) */
 
-typedef void (*plAction_t)(void *pl, uint32_t kind, uint32_t action, uint32_t a3, uint32_t a4);
-#define plAction FN(plAction_t, 0x2b6e94)
-
-/* frames, by type: active (0xb3cc50..0xb3cc60), recharge (0xb185b8..0xb185d0) */
+/* seconds, by type: active (frames 0xb3cc50..0xb3cc60), recharge (0xb185b8..0xb185d0) */
 static const struct { float active, recharge; } s_stone[6] = {
-    { 0, 0 }, { 6600, 5400 }, { 4800, 5400 }, { 4200, 6600 }, { 3900, 7800 }, { 4800, 3600 },
+    { 0, 0 }, { 6600 / FPS_4U, 5400 / FPS_4U }, { 4800 / FPS_4U, 5400 / FPS_4U }, { 4200 / FPS_4U, 6600 / FPS_4U },
+    { 3900 / FPS_4U, 7800 / FPS_4U }, { 4800 / FPS_4U, 3600 / FPS_4U },
 };
 static const float s_bonus[3] = { 0, 0.16f, 0.28f };   /* 4U 0xb46708 by level (Proto 0.36: never chosen) */
 
 struct hunter {
     void *pl;
     uint8_t type[2], level[2];
-    float active[2], recharge[2];
-    float aura;                 /* 4U pw+0x2d8: frames to the next SE 425 */
-    int8_t using;               /* the slot a local use marked player+0x2520 for, -1 = none */
-    uint16_t item;              /* player+0x2520 before it */
+    float on[2];                /* quest time of the slot's activation, < 0 = never */
+    uint8_t state[2];           /* the state wyb_icon saw last (SE 431 at 2 -> 0) */
+    float aura;                 /* quest time of the next SE 425 */
 };
 #define HUNTERS 4
 static struct hunter s_h[HUNTERS];
@@ -131,6 +125,29 @@ static struct hunter s_h[HUNTERS];
 /* the last hunter hit the damage hooks saw (frenzy_hit's term) and the monster whose statuses it blocks */
 static struct { void *monster, *hunter; int32_t mv; uint32_t kind; } s_hit;
 static void *s_nostatus;
+
+int wystone_item(int type, int level)
+{
+    return STONE_FIRST + (level - 1) * 4 + type - 1;
+}
+
+int wystone_of(uint32_t item, int *level)
+{
+    uint32_t k = item - STONE_FIRST;
+    if (k >= 8) return 0;
+    if (level) *level = (int)(k / 4) + 1;
+    return (int)(k % 4) + WYSTONE_BRACE;
+}
+
+/* the quest time in seconds (header), < 0 without a quest clock */
+static float quest_time(void)
+{
+    uint8_t *qm = *(uint8_t **)MAIN(QUEST_MGR), *u = *(uint8_t **)MAIN(TIME_UNIT);
+    if (!qm || !u) return -1;
+    int32_t limit = FIELD(int32_t, qm, QM_LIMIT), full = limit * (int32_t)FIELD(float, u, 56) * 60;
+    if (full <= 0) return -1;
+    return (float)(full - (int32_t)FIELD(uint32_t, qm, QM_LEFT)) * (float)(limit * 60) / (float)full;
+}
 
 static struct hunter *find(void *pl)
 {
@@ -143,7 +160,7 @@ static struct hunter *add(void *pl)
 {
     for (int i = 0; i < HUNTERS; i++)
         if (!s_h[i].pl) {
-            s_h[i] = (struct hunter){ .pl = pl, .using = -1 };
+            s_h[i] = (struct hunter){ .pl = pl, .on = { -1, -1 } };
             return &s_h[i];
         }
     return 0;
@@ -161,10 +178,14 @@ void wystone_quest_start(void)
     s_hit.monster = s_nostatus = 0;
 }
 
-/* the character's selection: types 1..4, levels 1 / 2, two different types (Proto Drive, type 5, is given no item-bar
- * slot at 4U's quest start 0xb3bcd0 and no Wyceum writer of it was found: not choosable, C) */
-static void load(struct hunter *h)
+/* the local hunter's entry, its slots from the character's selection at its first use in a quest: types 1..4,
+ * levels 1 / 2, two different types (Proto Drive, type 5, is given no item-bar slot at 4U's quest start 0xb3bcd0
+ * and no Wyceum writer of it was found: not choosable, C) */
+static struct hunter *local(void)
 {
+    void *pl = local_hunter();
+    struct hunter *h = find(pl);
+    if (h || !pl || !(h = add(pl))) return h;
     for (int k = 0; k < 2; k++) {
         int t = 0, l = 0;
 #ifdef TEST_WYSTONE
@@ -176,77 +197,32 @@ static void load(struct hunter *h)
         h->type[k] = (uint8_t)t;
         h->level[k] = (uint8_t)l;
     }
-    logf("wystone: hunter %x: stones %u Lv%u / %u Lv%u", (uint32_t)(uintptr_t)h->pl, h->type[0], h->level[0],
+    logf("wystone: hunter %x: stones %u Lv%u / %u Lv%u", (uint32_t)(uintptr_t)pl, h->type[0], h->level[0],
          h->type[1], h->level[1]);
+    return h;
 }
 
-int wystone_tick_c(uint32_t *regs)
+/* 0 ready, 1 active, 2 recharging */
+static int state(const struct hunter *h, int k, float now)
 {
-    void *pl = (void *)regs[R4];
-    struct hunter *h = find(pl);
-    if (!h) {
-        if (!pl || pl != local_hunter() || !(h = add(pl))) return 0;
-        load(h);
-    }
-    if (h->using >= 0 && FIELD(uint16_t, pl, PL_ACTION) != ACT_WHETSTONE) {    /* the use ended or was cut */
-        if (IS_MARK(FIELD(uint16_t, pl, PL_ITEM))) FIELD(uint16_t, pl, PL_ITEM) = h->item;
-        h->using = -1;
-    }
-    for (int k = 0; k < 2; k++) {
-        uint8_t t = h->type[k];
-        if (!t) continue;
-        if (h->active[k] > 0) {
-            if (timerDown(pl, &h->active[k], 1.0f)) {
-                h->recharge[k] = s_stone[t].recharge;
-                logf("wystone: stone %u (slot %u) ends, recharge %u f", t, k, (uint32_t)s_stone[t].recharge);
-            }
-        } else if (h->recharge[k] > 0 && timerDown(pl, &h->recharge[k], 1.0f)) {
-            logf("wystone: stone %u (slot %u) ready", t, k);
-            if (pl == local_hunter()) se4u_play(0, 431);   /* 4U 0xb18560: 2D, the local hunter's own stones only */
-        }
-    }
-    if (h->aura > 0) timerDown(pl, &h->aura, 1.0f);
-    if (h->aura <= 0 && (h->active[0] > 0 || h->active[1] > 0)) {
-        se4u_play(pl, 425);                            /* 4U 0xb37294 */
-        h->aura = AURA_FRAMES;
-    }
-    return 0;
+    float d = now - h->on[k];
+    if (!h->type[k] || h->on[k] < 0 || now < 0) return 0;
+    return d < s_stone[h->type[k]].active ? 1 : d < s_stone[h->type[k]].active + s_stone[h->type[k]].recharge ? 2 : 0;
 }
 
 int wystone_active(void *hunter, uint32_t type)
 {
     struct hunter *h = find(hunter);
-    for (int k = 0; h && k < 2; k++) if (h->type[k] == type && h->active[k] > 0) return 1;
+    float now = quest_time();
+    for (int k = 0; h && k < 2; k++) if (h->type[k] == type && state(h, k, now) == 1) return 1;
     return 0;
-}
-
-int wystone_slot(void *hunter, int slot, int *level, int *state)
-{
-    struct hunter *h = find(hunter);
-    if (!h || slot < 0 || slot > 1 || !h->type[slot]) return 0;
-    *level = h->level[slot];
-    *state = h->active[slot] > 0 ? 1 : h->recharge[slot] > 0 ? 2 : 0;
-    return h->type[slot];
-}
-
-int wystone_use(void *hunter, int slot)
-{
-    struct hunter *h = find(hunter);
-    if (!h || slot < 0 || slot > 1 || !h->type[slot] || h->active[slot] > 0 || h->recharge[slot] > 0 || h->using >= 0)
-        return 0;
-    h->item = FIELD(uint16_t, hunter, PL_ITEM);
-    FIELD(uint16_t, hunter, PL_ITEM) = (uint16_t)(WY_ITEM | slot << 4 | h->type[slot] << 1 | (h->level[slot] - 1));
-    h->using = (int8_t)slot;
-    plAction(hunter, 0, ACT_WHETSTONE, 0, 0);
-    logf("wystone: stone %u (slot %u) use starts", h->type[slot], slot);
-    return 1;
 }
 
 float wystone_overcome_bonus(void *hunter)
 {
     struct hunter *h = find(hunter);
-    float b = 0;
-    for (int k = 0; h && k < 2; k++) if (h->active[k] > 0 && s_bonus[h->level[k]] > b) b = s_bonus[h->level[k]];
+    float b = 0, now = quest_time();
+    for (int k = 0; h && k < 2; k++) if (state(h, k, now) == 1 && s_bonus[h->level[k]] > b) b = s_bonus[h->level[k]];
     return b;
 }
 
@@ -263,31 +239,50 @@ void wystone_hit_other(void)
     s_nostatus = 0;
 }
 
-/* the use action's three marks (header): the mark sits in player+0x2520 on every machine */
-static int marked(void *pl)
+/* 0x2f80f8 (pl, u16 *kind, u16 *action, flags; stack: _, item, ..) at its entry: a stone of the local hunter's
+ * slots -> the Whetstone's action while that slot is ready, else nothing to use (header) */
+int wyb_classify_c(uint32_t *regs)
 {
-    return IS_MARK(FIELD(uint16_t, pl, PL_ITEM));
+    int level, t = wystone_of(regs[8 + 1] & 0xffff, &level), ok = 0;
+    struct hunter *h;
+    if (!t) return 0;
+    if ((void *)regs[R0] == local_hunter() && (h = local()) != 0)
+        for (int k = 0; k < 2; k++)
+            if (h->type[k] == t && h->level[k] == level) ok = state(h, k, quest_time()) == 0;
+    *(uint16_t *)regs[R1] = ok ? KIND_COMMON : KIND_NONE;
+    *(uint16_t *)regs[R2] = ok ? ACT_WHETSTONE : KIND_NONE;
+    regs[R0] = (uint32_t)ok;
+    return 1;
+}
+
+static int stone_in_use(void *pl)
+{
+    return wystone_of(FIELD(uint16_t, pl, PL_ITEM), 0);
 }
 
 int wystone_whet_jump_c(uint32_t *regs)
 {
-    return marked((void *)regs[R4]);                    /* MID_EXIT 0x2d674c: the frame-96 -> 238 jump */
+    return stone_in_use((void *)regs[R4]);              /* MID_EXIT 0x2d674c: the frame-96 -> 238 jump */
 }
 
 int wystone_whet_use_c(uint32_t *regs)
 {
     void *pl = (void *)regs[R4];
-    uint32_t m = FIELD(uint16_t, pl, PL_ITEM), k = m >> 4 & 1, t = m >> 1 & 7, l = (m & 1) + 1;
+    int l, t = wystone_of(FIELD(uint16_t, pl, PL_ITEM), &l), k;
     struct hunter *h;
-    if (!IS_MARK(m)) return 0;
-    if (!(h = find(pl))) h = add(pl);
-    if (h && pl != local_hunter()) h->type[k] = (uint8_t)t;     /* a remote hunter's copy: its stone from the mark */
-    if (h && h->type[k] == t && t <= WYSTONE_PROTO_DRIVE) {
+    if (!t) return 0;
+    h = pl == local_hunter() ? local() : find(pl) ? find(pl) : add(pl);
+    if (!h) return 1;
+    k = h->type[0] == t ? 0 : h->type[1] == t ? 1 : -1;
+    if (k < 0 && pl != local_hunter()) {                /* a remote hunter's stone: its slot from the use */
+        k = !h->type[0] ? 0 : 1;
+        h->type[k] = (uint8_t)t;
+    }
+    if (k >= 0) {
         h->level[k] = (uint8_t)l;
-        h->active[k] = s_stone[t].active;
-        h->recharge[k] = 0;
-        logf("wystone: hunter %x stone %u Lv%u (slot %u) active %u f", (uint32_t)(uintptr_t)pl, t, l, k,
-             (uint32_t)s_stone[t].active);
+        h->on[k] = quest_time();
+        logf("wystone: hunter %x stone %u Lv%u (slot %u) active %u s at %d s", (uint32_t)(uintptr_t)pl, t, l, k,
+             (uint32_t)s_stone[t].active, (int)h->on[k]);
         se4u_play(pl, 426);
     }
     return 1;                                           /* MID_EXIT 0x2d68b8: no item use, no sharpness */
@@ -296,7 +291,7 @@ int wystone_whet_use_c(uint32_t *regs)
 int wystone_whet_se_c(uint32_t *regs)
 {
     void *pl = (void *)regs[R4];
-    if (!marked(pl)) return 0;
+    if (!stone_in_use(pl)) return 0;
     se4u_play(pl, 424);
     return 1;                                           /* MID_EXIT 0x2d69b4: no weapon sound at frame 274 */
 }
@@ -364,59 +359,54 @@ HI_ENTRY(wystone_brace)
 /* ---- the item bar (header: "The item bar") ---- */
 #define BAR_IDX     50          /* our virtual indices 50 / 51: GU's slot indices end at 49 (0x19b670) */
 #define GU_LAST_IDX 49
-#define REC_SIZE    56          /* rItemData record (items.c) */
-#define REC_COLOUR  0x19
-#define WHETSTONE   56          /* GU item: its record is the stones' (0x2f80f8 case of items 56 / 252 / 362) */
+#define GU_BEFORE   39          /* the stones sit after this index's place in GU's order ... */
+#define GU_AFTER    40          /* ... and before this one's (the quest's start entry, 0x29aac8) */
 #define GREY        10          /* GU's grey item colour (S: Ancient Shard, Dark Stone use it) */
-#define GU_ORDER_END 31         /* 0x19bfcc forward from 31 = GU's first entry (its jump table: 31 -> 0) */
+#define COLOURS     0x1899458u  /* the item colour table object (0x54ea1c's GOT 0x1838bd8) */
 
 typedef uint32_t (*bar_next_t)(void *mgr, uint32_t index, uint32_t back);
-typedef void (*ui_show_t)(void *panel, uint32_t a, uint32_t b, uint32_t on);
-typedef void (*ui_text_t)(void *panel, uint32_t a, uint32_t b, const char *text);
-#define bar_next FN(bar_next_t, 0x19bfcc)
-#define ui_show  FN(ui_show_t, 0x56e530)
-#define ui_text  FN(ui_text_t, 0x56e808)
+typedef uint32_t (*colour_t)(void *table, uint32_t colour, uint32_t a);
+typedef void (*ui_colour_t)(void *panel, uint32_t a, uint32_t b, uint32_t colour);
+typedef void (*ui_rect_t)(void *panel, uint32_t a, uint32_t b, const float *rect);
+#define bar_next  FN(bar_next_t, 0x19bfcc)
+#define colour_of FN(colour_t, 0x560d3c)       /* 0x54ea5c */
+#define ui_colour FN(ui_colour_t, 0x56e6fc)    /* 0x54ea70 */
+#define ui_rect   FN(ui_rect_t, 0x56eec8)      /* 0x54ea38 */
 
-static const uint8_t s_colour[6] = { 0, 7, 6, 1, 5, 5 };    /* 4U item table +5 of 1237..1240 / 1725 */
 static struct { uint16_t item; int16_t count; } s_bar[2];
-static uint8_t s_rec[2][REC_SIZE];
-static uint8_t s_rec_ok[2];
 static int s_nest;              /* wyb_next calling GU's own step */
 
-/* the local hunter's stone of slot k as a bar item (its mark), 0 = none; *state as wystone_slot */
-static uint32_t bar_mark(int k, int *state)
-{
-    int level, t = wystone_slot(local_hunter(), k, &level, state);
-    return t ? WY_ITEM | (uint32_t)k << 4 | (uint32_t)t << 1 | (uint32_t)(level - 1) : 0;
-}
-
+/* the local hunter's stone of slot k as a bar slot ({0, 0}: none) */
 static void *bar_slot(int k)
 {
-    int state;
-    uint32_t m = bar_mark(k, &state);
-    s_bar[k].item = (uint16_t)m;
-    s_bar[k].count = m ? 1 : 0;
+    struct hunter *h = local();
+    int t = h ? h->type[k] : 0;
+    s_bar[k].item = (uint16_t)(t ? wystone_item(t, h->level[k]) : 0);
+    s_bar[k].count = t ? 1 : 0;
     return &s_bar[k];
 }
 
-/* 0x19b670 (mgr, index, mode): our indices -> our slot (never null: the bar reads it unchecked, vt39) */
+/* 0x287fec (pl, index, mode) at its entry: our indices -> our slot for the local hunter (GU's: 0 for another) */
 int wyb_slot_c(uint32_t *regs)
+{
+    uint32_t k = regs[R1] - BAR_IDX;
+    if (k > 1) return 0;
+    regs[R0] = (void *)regs[R0] == local_hunter() ? (uint32_t)(uintptr_t)bar_slot((int)k) : 0;
+    return 1;
+}
+
+/* the bar readers' 0x19b670(mgr, index, mode) calls: our indices -> our slot (never null: vt39 reads it unchecked);
+ * nonzero = MID_EXIT past the call with r0 = the slot */
+static int bar_call(uint32_t *regs)
 {
     uint32_t k = regs[R1] - BAR_IDX;
     if (k > 1) return 0;
     regs[R0] = (uint32_t)(uintptr_t)bar_slot((int)k);
     return 1;
 }
-
-/* 0x19b6e4 (mgr, item, mode): the slot holding an item; a mark -> our slot while it holds that stone */
-int wyb_find_c(uint32_t *regs)
-{
-    uint32_t m = regs[R1] & 0xffff;
-    if (!IS_MARK(m)) return 0;
-    int k = (int)(m >> 4 & 1);
-    regs[R0] = ((uint16_t *)bar_slot(k))[0] == m ? (uint32_t)(uintptr_t)&s_bar[k] : 0;
-    return 1;
-}
+int wyb_sel_c(uint32_t *regs) { return bar_call(regs); }    /* 0x650f04 -> 0x650f08 */
+int wyb_hud_c(uint32_t *regs) { return bar_call(regs); }    /* 0x60f34c -> 0x60f350 */
+int wyb_form_c(uint32_t *regs) { return bar_call(regs); }   /* 0x563290 -> 0x563294 */
 
 static uint32_t gu_step(void *mgr, uint32_t index, uint32_t back)
 {
@@ -431,50 +421,45 @@ static int gu_has(const uint8_t *mgr, uint32_t i)
     return i <= GU_LAST_IDX && FIELD(int16_t, mgr, 28 + 4 * i) >= 1 && FIELD(uint16_t, mgr, 26 + 4 * i);
 }
 
-/* GU's forward order (0x19bfcc): 0..23, 32..39, 40..49, 24..31 */
+/* place in GU's forward order (0x19bfcc): 0..23, 32..39, 40..49, 24..31 -> 0..49 */
 static uint32_t gu_pos(uint32_t i)
 {
     return i < 24 ? i : i < 32 ? i + 18 : i - 8;
 }
 
-/* 0x19bfcc (mgr, index, back): GU's step, the stones after GU's last entry */
+/* forward distance in GU's cycle from place p to place q (a full cycle for q == p) */
+static uint32_t dist(uint32_t p, uint32_t q)
+{
+    return q > p ? q - p : q + 50 - p;
+}
+
+/* 0x19bfcc (mgr, index, back): GU's step with the stones between GU's entries before 40 and 40 (header) */
 int wyb_next_c(uint32_t *regs)
 {
     uint8_t *mgr = (uint8_t *)regs[R0];
-    uint32_t idx = regs[R1] & 0xffff, back = regs[R2] != 0, v[2], n = 0, r;
-    int state, j = -1;
-    if (s_nest) return 0;
-    for (int k = 0; k < 2; k++) if (bar_mark(k, &state)) v[n++] = BAR_IDX + k;
+    uint32_t idx = regs[R1] & 0xffff, back = regs[R2] != 0, v[2], n = 0, r, g, p, ps = gu_pos(GU_BEFORE);
+    int j = -1;
+    struct hunter *h;
+    if (s_nest || !(h = local())) return 0;
+    for (int k = 0; k < 2; k++) if (h->type[k]) v[n++] = BAR_IDX + k;
     if (!n) return 0;
     for (uint32_t i = 0; i < n; i++) if (v[i] == idx) j = (int)i;
-    if (j >= 0 && !back && (uint32_t)j + 1 < n) r = v[j + 1];
-    else if (j > 0 && back) r = v[j - 1];
-    else if (j >= 0 || idx > GU_LAST_IDX) {                 /* past the stones: GU's first / last entry */
-        uint32_t f = gu_step(mgr, GU_ORDER_END, 0);
-        r = !gu_has(mgr, f) ? v[back ? n - 1 : 0] : back ? gu_step(mgr, f, 1) : f;
-    } else {
-        uint32_t g = gu_step(mgr, idx, back);
-        int wrap = !gu_has(mgr, g) || (back ? gu_pos(g) >= gu_pos(idx) : gu_pos(g) <= gu_pos(idx));
-        r = wrap ? v[back ? n - 1 : 0] : g;
+    if (j >= 0) {                                       /* on a stone: the next stone, else GU's entry beyond */
+        if (!back && (uint32_t)j + 1 < n) r = v[j + 1];
+        else if (back && j > 0) r = v[j - 1];
+        else {
+            g = gu_step(mgr, back ? GU_AFTER : GU_BEFORE, back);
+            r = gu_has(mgr, g) ? g : v[back ? n - 1 : 0];
+        }
+    } else if (idx > GU_LAST_IDX) {
+        r = v[0];
+    } else {                                            /* on GU's entry: the stones when they come first */
+        g = gu_step(mgr, idx, back), p = gu_pos(idx);
+        if (!gu_has(mgr, g)) r = v[back ? n - 1 : 0];
+        else if (!back) r = dist(p, ps) < dist(p, gu_pos(g)) || (ps == p) ? v[0] : g;
+        else r = dist(ps, p) <= dist(gu_pos(g), p) && ps != p ? v[n - 1] : g;
     }
     regs[R0] = r;
-    return 1;
-}
-
-/* 0x192530 (rItemData, id): a mark -> the Whetstone's record in the stone's colour, grey while it cannot be used */
-int wyb_rec_c(uint32_t *regs)
-{
-    uint8_t *tbl = (uint8_t *)regs[R0];
-    uint32_t m = regs[R1], k = m >> 4 & 1, t = m >> 1 & 7;
-    int state = 0;
-    if (!IS_MARK(m) || m > 0xffff || t > WYSTONE_PROTO_DRIVE || FIELD(uint32_t, tbl, 0x64) <= WHETSTONE) return 0;
-    if (!s_rec_ok[k]) {
-        const uint8_t *w = FIELD(uint8_t *, tbl, 0x6c) + REC_SIZE * WHETSTONE;
-        for (int i = 0; i < REC_SIZE; i++) s_rec[k][i] = w[i];
-        s_rec_ok[k] = 1;
-    }
-    s_rec[k][REC_COLOUR] = bar_mark((int)k, &state) == m && state ? GREY : s_colour[t];
-    regs[R0] = (uint32_t)(uintptr_t)s_rec[k];
     return 1;
 }
 
@@ -485,52 +470,55 @@ static const uint16_t s_icon_at[2][4][2] = {
     { {96, 448}, {120, 448}, {144, 448}, {168, 448} },
 };
 
-/* 0x54ea34 in 0x54e96c (r0 panel, r1 / r2 the icon sprite, r5 the bar entry: +4 item, +0xc rect kind; sp = the rect
- * GU set from the record's icon, the Whetstone's): a stone's sprite shows our atlas, its rect 4U's icon of the type
- * (rect = 2x units, as 0x560918 writes it); every other item's sprite its own texture again */
-int wyb_icon_c(uint32_t *regs)
+/* the bar's sounds once per drawn frame: 431 when a local stone gets ready (4U 0xb18560: 2D), 425 every 2 s at each
+ * hunter with an active stone (4U 0xb37294) */
+static void bar_sounds(void)
 {
-    const uint8_t *ent = (const uint8_t *)regs[R5];
-    uint32_t m = FIELD(uint32_t, ent, 4) & 0xffff, kind = FIELD(uint32_t, ent, 0xc), t = m >> 1 & 7;
-    uint8_t *spr = icons_sprite(regs[R0], regs[R1], regs[R2]);
-    if (!spr) return 0;
-    if (!IS_MARK(m) || kind > 1 || t < WYSTONE_BRACE || t > WYSTONE_PROTO_DRIVE || !icons_item_own(spr, 1)) {
-        icons_item_own(spr, 0);
-        return 0;
+    float now = quest_time();
+    struct hunter *me = local();
+    for (int i = 0; i < HUNTERS; i++) {
+        struct hunter *h = &s_h[i];
+        int act = 0;
+        if (!h->pl) continue;
+        for (int k = 0; k < 2; k++) {
+            int st = state(h, k, now);
+            act |= st == 1;
+            if (h == me && h->state[k] == 2 && st == 0) {
+                logf("wystone: stone %u (slot %u) ready", h->type[k], k);
+                se4u_play(0, 431);
+            }
+            h->state[k] = (uint8_t)st;
+        }
+        if (act && now >= h->aura) {
+            se4u_play(h->pl, 425);
+            h->aura = now + AURA_SEC;
+        }
     }
-    const uint16_t *a = s_icon_at[kind][t == WYSTONE_PROTO_DRIVE ? 3 : t - 1];
-    float c = kind ? 24.0f : 16.0f, *r = (float *)STACK(regs);
-    r[0] = 2.0f * a[0], r[1] = 2.0f * a[1], r[2] = 2.0f * (a[0] + c), r[3] = 2.0f * (a[1] + c);
-    return 0;
 }
 
-/* 0x550744 (panel, item, a, b, cache): the name line of a bar entry, as GU's (show, text, cache) */
-int wyb_name_c(uint32_t *regs)
+/* 0x650d04 (cUIOCPanelItemSelector vt38, after 0x54e96c drew entry [r4+0x98] + r6: +4 item, +8 / +0x10 the sprite,
+ * +0xc the rect kind): a stone's sprite shows 4U's icon of its type (rect = 2x units, as 0x560918 writes it), grey
+ * unless ready; every other item's sprite its own texture again */
+HI_ENTRY(wyb_icon)
 {
-    uint32_t m = regs[R1] & 0xffff;
-    uint16_t *cache = *(uint16_t **)STACK(regs);
-    const char *name = IS_MARK(m) ? wystone_name((int)(m >> 1 & 7), (int)(m & 1) + 1) : 0;
-    if (!name) return 0;
-    if (cache && *cache == m) {
-        regs[R0] = 0;
-        return 1;
-    }
-    ui_show((void *)regs[R0], regs[R2], regs[R3], 1);
-    ui_text((void *)regs[R0], regs[R2], regs[R3], name);
-    if (cache) *cache = (uint16_t)m;
-    regs[R0] = 1;
-    return 1;
-}
-
-/* 0x2eb9e0 (the request handler's item command, r0 = the slot, r4 = the player): our slot uses the stone (MID_EXIT
- * 0x2ecee0: the handler's "done" return); a stone that is not ready reads as no slot (GU's next command) */
-int wyb_use_c(uint32_t *regs)
-{
-    for (int k = 0; k < 2; k++) {
-        if (regs[R0] != (uint32_t)(uintptr_t)&s_bar[k]) continue;
-        if (s_bar[k].item && wystone_use((void *)regs[R4], k)) return 1;
-        regs[R0] = 0;
+    uint8_t *panel = (uint8_t *)regs[R4];
+    const uint8_t *ent = FIELD(uint8_t *, panel, 0x98) + hi[0];
+    uint32_t a = FIELD(uint32_t, ent, 8), b = FIELD(uint32_t, ent, 0x10), kind = FIELD(uint32_t, ent, 0xc);
+    int level, t = wystone_of(FIELD(uint32_t, ent, 4) & 0xffff, &level), st = 0;
+    uint8_t *spr = icons_sprite((uint32_t)(uintptr_t)panel, a, b);
+    struct hunter *h;
+    if (hi[0] == 0) bar_sounds();                       /* the loop's first entry: once a frame */
+    if (!t) {
+        if (spr) icons_item_own(spr, 0);
         return 0;
     }
+    if (spr && kind <= 1 && icons_item_own(spr, 1)) {
+        const uint16_t *at = s_icon_at[kind][t - 1];
+        float c = kind ? 24.0f : 16.0f, r[4] = { 2.0f * at[0], 2.0f * at[1], 2.0f * (at[0] + c), 2.0f * (at[1] + c) };
+        ui_rect(panel, a, b, r);
+    }
+    if ((h = local()) != 0)
+        for (int k = 0; k < 2; k++) if (h->type[k] == t) st = state(h, k, quest_time());
+    if (st) ui_colour(panel, a, b, colour_of(*(void **)MAIN(COLOURS), GREY, 1));
     return 0;
 }

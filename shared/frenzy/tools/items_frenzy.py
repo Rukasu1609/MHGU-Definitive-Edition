@@ -10,6 +10,12 @@ table\\itemData): rarity one above Vile's (GU 4 / 5 / 6, 4U 4 / 5 / 6 / 7), icon
 = Vile's x 4U's Vile -> Pure ratio (4U 3000 -> 4000 sell; GU's Vile sells for 4U's price, so 4U's own values). Colour:
 4U's 0 (white), where its Vile and GU's family have 5: 4U tells the Pure one apart by its colour only. Text: 4U's, 5
 languages; Chinese from lang/zh_*.toml (itemData.<2 x id>, .<2 x id + 1>).
+The Wystones (the next 8 items of allocations.toml [[shared]] frenzy items, the same TBLA / TXTA block): 4U's 8
+stones, Lv1 1237..1240 then Lv2 1813..1816 (types Brace, Element, Force, Drive: module/wystone.h order), each from
+GU's Whetstone record 56 (the item the stones' use stands in for, module/wystone.c: its type, carry limit, flags byte
++9 and category), with 4U's rarity (5 / 6) and colour (7 / 6 / 1 / 5) and GU's Whetstone icon 42 (4U's icons 104..107
+are other GU icons; the item bar draws 4U's art itself, wystone.c). Price 0: never in the pouch or box, never sold.
+Text: 4U's names and descriptions (3 lines, CRLF), 5 languages; Chinese from lang/zh_*.toml.
 """
 import os, sys
 
@@ -18,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import paths
 sys.path.insert(0, paths.GU_PY)
-import gear4u, items4u, portdata
+import alloc, gear4u, items4u, portdata
 from items4u import EXE, text_4u
 from romfs import RomFS
 
@@ -42,11 +48,48 @@ def check_family(R, exe):
     return fam[2][0x1b]
 
 
+WYSTONES_4U = (1237, 1238, 1239, 1240, 1813, 1814, 1815, 1816)
+WHETSTONE_GU, WHETSTONE_ICON = 56, 42
+
+
+def wystones(R, exe, text, first):
+    """the 8 stones' records from item `first` on and their strings per language (header)"""
+    import struct
+    d = gear4u.gu_arc(R.read('/nativeNX/loc/arc/resident.arc'))['table\\itemData']
+    tpl = d[8 + items4u.ITEM_FILE_REC * WHETSTONE_GU:8 + items4u.ITEM_FILE_REC * (WHETSTONE_GU + 1)]
+    assert struct.unpack_from('<I', tpl, 0)[0] == WHETSTONE_GU and tpl[0x10] == WHETSTONE_ICON, 'GU 56 is no Whetstone'
+    recs = bytearray()
+    for i, k in enumerate(WYSTONES_4U):
+        t, rare, _, _, _, col = struct.unpack_from('<6B', exe, items4u.ITEM_TABLE - items4u.EXE_BASE + 20 * k)
+        assert t == 0, 'unexpected 4U record %d' % k
+        r = bytearray(tpl)
+        struct.pack_into('<I', r, 0, first + i)
+        r[5] = rare                                 # 4U's byte is rarity - 1, as GU's
+        struct.pack_into('<H', r, 7, first + i + 1)     # u16 sort (= id + 1, as GU's)
+        r[0x11] = col
+        struct.pack_into('<II', r, 0x13, 0, 0)
+        recs += r
+        print('item %d (appended) <- 4U %d %s' % (first + i, k, text['eng'][0][k]))
+    strs = [[items4u.gu_str(s) for k in WYSTONES_4U for s in (text[lang][0][k], text[lang][1][k])]
+            for lang in items4u.LANGS]
+    return bytes(recs), strs
+
+
 def main():
     R = RomFS(paths.GU_ROMFS)
     exe = open(EXE, 'rb').read()
-    m = items4u.Materials(NAME, [(PURE_4U, check_family(R, exe))])
-    out = m.append_sections(exe, {lang: text_4u(lang) for lang in items4u.LANGS}, R, template={PURE_4U: VILE_GU})
+    text = {lang: text_4u(lang) for lang in items4u.LANGS}
+    first, last = alloc.data_entry(NAME)['items']
+    assert last - first == len(WYSTONES_4U), 'allocations.toml frenzy items != the crystal + 8 stones'
+    # the crystal's block from Materials, the stones appended to its one TBLA table and TXTA entry
+    m = items4u.Materials.__new__(items4u.Materials)   # its __init__ wants the whole range for its list: the crystal only
+    m.items, m.decos, m.gu_first = [(PURE_4U, check_family(R, exe))], [], first
+    tbla, txta = m.append_sections(exe, text, R, template={PURE_4U: VILE_GU})
+    t, x = portdata.decode('TBLA', tbla.bytes())[0], portdata.decode('TXTA', txta.bytes())[0]
+    recs, strs = wystones(R, exe, text, first + 1)
+    t['records'] = bytes.fromhex(t['records']) + recs
+    t['cls'] = tuple(t['cls'])
+    out = [portdata.tbla([t]), portdata.txta([(x['gmd'], x['base'], [a + b for a, b in zip(x['text'], strs)])])]
     if sys.argv[1:] == ['show']:
         for s in out: print(s.tag, portdata.decode(s.tag, s.bytes()))
         return
