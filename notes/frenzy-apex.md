@@ -209,8 +209,10 @@ ptr +0x18 move speed table; f32 +0x1c move speed cap; ptr +0x20 attack speed tab
 - **Play-note claims** (the maintainer, a Reddit megathread): only Apex parts with hitzone flag 4 bounce, shots too
   (C); not seen in the code read: frenzied (non-Apex) parts bouncing, Brace against the Magalas, an 80 % physical
   reduction on Apex (may be Apex hitzone data); not traced: traps, flash, dung on Apex.
-- **Sounds**: the overcome SE 0xef = GU's common quest bank request 239 (ef_virus_kaifuku, S); the Apex-weaken SE
-  0x1ae is past GU's 415 requests: a converted 4U sound. Frenzy EFL ids not traced.
+- **Sounds** (C, tools/se4u.py): 4U's overcome SE 239 plays ef_em_virus_cancel, which GU lacks (GU's request 239 is
+  ef_virus_kaifuku = 4U's SE 431, the Wystone "ready"; the earlier reading "239 = GU's 239" was wrong). 239, 430 (Apex
+  weakening, anti_em_parfectbody), 431 (Wystone ready) and 432 (Apex start, em_parfectbody) ship converted from 4U's
+  snd_common in the core (mhgu_de\se4u, module/se4u.c). Frenzy EFL ids not traced.
 
 ## Per species (4U class actions, AI blocks)
 frz = frenzy-start actions, ovc = overcome reactions, apx = Apex action (R1's heuristic over the class action starts;

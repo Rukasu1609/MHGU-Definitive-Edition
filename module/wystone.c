@@ -47,7 +47,7 @@
  * LDN (S): each machine computes the hits of its own hunter (the handlers run on the attacker's machine) and the
  * damage its own hunter takes, so those effects need only the local hunter's slots; a remote hunter's stone becomes
  * known on a machine when its copy of the action reaches frame 260 with the mark (the overcome bonus of its hits on a
- * machine that counts them). Not ported: the HUD, SE 431 at the recharge end (no GU request found).
+ * machine that counts them). The recharge end plays 4U's SE 431 (se4u.c). Not ported: the HUD.
  *
  * The item bar (4U 0xb3bc00: types 1..4 become fixed bar entries {item, 99}, pouch copies removed; the bar refuses a
  * stone while a timer > 0, 0xb3e0d8). GU (C): the bar's selection is the local player's u16 +0x3298, an index into
@@ -81,6 +81,7 @@
 #include "game.h"
 #include "frenzy.h"
 #include "wystone.h"
+#include "se4u.h"
 #include "wystone_ui.h"
 #include "icons.h"
 
@@ -191,6 +192,7 @@ int wystone_tick_c(uint32_t *regs)
             }
         } else if (h->recharge[k] > 0 && timerDown(pl, &h->recharge[k], 1.0f)) {
             logf("wystone: stone %u (slot %u) ready", t, k);
+            se4u_play(0, 431);                         /* 4U 0xb18560: 2D */
         }
     }
     return 0;

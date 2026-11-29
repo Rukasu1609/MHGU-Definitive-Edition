@@ -13,7 +13,7 @@ import glob, os, re, shutil, struct, subprocess, sys, tomllib, zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import actions, alloc, frenzy4u, nso, paths, ui_icons
+import actions, alloc, frenzy4u, nso, paths, se4u, ui_icons
 
 MONSTERS = alloc.monsters()        # registry order (allocations.toml): registry indexes, append order
 QUESTS_PER_ENTRY = alloc.QUESTS_PER_ENTRY   # port.h PORT_QUESTS
@@ -972,7 +972,7 @@ def main():
                                             'notes.c', 'stage_alias.c', 'bgm.c', 'icons.c', 'save.c',
                                             'modsave.c', 'savefile.c', 'b0gate.c', 'shell.c', 'efx.c',
                                             'shellswap.c', 'nextact.c', 'frenzy.c', 'wystone.c',
-                                            'wystone_ui.c')]
+                                            'wystone_ui.c', 'se4u.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]
@@ -1051,6 +1051,7 @@ def main():
             f.write('%08x %08x %s\n' % (MODULE_BASE + v, v, k))
     open(os.path.join(OUT, 'defines.txt'), 'w').write(' '.join(EXTRA_DEFINES) + '\n')   # tools/release.py: none
     ui_icons.build(OUT)                                # the icon atlases (romfs nativeNX/mhgu_de, icons.c)
+    se4u.build(OUT)                                    # 4U's sounds GU lacks (romfs nativeNX/mhgu_de, se4u.c)
     print('built', len(data), 'bytes; hooks', ', '.join('%s@%x' % h for h in HOOKS))
     for k in ('g_init_magic', 'g_hook_count'):
         if k in syms: print('  %s = 0x%x' % (k, MODULE_BASE + syms[k]))
@@ -1074,7 +1075,7 @@ def install():
         if not os.path.exists(src): sys.exit('no data file %s: run %s' % (src, os.path.join(
             paths.package_dir(alloc.package(m)), 'build.py')))
         shutil.copy(src, os.path.join(dst, 'nativeNX', 'mhgu_de'))
-    for name in ui_icons.FILES:
+    for name in ui_icons.FILES + se4u.FILES:
         shutil.copy(os.path.join(OUT, name), os.path.join(dst, 'nativeNX', 'mhgu_de'))
     sel = os.environ.get('PORT_ASSETS', 'all')          # package names (an entry name selects its package; a monster
     names = alloc.packages() if sel == 'all' else [] if sel == 'none' else \
