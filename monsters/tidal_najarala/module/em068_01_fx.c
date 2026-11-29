@@ -29,7 +29,9 @@
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define ARG5_AT_SITE (8 + 8)        /* regs[8] = sp[0] at the site; 0x70028 pushed 6 registers and took 8 bytes: its fifth argument is 8 words up */
 
-#define IS_HER(p)    ((p) && FIELD(uint16_t, (p), EN_ID) == TIDAL_NAJARALA_EM_ID)
+/* she, or Apex Tidal Najarala (monsters/apex: variant 3, her variant byte by its alias), who runs her 4U code too */
+#define IS_HER(p)    ((p) && (FIELD(uint16_t, (p), EN_ID) == TIDAL_NAJARALA_EM_ID || \
+                        FIELD(uint16_t, (p), EN_ID) == APEX_TIDAL_NAJARALA_EM_ID))
 #define EN_AREA      0x1054
 
 typedef float (*ground_ray_t)(void *mgr, const float *from, const float *to, uint32_t area, uint8_t *hit, void *out, uint32_t mask);
@@ -70,6 +72,9 @@ static const struct b0act s_mask[] = {
 };
 const struct b0port em068_01_b0port = {
     TIDAL_NAJARALA_EM_ID, "tnport", s_b0, sizeof s_b0 / sizeof s_b0[0], s_mask, sizeof s_mask / sizeof s_mask[0], 0,
+};
+const struct b0port em068_03_b0port = {       /* Apex Tidal Najarala: her records in its arc, the same actions */
+    APEX_TIDAL_NAJARALA_EM_ID, "tnport", s_b0, sizeof s_b0 / sizeof s_b0[0], s_mask, sizeof s_mask / sizeof s_mask[0], 0,
 };
 
 static uint32_t ground_flags(void *self, const uint8_t *rec)

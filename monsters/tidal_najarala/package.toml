@@ -6,7 +6,9 @@ version = "0.2.15"      # bump on every published change of this monster's files
                         # the 4U frenzy aura in the arc (PEL u 4013..4015 from 4U MEF 1013..1015) for the core frenzy
                         # engine; 11368 gets 4U m10822's frenzied intruders Lagombi and Rajang (GU's intruder
                         # system, tools/quest4u.py intruders_gu; Red Khezu: not in GU) and GU's intruder board icon,
-                        # so it requires the frenzy package; 0.2.14:
+                        # so it requires the frenzy package; her module code (em068_01.c, em068_01_fx.c) also runs
+                        # for Apex Tidal Najarala 0x344 (monsters/apex), 11453's boss while the apex package is
+                        # installed (allocations.toml upgrade_in, module/main.c standin_swap); 0.2.14:
                         # rebuilt on Arch: arcs recompressed, same content; 0.2.13:
                         # her Azure Blast HBGs' 4U crouching fire, internal ammo, recoil, reload and deviation
                         # (tools/weapons4u.py, issue #51; data only, core 3.1.0); 0.2.12:

@@ -11,8 +11,9 @@ blocks of that table (C, 4U em_data / emNNN.arc):
     120 Tidal, 121 Tigrex: C, counted per table), whose body differs from the base em's.
 GU (C, monsters/black_gravios/notes/plan.md): op 0x46 is a no-op there, GU's op 0x91 (0x852bc) is a switch on the em
 number (rec+0xb5f4) and 0x92 one on the variant (rec+0xb5f5). A grafted 4U Apex block has no case, so GU's own handler
-skips BODY and runs ELSE (S, the em_only model of tools/emc.py): the table runs as the parent until the core answers
-the Apex test (an engine hook on 0x852bc: a `91 00` not followed by `91 01` is 4U's Apex test).
+skips BODY and runs ELSE (C, 0x8e144 / 0x8e044): the table runs as the parent until the core answers the Apex test
+(the engine hook on 0x852bc). GU's own 0x91 em switches (Gravios' em005_00) are resolved to the Apex's em at build
+time (gu_em_resolved), so every op 0x91 left in an Apex table is a 4U Apex test (asserted).
 
 Per script that holds Apex differences (group, index as 4U's; 4U and GU number their scripts alike, C):
   B = 4U's script for the base em (0x46 reduced to the base em, Apex blocks to their ELSE), A = for the Apex em (0x46
@@ -61,6 +62,33 @@ def blocks(toks):
     return out
 
 
+def gu_em_resolved(s, em, lens):
+    """the script with GU's own op 0x91 em switches (a block holding a `91 01` case at its depth) reduced to em's
+    branch, 4U Apex blocks (no case) kept. GU (C, 0x852bc -> 0x8e144 kind 0, value this+0xb5f4): at `91 00` the cases
+    are tried in order, the first whose value byte == em runs its body (0x8e988), none -> the else body or past the end
+    (0x8eb9c); reaching the next `91 01` / `91 02` from a body skips to `91 ff` (0x8e044). So em_only's reading, per
+    block. An Apex table's em byte is fixed (the Apex ID's em), so the branch is known at build time and the core's
+    op 0x91 hook only ever meets 4U's Apex test."""
+    toks = emc.tokens(s, lens)
+    owner, gu, stack = {}, set(), []                    # owner: 0x91 token -> its block's `91 00`; gu: GU switches
+    for i, t in enumerate(toks):
+        if t[0] != EM_SWITCH_GU: continue
+        if t[1] == 0x00: stack.append(i)
+        owner[i] = stack[-1]
+        if t[1] == 0x01: gu.add(stack[-1])
+        elif t[1] == 0xff: stack.pop()
+    assert not stack, 'unclosed 0x91 block'
+    out, frames = [], []                                # per open GU switch: [taking, taken]
+    for i, t in enumerate(toks):
+        if owner.get(i) in gu:
+            if t[1] == 0x00: frames.append([False, False])
+            elif t[1] == 0x01: f = frames[-1]; f[0] = t[2] == em and not f[1]; f[1] |= f[0]
+            elif t[1] == 0x02: frames[-1][0] = not frames[-1][1]; frames[-1][1] = True
+            else: frames.pop()
+        elif all(f[0] for f in frames): out.append(t)
+    return b''.join(out)
+
+
 def plain(toks):
     """the tokens with every Apex block reduced to its ELSE body"""
     out, k = [], 0
@@ -99,7 +127,8 @@ def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant):
     ver, gu = emc.parse(gu_bytes)
     tok = lambda s: emc.tokens(s, lens)
     out = [list(g) for g in gu]
-    rep = dict(same=[], grafted=[], review=[], present=[], differs=[], blocks=0, apex_cases=0, calls_changed=[])
+    rep = dict(same=[], grafted=[], review=[], present=[], differs=[], blocks=0, apex_cases=0, calls_changed=[],
+               resolved=[], gu_em=gu_em)
     changed1 = set()                                    # group-1 scripts whose GU body differs from 4U's base one
     for k, s in enumerate(u4[1] if len(u4) > 1 else []):
         if k < len(gu[1]):
@@ -163,6 +192,14 @@ def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant):
                 rep['grafted'].append(info)
             else:
                 rep['review'].append(dict(info, why='no unique place in GU\'s script for a block (GU changed it)'))
+    for gi, g in enumerate(out):
+        for si, s in enumerate(g):
+            if any(t[0] == EM_SWITCH_GU for t in tok(s)):
+                r = gu_em_resolved(s, gu_em, lens)
+                if r != s: rep['resolved'].append('g%d s%d' % (gi, si)); out[gi][si] = r
+            t = tok(out[gi][si])
+            assert not any(x[0] == EM_SWITCH_GU and x[1] == 0x01 for x in t), 'a GU em switch left in g%d s%d' % (gi, si)
+            blocks(t)                                   # each `91 00` left is a whole 4U Apex block (asserted there)
     return emc.build(out, ver), rep
 
 
@@ -178,6 +215,7 @@ def report_lines(name, rep):
     for i in rep['grafted']: L.append('  grafted  ' + fmt(i) + ' [GU differs around it]')
     for i in rep['review']: L.append('  REVIEW   ' + fmt(i) + ': ' + i['why'])
     for s, h in rep['calls_changed']: L.append('  calls    %s calls group-1 scripts GU changed: %s' % (s, h))
+    if rep['resolved']: L.append('  em       GU em switches (op 0x91) resolved to em %s: %s' % (rep['gu_em'], ' '.join(rep['resolved'])))
     return L
 
 

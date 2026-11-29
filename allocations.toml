@@ -977,6 +977,8 @@ file_ids = [0x10c00, 0x10c3f]
 save = "lease"
 name_entry = 227                    # the parent's (Tidal Najarala's)
 notes = false
+upgrade_in = [11453]                # Tidal's 11453 (4U m11022, whose boss is Apex Tidal em120): her 0x144 boss
+                                    # becomes 0x344 while the apex package is installed (the maintainer's decision)
 
 [[monster]]
 name = "apex_tigrex"                     # Apex Tigrex

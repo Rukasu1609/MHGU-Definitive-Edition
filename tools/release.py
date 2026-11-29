@@ -140,10 +140,11 @@ def shown_names(p):
     """(titles, class, with) of a package for the manifest: its name, class (GU's) and the other named entries
     (Shah Dalamadur), each {installer language: text}; a map has its quest-board names (map_titles); a bundle or a
     shared package its package.toml [titles], and [subtitles] as its class (the installer shows the class in its
-    language as the card's second line)"""
+    language as the card's second line); so does a monster package with [titles] (the Apex package: its 8 entries show
+    their parents' names and span five classes)"""
     if p.get('kind') == 'map':
         return map_titles(p), {}, []
-    if p.get('kind') in ('bundle', 'utility'):
+    if p.get('kind') in ('bundle', 'utility') or 'titles' in p:
         return dict(p.get('titles', {'en': p['title']})), dict(p.get('subtitles', {})), []
     names = [n for n in (entry_names(m['name']) for m in shown_entries(p)) if n]
     return names[0], gu_classes()[p['class']], names[1:]
@@ -245,7 +246,7 @@ def check():
                 bad.append('%s: data file version %x != package.toml %s' % (e, hdr['version'], p['version']))
             if os.path.getmtime(data) < os.path.getmtime(os.path.join(paths.package_dir(e), 'package.toml')):
                 bad.append('%s: data file older than package.toml (repack)' % e)
-        if p.get('kind') not in ('map', 'bundle', 'utility') and all(os.path.exists(os.path.join(paths.gen(m['name']), m['name'] + '.bin'))
+        if p.get('kind') not in ('map', 'bundle', 'utility') and 'titles' not in p and all(os.path.exists(os.path.join(paths.gen(m['name']), m['name'] + '.bin'))
                                           for m in p['entries']):
             if p.get('class') not in gu_classes():
                 bad.append('%s: class %r is not one of GU\'s (%s)' % (name, p.get('class'), ', '.join(gu_classes())))
@@ -255,7 +256,7 @@ def check():
                     bad.append('%s: package.toml title %r, the game shows %r' % (name, p['title'], titles['en']))
                 if p.get('zh') and titles['zh_CN'] != p['zh'][shown_entries(p)[0]['name']][1]:
                     bad.append('%s: data file has no Chinese name (rebuild its name step)' % name)
-        if p.get('kind') in ('bundle', 'utility'):
+        if p.get('kind') in ('bundle', 'utility') or 'titles' in p:
             codes = {code for code, _ in SHOWN}
             for key in ('titles', 'subtitles'):
                 if set(p.get(key, {})) != codes:
