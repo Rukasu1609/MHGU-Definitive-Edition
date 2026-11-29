@@ -100,7 +100,13 @@ def script_c(mem, gu, addr):
     return recs + ['static const struct frenzy_step %s[] = { %s };' % (name, ', '.join(items))], name
 
 
-def header():
+def header(stub=False):
+    """frenzy_data.h; stub: no species, zero timers (tools/ci_compile.py: CI has no 4U inputs)"""
+    if stub:
+        return '\n'.join(['/* stub of tools/frenzy4u.py (no 4U inputs): never commit it */', '#pragma once',
+                          '#include "frenzy.h"', 'static const struct frenzy_species frenzy_species[1];',
+                          '#define FRENZY_SPECIES_N 0', 'static const struct frenzy_timer frenzy_timer_a[4];',
+                          'static const struct frenzy_timer frenzy_timer_b[4];']) + '\n'
     need(MEM_4U)
     need(emdata4u.EM_DATA)
     mem = open(MEM_4U, 'rb').read()
