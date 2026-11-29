@@ -24,7 +24,10 @@ described by the map's package.toml [[tour]] tables: tours()), appended to the q
 the monster `append_after` (module/quest.c).
 [[shared]] entries: a shared package (shared/<name>) that owns quest IDs (the frenzy package's quests): `quests`,
 described by its package.toml [[quest]] tables {quest, from_4u, map: the map package whose stage alias it runs on,
-optional}, appended after the quests and tours of the monster `append_after`, like a map's tours (pkg_quests()).
+optional}, appended after the quests and tours of the monster `append_after`, like a map's tours (pkg_quests()). A
+shared package may append items too (`items` + `[shared.append] items`, as a monster): it then has a data file
+nativeNX/mhgu_de/<name>.bin (shared/<name>/gen, tools/portdata.py), which the core loads like a monster's (module/port.c
+data index PORT_N + k), and its records follow those of `append_after` in every appended table (data_entries()).
 """
 import os, struct, sys, tomllib
 
@@ -84,8 +87,8 @@ def map_entry(name, reg=None):
 
 def map_data(reg=None):
     """the [[map]] entries with a data file of their own ([map.append]: a map no monster names, Sunken Hollow, carries
-    its board name), in allocations.toml order: data slots PORT_N + k (module/port.h PORT_D), their TXTA strings after
-    every monster's (module/gear.c, offset)"""
+    its board name), in allocations.toml order: data slots PORT_N + k (module/port.h, port_data_names), their records
+    after every monster's and shared package's (data_entries)"""
     return [mp for mp in maps(reg) if mp.get('append')]
 
 
@@ -114,6 +117,27 @@ def tours(reg=None):
 def shared(reg=None):
     """[[shared]] entries: shared packages that own quest IDs (the frenzy package's quests)"""
     return (reg or load()).get('shared', [])
+
+
+def data_entries(reg=None):
+    """the entries with a data file, in append order (records appended to GU tables, item IDs, the core's TBLA / TXTA
+    order: module/port.c port_data_order): the monsters in registry order, each followed by the shared packages that
+    append records (a [shared.append] table) and name it as append_after, in [[shared]] order. So a later monster's
+    records come after a shared package's, which moves no shipped ID. The maps with a data file of their own
+    (map_data) come last. Data slots (port_data_names) are another order: monsters, maps, shared packages"""
+    reg = reg or load()
+    out = []
+    for m in monsters(reg):
+        out.append(m)
+        out += [e for e in shared(reg) if 'append' in e and e.get('append_after') == m['name']]
+    return out + map_data(reg)
+
+
+def data_entry(name, reg=None):
+    """the allocations of an entry with a data file: a monster or a shared package that appends records"""
+    for e in data_entries(reg):
+        if e['name'] == name: return e
+    raise KeyError('no entry %r with a data file in allocations.toml' % name)
 
 
 def pkg_quests(reg=None):
@@ -158,10 +182,9 @@ def stage_map(m):
 
 
 def offset(name, table, sub=None, reg=None):
-    """records the monsters listed before `name` append to `table` (weapons: sub = 'w00'..); a map's own data file
-    (map_data) comes after every monster, then the earlier such maps"""
+    """records the entries before `name` in append order (data_entries) append to `table` (weapons: sub = 'w00'..)"""
     n = 0
-    for m in monsters(reg) + map_data(reg):
+    for m in data_entries(reg):
         if m['name'] == name: return n
         a = m.get('append', {}).get(table, 0)
         n += a.get(sub, 0) if isinstance(a, dict) else a
@@ -178,8 +201,8 @@ NAME_EMPTY = (249,)
 
 
 def item_count(reg=None):
-    """item records once every monster's appended items are in (allocations.toml [monster.append] items)"""
-    return GU_ITEMS + sum(m.get('append', {}).get('items', 0) for m in monsters(reg))
+    """item records once every appended item is in (allocations.toml [monster.append] / [shared.append] items)"""
+    return GU_ITEMS + sum(m.get('append', {}).get('items', 0) for m in data_entries(reg))
 
 
 def values(m, key):
@@ -370,8 +393,18 @@ def check_shared(reg, seen):
         name = e.get('name')
         if name not in paths.shared():
             errs.append('shared entry %r: no shared/%s/package.toml' % (name, name)); continue
-        extra = set(e) - {'name', 'quests', 'append_after'}
+        extra = set(e) - {'name', 'quests', 'append_after', 'items', 'append'}
         if extra: errs.append('shared %s: unknown keys %s' % (name, sorted(extra)))
+        if set(e.get('append', {})) - {'items'}:        # only items so far: the core appends nothing else of theirs
+            errs.append('shared %s: [shared.append] takes items only' % name)
+        n_app = e.get('append', {}).get('items', 0)     # appended items: right after those of append_after
+        first = GU_ITEMS + offset(name, 'items', reg=reg) if n_app and e.get('append_after') in names else None
+        if (n_app or 'items' in e) and e.get('items') != [first, (first or 0) + n_app - 1]:
+            errs.append('shared %s: items %s, expected [%s, %s] (append items = %d)' % (
+                name, e.get('items'), first, first and first + n_app - 1, n_app))
+        for v in values(e, 'items'):
+            if ('items', v) in seen: errs.append('shared %s: item %d already taken by %s' % (name, v, seen['items', v]))
+            seen['items', v] = name
         if e.get('append_after') not in names:
             errs.append('shared %s: append_after %r is no monster entry' % (name, e.get('append_after')))
         for q in e.get('quests', []):
@@ -452,9 +485,9 @@ def header(reg=None):
            '#define PORT_MONSTER_COUNT %du' % len(reg['monster']),
            '#define PORT_NOTES_COUNT %du' % sum('notes_entry' in m for m in reg['monster']),
            '#define PORT_ITEM_COUNT %du' % item_count(reg),
+           '#define PORT_DATA_COUNT %du' % len(data_entries(reg)),
            '#define PORT_TOUR_COUNT %du' % len(pkg_quests(reg)),
            '#define PORT_STAGE_COUNT %du' % len(stages()),
-           '#define PORT_MAP_DATA_COUNT %du' % len(map_data(reg)),
            '#define PORT_FILE_ID_MIN 0x%xu' % reg['pools']['file_ids'][0],
            '#define PORT_DATA_POOL %du' % DATA_POOL]
     for k, m in enumerate(reg['monster']):

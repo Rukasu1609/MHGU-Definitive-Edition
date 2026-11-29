@@ -749,11 +749,7 @@ quests = [11498, 11499, 11497]          # 4U m11036 "Advanced: A Final Battle Cr
                                         # own map). quests[1] is the event quest of 4U spawn byte 3 (module em013_06)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 bgm_ids = [0x904]                       # its own 4U theme bgm_em117.mca (one stream, no _2)
-items = [3063, 3063]                    # appended: 4U 1645 Pure Frenzy Crystal, not its own material: the frenzy
-                                        # engine's G crystal (module/frenzy.c, tools/frenzy4u.py). A shared package has
-                                        # no data file (module/port.c loads one per [[monster]]), so the last entry
-                                        # carries it, which moves no earlier ID (tools/items_em013_06.py; 2026-11-29).
-                                        # Its 4U materials 1589..1593 (Fatalis Flamescale .. Devileye+) are
+                                        # No items: its 4U materials 1589..1593 (Fatalis Flamescale .. Devileye+) are
                                         # GU's 1658..1662 (Crimson Fatalis Scale .. Fatalis Devileye+: the same text,
                                         # renamed, C); 4U 1886 Crimson Fatalis Ticket is not ported (only 4U's GX set
                                         # uses it, which GU ships as its own: the maintainer, 2026-11-22). No ui_icon:
@@ -771,7 +767,6 @@ w12 = 79
 w13 = 44
 
 [monster.append]
-items = 1                               # Pure Frenzy Crystal (items above)
 armor_series = 2                        # Wroth (Blademaster + Gunner)
 armor_create = 1
 armor_process = 5                       # the template's level rows (GU Fatalis Crimson; tools/gear_em013_06.py)
@@ -926,6 +921,8 @@ bgm_ids = [0x905]                       # its own battle theme, 4U bgm_stage_02,
 # ---- shared packages (shared/<name>) that own quest IDs, never a registry index ------------------------------------
 # Their quests ([[quest]] in the package's package.toml) are appended to the quest list right after the quests (and
 # tours) of `append_after`, like a map's tours (module/quest.c, tools/alloc.py pkg_quests); the order never changes.
+# One with [shared.append] items has a data file of its own (nativeNX/mhgu_de/<name>.bin, shipped in core like a
+# monster's): its items come right after those of `append_after` (tools/alloc.py data_entries).
 
 [[shared]]
 name = "frenzy"                         # shared/frenzy: 4U's frenzy quests of GU-native monsters (notes/frenzy-apex.md
@@ -936,3 +933,9 @@ quests = [431, 642, 643, 644, 430, 647, 645, 646, 1060, 1061, 1063, 1064, 10235,
           10793, 10672, 10673, 10674, 10794, 11251, 10344, 10548, 10795, 11375, 11252, 11377]
 append_after = "blue_yian_kut_ku"       # after the last monster entry and the Sunken Hollow tours: no earlier quest's
                                         # list index moves
+items = [3070, 3070]                    # appended: 4U 1645 Pure Frenzy Crystal, the frenzy engine's G-rank crystal
+                                        # (module/frenzy.c, tools/frenzy4u.py CRYSTAL_GU), in the package's own data
+                                        # file frenzy.bin (shared/frenzy/tools/items_frenzy.py; 2026-11-29)
+
+[shared.append]
+items = 1                               # Pure Frenzy Crystal (items above)

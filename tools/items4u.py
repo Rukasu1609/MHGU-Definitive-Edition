@@ -103,7 +103,7 @@ class Materials:
     its decorations ([(4U id, GU id)]), and the other 4U items of its tables (other = {4U id: GU id}; no_gu = 4U ids
     GU has no item for)."""
     def __init__(self, name, items, decos=(), other=None, no_gu=()):
-        a = alloc.monster(name)
+        a = alloc.data_entry(name)
         self.items, self.decos, self.other, self.no_gu = list(items), list(decos), dict(other or {}), set(no_gu)
         rng = a.get('items')                 # none: every material of the monster is a GU item
         assert (rng is None) == (not self.items), 'allocations.toml items does not match the list'
@@ -140,10 +140,12 @@ class Materials:
                 sec.str(gu_str(exps[k]))
         return sec
 
-    def append_sections(self, exe, text, R=None, log=print):
+    def append_sections(self, exe, text, R=None, log=print, template=None):
         """items appended past GU's last record (allocations.toml [monster.append] items): (TBLA, TXTA). Records =
         GU's DUMMY template with the 4U rarity / carry 99 / icon / colour / sell / buy and the monster's category
-        (as items.c sets the DUMMY slots); texts = itemData strings 2 * id (name) and 2 * id + 1 (description)."""
+        (as items.c sets the DUMMY slots); texts = itemData strings 2 * id (name) and 2 * id + 1 (description).
+        template = {4U id: GU id}: that item's record starts from the GU item's instead (its type, carry limit, flags
+        byte +9 kept; e.g. the Pure Frenzy Crystal from GU's Vile Frenzy Crystal)."""
         import gear4u
         from romfs import RomFS
         assert not self.decos, 'decorations are not appended'
@@ -157,10 +159,12 @@ class Materials:
         for i, (k, cat) in enumerate(self.items):
             gu = self.gu_first + i
             rare, icon, col, sell, buy = item_4u(exe, k, 0)
-            r = bytearray(tpl)
+            src = (template or {}).get(k)
+            r = bytearray(tpl if src is None else d[8 + ITEM_FILE_REC * src:8 + ITEM_FILE_REC * (src + 1)])
             struct.pack_into('<I', r, 0, gu)
-            r[5], r[6] = rare - 1, 99
-            struct.pack_into('<I', r, 7, gu + 1)
+            r[5] = rare - 1
+            if src is None: r[6] = 99
+            struct.pack_into('<H', r, 7, gu + 1)        # u16 sort (= id + 1, as GU's); +9 is a flags byte
             r[0x10], r[0x11] = icon, col
             struct.pack_into('<II', r, 0x13, sell, buy)
             r[0x1b] = cat

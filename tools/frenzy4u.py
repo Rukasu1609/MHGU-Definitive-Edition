@@ -38,9 +38,9 @@ SPEED_MAX = 8                      # pairs per speed table (the longest 4U table
 # (W+0x544) adds one entry of break group 1 to the quest's break list (0x6a8920(mgr, em, 1, 2)), rolled once at the
 # reward screen from the em's group 1 at the quest's rank (getter 0x68effc; rank 0x6bc55c = 1 low, 2 high, 3 G).
 # Group 1 holds only the crystals: 4U 688 Frenzy Shard, 689 Frenzy Crystal, 690 Vile Frenzy Crystal -> GU 2134..2136;
-# 1645 Pure Frenzy Crystal (G rank) has no GU item: the mod's appended one (allocations.toml g_crimson_fatalis items,
-# monsters/g_crimson_fatalis/tools/items_em013_06.py: the last entry carries it).
-CRYSTAL_GU = {688: 2134, 689: 2135, 690: 2136, 1645: alloc.monster('g_crimson_fatalis')['items'][0]}
+# 1645 Pure Frenzy Crystal (G rank) has no GU item: the frenzy package's appended one (allocations.toml [[shared]]
+# frenzy items, its data file frenzy.bin: shared/frenzy/tools/items_frenzy.py).
+CRYSTAL_GU = {688: 2134, 689: 2135, 690: 2136, 1645: alloc.data_entry('frenzy')['items'][0]}
 CRYSTAL_RANKS = (1, 2, 3)
 CRYSTAL_N = 4                      # entries per rank (the longest 4U group 1 holds 3), then the chance-255 end
 
