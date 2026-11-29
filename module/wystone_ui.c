@@ -127,11 +127,17 @@ int wystone_sel(int slot, int *type, int *level)
     return 1;
 }
 
+const char *wystone_name(int type, int level)
+{
+    if (type < WYSTONE_BRACE || type > WYSTONE_DRIVE || (level != 1 && level != 2)) return 0;
+    return s_text[s_lang].stone[type - 1][level - 1];
+}
+
 static const char *slot_text(int slot)
 {
     int t, l;
     if (!wystone_sel(slot, &t, &l)) return s_text[s_lang].none;
-    return s_text[s_lang].stone[t - 1][l - 1];
+    return wystone_name(t, l);
 }
 
 /* A on a slot: the next stone of the cycle that the other slot does not hold */
