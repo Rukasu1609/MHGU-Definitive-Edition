@@ -1,5 +1,5 @@
 """items_apex.py : the Apex package's items and rewards -> data file sections (tools/portdata.py, tools/items4u.py):
-TBLA + TXTA of the 2 appended items (apex_rajang only) and BUI2 / BUI4 (break rewards) of each of the 8 entries;
+TBLA + TXTA of the 3 appended items (apex_rajang only) and BUI2 / BUI4 (break rewards) of each of the 8 entries;
 carves() gives the hagi files that build_apex_arc.py puts in each Apex arc (manifest fields 46..50).
 
   items_apex.py          write the sections
@@ -7,13 +7,13 @@ carves() gives the hagi files that build_apex_arc.py puts in each Apex arc (mani
 
 Marks: C = read in 4U / GU data.
 Items (C, 4U item table and text): 4U 1646 Zenith Wyvern Gem / 1647 Zenith Wyvern Gem L, the 4U Apex ems' break group
-1, which no GU item matches -> GU 3064 / 3065 appended (allocations.toml apex_rajang items: the package's first entry
-holds them; every Apex data file ships in core, so the item records exist whatever is installed). Record = GU's DUMMY
+1, and 4U 1538 Twisted Stouthorn (Apex Diablos' horn break), which no GU item matches -> GU 3064 / 3065 / 3066 appended
+(allocations.toml apex_rajang items: the package's first entry holds them; every Apex data file ships in core, so the
+item records exist whatever is installed). Record = GU's DUMMY
 template + 4U's rarity / icon / colour / price, GU category = the most common one of the GU materials with the same
 icon (the ports' rule, items_em057_01.py). Text: 4U's five languages; Chinese from lang/zh_*.toml (itemData.<2 id>).
 Every other 4U item of the Apex tables -> the GU item of the same English name (C, GU itemData_eng; the ports'
-rule), the Tidal port's appended items for the T.Najarala ones (her package's range; its data file ships in core),
-SUBST_4U where GU has no item of that name.
+rule), the Tidal port's appended items for the T.Najarala ones (her package's range; its data file ships in core).
 Break rewards (C, items4u.breaks_em of the 4U Apex em): the Apex runs its parent's GU class, so its break conds are
 the parent's: GROUPS maps the 4U groups to the parent's GU record conds (result.arc bui_s4 of the parent ID), the
 layout the ports found (Stygian: Zinogre, Black Gravios: Gravios, Monoblos: Diablos, Tidal: Najarala) or checked here
@@ -39,8 +39,9 @@ from items4u import EXE, LANGS, text_4u
 from romfs import RomFS
 
 OWNER = 'apex_rajang'
-GEMS_4U = [1646,    # Zenith Wyvern Gem
-           1647]    # Zenith Wyvern Gem L
+ITEMS_4U = [1646,   # Zenith Wyvern Gem
+            1647,   # Zenith Wyvern Gem L
+            1538]   # Twisted Stouthorn (Apex Diablos' horn break; GU dropped it, the maintainer: appended, 2026-11-29)
 # entry -> (4U base em, 4U Apex em, the parent's GU ID, [(4U group, GU cond)], the parent's arc, its package or None)
 SPECIES = {
     'apex_rajang': (19, 112, 0x17, [(0, 10), (2, 20), (3, 30)], 'em023_00', None),             # body, horn, tail
@@ -56,10 +57,6 @@ SPECIES = {
 RANKS_4U = (2, 3)                                   # High, G
 TIDAL_4U = [1366, 1367, 1368]                       # T.Najarala Piel / Cortex / Splasher = the Tidal port's items, in
                                                     # her range's order (monsters/tidal_najarala/tools/items_em068_01.py)
-# 4U items with no GU item of the same name -> GU's own stand-in (a substitute, not 4U's item)
-SUBST_4U = {1538: 'Majestic Horn'}    # Twisted Stouthorn (Apex Diablos' horn break, 82 %): GU dropped it and gives
-                                      # Majestic Horn in its place in GU Diablos' own G horn group (bui_s4 cond 20:
-                                      # 88 % = 4U em099's Twisted Stouthorn 88 %, C); 4U's Majestic Horn is 717
 HAGI_FIELD = {2: 48, 3: 50}                         # 4U rank -> manifest field (hagi s2 High, s4 G)
 
 
@@ -75,7 +72,7 @@ class Items:
         self.by_name = by_name
         gems = alloc.data_entry(OWNER)['items'][0]
         tidal = alloc.data_entry('tidal_najarala')['items'][0]
-        self.fixed = {k: gems + i for i, k in enumerate(GEMS_4U)}
+        self.fixed = {k: gems + i for i, k in enumerate(ITEMS_4U)}
         self.fixed.update({k: tidal + i for i, k in enumerate(TIDAL_4U)})
         self.used = {}
 
@@ -83,7 +80,7 @@ class Items:
         if k in self.fixed:
             g = self.fixed[k]
         else:
-            ids = self.by_name.get(SUBST_4U.get(k, self.names_4u[k]), [])
+            ids = self.by_name.get(self.names_4u[k], [])
             if not strict: return ids[0] if len(ids) == 1 else None
             assert len(ids) == 1, '4U item %d %r: GU items of that name %s' % (k, self.names_4u[k], ids)
             g = ids[0]
@@ -91,7 +88,7 @@ class Items:
         return g
 
     def materials(self, exe, R):
-        """the 2 gems as items4u.Materials (GU category: the GU materials of the same icon, the ports' rule)"""
+        """the appended items as items4u.Materials (GU category: the GU materials of the same icon, the ports' rule)"""
         d = gear4u.gu_arc(R.read('/nativeNX/loc/arc/resident.arc'))['table\\itemData']
         by_icon = collections.defaultdict(collections.Counter)
         for i in range(struct.unpack_from('<I', d, 4)[0]):
@@ -99,7 +96,7 @@ class Items:
             if r[4] == 0 and self.gu_names[2 * i] not in ('DUMMY', ''):
                 by_icon[r[0x10]][r[0x1b]] += 1
         items = []
-        for k in GEMS_4U:
+        for k in ITEMS_4U:
             icon = items4u.item_4u(exe, k)[1]
             assert by_icon[icon], '4U item %d: no GU material has icon %d' % (k, icon)
             items.append((k, by_icon[icon].most_common(1)[0][0]))
