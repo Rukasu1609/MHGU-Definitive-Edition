@@ -300,6 +300,25 @@ installable package with its own card; port quests with a GU-native frenzied par
   frenzied; m10830 (Tigerstripe "Suppress its Frenzy" quest, rank
   as 11493).
 
+## Frenzy quests (Phase 4a research + the maintainer's decisions, 2026-11-29)
+Scan of all 620 4U quests (500 ROM, 120 DLC; table in dump/frenzy_quests.csv, gitignored; scripts were scratch):
+46 frenzy quests in scope, 17 Apex (Phase 5), 28 with frenzy only on a random intruder, 35 out of scope. Preset-gear
+flag = header +0xA2 bit 0x04 (S: the 14 Training quests, the 16 Grudge Matches, the 24 DLC 61xxx challenges, nothing
+else). No 4U quest reward row holds a frenzy crystal (C): the crystals come only from reward group 1 at kill / capture.
+Decisions:
+- Left out: the preset-gear DLC challenges (61102, 61104, 61206, 61207), like the Grudge Matches; the 7 LR quests
+  whose species has no GU LR quest (506, 514, 605, 610, 10320, 10321, 10324).
+- Sunken Hollow (609, 10837, Apex 11018): a Sunken Hollow map package, made after Phase 5.
+- Intruder-only frenzy: restored only in the port quests we ship (10805, 10821, 10822, 10902, 10923, 10930); no
+  quest added for an intruder alone.
+- 2628 (Caravaneer's finale: Furious Rajang + frenzied Zinogre + Shagaru Magala): a hard HR multi-boss quest.
+- 62201 (Congalala, wound / break objective) and 62203 (Deviljho) bonus DLC quests: ported.
+To build now (27, in the frenzy package): 513, 517, 603, 606, 615, 616, 620, 622, 908, 909, 910, 2628, 10319, 10322,
+10323, 10522, 10528, 10529, 10530, 10618, 10827, 60001, 60121, 60142, 60242, 62201, 62203. Plus m10830 (Tigerstripe
+package). Same species in two slots with different states: 513 (Khezu 1 / 2), 60001 (Rathalos 0 / 2): rows keyed by
+slot. Heaven's Mount quests (506 out; 620, 622, 10323, 10528, 10529, 10530, 60001, 60142) require heavens_mount and
+need area data for their GU-native bosses on m30. Unknown subquest type 0x2004 (610, 909, 60244; G).
+
 ## Plan
 0. Research (done): this file. 1a. Research: the per-hit overcome value, which frenzy / overcome / Apex actions and
 motions GU's classes kept, GU's hunter-virus code, Wystones, the effect and sound ids. 1. Engine in core (state,
