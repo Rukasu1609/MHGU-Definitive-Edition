@@ -7,7 +7,8 @@ version = "0.1.19"      # bump on every published change of this monster's files
                         # engine; her 4U AI's op 0x87 blocks (a target test, not frenzy) whole again; 11370 gets 4U
                         # m10902's frenzied intruders Cephadrome and Daimyo Hermitaur (GU's intruder system,
                         # tools/quest4u.py intruders_gu; Tigerstripe Zamtrios: another package's monster, not yet)
-                        # and GU's intruder board icon, so it requires the frenzy package; 0.1.18:
+                        # and GU's intruder board icon, so it requires the frenzy package; 11371's chT client 博士 ->
+                        # 教授 (as zh_CN and 1017: "The Professor"); 0.1.18:
                         # rebuilt on Arch: arcs recompressed, same content; 0.1.17:
                         # her Nightfall Blaster HBGs' 4U crouching fire, internal ammo, recoil, reload and deviation
                         # (tools/weapons4u.py, issue #51; data only, core 3.1.0); 0.1.16:
