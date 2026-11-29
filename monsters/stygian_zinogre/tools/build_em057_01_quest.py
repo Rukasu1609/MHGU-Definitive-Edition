@@ -340,7 +340,7 @@ def build(R, exe, gu_item, out, spec, hp_table=None):
     # board icons in 4U's order (4U +0xE8 lists Stygian 50 first in every quest of his): his cell, a partner's =
     # the first icon of a GU quest whose first boss it is (ICON_QUEST)
     icons = [ICON if e == EM_4U else partner_icon(R, PARTNER_GU[e]) for e in ems]
-    qd[0xD6:0xDB] = bytes(icons + [0] * (5 - len(icons)))
+    qd[0xD6:0xDB] = bytes((icons + quest4u.outbreak_icons(q4) + [0] * 5)[:5])
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 

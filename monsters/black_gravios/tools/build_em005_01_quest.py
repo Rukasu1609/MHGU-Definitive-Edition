@@ -330,7 +330,7 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
         info.append('%#x rows %d/%d/%d size %d' % (gid, r[0], r[1], r[2], size))
     qd[0x64:0x64 + 65] = recs + bytes(65 - len(recs))
     icons = [ICON if e == EM_4U else partner_icon(R, PARTNER_GU[e]) for e in ems]
-    qd[0xD6:0xDB] = bytes(icons + [0] * (5 - len(icons)))
+    qd[0xD6:0xDB] = bytes((icons + quest4u.outbreak_icons(q4) + [0] * 5)[:5])
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 

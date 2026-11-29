@@ -504,7 +504,7 @@ def build(R, exe, nando, gu_item, names, zmap, out, spec, hp_table=None):
     for b in bosses:
         if intr and b['slot'] == INTRUDER_SLOT: icons.append(INTRUDER_ICON)
         else: icons.append(ICON[b['em']] if b['em'] in ICON else gu_icon(R, GU_OF[b['em']][1]))
-    qd[0xD6:0xDB] = bytes((icons + [0] * 5)[:5])
+    qd[0xD6:0xDB] = bytes((icons + quest4u.outbreak_icons(q4) + [0] * 5)[:5])
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 

@@ -269,7 +269,7 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
     for i in range(len(ems)):
         recs += struct.pack('<HBBBBBBBHBB', BOSS_ID, 0, 0, b[3], hp, atk, other, b[7], stats_block(q4, i)[0], b[9], b[10])
     qd[0x64:0x64 + 65] = recs + bytes(65 - len(recs))
-    qd[0xD6:0xDB] = bytes([ICON] * len(ems) + [0] * (5 - len(ems)))
+    qd[0xD6:0xDB] = bytes(([ICON] * len(ems) + quest4u.outbreak_icons(q4) + [0] * 5)[:5])
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 

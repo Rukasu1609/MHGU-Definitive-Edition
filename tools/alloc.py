@@ -41,6 +41,10 @@ ORDERED = ('registry_index', 'notes_entry')             # consecutive in [[monst
 QUESTS_PER_ENTRY = 12                                   # module/port.h PORT_QUESTS
 QUEST_PLACEHOLDER = 1111010      # module/quest.c QG_PLACEHOLDER: an appended quest not installed (never renamed)
 ICON_PAGE2 = 196            # UI index of our atlas' cell 0 = 4U's '?' (tools/ui_icons.py, module/icons.c ICON_PAGE2)
+# fixed cells at the end of that atlas (monsters' ui_icon cells grow from its start): 4U's OUTBREAK board icons, which
+# 4U lists after the boss icons of a frenzy quest (4U board value 88, cmn_micon 88) and an Apex quest (123 = index 122 + 1)
+ICON_OUTBREAK = ICON_PAGE2 + 48
+ICON_OUTBREAK_APEX = ICON_PAGE2 + 47
 BOARD_FIRST = 200           # quest board icon byte of that cell (module/icons.c BOARD_FIRST)
 DATA_POOL = 512 * 1024      # the module's memory for every monster's data file (module/port.c POOL_SIZE; checked by
                             # module/build.py). 256 KB until Monoblos, which left 864 bytes of it free
@@ -209,6 +213,8 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             errs.append('%s: missing mapicon_class' % m.get('name', k))
         if ('ui_icon' in m) != ('icon_4u' in m):                        # a cell and its art (tools/ui_icons.py)
             errs.append('%s: ui_icon and icon_4u go together' % m.get('name', k))
+        if m.get('ui_icon', 0) >= ICON_OUTBREAK_APEX:
+            errs.append('%s: ui_icon %d reaches the OUTBREAK cells' % (m.get('name', k), m['ui_icon']))
         if comp:
             o = by_name.get(comp)
             if not o or 'companion_of' in o:

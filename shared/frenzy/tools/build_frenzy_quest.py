@@ -457,7 +457,7 @@ def build(G, exe, nando, gu_item, names, em_gu, out, k, spec_q, hp_table=None):
     struct.pack_into('<H', qd, 0x16F, flags)
     qd[0x64:0x64 + 65] = b''.join(recs)
     icons = [INTRUDER_ICON if b.get('intruder') else G.icon(b['gid']) for b in bosses]
-    qd[0xD6:0xDB] = bytes((icons + [0] * 5)[:5])
+    qd[0xD6:0xDB] = bytes((icons + quest4u.outbreak_icons(q4) + [0] * 5)[:5])
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 

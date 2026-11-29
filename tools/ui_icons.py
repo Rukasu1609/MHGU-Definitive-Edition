@@ -38,8 +38,8 @@ FILES = [n for n, _, _ in ATLASES + HUD_ATLASES]
 
 
 def cells():
-    """{cell: 4U icon index}: cell 0 = '?', then the monsters' (ui_icon - ICON_PAGE2)"""
-    out = {0: 0}
+    """{cell: 4U icon index}: cell 0 = '?', then the monsters' (ui_icon - ICON_PAGE2), the OUTBREAK icons at the end"""
+    out = {0: 0, alloc.ICON_OUTBREAK - alloc.ICON_PAGE2: 88, alloc.ICON_OUTBREAK_APEX - alloc.ICON_PAGE2: 122}
     for m in alloc.monsters():
         if 'ui_icon' not in m: continue
         k = m['ui_icon'] - alloc.ICON_PAGE2
