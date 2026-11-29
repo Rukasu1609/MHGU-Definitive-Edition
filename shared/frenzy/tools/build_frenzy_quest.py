@@ -12,16 +12,20 @@ prints, `frenzy row`). Marks: C = read in data / code, S = strong, G = guess.
 
 Placement (the maintainer's rule, notes/frenzy-apex.md "Frenzy quests"; research table dump/frenzy_quests.csv): each 4U
 quest at the level of its species' plain 4U quests among GU's quests of that species; Low / High Rank stay Low / High,
-G stays G. All on the hub: 4U's caravan quests (numbers below 10000) too, a DEVIATION from the village rule of the
-ports (allocations.toml pools.quests): village ★1..6 IDs do not load from loose questData (GU's loader filter 0x3b8090
-passes village stars 7..10, C, monsters/stygian_zinogre/notes/quests.md), and GU's village ★10 is G rank (908..910 are
-4U High Rank caravan quests).
+G stays G. 4U's caravan quests (numbers below 10000) go to GU's village as single-player quests (the ports' rule,
+allocations.toml pools.quests; the maintainer, 2026-11-29), placed among GU's VILLAGE quests of the species; its guild
+quests to the hub. GU's loader filter 0x3b8090 passes loose village questData at ★1..10 (C, notes/porting-guide.md).
+Village ★6 holds rank classes 0 (Low, 601..621) and 3 (High, 622..641), ★10 classes 3 and 5 (G): a village quest names
+its class (QUESTS rank), and every search on the village (template, base, intruder rows, subquest stand-in, supply box,
+sub money) keeps to it (GU.rank).
   star      the GU board (questData +0x12, from the template); the CSV's placement except where marked in QUESTS.
   tpl       GU template: its stars, rank class, money, flags, start area, questPlus and board (an explicit one, or
-            pick_template: a regular hub quest of that star with that objective type, on the quest's stage first,
-            then the lowest ID; re-staged when its stage differs).
+            pick_template: a regular quest of that board (village: that rank class, on every village board +0x11 =
+            10) of that star with that objective type, on the quest's stage first, then the lowest ID; re-staged when
+            its stage differs).
 Rows (HP / attack / other) per boss (rows()):
-  base      GU's own record of the species at that star (base_record; key quests included): a main boss (slot 0 / 1,
+  base      GU's own record of the species at that star, on the quest's board (village records: GU's single-player
+            values) and rank class (base_record; key quests included): a main boss (slot 0 / 1,
             every slot of a type-5 quest; no aura) of a GU quest of the same kind (single, or two or more main bosses =
             multi: "multi-boss vs multi-boss"), else of the other kind, else an intruder record; the highest HP of
             that tier. Its restore count, difficulty byte, size
@@ -32,6 +36,7 @@ Rows (HP / attack / other) per boss (rows()):
             maintainer: never below GU's own quest of that species at that rank). Other (defense / status) = base's.
   partner   (boss index): rows by the 4U ratio of this boss to that boss in the same quest, on that boss's GU rows
             (floored at its own base when it has one).
+  as        (boss index): that boss's rows (2628).
   none      the base's rows (1.0).
   Size % = 4U's (0 -> 100). A 4U spawn count above 1 (Seltas Queen's Seltas: 99 / 5) = GU's restore count (its
   base's, 5 as GU's Queen quests 10605 / 10727 / 11305 when the base has none).
@@ -47,15 +52,17 @@ Objectives: hunt (1), capture (0x81 -> GU 2), deliver (2 -> GU 5 {GU item, count
   objective, which no GU quest has (C): G whether GU's clear check reads it.
 Subquests: 0x204 wound / break {em, 4U part} -> GU type 8 {ID, break code} (PART_CODE: GU's subquest texts of the
   species, C where the texts match, S from GU's combined codes); 2 deliver -> GU 5; 1 hunt -> GU 1. 0x4004 (suppress
-  the frenzy N times) and 0x2004 (G: not traced) have no GU type: a GU subquest of the same species (LIKE_GU: its
+  the frenzy N times) and 0x2004 (G: not traced) have no GU type: a GU subquest of the same species (like_gu: its
   record and its English / French / German / Italian / Spanish text), logged as a gap; the engine may count overcomes
-  later. Sub money: the template's when it has a subquest of that GU type, else a GU quest's of that star with one,
-  else 0 (no subquest: 0, as GU's quests without one).
+  later. Sub money: the template's when it has a subquest of that GU type, else a GU quest's of that board, star (and
+  rank class) with one, else 0 (no subquest: 0, as GU's quests without one). like_gu: a type-8 subquest on that
+  species, nearest star, on the quest's board and rank class.
 Rewards: 4U's rows A / B (and the subquest row when it differs from A) through quest4u.rem_4u, items by English name
   (a 4U item GU lacks is left out, its chance to the row's most likely item); slots 3 / 4 the template's. No 4U quest
   reward row holds a frenzy crystal (C).
-Supply box: the template's when it is on the quest's stage, else a GU hub quest's of that star and stage (+0x58 delivery
-  groups with it), else the template's (logged).
+Supply box: the template's when it is on the quest's stage, else a GU quest's of that board, star (village: rank class)
+  and stage (+0x58 delivery groups with it), else the template's (logged). Village boxes come from village quests: 0
+  (Sanctuary) or 1 Map at the start, the hub's 4 (asserted; porting guide).
 Small monsters: 4U's first set by species name (tour4u's rule), the ones GU lacks left out (logged).
 Texts: 4U's 5 languages (quest4u.quest_gmds; Chinese from lang/zh_*.toml [quests], else English).
 Names: setEmMain b_m<stage>em<GU em>_<slot><kk> (kk = the quest's index in the package; 3 digits, which no GU file and
@@ -105,35 +112,38 @@ PART_CODE = {
     (17, 8): 3,     # Congalala tail (G: GU's Congalala break record has groups 10 / 20 / 30, its subquests name only
                     # 1 crest and 2 claws; the third taken for the tail)
 }
-# 0x4004 / 0x2004: the GU quest whose subquest (record and text) stands in (a GU quest of the species, nearest star)
-LIKE_GU = {908: 10712, 909: None, 910: 10603}    # 909: picked by like_gu (no GU Deviljho subquest at HR 7)
 
-# Quests by 4U number: tpl (optional: pick_template), star (the GU board, checked against the template), rows per boss in
-# spawn order (intruders take base_record): {index: ('ref', 4U quest) | ('partner', index) | ('none',)}; base:
-# {index: GU quest} to name the base record's quest. Notes after each line: the re-checked placement.
+# Quests by 4U number: tpl (optional: pick_template), star (the GU board, checked against the template), rank (village
+# quests only: the rank class, questData +0x13), rows per boss in spawn order (intruders take base_record): {index:
+# ('ref', 4U quest) | ('partner', index) | ('as', index) | ('none',)}. Notes after each line: the re-checked placement.
 QUESTS = {
-    513: dict(star=2, rows={0: ('ref', 10217), 1: ('ref', 10217)}),
-    # GU's only Low Rank Khezu quest is ★2 (10215), no GU multi Khezu at all: its single rows for both (4U 0.66 / 0.75
-    # of m10217, floored)
-    517: dict(star=3, rows={0: ('ref', 518)}),
-    603: dict(star=3, rows={0: ('ref', 2602)}),
-    606: dict(star=3, rows={0: ('ref', 10318), 1: ('ref', 10318)}),
-    # multi vs multi: GU's ★3 multi Tigrex record (10327, 15 / 23 / 13); 4U 0.95 / 0.91 of m10318, floored
-    615: dict(star=2, rows={0: ('ref', 612), 1: ('partner', 0)}),
-    # the CSV's ★1 came from GU's only Low Rank multi with a Tetsucabra (10110, a ★1 gathering quest); GU's single
-    # Tetsucabra quests are ★1 / ★2 and 4U's sits at 0.75 of its plain ones: ★2. Zamtrios has no GU Low Rank quest:
-    # his rows by 4U's ratio to the Tetsucabra here
-    616: dict(star=3, rows={0: ('ref', 502), 1: ('none',)}),
-    # Iodrome: GU ★3 multi record (10327); Gore Magala (no frenzy, 4U list 1 = second round): GU's ★3 Gore (10304) as is
-    620: dict(star=3, rows={0: ('ref', 511)}),
-    622: dict(star=3, rows={0: ('ref', 624)}),
-    908: dict(star=7, rows={0: ('ref', 10605)}),
-    909: dict(star=7, rows={0: ('ref', 10702)}),
-    910: dict(star=7, rows={0: ('ref', 10724), 1: ('ref', 10607), 2: ('partner', 1)}),
-    2628: dict(star=7, tpl=10721, rows={0: ('none',), 1: ('none',), 2: ('none',)}),
-    # the maintainer: a hard High Rank multi-boss quest (4U's caravan 6★ finale has HR / G attack rows 69 / 70 / 80):
-    # GU ★7, GU's ★7 rows as they are (Furious Rajang 10754, Zinogre 10711, Shagaru 10701), GU's ★7 Sanctuary hunt-all
-    # 10721 as template
+    513: dict(star=4, rank=0, rows={0: ('ref', 10217), 1: ('ref', 10217)}),
+    # GU's village Khezu hunts: ★3 single (323), ★4 two Khezu (423): multi vs multi, its rows for both (4U 0.66 / 0.75
+    # of m10217, floored). Not the CSV's ★5: its q507 is a type-4 quest (Khezu not a target, no regular record at ★5)
+    517: dict(star=6, rank=0, rows={0: ('ref', 518)}),
+    # 517 / 603 / 606 / 620 / 622: GU's village ★6 Low Rank (class 0) records of the species (605 / 610 / 607 / 603)
+    603: dict(star=6, rank=0, rows={0: ('ref', 2602)}),
+    606: dict(star=6, rank=0, rows={0: ('ref', 10318), 1: ('ref', 10318)}),
+    # no GU village Low Rank multi Tigrex: GU's ★6 single (605) for both; 4U 0.95 / 0.91 of m10318, floored
+    615: dict(star=4, rank=0, rows={0: ('ref', 612), 1: ('partner', 0)}),
+    # GU's village two-Tetsucabra hunt is ★4 (419, multi vs multi; the CSV's). Zamtrios has no GU Low Rank quest: his
+    # rows by 4U's ratio to the Tetsucabra here
+    616: dict(star=6, rank=0, rows={0: ('ref', 502), 1: ('none',)}),
+    # Iodrome: GU's village ★6 multi record (616, two Iodrome + Najarala); Gore Magala (no frenzy, 4U list 1 = second
+    # round): GU's ★6 Gore (602) as is. Not the CSV's ★5: its q519 is a type-4 quest (no regular record of either at ★5)
+    620: dict(star=6, rank=0, rows={0: ('ref', 511)}),
+    622: dict(star=6, rank=0, rows={0: ('ref', 624)}),
+    908: dict(star=10, rank=3, rows={0: ('ref', 10605)}),
+    # 908 / 909 / 910 / 2628: GU's village ★10 High Rank (class 3; ★10 also holds class 5 = G) records
+    909: dict(star=10, rank=3, rows={0: ('ref', 10702)}),
+    910: dict(star=10, rank=3, rows={0: ('ref', 10724), 1: ('partner', 0), 2: ('partner', 1)}),
+    # Rathalos: GU's village ★10 HR multi record (1032); no village HR Seltas Queen at ★10 (★9 only): her rows by 4U's
+    # ratio to the Rathalos here (1.0), her record bytes from her ★9 quest
+    2628: dict(star=10, rank=3, tpl=1046, rows={0: ('as', 2), 1: ('as', 2), 2: ('none',)}),
+    # the maintainer: the village's hardest High Rank quest (4U's caravan 6★ finale has HR / G attack rows 69 / 70 / 80;
+    # its LR HP rows are not used, as on the hub): all three on GU's top village ★10 HR main-boss rows, Shagaru's (1004,
+    # 37 / 66 / 19, as GU's ★10 HR Rajang 1006). Furious Rajang has no village HR record, Zinogre only a hunt-all one
+    # (1049, 24). Template: GU's village ★10 HR hunt-all 1046 (type 5, lowest ID; none on the Sanctuary)
     10319: dict(star=2, rows={0: ('ref', 303), 1: ('partner', 0)}),
     # as 615 (★2, not the CSV's ★1)
     10322: dict(star=3, rows={0: ('ref', 10308)}),
@@ -181,15 +191,17 @@ def stats_block(q, i):
 
 
 class GU:
-    """GU's hub quests (10101..11499, listed in quest_group): questData by ID, records, icons, texts"""
-    def __init__(self, R):
+    """GU's hub quests (10101..11499) or village quests (below 10000), listed in quest_group: questData by ID, records,
+    icons, texts. rank (village): questData +0x13, the rank class, which every search of that board keeps (village ★6
+    holds classes 0 and 3, ★10 classes 3 and 5)"""
+    def __init__(self, R, village=False):
         import modsave
-        self.R, self.qd = R, {}
+        self.R, self.qd, self.rank = R, {}, None
         listed = modsave.gu_quest_indexes()
         for p in R.files:
             if '/loc/arc/quest/q' not in p or not p.endswith('.arc'): continue
             qid = int(p[-11:-4])
-            if 10100 < qid < 11500 and qid in listed:
+            if (qid < 10000 if village else 10100 < qid < 11500) and qid in listed:
                 f = arc_files(R.read(p))
                 k = 'loc\\quest\\questData\\questData_%07d' % qid
                 if k in f: self.qd[qid] = f[k][1]
@@ -203,10 +215,11 @@ class GU:
         return [struct.unpack_from('<HBBBBBBBHBB', d, 0x64 + 13 * k) for k in range(5)]
 
     def regular(self, qid, urgent=True):
-        """a hunt / capture / multi-monster quest (types 0, 1, 2, 5; not a tour, gathering or special one); urgent =
-        False: no urgent (key) quest either"""
+        """a hunt / capture / multi-monster quest (types 0, 1, 2, 5; not a tour, gathering or special one) of the rank
+        class in use (village); urgent = False: no urgent (key) quest either"""
         d = self.qd[qid]
-        return d[0x10] in (0, 1, 2, 5) and (urgent or not struct.unpack_from('<H', d, 0x16F)[0] & URGENT)
+        return (d[0x10] in (0, 1, 2, 5) and (urgent or not struct.unpack_from('<H', d, 0x16F)[0] & URGENT) and
+                self.rank in (None, d[0x13]))
 
     def slots(self, d):
         """[(slot, record, role)] of a questData's bosses, role 'single' / 'multi' (main bosses: slots 0 / 1, and every
@@ -239,7 +252,8 @@ class GU:
     def nearest_record(self, gid, star):
         """any record of gid (no aura) at the nearest star, the same rank group first: (GU quest, record)"""
         grp = lambda s: 0 if s <= 3 else 1 if s <= 7 else 2
-        cands = [(grp(d[0x12]) != grp(star), abs(d[0x12] - star), qid, r) for qid, d in self.qd.items()
+        other = (lambda d: d[0x13] != self.rank) if self.rank is not None else (lambda d: grp(d[0x12]) != grp(star))
+        cands = [(other(d), abs(d[0x12] - star), qid, r) for qid, d in self.qd.items()
                  for r in self.recs(d) if r[0] == gid and not r[2]]
         return min(cands)[2:]
 
@@ -263,12 +277,12 @@ class GU:
 
 
 def pick_template(G, star, obj, stage, targets):
-    """a regular hub quest of that star with that objective type (1 hunt, 2 capture; else a hunt), not urgent, no aura:
+    """a regular quest of G's board (and rank class) of that star with that objective type (1 hunt, 2 capture; else a hunt), not urgent, no aura:
     on the stage first, then with as many targets (1 / 2), then the lowest ID"""
     want = obj if obj in (1, 2) else 1
     c = [(G.qd[q][0x14] != stage, (d[0x24] != 0) != (targets == 2), q) for q, d in G.qd.items() if d[0x12] == star
          and d[0x10] in (0, 2) and d[0x1F] == want and not any(r[2] for r in G.recs(d)) and G.regular(q, False)
-         and not any(d[0xAD:0xCC])]
+         and not any(d[0xAD:0xCC]) and (G.rank is None or d[0x11] == 10)]
     return min(c)[2]
 
 
@@ -291,9 +305,13 @@ def pick(nando, col, target, floor):
     return min((abs(nando[k][col] - target), k) for k in range(len(nando)) if nando[k][col] >= floor - 1e-3)[1]
 
 
-def build(G, exe, nando, gu_item, names, em_gu, out, k, spec_q, hp_table=None):
+def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=None):
+    """G: GU's quests of the quest's board (village below 10000, with the spec's rank class), H: the hub's (icons)"""
     qid, num = spec_q['quest'], spec_q['from_4u']
     spec = QUESTS[num]
+    village = qid < 10000
+    assert village == ('rank' in spec), (num, 'a village quest names its rank class, a hub quest none')
+    G.rank = spec.get('rank')
     sid, m4 = '%07d' % qid, 'm%05d' % num
     q4 = quest_4u(num)
     sp = spawns_4u(q4)
@@ -315,8 +333,10 @@ def build(G, exe, nando, gu_item, names, em_gu, out, k, spec_q, hp_table=None):
     tpl_id = spec.get('tpl') or pick_template(G, star, {1: 1, 0x81: 2}.get(objs[0][0], 1), stage, n_targets)
     tpl = G.arc(tpl_id)
     qd = bytearray(tpl['loc\\quest\\questData\\questData_%07d' % tpl_id][1])
-    assert len(qd) == quest4u.QD_SIZE and qd[0x12] == star, (tpl_id, 'template stars')
-    assert not struct.unpack_from('<H', qd, 0x16F)[0] & URGENT and not any(qd[0xAD:0xCC]), (tpl_id, 'template')
+    assert len(qd) == quest4u.QD_SIZE and qd[0x12] == star and (tpl_id < 10000) == village, (tpl_id, 'template stars')
+    assert G.rank is None or (qd[0x13] == G.rank and qd[0x11] == 10), (tpl_id, 'template rank class / every board')
+    assert not struct.unpack_from('<H', qd, 0x16F)[0] & URGENT and not any(qd[0xAD:0xB2] + qd[0xB3:0xCC]) and (
+        not qd[0xB2] or len(sp) > 2), (tpl_id, 'template')      # +0xB2: the boss spawn type, set below for waves
     restaged = qd[0x14] != stage
     qd[0x14] = stage
     struct.pack_into('<I', qd, 0x0C, qid)
@@ -367,7 +387,7 @@ def build(G, exe, nando, gu_item, names, em_gu, out, k, spec_q, hp_table=None):
     else:                                                   # 0x4004 / 0x2004: no GU type
         assert t in (0x4004, 0x2004), (m4, sub4)
         frz = bosses[0]['gid'] if t == 0x2004 else gid_of(e)
-        like = LIKE_GU.get(num) or G.like_gu(frz, star)
+        like = G.like_gu(frz, star)
         sub = bytes(G.qd[like][0x29:0x2E])
         sub_text = G.sub_text(like)
         gap = '4U subquest %#x %s has no GU type: GU q%d\'s subquest %s and text instead (GAP)' % (
@@ -380,18 +400,22 @@ def build(G, exe, nando, gu_item, names, em_gu, out, k, spec_q, hp_table=None):
         src = G.qd[mq[0]] if mq else bytes(0x60)
         for o in (0x3D, 0x49, 0x51): qd[o:o + 4] = src[o:o + 4]
 
-    # --- supply box: the template's on its stage, else a GU hub quest's of that star and stage
+    # --- supply box: the template's on its stage, else a GU quest's of that board, star (and rank class) and stage
     st_id = tpl_id if not restaged else next((q for q, d in sorted(G.qd.items()) if d[0x12] == star and
                                                d[0x14] == stage and G.regular(q)), tpl_id)
     st = G.arc(st_id) if st_id != tpl_id else tpl
     supp = st['quest\\supp\\' + link_names(st, st_id)[1][13]][1]
     qd[0x58:0x60] = G.qd.get(st_id, qd)[0x58:0x60] if st_id != tpl_id else qd[0x58:0x60]
+    if village:                     # GU's village boxes: 0 (Sanctuary) or 1 Map at the start, the hub's 4 (porting guide)
+        slots = [struct.unpack_from('<HBB', supp, 8 + 4 * s) for s in range(40)]
+        start = slots[:next((s for s in range(40) if slots[s][2]), 40)]
+        assert sum(n for it, n, g in start if it == map_id) <= 1, (st_id, 'village box with more than one Map')
 
     # --- boss records
     recs, info, frenzy = [bytes(13)] * 5, [], []
     tiers = lambda m: ('multi', 'single', 'intruder') if m else ('single', 'multi', 'intruder')
     hp_of = {}
-    for i, b in enumerate(bosses):
+    for i, b in sorted(enumerate(bosses), key=lambda ib: spec['rows'][ib[0]][0] in ('partner', 'as')):   # those last
         found = G.base_record(b['gid'], star, tiers(multi))
         base_q, base = found if found else (None, None)
         bytes_q, bytes_r = found if found else G.nearest_record(b['gid'], star)
@@ -416,6 +440,9 @@ def build(G, exe, nando, gu_item, names, em_gu, out, k, spec_q, hp_table=None):
             atk = pick(nando, 1, nando[patk][1] * r_atk, nando[base[5]][1] if base else 0)
             other = other if base else poth
             note += ', 4U %.2f / %.2f of boss %d' % (r_hp, r_atk, how[1])
+        elif how[0] == 'as':
+            hp, atk, other = hp_of[how[1]]
+            note += ', rows of boss %d' % how[1]
         else:
             assert how == ('none',) and base, (m4, i, how)
         hp_of[i] = (hp, atk, other)
@@ -430,6 +457,7 @@ def build(G, exe, nando, gu_item, names, em_gu, out, k, spec_q, hp_table=None):
             b['slot'], b['gid'], hp, atk, other, restore, size, b['round'], note,
             '' if found else '; record bytes of q%d' % bytes_q))
         if b['state']: frenzy.append((b['slot'], b['gid'], b['state']))
+    info.sort()                                             # slot order
     flags = struct.unpack_from('<H', qd, 0x16F)[0]
     intr_info = []
     if intr:
@@ -456,7 +484,7 @@ def build(G, exe, nando, gu_item, names, em_gu, out, k, spec_q, hp_table=None):
         flags &= ~INTRUDER_FLAG
     struct.pack_into('<H', qd, 0x16F, flags)
     qd[0x64:0x64 + 65] = b''.join(recs)
-    icons = [INTRUDER_ICON if b.get('intruder') else G.icon(b['gid']) for b in bosses]
+    icons = [INTRUDER_ICON if b.get('intruder') else H.icon(b['gid']) for b in bosses]
     qd[0xD6:0xDB] = bytes((icons + quest4u.outbreak_icons(q4) + [0] * 5)[:5])
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
@@ -530,7 +558,7 @@ def main():
     ap.add_argument('--only', type=int, help='build only this GU quest ID')
     a = ap.parse_args()
     R = RomFS(paths.GU_ROMFS)
-    G = GU(R)
+    H, V = GU(R), GU(R, village=True)
     exe = open(EXE, 'rb').read()
     items_gu, items4u_eng = gear4u.gu_item_names(R, []), text_4u('eng')[0]
     gu_item = lambda k: items_gu.get(items4u_eng[k])
@@ -541,7 +569,7 @@ def main():
     assert [q['quest'] for q in qs] == next(e['quests'] for e in alloc.shared() if e['name'] == NAME)
     for k, q in enumerate(qs):
         if a.only in (None, q['quest']):
-            build(G, exe, nando, gu_item, None, em_gu, a.out, k, q, a.hp_table)
+            build(V if q['quest'] < 10000 else H, H, exe, nando, gu_item, items_gu['Map'], em_gu, a.out, k, q, a.hp_table)
 
 
 if __name__ == '__main__':

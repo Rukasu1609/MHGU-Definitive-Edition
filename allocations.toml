@@ -27,7 +27,7 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
           1056, 10782, 10783, 11451, 1057, 1058, 1059, 10784, 10785, 11452, 11368, 11453,
           1062, 11370, 11371, 841, 10547, 11372, 1068, 11138, 11139, 11140, 11374, 11373, 11498, 11499, 11497,
           11378, 11379, 11380, 737, 744, 10445, 11137, 10450, 11255,
-          10233, 10336, 10337, 10338, 10234, 10339, 10340, 10341, 10786, 10787, 10788, 10789, 10235, 10342, 10343,
+          431, 642, 643, 644, 430, 647, 645, 646, 1060, 1061, 1063, 1064, 10235, 10342, 10343,
           10793, 10672, 10673, 10674, 10794, 11251, 10344, 10548, 10795, 11375, 11252, 11377, 11376]
                                         # entry; v1.0 RomFS); 107NN = Hub HR 7, 114NN = Hub G4 (the ID's digits decide
                                         # which hub loads it, the questData bytes the rank: plan.md Dalamadur 6.),
@@ -69,9 +69,13 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
                                         # unshipped Sunken Hollow / Berserk Tetsucabra work). Exceptions to the "only
                                         # the quests 4U has" rule, the user's: Monoblos' hub copies, Blue Yian Kut-Ku's
                                         # hub copy 10450 and his G2 addition 11255 (marked as additions everywhere)
-                                        # 10233 .. 11377 (the frenzy quests, shared/frenzy, 2026-11-29) and 11376
-                                        # (Tigerstripe's 4U m10830): no q%07d.arc in the v1.4 RomFS, no quest_group entry,
-                                        # not in the catalog 0x1595e98, C; 102NN / 103NN / 105NN / 106NN / 107NN = Hub
+                                        # 431 .. 11377 (the frenzy quests, shared/frenzy, 2026-11-29; its 12 caravan
+                                        # quests on the village since the same day, single player as 4U's caravan) and
+                                        # 11376 (Tigerstripe's 4U m10830): no q%07d.arc in the v1.4 RomFS, no quest_group
+                                        # entry, not in the catalog 0x1595e98, C; 4NN / 6NN / 10NN = village ★4 / 6 / 10
+                                        # (GU's loader filter 0x3b8090 passes village ★1..10 in a village scene, C,
+                                        # notes/porting-guide.md; village ★6 holds rank classes 0 and 3, ★10 3 and 5:
+                                        # the class comes from questData +0x13), 102NN / 103NN / 105NN / 106NN / 107NN = Hub
                                         # 2 / 3 / 5 / 6 / 7 stars, 112NN / 113NN = G2 / G3; 11377 is a G4 quest under a
                                         # 113NN ID (GU's board comes from questData +0x12, the loader only wants NN 1..99:
                                         # 11493 is the other way round)
@@ -919,7 +923,7 @@ name = "frenzy"                         # shared/frenzy: 4U's frenzy quests of G
                                         # "Frenzy quests"), in 4U number order: 513 517 603 606 615 616 620 622 908 909 910
                                         # 2628 10319 10322 10323 10522 10528 10529 10530 10618 10827 60001 60121 60142
                                         # 60242 62201 62203
-quests = [10233, 10336, 10337, 10338, 10234, 10339, 10340, 10341, 10786, 10787, 10788, 10789, 10235, 10342, 10343,
+quests = [431, 642, 643, 644, 430, 647, 645, 646, 1060, 1061, 1063, 1064, 10235, 10342, 10343,
           10793, 10672, 10673, 10674, 10794, 11251, 10344, 10548, 10795, 11375, 11252, 11377]
 append_after = "blue_yian_kut_ku"       # after the last monster entry and the Sunken Hollow tours: no earlier quest's
                                         # list index moves
