@@ -34,6 +34,9 @@ kept (same order, names and contents) except the model, its MRL and its parts st
 AREA the species of HEAVENS_MOUNT: GU's area_link / area_eat / map_info / area_select with map 24 (the Heaven's
        Mount alias, maps/heavens_mount) from 4U's stage-5 data of the species (tools/routes_hm.py), as Stygian
        Zinogre's; GU's other maps' records stay as they are.
+AREA_ONLY: a species 4U cannot frenzy whose Heaven's Mount quests need that area data too gets GU's arc with only
+       AREA changed, under the same name emNNN_15.arc (the core loads it for a quest row of state FRENZY_ARC_ONLY,
+       module/frenzy.h): no frenzy layer, no aura.
 Facts: phase 0 R2 Q4 / Q5 (model fit), 4U ids = the notes' list C paired by name (tools/dt_map.shared_pairs).
 """
 import os, re, struct, sys
@@ -69,6 +72,14 @@ HEAVENS_MOUNT = {
                                    # pair code does that, routes_seltas notes)
     'em077_00': ([8], [6]),        # uEm088 0x8b53fc
 }
+# species 4U cannot frenzy that Stygian Zinogre's Heaven's Mount quests carry (11428, 4U m11010): GU id -> its 4U em,
+# area data only (AREA_ONLY above). Gore Magala: GU em071_00 = ID 0x47; 4U em097 is built by the factory case of ems
+# 28 / 29 / 97 (0x690928 -> ctor 0x7bcc34 = uEm028, C)
+AREA_ONLY = {'em071_00': 97}
+HEAVENS_MOUNT['em071_00'] = ([8], [1])   # uEm028 0x7bc4ac: stage 5 sleeps in 8, eats in 1 (stages 1 / 3 / 5 / 13 only, C)
+# Heaven's Mount pass-through areas (routes_hm.pass_through): Gore's 4U flights 1 -> 8 and 5 -> 8 have no alias exit;
+# the alias' area 3 has 1 / 5 <-> 3 <-> 8 (DEVIATION, the maintainer's choice 2026-11-29)
+PASS_THROUGH = {'em071_00': [3]}
 # overlays sampling the body atlas where GU's keeps 4U's layout (R2 Q5): Kut-Ku, Rajang, Seltas Queen, Khezu, Deviljho
 GU_ATLAS = ('em008_00', 'em023_00', 'em069_00', 'em003_00', 'em043_00')
 LV1 = ('Normal_to_VirusLv1', 'VirusLv1_to_Normal')
@@ -435,10 +446,21 @@ def add_aura(gid, e4, p4, ents):
     return out, notes
 
 
+def heavens_mount(rom, gid, e4, ents, ents4, notes):
+    """{arc path: data} of the species' four area files with map 24 from its 4U stage-5 data (AREA)"""
+    cmd = [d for p, t, d in ents4 if re.search(r'\\data\\em\d{3}_cmd$', p)]
+    assert len(cmd) == 1, '%s: 4U em%03d has %d AI tables' % (gid, e4, len(cmd))
+    kinds = {'enemy\\%s\\%s' % (k, gid): k for k in routes_hm.FILES}
+    files = {kinds[p]: d for p, t, d in ents if p in kinds}
+    assert len(files) == len(kinds) == sum(1 for p, t, d in ents if p in kinds), '%s: area files' % gid
+    new = routes_hm.area_files(rom, e4, cmd[0], files, *HEAVENS_MOUNT[gid], notes, PASS_THROUGH.get(gid, ()))
+    return {p: new[k] for p, k in kinds.items()}
+
+
 def build(gid, lv2=False):
-    if gid not in SPECIES:
-        raise SystemExit('%s: not one of the 29 GU-native species 4U can frenzy (SPECIES)' % gid)
-    e4 = SPECIES[gid]
+    if gid not in SPECIES and gid not in AREA_ONLY:
+        raise SystemExit('%s: not one of the 29 GU-native species 4U can frenzy (SPECIES) nor AREA_ONLY' % gid)
+    e4 = SPECIES.get(gid) or AREA_ONLY[gid]
     p4 = os.path.join(paths.DUMP, 'romfs', 'data', 'em%03d.arc' % e4)
     if not os.path.exists(p4):
         raise SystemExit('missing 4U arc %s' % p4)
@@ -446,6 +468,10 @@ def build(gid, lv2=False):
     dg_arc = rom.read('/nativeNX/arc/enemy/%s.arc' % gid)
     ver, ents = arcpack.read(dg_arc)
     _, ents4 = arcpack.read(open(p4, 'rb').read())
+    if gid in AREA_ONLY:
+        notes = []
+        area = heavens_mount(rom, gid, e4, ents, ents4, notes)
+        return arcpack.build([(p, t, area.get(p, d)) for p, t, d in ents]), notes
     num = gid[2:5]
     P = 'enemy\\em%s\\%s\\mod\\' % (num, gid)
     stem, stem4 = P + gid, 'enemy\\em%03d\\mod\\em%03d' % (e4, e4)
@@ -557,15 +583,7 @@ def build(gid, lv2=False):
         notes.append('overlay: %d meshes in groups %s, hidden in all %d parts states' % (
             modlib.parse(mod_out)['meshes'] - mg['meshes'], groups, len(states)))
     mrl_out = gu_mrl(rgb, rg, [p for p, _ in new_tex], new_mats, anims)
-    area = {}
-    if gid in HEAVENS_MOUNT:
-        cmd = [d for p, t, d in ents4 if re.search(r'\\data\\em\d{3}_cmd$', p)]
-        assert len(cmd) == 1, '%s: 4U em%03d has %d AI tables' % (gid, e4, len(cmd))
-        kinds = {'enemy\\%s\\%s' % (k, gid): k for k in routes_hm.FILES}
-        files = {kinds[p]: d for p, t, d in ents if p in kinds}
-        assert len(files) == len(kinds) == sum(1 for p, t, d in ents if p in kinds), '%s: area files' % gid
-        new = routes_hm.area_files(rom, e4, cmd[0], files, *HEAVENS_MOUNT[gid], notes)
-        area = {p: new[k] for p, k in kinds.items()}
+    area = heavens_mount(rom, gid, e4, ents, ents4, notes) if gid in HEAVENS_MOUNT else {}
     aura_res, pel, pel_out, aura_notes = aura(gid, e4, p4, ents)
     notes += aura_notes
     assert not {(p, t) for p, t, _ in ents} & {(p, t) for p, t, _ in aura_res}, '%s: GU has an aura resource path already' % gid

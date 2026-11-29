@@ -77,12 +77,19 @@ game rule, 1 x 1 grid, first BVH kept, G).
   em076_15 arcs, whose map-24 area files come from their 4U stage-5 data (tools/frenzy_arc.py HEAVENS_MOUNT,
   tools/routes_hm.py), with core rows of state FRENZY_ARC_ONLY (module/frenzy.c s_quests): no frenzy, as 4U m10607's
   spawns (state 0, C). Not yet in game.
-- DEVIATION (open): 11428's Gore Magala still uses GU's own map-24 area files (the Ruined Pinnacle graph): a 4U-data
-  arc does not build yet. His 4U em097 (class uEm028: factory 0x690928 for ems 28 / 29 / 97, C) stays in areas 1, 5,
-  6, 7, 8 on stage 5, sleeps in 8 and eats in 1 (uEm028 slot 66 0x7bc4ac, C); 4U's hops into 8 come from 1 and 5
-  (flights), but the alias' area 8 has exits to 3 and 4 only, so routes_hm finds 8 unreachable. GU's move types all
-  place the monster at the next area's entry point (0xb3e4c), so a link without an alias exit would leave him at his
-  old coordinates (S). Open choice for the maintainer.
+- DEVIATION (2026-11-29, untested): 11428's Gore Magala (GU em071_00, ID 0x47) loads the frenzy package's
+  em071_15.arc, GU's arc with only area_link, map_info and area_select changed (area_eat keeps GU's own map-24
+  record): tools/frenzy_arc.py AREA_ONLY, core row of state FRENZY_ARC_ONLY, no frenzy (his 4U em097 is class uEm028:
+  factory 0x690928 for ems 28 / 29 / 97, C). 4U stage 5: areas 1, 5, 6, 7, 8, sleeps in 8, eats in 1 (uEm028 slot 66
+  0x7bc4ac, C), hops 1-5, 5-6, 6-7 and the flights 1-8, 5-8 (word 14, C). The alias' area 8 has exits to 3 and 4 only,
+  and GU's move always lands at the next area's entry point (0xb3e4c: none found = the old coordinates stay, S), so
+  the maintainer's choice: area 3 as a pass-through (tools/routes_hm.py pass_through, frenzy_arc PASS_THROUGH): 1 ->
+  3 -> 8, 5 -> 3 -> 8 and back. Area 3 joins his map-24 area mask (not eat / sleep); in area 3 his next area by the
+  area he came from: from 1 or 5 -> 8, from 8 -> 1 30 % / 5 70 % (his 4U area-8 shares, which 8's own rows now send
+  over 3), no back area -> 1 / 5 / 8 equally (G); area 5's rule for "came from 8" now applies to "came from 3"; the
+  weak (sleep) way 1 / 5 -> 3 -> 8. His real areas keep 4U's stay timers; area 3's are 1 / 1 / 1 s (G: the smallest
+  map_info allows; GU reads them as seconds x 60 at the area arrival 0xc87a8 and a 0 keeps its 432000-frame default,
+  C). Needs a playtest: that he crosses 3 to sleep in 8 and leaves 8 through 3, how long he lingers in 3.
 - Weather (test 2026-10-28: area 1's lighting / lightning wrong): 4U -f01 of areas 1, 5..8 is the area's weather
   cycle (1000 frames, StageDataSet Weather-* keys: clear 0..100, change, storm 300..400 with the gradient filter on and
   colour corrector 3 = the flash at 200..300, back by 600). GU runs the same system (Ruined Pinnacle areas 1, 2, 5..8
