@@ -226,6 +226,9 @@ HOOKS = [
     ('em070_01_act', 0xFAE550),    # uEm070_00 slot 125: Shrouded Nerscylla (variant 1) log (monsters/shrouded_nerscylla/module/em070_01.c)
     ('em070_01_line', 0xF9F3EC),   # uEm070_00 slot 130's web line sound, GU's variant test: GU's variant-0 path for her (mid hooks, return 0)
     ('em070_01_line2', 0xF9F534),
+    # the Apex monsters (variant 3 of their parents): the parent's variant in the variant byte after GU's setup stores it
+    # (monsters/apex/module/apex_alias.c; mid hook, returns 0)
+    ('apex_alias_setup', 0x6FB48),
     # G-rank Crimson Fatalis (uEm013_00 variant 6): variant 1's branch where GU switches on 0 / 1 / 2 only
     # (monsters/g_crimson_fatalis/module/em013_06_alias.c): slot 86's shell preload and slot 79's flags (MID_EXIT),
     # four shot posts (register rewrites, one MID_EXIT)
