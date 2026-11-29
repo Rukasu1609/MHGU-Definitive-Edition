@@ -25,6 +25,10 @@ struct frenzy_species {
     struct frenzy_crystal crystal[3][5];  /* 4U break group 1 at 4U rank 1 / 2 / 3 (LR / HR / G) as a GU reward group */
 };
 
+/* one Apex species (tools/frenzy4u.py APEX): its GU base ID, 4U Apex em, weaken thresholds (4U 0xffeea4 / 0xfff27c)
+ * and the seconds it stays normal after a weakening (0xffec86) */
+struct frenzy_apex { uint16_t gu_id; uint8_t em4u; int16_t thr, thr_alt, normal_s; };
+
 /* 4U 0x68e524's records (the u8 after the chance dropped) */
 struct frenzy_timer { uint16_t step_s, chance, after_s, max_s, hp_pct; };
 
@@ -37,7 +41,7 @@ struct frenzy_timer { uint16_t step_s, chance, after_s, max_s, hp_pct; };
 #define FRZ_POWER     0x80    /* attack power class + 1 */
 #define FRZ_HITZONE   0x100   /* hitzone values + (not ported: no GU site, frenzy.c) */
 
-/* the 4U frenzy state a quest gives a GU monster at spawn (1..5 frenzy, 9..24 Apex: not yet; FRENZY_ARC_ONLY). slot:
+/* the 4U frenzy state a quest gives a GU monster at spawn (1..5 frenzy, 9..24 Apex; FRENZY_ARC_ONLY). slot:
  * the GU boss slot + 1 the row is for (1, 2 the quest's bosses, 3..5 its intruders), 0 = every monster of that ID in
  * the quest */
 struct frenzy_quest { uint32_t quest; uint16_t em_id; uint8_t state, slot; };
@@ -46,7 +50,7 @@ struct frenzy_quest { uint32_t quest; uint16_t em_id; uint8_t state, slot; };
 #define FRENZY_ARC_ONLY 0xff
 
 /* 4U's frenzy fields of a monster as the engine keeps them: field 0x53a (frenzied), 0x544 (frenzied at spawn or once
- * overcome / started), 0x545 (Apex once: 0 until Apex is ported); 0 for a monster without a frenzy state */
+ * overcome / started), 0x545 (Apex once); 0 for a monster without a frenzy state */
 uint32_t frenzy_flag(void *self, uint32_t field);
 
 /* 1 = every frenzy arc the quest's rows need is installed (port.c: a quest without them stays unavailable) */
