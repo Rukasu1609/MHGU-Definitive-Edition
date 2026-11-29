@@ -204,8 +204,9 @@ Correction for older notes: the Stygian Zinogre notes' 4U "rest state" (1/36 1/3
 
 ## Known issue to verify in Phase 2
 The Desert Seltas and Shrouded Nerscylla arc builders treat EMC op 0x87 as the frenzy test (`OP_FRENZY = 0x87`,
-`emc_else_only`) and keep only its ELSE bodies. Op 0x87 is a target-in-area test (4U 0x953818, C), so their shipped
-AI tables may lack real branches; the frenzy test is op 0x80.
+`emc_else_only`) and keep only its ELSE bodies. C: 4U's block-op dispatch sends op 0x80 (table 0x94fac0 = ops
+0x6f..0x80) to 0x953500, which calls 0x93731c = (s8) W+0x53a, and op 0x87 (table 0x94fb24 = ops 0x82..0x89) to
+0x953818, a target test on W+0x278 / 0x27c. So their shipped AI tables lack real branches; the frenzy test is op 0x80.
 
 ## Plan
 0. Research (done): this file. 1a. Research: the per-hit overcome value, which frenzy / overcome / Apex actions and
