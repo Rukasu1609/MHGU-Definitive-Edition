@@ -414,3 +414,145 @@ Play, close the game, and I read the log; only what a log cannot show is asked (
 6. LDN: one frenzy quest and one Apex quest with the second instance as guest (the log must have no "with no quest"
    line; frenzy state and weakening must match on both).
 7. Blue Yian Kut-Ku's frenzy only shows with TEST_FRENZY (11255); not part of this run unless wanted.
+
+## Playtest feedback: 4U frenzy / Apex behaviour, music, look (research)
+Research of 2026-11-29 on the final playtest's feedback (Apex Diablos + Apex Seregios in 1065, frenzied Deviljho in
+1061, Nerscylla + Tetsucabra in 11315). No code changed. Marks: C = read in 4U / GU code or data, S = strong, G = guess.
+
+### 1. Frenzy at quest start
+- 4U's spawn path (C): the constructors 0x955ee4 / 0x955ff4 / 0x956090 call the spawn-record reader 0x91e360 (r4 =
+  record + 8): +0xA -> W+0x797f, +0xF -> 0x6b6f90 -> W+0x7983, then 0x93f6e4. Its gate is W+0x797f 0 or 7 and the
+  species list 0x684970 (em ids of the 4U frenzy species); +0xA is 0 in every boss record of the 620 quests (C), so
+  the gate always passes for a frenzy species.
+- 0x93f6e4 (C): clears W+0x53b / 0x544 / 0x545 / 0x548, then by state: 1 -> **W+0x53a = 1 directly**, 0x9482d4 (the
+  60-s window), W+0x544 = 1; 2..5 -> W+0x53a = 0, timer table A (0x68e524); 9 -> Apex bit, 0x94c980, W+0x545 = 1;
+  10..19 / 22..24 -> the countdown W+0x7ae0. Tail: W+0x790d (pose) = 4 if frenzied else 0, 9 for an Apex species with
+  the bit; W+0x790e = 0. Nothing at spawn sets W+0x53b, and 0x94b848 never asks for the start action while W+0x53a
+  is 1 (C), so a state-1 monster is frenzied from its first frame and plays no start action, not even the 1/50 roar
+  (the earlier note "a frenzied spawn runs 1/50" is wrong: 1/50 is only reached by a later re-frenzy).
+- Arming 0x93f51c (C): state 1 re-arms only after an overcome (it needs W+0x544 = 1); states 2..5 arm W+0x53b at the
+  timer or the HP rule, and the class's first chain (fake sleep, pose 1 -> 2, rise pose 3, roar pose 4) follows.
+- Look at spawn (C, 0x94b154 = uEnemy vt92, every frame): frenzied and material state 0 -> Normal_to_VirusLv1 at once;
+  the vein / eye groups (cond 10) show at once.
+- What decides "almost every time normal" (C, the 4U data): the state byte. Of the 4U boss spawns in
+  dump/frenzy_quests.csv, 61 are state 1, 45 state 2, 7 state 3. Most village / hub quests below G rank are state 2
+  (513's second Khezu, 517, 603, 606, 615's Zamtrios, 622, 10319, 10322, 10323, 10528..10530, 10618, 60001, 60121,
+  60142, 60242, 2628), so those start normal and frenzy with the fake sleep, as the maintainer remembers. The quests
+  of this playtest are state 1 in 4U: 909 (Deviljho), 10837 (Nerscylla and Tetsucabra), also 908, 910, 616, 620,
+  10827, 62201, 62203 and the G-rank port quests. Our spawn() is 4U's for state 1 (C). Unresolved: the maintainer's
+  memory against the 4U code for these state-1 quests; ask whether he remembers 909 / 10837 themselves. If he wants
+  them to start normal anyway, that is a deviation (state 1 -> 2 in their s_quests rows), not 4U.
+
+### 2. Apex at quest start and the cycle
+- Our rows read the right byte (C, spawn record +0xF checked against s_quests): 1028 -> 1065: Apex Diablos 22, Apex
+  Seregios 22, Apex Deviljho intruder 9 (4U weight 100 %); 11019 -> 11392 Apex Tigrex 9; 11020 -> 11393 9; 11017,
+  11021, 11027, 11028, 11031, 11032, 11018, 60225, 60244, 60247: 9; 60246 -> 11389: 22; 11037 wave 4 Apex Seregios 9.
+  19 of the 23 Apex spawn records are state 9 (Apex from the first frame, pose 9), so "Apex from the start" is 4U for
+  nearly every Apex quest. 1028 ("The Master's Test") is one of the exceptions in 4U itself: both bosses state 22
+  (0x93f6e4 case 0x16: countdown 36000 f = 600 s, C), Apex at 600 s or HP <= 75 %. Our log matches that (Diablos Apex
+  at 75 %). Seregios not going Apex is 4U only if he stayed above 75 % and under 600 s of countdown; the log of his
+  countdown is needed (G: our attack-pick stand-in for "in combat, hunter in range" may never have come).
+- The Apex start in 4U has two shapes (C for the writes, S for the order): Tigrex's class action handler 0x714eb4
+  (category 1) has 1/50 = frenzy on + pose 4 (the later frenzy roar), 1/51 = pose 6, 1/52 = Apex on (W+0x545, bit
+  0x20, 0x94c980) + pose 8, 1/53 = pose 9, 1/54 = W+0x545 + pose 9; its fake-sleep helper (the 1/18 code at 0x7086f0)
+  has an Apex branch: at the end of the lie-down pose 7, a call to 0x310104 (sound control), then 1/52, which goes on
+  to 1/53. So the first Apex of a countdown state is a fake sleep like the first frenzy (poses 6 -> 7 -> 8 -> 9),
+  and pose 7 / 8 / 9 writes exist in exactly the 8 Apex classes (C: a scan of every W+0x790d store). Which action
+  kind 21 picks first and later is not traced (S: like kind 16, the long chain while W+0x545 is clear, the roar alone
+  after). Ours (C): one roar step for every Apex start (s_apex_start), no pose write at all.
+- After a weakening (C, notes above): pose 0 (0x93797c), normal for 130 s minus the terms, then kind 21 again.
+
+### 3. Music
+4U files (C, 4U ROM sound/bgm): sound/bgm/battle/bgm_bat.stq sequence 38 = wav/bgm_Perfect (the Apex battle theme,
+-3.1 dB, 68.4 s, loop from 3.8 s); sound/bgm/common/bgm_com.stq sequence 14 = wav/bgm_VirusFind_loop (0.0 dB, 9.1 s,
+loop 4.6..9.1 s), sequence 21 = bgm_Perfect_loop (-1.5 dB, 6.7 s, loop from 4.1 s), sequence 10 = bgm_Find_loop (the
+normal one). There is no frenzy battle theme in bgm_bat (C). Jingle-bank requests 19 / 20 are the short stings
+module/se4u.c already plays.
+
+Where 4U switches (C, sound control 0xfccd6c; the monster scan 0x308744, the BGM state machine 0x3056bc = GU
+0x4e51c8): every frame the scan walks the monsters in the hunter's area that are in combat and fixes three slots
+by the **pose byte W+0x790d**:
+- +0x177f = a monster with pose 2 (the fake-sleep lie-down of the first frenzy) -> 0x3056bc plays com 14
+  bgm_VirusFind_loop (kind 8, channel 2) instead of the battle theme; cleared when the pose leaves 2 (the rise sets
+  3), then the battle theme comes back. This is "the OST changes during the fake sleep".
+- +0x1785 = pose 7 (the Apex fake sleep) -> com 21 bgm_Perfect_loop.
+- +0x1784 = pose 8 (slot + 2) / 9 (slot) -> bat 38 bgm_Perfect as the battle theme while it holds; pose 0 at a
+  weakening clears it and the normal theme returns (state machine case 10 / the 0x1784 block).
+- A frenzied monster (pose 4) gets the normal battle theme: the theme selector 0x30e16c has no frenzy test (C).
+- First notice (C): jingle 19 instead of the normal jingle 9 when the noticed monster is frenzied (0x93731c), 20 when
+  it is Apex once (W+0x545) and in the Apex slot (flags +0x1787 / +0x1837 / +0x1786, queued by 0x3056bc).
+- Several monsters: the Apex slot wins over the battle theme; otherwise the monster whose sequence has the higher
+  priority byte (+0x18) plays (0x308744's local max), as GU's 0x4e4224 (C).
+- Also (C, 0x306a68): monster sound requests of kinds 5 / 7 / 12 take id + 500 while frenzied and id + 700 at pose
+  9 (S: frenzied / Apex voice variants). Not ported.
+
+GU side (C): 0x4e51c8's tail re-selects the battle theme of the playing monster every frame (0x4e60d4, our hooks
+bgm_select_a..d) and, when (slot, id) differs from the playing one, stops it (0x4e3184) and starts the new one, so an
+answer of module/bgm.c that changes mid-fight switches the music (Gogmazios' phase 2 works so). GU's discovery code
+0x4e4224 keeps a 4U leftover: at a notice it stores entry state 6 instead of 5 when statusBit(0x20) is set
+(0x4e44f4), and only state 5 runs the theme selection, so an Apex at its notice gets no theme pick (S: the state
+machine handles no state 6). GU's own special-state theme is the Deviant one, chosen once by the variant byte (variant
+4 -> bgm_Find_Named com 0xe, bgm_em_Named 0x1f6): GU reused 4U's com id 0xe (VirusFind) for it.
+Conversion (C): tools/snd_bgm.py already converts 4U .mca (MADP DSP-ADPCM) to GU's Opus wrapper and appends sequences
+to an STQR of our own (Gogmazios 0x900 / 0x901, Kushala 0x902 / 0x903, Crimson Fatalis 0x904, Sunken Hollow's map
+theme 0x905: allocations.toml bgm_ids); module/bgm.c serves them (bgm_stqr_c). bgm_Perfect, bgm_Perfect_loop and
+bgm_VirusFind_loop go the same way.
+
+### 4. Look
+- 4U's Apex arcs reference the base's model and textures (C: em119 / em121 / em122 carry enemy\emNNN\mod\ of their
+  base em099 / em011 / em088 with the same bytes), so the Apex look is the base model with the Lv2 material entries
+  (0x94b154: Apex bit -> Normal_to_VirusLv2 / VirusLv1_to_VirusLv2, frenzied -> ..._to_VirusLv1) and the same cond-10
+  groups (vein, frenzy eye, add glow: 0x948378 shows them for frenzied or Apex). The Lv2 entries are the same in the
+  Apex em's MRL as in the base's (C, em099 / em119).
+- "Too purple" (C for the data, S for the cause): Lv1 entries animate only the albedo colour on most species; the Lv2
+  entries of 7 of the 8 Apex species (all but Najarala; also Lv1 of Khezu, Gravios, Seregios and em019_00) also
+  animate fMaterialStdSpecular: Diablos magenta at w 0.3, Tigrex red-orange at w 1.0, and the _to_Normal entries
+  white at w 0.5 / 1.0. tools/mrl_anim.py TRACK_MAP writes that as GU $Globals.fSpecularColor = (r w, g w, b w, w),
+  but GU's .w is the specular **exponent** (GU em007_00 body 0.2 grey at 20, em032_00 16, em077_00 50; C). So Apex
+  Diablos gets a magenta sheen with exponent 0.3 over his whole body, and after a weakening a grey one at 0.5 instead
+  of GU's 0.2 / 20. Frenzied Tigrex (Lv1: albedo only) looked fine for that reason. The Lv2 albedo is lighter than Lv1's
+  on Diablos, so it is not the albedo.
+- Red eye glow (G): Diablos' cond-10 meshes are the frenzy eye (4U mesh 12, 4U's eye texture on a copy of GU's eye
+  material) and the m02_add glow (4U mesh 21, 102 vertices, add_const, BSAddAlpha): both are what 4U shows for
+  frenzied and Apex alike (C). Neither has a material animation in 4U (C). What makes them "not good" is not traced:
+  candidates are GU's bloom on an additive constant colour that the 3DS drew without HDR, and the copied GU eye
+  material's own constants (emission / specular) on 4U's eye texels.
+
+### 5. Frenzy vs Apex in 4U
+| | frenzy | Apex |
+|---|---|---|
+| start | state 1: at spawn (pose 4); 2..5: timer / HP, fake sleep 1/18 (pose 1 -> 2) -> rise 1/19 (on, pose 3) -> roar 1/29 (pose 4) | state 9: at spawn (pose 9); 10..24: countdown / HP, then (S) the Apex fake sleep (pose 6 -> 7) -> 1/52 (on, pose 8) -> 1/53 (pose 9) |
+| later starts | 1/50 roar (on, pose 4) after the cooldown + table B | (S) 1/54 / the roar helper (5): on, pose 9, after 130 s - terms |
+| end | overcome: build-up threshold + 180 each; 60-s window first | weakening: threshold + 140 each, same window |
+| after the end | normal look, normal theme; 60 s cooldown | pose 0, normal look and theme, hardness gone |
+| look | Lv1 (Virus): albedo tint, veins / eye / glow | Lv2 (PerVirus): albedo + specular tint, same meshes |
+| music | com 14 VirusFind_loop only while pose 2; jingle 19 at the start and at the first notice | com 21 Perfect_loop at pose 7; bat 38 bgm_Perfect while pose 8 / 9; jingle 20 |
+| effects | speed, power, infection, stamina, rage 3600 f, aura | the same + hardness (bounce unless Drive / Brace Wystone) |
+| sounds | voice ids + 500 (S) | voice ids + 700 at pose 9 (S) |
+
+Where module/frenzy.c differs (C unless marked): no BGM handling at all (VirusFind at pose 2, Perfect at pose 8 / 9);
+no first-notice jingle 19 / 20; the Apex start is one roar step for every start and writes no pose (4U: the fake-sleep
+chain for the first Apex of a countdown state, poses 6..9, S); no +500 / +700 sound ids; the Lv2 specular conversion
+above; GU's state-6 leftover at a notice of an Apex is not handled.
+
+### Proposed fixes (none applied)
+1. Pose bytes for Apex: apex_start() (and spawn for state 9, already) sets f->pose = 9; a weakening sets 0 (done).
+   For the first Apex of a countdown state, a 4U chain per Apex class (1/51 fake sleep with pose 6 -> 7, 1/52 rise
+   with Apex on + pose 8, 1/53 roar with pose 9) in s_apex_start as a `first` / `later` pair like s_start, after
+   reading each class's 1/51..1/54 (module/frenzy.c s_apex_start, frenzy_act chain runner). Needs the kind-21 pick
+   traced first (W+0x545 test, S).
+2. Music (core module/bgm.c + frenzy.c): convert bgm_Perfect (bat 38, -3.1 dB), bgm_Perfect_loop (com 21, -1.5 dB) and
+   bgm_VirusFind_loop (com 14, 0 dB) with tools/snd_bgm.py into an STQR of their own (new allocations.toml bgm_ids
+   0x906..0x908; frenzy's in core or shared/frenzy, Perfect in the apex package), sequence priority byte +0x18 above
+   GU's themes. In select_theme(): if any frenzy monster in the hunter's area is in combat with pose 7 / 8 / 9, answer
+   its Perfect id (pose 7: Perfect_loop), else if one has pose 2, VirusFind_loop, else as now (needs a frenzy.c getter
+   frenzy_pose(unit)). GU's per-frame re-selection then switches and switches back. Hook 0x4e44f4's statusBit(0x20)
+   to answer 0 so an Apex notice runs the theme selection (entry state 5). Jingle 19 / 20 at a first notice: frenzy.c
+   hook at GU's notice (0x4e4224 where it sets *puVar27 = 1, the seltas_mark / seltas_sting sites show how).
+3. Lv2 / Lv1 specular (tools/mrl_anim.py TRACK_MAP, opt-in for the frenzy arcs so no other port's output changes):
+   keep the GU material's exponent (its static fSpecularColor.w) and write the colour relative to it: GU rgb x (4U rgb
+   x w) / (4U Normal rgb x w), so the _to_Normal entries give GU's own value back. Rebuild the frenzy and Apex arcs
+   (frenzy_arc.py, build_apex_arc.py) and check with a preview before a test.
+4. Eyes: look first (G): compare a GU-bloom render of the add glow and the frenzy eye with 4U captures; possible
+   fixes are a lower constant colour on the add_const overlay or 4U's own eye constants on the frenzy eye material.
+5. State 1 at quest start: no change by the 4U code; ask the maintainer (section 1).

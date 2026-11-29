@@ -381,3 +381,139 @@ nativeNX/mhgu_de/itemicon_sd / _hd.tex, tools/ui_icons.py ITEM_ATLASES, GU's / H
 spots, 2x / 4x nearest) through icons.c's entry copy (icons_item_own) and sets the rect to 4U's spot of the type; any
 other item drawn on that sprite gets its texture back. No atlas for the texture's size: the Whetstone's icon stays.
 Untested in game.
+
+## Playtest feedback: Wystone menu, item bar, use (research)
+Research only (2026-11-29, nothing changed in code). GU = MHGU 1.4 main. C = read in code / data, S = strong, G =
+guess. The maintainer's points: (1) the menu shows 9 of 10 rows, ours should be the 7th of 10 rows all visible; (2) A
+cycling a slot is impractical and shows no description; (3) a stone never activates in a quest; (4) the stones sit at
+the start of the item bar, not the end; (5) every loading screen got longer on this branch (MHGU Recomp).
+
+### 3. Why a stone never activates (C)
+- The log's 12 "use starts" with nothing after: `wystone_use` calls 0x2b6e94(pl, 0, 90, 0, 0), which is only
+  `vt+0x68c` = 0x2b6f68 for the hunter classes (vtables 0x1746ff0 / 0x17491bc / 0x1749a88). 0x2b6f68 is GU's "back to
+  neutral": r1 = weapon drawn (1) / sheathed (0) picks 0x2ded64 / 0x2de618, whose r2 / r3 are motion frame / blend
+  numbers converted to floats (not an action), then it tail-calls 0x2831e0 -> vt+0x2f8(pl, 1, 0 or 24, flags) = the
+  sheathed / drawn idle. The Whetstone's own end calls it so: 0x2d69e0 `0x2b6e94(pl, [pl+0x2505], 4, 0, 0)`. So our call
+  set the idle, the action never became 90, `wystone_tick` saw action != 90 the next frame and cleared `using`, and
+  the next press "started" again. The notes' reading "0x2b6e94(player, 0, action, 0, 0) starts a common action" was
+  wrong.
+- GU's item-bar use starts actions through the player request handler 0x2e9d54: the slot (0x287fec, 0x2eb414) ->
+  vt+0x5b8 = 0x2f80f8(pl, &kind, &action, &flags, .., item) (item use classifier: items 56 / 252 / 362 -> case
+  0x2f8a2c: kind 1, action 90, gunners only with skill 89) -> the state checks (+0x2506, the current action +0x250a,
+  the input windows 0x2eb1f8..) -> 0x2ea230 `+0x2520 = the item`, +0x2500 |= 16 -> 0x2ea654 vt+0x2f8 = 0x2ab670(pl,
+  kind, action, flags) (the real action start, with GU's network action message: 0x283090 inside it, S).
+- 0x2f80f8 refuses an item before its switch when 0x28813c(pl, item) (the pouch count) < 1 or vt+0x5bc refuses it,
+  and returns `*kind != 255`.
+- The hook sites are right (C): the Whetstone action 0x2d6634 runs to 0x2d6a90 (literal pool 0x2d6a94..0x2d6abc):
+  step 0 at 0x2d6658 (motion 0x1487), step 1 at 0x2d6700 (`mov r0, r4` = wystone_whet_jump), the frame-260 item use
+  0x2d67a8 (`movw r0, #0x2520` just before vt+0x360 = wystone_whet_use), the frame-274 sound 0x2d68cc (`movw r0,
+  #0x13c4` = wystone_whet_se), the end 0x2d69b4 / 0x2d69e0. functions.tsv has no entry there because Ghidra never made
+  a function of it (reached only through the action switch's case, gap 0x2d5a24..0x2d6e20): the index, not the hooks.
+- Fix (recommended): no own action start. Hook 0x2f80f8's entry (runs only when an item is used): a stone's item ID
+  -> `*kind = 1, *action = 90`, return 1 if the slot is ready, else 0 (GU's "cannot use" path); skip the pouch-count,
+  vt+0x5bc and skill-89 tests (every class uses stones, the maintainer's decision). GU's handler then gates the use
+  by state like a Whetstone, writes the stone's ID to +0x2520 and starts action 90 with its own network message. The
+  three whet hooks test "+0x2520 is a stone ID" instead of the 0xfe00 mark; `wyb_use`, `plAction` and the
+  `using` / item restore in `wystone_tick` go. Minimal alternative (no handler gating, usable mid-attack): call
+  0x2831e0(pl, 1, 90, 0) instead of 0x2b6e94 (S).
+
+### 4. Why the stones are at the start of the bar (C for the order, S for what the maintainer saw)
+- The local hunter's setup 0x29a498 (S: run at the quest start) sets the selection +0x3298 = 40 (0x29aac8) and fills the fixed quest entries: slots
+  40 / 41 / 47 / 49 (0x19cd8c via 0x2f7e5c) and 42..46 (the weapon's items, 0x2f7e8c; item 74 = none); 48 is not
+  written (S). The capacities (0x159f710: 50 / 32 / 40 by the mode of 0x3f8634 / 0x3f8678) make 0..31 the pouch and
+  gunner pouch, 32..39 extra pouch slots of some modes.
+- GU's step order is 0..23, 32..39, 40..49, 24..31, wrapping to 0. Seen from the start index 40 the bar runs 40..49
+  (fixed items), 24..31, 0..23 (pouch), 32..39, then 40 again: its visible end is after 39, its start 40.
+- `wyb_next` puts the stones at GU's wrap point (after 31, before 0): right after the fixed items and before the
+  pouch, i.e. near the start of what the player scrolls through (and, with 40..49 / 24..31 empty, the first thing the
+  step reaches).
+- Fix: insert the stones between 39 and 40 (forward from GU's last entry before 40 -> stones -> 40; back from 40 ->
+  stones). Same hook (0x19bfcc), other insertion point.
+
+### 5. Load times: what each hook costs (S unless marked; counts are estimates, not measured)
+On MHGU Recomp a function holding an IPS hook runs in the interpreter / JIT, and every call into it from native code
+crosses into that engine; the cost scales with the call count, not with how little our C does (issue #30, 7137c04).
+| hook | GU function | callers | runs | town load | per frame |
+|---|---|---|---|---|---|
+| wyb_rec | 0x192530 (36 B) | 9; its wrapper 0x194228 has 261 call sites (C) | every item record read: box sort, smithy / list builders, the obtained-flag loops over all IDs (22 bound sites, items-append.md), rewards | 10^4..10^6 (one all-items loop = ~3000) | dozens in item menus |
+| wyb_slot | 0x19b670 | 37, plus 0x287fec (39) (C) | pouch scans of <= 50 slots | 10^2..10^4 | 10..50 in a quest (bar, HUD) |
+| wyb_find | 0x19b6e4 | 8, incl. 0x28813c (pouch count, 21) and 0x28802c (C) | pouch count per item (lists, combine) | 10^2..10^3 | 0 |
+| wyb_next | 0x19bfcc | 5 (C): bar left / right, selector vt39, form window, pouch add / removal | bar steps | ~0..10^2 | a few (neighbour chain) |
+| wyb_name | 0x550744 | 7 | name changes (cached per panel) | 0 | ~0 |
+| wyb_icon | 0x54e96c | 15 | every item icon drawn | 0 | 5..100 in item UIs |
+| wui_frame | 0x5c56e8 | 12 | every list window's cursor | 0 | per open menu |
+| wui_row / panel / subtext | 0x5c1fa4 (7840 B) | 1 | every left-menu frame | 0 | 1 per open left menu (big function in the JIT) |
+| wui_menu_setup / count / open / sub | 0x5c3fac / 0x714598 / 0x713db8 | 9 / 3 / 1 | menu open / item box only | 0 | box only |
+| wystone_tick | 0x2a49c0 (4024 B) | 17 | hunter status update | ~0 | 1 per hunter, town too |
+| wyb_use | 0x2e9d54 (10192 B) | 1 | the input request handler | ~0 | 1 per frame (local player, town too) |
+| whet_* / dmg / brace / status | 0x2d6634 / 0x176ad0 / 0x173a24 / 0x178b00 / 0x9d8b4 | | the action / hits | 0 | quest only |
+- The load regression is most likely `wyb_rec` (the universal item record getter), then `wyb_slot` / `wyb_find`; the
+  menu and tick hooks cost frames, not loads. Other hooks of this branch that may run at a load (not this
+  research's area): `quest_award_star` 0x3b87ec sits in a loop of ~1500 quests per call (when it is called: not
+  traced, G). Measure town -> town on the Recomp with MHGU_JIT=0 and MHGU_INTERP_STATS=1 against main.
+
+### Recommended item bar (no hook in GU's generic item code)
+1. The 8 stones as appended items (4 types x 2 levels: 4U items 1237..1240 / 1813..1816) with their own records
+   through the item append system (TBLA / TXTA, items4u.append_sections): 4U's rarity and colour (7 / 6 / 1 / 5), name
+   and description from 4U's itemName / itemExp (3 lines of ~28 characters, no markup: the shape of GU's item
+   descriptions, C), our Chinese. GU's record getter, names and descriptions then work unhooked: `wyb_rec` and
+   `wyb_name` go. Icon: the record's GU icon (e.g. the Whetstone's 42) unless the bar-only hook below draws 4U's.
+2. Bar slots: keep the virtual indices 50 / 51 (never pouch slots: not stolen, consumed or saved) holding {stone ID,
+   1}, but answer them at the bar's own call sites instead of in 0x19b670: 0x650f04 (selector vt39 0x650d20),
+   0x60f34c (HUD 0x60ebc0), 0x563290 (form window 0x562f60), and 0x287fec's bar callers 0x2d9818 / 0x120fb14 /
+   0x2eb414 (C: the readers of +0x3298 and their getter calls; 0x2f7f38 steps through 0x2880fc). `wyb_find` goes (the
+   radial menu lists items by ID: no stone there, S).
+3. Step: keep the 0x19bfcc hook (bar / pouch code only, cold at loads) with the insertion point of point 4.
+4. Grey while active / recharging and 4U's icon: one hook at the selector's own icon call (its vt38 call of
+   0x54e96c; site not traced, G) instead of inside 0x54e96c. Hook-free alternative for the grey: 8 more appended
+   items (the same stones in colour 10) that the slot answer gives while the stone is not ready.
+5. Use: point 3's 0x2f80f8 entry hook.
+6. Timers: `wystone_tick` is cheap and not a load cost, but runs in town. Quest-only options: (a) drive the timers
+   once per frame from a quest-only site that is already hooked (frenzy.c's `frenzy_frame`, uEnemy update; deduped by
+   GU's frame counter; the timers pause while no monster is loaded: no effect matters then, but the recharge SE 431 is
+   late; other agent's file); (b) store activation times and compute the remaining time when asked, the SE from the
+   bar's update (local only). Recommended: (a), asked below.
+Hooks left: 0x2f80f8 entry, 6 bar call sites, 0x19bfcc, one icon call site, the 3 whet sites; gone: wyb_rec,
+wyb_slot, wyb_find, wyb_name, wyb_icon (moved), wyb_use, and the tick if (a).
+
+### 1. Ten rows at once, ours 7th (C unless marked)
+- The menu's GUI is menu_left.gui (eng\GUI\04_lobby\common\menu_left in village\common_<lang>.arc). Its row objects
+  3, 4, 5, 6, 9, 10, 11, 13, 31 are Anm_mesM_00..08 (32 objects; 31 is the last, added for the ninth row: GU grew
+  the GUI when it added Provision Division, S), the sub rows 18..21, 29, 30 are Anm_mesS_00..05; 9 separator
+  instances Pol_line00..08 at 36 px steps. No tenth row object exists.
+- The window background follows the count: 0x5c5500(list, count) -> 0x570468: size = base (+140) + (count - 1) x
+  spacing (+144) on element +0x6c, and rows >= count are hidden (0x54533c). The row capacity 9 and the row table come
+  from the cUIOLeftMenu init 0x5c1ce0 (0x5c1d48 `mov r1, #9`, table 0x16328f0 by literal 0x5c1f78, into 0x5c4cb4);
+  0x5c519c copies the IDs.
+- So ten visible rows need a tenth row object. HD UI v4 replaces village\common_eng.arc (C: the maintainer's
+  install), so shipping a GUI file conflicts: the loaded copy must be patched (hook at the GUI resource load:
+  clone Anm_mesM_08 with its animation / keyframes and a Pol_line09 one spacing lower, derived from the loaded file so
+  HD UI's layout works too), in every language (the capacity 10 at 0x5c1d48 applies to every left menu, which then
+  needs the object everywhere). Cost: high (MT GUI object insertion; tools/mapui4u2gu.py only edits params).
+- With it: row tables 0x16328f0 / 0x1632974 repointed to our 10-entry copies (ours at row 6, after Manage Equipment
+  = row 5; GU's rows 6..8 move to 7..9), our label as an appended Lb_ItemBoxMsg string (the GMD append of gear.c, S),
+  the entry -> GU case remap in uUIItemBox only (confirm 0x71416c, greyed rows 0x713c68, help 0x714e34, count
+  0x714598, Provision Division now row 9). The scroll hooks (wui_row, wui_panel, wui_frame, wui_menu_setup) go.
+- Found no cheaper way: the 6 sub rows are all used by Manage Equipment's sub-list, a row can't be shared, and row
+  positions come from the GUI's animations, not code (S).
+
+### 2. A real selection list with descriptions
+Options (cost):
+- (a) Sub-list picker, recommended: A on a slot opens a second sub-list in GU's own style (Anm_mesS rows, max 6):
+  No Wystone, Brace, Force, Element, Drive (5 rows; the level by left / right on the row, shown in its name), or the
+  9 choices scrolled in 6 rows; the highlighted stone's description in the bottom help bar (0x65e5bc(mode, 1, slot,
+  string) -> 0x6429a4; a raw-text set is needed, G). Texts: the appended items' itemData names / descriptions (no
+  table of our own). The texts can be set from the box update (state 3, our case) since GU's sub-list text switch
+  0x5c22d8 skips our subtype: `wui_subtext` in 0x5c1fa4 goes. Cost: low to medium, hooks in uUIItemBox only.
+- (b) GU's item window (i_box.gui list + detail pane: icon, name, rarity, description) fed with the 8 items: the best
+  look, but its data source (box slots) must be swapped while ours is open; not traced. Cost: high.
+- (c) The Hunter Arts screen (menu_style.gui: slots + list + description): closest in function; many accessors,
+  style-dependent slot counts, and the maintainer chose a separate entry. Cost: high.
+
+### Questions for the maintainer (recommended answer first)
+1. Stones as 8 appended items (IDs after 3073, never moving; package: the frenzy shared package, with the Pure Frenzy
+   Crystal), plus 8 grey copies to avoid an icon hook? Recommended: 8 items, the grey through the bar's icon call.
+2. Picker: 5 rows (type) with left / right for the level, or all 9 choices in a scrolling 6-row list?
+3. Ten rows need the GUI object insertion (high cost). Go, or keep a scroll until it is done?
+4. Timers from a quest-only site (they pause while no monster is loaded), or keep the per-frame hunter hook?
+5. Icon: 4U's art through a bar-only hook, or a GU icon in the record (no hook)?
