@@ -7,3 +7,6 @@ uint8_t *icons_sprite(uint32_t ui, uint32_t obj, uint32_t kind);
 /* on: HUD status sprite spr draws our HUD atlas (tools/ui_icons.py HUD_ATLASES, GU's cell layout) in place of
  * HD_hud_icon; off: back to its own texture (no-op if it is not ours). Idempotent: call it every time the cell is set. */
 void icons_hud_own(uint8_t *spr, int on);
+/* the same for an item icon sprite (0x54e96c, GU's HD_cmn_icon) and our item atlas (tools/ui_icons.py ITEM_ATLASES,
+ * GU's unit space); returns 1 while spr draws our atlas */
+int icons_item_own(uint8_t *spr, int on);

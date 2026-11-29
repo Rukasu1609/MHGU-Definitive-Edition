@@ -347,6 +347,7 @@ HOOKS = [
     ('wyb_next', 0x19BFCC),        # the bar's step (mgr, index, back): the stones after GU's last entry
     ('wyb_rec', 0x192530),         # item record getter (behind 0x194228): a mark -> the stone's record (icon, colour)
     ('wyb_name', 0x550744),        # a panel's item name line: 4U's stone name
+    ('wyb_icon', 0x54EA34),        # 0x54e96c before its rect call: a stone's sprite draws our item atlas (4U's icon)
     ('wyb_use', 0x2EB9E0),         # request handler 0x2e9d54's item command at its slot: our slot -> wystone_use (MID_EXIT)
 ]
 # weapon / sharpness table load exits (gear.c GEAR_HOOK wrappers, out/gear_hooks.inc), "name 0xSITE", written by

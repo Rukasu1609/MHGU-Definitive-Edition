@@ -367,6 +367,17 @@ gives a mark a copy of the Whetstone's record (icon 42, count shown as GU shows 
 stone (4U item table: Brace 7, Element 6, Force 1, Drive 5), grey (10, S) while the slot is active or recharging;
 wyb_name 0x550744 4U's item name (wystone_ui.c); wyb_use 0x2eb9e0: our slot -> wystone_use, the handler returns at
 0x2ecee0 when started; a stone not ready reads as no slot (GU's next command, no sound).
-Icons: 4U's stones use icons 104..107 (C); GU's items use icons up to 105 and 105 is GU's Alchemy Barrel, so 4U's
-cells are not GU's (S): the Whetstone's icon in 4U's colours instead (a deviation; GU's item atlas cells 104 / 106 /
-107 not looked at). Untested in game.
+Icons (2026-11-29): 4U's stones use icons 104..107 (C), four shapes (a weapon piece and a swirled stone: Brace a
+shield, Element a blade with a ring, Force a cleaver, Drive a blade with a star; the Proto Drive Wystone 1725 = 107),
+grey art tinted by the record colour as GU's. 4U draws item icons from core_common.arc cmn_icon_GSM_NOMIP (256 x 512,
+a byte = 4 bit grey + 4 bit alpha) at 16 units (0xc118f4: icon % 10 * 16, icon / 10 * 16) or 24 units (0xc117d8:
+icon % 10 * 24, 208 + icon / 10 * 24); the 16-unit grid puts 104..107 on the weapon icon row, so the 16-unit stones
+are the cells at (96.., 144) next to it (S: same shapes as the 24-unit ones). GU's item atlas is resident_eng.arc
+HD_cmn_icon_GSM_NOMIP (rgba8 512 x 1024 = 2x the 256 x 512 units; HD UI v4: 1024 x 2048), rect 0x560918 kind 0 (16
+units) / 1 (24 units): ids < 95 on a 10-column grid, 95..106 a position list; GU's 104 / 106 hold its own icons, no
+Wystone shape. Ours (no GU icon or file replaced): the record keeps the Whetstone's icon 42, and hook wyb_icon
+(0x54ea34, 0x54e96c before its rect call) points a stone's sprite at our item atlas (core files
+nativeNX/mhgu_de/itemicon_sd / _hd.tex, tools/ui_icons.py ITEM_ATLASES, GU's / HD UI's size, 4U's art at its own
+spots, 2x / 4x nearest) through icons.c's entry copy (icons_item_own) and sets the rect to 4U's spot of the type; any
+other item drawn on that sprite gets its texture back. No atlas for the texture's size: the Whetstone's icon stays.
+Untested in game.
