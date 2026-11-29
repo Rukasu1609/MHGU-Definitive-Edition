@@ -235,11 +235,43 @@ frz = frenzy-start actions, ovc = overcome reactions, apx = Apex action (R1's he
 Correction for older notes: the Stygian Zinogre notes' 4U "rest state" (1/36 1/39 1/41 1/43, W+0x53a / 0x544 /
 0x545) is his frenzy and Apex start (C, the debug names above).
 
-## Known issue to verify in Phase 2
-The Desert Seltas and Shrouded Nerscylla arc builders treat EMC op 0x87 as the frenzy test (`OP_FRENZY = 0x87`,
-`emc_else_only`) and keep only its ELSE bodies. C: 4U's block-op dispatch sends op 0x80 (table 0x94fac0 = ops
-0x6f..0x80) to 0x953500, which calls 0x93731c = (s8) W+0x53a, and op 0x87 (table 0x94fb24 = ops 0x82..0x89) to
-0x953818, a target test on W+0x278 / 0x27c. So their shipped AI tables lack real branches; the frenzy test is op 0x80.
+## Op 0x87 (fixed in Phase 2)
+The Desert Seltas and Shrouded Nerscylla arc builders treated EMC op 0x87 as the frenzy test and kept only its ELSE
+bodies. C: 4U's block-op dispatch sends op 0x80 (table 0x94fac0 = ops 0x6f..0x80) to 0x953500, which calls 0x93731c
+= (s8) W+0x53a, and op 0x87 (table 0x94fb24 = ops 0x82..0x89) to 0x953818, a target test on W+0x278 / 0x27c. Both
+blocks now stay whole (Desert Seltas 0.1.22, Shrouded 0.1.19). Scripts changed: Desert Seltas g0 s2, the Queen g0
+s8, Shrouded g0 s2 (C: the old else-only transform of each new script gives the old one back).
+
+## Engine findings from Tests 1-3 (2026-11-29, GU Tigrex in 10629)
+- Recomp's interpreter has no NEON widening ops: a vectorised s16 sum crashed Test 1. module/build.py now fails the
+  build on any (llvm-objdump scan of the final ELF).
+- Hits: 0x170968 dispatches a hit by the attack's kind byte +0x6d to one handler per source, each calling 0x9d6f8
+  once: 0x171b70 other, 0x1733b8 monster, 0x174208 gunner, 0x175300 Palico, 0x17777c blademaster (C). All five are
+  marked; a saved lr can't tell them apart (the maintainer's cheat cave returns through 0x11f1ee8).
+- Eye / vein overlay: GU's 0x6f5a4 re-applies the parts state after an earlier show; shown at 0xae41c, after it (C,
+  Test 3: red eyes).
+- Speed: GU's setAction 0x76154 recomputes the speed (slot 218) at 0x7689c on every action start; the call at 0x75c94
+  is one branch only (the first hook never fired). The factor goes in at 0x768f4, before slot 125 sets the first
+  motion (C).
+- Start chains: 4U's first frenzy (W+0x544 / +0x545 clear) runs Tigrex 1/18 (motion 0x16, then pose 2 and 300 f with
+  cond-0 2: the lie-down) -> 1/19 (frenzy on, 0x15, MEF 1016 + 1019) -> 1/29 (roar 0x1a); later frenzies and a
+  frenzied spawn run 1/50 (roar 0x1a, MEF 1026 at frame 132) (C). Pose byte W+0x790d: 4 at a frenzied spawn, 0 at
+  the overcome, 2 / 3 / 7 / 8 post MEF 1018 alone on the 1013 timer (4U 0x91a18c, C).
+- Start burst: 1019 and 1026 are kind-1 MEF records of group 13 = qe013_009, 1016 = qe013_007 (C), shipped in the
+  arc like the Gogmazios port's qe013 files. The start sting 0x2fd110 only requests sounds (SE 0xe7, request 0x13 /
+  Apex 0x14): no screen filter found. The yellow flash is most likely qe013_009 (S).
+- Confirmed in game (Test 3): eyes / veins, aura, skin tint, topple, re-frenzy.
+
+## Phase 2 (list B) state
+- Every port's arc carries the aura and start records (frenzy_arc.add_aura); Black Gravios and Tigerstripe also get
+  the Lv1 tint entries (the other 6 had them).
+- Engine rows merged: SPECIES (frenzy4u.py), s_aura, s_quests for the ports' own bosses. Their GU-native partners
+  (10778 em057 2, 1024 em077 1, 10780 em005 2, 11140 em076 1, 11373 em017 1) wait for Phase 3 arcs.
+- Open: the ports' s_start rows (4U group 16 picks: BG 1/38 / 1/41, SZ 1/35 / 1/39, TZ 1/69 / 1/77, TN 1/20 /
+  1/23, DS 1/38 / 1/41, DSQ 1/43 / 1/46, SN 1/31 / 1/40, MB 1/22 / 1/34; motions from the roar helpers, not read);
+  Tidal's overcome script; the runner modes 5 / 6 for Desert Seltas / Shrouded; Stygian's group 52 (shown under 4U
+  cond 10) and his W+0x544 / +0x545 test (em057_01_ai.c, unwired); Monoblos' amber eye (group 2) hidden by 4U while
+  frenzied; m10830 (Tigerstripe "Suppress its Frenzy" quest, rank as 11493).
 
 ## Plan
 0. Research (done): this file. 1a. Research: the per-hit overcome value, which frenzy / overcome / Apex actions and

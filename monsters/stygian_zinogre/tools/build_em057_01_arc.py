@@ -52,7 +52,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
-import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, lcm4u2gu, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, \
+import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, frenzy_arc, lcm4u2gu, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, \
     mrl_build, portdata, snd4u2gu, tex, xfs
 sys.path.insert(0, os.path.join(ROOT, 'monsters', 'desert_seltas', 'tools'))
 import routes_seltas as routes                      # 4U area behaviour -> GU area files (Heaven's Mount)
@@ -867,6 +867,10 @@ def main():
     own[37] = ('enemy\\cmd_tbl\\em057_01_cmdtbl', T['EMC'])
     code = open(CODE_4U, 'rb').read()
     ents += effects(S, gfile(17), code, notes)
+    # the frenzy aura (module/frenzy.c): the MEF's aura / start records (1013..1015, 1016, 1018, 1019, 1026) as PEL u list-2 records + 3000 after GU's and SHELL_FX; its
+    # EFL em048_030 and the files it names are shipped by effects() already (the start burst's qe013 files added), in his conversion (Arena soil, chunks): kept
+    ents, aura_notes = frenzy_arc.add_aura('em057_01', 48, SRC_4U, ents)
+    notes += aura_notes
     own[17] = (PEL_U, efl4u2gu.T['PEL'])
     for b in BANKS:
         own[18 + b] = (PSL % b, efl4u2gu.T['PSL'])
