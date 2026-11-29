@@ -1,6 +1,6 @@
 # Frenzy and Apex (4U) -> GU
 
-Status: Phase 0 (research) done 2026-11-29; Phase 1a (research) running. Marks: C = read in code or data, S = strong,
+Status: Phase 0 and 1a (research) done 2026-11-29; tools/frenzy_arc.py (list C arcs) built; Phase 1 (engine) next. Marks: C = read in code or data, S = strong,
 G = guess. Addresses: 4U = MH4U v1.1 (dump/exefs_v11/mem.bin, base 0x100000), GU = MHGU v1.4 main offsets. W = the 4U
 enemy work struct `[enemy + 0xe28]`; GU rec = the GU enemy record (module/game.h). Timers count frames at 60 fps.
 
@@ -166,6 +166,39 @@ ptr +0x18 move speed table; f32 +0x1c move speed cap; ptr +0x20 attack speed tab
 - **Ports**: all 8 keep their group-50 meshes, hidden by the base parts state; the MRL Virus entries are kept except
   in Black Gravios and Tigerstripe Zamtrios (their builders convert no MRL animations); Shrouded Nerscylla's GU slot
   132 re-hides group 50 every frame (C).
+
+## Phase 1a findings (2026-11-29)
+- **Overcome value** (C): 4U 0x930518 (type 0x10) adds to W+0x4ee only while the monster is frenzied or Apex; the
+  hunter damage calc 0xbe9c64 gives `0.035 x final damage + MV x k x Wystone bonus`, at least 1 per melee hit and 2
+  per ranged / shell hit; no Wystone = bonus 0 (about 5600..7600 damage per overcome). The Apex weaken counter takes
+  the same value. 0x69ae70 = the quest rank class (GU 0x3a8d68): G rank (> 4) uses the alt threshold table. Open (G):
+  a 0x40000 quest-flag table, rank class 2.
+- **GU hunter virus** (C): GU kept the whole hunter side (player +0x2984..0x29a4; infection 0x2f4648, overcome by
+  attack 0x2f58b4, tick 0x2a49c0, hit seed 0x2f38f8); no AntiVirus slots. Timer expiry without an overcome: HP drain,
+  the infection ends; an infected hunter takes +0.25 x v from a virus hit. GU attack records keep 4U's "can infect"
+  mark (byte 0x13 bit 6) on 28 of the 29 species; Deviljho's GU records have none (52 of 90 in 4U). GU attackEx has
+  no promotion: one hook sets bit 3 (the Magalas' infecting bit) when bit 6 is set and the monster is frenzied / Apex.
+  Open: the writer of the hit's virus value (player +0x3246).
+- **Actions** (S): frenzy start = a short roar / threat motion + the state writes; Apex start = the same roar helper
+  with another argument; overcome = a topple script. Every resolved motion exists in GU's arcs (no motion
+  conversion). 4U uEm015 is Great Maccao's pair; the dromes run uEm016. Per GU class (case numbers only): runs as is
+  12 (Gypceros, 3 dromes, Kecha Wacha, Zamtrios, Seltas, Seltas Queen, Khezu, Brachydios, Lagombi, Daimyo), partial 4
+  (Tigrex, Najarala, Nerscylla, Zinogre), needs action code 7 (Rathian, Rathalos, Kut-Ku, Congalala, Rajang,
+  Deviljho, Diablos), open 6 (Tetsucabra, Garuga, Basarios, Gravios, Seregios, Cephadrome); every Apex start needs
+  code. Design: one core frenzy / Apex-start action driven by a per-species {motion, roar variant, pose} row.
+- **Wystones** (C, 4U item table 0xf029e4): types 1 Brace, 2 Element, 3 Force, 4 Drive, 5 Proto Drive; items Lv1
+  1237..1240, Lv2 1813..1816, Proto 1725; active 110 / 80 / 70 / 65 / 80 s, recharge 90 / 90 / 110 / 130 / 60 s (the
+  maintainer's numbers). One level shared by both slots (save +0xd80 level, +0xd82 types); at quest start each stone
+  becomes a fixed item slot (count 99), pouch copies removed. Every type speeds the overcome / weaken (Lv1 0.16,
+  Lv2 0.28; two stones: the better one). Brace x0.75 damage taken, Force x1.2 damage dealt, Element x1.2 element vs
+  frenzied and opens element / status on Apex (S), Drive alone stops the Apex bounce. Not found yet: the Wyceum menu
+  and the unlocks (caravan "Forge Ahead", villager requests "Improve the Wyceum", "In the Name of Science!", per the
+  maintainer's play notes).
+- **Play-note claims** (the maintainer, a Reddit megathread): only Apex parts with hitzone flag 4 bounce, shots too
+  (C); not seen in the code read: frenzied (non-Apex) parts bouncing, Brace against the Magalas, an 80 % physical
+  reduction on Apex (may be Apex hitzone data); not traced: traps, flash, dung on Apex.
+- **Sounds**: the overcome SE 0xef = GU's common quest bank request 239 (ef_virus_kaifuku, S); the Apex-weaken SE
+  0x1ae is past GU's 415 requests: a converted 4U sound. Frenzy EFL ids not traced.
 
 ## Per species (4U class actions, AI blocks)
 frz = frenzy-start actions, ovc = overcome reactions, apx = Apex action (R1's heuristic over the class action starts;
