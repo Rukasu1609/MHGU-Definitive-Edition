@@ -382,22 +382,23 @@ AURA_PEL = 3000                   # PEL id = MEF id + 3000 (frenzy.c AURA_PEL): 
 EFFECT_FAMILY = {2: 1, 13: 16, 14: 16}
 
 
-def aura_path(r, e4):
+def aura_path(r, e4, groups=()):
     fam = EFFECT_FAMILY.get(e4, e4)
-    if r['kind'] == 5 and r['grp'] == fam:
-        return 'effect\\efl\\em\\em%03d\\em%03d_%03d' % (fam, fam, r['file'])
+    if r['kind'] == 5 and (r['grp'] == fam or r['grp'] in groups):
+        return 'effect\\efl\\em\\em%03d\\em%03d_%03d' % (r['grp'], r['grp'], r['file'])
     assert r['kind'] == 1 and r['grp'] == 13, 'em%03d: MEF %d outside its own EFL family and qe013' % (e4, r['id'])
     return efl4u2gu.GROUP_EFL[13] % r['file']
 
 
-def aura(gid, e4, p4, ents):
+def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS, need=AURA_IDS, groups=()):
     """[(path, type, bytes)] of the aura's EFLs and their resources, GU's PEL u path and its bytes with the aura records
-    appended to list 2, notes"""
+    appended to list 2, notes. ids / need / groups: the MEF records taken / required and the EFL groups besides the
+    species' own (the Apex records 1027 / 1028 / 1030 of group = the 4U Apex em: monsters/apex/tools/build_apex_arc.py)"""
     E = efl4u2gu
     S = E.sources(p4, [])
     mef = 'effect\\mef\\em\\em%03d_0' % EFFECT_FAMILY.get(e4, e4)
-    recs = [r for r in E.mef_records(S[(mef, E.T['MEF'])]) if r['id'] in AURA_IDS + START_IDS]
-    assert {r['id'] for r in recs} >= set(AURA_IDS), 'em%03d: no MEF aura record %s' % (e4, AURA_IDS)
+    recs = [r for r in E.mef_records(S[(mef, E.T['MEF'])]) if r['id'] in ids]
+    assert {r['id'] for r in recs} >= set(need), 'em%03d: no MEF aura record %s' % (e4, need)
     pel = 'effect\\pel\\em\\%su' % gid
     gp = [d for p, t, d in ents if (p, t) == (pel, E.T['PEL'])]
     assert len(gp) == 1, '%s: no PEL %s' % (gid, pel)
@@ -410,7 +411,7 @@ def aura(gid, e4, p4, ents):
     assert not gu_ids & {r['id'] + AURA_PEL for r in recs}, '%s: GU\'s PEL u list 2 has an aura id already' % gid
     new, need, notes = {}, set(), []
     for r in recs:
-        path = aura_path(r, e4)
+        path = aura_path(r, e4, groups)
         d4 = S[(path, E.T['EFL'])]
         if path not in new:
             new[path] = (E.T['EFL'], E.convert_efl(d4, intensity=True))

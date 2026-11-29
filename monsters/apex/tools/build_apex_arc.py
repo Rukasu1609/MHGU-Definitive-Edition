@@ -1,0 +1,349 @@
+"""build_apex_arc.py : build an Apex monster's arc nativeNX/arc/enemy/emNNN_03.arc (variant 3 of its parent: the
+GU loader's "enemy\\em%03d_%02d" for ID 0x3NN, notes/registry.md) + its data file section FILE (notes/apex-wystones.md
+A4, the maintainer's decisions of 2026-11-29: full arcs).
+
+  build_apex_arc.py [ENTRY ...]      default: all 8 (SPECIES); writes, per entry (paths in monsters/apex/):
+      romfs/nativeNX/arc/enemy/emNNN_03.arc
+      tools/emNNN_03_manifest.json      (51 manifest fields, file IDs, sources, notes)
+      gen/<entry>/FILE.sec              (manifest + file table, tools/portdata.py)
+      notes/ai-review.md                (all entries: the AI graft report, tools/apex_ai.py)
+
+An Apex arc = its parent's arc (GU's emNNN_00 for 7, the Tidal Najarala port's em068_01 for Apex Tidal) with:
+  look      4U's frenzy layer and the Apex look (tools/frenzy_arc.py build --lv2: overlay meshes, the VirusLv1 and
+            VirusLv2 material animations, aura records 1013..1015 + start records). The Tidal port already ships all
+            six Virus entries and the aura (C, its MRL / PEL), so her model stays the port's.
+  effects   the Apex MEF records 1027 / 1028 / 1030 (group = the 4U Apex em, files 100..102 in the 4U Apex arc, C) as
+            PEL u list-2 records + 3000 (frenzy_arc.aura with groups), their EFLs and resources converted.
+  AI        the parent's GU table with 4U's Apex blocks grafted in (tools/apex_ai.py).
+  tuning    dttune / dtbase = the parent's + the bytes where tools/dt_convert.py (donor = the parent's GU file) gives
+            the 4U Apex != the 4U base (the Tidal port's rule for her own differences): HP, ailment and range blocks
+            the vote maps. Where GU retuned a byte the Apex changes: the HP is GU's x (4U Apex / 4U base), anything
+            else is listed and keeps GU's value.
+Layout (GU's own variant arcs, as the ports): the changed files under the Apex's own paths (emNNN_03) with own file IDs
+(allocations.toml file_ids), every other file under the parent's path and file ID (GU's, or the Tidal port's, whose
+data file always ships in core: tools/portdata.py). The parent's replaced files are dropped unless a kept file names
+them by path.
+Not converted (listed in the notes): 4U emd words 43..45 (S: part / hitzone tables incl. the hardness records; dtbase
+maps only the first 56 bytes of word 43), which only the Apex data changes there.
+"""
+import json, os, struct, sys, zlib
+HERE = os.path.dirname(os.path.abspath(__file__))
+MON = os.path.dirname(HERE)
+ROOT = os.path.dirname(os.path.dirname(MON))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+sys.path.insert(0, HERE)
+import paths
+sys.path.insert(1, paths.GU_PY)
+from romfs import RomFS
+import alloc, arcpack, dt_convert, emc, emdata4u, frenzy_arc, guemu, gu_schema, portdata
+import apex_ai
+
+# entry -> parent arc (GU id or port arc), 4U base em, 4U Apex em, GU em, the parent's variant (the alias)
+SPECIES = {
+    'apex_rajang': dict(parent='em023_00', e4b=19, e4a=112, gu_em=23, variant=0),
+    'apex_deviljho': dict(parent='em043_00', e4b=42, e4a=113, gu_em=43, variant=0),
+    'apex_zinogre': dict(parent='em057_00', e4b=48, e4a=114, gu_em=57, variant=0),
+    'apex_gravios': dict(parent='em005_00', e4b=40, e4a=115, gu_em=5, variant=0),
+    'apex_diablos': dict(parent='em007_00', e4b=99, e4a=119, gu_em=7, variant=0),
+    'apex_tidal_najarala': dict(parent='em068_01', e4b=93, e4a=120, gu_em=68, variant=1, port='tidal_najarala'),
+    'apex_tigrex': dict(parent='em032_00', e4b=11, e4a=121, gu_em=32, variant=0),
+    'apex_seregios': dict(parent='em077_00', e4b=88, e4a=122, gu_em=77, variant=0),
+}
+APEX_MEF = (1027, 1028, 1030)     # group = the 4U Apex em in every Apex arc (C); 1028 = the Apex start (0x390f9c, C)
+FILES_TABLE, FILEID_TABLE = 0x1732A68, 0x15A0CE0
+T = dict(MOD=0x58A15856, MRL=0x2749C8A8, XFS=0x7CD0E77E, EMC=0x3AABBA02, PEL=0x5A525C16)
+# manifest fields that may hold an own file, in ID order (append only: IDs never move once shipped)
+OWN_ORDER = [0, 3, 17, 32, 33, 37, 40, 41, 42, 43, 16]
+HP = 0x38                         # dttune file offset of the base HP (u16; notes/data.md: obj+0x64 = 4U etd +0x10)
+REVIEW = os.path.join(MON, 'notes', 'ai-review.md')
+
+
+def phash(path):
+    return zlib.crc32(path.encode('ascii')) ^ 0xFFFFFFFF
+
+
+def arc_4u(em):
+    p = os.path.join(paths.DUMP, 'romfs', 'data', 'em%03d.arc' % em)
+    if not os.path.exists(p): raise SystemExit('missing 4U arc %s' % p)
+    return p, arcpack.read(open(p, 'rb').read())[1]
+
+
+class Parent:
+    """the parent's arc entries, manifest and file lookups (GU's registry or the port's manifest json)"""
+    def __init__(self, sp, img, rom):
+        self.gid = sp['parent']
+        if 'port' in sp:
+            self.arc = os.path.join(paths.romfs(sp['port']), 'nativeNX', 'arc', 'enemy', self.gid + '.arc')
+            if not os.path.exists(self.arc):
+                raise SystemExit('%s: build the %s package first (python3 monsters/%s/build.py arc)' % (
+                    self.arc, sp['port'], sp['port']))
+            self.ents = arcpack.read(open(self.arc, 'rb').read())[1]
+            j = json.load(open(os.path.join(paths.monster(sp['port']), 'tools', self.gid + '_manifest.json'),
+                               encoding='utf-8'))
+            self.man = [int(f['file_id'], 16) if f['file_id'] != -1 else -1 for f in j['manifest']]
+            self.pt = {int(f['file_id'], 16): (f['path'], int(f['type'], 16)) for f in j['manifest'] if f['file_id'] != -1}
+            self.gu_arc = arcpack.read(rom.read('/nativeNX/arc/enemy/%s_00.arc' % self.gid[:5]))[1]
+        else:
+            self.arc = '/nativeNX/arc/enemy/%s.arc' % self.gid
+            self.ents = arcpack.read(rom.read(self.arc))[1]
+            reg = alloc.load()
+            pairs = {struct.unpack_from('<I', img, 0x1597EA4 + 8 * i)[0]: struct.unpack_from('<I', img, 0x1597EA4 + 8 * i + 4)[0]
+                     for i in range(alloc.GU_COUNT)}
+            idx = pairs[sp['gu_em']]
+            self.man = list(struct.unpack_from('<51i', img, struct.unpack_from('<I', img, FILES_TABLE + 4 * idx)[0]))
+            ghash = {(phash(p), t): (p, t) for p, t, _ in self.ents}
+            self.pt = {f: ghash[struct.unpack_from('<II', img, FILEID_TABLE + 8 * f)] for f in self.man if f != -1}
+            self.gu_arc = self.ents
+        self.G = {(p, t): d for p, t, d in self.ents}
+
+    def field(self, k):
+        return self.pt[self.man[k]]
+
+    def data(self, k):
+        return self.G[self.field(k)]
+
+
+def gu_field(arc_ents, gid, kind):
+    """GU's own file of the species (the dt donor): its arc's entry of that type"""
+    t = dt_convert.GU_TYPE[kind]
+    d = [x for p, tt, x in arc_ents if tt == t and p.endswith(gid[:5] + '_00_' + kind)]
+    assert len(d) == 1, (gid, kind)
+    return d[0]
+
+
+def hp_only(base, cb, ca, notes):
+    """the parent's dttune with only the HP scaled (object +0x64 through GU's loader / writer): the converted files'
+    size differs from the parent's (dt_convert dropped or resized a donor block), so no byte delta maps"""
+    hb, ha = (struct.unpack_from('<H', x, HP)[0] for x in (cb, ca))
+    other = [i for i in range(len(cb)) if cb[i] != ca[i] and not HP <= i < HP + 2]
+    loader, vt, reset = gu_schema.KINDS['dttune']
+    got = []
+
+    def modify(uc, st):
+        hg = struct.unpack_from('<I', bytes(uc.mem_read(guemu.OBJ + 0x64, 4)))[0]
+        got.append((hg, round(hg * ha / hb)))
+        uc.mem_write(guemu.OBJ + 0x64, struct.pack('<I', got[0][1]))
+    out, err = guemu.load_modify_write(loader, dt_convert.WRITER['dttune'], vt, base, modify, alloc=gu_schema.ALLOC,
+                                       skip={reset})
+    assert len(out) == len(base)
+    notes.append('dttune: base HP %d -> %d (parent x 4U Apex %d / 4U base %d; C: 4U etd +0x10); converted sizes differ '
+                 'from the parent\'s, so only the HP: %d other converted bytes differ Apex / base, NOT applied' % (
+                     got[0][0], got[0][1], ha, hb, len(other)))
+    return out
+
+
+def dt_delta(kind, donor, base, e4b, e4a, notes):
+    """base (the parent's file) + the bytes where 4U em e4a's conversion differs from em e4b's (both on GU donor)"""
+    cb = dt_convert.convert(kind, donor, emdata4u.load_4u('em%03d' % e4b))
+    ca = dt_convert.convert(kind, donor, emdata4u.load_4u('em%03d' % e4a))
+    if cb == ca:
+        notes.append('%s: the 4U em%03d and em%03d conversions are equal: the parent\'s file' % (kind, e4b, e4a))
+        return base, False
+    if kind == 'dttune' and len(cb) == len(ca) and not len(cb) == len(donor) == len(base):
+        return hp_only(base, cb, ca, notes), True
+    if not len(cb) == len(ca) == len(donor) == len(base):
+        raise SystemExit('%s: converted sizes %d / %d, donor %d, parent %d: the byte delta needs equal sizes' % (
+            kind, len(cb), len(ca), len(donor), len(base)))
+    delta = [i for i in range(len(donor)) if cb[i] != ca[i]]
+    out = bytearray(base)
+    kept = []
+    for i in delta:
+        if base[i] != cb[i] and not (kind == 'dttune' and HP <= i < HP + 2):
+            kept.append(i); continue                 # GU (or the port) retuned it: its value stays
+        out[i] = ca[i]
+    if kind == 'dttune' and any(HP <= i < HP + 2 for i in delta):
+        hb, ha, hg = (struct.unpack_from('<H', x, HP)[0] for x in (cb, ca, base))
+        hp = round(hg * ha / hb)
+        struct.pack_into('<H', out, HP, hp)
+        notes.append('dttune: base HP %d -> %d (parent %d x 4U Apex %d / 4U base %d; C: 4U etd +0x10)' % (hg, hp, hg, ha, hb))
+    notes.append('%s: %d bytes of the 4U em%03d -> em%03d differences applied%s' % (
+        kind, sum(1 for i in delta if i not in kept), e4b, e4a,
+        ', %d kept as the parent\'s (retuned there): file offsets %s' % (len(kept), kept) if kept else ''))
+    return bytes(out), bool(delta)
+
+
+AIL24 = 0xB4                      # dttune object field of 4U etd word 24, a 12-byte ailment build-up block (S: the
+                                  # pairing of dt_convert.ABSENT, from the vote; words 17..24 = fields 0x98..0xb4 in
+                                  # steps of 4, of which BLOCKS maps 17..20 and 22 by 12 bytes); the vote left 24 out
+
+
+def ailment24(base, e4b, e4a, notes):
+    """base dttune with the bytes of 4U etd word 24's 12-byte block where the Apex differs from its base, where the
+    parent's block still holds the 4U base's value (GU kept it); the rest listed"""
+    blk = lambda em: (lambda u: u[struct.unpack_from('<I', u, 96)[0]:][:12])(emdata4u.load_4u('em%03d' % em)['etd'])
+    b4, a4 = blk(e4b), blk(e4a)
+    diff = [i for i in range(12) if a4[i] != b4[i]]
+    if not diff: return base
+    loader, vt, reset = gu_schema.KINDS['dttune']
+    done, kept = [], []
+
+    def modify(uc, st):
+        p = struct.unpack_from('<I', bytes(uc.mem_read(guemu.OBJ + AIL24, 4)))[0]
+        assert p and dict(st['blocks']).get(p, 12) >= 12, 'the parent\'s dttune has no 12-byte block at +0xb4'
+        cur = bytearray(uc.mem_read(p, 12))
+        for i in diff:
+            if cur[i] == b4[i]: cur[i] = a4[i]; done.append(i)
+            else: kept.append(i)
+        uc.mem_write(p, bytes(cur))
+    out, err = guemu.load_modify_write(loader, dt_convert.WRITER['dttune'], vt, base, modify, alloc=gu_schema.ALLOC,
+                                       skip={reset})
+    assert len(out) == len(base), 'dttune size changed by the +0xb4 edit'
+    notes.append('dttune +0xb4 (4U etd word 24, ailment block, S): bytes %s of 12 from the 4U Apex%s' % (
+        done, ', %s kept as the parent\'s (retuned there)' % kept if kept else ''))
+    return out
+
+
+def emd_unmapped(e4b, e4a):
+    """4U emd header words whose sections differ between the Apex and its base outside the dtbase blocks dt_convert
+    copies (none of 44 / 45, only 56 bytes of 43): [(word, bytes differing)]"""
+    a, b = emdata4u.load_4u('em%03d' % e4a)['emd'], emdata4u.load_4u('em%03d' % e4b)['emd']
+    assert len(a) == len(b)
+    ptr = sorted((struct.unpack_from('<I', a, 4 * w)[0], w) for w in range(48) if 0xc0 <= struct.unpack_from('<I', a, 4 * w)[0] < len(a))
+    mapped = [(struct.unpack_from('<I', a, 4 * w)[0], n) for fk, w, n, c, e in dt_convert.BLOCKS['dtbase'].values()
+              if fk == 'emd']                   # the dtbase blocks dt_convert copies (dt_delta applied them)
+    out = {}
+    for i in (i for i in range(len(a)) if a[i] != b[i]):
+        if any(p <= i < p + n for p, n in mapped): continue
+        w = max((pw for pw in ptr if pw[0] <= i), default=(0, -1))[1]
+        out[w] = out.get(w, 0) + 1
+    return sorted(out.items())
+
+
+def ai_table(entry, img=None, rom=None, parent=None):
+    sp = SPECIES[entry]
+    img = img or open(paths.GU_MAIN, 'rb').read()
+    rom = rom or RomFS(paths.GU_ROMFS)
+    parent = parent or Parent(sp, img, rom)
+    lens = img[emc.LEN_TABLE:emc.LEN_TABLE + emc.LEN_COUNT]
+    _, a4 = arc_4u(sp['e4a'])
+    _, b4 = arc_4u(sp['e4b'])
+    ca, cb = ([d for p, t, d in x if t == T['EMC']] for x in (a4, b4))
+    assert len(ca) == len(cb) == 1 and ca == cb, '%s: 4U Apex AI table != the base\'s' % entry
+    return apex_ai.graft(ca[0], parent.data(37), lens, sp['e4b'], sp['e4a'], sp['gu_em'], sp['variant'])
+
+
+def build(entry, img, rom, review):
+    sp = SPECIES[entry]
+    a = alloc.monster(entry)
+    base_id, last_id = a['file_ids']
+    par = Parent(sp, img, rom)
+    src_tag, dst_tag = sp['parent'], sp['parent'][:6] + '03'
+    own_path = lambda p: p.replace(src_tag, dst_tag).replace(src_tag[:5] + '_00', dst_tag)   # Tidal: her own and GU's
+    notes = []
+    # ---- look: the frenzy layer + the Apex look on GU's arc; the Tidal port has both already
+    if 'port' in sp:
+        ents = list(par.ents)
+        notes.append('look: the Tidal port\'s model, MRL (all six Virus entries) and aura records, unchanged')
+    else:
+        data, fn = frenzy_arc.build(sp['parent'], lv2=True)
+        ents = arcpack.read(data)[1]
+        notes += ['look: ' + n for n in fn]
+    # ---- the Apex MEF records into PEL u list 2 (+ 3000), their EFLs from the 4U Apex arc
+    p4a, _ = arc_4u(sp['e4a'])
+    res, pel, pel_out, an = frenzy_arc.aura(sp['parent'], sp['e4b'], p4a, ents, ids=APEX_MEF, need=APEX_MEF,
+                                            groups=(sp['e4a'],))
+    notes += ['apex ' + n for n in an]
+    have = {(p, t) for p, t, _ in ents}
+    out = []
+    for p, t, d in ents:
+        if (p, t) == (pel, T['PEL']):
+            out += [e for e in res if (e[0], e[1]) not in have]
+            d = pel_out
+        out.append((p, t, d))
+    ents = out
+    # ---- AI, tuning
+    table, rep = ai_table(entry, img, rom, par)
+    review += apex_ai.report_lines(entry, rep)
+    repl = {par.field(37): table}
+    d33 = gu_field(par.gu_arc, sp['parent'], 'dttune')
+    d32 = gu_field(par.gu_arc, sp['parent'], 'dtbase')
+    tune, ch = dt_delta('dttune', d33, par.data(33), sp['e4b'], sp['e4a'], notes)
+    tune = ailment24(tune, sp['e4b'], sp['e4a'], notes)
+    if tune != par.data(33): repl[par.field(33)] = tune
+    dtb, ch = dt_delta('dtbase', d32, par.data(32), sp['e4b'], sp['e4a'], notes)
+    if ch: repl[par.field(32)] = dtb
+    um = emd_unmapped(sp['e4b'], sp['e4a'])
+    if um: notes.append('NOT converted: 4U emd sections differing Apex / base (word: bytes) %s (S: part / hitzone '
+                        'tables incl. the hardness records, Phase 5a)' % um)
+    ents = [(p, t, repl.get((p, t), d)) for p, t, d in ents]
+    # ---- own paths for every parent file whose bytes changed
+    P0 = {(p, t): d for p, t, d in par.ents}
+    changed = {(p, t) for p, t, d in ents if (p, t) in P0 and P0[(p, t)] != d}
+    fields = {par.field(k): k for k in range(51) if par.man[k] != -1}
+    stem = par.field(0)[0]
+    for k in changed:
+        assert k in fields or k == (stem, T['MRL']), '%s: changed file %s is no manifest field' % (entry, k)
+    own = {fields[k]: (own_path(k[0]), k[1]) for k in changed if k in fields}
+    ren = {k: own_path(k[0]) for k in changed}
+    kept_parent = []
+    renamed = [(ren.get((p, t), p), t, d) for p, t, d in ents]
+    named = {k for k in changed if any(k[0].encode('ascii') + b'\0' in d for p, t, d in renamed)}
+    for k in sorted(named):                     # a kept file names the parent's path: the parent's file stays too
+        kept_parent.append(k[0])
+    ents = [(p, t, P0[(p, t)]) for p, t in sorted(named)] + renamed
+    if kept_parent: notes.append('parent files kept beside their own copies (named by path): %s' % kept_parent)
+    # ---- manifest
+    manifest, new_files, src = list(par.man), [], {}
+    assert set(own) <= set(OWN_ORDER), 'add new own fields at the end of OWN_ORDER: %s' % (set(own) - set(OWN_ORDER))
+    for k in [k for k in OWN_ORDER if k in own]:
+        fid = base_id + len(new_files)
+        new_files.append((fid,) + own[k])
+        manifest[k], src[k] = fid, 'Apex (own)'
+    assert not new_files or new_files[-1][0] <= last_id, 'file IDs past the allocations.toml range'
+    for k in range(51):
+        if k not in own and manifest[k] != -1: src[k] = 'shared (%s, its file ID)' % sp['parent']
+    # ---- verify
+    arc = arcpack.build(ents)
+    ver, back = arcpack.read(arc)
+    assert len({(p, t) for p, t, _ in back}) == len(back), 'duplicate entries'
+    present = {(phash(p), t) for p, t, _ in back}
+    for k in range(51):
+        if manifest[k] == -1: continue
+        p, t = new_files[manifest[k] - base_id][1:] if manifest[k] >= base_id else par.pt[manifest[k]]
+        assert (phash(p), t) in present, (entry, k, p)
+    # ---- write
+    dst = os.path.join(MON, 'romfs', 'nativeNX', 'arc', 'enemy', dst_tag + '.arc')
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    open(dst, 'wb').write(arc)
+    fl = []
+    for k in range(51):
+        fid = manifest[k]
+        if fid == -1: fl.append(dict(field=k, file_id=-1)); continue
+        p, t = new_files[fid - base_id][1:] if fid >= base_id else par.pt[fid]
+        fl.append(dict(field=k, file_id='0x%x' % fid, path=p, type='0x%08x' % t, source=src[k]))
+    json.dump(dict(monster='%s (%s)' % (dst_tag, a.get('title', entry)), id='0x%x' % a['em_id'],
+                   registry_index=a['registry_index'], file_id_base='0x%x' % base_id, file_count=len(new_files),
+                   manifest=fl, files=[dict(file_id='0x%x' % f, path=p, type='0x%08x' % t, path_hash='0x%08x' % phash(p))
+                                       for f, p, t in new_files], notes=notes),
+              open(os.path.join(HERE, dst_tag + '_manifest.json'), 'w', encoding='utf-8', newline='\n'), indent=1)
+    sec = portdata.Section('FILE')
+    sec.u32(base_id, len(new_files), *[x & 0xFFFFFFFF for x in manifest])
+    for fid, p, t in new_files:
+        sec.u32(phash(p), t)
+    print('wrote', portdata.write_section(entry, sec))
+    print('%s: %d entries, %.1f MB -> %s; own file IDs %s' % (entry, len(ents), len(arc) / 1e6, dst,
+          '0x%x..0x%x (%d)' % (base_id, base_id + len(new_files) - 1, len(new_files)) if new_files else 'none'))
+    for n in notes: print(' ', n)
+
+
+def main(argv):
+    names = argv or list(SPECIES)
+    bad = [n for n in names if n not in SPECIES]
+    if bad: raise SystemExit('unknown entries %s (SPECIES: %s)' % (bad, list(SPECIES)))
+    img = open(paths.GU_MAIN, 'rb').read()
+    rom = RomFS(paths.GU_ROMFS)
+    review = []
+    for n in names:
+        build(n, img, rom, review)
+    if names == list(SPECIES):
+        with open(REVIEW, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('# Apex AI graft: review list\n\nGenerated by monsters/apex/tools/build_apex_arc.py (tools/apex_ai.py '
+                    'explains the cases). Script = group / index of the 4U table (GU numbers its scripts alike); native =\n'
+                    'the `00 cat num` actions and calls = the `14 nn` scripts of the Apex parts. "REVIEW" scripts keep GU\'s '
+                    'body (no Apex part grafted);\n"grafted" ones carry the Apex blocks in GU\'s changed script.\n\n```\n')
+            f.write('\n'.join(review) + '\n```\n')
+        print('wrote', REVIEW)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

@@ -1,0 +1,420 @@
+{
+ "monster": "em077_03 (Apex Seregios)",
+ "id": "0x34d",
+ "registry_index": 158,
+ "file_id_base": "0x10c80",
+ "file_count": 9,
+ "manifest": [
+  {
+   "field": 0,
+   "file_id": "0x10c80",
+   "path": "enemy\\em077\\em077_03\\mod\\em077_03",
+   "type": "0x58a15856",
+   "source": "Apex (own)"
+  },
+  {
+   "field": 1,
+   "file_id": "0x7ee0",
+   "path": "enemy\\em077\\em077_00\\mod\\em077_00_tail",
+   "type": "0x58a15856",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 2,
+   "file_id": -1
+  },
+  {
+   "field": 3,
+   "file_id": "0x10c81",
+   "path": "enemy\\em077\\em077_03\\mod\\em077_03",
+   "type": "0x7cd0e77e",
+   "source": "Apex (own)"
+  },
+  {
+   "field": 4,
+   "file_id": "0x7ee2",
+   "path": "enemy\\em077\\em077_00\\mot\\em077_00_0",
+   "type": "0x76820d81",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 5,
+   "file_id": "0x7ee3",
+   "path": "enemy\\em077\\em077_00\\mot\\em077_00_1",
+   "type": "0x76820d81",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 6,
+   "file_id": "0x7ee4",
+   "path": "enemy\\em077\\em077_00\\mot\\em077_00_2",
+   "type": "0x76820d81",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 7,
+   "file_id": "0x7ee5",
+   "path": "enemy\\em077\\em077_00\\mot\\em077_00_3",
+   "type": "0x76820d81",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 8,
+   "file_id": -1
+  },
+  {
+   "field": 9,
+   "file_id": -1
+  },
+  {
+   "field": 10,
+   "file_id": -1
+  },
+  {
+   "field": 11,
+   "file_id": "0x7ee6",
+   "path": "enemy\\em077\\em077_00\\mot\\em077_00_cam",
+   "type": "0x39c52040",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 12,
+   "file_id": "0x7ee7",
+   "path": "sound\\call\\em\\em077",
+   "type": "0x10ebe843",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 13,
+   "file_id": "0x7ee8",
+   "path": "sound\\se\\em\\em077_00\\snd_em077_00",
+   "type": "0x1bcc4966",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 14,
+   "file_id": "0x7eef",
+   "path": "sound\\pts\\em\\em077_00c",
+   "type": "0x4541367c",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 15,
+   "file_id": "0x7ef0",
+   "path": "sound\\pts\\em\\em077_00u",
+   "type": "0x4541367c",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 16,
+   "file_id": "0x7ee9",
+   "path": "effect\\pel\\em\\em077_00c",
+   "type": "0x5a525c16",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 17,
+   "file_id": "0x10c82",
+   "path": "effect\\pel\\em\\em077_03u",
+   "type": "0x5a525c16",
+   "source": "Apex (own)"
+  },
+  {
+   "field": 18,
+   "file_id": "0x7eeb",
+   "path": "effect\\psl\\enemy\\em077\\em077_00\\mot\\em077_00_0",
+   "type": "0x254309c9",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 19,
+   "file_id": "0x7eec",
+   "path": "effect\\psl\\enemy\\em077\\em077_00\\mot\\em077_00_1",
+   "type": "0x254309c9",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 20,
+   "file_id": "0x7eed",
+   "path": "effect\\psl\\enemy\\em077\\em077_00\\mot\\em077_00_2",
+   "type": "0x254309c9",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 21,
+   "file_id": "0x7eee",
+   "path": "effect\\psl\\enemy\\em077\\em077_00\\mot\\em077_00_3",
+   "type": "0x254309c9",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 22,
+   "file_id": -1
+  },
+  {
+   "field": 23,
+   "file_id": -1
+  },
+  {
+   "field": 24,
+   "file_id": -1
+  },
+  {
+   "field": 25,
+   "file_id": "0x7ef1",
+   "path": "arc\\shell\\em\\em077_00_shell",
+   "type": "0x73850d05",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 26,
+   "file_id": "0x7ef2",
+   "path": "enemy\\hit_data\\em077_00_attackdata",
+   "type": "0x70bb64ba",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 27,
+   "file_id": -1
+  },
+  {
+   "field": 28,
+   "file_id": "0x7ef3",
+   "path": "enemy\\hit_data\\em077_00_hitsize",
+   "type": "0x5653c1b0",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 29,
+   "file_id": -1
+  },
+  {
+   "field": 30,
+   "file_id": "0x7ef4",
+   "path": "enemy\\body_data\\em077_00_bodydata",
+   "type": "0x1ac7b52d",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 31,
+   "file_id": "0x7ef5",
+   "path": "enemy\\cam_body_data\\em077_00_cambodydata",
+   "type": "0x1ac7b52d",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 32,
+   "file_id": "0x7ef6",
+   "path": "enemy\\dt_base\\em077_00_dtbase",
+   "type": "0x59d9c3da",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 33,
+   "file_id": "0x10c83",
+   "path": "enemy\\dt_tune\\em077_03_dttune",
+   "type": "0x48e8ac29",
+   "source": "Apex (own)"
+  },
+  {
+   "field": 34,
+   "file_id": "0x7ef8",
+   "path": "enemy\\dt_base\\em077_00_dtbparts",
+   "type": "0x1bbc291e",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 35,
+   "file_id": -1
+  },
+  {
+   "field": 36,
+   "file_id": -1
+  },
+  {
+   "field": 37,
+   "file_id": "0x10c84",
+   "path": "enemy\\cmd_tbl\\em077_03_cmdtbl",
+   "type": "0x3aabba02",
+   "source": "Apex (own)"
+  },
+  {
+   "field": 38,
+   "file_id": "0x7efa",
+   "path": "enemy\\dou_mou_ka\\em077_00_doumouka",
+   "type": "0x1f149aec",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 39,
+   "file_id": "0x7efb",
+   "path": "enemy\\dou_mou_ka\\em077_00_doumouka_G",
+   "type": "0x1f149aec",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 40,
+   "file_id": "0x10c85",
+   "path": "enemy\\area_link\\em077_03",
+   "type": "0x4bf84f6f",
+   "source": "Apex (own)"
+  },
+  {
+   "field": 41,
+   "file_id": "0x10c86",
+   "path": "enemy\\area_eat\\em077_03",
+   "type": "0x56d892d0",
+   "source": "Apex (own)"
+  },
+  {
+   "field": 42,
+   "file_id": "0x10c87",
+   "path": "enemy\\map_info\\em077_03",
+   "type": "0x197e4d7a",
+   "source": "Apex (own)"
+  },
+  {
+   "field": 43,
+   "file_id": "0x10c88",
+   "path": "enemy\\area_select\\em077_03",
+   "type": "0x15e98d21",
+   "source": "Apex (own)"
+  },
+  {
+   "field": 44,
+   "file_id": "0x7f00",
+   "path": "enemy\\area_patrol\\em077_00",
+   "type": "0x0947f3c8",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 45,
+   "file_id": "0x77ed",
+   "path": "enemy\\em_option\\mot\\em001_00_option",
+   "type": "0x76820d81",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 46,
+   "file_id": "0x880a",
+   "path": "enemy\\hagi\\hagi_s0_em077_00",
+   "type": "0x33a84e14",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 47,
+   "file_id": "0x880b",
+   "path": "enemy\\hagi\\hagi_s1_em077_00",
+   "type": "0x33a84e14",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 48,
+   "file_id": "0x880c",
+   "path": "enemy\\hagi\\hagi_s2_em077_00",
+   "type": "0x33a84e14",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 49,
+   "file_id": "0x880d",
+   "path": "enemy\\hagi\\hagi_s3_em077_00",
+   "type": "0x33a84e14",
+   "source": "shared (em077_00, its file ID)"
+  },
+  {
+   "field": 50,
+   "file_id": "0x880e",
+   "path": "enemy\\hagi\\hagi_s4_em077_00",
+   "type": "0x33a84e14",
+   "source": "shared (em077_00, its file ID)"
+  }
+ ],
+ "files": [
+  {
+   "file_id": "0x10c80",
+   "path": "enemy\\em077\\em077_03\\mod\\em077_03",
+   "type": "0x58a15856",
+   "path_hash": "0xcb242455"
+  },
+  {
+   "file_id": "0x10c81",
+   "path": "enemy\\em077\\em077_03\\mod\\em077_03",
+   "type": "0x7cd0e77e",
+   "path_hash": "0xcb242455"
+  },
+  {
+   "file_id": "0x10c82",
+   "path": "effect\\pel\\em\\em077_03u",
+   "type": "0x5a525c16",
+   "path_hash": "0xeaa80b97"
+  },
+  {
+   "file_id": "0x10c83",
+   "path": "enemy\\dt_tune\\em077_03_dttune",
+   "type": "0x48e8ac29",
+   "path_hash": "0x201927dd"
+  },
+  {
+   "file_id": "0x10c84",
+   "path": "enemy\\cmd_tbl\\em077_03_cmdtbl",
+   "type": "0x3aabba02",
+   "path_hash": "0xa598b2e4"
+  },
+  {
+   "file_id": "0x10c85",
+   "path": "enemy\\area_link\\em077_03",
+   "type": "0x4bf84f6f",
+   "path_hash": "0x2daf7509"
+  },
+  {
+   "file_id": "0x10c86",
+   "path": "enemy\\area_eat\\em077_03",
+   "type": "0x56d892d0",
+   "path_hash": "0x66d99e60"
+  },
+  {
+   "file_id": "0x10c87",
+   "path": "enemy\\map_info\\em077_03",
+   "type": "0x197e4d7a",
+   "path_hash": "0x0bfdb5cd"
+  },
+  {
+   "file_id": "0x10c88",
+   "path": "enemy\\area_select\\em077_03",
+   "type": "0x15e98d21",
+   "path_hash": "0x9ac32315"
+  }
+ ],
+ "notes": [
+  "look: GU material XfB__E_m00_body: + ['Normal_to_VirusLv1', 'Normal_to_VirusLv2', 'VirusLv1_to_Normal', 'VirusLv1_to_VirusLv2', 'VirusLv2_to_Normal', 'VirusLv2_to_VirusLv1'], 4 4U tracks without a GU equivalent dropped",
+  "look: GU material XfB__E_m00_head: + ['Normal_to_VirusLv1', 'Normal_to_VirusLv2', 'VirusLv1_to_Normal', 'VirusLv1_to_VirusLv2', 'VirusLv2_to_Normal', 'VirusLv2_to_VirusLv1'], 4 4U tracks without a GU equivalent dropped",
+  "look: GU material XfBA_E0__m50_wing: + ['Normal_to_VirusLv1', 'Normal_to_VirusLv2', 'VirusLv1_to_Normal', 'VirusLv1_to_VirusLv2', 'VirusLv2_to_Normal', 'VirusLv2_to_VirusLv1'], 4 4U tracks without a GU equivalent dropped",
+  "look: frenzy material XfB__m02_add (4U XfB__m02_add, GU material 4): add_const, states ['BSAddAlpha', 'DSZTestWrite', 'RSMeshBias10'], texture em077_00_02_BM (GU's)",
+  "look: frenzy mesh: 4U mesh 29 (group 50, XfB__m01_eye, 30 vertices) -> GU group 50, material 3 GU's own",
+  "look: frenzy mesh: 4U mesh 36 (group 51, XfB__m02_add, 48 vertices) -> GU group 51, material 4 new",
+  "look: overlay: 2 meshes in groups [50, 51], hidden in all 32 parts states",
+  "look: Heaven's Mount (map 24) from 4U em088 stage 5: areas [1, 3, 5, 6, 8], links {1: [3, 5], 3: [1, 5, 8], 5: [1, 3, 6], 6: [5], 8: [3]}, 4U hops without an alias exit (walked over the links) [(5, 8), (8, 5)], routing g0 s24, sleep [8], eat [6]",
+  "look: area_link map 24 (GU Rathalos' shapes, kinds [1, 2, 4]): its 4U hops over the links {1: [3, 5], 3: [1, 5, 8], 5: [1, 3, 6], 6: [5], 8: [3]}; the weak way to area 8: {1: [1, 3, 8], 3: [3, 8], 5: [5, 3, 8], 6: [6, 5, 3, 8], 8: [8]}",
+  "look: area_eat map 24: GU's species' eating row (of 3) in GU Rathalos' record shape",
+  "look: map_info block 24 (GU's species: none): areas [1, 3, 5, 6, 8], eat [6], sleep [8], stay timers its 4U (s) {1: (120, 60, 120), 3: (120, 30, 210), 5: (120, 30, 210), 6: (120, 60, 180), 8: (300, 300, 300)}",
+  "look: area_select map 24 (GU Rathalos' shapes) from its 4U routing (g0 s24), sleep [8]: {1: [(2, 3, [(3, 50), (5, 50)]), (2, 5, [(3, 50), (5, 50)]), (4, 255, [(3, 100)]), (0, 255, [(3, 50), (5, 50)])], 3: [(2, 1, [(5, 100)]), (2, 5, [(1, 100)]), (2, 8, [(1, 80), (5, 20)]), (4, 255, [(8, 100)]), (0, 255, [(5, 100)])], 5: [(2, 1, [(6, 100)]), (2, 3, [(6, 100)]), (2, 6, [(3, 100)]), (2, 8, [(3, 60), (1, 20), (6, 20)]), (4, 255, [(3, 100)]), (0, 255, [(1, 100)])], 6: [(2, 5, [(5, 100)]), (4, 255, [(5, 100)]), (0, 255, [(5, 100)])], 8: [(2, 3, [(3, 100)]), (2, 5, [(3, 100)]), (0, 255, [(3, 100)])]}",
+  "look: aura: MEF 1013 -> PEL u list 2 record 4013, em088_014 element 0, joint 3, every 40 f",
+  "look: aura: MEF 1014 -> PEL u list 2 record 4014, em088_014 element 1, joint 3, every 20 f",
+  "look: aura: MEF 1015 -> PEL u list 2 record 4015, em088_014 element 2, joint 3, every 30 f",
+  "look: aura: MEF 1018 -> PEL u list 2 record 4018, em088_013 element -1, joint 3, every 40 f",
+  "look: aura: MEF 1019 -> PEL u list 2 record 4019, qe013_009 element -1, joint -1, every 0 f",
+  "look: aura: MEF 1026 -> PEL u list 2 record 4026, qe013_009 element -1, joint -1, every 0 f",
+  "look: aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
+  "apex aura: MEF 1027 -> PEL u list 2 record 4027, em122_101 element -1, joint -1, every 0 f",
+  "apex aura: MEF 1028 -> PEL u list 2 record 4028, em122_101 element -1, joint -1, every 0 f",
+  "apex aura: MEF 1030 -> PEL u list 2 record 4030, em122_100 element -1, joint -1, every 24 f",
+  "apex aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
+  "apex aura: MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
+  "dttune: base HP 4200 -> 4700 (parent 4200 x 4U Apex 4700 / 4U base 4200; C: 4U etd +0x10)",
+  "dttune: 22 bytes of the 4U em088 -> em122 differences applied",
+  "dtbase: the 4U em088 and em122 conversions are equal: the parent's file",
+  "NOT converted: 4U emd sections differing Apex / base (word: bytes) [(45, 50)] (S: part / hitzone tables incl. the hardness records, Phase 5a)",
+  "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em077_00u']"
+ ]
+}

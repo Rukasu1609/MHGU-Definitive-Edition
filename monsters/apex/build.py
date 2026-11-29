@@ -1,0 +1,27 @@
+"""build.py : rebuild the Apex package's outputs from the dumps (game data: the outputs are gitignored, never published).
+
+  python3 monsters/apex/build.py [STEP ...]      default: every step, in order (--list: the steps)
+
+Outputs (monsters/apex/): romfs/nativeNX/arc/enemy/emNNN_03.arc (the 8 Apex arcs), tools/emNNN_03_manifest.json,
+gen/<entry>/FILE.sec and gen/<entry>.bin (one data file per entry, tools/portdata.py), notes/ai-review.md.
+Inputs: dump/romfs (4U Apex and base arcs emNNN.arc, em_data.arc), the GU inputs of tools/paths.py, and the Tidal
+Najarala package's built arc em068_01.arc + its manifest (Apex Tidal's parent: python3 monsters/tidal_najarala/build.py
+arc first). One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).
+"""
+import os, sys
+MON = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(MON, '..', '..', 'tools'))
+from steps import py, main
+
+T = os.path.join(MON, 'tools')
+ENTRIES = ('apex_rajang', 'apex_deviljho', 'apex_zinogre', 'apex_gravios', 'apex_diablos', 'apex_tidal_najarala',
+           'apex_tigrex', 'apex_seregios')
+
+STEPS = [
+    ('arc', 'the 8 Apex arcs (frenzy + Apex look, Apex effects, AI graft, tuning) + manifests + FILE',
+     lambda: [py(os.path.join(T, 'build_apex_arc.py'))]),
+    ('pack', 'gen/<entry>/*.sec -> gen/<entry>.bin', lambda: [py('tools/portdata.py', 'pack', e) for e in ENTRIES]),
+]
+
+if __name__ == '__main__':
+    main('apex', STEPS)

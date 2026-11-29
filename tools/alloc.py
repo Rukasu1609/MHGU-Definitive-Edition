@@ -18,7 +18,9 @@ still fails; entries from 128 have no save bit, module/notes.c), `save = "lease"
 save slot for each quest and its hunts, captures and size records go to the mod's store, module/save.c; every
 save_index is taken since Black Gravios, and a monster that has one keeps it), `guest_in = [quest, ...]` (quests of
 another entry of the same package in which this monster is a further boss under its standin_id, e.g. Desert Seltas in
-the Queen's: module/port.c port_guest).
+the Queen's: module/port.c port_guest), `variant_alias = ID` (a variant of its parent ID's em that GU's class runs with
+the parent's variant byte, as the Apex monsters: monsters/apex/module/apex_alias.c; it shows the parent's name, so its
+name_entry is the parent's, GU's registry index or the parent entry's name_entry, which it may share).
 [[map]] entries: a map package (maps/<name>) that owns quest IDs, never a registry index: its Harvest Tours (`quests`,
 described by the map's package.toml [[tour]] tables: tours()), appended to the quest list right after the quests of
 the monster `append_after` (module/quest.c).
@@ -263,10 +265,12 @@ def check(reg=None, gu_main=paths.GU_MAIN):
                 lo, hi = (pools[key][0], pools[key][-1]) if key not in ('quests', 'quest_slots') else (None, None)
                 if key in ('quests', 'quest_slots') and v not in pools[key]:
                     errs.append('%s: %s %d not in the pool %s' % (m['name'], key, v, pools[key]))
-                elif lo is not None and not lo <= v <= hi and not (key == 'items' and m.get('append', {}).get('items')):
+                elif lo is not None and not lo <= v <= hi and not (key == 'items' and m.get('append', {}).get('items')) \
+                        and not (key == 'name_entry' and 'variant_alias' in m):    # the parent's (checked below)
                     errs.append('%s: %s %#x outside the pool [%#x, %#x]' % (m['name'], key, v, lo, hi))   # appended
                     # items are past GU's table instead (checked below)
-                if comp and key == 'name_entry': continue           # its owner's (checked above)
+                if (comp or 'variant_alias' in m) and key == 'name_entry': continue   # its owner's / parent's
+                                                                    # (checked above / below)
                 if (key, v) in seen and not (key == 'save_index' and comp and seen[key, v] in companions):
                     taken.setdefault(seen[key, v], []).append(v)   # companions may share one tally slot
                 seen[key, v] = m['name']
@@ -304,7 +308,15 @@ def check(reg=None, gu_main=paths.GU_MAIN):
         if len(m.get('quests', [])) > QUESTS_PER_ENTRY:
             errs.append('%s: more than %d quests' % (m['name'], QUESTS_PER_ENTRY))
         ne = m.get('name_entry', 0)                     # one of monsterName's dummy entries, first or second list
-        if not any(a <= ne <= b for a, b in NAME_DUMMY) and ne not in NAME_EMPTY:
+        va = m.get('variant_alias')
+        if va is not None:                              # a variant alias: its parent's em, a variant of its own
+            par = [o for o in ms if o.get('em_id') == va]
+            if va & 0xff != m.get('em_id', 0) & 0xff or va >> 8 == m.get('em_id', 0) >> 8 or va >> 12:
+                errs.append('%s: variant_alias %#x is no other variant of em_id %#x\'s em' % (m['name'], va, m.get('em_id', 0)))
+            elif par and (ne != par[0].get('name_entry') or 'variant_alias' in par[0]):
+                errs.append('%s: variant_alias %#x: name_entry %d, its parent %s has %s (no alias of an alias)' % (
+                    m['name'], va, ne, par[0]['name'], par[0].get('name_entry')))
+        elif not any(a <= ne <= b for a, b in NAME_DUMMY) and ne not in NAME_EMPTY:
             errs.append('%s: name_entry %d is no dummy entry %s or empty entry %s' % (m['name'], ne, NAME_DUMMY,
                                                                                        NAME_EMPTY))
         n_app = m.get('append', {}).get('items', 0)     # appended items: IDs right after GU's and the earlier ones
@@ -331,8 +343,16 @@ def check(reg=None, gu_main=paths.GU_MAIN):
         img = open(gu_main, 'rb').read()
         gu_ids = {struct.unpack_from('<I', img, GU_PAIRS + 8 * i)[0] for i in range(GU_COUNT)}
         ported = {m.get('em_id') for m in ms}
+        gu_index = {struct.unpack_from('<I', img, GU_PAIRS + 8 * i)[0]: struct.unpack_from('<I', img, GU_PAIRS + 8 * i + 4)[0]
+                    for i in range(GU_COUNT)}
         for m in ms:
             if m.get('em_id') in gu_ids: errs.append('%s: em_id %#x is a GU monster' % (m['name'], m['em_id']))
+            va = m.get('variant_alias')
+            if va is not None and va not in gu_ids | ported:
+                errs.append('%s: variant_alias %#x is neither a GU monster nor a port' % (m['name'], va))
+            elif va in gu_ids and m.get('name_entry') != gu_index[va]:
+                errs.append('%s: name_entry %s, its GU parent %#x has entry %d (= its registry index)' % (
+                    m['name'], m.get('name_entry'), va, gu_index[va]))
             em = m.get('em_id', 0) & 0xff
             if m.get('em_id', 0) >> 8 and em not in gu_ids | ported:   # a variant: variant 0 must exist (GU or ours)
                 errs.append('%s: em_id %#x is a variant of em %d, which neither GU nor a port has' %
@@ -497,6 +517,8 @@ def header(reg=None):
                        ('ui_icon', 'UI_ICON'), ('mapicon_class', 'MAPICON'), ('notes_entry', 'NOTES_ENTRY')):
             if key in m: d.append((c, '%du' % m[key]))
         if 'standin_id' in m: d.append(('STANDIN_ID', '0x%xu' % m['standin_id']))
+        if 'variant_alias' in m: d += [('ALIAS_ID', '0x%xu' % m['variant_alias']),
+                                       ('ALIAS_VARIANT', '%du' % (m['variant_alias'] >> 8))]
         if 'save_index' in m: d.append(('SAVE_ID', '0x%xu' % (0x1064 + m['save_index'] - 105)))
         if 'file_ids' in m: d += [('FILE_ID_FIRST', '0x%xu' % m['file_ids'][0]), ('FILE_ID_LAST', '0x%xu' % m['file_ids'][1])]
         for key, c in (('items', 'ITEM'), ('decorations', 'DECO')):
