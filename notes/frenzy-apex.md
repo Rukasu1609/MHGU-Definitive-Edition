@@ -125,7 +125,7 @@ ptr +0x18 move speed table; f32 +0x1c move speed cap; ptr +0x20 attack speed tab
   Apex hardness bounce (0xb485f8).
 - Reward group 1 (frenzy crystals) at kill / capture (0x6aaaa8 -> 0x6a8920(mgr, em, 1, 2)) when the monster is an
   Apex species, was frenzied at spawn or overcome once (W+0x544), or is frenzied now. GU has Frenzy Shard 2134,
-  Frenzy Crystal 2135, Vile Frenzy Crystal 2136; 4U's Pure Frenzy Crystal 1645 has no GU item.
+  Frenzy Crystal 2135, Vile Frenzy Crystal 2136; 4U's Pure Frenzy Crystal 1645 has no GU item: the mod appends it (3063).
 - Subquests: quest conditions at questmgr+0xad68 (12 B: u32 flags, u16 em, u16 count); flag 0x4000 = suppress the
   frenzy N times (0x6b6e70: count - 1 when not 0, done when it was or reaches 0), 0x8000 = weaken the Apex N times
   (0x6b87ec). GU's subquest type byte indexes 4U's flag words (table 0x162a760: 8 = 0x204, 9 = 0x2004 = topple while
@@ -299,14 +299,18 @@ installable package with its own card; port quests with a GU-native frenzied par
 - Intruder states (4U, C): 10805 Apex Rajang 20 (Desert Seltas ships it as GU Rajang: Phase 5); 10821 (Tigerstripe:
   Plum Daimyo Hermitaur / Pink Rathian / Rajang, all 1); 10822 (Lagombi 1, Red Khezu 1, Rajang 1); 10902 (Cephadrome 1, Daimyo 1,
   Tigerstripe 1); 10923 (Iodrome 1, Azure Rathalos 1, Apex Seregios 20: Phase 5); 10930 (Congalala 1, Rathian 1,
-  Rajang 1). Restored (2026-11-29, tools/quest4u.py intruders_gu, frenzy.c rows by slot): 11368 Lagombi / Rajang,
-  11370 Cephadrome / Daimyo, 11430 Iodrome, 11427 Congalala / Rathian / Rajang, with 4U's weights, chance and timing.
+  Rajang 1); 10830 (Plum Daimyo Hermitaur 50, Rathian 40, Rajang 10: all 1). Restored (2026-11-29, tools/quest4u.py
+  intruders_gu, frenzy.c rows by slot): 11368 Lagombi / Rajang, 11370 Cephadrome / Daimyo, 11430 Iodrome, 11427
+  Congalala / Rathian / Rajang, 11376 Rathian / Rajang (GU q11308 slot 2 / q11303 slot 3 rows; 30 % -> 15 %), with
+  4U's weights, chance and timing. Board icons (quest4u.board_icons, C): GU's intruder icon 106 once, after the boss
+  icons and our OUTBREAK icon (4U's DANGER 84 place), on every port / frenzy quest with intruders.
   Left out: Red Khezu and Azure Rathalos (not in GU), Apex Seregios (state 20 rerolls to 9..19, all Apex: Phase 5),
   Tigerstripe in 11370 (another package's monster: a cross-package guest, alloc.py / main.c). GU's pick (0x3ab588, C)
   spreads the weight of a left-out entry over the others in proportion (4U: that share brings none).
 - Frenzy crystals (C): frenzy.c frenzy_tally (GU 0x3a6108 = 4U 0x6aaaa8) adds a break-list entry with cond 240 for a
   monster killed / captured while frenzied or after its first frenzy; frenzy_crystal_group (0x354484) answers the
-  species' 4U break group 1 at the quest's rank (frenzy4u.py CRYSTAL_GU; Pure Frenzy Crystal 1645 left out).
+  species' 4U break group 1 at the quest's rank (frenzy4u.py CRYSTAL_GU; Pure Frenzy Crystal 1645 = the appended
+  item 3063, carried by g_crimson_fatalis' data file: a shared package has none).
 - Done in Phase 3 (engine): s_start rows for all 37 species (4U group-16 picks, C), overcome scripts (state class 0 =
   10/217; the runner mode is the state class, C; 4 port script addresses corrected), per-species show / hide groups
   under 4U cond 10 (s_look), Stygian's sz_rest_w4u reads the engine (frenzy_flag).

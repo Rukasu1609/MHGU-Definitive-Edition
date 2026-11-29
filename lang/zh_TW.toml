@@ -579,6 +579,8 @@ sunken_hollow = { board = "地底洞窟", full = "地底洞窟" }
 "itemData.6137" = { text = "極厚的青怪鳥鱗片。\r\n如大海般湛藍，\r\n被譽為大自然的傑作。", en = "c8bcffc7" }
 "itemData.6138" = { text = "青怪鳥的重殼", en = "1fd57e16" }
 "itemData.6139" = { text = "比一般堅殼更厚的外殼。\r\n是各地工匠\r\n夢寐以求的素材。", en = "683bdbcb" }
+"itemData.6140" = { text = "純淨的狂龍結晶", en = "42df061c" }
+"itemData.6141" = { text = "純淨得不像這世上之物\r\n的結晶。會使人萌生\r\n破壞的衝動。", en = "13435c31" }
 "questMessage.120" = { text = "天空山", en = "f1573e4f" }
 "questMessage.121" = { text = "地底洞窟", en = "d4985f38" }
 "skillData.656" = { text = "覺醒之刃", en = "a06174c2" }

@@ -349,6 +349,7 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
             intr, intr_info, intr_out = quest4u.intruders_gu(
                 R, qd, q4, spec['intruders'], tpl['quest\\boss\\setEmMain\\' + tnames[0]][1],
                 lambda gid, slot: 'b_m%02dem%03d_%02d' % (stage, gid & 0xff, 70 + slot))
+            quest4u.board_icons(qd, [ICON], q4)
         refs = [n] + ['b_m00em000_00'] * 4
         for slot, nm, data in intr:
             assert _SETS.setdefault(nm, data) == data, ('setEmMain %s differs between quests' % nm)

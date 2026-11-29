@@ -236,6 +236,7 @@ INTRUDERS_4U = 0x30
 QD_INTRUDE = 0xCC
 INTRUDER_SLOTS = (2, 3, 4)
 INTRUDER_FLAG = 0x8
+INTRUDER_ICON = 106             # GU's board icon of an intruder (board_icons)
 
 
 def intrude_4u(q):
@@ -256,6 +257,17 @@ def outbreak_icons(q4):
     import alloc
     cell = {88: alloc.ICON_OUTBREAK, 123: alloc.ICON_OUTBREAK_APEX}
     return [alloc.board_byte(cell[v]) for v in struct.unpack_from('<5H', q4, 0xE8) if v in cell]
+
+
+def board_icons(qd, icons, q4):
+    """questData +0xD6 (5 bytes): the boss icons, 4U's OUTBREAK icons (outbreak_icons), then GU's intruder icon 106
+    when qd has intruders (+0x16F bit 3 and a monster in a slot of INTRUDER_SLOTS, so call it after the intruders are
+    set; a template's flag kept without intruder records gets no icon): GU lists 106 once, after the boss icons, on
+    415 of its 417 quest files with intruders (C, v1.4 RomFS; q713 / q906 lack it), and 4U lists DANGER 84 after its
+    OUTBREAK icon (m10830: 102, 88, 84), so 106 takes DANGER's place"""
+    has = struct.unpack_from('<H', qd, 0x16F)[0] & INTRUDER_FLAG and \
+        any(struct.unpack_from('<H', qd, 0x64 + 13 * s)[0] for s in INTRUDER_SLOTS)
+    qd[0xD6:0xDB] = bytes((list(icons) + outbreak_icons(q4) + [INTRUDER_ICON] * bool(has) + [0] * 5)[:5])
 
 
 def degrees(angle):
