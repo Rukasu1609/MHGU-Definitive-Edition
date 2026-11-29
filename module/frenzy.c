@@ -46,8 +46,8 @@
  *    4U's rows (group, 10, 1) / (group, 11, 0) (0x948378: hidden while not frenzied, and while dead or captured =
  *    0x94d7a8, whose GU pair is slot 253: the same first gate of 0xa4274 / 0x919f38, S). Tigrex's group 50 is his eye
  *    glow (58 vertices on head bone 23 around the eye, additive, constant x1.8, a magenta vein texture, C); 4U hides no
- *    other Tigrex group while frenzied. Not ported: other species' (group, 10, 0) rows (a normal group hidden while
- *    frenzied, e.g. Rathian's 9, Kut-Ku's 4).
+ *    other Tigrex group while frenzied. The other species' condition-10 rows (a plain group hidden while frenzied,
+ *    e.g. Rathian's eye 9, Stygian's light 52 shown) are s_look.
  *  - frenzy_pack_begin / frenzy_pack 0xcb330 / 0xcb954 and frenzy_unpack_begin / frenzy_unpack 0xcc154 / 0xcc830: byte
  *    19 of the 20-byte class block of the action message (pack slot 171 -> sp+152, unpack slot 172 <- r1; bytes 16..19
  *    are free in 27 of the 29 GU classes, R2; not in Brachydios): 0x80 | frenzied | frenzied once << 1, written after
@@ -156,43 +156,259 @@ static const struct frenzy_quest s_quests[] = {
 };
 
 /* the start action per species: 4U's class actions of the frenzy start, played as steps of our one action (GU arcs have
- * their motions, P1a). A step = one 4U action: its motion (setMotionEx with the row's flags), the pose byte W+0x790d
- * its action start writes (class vt47) and its motion end writes, the frenzy state writes (vt47: W+0x53a, 0x9482d4,
- * W+0x544), MEF code posts at its start and at a motion frame (4U 0x941dbc = GU atFrame 0xb0a30, S), then a wait with
- * the cond-0 visibility value (4U 0x92213c(this, v) = GU 0xbd650, S) every frame of it. `first` plays while the
- * monster was never frenzied (4U W+0x544 and +0x545 clear), `later` after that. The roar flag: the two flags 4U's roar
- * helper sets every frame (4U 0x922cd8 + 0x93c6c8 = GU 0x7fcbc + 0xc0410, C; GU uEm069_00's 1/45 1/46 do the same,
- * C). Not filled: the frenzy starts at the pick with no motion. */
+ * their motions, P1a; every motion below is in its GU / port bank with 4U's frame count, C). 4U picks the start from
+ * the EMC group 16 of the species' table (0x94603c: 0x93d584(this, 16)): its class condition sends a first frenzy
+ * (W+0x544 and +0x545 clear) to the `first` chain, every later one and a monster frenzied at spawn to `later` (C for
+ * every table's group 16; S that each class condition is the W+0x544 / +0x545 test, read in Tigrex's 0x715bbc and
+ * Stygian's 0x857b48). A step = one 4U action: its motion (setMotionEx with `flags`, blend), the pose byte W+0x790d
+ * its action start writes (class vt47) and its motion end writes, the frenzy state writes (vt47: W+0x53a, 0x9482d4),
+ * MEF code posts at its start and at a motion frame (4U 0x941dbc / motionCheck kind 0 = GU atFrame 0xb0a30, S), then a
+ * wait with the cond-0 visibility value (4U 0x92213c(this, v) = GU 0xbd650, S) every frame of it. `hold`: the wait
+ * starts with the motion (4U starts a held motion and its timer together). `roar`: the flags 4U's action sets every
+ * frame (bit 1: 0x922cd8 = GU 0x7fcbc, bit 2: 0x93c6c8 = GU 0xc0410, C; GU uEm069_00's 1/45 1/46 do the same, C).
+ * Shape of nearly every class (C per row): the fake sleep (pose 1, at its end pose 2 and 300 f with cond-0 2), the
+ * rise (frenzy on, pose 3, MEF 1016 + 1019 = the start burst), the roar (pose 4); `later` is the roar alone with the
+ * frenzy on and MEF 1026 (or 1016 + 1026) at a frame. Not ported, every species: the roar's attack (attackEx at the
+ * roar frame, e.g. Rathian (1, 8, 5)), its plain roar effect (0x93093c + 0xc0819c), the start sting 0x2fd110, class
+ * effects 0x914dfc, Tigrex / Rathian turning 0x91db84, the state class reset 0x9167ec(this, 0) some rises do, and the
+ * Apex branches of the shared helpers (MEF 1027 / 1028, 0x939c00). */
 struct start_step {
     uint16_t mot;
-    uint8_t blend, pose, pose_end, on;
+    uint8_t flags, blend, roar, pose, pose_end, on, hold, cond0;
     uint16_t efx[2];            /* MEF ids posted at the step start (0: none) */
-    uint16_t frame, frame_efx;  /* a MEF id posted at motion frame `frame` (0: none) */
-    uint16_t wait;              /* frames after the motion end */
-    uint8_t cond0;              /* 0xbd650's value during the wait (0: none) */
+    uint16_t frame;             /* the motion frame of frame_efx */
+    uint16_t frame_efx[2];      /* MEF ids posted at motion frame `frame` (0: none) */
+    uint16_t wait;              /* frames after the motion end (with `hold`: after its start) */
 };
-#define START_STEPS 3
-struct start_row { uint16_t gu_id; uint8_t roar; uint32_t mflags; struct start_step first[START_STEPS], later[START_STEPS]; };
+#define AB 3                    /* both roar flags */
+
+/* Rathian, Rathalos (uEm001): first 1/31 1/32 (0x6e7e5c cases 0x1f 0x20) -> 1/33 = 0x6deaf0(2); later 1/34 = 0x6deaf0(3),
+ * MEF 1026 at frame 110 (C) */
+static const struct start_step s_em001_first[] = {
+    { .mot = 0x12, .blend = 6, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x14, .blend = 4, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x4, .blend = 10, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em001_later[] = {
+    { .mot = 0x4, .blend = 10, .roar = AB, .pose = 4, .on = 1, .frame = 110, .frame_efx = { 1026 } }, { 0 } };
+/* Yian Kut-Ku (uEm007, 0x6f3a9c): first 1/34 1/35 1/36; later 1/37, 1026 at frame 112 (C) */
+static const struct start_step s_em007_first[] = {
+    { .mot = 0x12, .blend = 4, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x14, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x4, .blend = 4, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em007_later[] = {
+    { .mot = 0x4, .blend = 4, .roar = AB, .pose = 4, .on = 1, .frame = 112, .frame_efx = { 1026 } }, { 0 } };
+/* Gypceros (uEm009): first 1/34 1/35 (0x6ffc1c) -> 1/36 = 0x6fcc04(1); later 1/38 = 0x6fcc04(2), 1026 at 43 (C) */
+static const struct start_step s_em009_first[] = {
+    { .mot = 0x12, .blend = 4, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x14, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x401, .blend = 4, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em009_later[] = {
+    { .mot = 0x401, .blend = 4, .roar = AB, .pose = 4, .on = 1, .frame = 43, .frame_efx = { 1026 } }, { 0 } };
+/* Tigrex (uEm011): 1/18 (0x7086e4(0)) -> 1/19 (0x708860(0)) -> 1/29 (0x708140(1)); later 1/50 (0x708140(3)), MEF 1026 at
+ * frame 132 (C). setMotionEx flags 0x11 every step. GU uEm032_00 keeps 1/18, 1/19, 1/29 with 4U's motions but has no
+ * 1/50 (C) */
+static const struct start_step s_em011_first[] = {
+    { .mot = 0x16, .flags = 0x11, .blend = 4, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x15, .flags = 0x11, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x1a, .flags = 0x11, .blend = 12, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em011_later[] = {
+    { .mot = 0x1a, .flags = 0x11, .blend = 12, .roar = AB, .pose = 4, .on = 1, .frame = 132, .frame_efx = { 1026 } },
+    { 0 } };
+/* Velocidrome, Gendrome, Iodrome (uEm016): first 1/27 1/28 (0x721610) -> 1/29 = 0x71ee60(1); later 1/31 =
+ * 0x71ee60(2), no roar flags, 1026 at 131 (C) */
+static const struct start_step s_em016_first[] = {
+    { .mot = 0x14, .blend = 4, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x30e, .blend = 6, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x9, .blend = 8, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em016_later[] = {
+    { .mot = 0x9, .blend = 8, .pose = 4, .on = 1, .frame = 131, .frame_efx = { 1026 } }, { 0 } };
+/* Congalala (uEm017): first 1/68 1/69 (0x72a794) -> 1/70 = 0x727418(3); later 1/72 = 0x727418(4), no roar flags, 1026
+ * at 70 (C) */
+static const struct start_step s_em017_first[] = {
+    { .mot = 0x12, .blend = 4, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x10, .blend = 4, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x14, .blend = 2, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em017_later[] = {
+    { .mot = 0x14, .blend = 2, .pose = 4, .on = 1, .frame = 70, .frame_efx = { 1026 } }, { 0 } };
+/* Rajang (uEm019): first 1/90 = 0x730e0c(0): 0x17, then 0x18 held with pose 2 and the 300 f, -> 1/91 = 0x730fa8(0) ->
+ * 1/92 = 0x7302e4(2); later 1/93 = 0x7302e4(3), 1026 at 74 (C) */
+static const struct start_step s_em019_first[] = {
+    { .mot = 0x17, .blend = 4, .roar = AB, .pose = 1 },
+    { .mot = 0x18, .blend = 4, .roar = AB, .pose_end = 2, .hold = 1, .wait = 300, .cond0 = 2 },
+    { .mot = 0x19, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x1d, .blend = 10, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em019_later[] = {
+    { .mot = 0x1d, .blend = 10, .roar = AB, .pose = 4, .on = 1, .frame = 74, .frame_efx = { 1026 } }, { 0 } };
+/* Kecha Wacha (uEm020): first 1/9 1/10 (0x743ba8) -> 1/13 = 0x73e424(1); later 1/14 = 0x73e424(2), no roar flags,
+ * 1016 + 1026 at 140 (C) */
+static const struct start_step s_em020_first[] = {
+    { .mot = 0x10, .blend = 4, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0xf, .blend = 4, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x13, .blend = 2, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em020_later[] = {
+    { .mot = 0x13, .blend = 2, .pose = 4, .on = 1, .frame = 140, .frame_efx = { 1016, 1026 } }, { 0 } };
+/* Tetsucabra, Zamtrios, Tigerstripe (uEm022, shared by 4U ems 21 / 22 / 92; vt47 0x75a9b4 for 21, 0x75b758 for 22 / 92,
+ * same writes): first 1/69 1/70 (0x755344, motions through 0x75d9f0 = setMotion) -> 1/71 = 0x74bca4(3); later 1/77 =
+ * 0x74bca4(4), no roar flags, 1026 at 73 (C) */
+static const struct start_step s_em022_first[] = {
+    { .mot = 0x12, .blend = 6, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x14, .blend = 4, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x4, .blend = 6, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em022_later[] = {
+    { .mot = 0x4, .blend = 6, .pose = 4, .on = 1, .frame = 73, .frame_efx = { 1026 } }, { 0 } };
+/* Najarala, Tidal (uEm023): first 1/20 = 0x762300(0) (setMotionEx flags 1) -> 1/21 = 0x762490(0) -> 1/22 =
+ * 0x761c1c(1); later 1/23 = 0x761c1c(3), 1016 + 1026 at 150 (C) */
+static const struct start_step s_em023_first[] = {
+    { .mot = 0x33, .flags = 0x1, .blend = 20, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x39, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x32, .blend = 12, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em023_later[] = {
+    { .mot = 0x32, .blend = 12, .roar = AB, .pose = 4, .on = 1, .frame = 150, .frame_efx = { 1016, 1026 } }, { 0 } };
+/* Seltas, Desert Seltas (uEm025): first 1/38 = 0x77ee80, 1/39 (0x784bc0 case 0x27) -> 1/40 = 0x77d7e4(5); later 1/41 =
+ * 0x77d7e4(6), no roar flags, 1026 at 27 (C) */
+static const struct start_step s_em025_first[] = {
+    { .mot = 0x12, .blend = 6, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x14, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x5, .blend = 10, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em025_later[] = {
+    { .mot = 0x5, .blend = 10, .pose = 4, .on = 1, .frame = 27, .frame_efx = { 1026 } }, { 0 } };
+/* Seltas Queen (uEm026): first 1/43 1/44 (0x792ecc) -> 1/45 = 0x78cbc8(6); later 1/46 = 0x78cbc8(7), 1026 at 41 (C).
+ * 1/44 and the roar pick their motion by em: 0x308 / 0x5 for em 26, 0x341 / 0x52 for the Desert Queen em 95 (C) */
+static const struct start_step s_em026_first[] = {
+    { .mot = 0x12, .blend = 6, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x308, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x5, .blend = 10, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em026_later[] = {
+    { .mot = 0x5, .blend = 10, .roar = AB, .pose = 4, .on = 1, .frame = 41, .frame_efx = { 1026 } }, { 0 } };
+static const struct start_step s_em095_first[] = {
+    { .mot = 0x12, .blend = 6, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x341, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x52, .blend = 10, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em095_later[] = {
+    { .mot = 0x52, .blend = 10, .roar = AB, .pose = 4, .on = 1, .frame = 41, .frame_efx = { 1026 } }, { 0 } };
+/* Nerscylla, Shrouded (uEm027): first 1/31 = 0x7a0abc: 0x30e then 0x325, pose 2 and the 300 f from its motionCheck(1)
+ * (taken as its end, S; 4U also calls 0xb05168 every frame of the wait, not ported), 1/32 (0x7a5c3c case 0x20) -> 1/33
+ * = 0x79f644(9); later 1/40 = 0x79f644(10), 1026 at 27 (C) */
+static const struct start_step s_em027_first[] = {
+    { .mot = 0x30e, .flags = 0x11, .blend = 4, .roar = AB, .pose = 1 },
+    { .mot = 0x325, .flags = 0x11, .blend = 4, .roar = AB, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x310, .flags = 0x11, .blend = 10, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x5, .blend = 4, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em027_later[] = {
+    { .mot = 0x5, .blend = 4, .roar = AB, .pose = 4, .on = 1, .frame = 27, .frame_efx = { 1026 } }, { 0 } };
+/* Yian Garuga (uEm030): first 1/19 1/20 (0x7c3f50) -> 1/21 = 0x7c1304(2); later 1/22 = 0x7c1304(3), 1026 at 60 (C) */
+static const struct start_step s_em030_first[] = {
+    { .mot = 0x12, .blend = 4, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x14, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x435, .blend = 4, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em030_later[] = {
+    { .mot = 0x435, .blend = 4, .roar = AB, .pose = 4, .on = 1, .frame = 60, .frame_efx = { 1026 } }, { 0 } };
+/* Khezu (uEm036): first 1/37 1/38 (0x7f96b4; no cond-0 call in the wait) -> 1/39 = 0x7f3ba4(2); later 1/40 =
+ * 0x7f3ba4(3), 1026 at 66 (C) */
+static const struct start_step s_em036_first[] = {
+    { .mot = 0x12, .blend = 4, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300 },
+    { .mot = 0x14, .blend = 4, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x24, .flags = 0x11, .blend = 20, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em036_later[] = {
+    { .mot = 0x24, .flags = 0x11, .blend = 20, .roar = AB, .pose = 4, .on = 1, .frame = 66, .frame_efx = { 1026 } },
+    { 0 } };
+/* Basarios, Gravios, Black Gravios (uEm038, cat-1 dispatcher 0x9141c8): first 1/38 = 0x8011a4(0), 1/39 = 0x80131c(0)
+ * -> 1/40 = 0x800b24(2); later 1/41 = 0x800b24(3), 1016 + 1026 at 120 (C) */
+static const struct start_step s_em038_first[] = {
+    { .mot = 0x12, .blend = 4, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x14, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x68, .blend = 6, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em038_later[] = {
+    { .mot = 0x68, .blend = 6, .roar = AB, .pose = 4, .on = 1, .frame = 120, .frame_efx = { 1016, 1026 } }, { 0 } };
+/* Deviljho (uEm042): first 1/50 = 0x80d424(0), 1/51 = 0x80d59c(0) (its start posts 1019 alone) -> 1/52 = 0x80cc5c(2);
+ * later 1/53 = 0x80cc5c(3), 1026 at 100 (C) */
+static const struct start_step s_em042_first[] = {
+    { .mot = 0x12, .blend = 4, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x307, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1019 } },
+    { .mot = 0x5, .blend = 6, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em042_later[] = {
+    { .mot = 0x5, .blend = 6, .roar = AB, .pose = 4, .on = 1, .frame = 100, .frame_efx = { 1026 } }, { 0 } };
+/* Brachydios (uEm044): first 1/16 1/17 (0x822464) -> 1/19 = 0x81c650(2) (1/17 skips 1/18); later 1/20 = 0x81c650(3),
+ * no roar flags, 1026 at 94 (C) */
+static const struct start_step s_em044_first[] = {
+    { .mot = 0x28, .blend = 4, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x30d, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x4, .blend = 6, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em044_later[] = {
+    { .mot = 0x4, .blend = 6, .pose = 4, .on = 1, .frame = 94, .frame_efx = { 1026 } }, { 0 } };
+/* Lagombi (uEm047): first 1/30 1/31 (0x83a1d4) -> 1/32 = 0x83ac2c(1); later 1/33 = 0x83ac2c(2), blend 0, 1026 at 64
+ * (C) */
+static const struct start_step s_em047_first[] = {
+    { .mot = 0x12, .blend = 4, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x14, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x2, .blend = 0, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em047_later[] = {
+    { .mot = 0x2, .blend = 0, .roar = AB, .pose = 4, .on = 1, .frame = 64, .frame_efx = { 1026 } }, { 0 } };
+/* Zinogre, Stygian (uEm048): first 1/35 = 0x847a40(0), 1/36 = 0x847bdc(0) -> 1/37 = 0x847274(2); later 1/39 =
+ * 0x847274(3), 1026 at 66 (C; vt47's pose of 1/37 / 1/39 through a pointer, 4 as every class: S) */
+static const struct start_step s_em048_first[] = {
+    { .mot = 0xf, .blend = 4, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x305, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x314, .blend = 4, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em048_later[] = {
+    { .mot = 0x314, .blend = 4, .roar = AB, .pose = 4, .on = 1, .frame = 66, .frame_efx = { 1026 } }, { 0 } };
+/* Seregios (uEm088): first 1/31 = 0x8ab5c4(0), 1/32 = 0x8ab740(0) (1019 alone) -> 1/33 = 0x8aafcc(2); later 1/34 =
+ * 0x8aafcc(3), 1026 at motionCheck frame 66 (C) */
+static const struct start_step s_em088_first[] = {
+    { .mot = 0x30e, .blend = 6, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x14, .blend = 4, .roar = AB, .pose = 3, .on = 1, .efx = { 1019 } },
+    { .mot = 0x4, .blend = 10, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em088_later[] = {
+    { .mot = 0x4, .blend = 10, .roar = AB, .pose = 4, .on = 1, .frame = 66, .frame_efx = { 1026 } }, { 0 } };
+/* Diablos (uEm099): first 1/20 = 0x8cd280(0), 1/21 = 0x8cd410(0) -> 1/22 = 0x8ccb68(2); later 1/23 = 0x8ccb68(3), 1026
+ * at 110 (C) */
+static const struct start_step s_em099_first[] = {
+    { .mot = 0x12, .blend = 6, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x14, .blend = 4, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x4, .blend = 10, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em099_later[] = {
+    { .mot = 0x4, .blend = 10, .roar = AB, .pose = 4, .on = 1, .frame = 110, .frame_efx = { 1026 } }, { 0 } };
+/* Monoblos (uEm101): first 1/22 1/23 (0x8ddf24) -> 1/24 = 0x8d9c9c(2) (no roar flags, its motion one frame late); later
+ * 1/34 = 0x8d9c9c(3), 1026 at 112 (C) */
+static const struct start_step s_em101_first[] = {
+    { .mot = 0x12, .blend = 6, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x14, .blend = 4, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x404, .blend = 10, .pose = 4 }, { 0 } };
+static const struct start_step s_em101_later[] = {
+    { .mot = 0x404, .blend = 10, .pose = 4, .on = 1, .frame = 112, .frame_efx = { 1026 } }, { 0 } };
+/* Cephadrome (uEm105): first 1/19 = 0x8f3404: 0x12, then 0x13 held with pose 2 (em 105 only) and the 300 f, 1/20
+ * (0x8f71e4 case 0x14) -> 1/21 = 0x8f3b40(0); later 1/26 = 0x8f3b40(1), 1026 at 78 (C) */
+static const struct start_step s_em105_first[] = {
+    { .mot = 0x12, .blend = 6, .roar = AB, .pose = 1 },
+    { .mot = 0x13, .blend = 6, .roar = AB, .pose_end = 2, .hold = 1, .wait = 300, .cond0 = 2 },
+    { .mot = 0x14, .blend = 4, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x206, .blend = 6, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em105_later[] = {
+    { .mot = 0x206, .blend = 6, .roar = AB, .pose = 4, .on = 1, .frame = 78, .frame_efx = { 1026 } }, { 0 } };
+/* Daimyo Hermitaur (uEm107): first 1/23 1/24 (0x900f74; no cond-0 call in the wait) -> 1/25 = 0x8fc934(1) (0x94f440 =
+ * setMotion unless already playing); later 1/29 = 0x8fc934(2), 1016 + 1026 at 72 (C) */
+static const struct start_step s_em107_first[] = {
+    { .mot = 0x30b, .blend = 6, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300 },
+    { .mot = 0x11, .blend = 4, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 0x2, .blend = 8, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em107_later[] = {
+    { .mot = 0x2, .blend = 8, .roar = AB, .pose = 4, .on = 1, .frame = 72, .frame_efx = { 1016, 1026 } }, { 0 } };
+
+struct start_row { uint16_t gu_id; const struct start_step *first, *later; };
+#define START_ROW(id, cls) { id, s_##cls##_first, s_##cls##_later }
 static const struct start_row s_start[] = {
-    /* Seltas Queen: 4U 1/44 (0x308, the lead-in) then her roar 1/46 (0x5); GU 0xf93330 plays the same motions with
-     * blend 8 / 10 (C); the state writes at the first as before, flags 0 and no pose (G: 4U's not read) */
-    { .gu_id = 0x45, .roar = 1,
-      .first = { { .mot = 0x308, .blend = 8, .on = 1 }, { .mot = 0x5, .blend = 10 } },
-      .later = { { .mot = 0x308, .blend = 8, .on = 1 }, { .mot = 0x5, .blend = 10 } } },
-    /* Tigrex: 4U picks the start from his EMC group 16 (0x94603c: 0x93d584(this, 16)), whose test (class condition 5,
-     * 0x715bbc: W+0x544 and +0x545 clear) sends a first frenzy to 1/18 -> 1/19 -> 1/29 and every later one, and a
-     * monster frenzied at spawn (W+0x544 = 1), to 1/50 (C). Every step: setMotionEx flags 0x11 and the two roar flags
-     * every frame (C). 1/18 (0x7086e4(0)): pose 1 (vt47), motion 0x16 blend 4, at its end pose 2 and 300 f with
-     * 0x92213c(this, 2) every frame (the fake sleep), then 1/19. 1/19 (0x708860(0)): the state writes, pose 3, motion
-     * 0x15 blend 8, MEF 1016 and 1019 at its start, then 1/29. 1/29 (0x708140(1)): pose 4, the roar 0x1a blend 12 (its
-     * plain roar effect at frame 132, 4U 0xc0819c, not ported). 1/50 (0x708140(3)): the state writes, pose 4, the
-     * roar 0x1a blend 12, MEF 1026 at frame 132 (C). 1019 and 1026 post the same EFL (em011_009), the frenzy start
-     * burst. GU uEm032_00 keeps 1/18, 1/19, 1/29 with 4U's motions but has no 1/50 (C) */
-    { .gu_id = 0x20, .roar = 1, .mflags = 0x11,
-      .first = { { .mot = 0x16, .blend = 4, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
-                 { .mot = 0x15, .blend = 8, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
-                 { .mot = 0x1a, .blend = 12, .pose = 4 } },
-      .later = { { .mot = 0x1a, .blend = 12, .pose = 4, .on = 1, .frame = 132, .frame_efx = 1026 } } },
+    START_ROW(0x01, em001), START_ROW(0x02, em001), START_ROW(0x08, em007), START_ROW(0x09, em009),
+    START_ROW(0x20, em011), START_ROW(0x0e, em016), START_ROW(0x0f, em016), START_ROW(0x10, em016),
+    START_ROW(0x15, em017), START_ROW(0x17, em019), START_ROW(0x41, em020), START_ROW(0x42, em022),
+    START_ROW(0x43, em022), START_ROW(0x44, em023), START_ROW(0x4c, em025), START_ROW(0x45, em026),
+    START_ROW(0x46, em027), START_ROW(0x12, em030), START_ROW(0x03, em036), START_ROW(0x04, em038),
+    START_ROW(0x05, em038), START_ROW(0x2b, em042), START_ROW(0x3f, em044), START_ROW(0x3d, em047),
+    START_ROW(0x39, em048), START_ROW(0x4d, em088), START_ROW(0x07, em099), START_ROW(0x11, em105),
+    START_ROW(0x13, em107),
+    /* the ports: their 4U class's rows (4U picks: BG 1/38 / 1/41, SZ 1/35 / 1/39, TZ 1/69 / 1/77, TN 1/20 / 1/23,
+     * DS 1/38 / 1/41, DSQ 1/43 / 1/46, SN 1/31 / 1/40, MB 1/22 / 1/34; no em test on these paths but the Queen's) */
+    START_ROW(0x105, em038), START_ROW(0x139, em048), START_ROW(0x143, em022), START_ROW(0x144, em023),
+    START_ROW(0x14c, em025), START_ROW(0x145, em095), START_ROW(0x146, em027), START_ROW(0x107, em101),
 };
 
 /* the aura per species: 4U's MEF records 1013 / 1014 / 1015 (frenzied / + enraged / + tired) and the pose's 1018 have the
@@ -509,24 +725,26 @@ int frenzy_act_c(uint32_t *regs)
         const struct start_step *chain, *s;
         if (!row) { VCALL0(self, SLOT_ACTION_END); return 1; }
         chain = f->chain ? row->later : row->first;
-        if (row->roar) { sleepFlagA(self); sleepFlagB(self); }
+        if (chain[f->step].roar & 1) sleepFlagA(self);
+        if (chain[f->step].roar & 2) sleepFlagB(self);
         for (;;) {                                      /* phase 0: the step's start, 1: its motion, 2: its wait */
             s = &chain[f->step];
             if (f->phase == 0) {
                 if (s->on) frenzy_start(f, "action");
-                f->pose = s->pose;
-                logf("frenzy: %x start %s chain step %u: motion %x blend %u, pose %u", f->id, f->chain ? "later" : "first",
-                     f->step, s->mot, s->blend, f->pose);
+                if (s->pose) f->pose = s->pose;
+                logf("frenzy: %x start %s chain step %u: motion %x flags %x blend %u, pose %u", f->id,
+                     f->chain ? "later" : "first", f->step, s->mot, s->flags, s->blend, f->pose);
                 setTargetMode(self, 0);
                 stopMove(self);
-                setMotionEx(self, s->mot, row->mflags, (float)s->blend, 0.0f);
+                setMotionEx(self, s->mot, s->flags, (float)s->blend, 0.0f);
                 for (int i = 0; i < 2; i++) if (s->efx[i]) start_post(f, self, s->efx[i], "at the step start");
                 f->phase = 1;
                 break;
             }
             if (f->phase == 1) {
-                if (s->frame_efx && atFrame(self, (float)s->frame)) start_post(f, self, s->frame_efx, "at its frame");
-                if (!isMotionEnd(self)) break;
+                if (s->frame_efx[0] && atFrame(self, (float)s->frame))
+                    for (int i = 0; i < 2; i++) if (s->frame_efx[i]) start_post(f, self, s->frame_efx[i], "at its frame");
+                if (!s->hold && !isMotionEnd(self)) break;
                 if (s->pose_end) f->pose = s->pose_end;
                 f->step_t = (float)s->wait;
                 f->phase = 2;
@@ -534,7 +752,7 @@ int frenzy_act_c(uint32_t *regs)
             }
             if (s->cond0) cond0Set(self, s->cond0);
             if (f->step_t > 0.0f && !timerDown(self, &f->step_t, 1.0f)) break;
-            if (f->step + 1 < START_STEPS && chain[f->step + 1].mot) {
+            if (chain[f->step + 1].mot) {
                 f->step++;
                 f->phase = 0;
                 continue;
@@ -633,28 +851,75 @@ int frenzy_stamina_c(uint32_t *regs)
     return 0;
 }
 
+/* the other groups 4U's emd visibility rows (emd +0x88) tie to its condition 10 (frenzied or Apex, 0x948378): mode 1
+ * shows a group only while it holds (`show`, besides the overlay groups 50 / 51 every species has), mode 0 hides one
+ * while it holds (`hide`: the plain eye the frenzy eye replaces), every row's param and threshold 0 (C, the emd of
+ * all 37 4U ems). GU numbers: GU's models keep 4U's group of the same material and vertex count (C, compared per
+ * species: tools/emdata4u.part_rows + tools/mod.py), except Yian Garuga (4U eye group 12 = 9 vertices, GU group 12 =
+ * wing / body; GU's eye is group 11, 18 vertices: G) and GU Zinogre (no group 52 mesh: nothing to show until an arc
+ * carries one). Not ported: the groups' other rows (Kut-Ku 51 under condition 0, Gravios 9 under break rank 6), so a
+ * show here can draw a group another GU parts rule hides; 4U's Basarios row (group 19) names no mesh. Species without
+ * a row: Tigrex, Congalala, Kecha Wacha, Seltas, Seltas Queen, Nerscylla, Khezu, Deviljho, Daimyo and the Desert
+ * Seltas / Queen, Shrouded ports (no condition-10 row but 50 / 51) */
+struct look_row { uint16_t gu_id; uint8_t show, hide; };
+static const struct look_row s_look[] = {
+    { 0x01, 0, 9 }, { 0x02, 0, 9 },             /* Rathian, Rathalos: eye XfB__m01_eye */
+    { 0x08, 0, 4 },                             /* Yian Kut-Ku */
+    { 0x09, 0, 7 },                             /* Gypceros */
+    { 0x0e, 0, 3 }, { 0x0f, 0, 3 }, { 0x10, 0, 3 },   /* the dromes */
+    { 0x17, 0, 14 },                            /* Rajang */
+    { 0x42, 0, 1 }, { 0x43, 0, 1 }, { 0x143, 0, 1 },  /* Tetsucabra, Zamtrios, Tigerstripe */
+    { 0x44, 0, 10 }, { 0x144, 0, 10 },          /* Najarala, Tidal */
+    { 0x12, 0, 11 },                            /* Yian Garuga: 4U's 12 (G, above) */
+    { 0x05, 0, 9 }, { 0x105, 0, 9 },            /* Gravios, Black Gravios: the broken-part mesh 9 */
+    { 0x3f, 0, 19 },                            /* Brachydios */
+    { 0x3d, 0, 4 },                             /* Lagombi */
+    { 0x39, 0, 26 }, { 0x139, 52, 26 },         /* Zinogre, Stygian (light_01 shown) */
+    { 0x4d, 0, 2 },                             /* Seregios */
+    { 0x07, 0, 5 },                             /* Diablos */
+    { 0x107, 0, 2 },                            /* Monoblos: the amber eye */
+    { 0x11, 0, 1 },                             /* Cephadrome */
+};
+
+static uint32_t *vis_word(void *self, uint32_t g) { return &FIELD(uint32_t, self, EN_GROUP_VIS + 4 * (g >> 5)); }
+
 int frenzy_look_c(uint32_t *regs)
 {
     typedef int (*blocked_t)(void *);
     void *self = (void *)regs[R4];
     struct frz *f = find(self);
+    const struct look_row *row = 0;
     uint32_t *w, before;
     int show;
     if (!f) return 0;
-    w = &FIELD(uint32_t, self, EN_GROUP_VIS + 4 * (GROUP_A >> 5));   /* GROUP_A and GROUP_B share a word */
+    for (uint32_t i = 0; i < sizeof s_look / sizeof s_look[0]; i++)
+        if (s_look[i].gu_id == f->id) { row = &s_look[i]; break; }
+    w = vis_word(self, GROUP_A);                        /* GROUP_A and GROUP_B share a word */
     before = *w;
     show = f->on && !((blocked_t)((*(uint32_t **)self)[SLOT_THINK_BLOCKED]))(self);
     if (show) *w |= 1u << (GROUP_A & 31) | 1u << (GROUP_B & 31);
+    if (show && row && row->show) *vis_word(self, row->show) |= 1u << (row->show & 31);
+    if (f->on && row && row->hide) *vis_word(self, row->hide) &= ~(1u << (row->hide & 31));   /* 4U: cond 10 alone */
 #ifdef TEST_FRENZY
     if (f->vis_logged != show + 1) {
         f->vis_logged = (uint8_t)(show + 1);
-        logf("frenzy: %x groups %u / %u %s (visibility word %x after GU's parts states, %x now)", f->id, GROUP_A,
-             GROUP_B, show ? "shown" : "left hidden", before, *w);
+        logf("frenzy: %x groups %u / %u %s, extra show %u hide %u (visibility word %x after GU's parts states, %x now)",
+             f->id, GROUP_A, GROUP_B, show ? "shown" : "left hidden", row ? row->show : 0, row ? row->hide : 0, before,
+             *w);
     }
 #else
     (void)before;
 #endif
     return 0;
+}
+
+uint32_t frenzy_flag(void *self, uint32_t field)
+{
+    struct frz *f = find(self);
+    if (!f) return 0;
+    if (field == 0x53a) return f->on;
+    if (field == 0x544) return f->once;
+    return 0;                                           /* 0x545: Apex once, not ported (Phase 5) */
 }
 
 int frenzy_pack_begin_c(uint32_t *regs) { s_pack = (void *)regs[R0]; return 0; }

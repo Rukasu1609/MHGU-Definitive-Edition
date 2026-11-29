@@ -288,11 +288,13 @@ installable package with its own card; port quests with a GU-native frenzied par
   the Lv1 tint entries (the other 6 had them).
 - Engine rows merged: SPECIES (frenzy4u.py), s_aura, s_quests for the ports' own bosses. Their GU-native partners
   (10778 em057 2, 1024 em077 1, 10780 em005 2, 11140 em076 1, 11373 em017 1) wait for Phase 3 arcs.
-- Open: the ports' s_start rows (4U group 16 picks: BG 1/38 / 1/41, SZ 1/35 / 1/39, TZ 1/69 / 1/77, TN 1/20 /
-  1/23, DS 1/38 / 1/41, DSQ 1/43 / 1/46, SN 1/31 / 1/40, MB 1/22 / 1/34; motions from the roar helpers, not read);
-  Tidal's overcome script; the runner modes 5 / 6 for Desert Seltas / Shrouded; Stygian's group 52 (shown under 4U
-  cond 10) and his W+0x544 / +0x545 test (em057_01_ai.c, unwired); Monoblos' amber eye (group 2) hidden by 4U while
-  frenzied; m10830 (Tigerstripe "Suppress its Frenzy" quest, rank as 11493).
+- Done in Phase 3 (engine): s_start rows for all 37 species (4U group-16 picks, C), overcome scripts (state class 0 =
+  10/217; the runner mode is the state class, C; 4 port script addresses corrected), per-species show / hide groups
+  under 4U cond 10 (s_look), Stygian's sz_rest_w4u reads the engine (frenzy_flag).
+- Open: overcome scripts for the dromes, Najarala, Tidal, Lagombi (script types 9 / 38 / 52 not decoded); the
+  airborne / hanging overcomes (10/226, 10/227) and Zamtrios' ice form; the roar's attack and plain roar effect; GU
+  Zinogre has no group-52 mesh; Yian Garuga's eye group 11 (G); m10830 (Tigerstripe "Suppress its Frenzy" quest, rank
+  as 11493).
 
 ## Plan
 0. Research (done): this file. 1a. Research: the per-hit overcome value, which frenzy / overcome / Apex actions and

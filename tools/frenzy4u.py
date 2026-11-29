@@ -15,7 +15,14 @@ Marks: C = read in 4U code or data, S = strong (notes/frenzy-apex.md).
 - Overcome scripts: the 4U class's reaction script (runner 0x9197c0 = GU 0xa134c, S) at the address SPECIES names:
   u32 pairs (type, value) up to type 0xfe / 0xff; type 0 / 1 = a 24-byte motion record {u32 motion, s32 blend, s32
   start, u32 flags, u32 count, u32}, which GU's runner reads with float blend / start (GU 0x17e87a0.., C); type 3 =
-  wait frames.
+  wait frames. Another type whose value points into 4U's image (9, 38, 52: structs with floats, motions and more
+  pointers, layout not read) would hand GU a 4U address, so such a script is refused here (SPECIES keeps 0).
+- Which script: 4U's overcome (reaction 8, 0x949634) requests 10/217 for every frenzy em while its state class W+0x1c8
+  is 0 (ground), 10/225 in classes 1 / 3, 10/28 in 2, 10/226 in 5 (Seltas, Desert Seltas: airborne), 10/227 in 6
+  (Khezu, Nerscylla, Shrouded: hanging), else 10/27 (C). SPECIES names the 10/217 script of the 4U em (the class's
+  10/x dispatcher resolved with W+0x1c0 = that em, tools/disp4u.py, C). The runner's third argument is the state
+  class the script runs in (0x9197c0 -> 0x9167ec(this, mode): W+0x1c8 = mode and its per-class data, C): 0 for every
+  10/217 script; the 5 / 6 of Desert Seltas / Shrouded belonged to their 10/226 / 10/227 scripts (formerly here).
 """
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -28,20 +35,32 @@ TIMER_A, TIMER_B = 0xf3a2b8, 0xf3a2fe
 EM_COUNT = 123                     # 4U em ids 0..122: the threshold tables are contiguous (0xffecb8 + 2 * 123)
 SPEED_MAX = 8                      # pairs per speed table (the longest 4U table seen holds 5)
 
-# GU em ID -> (4U em, 4U overcome reaction script address or 0 = not filled). List C of notes/frenzy-apex.md.
+# GU em ID -> (4U em, 4U 10/217 overcome script address or 0 = not filled). List C of notes/frenzy-apex.md. Marks: C =
+# the dispatch read (0x949634 + the class's 10/x dispatcher); the class / em of each address in the comment.
 SPECIES = {
-    0x01: (1, 0), 0x02: (2, 0), 0x08: (7, 0), 0x09: (9, 0),
-    0x20: (11, 0xfd4ff8),  # Tigrex: uEm011 10/217's script, the overcome at state class W+0x1c8 = 0 (4U 0x949634, S)
-    0x0f: (13, 0), 0x10: (14, 0),
-    0x0e: (16, 0), 0x15: (17, 0), 0x17: (19, 0), 0x41: (20, 0), 0x42: (21, 0), 0x43: (22, 0), 0x44: (23, 0),
-    0x4c: (25, 0), 0x45: (26, 0xfde1d4),  # Seltas Queen: uEm026 10/217's script (q2_actions.py, C)
-    0x46: (27, 0), 0x12: (30, 0), 0x03: (36, 0), 0x04: (38, 0), 0x05: (40, 0), 0x2b: (42, 0), 0x3f: (44, 0),
-    0x3d: (47, 0), 0x39: (48, 0), 0x4d: (88, 0), 0x07: (99, 0), 0x11: (105, 0), 0x13: (107, 0),
-    # the ports (variant 1 ids), their 4U class's 10/217 script (S: Black Gravios / Stygian = uEm038 / uEm048's
-    # reaction scripts); 4U runs Desert Seltas' with runner mode 5 and Shrouded's with 6, frenzy.c always 0 (G: the
-    # mode's meaning not traced); Tidal's script not parsed
-    0x105: (41, 0xfe6d10), 0x139: (49, 0xfec710), 0x143: (92, 0xfd9dd4), 0x144: (93, 0),
-    0x14c: (94, 0xfdd08c), 0x145: (95, 0xfde1d4), 0x146: (96, 0xfdf8a0), 0x107: (101, 0xff97a8),
+    0x01: (1, 0xfd1de8), 0x02: (2, 0xfd1de8),        # Rathian, Rathalos: uEm001 0x6e9118 (C)
+    0x08: (7, 0xfd3010), 0x09: (9, 0xfd41bc),        # Kut-Ku uEm007 0x6f4cbc, Gypceros uEm009 0x700dc0 (C)
+    0x20: (11, 0xfd4ff8),  # Tigrex: uEm011 0x712728 (C; the overcome at state class W+0x1c8 = 0, 4U 0x949634)
+    # the dromes (uEm016 0x7220d8): 0xfd6ab8 holds types 38 / 52 with 4U pointers (refused, docstring): not filled
+    0x0f: (13, 0), 0x10: (14, 0), 0x0e: (16, 0),
+    0x15: (17, 0xfd773c), 0x17: (19, 0xfd842c),      # Congalala uEm017 0x72b664, Rajang uEm019 0x736fc4 (C)
+    0x41: (20, 0xfd93ec),                            # Kecha Wacha uEm020 0x744984 (C; ends with type 0xfe)
+    # Tetsucabra, Zamtrios (uEm022 0x757068, shared by 4U ems 21 / 22 / 92): the plain form (REC_MODE & 3 != 2, C);
+    # Zamtrios' ice form (mode 2) runs another (0xfd9d44 for 92), not ported
+    0x42: (21, 0xfd9d64), 0x43: (22, 0xfd9d64),
+    0x44: (23, 0),  # Najarala uEm023 0x768094: 0xfdb274 opens with type 9 (a 4U pointer, refused): not filled
+    0x4c: (25, 0xfdcca4), 0x45: (26, 0xfde1d4),      # Seltas uEm025 0x785b58, Seltas Queen uEm026 0x79463c (C)
+    0x46: (27, 0xfdf368), 0x12: (30, 0xfe1d6c),      # Nerscylla uEm027 0x7a6804, Garuga uEm030 0x7c50b4 (C)
+    0x03: (36, 0xfe5638),  # Khezu uEm036 0x7fa654: 0x940b50 != 2 (S: its other answer 2 runs 0xfe5610)
+    0x04: (38, 0xfe6d10), 0x05: (40, 0xfe6d10),      # Basarios, Gravios uEm038 0x807014 (C)
+    0x2b: (42, 0xfe7a94), 0x3f: (44, 0xfe897c),      # Deviljho uEm042 0x813994, Brachydios uEm044 0x8242f4 (C)
+    0x3d: (47, 0),  # Lagombi uEm047 0x83f298: 0xfeadfc opens with type 9 (a 4U pointer, refused): not filled
+    0x39: (48, 0xfec710), 0x4d: (88, 0xff6044),      # Zinogre uEm048 0x854ad0 (type 55 value 0), Seregios 0x8b0d50 (C)
+    0x07: (99, 0xff8708), 0x11: (105, 0xffb454), 0x13: (107, 0xffc9d4),   # Diablos, Cephadrome, Daimyo (C)
+    # the ports (variant 1 ids): their 4U em's 10/217 script (C)
+    0x105: (41, 0xfe6d10), 0x139: (49, 0xfec710), 0x143: (92, 0xfd9d64),
+    0x144: (93, 0),  # Tidal: 0xfdb2a4 opens with type 9 (refused), not filled
+    0x14c: (94, 0xfdcca4), 0x145: (95, 0xfde1fc), 0x146: (96, 0xfdf368), 0x107: (101, 0xff97a8),
 }
 
 
@@ -73,6 +92,8 @@ def script_c(mem, gu, addr):
                         % (rec, m, blend, start, flags, count, last))
             items.append('{ %u, &%s }' % (t, rec))
         else:
+            if BASE_4U <= v < BASE_4U + len(mem):
+                sys.exit('frenzy4u: script %#x (GU %#x): type %u carries the 4U pointer %#x, GU cannot read it' % (addr, gu, t, v))
             items.append('{ %u, (const void *)%u }' % (t, v))
         if t in (0xfe, 0xff): break
         if len(items) > 32: sys.exit('frenzy4u: script %#x has no end' % addr)
