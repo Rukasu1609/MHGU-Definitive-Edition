@@ -391,10 +391,8 @@ One build of everything: core 3.2.0, all monster / map packages, frenzy 0.1.1, a
 to MHGU Recomp; LDN on two Ryujinx instances). Buttons in Xbox letters (Ryujinx positional map): confirm = B, back = A.
 Play, close the game, and I read the log; only what a log cannot show is asked (looks, sounds, text on screen).
 
-1. Wystones (village): Item Box -> "Manage Wystones" (the tenth entry, the list scrolls by one): B cycles a slot
-   (no stone, Brace Lv1 / Lv2, Force, Element, Drive), A goes back. In a quest the two stones sit at the END of the item
-   bar (4U's icons, grey while active / recharging); use one like a whetstone. Look / listen: icons, the swipe and
-   activation sounds, the chime when ready.
+1. Wystones: the checklist in notes/apex-wystones.md "Playtest checklist" (ten Item Box rows, the picker, the
+   item bar, use, recharge).
 2. Frenzy, one quest per kind (the purple OUTBREAK icon on the board):
    - village Low Rank 431 (4U 513), village ★10 High Rank 1060 / 1061 / 1063 (4U 908 / 909 / 910: "suppress the
      frenzy N times", subquest type 14) and 1064 (4U 2628);

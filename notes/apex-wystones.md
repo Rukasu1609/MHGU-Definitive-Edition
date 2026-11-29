@@ -625,18 +625,19 @@ Gone: wyb_rec 0x192530, wyb_slot 0x19b670, wyb_find 0x19b6e4, wyb_name 0x550744,
 - Open (S / G): that the menu's open animation leaves instance 33's visibility as wui_menu_setup set it; that
   cGUI+0x298 is the instance count (icons.c reads it so).
 
-### Playtest checklist (Wystones; read the log, then ask only about visuals)
+### Playtest checklist (Wystones; read the log, then ask only about visuals; Xbox letters on Ryujinx's / the
+Recomp's positional map: confirm = B, back = A)
 1. Village, Item Box: ten rows on screen, "Manage Wystones" the 7th (after Manage Equipment), separator lines under
    every row, the window tall enough (visual: ask); Equipment Set, Change Style/Arts and Provision Division one row
    lower, each opening its own screen; a greyed entry still greyed on its new row. Help line on ours: "Choose the
    Wystones you take on quests." Log (once per menu_left load): `wystone ui: menu_left patched: 32 -> 34 instances,
    1099 -> 1143 params, row 32 at y 324, line 33 at y 324, 29808 -> 30800 bytes` and `wystone ui: frenzy package
    installed ...`.
-2. A on it: two slot rows with item names ("Wystone Lv1: Brace" ..) or "No Wystone"; the help line shows the slot's
+2. B on it: two slot rows with item names ("Wystone Lv1: Brace" ..) or "No Wystone"; the help line shows the slot's
    description. Log: `wystone ui: open (slots t0 / t1)`.
-3. A on a slot: five rows No Wystone, Brace, Force, Element, Drive; left / right on a stone row switches Lv1 / Lv2 in
-   its name; the help line follows the cursor with the stone's description. A picks (log `wystone ui: slot k = type t
-   level l`), picking the other slot's type plays GU's refusal sound and does nothing (log `... is the other slot's`), B returns to the slots, B
+3. B on a slot: five rows No Wystone, Brace, Force, Element, Drive; left / right on a stone row switches Lv1 / Lv2 in
+   its name; the help line follows the cursor with the stone's description. B picks (log `wystone ui: slot k = type t
+   level l`), picking the other slot's type plays GU's refusal sound and does nothing (log `... is the other slot's`), A returns to the slots, A
    again to the top list.
 4. Quest: the stones sit after the last pouch item, before the quest's fixed items (where the bar starts), with 4U's
    icons; log `wystone: hunter X: stones t0 Lvl0 / t1 Lvl1`.
@@ -644,7 +645,7 @@ Gone: wyb_rec 0x192530, wyb_slot 0x19b670, wyb_find 0x19b6e4, wyb_name 0x550744,
    `wystone: hunter X stone t Lvl (slot k) active N s at T s`; the icon greys; a second press while grey does nothing.
 6. After active + recharge (Brace 110 + 90 s, Element 80 + 90, Force 70 + 110, Drive 65 + 130): SE 431 and log
    `wystone: stone t (slot k) ready`; the icon is coloured again.
-7. Against a frenzied / Apex monster with TEST_FRENZY: `wystone: hit kind ..: raw x120% ..` (Force), `Brace: damage
+7. Against a frenzied / Apex monster: `wystone: hit kind ..: raw x120% ..` (Force), `Brace: damage
    taken ..`, the overcome counter as before.
 8. Without the frenzy package installed: GU's 9 rows, no entry (log `... missing: the Item Box entry hidden`, no
    `menu_left patched`). With another UI mod's menu layout: `menu_left has another layout ...`, GU's rows.
