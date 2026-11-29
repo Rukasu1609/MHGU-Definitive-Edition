@@ -1020,9 +1020,6 @@ name_entry = 227                    # the parent's (Tidal Najarala's)
 notes = false
 upgrade_in = [11453]                # Tidal's 11453 (4U m11022, whose boss is Apex Tidal em120): her 0x144 boss
                                     # becomes 0x344 while the apex package is installed (the maintainer's decision)
-quests = [11394]                    # 4U m11018 (Apex Tigrex, its guest_in): held here for the stage alias alone
-quest_append = true                 # (an entry has one stage_alias, apex_tigrex's is Battlequarters; build_apex_quest.py
-stage_alias = [13, 31]              # QUESTS owner): Sunken Hollow (maps/sunken_hollow), the Primal Forest's alias
 
 [[monster]]
 name = "apex_tigrex"                     # Apex Tigrex
@@ -1037,10 +1034,11 @@ save = "lease"
 name_entry = 27                     # the parent's (GU's entry = its registry index)
 notes = false
 standin_id = 0x20                   # its quests name the parent (loader-visible), swapped to its ID at spawn
-quests = [11392]                    # 4U m11019 (monsters/apex/tools/build_apex_quest.py)
+quests = [11392, 11394]             # 4U m11019 m11018 (monsters/apex/tools/build_apex_quest.py)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
-guest_in = [11394]                  # 4U m11018 on Sunken Hollow (apex_tidal_najarala's quest: its stage alias)
 stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
+quest_maps = [[11394, "sunken_hollow"]]   # a quest on another map than stage_alias' (module/port.c port_quest_stage;
+                                    # the maintainer, 2026-11-30): 4U m11018 on Sunken Hollow
 
 [[monster]]
 name = "apex_seregios"                   # Apex Seregios

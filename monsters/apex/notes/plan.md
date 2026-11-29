@@ -117,10 +117,10 @@ several packages share one map's alias). The package requires frenzy, heavens_mo
 | 11390 | 60247 DLC | Primal Forest 13 | G4 | A.Deviljho 9 | 112/120/91 (q11410; 1.92 / 1.75 over 60226, Deviljho's only plain G quest, a two-boss one) | deliver |
 | 11394 | 11018 G3 | Sunken Hollow 13 (alias) | G4 | A.Tigrex 9 | 89/111/87 (q11405; 1.09 / 1.44 over 60229) | wound head (1) |
 
-11394's owner is apex_tidal_najarala (quests = [11394], stage_alias = [13, 31], the package requires sunken_hollow):
-an entry holds one stage_alias, apex_tigrex's is Battlequarters (11392), and port.c port_running_stage takes the owner's.
-Apex Tigrex is its guest_in (main.c standin_swap: a guest's stand-in 0x20 -> 0x320; build_apex_quest.py QUESTS
-owner). A per-quest alias in the core would let apex_tigrex own it (the maintainer's call).
+11394 is apex_tigrex's, on another map than its stage_alias (Battlequarters, 11392): allocations.toml quest_maps =
+[[11394, "sunken_hollow"]] (the package requires sunken_hollow), read by module/port.c port_quest_stage for
+port_running_stage, stage_alias.c's stage names and port_quest_present (the maintainer, 2026-11-30: a per-quest map in
+the core instead of the first version's owner workaround).
 Engine rows: module/frenzy.c s_quests (the Apex IDs, 11386's frenzied GU-native bosses, 11453's Apex Tidal, the two
 intruder upgrades below).
 Apex intruders in other packages' quests, OPTIONAL (the maintainer, as 11453): allocations.toml upgrade_in now takes a

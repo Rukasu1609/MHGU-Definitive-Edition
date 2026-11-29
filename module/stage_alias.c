@@ -111,8 +111,8 @@ int stage_khezu_sound_c(uint32_t *regs)
  * stage (file +20). S for the record layout, C for the reads. */
 static const struct port_stage *quest_stage(uint32_t id)  /* a listed quest's stage while its owner is installed */
 {
-    int m = port_quest_owner(id, 0), t;
-    if (m >= 0) return port_monsters[m].stage && port_installed(m) ? &port_stages[port_monsters[m].stage - 1] : 0;
+    int m = port_quest_owner(id, 0), t, s = m >= 0 ? port_quest_stage(m, id) : 0;
+    if (m >= 0) return s && port_installed(m) ? &port_stages[s - 1] : 0;
     t = port_tour_of(id);
     return t >= 0 && port_tours[t].stage && port_tour_present(t) ? &port_stages[port_tours[t].stage - 1] : 0;
 }

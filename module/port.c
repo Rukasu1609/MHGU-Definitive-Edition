@@ -223,8 +223,8 @@ int port_tour_present(int t)
     return s_present[t] == 1;
 }
 
-/* present = nativeNX/loc/quest/questData/questData_%07d.ext exists and, when it has a frenzied GU-native boss, its
- * frenzy arc (the frenzy package it requires) */
+/* present = nativeNX/loc/quest/questData/questData_%07d.ext exists, a quest on a map of its own (quest_maps) has that
+ * map, and, when it has a frenzied GU-native boss, its frenzy arc (the frenzy package it requires) */
 int port_quest_present(int m, int k)
 {
     static uint8_t s_present[PORT_N][PORT_QUESTS];   /* 0 not checked, 1 yes, 2 no */
@@ -235,7 +235,12 @@ int port_quest_present(int m, int k)
     put(p, ".ext");
     uint32_t r = fs_entry_type(&type, path);
     s_present[m][k] = !r && type == 1 ? 1 : 2;
+    int s = port_quest_stage(m, id);
     if (s_present[m][k] != 1) logf("mhgu-de: %s quest %u NOT present (%s)", port_monsters[m].name, id, path);
+    else if (s && s != port_monsters[m].stage && !port_stage_installed(&port_stages[s - 1])) {   /* quest_maps */
+        s_present[m][k] = 2;
+        logf("mhgu-de: %s quest %u NOT present (its map %s is missing)", port_monsters[m].name, id, port_stages[s - 1].name);
+    }
     else if (!frenzy_quest_ready(id)) {             /* a frenzied GU-native boss without its arc (frenzy.c) */
         s_present[m][k] = 2;
         logf("mhgu-de: %s quest %u NOT present (its frenzy arcs are missing)", port_monsters[m].name, id);
@@ -308,11 +313,18 @@ int port_running_quest(int *which)
     return m >= 0 && port_installed(m) ? m : -1;
 }
 
+int port_quest_stage(int m, uint32_t id)
+{
+    for (int i = 0; i < port_quest_map_n; i++)
+        if (port_quest_maps[i].quest == id) return port_quest_maps[i].stage;
+    return port_monsters[m].stage;
+}
+
 const struct port_stage *port_running_stage(void)
 {
     uint32_t id = port_quest_id();
-    int m = port_quest_owner(id, 0), t;
-    if (m >= 0) return port_monsters[m].stage && port_installed(m) ? &port_stages[port_monsters[m].stage - 1] : 0;
+    int m = port_quest_owner(id, 0), t, s = m >= 0 ? port_quest_stage(m, id) : 0;
+    if (m >= 0) return s && port_installed(m) ? &port_stages[s - 1] : 0;
     t = port_tour_of(id);
     return t >= 0 && port_tours[t].stage && port_tour_present(t) ? &port_stages[port_tours[t].stage - 1] : 0;
 }

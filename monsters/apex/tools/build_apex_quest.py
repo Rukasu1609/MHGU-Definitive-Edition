@@ -8,8 +8,8 @@ with this package's QUESTS and the Apex additions below.
 Writes (default DIR = monsters/apex/romfs) the quest arc, loose questData / questLink and the 7 GMDs per quest, and
 prints the module/frenzy.c s_quests rows (`apex row`; the frenzy builder's own `frenzy row` lines name the parent). Marks: C = read in data / code, S = strong, G = guess.
 
-An entry holds one stage_alias: a quest on a map whose Apex boss' entry has another one names an `owner` (QUESTS) that
-holds that map's alias and no Apex of the quest, its Apex bosses all guest_in (11394: Apex Tigrex on Sunken Hollow).
+An entry holds one stage_alias; a quest on another map takes it from the entry's quest_maps (11394: Apex Tigrex on
+Sunken Hollow, allocations.toml). An `owner` (QUESTS) names an entry that holds the quest without an Apex of it.
 Apex bosses (C, tools/alloc.py variant_alias / standin_id): a boss record names the Apex's parent (its entry's
 standin_id, GU's own ID of the species: board icon, loader, records of the species), swapped to the Apex ID at spawn
 (module/main.c standin_swap: the quest's owner entry, or a guest_in entry of the same package). An objective or subquest
@@ -97,12 +97,10 @@ QUESTS = {
     # maintainer chose (2026-11-29, option B of a G4 comparison) 4U 60247's ratio over a standard 4U Apex G3 quest (1.09 /
     # 1.37) applied to our Apex single G4 level (85 / 107): 90 / 116, Alatreon-level HP, Teostra / Nakarkos attack
     60247: dict(quest=11390, star=14, rows={0: ('rows', 90, 116)}),
-    11018: dict(quest=11394, star=14, map='sunken_hollow', owner='apex_tidal_najarala', rows={0: ('ref', 60229)}),
+    11018: dict(quest=11394, star=14, map='sunken_hollow', rows={0: ('ref', 60229)}),
     # Apex Tigrex on Sunken Hollow (2026-11-29, once PR #60 brought the map): as 11019 (11392), base GU's G4 single
-    # Tigrex (11405, 84 / 97 / 87). Owner: an entry holds one stage_alias and apex_tigrex's is Battlequarters (11392),
-    # so the quest sits in apex_tidal_najarala's `quests` (no quest of its own, stage_alias = Sunken Hollow; module/
-    # port.c port_running_stage takes the owner's alias) and Apex Tigrex is its guest_in (main.c standin_swap swaps
-    # a guest's stand-in as an owner's)
+    # Tigrex (11405, 84 / 97 / 87). apex_tigrex's stage_alias is Battlequarters (11392): this quest's map comes from
+    # its quest_maps row (allocations.toml; module/port.c port_quest_stage)
 }
 F.QUESTS = QUESTS
 

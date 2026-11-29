@@ -362,9 +362,9 @@ Decisions:
   no GU village 5 record)), 11315 = 4U m10837 (G3, Nerscylla 1 + Tetsucabra 1, wound Tetsucabra's back = 3, C; rows
   61/94/86 and 58/97/86 on q11348's multi rows), both frenzy package with map = "sunken_hollow" (the package requires
   it; module/port.c port_tour_present keeps them off without the map); 11394 = 4U m11018 (apex package, G4, Apex
-  Tigrex 9, wound head; 89/111/87, 4U 1.09 / 1.44 over m60229 on q11405). No intruders in the three (C). 11394 sits
-  in apex_tidal_najarala's quests for its stage_alias [13, 31] (an entry holds one alias, apex_tigrex's is
-  Battlequarters), Apex Tigrex as guest_in (monsters/apex/notes/plan.md). Routes (C, static): every frenzied boss
+  Tigrex 9, wound head; 89/111/87, 4U 1.09 / 1.44 over m60229 on q11405). No intruders in the three (C). 11394 is
+  apex_tigrex's, its map from allocations.toml quest_maps (module/port.c port_quest_stage; monsters/apex/notes/
+  plan.md). Routes (C, static): every frenzied boss
   keeps GU's ID and registry manifest (the Apex shares its parent's area file IDs, emNNN_03_manifest.json fields
   40..44), the frenzy arc only replaces the arc file, and area files resolve by manifest file ID through 0x152960
   (port.c file_id_c -> route_c, by port_running_alias = the quest's map while its stage is 13), so they get the map's

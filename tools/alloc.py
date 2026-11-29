@@ -27,7 +27,8 @@ for a GU-native parent, any quest of another package's entry naming it (Apex Raj
 module/main.c standin_swap, table PORT_UPGRADES of the header), `upgrade_only = [quest, ...]` (a part of upgrade_in,
 GU-native parent: the quest's intruder slot of the parent ID is there for this entry alone; while it is not installed
 the core takes the slot out of the intruder roll, module/main.c port_upgrade_strip: Apex Seregios in Black Gravios'
-11430).
+11430), `quest_maps = [[quest, map], ...]` (one of its quests on another map package than its stage_alias', a map its
+package requires: module/port.c port_quest_stage; Apex Tigrex's 11394 on Sunken Hollow).
 [[map]] entries: a map package (maps/<name>) that owns quest IDs, never a registry index: its Harvest Tours (`quests`,
 described by the map's package.toml [[tour]] tables: tours()), appended to the quest list right after the quests of
 the monster `append_after` (module/quest.c).
@@ -190,6 +191,11 @@ def stage_map(m):
     return mine[0]
 
 
+def quest_map_names(m):
+    """the map packages with a stage alias that entry m's package requires: the maps its quest_maps may name"""
+    return [r for r in paths.requires(m['name']) if r in paths.maps() and 'stage' in paths.package_toml(r)]
+
+
 def offset(name, table, sub=None, reg=None):
     """records the entries before `name` in append order (data_entries) append to `table` (weapons: sub = 'w00'..)"""
     n = 0
@@ -300,6 +306,11 @@ def check(reg=None, gu_main=paths.GU_MAIN):
         sa = m.get('stage_alias')
         if sa and not pools['stage_folder'][0] <= sa[1] <= pools['stage_folder'][1]:
             errs.append('%s: stage folder %d outside the pool' % (m['name'], sa[1]))
+        for qm in m.get('quest_maps', []):              # [quest, map]: one quest on another map (port.c port_quest_stage)
+            if not (isinstance(qm, list) and len(qm) == 2 and qm[0] in m.get('quests', [])):
+                errs.append('%s: quest_maps %r: [one of its quests, a map package]' % (m['name'], qm))
+            elif qm[1] not in quest_map_names(m):
+                errs.append('%s: quest_maps %r: no map with a [stage] in its package\'s requires' % (m['name'], qm))
         for key, models in (('armor model', m.get('armor_models', [])),
                             *(('w%s model' % c[1:], [v]) for c, v in m.get('weapon_models', {}).items())):
             for v in models:
