@@ -48,6 +48,9 @@ struct port_stage {
     uint32_t n_routes;                    /* [routes]: GU monsters' area files on the alias (port.c route_c) */
     const struct port_route *routes;
     int8_t data;                          /* its own data file: port_data slot PORT_N + data; -1 = none */
+    uint32_t bgm_id;                      /* allocations.toml [[map]] bgm_ids: its own battle theme's sequence id in its
+                                             battle STQR (module/bgm.c map_theme); 0 = the host stage's theme */
+    uint32_t bgm_stqr;                    /* path hash of that STQR (tools/alloc.py battle_stqr_path, its stage arc) */
 };
 extern const struct port_stage port_stages[];       /* out/port_monsters.c */
 
@@ -126,6 +129,8 @@ int port_tour_present(int t);
 /* the stage of the accepted / running quest (a monster's or a tour's) while its owner is installed, else 0 */
 const struct port_stage *port_running_stage(void);
 const struct port_stage *port_running_alias(void);  /* port_running_stage while the quest plays on its GU stage */
+/* a loaded resource by path hash (crc32 ^ ~0) and type, 0 if not loaded (the resource manager's own search) */
+void *port_resource(uint32_t hash, uint32_t type);
 /* 1 = the map's stage arc nativeNX/arc/stage/m<folder>d/m<folder>d.arc is present */
 int port_stage_installed(const struct port_stage *s);
 /* the stand-in ID monster m's quests[k] name (standin_alt where its mask has bit k, else standin_id; 0 = none) */

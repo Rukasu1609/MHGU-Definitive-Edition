@@ -584,14 +584,17 @@ def monsters_c(stub=False):
         links = [0] * PORT_STAGE_AREAS       # port.h links: both directions of each exit
         for a, b in st.get('links', []):
             links[a] |= 1 << b; links[b] |= 1 << a
-        out.append('    {"%s", %d, %d, 0x%x, 0x%x, %d, {%s}, {%s}, {%s}, %sf, %d, 0x%x, %d, %d, {%s}, %d, routes_%d, %d},'
+        bgm = next((e.get('bgm_ids', [0])[0] for e in alloc.maps() if e['name'] == mp), 0)   # its own battle theme
+        bgm_hash = zlib.crc32(alloc.battle_stqr_path(t['folder']).encode('ascii')) ^ 0xFFFFFFFF if bgm else 0
+        out.append('    {"%s", %d, %d, 0x%x, 0x%x, %d, {%s}, {%s}, {%s}, %sf, %d, 0x%x, %d, %d, {%s}, %d, routes_%d, %d, '
+                   '0x%x, 0x%x},'
                    % (mp, t['gu_stage'], t['folder'], sum(1 << a for a in st.get('hold_kobj_areas', [])),
                       sum(1 << (kk - 48) for kk in st.get('kinds', [])), len(st.get('maprec', [])),
                       ', '.join('%rf' % float(r[0]) for r in mr), ', '.join('%d' % r[1] for r in mr),
                       ', '.join('%d' % r[2] for r in mr), repr(float(st.get('wholemap_k', 0))), board.get(mp, 0),
                       sum(1 << a for a in st.get('ceiling_areas', [])), int(bool(st.get('links'))),
                       int(bool(st.get('battle_sound_khezu'))), ', '.join('0x%x' % v for v in links),
-                      len(routes[mp]), k, data_maps.index(mp) if mp in data_maps else -1))
+                      len(routes[mp]), k, data_maps.index(mp) if mp in data_maps else -1, bgm, bgm_hash))
     out.append('    {0}' if not stages else '')
     out.append('};')
     out.append('const struct port_tour port_tours[] = {')

@@ -85,6 +85,12 @@ def map_data(reg=None):
 ROUTE_FIELDS = {'area_link': 40, 'area_eat': 41, 'map_info': 42, 'area_select': 43, 'area_patrol': 44}   # GU manifest fields
 
 
+def battle_stqr_path(folder):
+    """path of a map's own battle-theme STQR (allocations.toml [[map]] bgm_ids), in its stage arc mNNd.arc; module/build.py
+    puts its hash in port_stages[].bgm_stqr (module/bgm.c)"""
+    return 'sound\\bgm\\battle\\bgm_m%02d' % folder
+
+
 def route_path(em, kind, folder):
     """path of a map's copy of GU monster em's (e.g. 'em021_00') area file `kind` (ROUTE_FIELDS), shipped in its
     map_com arc (maps/<map>/package.toml [routes]); module/build.py puts its hash in port_stages[].routes (module/port.c
@@ -294,8 +300,15 @@ def check_maps(reg, seen):
         name = mp.get('name')
         if name not in paths.maps():
             errs.append('map entry %r: no maps/%s/package.toml' % (name, name)); continue
-        extra = set(mp) - {'name', 'quests', 'append_after', 'append'}
+        extra = set(mp) - {'name', 'quests', 'append_after', 'append', 'bgm_ids'}
         if extra: errs.append('map %s: unknown keys %s' % (name, sorted(extra)))
+        if len(mp.get('bgm_ids', [])) > 1:
+            errs.append('map %s: one bgm_id (its battle theme)' % name)
+        for v in mp.get('bgm_ids', []):
+            if not pools['bgm_ids'][0] <= v <= pools['bgm_ids'][-1]:
+                errs.append('map %s: bgm_id %#x outside the pool' % (name, v))
+            if ('bgm_ids', v) in seen: errs.append('map %s: bgm_id %#x already taken by %s' % (name, v, seen['bgm_ids', v]))
+            seen['bgm_ids', v] = name
         if set(mp.get('append', {})) - {'stage_name'} or mp.get('append', {}).get('stage_name', 1) != 1:
             errs.append('map %s: [map.append] holds only stage_name = 1 (its board name)' % name)
         named = [m['name'] for m in monsters(reg) if m.get('append', {}).get('stage_name') and
