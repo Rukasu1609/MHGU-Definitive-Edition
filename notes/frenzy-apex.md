@@ -254,6 +254,8 @@ s8, Shrouded g0 s2 (C: the old else-only transform of each new script gives the 
 ## Shipping (the maintainer, 2026-11-29)
 The 29 GU-native frenzy arcs (em0NN_15.arc) ship in one optional "frenzy" package; the frenzy quests require it,
 as monsters require their map packages. Core stays small.
+The GU-native frenzy quests live in that package too (the maintainer, 2026-11-29), which then becomes a normal
+installable package with its own card; port quests with a GU-native frenzied partner require it (Phase 4).
 - shared/frenzy (package.toml kind "utility", build.py step `arcs`: tools/frenzy_arc.py per species into
   shared/frenzy/romfs/nativeNX/arc/enemy/emNNN_15.arc, ~450 MB). tools/release.py zips it as shared-frenzy-<v>.zip;
   the installer reads the kind as Utility (installer/core/src/manifest.rs): installed only with a package whose
