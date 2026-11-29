@@ -13,7 +13,7 @@ import glob, os, re, shutil, struct, subprocess, sys, tomllib, zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import actions, alloc, nso, paths, ui_icons
+import actions, alloc, frenzy4u, nso, paths, ui_icons
 
 MONSTERS = alloc.monsters()        # registry order (allocations.toml): registry indexes, append order
 QUESTS_PER_ENTRY = alloc.QUESTS_PER_ENTRY   # port.h PORT_QUESTS
@@ -288,6 +288,19 @@ HOOKS = [
     ('tex_bind', 0xA4FB10),    # in sprite texture bind 0xa4faf0 (sprite, ID): our icon sprites keep our atlas
                                # (icons.c, MID_EXIT)
     ('tex_entry', 0xB80FD0),   # .gui texture entry by ID: our IDs -> their entry copies (icons.c)
+    # 4U's frenzy on GU monsters (frenzy.c; every one a no-op for a monster without a frenzy state)
+    ('frenzy_frame', 0xADB3C),     # uEnemy update entry: timers, arming, the overcome request, the material animations
+    ('frenzy_act', 0xA5CB0),       # 0xa5c40 before its slot-125 call: the frenzy start / overcome actions (MID_EXIT)
+    ('frenzy_pick', 0x85A10),      # the AI selector's setAction of an EMC pick: a pending frenzy starts (+ nextact.c)
+    ('frenzy_hit', 0x9D818),       # 0x9d6f8 after the hit's damage scaling: the overcome counter
+    ('frenzy_attack', 0x7DC98),    # attackEx after its attack-record copy: infection and power class
+    ('frenzy_op80', 0xC9B58),      # EMC op 0x80 handler: the frenzy test
+    ('frenzy_rage', 0xC992C),      # the rage timer setter: 3600 f while frenzied
+    ('frenzy_stamina', 0xBCC04),   # the stamina use: x the species' factor while frenzied
+    ('frenzy_look_a', 0xAE864), ('frenzy_look_b', 0xAF2D0),   # after 0xae42c's two slot-132 calls: groups 50 / 51
+    ('frenzy_pack_begin', 0xCB330), ('frenzy_pack', 0xCB954),        # action message pack / unpack: class block
+    ('frenzy_unpack_begin', 0xCC154), ('frenzy_unpack', 0xCC830),    # byte 19 = the frenzy flags
+    ('frenzy_dtor', 0xC9D98),      # uFestaEnemy dtor: the frenzy entry freed
 ]
 # weapon / sharpness table load exits (gear.c GEAR_HOOK wrappers, out/gear_hooks.inc), "name 0xSITE", written by
 # monsters/gogmazios/tools/gear_weapons_em089.py (gu_class finds and checks each class's site)
@@ -319,6 +332,7 @@ MID_EXIT = {
     'em013_06_flags': 0xD8E108,    # slot 79: this+0x13f4 |= 0x38000
     'em013_06_shot_d': 0xD898F8,   # 0xd8775c: variant 1's post
     # bgm.c: the selector call skipped, the caller's next instruction kept
+    'frenzy_act': 0xA5CC0,       # frenzy.c: past the slot-125 call, our action ran instead
     'bgm_select_a': 0x4DE1C0, 'bgm_select_b': 0x4E4528, 'bgm_select_c': 0x4E5680, 'bgm_select_d': 0x4E5B04,
 }
 # GU code that third-party Forge plugins check against v1.4 before hooking it (each plugin's table of main address +
@@ -473,8 +487,8 @@ if 'MOTION_GUARD' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: 
     MID_EXIT['motion_guard'] = 0x88F4D4  # add r7, r7, #1: the update loop's next material, this one not evaluated
 if 'TEST_QUEST_RANK' in os.environ.get('GOG_DEFINES', ''):   # test: Stygian's quests at that rank (em057_01_ai.c)
     HOOKS += [('em057_01_rank', 0x3A8D68)]                   # GU quest rank getter (4U 0x69ae70)
-if 'TEST_NEXT_ACTION' in os.environ.get('GOG_DEFINES', '').split():   # test: the AI's next pick from tools/nextact.py
-    HOOKS += [('nextact_pick', 0x85A10)]   # the AI selector's setAction(this, cat, num, 0) of an EMC pick (nextact.c)
+# test TEST_NEXT_ACTION (the AI's next pick from tools/nextact.py): its nextact_pick_c runs from frenzy_pick's hook on
+# the same site (0x85a10, frenzy.c)
 
 
 def movw_imm(word, imm):
@@ -861,6 +875,7 @@ def main():
     if errs: sys.exit('actions.toml:\n  ' + '\n  '.join(errs))
     check_data_pool()
     open(os.path.join(OUT, 'alloc.h'), 'w').write(alloc.header())
+    open(os.path.join(OUT, 'frenzy_data.h'), 'w', encoding='utf-8').write(frenzy4u.header())   # 4U numbers, gitignored
     open(os.path.join(OUT, 'modsave_quests.h'), 'w').write(modsave_quests_h())
     open(os.path.join(OUT, 'port_monsters.c'), 'w').write(monsters_c())
     open(os.path.join(OUT, 'gear_hooks.inc'), 'w').write(           # gear.c: one wrapper per table class hook
@@ -872,7 +887,7 @@ def main():
     srcs = [os.path.join(HERE, f) for f in ('crt0.S', 'main.c', 'util.c', 'port.c', 'quest.c', 'items.c', 'gear.c',
                                             'notes.c', 'stage_alias.c', 'bgm.c', 'icons.c', 'save.c',
                                             'modsave.c', 'savefile.c', 'b0gate.c', 'shell.c', 'efx.c',
-                                            'shellswap.c', 'nextact.c')]
+                                            'shellswap.c', 'nextact.c', 'frenzy.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]

@@ -1,0 +1,40 @@
+/* frenzy.h: 4U's frenzy on GU monsters (module/frenzy.c, notes/frenzy-apex.md). The per-species numbers come from the
+ * 4U inputs at build time (tools/frenzy4u.py -> out/frenzy_data.h, never committed). */
+#pragma once
+#include <stdint.h>
+
+/* a GU script-runner motion record (GU 0xa134c, 24 bytes: float blend / start where 4U stores ints, C) */
+struct frenzy_mrec { uint32_t motion; float blend, start; uint32_t flags, count, last; };
+struct frenzy_step { uint32_t type; const void *value; };   /* type 0 / 1: a record; 3: frames; 0xfe / 0xff: end */
+
+/* one species: 4U's frenzy block (etd word 32), its two overcome thresholds, its overcome reaction script */
+struct frenzy_species {
+    uint16_t gu_id;
+    uint8_t em4u;
+    uint16_t flags;                 /* block +0: the effect flags (FRZ_*) */
+    int8_t tired_s, hitzone;        /* +8, +0x10 */
+    float stamina, rate;            /* +0xc, +0x14 */
+    float cap_atk, cap_other;       /* +0x1c, +0x24 */
+    int16_t thr, thr_g;             /* 4U 0xffecb8 / 0xffedae */
+    uint8_t n_atk, n_other;
+    int16_t atk[8][2], other[8][2]; /* (weight, speed %) */
+    const struct frenzy_step *overcome;   /* 0 = not filled: the overcome runs without a motion */
+};
+
+/* 4U 0x68e524's records (the u8 after the chance dropped) */
+struct frenzy_timer { uint16_t step_s, chance, after_s, max_s, hp_pct; };
+
+/* block flags (4U, C unless marked) */
+#define FRZ_INFECT    0x1     /* attacks marked "can infect" infect (attackEx) */
+#define FRZ_SPEED     0x8     /* motion speed x the picked factor, capped */
+#define FRZ_SPEEDPICK 0x10    /* a factor picked per action start */
+#define FRZ_TIRED     0x20    /* tired shorter (not ported: no GU site, frenzy.c) */
+#define FRZ_STAMINA   0x40    /* stamina use x */
+#define FRZ_POWER     0x80    /* attack power class + 1 */
+#define FRZ_HITZONE   0x100   /* hitzone values + (not ported: no GU site, frenzy.c) */
+
+/* the 4U frenzy state a quest gives a GU monster at spawn (1..5 frenzy, 9..24 Apex: not yet) */
+struct frenzy_quest { uint32_t quest; uint16_t em_id; uint8_t state; };
+
+/* stage_alias.c's arc path hook passes kind-48 (enemy arc) requests here */
+void frenzy_arc_path(uint32_t *regs);
