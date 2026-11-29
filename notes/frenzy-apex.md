@@ -332,7 +332,9 @@ else). No 4U quest reward row holds a frenzy crystal (C): the crystals come only
 Decisions:
 - Left out: the preset-gear DLC challenges (61102, 61104, 61206, 61207), like the Grudge Matches; the 7 LR quests
   whose species has no GU LR quest (506, 514, 605, 610, 10320, 10321, 10324).
-- Sunken Hollow (609, 10837, Apex 11018): a Sunken Hollow map package, made after Phase 5.
+- Sunken Hollow (609, 10837, Apex 11018): dropped from this plan (the maintainer, 2026-11-29): the Sunken Hollow map
+  comes with issue #59's PR (a contributor's Black Diablos / Blue Yian Kut-Ku port); these 3 quests can follow once
+  that map is in.
 - Intruder-only frenzy: restored only in the port quests we ship (10805, 10821, 10822, 10902, 10923, 10930); no
   quest added for an intruder alone.
 - 2628 (Caravaneer's finale: Furious Rajang + frenzied Zinogre + Shagaru Magala): a hard HR multi-boss quest.
