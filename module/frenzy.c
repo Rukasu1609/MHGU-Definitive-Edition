@@ -219,6 +219,7 @@ static const struct frenzy_quest s_quests[] = {
     { 10629, 0x20, 2, 0 }, /* test: GU hub HR 6-star "Quartz Rivalry", Tigrex (its only large monster, an intruder),
                               state 2: the first frenzy (fake sleep chain) at 5..8 min or HP < 75 % */
 #endif
+    { 11255, 0x108, 2, 0 }, /* test: Blue Yian Kut-Ku's hub G2 quest (an addition; no fixed 4U quest frenzies him) */
 #endif
     /* the ports' frenzied bosses and their GU-native partners (in shared/frenzy's em0NN_15 arcs), the state byte +0xF
      * of each 4U quest's boss spawn (C) */
@@ -229,6 +230,7 @@ static const struct frenzy_quest s_quests[] = {
     { 11371, 0x146, 1, 0 },                                                   /* Shrouded m10914 */
     { 11140, 0x14c, 1, 0 }, { 11140, 0x4c, 1, 0 },                            /* Desert Seltas m10818 (+ Seltas) */
     { 11373, 0x14c, 1, 0 }, { 11373, 0x145, 1, 0 }, { 11373, 0x11, 1, 0 },    /* m10928 (+ Cephadrome) */
+    { 11380, 0x4d, 1, 0 }, { 11380, 0x207, 1, 0 }, { 11380, 0x17, 3, 0 },     /* B. Diablos m11011 (+ Seregios, Rajang) */
     /* the ports' GU-native intruders (quest4u.intruders_gu: boss slots 2.. in 4U's order), 4U's state +0xF (C) */
     { 11368, 0x3d, 1, 3 }, { 11368, 0x17, 1, 4 },                            /* Tidal m10822: Lagombi, Rajang */
     { 11370, 0x11, 1, 3 }, { 11370, 0x13, 1, 4 },                            /* Shrouded m10902: Cephadrome, Daimyo */
@@ -551,6 +553,10 @@ static const struct start_row s_start[] = {
      * DS 1/38 / 1/41, DSQ 1/43 / 1/46, SN 1/31 / 1/40, MB 1/22 / 1/34; no em test on these paths but the Queen's) */
     START_ROW(0x105, em038), START_ROW(0x139, em048), START_ROW(0x143, em022), START_ROW(0x144, em023),
     START_ROW(0x14c, em025), START_ROW(0x145, em095), START_ROW(0x146, em027), START_ROW(0x107, em101),
+    /* Black Diablos, Blue Yian Kut-Ku: 4U runs them on Diablos' / Kut-Ku's class (uEm099, uEm007) with the same group
+     * 16 (em100_cmd's = em099_cmd's, em008.arc ships em007_cmd: C) and their motion banks are GU's (C); no em test in
+     * those actions (S: none in uEm007's 1/x dispatcher or in uEm099's three start actions) */
+    START_ROW(0x207, em099), START_ROW(0x108, em007),
 };
 
 /* the Apex action per species (4U kind 21 -> the class's roar helper with argument 5, one step, C): the motion, blend
@@ -619,6 +625,8 @@ static const struct aura_row s_aura[] = {
     { 0x145, 1, { 40, 20, 30, 40 } },   /* Desert Seltas Queen em095 */
     { 0x146, 1, { 40, 20, 30, 40 } },   /* Shrouded Nerscylla em096 */
     { 0x107, 4, { 40, 20, 30, 40 } },   /* Monoblos em101 (1015 and 1018 on 3) */
+    { 0x207, 3, { 40, 20, 30, 40 } },   /* Black Diablos: em099_0 in em100.arc */
+    { 0x108, 3, { 40, 20, 30, 40 } },   /* Blue Yian Kut-Ku: em007_0 in em008.arc (1015 on joint 4) */
 };
 
 struct frz {
@@ -1331,6 +1339,7 @@ static const struct look_row s_look[] = {
     { 0x4d, 0, 2 },                             /* Seregios */
     { 0x07, 0, 5 },                             /* Diablos */
     { 0x107, 0, 2 },                            /* Monoblos: the amber eye */
+    { 0x207, 0, 5 }, { 0x108, 0, 4 },           /* Black Diablos, Blue Yian Kut-Ku (4U em100 / em008 = em099 / em007) */
     { 0x11, 0, 1 },                             /* Cephadrome */
 };
 
