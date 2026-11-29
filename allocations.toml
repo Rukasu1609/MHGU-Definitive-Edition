@@ -14,9 +14,10 @@ em_number = [89, 255]                   # GU large monsters are ems 1..88 (regis
 file_ids = [0x10700, 0x1ffff]           # past the game's file-ID table (IDs up to 0x106d0, file_id hook 0x152960)
 save_index = [105, 111]                 # unused registry slots dummy1..7 (IDs 0x1064..0x106a): save hunt / size arrays;
                                         # all taken: a new monster takes save = "lease" instead (module/save.c)
-name_entry = [105, 227]                 # monsterName GMD entries 'dummy1'..'dummy7': 105..111, then the same names in the
-                                        # GMD's second list, 221..227 (tools/alloc.py checks: nothing between). Not past
-                                        # 255: the Notes detail page reads the entry as a byte (0x5b2298, C)
+name_entry = [105, 249]                 # monsterName GMD entries 'dummy1'..'dummy7': 105..111, then the same names in the
+                                        # GMD's second list, 221..227, and the empty entry 249 (tools/alloc.py checks:
+                                        # nothing else between). Not past 255: the Notes detail page reads the entry as
+                                        # a byte (0x5b2298, C)
 ui_icon = [197, 244]                    # cells 1..48 of our own atlas (UI index 196 + cell, tools/ui_icons.py; cell
                                         # 0 = 4U's '?'): GU's micon00 / 01 end at 195, both full in HD UI v4
 notes_entry = [123, 159]                # Hunter's Notes: 123..127 = free bits of the save map S+0x35b0; 128.. have no
@@ -24,7 +25,8 @@ notes_entry = [123, 159]                # Hunter's Notes: 123..127 = free bits o
 quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # checked free (no file, no list
           10775, 10776, 10777, 10778, 10779, 11426, 11427, 11428, 11429, 1023, 1024, 10780, 11430, 10781, 1025,
           1056, 10782, 10783, 11451, 1057, 1058, 1059, 10784, 10785, 11452, 11368, 11453,
-          1062, 11370, 11371, 841, 10547, 11372, 1068, 11138, 11139, 11140, 11374, 11373, 11498, 11499, 11497]
+          1062, 11370, 11371, 841, 10547, 11372, 1068, 11138, 11139, 11140, 11374, 11373, 11498, 11499, 11497,
+          11378, 11379, 11380, 737, 744, 10445, 11137, 10450, 11255]
                                         # entry; v1.0 RomFS); 107NN = Hub HR 7, 114NN = Hub G4 (the ID's digits decide
                                         # which hub loads it, the questData bytes the rank: plan.md Dalamadur 6.),
                                         # 10NN = village ★10 (Stygian Zinogre, 2026-10-28); 10780 / 11430 / 10781 /
@@ -49,8 +51,23 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
                                         # entry, not in the catalog 0x1595e98, C); 11497 (its third, 2026-11-22: the same
                                         # check; claimed once for Tidal Najarala's dropped arena quest, never released).
                                         # A hub ID ending in 00 never loads: GU's loader filter 0x3b8090 and is_G
-                                        # 0x3b9e50 want NN in 1..99 (C; 11400 failed in test 1). No free 114NN ID is left
-quest_slots = [1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 1110114, 1110115]
+                                        # 0x3b9e50 want NN in 1..99 (C; 11400 failed in test 1). No free 114NN ID is left:
+                                        # a hub G quest may sit on another G star than its ID's (questData +0x12 = the
+                                        # board; any free 111NN..114NN ID works with the core's quest_award_star hook,
+                                        # Black Diablos' 113NN on G4, 2026-11-29).
+                                        # 11378 / 11379 / 11380 (Black Diablos', 2026-11-30: moved off 11375..11377,
+                                        # which the maintainer's draft #58 claims for its frenzy quests) and 737 (Blue Yian
+                                        # Kut-Ku's, village 7): no q%07d.arc, no loose questData, no quest_group entry,
+                                        # not in the catalog 0x1595e98 (C). 744 / 10445 / 11137 (Sunken Hollow's
+                                        # Harvest Tours, 2026-11-11, the same check; again on v3.1.1, 2026-11-29);
+                                        # 10450 (Blue Yian Kut-Ku's hub copy, 2026-11-29: the same check, past the
+                                        # 10435..10449 the Sunken Hollow quests of its 0.3.1 work used); 11255 (Blue
+                                        # Yian Kut-Ku's hub G2 addition, 2026-11-29: no q%07d.arc, no loose questData,
+                                        # no quest_group entry, not in the catalog 0x1595e98, C; 11251..11254 are
+                                        # unshipped Sunken Hollow / Berserk Tetsucabra work). Exceptions to the "only
+                                        # the quests 4U has" rule, the user's: Monoblos' hub copies, Blue Yian Kut-Ku's
+                                        # hub copy 10450 and his G2 addition 11255 (marked as additions everywhere)
+quest_slots =[1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 1110114, 1110115]
                                         # quest_group group-127 entries renamed in memory. 1010007 / 1010177 / 1110009 /
                                         # 1110114 / 1110115 (indexes 1307 / 1329 / 1314 / 1393 / 1394, 2026-10-21):
                                         # absent from the catalog, like 1011048 /
@@ -748,6 +765,117 @@ w10 = 1
 w12 = 1
 w13 = 1
 
+[[monster]]
+name = "black_diablos"                  # 4U em100, run by 4U's uEm099 with Diablos (monsters/black_diablos/notes/plan.md)
+title = "Black Diablos"
+em_id = 0x207                           # Diablos (em 7) variant 2: GU's own class uEm007_00 runs it (package.toml gu_class);
+                                        # GU ships 0 and 4 (Bloodbath), Monoblos is 1; the class tests no other variant (C:
+                                        # tools/variants_gu.py uEm007_00, every read compares with 0 or 4)
+registry_index = 151                    # consecutive in [[monster]] order (alloc.py): 159 if the maintainer's
+                                        # draft #58 (8 Apex entries 151..158) is merged first; so are items / notes
+donor_index = 114                       # Diablos em007_00 (GU pair 0x7 -> 114)
+standin_id = 0x7                        # its quests name Diablos (loader-visible), swapped to 0x207 at spawn; 4U m10926
+                                        # holds a real Diablos next to it (the Stygian rule for the name)
+file_ids = [0x10cc0, 0x10cff]           # after #58's Apex file IDs (0x10ac0..0x10cbf)
+save = "lease"                          # no free save slot: it borrows one per quest (module/save.c)
+name_entry = 222                        # 'dummy2' of monsterName's second list (G-rank Crimson Fatalis took 223)
+ui_icon = 210
+icon_4u = 109                           # its quests' board icon: 4U m10921 / m10926 / m11011 +0xE8 list 110 = index + 1
+                                        # (cells 108..111 = Diablos, Black Diablos, Monoblos, White Monoblos)
+notes_entry = 134                       # past the save map: no save bit (module/notes.c)
+quests = [11378, 11379, 11380]          # 4U m10921 / m10926 (guild G2) and m11011 (guild G3), all on the Dunes; m22004
+                                        # (Arena) not ported. On the G4 board like GU's own Diablos G quests (the user,
+                                        # 2026-11-29): no 114NN ID is free, so 113NN IDs with questData star 14 (the ID's
+                                        # digits give the hub and the rank class, the star byte the board; the core's
+                                        # quest_award_star hook covers GU's one ID-star reader, module/quest.c)
+quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
+standin_alt = [0x407, 11378, 11379]     # m10921 (a Diablos intruder) and m10926 (a Diablos target) hold a real Diablos:
+                                        # those quests name him by Bloodbath Diablos (em007_04, the same GU class
+                                        # uEm007_00), swapped like standin_id (Stygian's / Black Gravios' rule)
+items = [3063, 3065]                    # appended after the Desert Seltas Queen's: its 3 materials, 4U 1542..1544
+                                        # (B.Diablos Cortex, B.Diablos Chine, Blackcurl Stouthorn)
+armor_models = [376, 377]               # 4U Diablos Z, Blademaster / Gunner (unused in GU, C)
+
+[monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
+w00 = 109                               # tools/gear_weapons_em007_02.py)
+w01 = 112
+w03 = 93
+w04 = 54
+w08 = 91
+w10 = 89
+w11 = 100
+w13 = 41
+
+[monster.append]
+items = 3
+armor_series = 2                        # Diablos Z (Blademaster + Gunner)
+armor_create = 1
+armor_process = 5                       # the template's level rows (GU Diablos X 5; tools/gear_em007_02.py)
+notes_text = 1                          # description only (4U emExp[100]; tools/notes_em007_02.py)
+
+[monster.append.weapons]                # BaseData / MsgData / LevelData rows per class: one line each
+w00 = 2                                 # (tools/gear_weapons_em007_02.py)
+w01 = 2
+w03 = 2
+w04 = 2
+w08 = 2
+w10 = 1
+w11 = 2
+w13 = 1
+
+[[monster]]
+name = "blue_yian_kut_ku"               # 4U em008, run by 4U's uEm007 with Yian Kut-Ku (monsters/blue_yian_kut_ku/notes/plan.md)
+title = "Blue Yian Kut-Ku"
+em_id = 0x108                           # Yian Kut-Ku (em 8) variant 1: GU's own class uEm008_00 runs it (package.toml
+                                        # gu_class); GU ships em008_00 only and its class tests no variant (C:
+                                        # tools/variants_gu.py uEm008_00, one read without a test)
+registry_index = 152                    # 160 after #58 (see Black Diablos)
+donor_index = 7                         # Yian Kut-Ku em008_00 (GU pair 0x8 -> 7)
+standin_id = 0x8                        # its quest names Yian Kut-Ku (loader-visible), swapped to 0x108 at spawn
+file_ids = [0x10d00, 0x10d3f]           # after #58's Apex file IDs and Black Diablos'
+save = "lease"                          # no free save slot: it borrows one per quest (module/save.c)
+name_entry = 249                        # Black Diablos took the last dummy (222): 249 is empty in every language, the
+                                        # second list's twin of the nameless registry 133 (tools/alloc.py NAME_EMPTY; a
+                                        # proposal to the maintainer)
+ui_icon = 211
+icon_4u = 8                             # 4U cmn_micon index 8 = his blue icon (7 = Yian Kut-Ku's pink one: the user's
+                                        # test 2026-11-29 showed the normal icon; m00707 +0xE8 = 8 = the index itself,
+                                        # the left block has no "+1")
+notes_entry = 135                       # past the save map: no save bit (module/notes.c)
+quests = [737, 10450, 11255]            # 4U m00707 (caravan 7, High Rank, Ancestral Steppe) -> village 7, where GU's own
+                                        # High Rank Yian Kut-Ku hunt q706 sits; its only 4U quest (none in the guild).
+                                        # 10450: its hub copy (the user, 2026-11-29: a multiplayer quest; Monoblos' hub
+                                        # copies the precedent), hub 4, the board of GU's High Rank Kut-Ku hub hunt q10409.
+                                        # 11255: hub G2, an ADDITION, NOT A 4U QUEST (the user, 2026-11-29): no 4U quest
+                                        # file has a G-rank quest of his (his 4U G materials come from the Everwood,
+                                        # left out); it gives his G materials and G gear a source. m00707's text, map,
+                                        # time, intruders and subquest; rank, rows, box, money from GU's G2 quests,
+                                        # constructed G reward rows (build_em008_01_quest.py)
+quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
+items = [3066, 3069]                    # appended after Black Diablos': its 4 materials, 4U 376 / 377 (High Rank) and
+                                        # 1290 / 1291 (G rank)
+armor_models = [167, 168, 446, 447]     # 4U Kut-Ku U / Kut-Ku Z, Blademaster / Gunner (unused in GU, C)
+
+[monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
+w02 = 63                                # tools/gear_weapons_em008_01.py; Dual Kut-Ku = GU's own DB model 9; the G ends
+w06 = 13                                # use their line's models)
+w10 = 27
+
+[monster.append]
+items = 4
+armor_series = 4                        # Kut-Ku U, Kut-Ku Z (Blademaster + Gunner each); Kut-Ku Z = the gear of the
+                                        # G2 addition 11255 (4U has his G rank in the Everwood only)
+armor_create = 2
+armor_process = 17                      # the templates' level rows (GU Kut-Ku S 11, Kut-Ku X 6; tools/gear_em008_01.py
+                                        # checks)
+notes_text = 1                          # description only (4U emExp[8]; tools/notes_em008_01.py)
+
+[monster.append.weapons]                # BaseData / MsgData / LevelData rows per class: one line each
+w02 = 3                                 # (tools/gear_weapons_em008_01.py; the G ends: Hammer 1, LBG 1, Bow 2)
+w06 = 3
+w10 = 4
+w11 = 1
+
 # ---- maps (maps/<name>): the IDs a map package owns, never a registry index ---------------------------------------
 # A map's Harvest Tours (maps/<map>/package.toml [[tour]]) ship in its package: a monster requiring the map brings them,
 # and so does the Harvest Tours bundle (bundles/harvest_tours). Appended to the quest list (module/quest.c) right after
@@ -760,3 +888,13 @@ quests = [841, 10547, 11372]
                                         # 8* 841 (4U q806), Hub 5* 10547 (4U q10515: its three intruders in one quest, GU's
                                         # own intruder roll), G3 11372 (4U q10907, 4U G2)
 append_after = "shrouded_nerscylla"
+
+[[map]]
+name = "sunken_hollow"                  # maps/sunken_hollow (4U m02, issue #14)
+quests = [744, 10445, 11137]
+                                        # Harvest Tours as GU's Primal Forest ones (its host, GU stage 13): Village 7* 744
+                                        # (4U m704), Hub 4* 10445 (4U m10403), G1 11137 (4U m10808)
+append_after = "blue_yian_kut_ku"       # after the last entry's quests (the shipped ones up to G-rank Crimson Fatalis,
+                                        # then Black Diablos' and Blue Yian Kut-Ku's): no index moves
+append = {stage_name = 1}               # its own data file (maps/sunken_hollow/gen/sunken_hollow.bin, with the core's):
+                                        # the board name "S. Hollow" (TXTA), as no monster of it names the stage yet
