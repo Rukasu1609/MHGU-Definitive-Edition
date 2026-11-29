@@ -340,6 +340,15 @@ int port_guest(int m, uint32_t quest_id)
     return 0;
 }
 
+void *port_resource(uint32_t hash, uint32_t type)
+{
+    void *mgr = *(void **)MAIN(0x2126a64);
+    if (!mgr) return 0;
+    typedef void *(*find_t)(void *, uint32_t, uint32_t, uint32_t);
+    find_t find = (*(find_t **)mgr)[0x38 / 4];
+    return find(mgr, (uint32_t)find, hash, type);
+}
+
 /* A map's routes (package.toml [routes], port.h port_route): while a quest on its alias runs, a GU monster's area
  * file (area_link / area_eat / map_info / area_select / area_patrol of its registry manifest, GU file IDs) resolves to
  * the alias's own copy instead (same type, its path hash; shipped in the map's map_com arc, loaded with the stage):

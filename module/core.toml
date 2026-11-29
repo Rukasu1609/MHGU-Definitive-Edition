@@ -13,6 +13,8 @@ version = "3.2.0"          # 3.2.0: Black Diablos (uEm007_00 variant 2: variant 
                            #        the Sunken Hollow map's stage hooks (ceiling, direct, Khezu sound; stage_alias.c) and
                            #        its own data file (allocations.toml [[map]] append, the board name), its 3
                            #        Harvest Tours 744 / 10445 / 11137 (appended after Blue Yian Kut-Ku's quests);
+                           #        a map's own battle theme for monsters without one (allocations.toml [[map]]
+                           #        bgm_ids, bgm.c map_theme: Sunken Hollow's 4U bgm_stage_02);
                            # 3.1.2: G-rank Crimson Fatalis' heat haze at full strength in its zone, half outside it
                            #        (em013_06_zone.c);
                            # 3.1.1: battle theme hooks at the selector's four calls, off the bytes the Forge

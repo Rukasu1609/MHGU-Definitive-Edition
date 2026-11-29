@@ -490,9 +490,14 @@ slain target is GU's own (0x3a7940, C). Multi-target: 0x1D = 1, every objective 
   request, emitters: wind / water / ambience of each area) ported by snd_area (report a00..a10 "sound"); dropped: the
   stage reverb snd_M02d (REV) and the call records pointing at it (GU keeps the host's), snd_m02 (CFL, not decoded),
   the rain stream (4U sequence 20, no GU request). New: the quest-start jingle (GU request 0x32 = camp jingle) is 4U's
-  bgm_map_02 (bgm_st_02 request 10) at m31d\wav\m31cmpd, -1.5 dB + the level delta (was GU's m13cmpd). Not ported by
-  the user's rule (2026-11-04): 4U's stage battle theme bgm_stage_02 (bgm_st_02 request 11): monster sounds and battle
-  themes stay GU's; only the map's own sounds (area music, ambience, jingle) are 4U's.
+  bgm_map_02 (bgm_st_02 request 10) at m31d\wav\m31cmpd, -1.5 dB + the level delta (was GU's m13cmpd).
+- Battle theme (0.4.3, the maintainer 2026-11-29: the map's own theme for every monster without one, as 4U's stages;
+  until 0.4.2 a 2026-11-04 rule of this port's had kept GU's): 4U's bgm_stage_02 (bgm_st_02 request 11, looping) as
+  sequence 0x905 (allocations.toml [[map]] bgm_ids) of its own battle STQR sound\bgm\battle\bgm_m31 in m31d.arc,
+  stream sound\bgm\battle\wav\bgm_stage_m31, Kushala's battle template, -2.5 dB (4U dB + the level delta). GU's
+  selector 0x4e60d4 gives a monster without its own theme the stage's (0x4e63c4: stage 13 -> id 13, C); module/bgm.c
+  map_theme runs it and swaps that answer for 0x905 while the alias runs, bgm_stqr_c serves 0x905 from our STQR. Log:
+  "port: sunken_hollow bgm theme d -> 905", "port: sunken_hollow bgm stqr lookup id 905".
 - Crystals (C, 4U MRL of m02a02d-a06): the rock05 material is BSBlendAlpha + DSZTestWrite, texture alpha 34..255,
   vertex alpha 0..255 (mesh 0, 75 vertices): translucent in 4U too; the port keeps 4U's states. Whether GU draws them
   lighter than 4U is not compared (no 4U capture).
@@ -741,4 +746,4 @@ tools/tour4u.py, allocations.toml [[map]]). This branch is that PR (9b548b8) plu
   Jaggi: the other project).
 - 4U's Low Rank tours m312 (Village 3*) / m10102 (Hub 1*): no GU tour on the host to template (section 22).
 - tools/routes4u.py vs monsters/desert_seltas/tools/routes_seltas.py: one shared 4U route reader (section 23).
-- The map's own battle theme bgm_stage_02 and the crystal translucency (section 18): not ported.
+- The crystal translucency (section 18): not compared with 4U.

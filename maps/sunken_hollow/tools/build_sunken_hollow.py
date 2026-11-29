@@ -57,6 +57,7 @@ U4 = os.path.join(ROOT, 'dump', 'm02_unpacked')      # 4U loc/data/m02*.arc unpa
 U4_ARCS = (S4,) + tuple('%sa%02d' % (S4, a) for a in range(N4))
 STR4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'str_map', S4)
 JINGLE4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'stage', 'wav', 'bgm_map_%s.mca' % S4[1:])
+THEME4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'stage', 'wav', 'bgm_stage_%s.mca' % S4[1:])
 T_STQ4U = 0x3a6a5a4d                                 # 4U STRQ (str_m02, bgm_st_02 in m02.arc)
 REPORT = os.path.join(ROOT, 'dump', 'converted', 'sunken_hollow', 'sunken_hollow_report.json')
 PKGT = paths.package_toml('sunken_hollow')
@@ -211,10 +212,11 @@ MAP_INFO_HEAD, MAP_INFO_BLOCK = 12, 86      # 'MTD\0', u32, u32 28, then one 86-
 def unpack_4u():
     """4U arcs -> U4/<arc>/<path>.<type> (tools/arcpack.py unpack layout, read by stage4u2gu.u4_find)"""
     src = os.path.join(ROOT, 'dump', 'romfs', 'loc', 'data')
-    if not all(os.path.exists(os.path.join(src, a + '.arc')) for a in U4_ARCS) or not os.path.exists(JINGLE4U):
+    if not all(os.path.exists(os.path.join(src, a + '.arc')) for a in U4_ARCS) or not os.path.exists(JINGLE4U) or \
+            not os.path.exists(THEME4U):
         import subprocess
         subprocess.run([sys.executable, '-I', '-B', os.path.join(ROOT, 'tools', 'ctr.py'), 'x', paths.ROM_4U,
-                        r'^/(loc/data/%s|sound/bgm/str_map/%s/|sound/bgm/stage/wav/bgm_map_%s\.)' % (S4, S4, S4[1:]),
+                        r'^/(loc/data/%s|sound/bgm/str_map/%s/|sound/bgm/stage/wav/bgm_(map|stage)_%s\.)' % (S4, S4, S4[1:]),
                         os.path.join(ROOT, 'dump', 'romfs')], check=True)
     for a in U4_ARCS:
         out = os.path.join(U4, a)
@@ -1543,7 +1545,7 @@ def build_streams(outroot, rep):
     # the quest-start jingle (GU request 0x32, kind 9, the camp jingle mNNcmpd; log 2026-11-03: "kind 9 slot 3 id
     # 32" at every start) = 4U's stage jingle: bgm_st_02 request 10 = bgm_map_02 (non-looping), as the Battlequarters'
     # (tools/snd_bgm.py STAGE: bgm_map_19 -> m28cmpd). 4U's request 11 there (bgm_stage_02) is the stage battle
-    # theme, not ported here (it needs a battle-theme hook: notes section 18).
+    # theme: build_battle_theme below.
     st4 = u4('sound\\bgm\\stage\\bgm_st_%s' % S4[1:], T_STQ4U)
     ns4j, nq4j = struct.unpack_from('<II', st4, 8)
     jseq = {struct.unpack_from('<I', st4, o)[0]: (struct.unpack_from('<I', st4, o + 92)[0],
@@ -1579,7 +1581,29 @@ def build_streams(outroot, rep):
     rep['streams'] = dict(log=log, sequences=[(hex(struct.unpack_from('<I', q, 0)[0]),
                                                struct.unpack_from('<i', q, 92)[0],
                                                round(struct.unpack_from('<f', q, 36)[0], 2)) for q in seqs])
-    return out
+    return out, build_battle_theme(outroot, st4, jseq, med, rep)
+
+
+def build_battle_theme(outroot, st4, jseq, med, rep):
+    """4U's stage battle theme (bgm_st_02 request 11 = bgm_stage_02, looping) -> its opus stream + the map's battle STQR
+    (tools/alloc.py battle_stqr_path, packed into the stage arc): one sequence, id = allocations.toml [[map]] bgm_ids,
+    GU Kushala's battle template (tools/snd_bgm.py build_battle_stqr). module/bgm.c plays it where GU picks the host
+    stage's theme, i.e. for every monster without one of its own, as 4U does (the maintainer, 2026-11-29)."""
+    log = []
+    assert jseq[11][0] == 1 and b'bgm_stage_%s' % S4[1:].encode() in st4, jseq
+    path = 'sound\\bgm\\battle\\wav\\bgm_stage_m%02d' % FOLDER
+    opus, n, ls, le, rms = snd_bgm.convert_track(open(THEME4U, 'rb').read(), log)
+    assert ls != 0xFFFFFFFF, '4U bgm_stage_%s does not loop' % S4[1:]
+    f = os.path.join(outroot, 'nativeNX', path.replace('\\', '/') + '.opus')
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    open(f, 'wb').write(opus)
+    db = jseq[11][1] + med
+    out = os.path.join(os.path.dirname(REPORT), 'bgm_m%02d.stqr' % FOLDER)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    rid = alloc.map_entry('sunken_hollow')['bgm_ids'][0]
+    stqr = snd_bgm.build_battle_stqr([(path, len(opus), n, ls, le, rid, db)], log, out, 'sunken_hollow')
+    rep['battle_theme'] = dict(log=log, id=hex(rid), db=round(db, 2))
+    return stqr
 
 
 def main():
@@ -1600,8 +1624,8 @@ def main():
         print('built a%02d.arc: %d entries (%s); sets %s; unresolved %s' % (
             k, len(ents), r['sound'], {s: v['source'] for s, v in r['sets'].items()}, r.get('unresolved_resources')),
             flush=True)
-    stqr = build_streams(a.out, rep)
-    ents = build_stage_arc(stqr, rep)
+    stqr, battle = build_streams(a.out, rep)
+    ents = build_stage_arc(stqr, rep) + [(alloc.battle_stqr_path(FOLDER), T_STQR, battle)]
     open(os.path.join(sdir, 'm%02dd.arc' % FOLDER), 'wb').write(arcpack.build(ents))
     print('built m%02dd.arc: %d entries, kobj %s, dropped GU kobj %s' % (
         FOLDER, len(ents), [r[:5] for r in rep['stage_arc']['kobj']], rep['stage_arc']['dropped_gu_kobj']))

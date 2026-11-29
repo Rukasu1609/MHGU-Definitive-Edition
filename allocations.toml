@@ -898,3 +898,5 @@ append_after = "blue_yian_kut_ku"       # after the last entry's quests (the shi
                                         # then Black Diablos' and Blue Yian Kut-Ku's): no index moves
 append = {stage_name = 1}               # its own data file (maps/sunken_hollow/gen/sunken_hollow.bin, with the core's):
                                         # the board name "S. Hollow" (TXTA), as no monster of it names the stage yet
+bgm_ids = [0x905]                       # its own battle theme, 4U bgm_stage_02, for monsters without a theme of their
+                                        # own (the maintainer, 2026-11-29; module/bgm.c map_theme)
