@@ -118,7 +118,7 @@ PART_CODE = {
 
 # Quests by 4U number: tpl (optional: pick_template), star (the GU board, checked against the template), rank (village
 # quests only: the rank class, questData +0x13), rows per boss in spawn order (intruders take base_record): {index:
-# ('ref', 4U quest) | ('partner', index) | ('as', index) | ('none',)}. Notes after each line: the re-checked placement.
+# ('ref', 4U quest) | ('partner', index) | ('as', index) | ('rows', hp, atk) | ('none',)}. Notes after each line: the re-checked placement.
 QUESTS = {
     513: dict(star=4, rank=0, rows={0: ('ref', 10217), 1: ('ref', 10217)}),
     # GU's village Khezu hunts: ★3 single (323), ★4 two Khezu (423): multi vs multi, its rows for both (4U 0.66 / 0.75
@@ -451,6 +451,9 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
             hp = php if r_hp == 1 else pick(nando, 0, nando[php][0] * r_hp, 0)
             atk = patk if r_atk == 1 else pick(nando, 1, nando[patk][1] * r_atk, 0)
             note = 'rows of boss %d, 4U %.2f / %.2f of it' % (how[1], r_hp, r_atk)
+        elif how[0] == 'rows':                          # rows the maintainer chose from a comparison (QUESTS note)
+            hp, atk = how[1], how[2]
+            note += ', rows chosen by the maintainer'
         else:
             assert how == ('none',) and base, (m4, i, how)
         hp_of[i] = (hp, atk, other)
