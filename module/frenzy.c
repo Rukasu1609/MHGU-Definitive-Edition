@@ -65,11 +65,12 @@
  *    0xb7d3 per-class rage / tired post bytes).
  *  - frenzy_dtor 0xc9d98 (uFestaEnemy dtor): the entry freed.
  *  - the enemy arc path (stage_alias.c's hook on 0x15339c, kind 48): in a quest whose s_quests row names a GU-native
- *    boss, its arc request opens our copy enemy\emNNN_15.arc (variant nibble 15, unused by GU and the mod: 0x4ecf8
- *    splits the ID into em, variant bits 8..11, small bit 12, C); the request's key keeps GU's ID (as the stage
- *    aliases), so GU's own file and GU's quests stay untouched. When that arc is not installed (no frenzy package),
- *    the request keeps GU's arc (the boss loads unfrenzied-looking: no missing file is opened), and port.c keeps every
- *    such quest unavailable (frenzy_quest_ready), as a ported monster's quests stay unavailable without its map.
+ *    boss (any state, FRENZY_ARC_ONLY too), its arc request opens our copy enemy\emNNN_15.arc (variant nibble 15,
+ *    unused by GU and the mod: 0x4ecf8 splits the ID into em, variant bits 8..11, small bit 12, C); the request's
+ *    key keeps GU's ID (as the stage aliases), so GU's own file and GU's quests stay untouched. When that arc is not
+ *    installed (no frenzy package), the request keeps GU's arc (the boss loads unfrenzied-looking: no missing file is
+ *    opened), and port.c keeps every such quest unavailable (frenzy_quest_ready), as a ported monster's quests stay
+ *    unavailable without its map.
  *  - boss slot (C): the quest object [0x188ad90] keeps 5 boss slots at +0x12d4 + 16 i (0x3aa104: u32 spawn serial,
  *    u16 ID, u32 spawn record): slots 0 / 1 = the bosses (quest start 0x3adbcc -> 0x3a9f84: serial = spawn count +
  *    10 x wave), 2..4 = the intruders (the scheduler 0x3a08e8 arms one at 0x3a16fc: serial 60 + slot); 0x5d628 hands
@@ -179,6 +180,11 @@ static const struct frenzy_quest s_quests[] = {
     { 11430, 0x10, 1, 3 },                                                   /* B. Gravios m10923: Iodrome */
     { 11427, 0x15, 1, 3 }, { 11427, 0x01, 1, 4 }, { 11427, 0x17, 1, 5 },     /* Stygian m10930: Congalala, Rathian, Rajang */
     { 11376, 0x143, 1, 0 },                                                  /* Tigerstripe m10830 */
+    { 11493, 0x17, 1, 3 },                                                   /* Tigerstripe m10821 intruder Rajang */
+    /* the ports' unfrenzied GU-native partners on Heaven's Mount: their _15 arc for its area data only (4U m10607's
+     * spawns have state 0, C; GU boss slots 1..3) */
+    { 10776, 0x02, FRENZY_ARC_ONLY, 0 }, { 10776, 0x45, FRENZY_ARC_ONLY, 0 },   /* Stygian m10607: Rathalos, */
+    { 10776, 0x4c, FRENZY_ARC_ONLY, 0 },                                        /* Seltas Queen, Seltas */
     /* the frenzy package's quests (shared/frenzy/tools/build_frenzy_quest.py QUESTS): GU slot k holds 4U's k-th boss
      * spawn, intruders from slot 2 */
     { 431, 0x03, 1, 1 }, { 431, 0x03, 2, 2 },                                /* 4U 513 */
@@ -654,7 +660,7 @@ static struct frz *state_of(void *self)
     uint8_t type;
     if (f) return f;
     quest = port_quest_id();
-    if (!(type = quest_state(quest, id, boss_slot(self)))) return 0;
+    if (!(type = quest_state(quest, id, boss_slot(self))) || type == FRENZY_ARC_ONLY) return 0;
     for (int k = 0; k < FRENZY_SPECIES_N; k++) {
         if (frenzy_species[k].gu_id != id) continue;
         for (int i = 0; i < FRZ_N; i++) {

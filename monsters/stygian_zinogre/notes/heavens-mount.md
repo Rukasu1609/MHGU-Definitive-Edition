@@ -73,8 +73,16 @@ game rule, 1 x 1 grid, first BVH kept, G).
   is a climb of several wall jumps, user 2026-10-28; GU's exit script is one move).
 - DEVIATION: way_point stays GU's empty form (no 4U waypoints: the route follower walks straight to the edge point);
   area_patrol emptied (no patrol walks).
-- DEVIATION: the partners (Rathalos, Seltas Queen, Seltas, Gore Magala) use their own GU map-24 area files = the Ruined
-  Pinnacle graph, which differs from 4U's: a partner may move to an area not adjacent in 4U (arrival point: G).
+- Partners (2026-11-29): 10776's Rathalos, Seltas Queen and Seltas load the frenzy package's em002_15 / em069_15 /
+  em076_15 arcs, whose map-24 area files come from their 4U stage-5 data (tools/frenzy_arc.py HEAVENS_MOUNT,
+  tools/routes_hm.py), with core rows of state FRENZY_ARC_ONLY (module/frenzy.c s_quests): no frenzy, as 4U m10607's
+  spawns (state 0, C). Not yet in game.
+- DEVIATION (open): 11428's Gore Magala still uses GU's own map-24 area files (the Ruined Pinnacle graph): a 4U-data
+  arc does not build yet. His 4U em097 (class uEm028: factory 0x690928 for ems 28 / 29 / 97, C) stays in areas 1, 5,
+  6, 7, 8 on stage 5, sleeps in 8 and eats in 1 (uEm028 slot 66 0x7bc4ac, C); 4U's hops into 8 come from 1 and 5
+  (flights), but the alias' area 8 has exits to 3 and 4 only, so routes_hm finds 8 unreachable. GU's move types all
+  place the monster at the next area's entry point (0xb3e4c), so a link without an alias exit would leave him at his
+  old coordinates (S). Open choice for the maintainer.
 - Weather (test 2026-10-28: area 1's lighting / lightning wrong): 4U -f01 of areas 1, 5..8 is the area's weather
   cycle (1000 frames, StageDataSet Weather-* keys: clear 0..100, change, storm 300..400 with the gradient filter on and
   colour corrector 3 = the flash at 200..300, back by 600). GU runs the same system (Ruined Pinnacle areas 1, 2, 5..8
