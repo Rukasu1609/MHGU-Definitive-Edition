@@ -415,3 +415,9 @@ in quest 11374 logged no swap; a diagnostic build (her mark sites logged, a refu
 a log budget per port in shellswap.c) then showed her 7/9 marked, swapped (0x127 x3, splashes 0x128) and drawn (the
 maintainer: fixed). So the shared swap works for her; whether her 7/15 reaches the posts at all is not seen yet (no
 7/15 in that run; the logs stay).
+
+Haze, two strengths (2026-11-29, the maintainer's request; port-only, 4U has one strength): GU's mHazeScale 0.05
+while the local hunter is in the zone, half (0.025, the test 1 strength) outside it, full <-> half in 8 frames
+(em013_06_zone.c HAZE_FULL / HAZE_OUT / HAZE_LV_STEP, dt-scaled); 4U's fade in, 300-frame hold and fade out run on
+top unchanged, and a fresh haze starts at full. Test on MHGU Recomp (quest 11498): in / out / back in logged
+("heat haze in the zone" with level 50 % on a return), the maintainer: perfect.
