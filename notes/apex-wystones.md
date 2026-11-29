@@ -255,3 +255,48 @@ the log (gogreport.py-style lines for state, weaken counts, Wystone timers, boun
 - Used from the item bar: the chosen stone(s) sit at the END of the item bar (not in the pouch, never consumed); using
   one plays the Whetstone motion (shortened), then the entry greys out while recharging.
 - Unlocks: all unlocked from the start (every stone, both levels, two slots): no Forge Ahead / request mapping.
+
+## Wystones in the module (2026-11-29; module/wystone.c)
+4U facts traced (C unless marked; addresses 4U v1.1):
+- Hunter work pw = [player + 0xa29c]: slot types u16 +0x2c0 / +0x2c2, levels +0x2c4 / +0x2c6 (both from one save
+  level, 0xb3bc24), active timers f32 +0x2c8 / +0x2cc, recharge +0x2d0 / +0x2d4; pw+0x1f8 bit 0x100000 / 0x200000 =
+  slot 0 / 1 active (timer > 0, 0xb22d28). Getters: Brace 0xb485b0, Element 0xb4820c, Force 0xb46f90, Drive / Proto
+  0xb485f8.
+- Durations (0xb3cbf4 table, frames): Brace 6600, Element 4800, Force 4200, Drive 3900, Proto 4800. Recharge
+  (0xb184e8): 5400, 5400, 6600, 7800, 3600. At recharge end SE 431 (0xb18558). The maintainer's seconds match.
+- Quest start 0xb3bc00: types 1..4 become fixed item-bar entries {item, 99} at [player+0xe30]+0x2d6 / +0x2da / +0x2de /
+  +0x2e2 (Lv1 1237..1240, Lv2 1813..1816 by the level), pouch copies of those 8 items removed. Type 5 gets no entry
+  and item 1725 is not removed: Proto Drive is a pouch item that only works when a slot holds type 5 (0xb3cacc
+  maps 1725 to type 5); no writer of type 5 traced (G: not offered by the Wyceum).
+- Use: action 0xb5acc4 = the Whetstone's motion 525 (the Whetstone action 0xb580dc plays it too), a jump from frame
+  96 to 238 (the shortened swipe), at frame 260 0xb3cacc (unless 0x6b4014(mgr, 5)): item -> type, the slot with that
+  type, active = the duration (no recharge test there; the item bar refuses a stone with either timer > 0, 0xb3e0d8).
+- Effects, hunter damage calc 0xbe9c64 / damage taken 0xbe8dfc, each only when the monster is Apex (0x936418(m, 0x20))
+  or frenzied (0x93731c = W+0x53a):
+  - Brace: damage taken x0.75 (0xbe9550, attack kind != 29).
+  - Force: raw factor s25 = 1.2 (0xbea590 / 0xbea804 / 0xbeaaf0, three hit branches); total = raw x .. x s25 +
+    element (0xbeb6a8).
+  - Element: element x1.2 (0xbeb1f0); **on an Apex without Element the element is 0** (0xbeb220) and the status
+    blocks are skipped (0xbeb52c, 0xbeba2c, 0xbec6d8): "statuses work on Apex" = only with Element.
+  - Drive / Proto: no Apex bounce (0xbea0dc, 0xbea51c, 0xbeacd4; ported, frenzy.c); a factor x1.16 (0xbea378, hits
+    with attack +0x44 bit 0) and +0.05 to the same factor on another branch (0xbeab14, S: the shot branch).
+  - Overcome / weaken bonus 0xb46708: the best active slot: Lv1 0.16, Lv2 0.28, **Proto 0.36**; value = 0.035 x
+    damage + MV x k x bonus (0xbec478; MV = 0xbe9c64's r2, k = 0.5 for some attack kinds 0xbec44c, else 1; attack kinds
+    25..29 get no bonus).
+GU (C unless marked):
+- The Whetstone action 0x2d6634 (4U 0xb580dc, W) has the same shape: motion 0x1487, its own frame-96 -> 238 jump
+  (Speed Sharpening), the item use at frame 260 (vt+0x360 with the item at player+0x2520, unless 0x3a5ed0(mgr, 5,
+  1)), the sharpness at frame 274, idle 0x2b6e94 at the end. Its case is 0x2cce08 of the player action switch
+  (number not traced). A stone's use = this action with a Wystone mark: jump at 96, activate instead of the item use
+  at 260, no sharpness at 274 (hooks in 0x2d6634; not done).
+- Damage taken 0x178b00 (4U 0xbe8dfc, W): wystone_brace at 0x1793f8 (both kind paths meet; r4 kind, r9 hunter,
+  sp+0x44 the attacker, S).
+- Damage dealt: the hunter handlers 0x176ad0 (melee) / 0x173a24 (shots) call 0x178030 (sharpness, bounce),
+  0x178660 / 0x1784d8 / 0x17885c / 0x1798cc; GU dropped 4U's s25 factor and the Apex element zeroing: the raw /
+  element sites in those helpers are not identified yet (open).
+- Timers: wystone_tick at 0x2a49e8 (0x2a49c0 = GU's hunter status update with the virus tick, r4 = player).
+- Selection: sUserInfo +0x3694 / +0x3695 slot types, +0x3696 level (4U's one level for both); saved with the
+  character (the mod file's region record of the reserved block).
+Open: the selection screen, the item-bar entries, the use action, Force / Element / Drive / overcome in GU, the
+HUD, SE 431, LDN (each machine computes its own hunter's hits and damage taken, S; the overcome counter runs on
+every machine from 0x9d6f8, frenzy.c).
