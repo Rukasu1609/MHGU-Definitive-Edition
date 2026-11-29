@@ -88,6 +88,8 @@ NAME_SUB = {12: 11, 4: 2}
 #                            record of their GU ID when it has one, else Stygian's rows (4U gives them his rows)
 #   sub   ('break', em, code) / ('deliver', 4U item, count)
 #   alt   the quest names Stygian by ALT_ID (a real Zinogre is in it)
+#   intruders {4U em: (GU ID, GU quest, boss slot)}: 4U's intruders GU has and the GU intruder record of the same rank
+#             whose rows they take (quest4u.intruders_gu)
 QUESTS = [
     dict(k=0, num=10603, tpl=10724, zin=(10520, 0), base=(10735, 0x39), sub=('break', 0x39, 1)),
     dict(k=2, num=10608, tpl=10774, zin=(10612, 0), base=(10708, 0x39), sub=('break', 0x20, 7)),
@@ -102,7 +104,8 @@ QUESTS = [
     # template is GU's HR7 Hub hunt-all with Zinogre (q10742, Misty Peaks night 104), re-staged
     dict(k=1, num=10607, tpl=10742, tpl_stage=104, zin=(10612, 0), base=(10720, 0x39), sub=('deliver', 826, 1),
          waves=True, hunt_all=True, zako=True),
-    dict(k=6, num=10930, tpl=11472, zin=(10903, 0), base=(11478, 0x39), sub=('slay', 60, 8), zako=True),
+    dict(k=6, num=10930, tpl=11472, zin=(10903, 0), base=(11478, 0x39), sub=('slay', 60, 8), zako=True,
+         intruders={17: (0x15, 11407, 3), 1: (0x1, 11407, 3), 19: (0x17, 11464, 4)}),
     # m11010: 4U head of Gore Magala (code 2) -> GU group 1 "feelers" (GU's head break, C: q602 text)
     dict(k=7, num=11010, tpl=11473, zin=(11016, None), base=(11488, 0x39), sub=('break', 0x47, 1), waves=True,
          zako=True),
@@ -390,7 +393,17 @@ def build(R, exe, gu_item, out, spec, hp_table=None):
     res.append(('quest\\supp\\supp_' + sid, T_SUPP, tpl['quest\\supp\\supp_%07d' % tpl_id][1]))
     plus = tnames[14]
     res.append(('quest\\plus\\questPlus_' + plus, T_PLUS, tpl['quest\\plus\\questPlus_' + plus][1]))
-    link = tlink[:8] + b''.join(ref(T_SET, n) for n in setnames) + ref(T_SET, 'b_m00em000_00') * (5 - len(setnames))
+    setnames += ['b_m00em000_00'] * (5 - len(setnames))
+    intr, intr_info, intr_out = [], [], []
+    if spec.get('intruders'):    # the other quests keep their template's +0xCC fields
+        intr, intr_info, intr_out = quest4u.intruders_gu(
+            R, qd, q4, spec['intruders'], se0,
+            lambda gid, slot: 'b_m%02dem%03d_%02d' % (stage, gid & 0xff, 70 + slot))
+    for slot, nm, data in intr:
+        assert _SETS.setdefault(nm, data) == data, ('setEmMain %s differs between quests' % nm)
+        res.append(('quest\\boss\\setEmMain\\' + nm, T_SET, data))
+        setnames[slot] = nm
+    link = tlink[:8] + b''.join(ref(T_SET, n) for n in setnames)
     link += b''.join(ref(T_ESL, n) for n in esl)
     link += b''.join(ref(T_REM, r) for r in rem) + ref(T_SUPP, 'supp_' + sid) + ref(T_PLUS, plus)
     assert len(link) == 308
@@ -408,7 +421,9 @@ def build(R, exe, gu_item, out, spec, hp_table=None):
           '%.3f atk %.3f, target %.2f / %.2f -> %.2f / %.2f); spawns %s%s; "%s"' % (
               qid, m4, tpl_id, qd[0x12], qd[0x13], stage, qd[0x16], qd[0x1F:0x29].hex(' '), qd[0x29:0x2E].hex(' '),
               info, *trace, [(s[1], tuple(round(v) for v in s[2])) for s in sp],
-              ('; 4U frenzy state %s DROPPED (deviation)' % frenzy if frenzy else '') + info_zako, t4['eng'][0]))
+              ('; 4U frenzy state %s DROPPED (deviation)' % frenzy if frenzy else '') + info_zako
+              + ('; intruders %s, %d %% from minute %d at %d %%' % (intr_info, *qd[0xCC:0xCF]) if intr_info else '')
+              + ('; 4U intruders not added (4U em): %s' % intr_out if intr_out else ''), t4['eng'][0]))
 
 
 def main():

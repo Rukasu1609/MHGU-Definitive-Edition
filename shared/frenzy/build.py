@@ -3,8 +3,10 @@
   python3 shared/frenzy/build.py [STEP ...]      default: every step, in order (--list: the steps)
 
 Outputs: shared/frenzy/romfs/nativeNX/arc/enemy/emNNN_15.arc, one per species of tools/frenzy_arc.py SPECIES (GU's
-emNNN_00.arc + 4U's frenzy layer). Inputs: dump/romfs (4U emNNN.arc) and the GU RomFS of tools/paths.py. One line per
-step on stdout, the step's own output (frenzy_arc.py's notes per species) in $BUILD_LOGS/<step>.log (tools/steps.py).
+emNNN_00.arc + 4U's frenzy layer); the frenzy quests' files under shared/frenzy/romfs/nativeNX/loc, eng.. (tools/
+build_frenzy_quest.py). Inputs: dump/romfs (4U emNNN.arc, quest00 / 01.arc), the 4U DLC extdata (tools/extdata4u.py)
+and the GU RomFS of tools/paths.py. One line per step on stdout, the step's own output (frenzy_arc.py's notes per
+species, the quests' placement and frenzy rows) in $BUILD_LOGS/<step>.log (tools/steps.py).
 """
 import os, sys
 PKG = os.path.dirname(os.path.abspath(__file__))
@@ -23,6 +25,8 @@ def arcs():
 
 STEPS = [
     ('arcs', 'frenzy arcs emNNN_15.arc (29 species)', arcs),
+    ('quests', 'the frenzy quests (allocations.toml [[shared]])',
+     lambda: [py(os.path.join(PKG, 'tools', 'build_frenzy_quest.py'))]),
 ]
 
 if __name__ == '__main__':

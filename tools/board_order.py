@@ -22,7 +22,8 @@ ported quest is appended to the list, so without an anchor it shows last. The ru
   11472..11483 inside the single-monster blocks, 10772..10774 next to their rare species;
 - allocations.toml `board_after = [[quest, GU quest], ...]` in a monster's entry overrides the rule for a quest.
 Event and special lists (IDs from 20000) are not part of a board's order. Several ported quests on one anchor keep
-registry order, then each monster's quest order.
+registry order, then each monster's quest order, then the shared packages' quests (the frenzy quests: their first boss
+stands for the base species).
 """
 import html, os, struct, sys
 
@@ -101,6 +102,14 @@ def ported(reg, names):
             alt = m.get('standin_alt')
             if alt and q in alt[1:]: s = {alt[0]: m['title']}   # its own boss record names the alt stand-in here
             out.append((m, quest_info(q, open(p, 'rb').read(), names, s)))
+    for t in alloc.pkg_quests(reg):         # a shared package's quests (the frenzy quests): GU monsters, its first boss
+        if t['tour']: continue              # stands for its base species (a pseudo entry)
+        p = os.path.join(paths.package_dir(t['pkg']), 'romfs', 'nativeNX', 'loc', 'quest', 'questData',
+                         'questData_%07d.ext' % t['quest'])
+        if not os.path.exists(p): continue
+        d = open(p, 'rb').read()
+        m = dict(name=t['pkg'], standin_id=struct.unpack_from('<H', d, 0x64)[0], quests=[t['quest']])
+        out.append((m, quest_info(t['quest'], d, names)))
     return out
 
 

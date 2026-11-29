@@ -1,13 +1,18 @@
 # Frenzy package: the frenzy arcs of the 29 GU-native species 4U can frenzy (tools/frenzy_arc.py SPECIES), each GU's
 # own arc + 4U's frenzy layer as enemy\emNNN_15.arc (variant 15), loaded instead of GU's arc by the core while a
-# frenzy quest names that boss (module/frenzy.c frenzy_arc_path). GU's own arcs and quests stay untouched. Optional:
-# installed with the packages that require it (the frenzy quests'), as a map with its monsters (notes/frenzy-apex.md
+# frenzy quest names that boss (module/frenzy.c frenzy_arc_path), and 4U's frenzy quests of GU-native monsters
+# (allocations.toml [[shared]], the [[quest]] tables below; shared/frenzy/tools/build_frenzy_quest.py). GU's own arcs and quests stay
+# untouched. Installed when the player ticks it (card) or with a package that requires it (notes/frenzy-apex.md
 # Shipping).
 name = "frenzy"
 kind = "utility"           # a shared package (shared/<name>): the installer's Utility kind, installed like a map
+card = true                # ... and ticked like a monster: its own installer card (release.py writes `card` into the
+                           # manifest; an installer that does not read it installs the package only when required)
 title = "Frenzy"
-version = "0.1.0"          # bump on every published change of its arcs
-requires_core = "3.2.0"    # the core with the frenzy engine (module/frenzy.c: arc swap, aura, look)
+version = "0.1.0"          # bump on every published change of its arcs or quests
+requires_core = "3.2.0"    # the core with the frenzy engine (module/frenzy.c: arc swap, aura, look) and the shared
+                           # packages' quests (module/quest.c)
+requires = ["heavens_mount"]   # 8 of its quests run on Heaven's Mount (the [[quest]] tables' map)
 
 [titles]                   # per installer language: GU's own word (its Frenzy Shard / Crystal item names, Chinese too)
 en = "Frenzy"
@@ -26,3 +31,122 @@ it = "I mostri frenetici di MH4U, per le missioni della frenesia"
 es = "Los monstruos con cólera de MH4U, para las misiones de cólera"
 zh_TW = "MH4U的狂龍怪物，用於狂龍任務"
 zh_CN = "MH4U的狂龙怪物，用于狂龙任务"
+
+# The frenzy quests (allocations.toml [[shared]] quests, same order): GU quest ID, 4U quest, the map package whose stage
+# alias it runs on (none: a GU stage). Placement, templates and rows: shared/frenzy/tools/build_frenzy_quest.py QUESTS.
+
+[[quest]]
+quest = 10233
+from_4u = 513
+
+[[quest]]
+quest = 10336
+from_4u = 517
+
+[[quest]]
+quest = 10337
+from_4u = 603
+
+[[quest]]
+quest = 10338
+from_4u = 606
+
+[[quest]]
+quest = 10234
+from_4u = 615
+
+[[quest]]
+quest = 10339
+from_4u = 616
+
+[[quest]]
+quest = 10340
+from_4u = 620
+map = "heavens_mount"
+
+[[quest]]
+quest = 10341
+from_4u = 622
+map = "heavens_mount"
+
+[[quest]]
+quest = 10786
+from_4u = 908
+
+[[quest]]
+quest = 10787
+from_4u = 909
+
+[[quest]]
+quest = 10788
+from_4u = 910
+
+[[quest]]
+quest = 10789
+from_4u = 2628
+
+[[quest]]
+quest = 10235
+from_4u = 10319
+
+[[quest]]
+quest = 10342
+from_4u = 10322
+
+[[quest]]
+quest = 10343
+from_4u = 10323
+map = "heavens_mount"
+
+[[quest]]
+quest = 10793
+from_4u = 10522
+
+[[quest]]
+quest = 10672
+from_4u = 10528
+map = "heavens_mount"
+
+[[quest]]
+quest = 10673
+from_4u = 10529
+map = "heavens_mount"
+
+[[quest]]
+quest = 10674
+from_4u = 10530
+map = "heavens_mount"
+
+[[quest]]
+quest = 10794
+from_4u = 10618
+
+[[quest]]
+quest = 11251
+from_4u = 10827
+
+[[quest]]
+quest = 10344
+from_4u = 60001
+map = "heavens_mount"
+
+[[quest]]
+quest = 10548
+from_4u = 60121
+
+[[quest]]
+quest = 10795
+from_4u = 60142
+map = "heavens_mount"
+
+[[quest]]
+quest = 11375
+from_4u = 60242
+
+[[quest]]
+quest = 11252
+from_4u = 62201
+
+[[quest]]
+quest = 11377
+from_4u = 62203

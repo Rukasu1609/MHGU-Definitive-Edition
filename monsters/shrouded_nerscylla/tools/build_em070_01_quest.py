@@ -71,6 +71,8 @@ SUB_TEXT_TPL = 927                  # GU's own subquest of its double Nerscylla 
 #   sub   ('break', GU code) | ('slay', GU ID, 4U em, count) | ('gu', 5 bytes, GU quest whose subquest text is taken)
 #   tpl_stage the template sits on another stage (its stage byte is replaced)
 #   supp_tpl  the GU hub quest whose supply box and delivery groups replace the 4U quest's
+#   intruders {4U em: (GU ID, GU quest, boss slot)}: 4U's intruders GU has and the GU intruder record of the same rank
+#             whose rows they take (quest4u.intruders_gu)
 # Only the quests 4U has, where 4U has them (the user, 2026-11-08: "keine Dorf-Quests, wenn es sie im Original nicht gab";
 # Monoblos' copies were the exception, 4U has no multiplayer quest of his): m01014 is a caravan quest -> village, m10902 /
 # m10914 are guild quests -> hub. 0.1.11's village copies of m10902 / m10914 (1063 / 1064) and hub copy of m01014 (11369) are gone.
@@ -78,7 +80,8 @@ QUESTS = [
     # --- 4U caravan quest: village ★10 G
     dict(k=0, num=1014, tpl=1012, tpl_stage=2, base=(1012, 0x202), sub=('slay', BNAHABRA, 68, 8)),
     # --- 4U guild quests: hub G3
-    dict(k=1, num=10902, tpl=11327, base=(11332, 0x46), supp_tpl=11327, sub=('break', 3)),
+    dict(k=1, num=10902, tpl=11327, base=(11332, 0x46), supp_tpl=11327, sub=('break', 3),
+         intruders={105: (0x11, 11313, 4), 107: (0x13, 11313, 4)}),
     dict(k=2, num=10914, tpl=11327, base=(11332, 0x46), supp_tpl=11327, sub=('gu', bytes([9, 0, 0, 2, 0]), SUB_TEXT_TPL)),
 ]
 _SETS = {}           # setEmMain name -> data over every quest built: one content per name, as GU's
@@ -285,7 +288,17 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
         res.append(('quest\\boss\\setEmMain\\' + n, T_SET, bytes(se)))
         set_list.append(n)
     res.append(('quest\\boss\\setEmMain\\b_m00em000_00', T_SET, tpl['quest\\boss\\setEmMain\\b_m00em000_00'][1]))
-    set_refs = b''.join(ref(T_SET, n) for n in set_list) + ref(T_SET, 'b_m00em000_00') * (5 - len(set_list))
+    set_list += ['b_m00em000_00'] * (5 - len(set_list))
+    intr, intr_info, intr_out = [], [], []
+    if spec.get('intruders'):    # the other quests keep their template's +0xCC fields
+        intr, intr_info, intr_out = quest4u.intruders_gu(
+            R, qd, q4, spec['intruders'], tpl['quest\\boss\\setEmMain\\' + tnames[0]][1],
+            lambda gid, slot: 'b_m%02dem%03d_%02d' % (stage, gid & 0xff, 70 + slot))
+    for slot, nm, data in intr:
+        assert _SETS.setdefault(nm, data) == data, ('setEmMain %s differs between quests' % nm)
+        res.append(('quest\\boss\\setEmMain\\' + nm, T_SET, data))
+        set_list[slot] = nm
+    set_refs = b''.join(ref(T_SET, n) for n in set_list)
     # small monsters of the GU quest on the quest's own stage
     esl_src = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % ESL_TPL))
     el = esl_src['loc\\quest\\questLink\\questLink_%07d' % ESL_TPL][1]
@@ -326,7 +339,9 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
     quest4u.write(out, quest4u.assemble(res, link, gmds, qd, sid))
     print('quest %d = 4U %s (tpl q%d): star %d class %d stage %d, %d min, objective %s, sub %s; boss %#x x%d rows %s (r HP %.3f, target %.2f -> %.2f, attack %.2f); spawns %s%s' % (
         qid, m4, tpl_id, qd[0x12], qd[0x13], stage, qd[0x16], qd[0x1F:0x24].hex(' '), qd[0x29:0x2E].hex(' '), BOSS_ID, len(ems), (hp, atk, other), *trace,
-        [(s[1], s[3]) for s in sp], '; 4U frenzy state %s DROPPED (deviation)' % frenzy if frenzy else ''))
+        [(s[1], s[3]) for s in sp], '; 4U frenzy state %s DROPPED (deviation)' % frenzy if frenzy else '')
+        + ('; intruders %s, %d %% from minute %d at %d %%' % (intr_info, *qd[0xCC:0xCF]) if intr_info else '')
+        + ('; 4U intruders not added (4U em): %s' % intr_out if intr_out else ''))
 
 
 def main():

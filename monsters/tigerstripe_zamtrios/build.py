@@ -33,7 +33,7 @@ STEPS = [
     ('name', 'NAME (4U names, 5 languages)', lambda: [py(os.path.join(T, 'name_em067_01.py'))]),
     ('notes', "Hunter's Notes entry 124", lambda: [py(os.path.join(T, 'notes_em067_01.py'))]),
     ('items', 'ITEM (materials) + BUI (break rewards)', lambda: [py(os.path.join(T, 'items_em067_01.py'))]),
-    ('quest', '11493 (4U m10821)', lambda: [py(os.path.join(T, 'build_em067_01_quest.py'))]),
+    ('quest', '11493, 11376 (4U m10821, m10830)', lambda: [py(os.path.join(T, 'build_em067_01_quest.py'))]),
     ('gear', 'armor + weapon table records', lambda: [py(os.path.join(T, 'gear_em067_01.py'))]),
     ('armor', 'armor model arcs (Zamtrios Z 436 / 437)', lambda: armor(ROMFS, (436, 437))),
     ('weapons', 'weapon model arcs', lambda: [weapon(ROMFS, int(c), a, a[-3:]) for c, a in WEAPONS]),

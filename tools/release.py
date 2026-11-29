@@ -151,8 +151,10 @@ def packages():
                         romfs=paths.map_romfs(mp), tours=[t['quest'] for t in ts], boards=[t['quest'] for t in ts]))
     for b in paths.bundles():               # bundles/<name>: no files (an empty zip), `requires` only
         out.append(dict(paths.package_toml(b), entries=[], alloc=None, romfs=None))
-    for s in paths.shared():                # shared/<name>: files only, installed with the packages requiring it
-        out.append(dict(paths.package_toml(s), entries=[], alloc=None, romfs=os.path.join(paths.package_dir(s), 'romfs')))
+    for s in paths.shared():                # shared/<name>: installed with the packages requiring it, or ticked when its
+        qs = [t['quest'] for t in alloc.pkg_quests() if t['pkg'] == s]   # package.toml has card = true; its quests
+        out.append(dict(paths.package_toml(s), entries=[], alloc=None, romfs=os.path.join(paths.package_dir(s), 'romfs'),
+                        tours=qs, boards=qs))   # (allocations.toml [[shared]]) are listed like a map's tours
     return out
 
 
@@ -407,7 +409,8 @@ def moved_ids():
             cur = now[n].get(k) if n in now else None
             if k == 'append' and cur is not None:
                 cur = {t: v for t, v in cur.items() if t in shipped_tables}
-            if n in now and o.get(k) != cur:
+            grown = k in ('quests', 'quest_slots') and isinstance(cur, list) and cur[:len(o.get(k, []))] == o.get(k, [])
+            if n in now and o.get(k) != cur and not grown:      # a new quest after the shipped ones moves nothing
                 bad.append('allocations.toml: %s %s changed since %s (%s -> %s)' % (n, k, tag, o.get(k), now[n].get(k)))
     steps = [s for s in migrations(core()['version']) if s['release'] == core()['version']]
     if bad and steps:
@@ -441,6 +444,7 @@ def manifest(rel, pre, c, pk, out, icons):
             more['folder'] = p['folder']
         elif p.get('kind') in ('bundle', 'utility'):
             more['subtitle'] = p.get('subtitles', {}).get('en', '')
+            if p.get('card'): more['card'] = True     # a utility the player ticks (the installer shows it as a card)
         else:
             more['entries'] = [m['name'] for m in p['entries']]
             if p['name'] in icons: more['icon'] = p['name'] + '.png'
@@ -512,8 +516,8 @@ def quests(p):
     sys.path.insert(0, paths.GU_PY)
     import gmd
     rf, out = p['romfs'], []
-    for m in shown_entries(p) + ([{'title': p['title'] + ' (Harvest Tours)', 'quests': p['boards']}] if p.get('boards')
-                             else []):
+    label = p['title'] + (' (Harvest Tours)' if p.get('kind') == 'map' else '')
+    for m in shown_entries(p) + ([{'title': label, 'quests': p['boards']}] if p.get('boards') else []):
         for q in m.get('quests', []):
             qd = open(os.path.join(rf, 'nativeNX/loc/quest/questData/questData_%07d.ext' % q), 'rb').read()
             star = qd[0x12]

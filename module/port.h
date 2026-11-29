@@ -54,21 +54,28 @@ struct port_stage {
 };
 extern const struct port_stage port_stages[];       /* out/port_monsters.c */
 
-/* A map's Harvest Tour quest (allocations.toml [[map]] quests, maps/<map>/package.toml [[tour]]), in quest-list order.
- * Its intruders are GU's own (questData +0xCC.., tools/tour4u.py). */
+/* A quest a map or shared package owns, in quest-list order (tools/alloc.py pkg_quests): a map's Harvest Tour
+ * (allocations.toml [[map]] quests, maps/<map>/package.toml [[tour]]; its intruders are GU's own, questData +0xCC..,
+ * tools/tour4u.py), then a shared package's quests (allocations.toml [[shared]], shared/<name>/package.toml [[quest]]:
+ * the frenzy quests). */
 struct port_tour {
     uint32_t quest;
-    uint8_t stage;                        /* 1 + its map's port_stages index */
+    uint8_t stage;                        /* 1 + its map's port_stages index; 0 = GU's own stage (no alias) */
     int8_t after;                         /* allocations.toml append_after: listed right after this monster's quests */
+    uint8_t tour;                         /* 1 = a Harvest Tour (leads its board, always unlocked); 0 = a shared
+                                             package's quest (anchored on its board, port_boards; unlocked with it) */
 };
 extern const struct port_tour port_tours[];         /* out/port_monsters.c */
 
 /* A ported quest's place on its star board (module/quest.c tour_board_c): it follows the GU quest `after`, chosen by
- * tools/board_order.py from GU's own block order (NEWSAVE_MAPREWORK.md C10), in registry then quest order. */
+ * tools/board_order.py from GU's own block order (NEWSAVE_MAPREWORK.md C10), in registry then quest order, then the
+ * shared packages' quests. */
 struct port_board {
     uint32_t quest, after;
-    uint8_t monster, k;                   /* port_monsters index, its quests[] index */
+    uint8_t monster, k;                   /* port_monsters index, its quests[] index; PORT_BOARD_PKG = a shared
+                                             package's quest, k = its port_tours index */
 };
+#define PORT_BOARD_PKG 255
 extern const struct port_board port_boards[];       /* out/port_monsters.c */
 extern const int port_board_n;
 #define PORT_LANGS 5          /* eng fre ger ita spa: text order in every data section */
@@ -123,7 +130,8 @@ int port_by_index(uint32_t index);
 uint32_t port_quest_id(void);
 int port_quest_owner(uint32_t quest_id, int *which);
 int port_running_quest(int *which);       /* owner of the current quest if installed, else -1 */
-/* tours: the port_tours index of a quest (-1 = none); 1 = its questData file and its map's stage arc are present */
+/* tours and shared packages' quests: the port_tours index of a quest (-1 = none); 1 = its questData file and its map's
+ * stage arc (when it has one) are present */
 int port_tour_of(uint32_t quest_id);
 int port_tour_present(int t);
 /* the stage of the accepted / running quest (a monster's or a tour's) while its owner is installed, else 0 */
