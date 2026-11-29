@@ -918,6 +918,8 @@ name_entry = 21                     # the parent's (GU's entry = its registry in
 notes = false
 standin_id = 0x17                   # its quests name the parent (loader-visible), swapped to its ID at spawn
 quests = [11384, 11385, 11388]      # 4U m11031 m11032 m60244 (monsters/apex/tools/build_apex_quest.py)
+upgrade_in = [11138]                # Desert Seltas' 11138 (4U m10805: an Apex Rajang intruder, state 20): its GU Rajang
+                                    # 0x17 intruder becomes 0x317 while the apex package is installed (the maintainer)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
 stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
 items = [3064, 3066]                # appended after the frenzy package's: 4U 1646 / 1647 Zenith Wyvern Gem / Gem L, the
@@ -1043,6 +1045,8 @@ standin_id = 0x4d                   # its quests name the parent (loader-visible
 quests = [11382, 11383, 11386]      # 4U m11027 m11028 m11037 (monsters/apex/tools/build_apex_quest.py)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
 guest_in = [1065]                   # 4U m01028's second boss (apex_diablos' quest)
+upgrade_in = [11430]                # Black Gravios' 11430 (4U m10923: an Apex Seregios intruder, state 20): its 0x4d
+upgrade_only = [11430]              # intruder (slot 3) is 0x34d while the apex package is installed, else out of the roll
 stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
 # ---- maps (maps/<name>): the IDs a map package owns, never a registry index ---------------------------------------
 # A map's Harvest Tours (maps/<map>/package.toml [[tour]]) ship in its package: a monster requiring the map brings them,

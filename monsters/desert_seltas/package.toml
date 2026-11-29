@@ -9,7 +9,9 @@ main = "desert_seltas_queen"  # the entry the installer shows (name, icon; "with
 class = "Neopteron"        # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "0.1.23"      # bump on every published change of this package's files (data, assets or code); 0.1.23:
                         # requires the frenzy package: 11140's Seltas and 11373's Cephadrome are frenzied (4U m10818 /
-                        # m10928, their em0NN_15 arcs, module/frenzy.c); 0.1.22:
+                        # m10928, their em0NN_15 arcs, module/frenzy.c); 11138's Rajang intruder is 4U m10805's Apex
+                        # Rajang (state 20) while the apex package is installed (core: allocations.toml upgrade_in; no
+                        # quest file change, GU's Rajang without apex as before); 0.1.22:
                         # the 4U frenzy aura in the arc (PEL u 4013..4015 from 4U MEF 1013..1015) for the core frenzy
                         # engine; their 4U AI's op 0x87 blocks (a target test, not frenzy) whole again; 0.1.21:
                         # 11373 spawns the Cephadrome, then the Queen with her Desert Seltas (quest type 5 with boss
