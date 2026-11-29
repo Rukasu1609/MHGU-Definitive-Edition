@@ -24,13 +24,14 @@
  *    action message, so both run everywhere.
  *  - frenzy_hit 0x9d818 (0x9d6f8, the per-hit part damage add: r0 = the hit's damage after the monster's rate 0x388,
  *    r5 = monster; its 5 callers are the 5 hit handlers of 0x170968): 4U's value 0.035 x damage + MV x k x Wystone
- *    bonus; with no Wystone (GU has none) the bonus is 0 (P1a, C), so the value is 0.035 x damage, at least 1 for the
- *    player hit handler 0x171350 (= 4U 0xbe9c64, S) and 2 for the player-shell handler 0x173a24 (its 0x27c6f8 owner
- *    test, S: 4U's ranged floor). The other three handlers (attack byte +0x6d = 2, 4, other shells) count nothing (S:
- *    4U adds it only in the hunter calc).
+ *    bonus; with no Wystone (GU has none) the bonus is 0 (P1a, C), so the value is 0.035 x damage, at least 1 for a
+ *    hunter's melee hit (handler 0x176ad0) and 2 for a hunter's shot (0x173a24), the two hunter handlers of 4U's one
+ *    hunter calc 0xbe9c64 (S); the monster, Palico and other handlers count nothing (S: 4U adds it only in the hunter
+ *    calc). frenzy_hit_0..4 mark the five call sites (s_sites).
  *  - frenzy_attack 0x7dc98 (attackEx after its 32-byte copy of the attack record to sp+24): FRZ_INFECT: "can infect"
  *    byte 0x13 bit 6 -> the Magalas' infecting bit 3 (P1a, C; GU's hunter side does the rest, S); FRZ_POWER: the
  *    power class (4U record byte 18 bits 2..4, moved by GU to byte 31 bits 0..2: tools/emdata4u.py, S) + 1, up to 7.
+ *  - frenzy_speed_act 0x75c98 (setAction 0x755b4 after its slot-218 speed recompute): FRZ_SPEED / FRZ_SPEEDPICK.
  *  - frenzy_op80 0xc9b58 (EMC op 0x80, the frenzy test GU always answers false): true while frenzied.
  *  - frenzy_rage 0xc992c (= 4U 0x93ef30, W pair; the rage timer this+0x7400 = 720 f when 0xc09ec, else 2700 f, C):
  *    3600 f while frenzied (4U's order: 720 first).
@@ -61,8 +62,10 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR, SP0 };
 #define STACK(regs) ((uint8_t *)&(regs)[8])   /* the hooked function's sp: the trampoline pushed 8 words */
 
 #define REC(self)    FIELD(uint8_t *, self, EN_RECORD)
-#define REC_SPEED    0x38c    /* float action speed factor [4U W+0x404, set per action by 0x9472a4] (S: the GU layer
-                                 speed is rec+908 x rec+916 x status, game.h) */
+#define REC_SPEED    0x38c    /* float action speed factor [4U W+0x404] (S: the neighbours pair at the same
+                                 distance, C: W+0x410 = rec+0x398). Written by slot 218 (0xc0528 = 4U 0x922d1c: the rage speed) and
+                                 read only when a motion starts (setMotion 0xafda4, setMotionSpeed 0xb0870: model speed
+                                 = status x rec+0x38c x rec+0x394 x rec+0x398, C) */
 #define EN_RAGE_T    0x7400   /* float rage timer (0xc992c's store, C) */
 #define ACT_START    0xf0     /* (1, ACT_START): our frenzy start; no GU class has category-1 numbers this high */
 #define ACT_OVERCOME 0xf1     /* (10, ACT_OVERCOME): our overcome reaction */
@@ -74,6 +77,7 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR, SP0 };
 #define DECAY_HIT_F  600.0f   /* 4U 0x93732c / 0x947558 (C) */
 #define DECAY_STEP_F 900.0f
 #define THR_STEP   180        /* 4U 0x948174: + 180 per earlier overcome (C) */
+#define TEST_THR   20
 
 typedef int32_t (*questRank_t)(void *quest);
 #define questRank  FN(questRank_t, 0x3a8d68)         /* (*0x188ad90): rank class, > 4 = G [4U 0x69ae70] (C) */
@@ -90,13 +94,20 @@ typedef int (*animFind_t)(void *set, const char *name);
 #define animFind   FN(animFind_t, 0xb0bb0c)          /* the material's animation set obj+0x74, by name (C) */
 typedef void (*animPlay_t)(void *mat, uint32_t slot, uint32_t index);
 #define animPlay   FN(animPlay_t, 0xb0cab0)          /* [4U 0x636b64] (C) */
-/* 4U's per-hit floor: 1 for a hunter's melee hit, 2 for a shot. The kind is marked just before the player hit handler
- * (0x171b70) and the player-shell handler (0x174208) call 0x9d6f8 (C): reading 0x9d6f8's saved lr does not work on
- * MHGU Recomp, whose recompiled code leaves another value in that slot (Test 1: always 0x11f1ee8) */
-static int32_t s_hit_floor;
-
-int frenzy_hit_melee_c(uint32_t *regs) { (void)regs; s_hit_floor = 1; return 0; }
-int frenzy_hit_shot_c(uint32_t *regs) { (void)regs; s_hit_floor = 2; return 0; }
+/* 4U's per-hit floor by the hit's source. 0x170968 dispatches a hit on a monster by the attack's kind byte +0x6d to one
+ * handler per source, each calling 0x9d6f8 once (C): 2 = a monster's attack (0x7dc2c builds them, kind 2), 4 = the
+ * Palico's (0x113729c, owner kind 3; 4U 0x97dd90), 1 = the hunter's (0x2b72d4) split by 0x27c6f8 on the owner (the
+ * gunner bit of player+0x13cc, S: its handler shares the gunner helpers 0x1748a8 / 0x174b48 with 0x170adc's
+ * 0x27b918 branch, the other one the blade helpers 0x178030..0x178660), any other kind to 0x171350. A mark just before
+ * each call names the site: reading 0x9d6f8's saved lr does not work when a cheat moves the call into its own code
+ * (Test 1: always 0x11f1ee8, the maintainer's "Health Regen on Hit" cave, which takes all five calls) */
+static int8_t s_hit_site = -1;
+static const struct { uint8_t floor; const char *what; } s_sites[] = {
+    { 0, "other (0x171350)" }, { 0, "monster (0x172bf0)" }, { 2, "hunter shot (0x173a24)" },
+    { 0, "palico (0x174c0c)" }, { 1, "hunter melee (0x176ad0)" },
+};
+#define HIT_SITE(n) int frenzy_hit_##n##_c(uint32_t *regs) { (void)regs; s_hit_site = n; return 0; }
+HIT_SITE(0) HIT_SITE(1) HIT_SITE(2) HIT_SITE(3) HIT_SITE(4)
 
 /* the frenzy state a quest gives a GU monster at spawn; filled by the frenzy quests (Phase 4) */
 static const struct frenzy_quest s_quests[] = {
@@ -131,9 +142,9 @@ struct frz {
     uint8_t type;               /* 4U mVirusType, the spawn state */
     uint8_t on, pending, once;  /* mVirusMonster, mPreVirusMonster, W+0x544 */
     uint8_t times, look, step;  /* times overcome (W+0x7af3), the look shown, our actions' step */
+    uint8_t vis_logged;         /* TEST_FRENZY: the overlay's first drawn frame logged */
     int16_t counter, thr;       /* W+0x7af6, W+0x7af4 */
     float wait, window, cooldown, decay;   /* mVirusWaitTimer, mAntiVirusWaitTimer, mVirusChangeTimer, W+0x7af8 */
-    float factor, base, set;    /* the action's speed factor (W+0x7908), GU's own REC_SPEED, the value we wrote */
 };
 #define FRZ_N 16                /* the enemy manager has 10 monster slots */
 static struct frz s_frz[FRZ_N];
@@ -171,7 +182,12 @@ static int16_t threshold(const struct frz *f)
 {
     void *q = *(void **)MAIN(QUEST_MGR);
     int g = q && questRank(q) > 4;
-    return (int16_t)((g ? f->sp->thr_g : f->sp->thr) + THR_STEP * f->times);
+    int16_t t = (int16_t)((g ? f->sp->thr_g : f->sp->thr) + THR_STEP * f->times);
+#ifdef TEST_FRENZY
+    logf("frenzy: %x test threshold %d instead of 4U's %d", f->id, TEST_THR, t);   /* the topple before the kill */
+    t = TEST_THR;
+#endif
+    return t;
 }
 
 /* 4U 0x68e524: a tick every step_s from after_s, each with chance %, else max_s (S: the first tick at after_s) */
@@ -221,7 +237,7 @@ static struct frz *state_of(void *self)
             if (s_frz[i].self) continue;
             f = &s_frz[i];
             *f = (struct frz){ .self = self, .sp = &frenzy_species[k], .quest = quest, .id = id, .type = type,
-                               .serial = FIELD(uint16_t, self, EN_ACT_SERIAL), .factor = 1.0f };
+                               .serial = FIELD(uint16_t, self, EN_ACT_SERIAL) };
             spawn(f);
             return f;
         }
@@ -231,13 +247,17 @@ static struct frz *state_of(void *self)
     return 0;
 }
 
+/* 4U 0x94b154 plays the frenzy material animations on slot 3 (C), the last of the 4 slots GU's evaluator 0xb0ffc4
+ * applies in order, so they win over a class animation on slot 0 (GU's 'Normal' autoplay goes there, 0xb0cbe0); a
+ * non-looping entry holds its last frame in both games (C: GU 0xb0ffc4 clamps it), which is 4U's steady 'Virus' state */
+#define MAT_SLOT 3
 static void play(void *self, const char *name)
 {
     uint32_t n = FIELD(uint32_t, self, 0xfc), hits = 0;
     for (uint32_t i = 0; i < n; i++) {
         void *m = matGet(self, i), *set = m ? FIELD(void *, m, 0x74) : 0;
         int k = set ? animFind(set, name) : -1;
-        if (k >= 0) { animPlay(m, 0, (uint32_t)k); hits++; }
+        if (k >= 0) { animPlay(m, MAT_SLOT, (uint32_t)k); hits++; }
     }
     logf("frenzy: %x material animation %s on %u of %u materials", FIELD(uint16_t, self, EN_ID), name, hits, n);
 }
@@ -292,20 +312,33 @@ static float speed_pick(const int16_t (*t)[2], uint32_t n)
     return 1.0f;
 }
 
-/* FRZ_SPEED: REC_SPEED = GU's value x factor, capped (4U 0x9472a4 / 0x922d1c); GU's own writes are kept as the base */
-static void speed_apply(void *self, struct frz *f)
+/* setAction 0x755b4 after its slot-218 recompute wrote GU's rage speed to REC_SPEED (= 4U setAction 0x90f758..0x90f78c:
+ * the factor pick, then 0x922d1c): FRZ_SPEEDPICK picks from table +0x20 for categories 2 / 4, +0x18 for 7, other
+ * categories keep 1 (G: 4U stores a register it does not set on that path); FRZ_SPEED multiplies, capped by block +0x24
+ * (2 / 4), +0x1c (7), else 10 (none). Here, so the action's first motion takes it (written later, it would wait for the
+ * next setMotion). GU's other slot-218 calls are the spawn 0xb8f2c and the first update 0xa5900 (C) */
+int frenzy_speed_act_c(uint32_t *regs)
 {
-    float *s = &FIELD(float, REC(self), REC_SPEED), v;
-    int atk = FIELD(uint8_t, self, EN_ACT_CAT) == 7;
-    if (*s != f->set) f->base = *s;
-    if (!f->on || !(f->sp->flags & FRZ_SPEED)) {
-        if (f->set != 0.0f && *s == f->set) *s = f->base;
-        f->set = 0.0f;
-        return;
+    void *self = (void *)regs[R4];
+    struct frz *f = find(self);
+    float *s, v, factor = 1.0f;
+    uint8_t cat;
+    if (!f || !f->on || !(f->sp->flags & FRZ_SPEED)) return 0;
+    s = &FIELD(float, REC(self), REC_SPEED);
+    cat = FIELD(uint8_t, self, EN_ACT_CAT);
+    if (f->sp->flags & FRZ_SPEEDPICK) {
+        if (cat == 2 || cat == 4) factor = speed_pick(f->sp->other, f->sp->n_other);
+        else if (cat == 7) factor = speed_pick(f->sp->atk, f->sp->n_atk);
     }
-    v = f->base * f->factor;
-    if (v > (atk ? f->sp->cap_atk : f->sp->cap_other)) v = atk ? f->sp->cap_atk : f->sp->cap_other;
-    *s = f->set = v;
+    v = *s * factor;
+    if ((cat == 2 || cat == 4) && v > f->sp->cap_other) v = f->sp->cap_other;
+    if (cat == 7 && v > f->sp->cap_atk) v = f->sp->cap_atk;
+#ifdef TEST_FRENZY
+    logf("frenzy: %x action %u/%u: speed %u x factor %u -> %u (/1000)", f->id, cat, FIELD(uint8_t, self, EN_ACT_NUM),
+         (uint32_t)(*s * 1000.0f), (uint32_t)(factor * 1000.0f), (uint32_t)(v * 1000.0f));
+#endif
+    *s = v;
+    return 0;
 }
 
 int frenzy_frame_c(uint32_t *regs)
@@ -362,16 +395,12 @@ int frenzy_act_c(uint32_t *regs)
     cat = FIELD(uint8_t, self, EN_ACT_CAT);
     num = FIELD(uint8_t, self, EN_ACT_NUM);
     serial = FIELD(uint16_t, self, EN_ACT_SERIAL);
-    if (serial != f->serial) {                          /* an action start (4U setAction 0x90efac's pick) */
+    if (serial != f->serial) {                          /* an action start */
         f->serial = serial;
         f->step = 0;
-        if (f->on && (f->sp->flags & FRZ_SPEEDPICK))
-            f->factor = cat == 7 ? speed_pick(f->sp->atk, f->sp->n_atk) : speed_pick(f->sp->other, f->sp->n_other);
-        else f->factor = 1.0f;
         if (cat == 1 && num == ACT_START) frenzy_start(f, "action");
         if (cat == 10 && num == ACT_OVERCOME) frenzy_overcome(f);
     }
-    speed_apply(self, f);
     if (cat == 1 && num == ACT_START) {
         const struct start_row *row = 0;
         for (uint32_t i = 0; i < sizeof s_start / sizeof s_start[0]; i++)
@@ -425,12 +454,12 @@ int frenzy_pick_c(uint32_t *regs)
 int frenzy_hit_c(uint32_t *regs)
 {
     struct frz *f = find((void *)regs[R5]);
-    int32_t d = (int16_t)regs[R0], v, floor = s_hit_floor;
-    s_hit_floor = 0;                                   /* other callers of 0x9d6f8 (not a hunter's hit) count nothing */
+    int32_t d = (int16_t)regs[R0], v, site = s_hit_site, floor = site >= 0 ? s_sites[site].floor : 0;
+    s_hit_site = -1;
     if (!f || !f->on || d < 1) return 0;
-    if (!floor) {
+    if (!floor) {                                      /* 4U adds the value only in the hunter's damage calc (S) */
 #ifdef TEST_FRENZY
-        logf("frenzy: %x hit %d from another handler: not counted", f->id, d);
+        logf("frenzy: %x hit %d from %s: not counted", f->id, d, site >= 0 ? s_sites[site].what : "no marked site");
 #endif
         return 0;
     }
@@ -439,7 +468,7 @@ int frenzy_hit_c(uint32_t *regs)
     f->counter = (int16_t)(f->counter + v);
     f->decay = DECAY_HIT_F;
 #ifdef TEST_FRENZY
-    logf("frenzy: %x hit %d part %u (%s) +%d -> counter %d / %d", f->id, d, regs[R4], floor == 1 ? "melee" : "shot", v,
+    logf("frenzy: %x hit %d part %u from %s +%d -> counter %d / %d", f->id, d, regs[R4], s_sites[site].what, v,
          f->counter, f->thr);
 #endif
     return 0;
@@ -486,6 +515,13 @@ static void groups_show(void *self)
     if (!f || !f->on) return;
     FIELD(uint32_t, self, EN_GROUP_VIS + 4 * (GROUP_A >> 5)) |= 1u << (GROUP_A & 31);
     FIELD(uint32_t, self, EN_GROUP_VIS + 4 * (GROUP_B >> 5)) |= 1u << (GROUP_B & 31);
+#ifdef TEST_FRENZY
+    if (!f->vis_logged) {
+        f->vis_logged = 1;
+        logf("frenzy: %x groups %u / %u drawn (visibility word %x)", f->id, GROUP_A, GROUP_B,
+             FIELD(uint32_t, self, EN_GROUP_VIS + 4 * (GROUP_A >> 5)));
+    }
+#endif
 }
 
 int frenzy_look_a_c(uint32_t *regs) { groups_show((void *)regs[R4]); return 0; }

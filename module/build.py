@@ -293,7 +293,10 @@ HOOKS = [
     ('frenzy_act', 0xA5CB0),       # 0xa5c40 before its slot-125 call: the frenzy start / overcome actions (MID_EXIT)
     ('frenzy_pick', 0x85A10),      # the AI selector's setAction of an EMC pick: a pending frenzy starts (+ nextact.c)
     ('frenzy_hit', 0x9D818),       # 0x9d6f8 after the hit's damage scaling: the overcome counter
-    ('frenzy_hit_melee', 0x171B68), ('frenzy_hit_shot', 0x174200),   # just before they call 0x9d6f8: the hit kind
+    # just before the five calls of 0x9d6f8: the hit's source (other, monster, hunter shot, Palico, hunter melee)
+    ('frenzy_hit_0', 0x171B68), ('frenzy_hit_1', 0x1733B0), ('frenzy_hit_2', 0x174200), ('frenzy_hit_3', 0x1752F8),
+    ('frenzy_hit_4', 0x177778),
+    ('frenzy_speed_act', 0x75C98),   # setAction 0x755b4 after its slot-218 speed recompute: the speed factor
     ('frenzy_attack', 0x7DC98),    # attackEx after its attack-record copy: infection and power class
     ('frenzy_op80', 0xC9B58),      # EMC op 0x80 handler: the frenzy test
     ('frenzy_rage', 0xC992C),      # the rage timer setter: 3600 f while frenzied
