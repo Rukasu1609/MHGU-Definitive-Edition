@@ -30,7 +30,9 @@ SPEED_MAX = 8                      # pairs per speed table (the longest 4U table
 
 # GU em ID -> (4U em, 4U overcome reaction script address or 0 = not filled). List C of notes/frenzy-apex.md.
 SPECIES = {
-    0x01: (1, 0), 0x02: (2, 0), 0x08: (7, 0), 0x09: (9, 0), 0x20: (11, 0), 0x0f: (13, 0), 0x10: (14, 0),
+    0x01: (1, 0), 0x02: (2, 0), 0x08: (7, 0), 0x09: (9, 0),
+    0x20: (11, 0xfd4ff8),  # Tigrex: uEm011 10/217's script, the overcome at state class W+0x1c8 = 0 (4U 0x949634, S)
+    0x0f: (13, 0), 0x10: (14, 0),
     0x0e: (16, 0), 0x15: (17, 0), 0x17: (19, 0), 0x41: (20, 0), 0x42: (21, 0), 0x43: (22, 0), 0x44: (23, 0),
     0x4c: (25, 0), 0x45: (26, 0xfde1d4),  # Seltas Queen: uEm026 10/217's script (q2_actions.py, C)
     0x46: (27, 0), 0x12: (30, 0), 0x03: (36, 0), 0x04: (38, 0), 0x05: (40, 0), 0x2b: (42, 0), 0x3f: (44, 0),

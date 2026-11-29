@@ -293,6 +293,7 @@ HOOKS = [
     ('frenzy_act', 0xA5CB0),       # 0xa5c40 before its slot-125 call: the frenzy start / overcome actions (MID_EXIT)
     ('frenzy_pick', 0x85A10),      # the AI selector's setAction of an EMC pick: a pending frenzy starts (+ nextact.c)
     ('frenzy_hit', 0x9D818),       # 0x9d6f8 after the hit's damage scaling: the overcome counter
+    ('frenzy_hit_melee', 0x171B68), ('frenzy_hit_shot', 0x174200),   # just before they call 0x9d6f8: the hit kind
     ('frenzy_attack', 0x7DC98),    # attackEx after its attack-record copy: infection and power class
     ('frenzy_op80', 0xC9B58),      # EMC op 0x80 handler: the frenzy test
     ('frenzy_rage', 0xC992C),      # the rage timer setter: 3600 f while frenzied
@@ -734,6 +735,23 @@ def run(*a):
     return r.stdout
 
 
+# NEON "3 registers, different lengths" ops (widening / narrowing / long multiply): MHGU Recomp's interpreter stops
+# on them ("unsupported neon 3diff", frenzy Test 1, 2026-11-29), and clang's auto-vectorizer emits them by itself
+NEON_3DIFF = re.compile(r'\tv(?:r?addhn|r?subhn|add[lw]|sub[lw]|abal|abdl|mlal|mlsl|mull|qdml[as]l|qdmull)\.')
+
+
+def neon_check(elf):
+    """fail the build when the module holds an instruction MHGU Recomp cannot run, naming the function"""
+    fn, bad = '?', []
+    for line in run('llvm-objdump', '-d', '--no-show-raw-insn', elf).splitlines():
+        m = re.match(r'[0-9a-f]+ <(.+)>:', line)
+        if m: fn = m.group(1)
+        elif NEON_3DIFF.search(line): bad.append('%s: %s' % (fn, line.strip()))
+    if bad:
+        sys.exit('NEON widening ops (MHGU Recomp cannot run them; `#pragma clang loop vectorize(disable)` on the loop '
+                 'or rewrite it):\n  ' + '\n  '.join(bad))
+
+
 def displaced_ok(w):
     """reject instructions that depend on their address or change control flow."""
     if (w >> 28) == 0xF: return False
@@ -930,6 +948,7 @@ def main():
     for k in [n + '_tramp' for n, _ in HOOKS] + ['__hookwin']:
         if syms2[k] != syms[k]: sys.exit('hook entry window: %s moved between the two links' % k)
     syms = syms2
+    neon_check(elf)
     data = nso.elf2nso(open(elf, 'rb').read())
     open(os.path.join(OUT, 'subsdk1'), 'wb').write(data)
 
