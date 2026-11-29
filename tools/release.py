@@ -73,6 +73,32 @@ GU_CLASSES = range(253, 268)   # monsterName entries: GU's monster classes (pack
 _CLASSES = []
 
 
+_GU_HP = {}
+
+
+def gu_lowest_hp():
+    """{(village, star, rank class): GU's lowest boss HP row} over every boss slot of GU's listed board quests (IDs
+    below 20000), the floor every quest builder keeps (never below GU's own rows); questData +0x12 star, +0x13 class"""
+    if not _GU_HP:
+        sys.path.insert(0, paths.GU_PY)
+        from romfs import RomFS
+        from quest4u import arc_files
+        import modsave
+        rom = RomFS(paths.GU_ROMFS)
+        have = set(rom.files)
+        for qid in modsave.gu_quest_indexes():
+            p = '/nativeNX/loc/arc/quest/q%07d.arc' % qid
+            if qid >= 20000 or p not in have: continue          # event lists, DUMMY entries
+            d = arc_files(rom.read(p)).get('loc\\quest\\questData\\questData_%07d' % qid)
+            if not d: continue
+            d = d[1]
+            for k in range(5):
+                if struct.unpack_from('<H', d, 0x64 + 13 * k)[0]:
+                    key = (qid < 10000, d[0x12], d[0x13])
+                    _GU_HP[key] = min(_GU_HP.get(key, 255), d[0x64 + 13 * k + 5])
+    return _GU_HP
+
+
 def gu_classes():
     """{English class: {installer language: GU's own name}} of monsterName 253..267"""
     if not _CLASSES:
@@ -244,15 +270,19 @@ def check():
                 bad.append('RomFS path %s shipped by %s and %s' % (rel, owner[rel], name))
             owner[rel] = name
             m = re.search(r'questData_(\d{7})\.ext$', rel)
-            if m:                    # boss record +5 = HP row: test builds use rows 0..9 (5 % HP); the first boss
-                qd = open(os.path.join(rf, rel), 'rb').read()   # used (a Harvest Tour's intruder sits in slot 2)
+            if m:                    # boss record +5 = HP row: test builds (--hp-table N) use rows 0..9 (5 % HP), below
+                qd = open(os.path.join(rf, rel), 'rb').read()   # GU's lowest at a hub board; the first boss used (a
+                                     # Harvest Tour's intruder sits in slot 2)
                 qid = int(m.group(1))
                 hp = next((qd[0x64 + 13 * k + 5] for k in range(5) if struct.unpack_from('<H', qd, 0x64 + 13 * k)[0]),
                           qd[0x69])
                 if qid not in [q for m in p['entries'] for q in m.get('quests', [])] + p.get('tours', []):
                     bad.append('%s: quest %d is not in its allocations' % (name, qid))
-                if hp < 10:
-                    bad.append('%s: quest %d has HP row %d (a test build?)' % (name, qid, hp))
+                # GU's village Low Rank rows go down to 7 (★4), so no fixed bound; 10 on a board where GU has no boss
+                low = gu_lowest_hp().get((qid < 10000, qd[0x12], qd[0x13]), 10)
+                if hp < low:
+                    bad.append('%s: quest %d has HP row %d, below GU\'s lowest %d at its board (a test build?)' % (
+                        name, qid, hp, low))
     for e in (mp['name'] for mp in alloc.map_data()):   # a map's own data file (its board name): in the core zip
         data = os.path.join(paths.gen(e), e + '.bin')
         if not os.path.exists(data):

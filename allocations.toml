@@ -360,6 +360,8 @@ quests = [10775, 10776, 10777, 10778, 10779, 11426, 11427, 11428, 11429, 1023, 1
                                         # 4U m10603 m10607 m10608 m10612 m10616 (Hub HR 7), m10925 m10930 m11010
                                         # m60205 (Hub G4), m00907 m01029 (village ★10); quests[0] unlocks the Notes
                                         # entry (monsters/stygian_zinogre/notes/quests.md)
+board_after = [[1023, 1042], [1024, 1042]]   # shipped places kept: High Rank quests after the G quest 1042 (from
+                                        # before board_order.py kept to the rank class; by the rule now: after 1050)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 standin_alt = [0x439, 10778]            # 4U m10612 has a real Zinogre next to him: that quest names him by Thunderlord
                                         # (em057_04, the same class), swapped like standin_id (module/port.c port_standin)
@@ -493,6 +495,8 @@ quests = [1057, 1058, 1059, 10784, 10785, 11452]
                                         # m01018 (caravan ★10 G) -> GU village ★10 HR / HR / G (single player; in the
                                         # checked free run 1056..1099 of stygian_zinogre/notes/quests.md 3.), and the
                                         # same three as hub quests HR7 / HR7 / G4 (multiplayer, the user 2026-11-05)
+board_after = [[1057, 1042], [1058, 1042]]   # shipped places kept: High Rank quests after the G quest 1042 (from
+                                        # before board_order.py kept to the rank class; by the rule now: after 1050)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 items = [3041, 3047]                    # appended after Black Gravios': his 7 materials, 4U 1545..1551
                                         # (monsters/monoblos/tools/items_em007_01.py)

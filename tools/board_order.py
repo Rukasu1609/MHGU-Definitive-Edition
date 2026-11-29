@@ -21,6 +21,9 @@ ported quest is appended to the list, so without an anchor it shows last. The ru
   quest, else before its last block of elder dragons). GU placed its own later quests the same way: 10770 / 10771 and
   11472..11483 inside the single-monster blocks, 10772..10774 next to their rare species;
 - allocations.toml `board_after = [[quest, GU quest], ...]` in a monster's entry overrides the rule for a quest.
+Every rule but board_after looks only at the board's quests of the quest's own rank class (questData +0x13): village ★6
+holds Low Rank (class 0, 601..621) then High Rank (3, 622..641), ★10 High Rank (3) then G (5), so a Low Rank quest stays
+among the Low Rank ones and a High Rank quest before the G block.
 Event and special lists (IDs from 20000) are not part of a board's order. Several ported quests on one anchor keep
 registry order, then each monster's quest order, then the shared packages' quests (the frenzy quests: their first boss
 stands for the base species).
@@ -59,10 +62,10 @@ def gu_names(R):
 
 
 def quest_info(qid, d, names, standins=None):
-    """a questData's board fields: dict(qid, hub, star, kind, tour, bosses = [names])"""
+    """a questData's board fields: dict(qid, hub, star, rank (class, +0x13), kind, tour, bosses = [names])"""
     bosses = [struct.unpack_from('<H', d, 0x64 + 13 * k)[0] for k in range(5)]
     nm = [(standins or {}).get(b) or names.get(b, 'em%d' % b) for b in bosses if b]
-    return dict(qid=qid, hub=qid >= 10000, star=d[0x12], kind=d[0x10], tour=d[0x10] == KIND_GATHER and d[0x1F] ==
+    return dict(qid=qid, hub=qid >= 10000, star=d[0x12], rank=d[0x13], kind=d[0x10], tour=d[0x10] == KIND_GATHER and d[0x1F] ==
                 OBJ_TOUR, bosses=nm, grp=0)
 
 
@@ -134,6 +137,7 @@ def anchor_of(m, q, board, names):
         a = over[q['qid']]
         assert any(g['qid'] == a for g in board), (q['qid'], 'board_after %d is not on its board' % a)
         return a, 'board_after (allocations.toml)'
+    board = [g for g in board if g['rank'] == q['rank']]     # village ★6 / ★10 hold two rank classes, in blocks
     base = names.get(m.get('standin_id'))
     if q['kind'] == KIND_MULTI:
         multi = [g for g in board if g['kind'] == KIND_MULTI]
