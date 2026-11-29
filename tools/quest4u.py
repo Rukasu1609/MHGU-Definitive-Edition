@@ -40,6 +40,12 @@ T_SET, T_ESL, T_REM, T_SUPP, T_PLUS, T_LINK, T_GMD, T_QD = (
     0x2553701d, 0x32ca92f8, 0x5b3c302d, 0x54539aee, 0x26bec21c, 0x00e0bb1c, 0x242bb29a, 0x1bbfd18e)
 REWARD_ROWS_4U = (0x1C, 0x20)
 SUB_ROW_4U = 0x24
+# 4U subquest flag words (quest +0xDC {u32 flags, u16 em, u16 count}) -> GU subquest types (questData +0x29): GU's type
+# byte indexes a table of the same flag words (0x162a760: 8 = 0x204 wound / sever, 9 = 0x2004 topple while mounted, C);
+# 4U's 0x4004 "suppress the frenzy N times" has none: our type 14 (table word 0, no GU quest uses it), target = the GU
+# ID, code = 4U's count, counted by module/frenzy.c (subq_overcome)
+SUBQ_MOUNT = 9
+SUBQ_FRENZY = 14
 STATS_4U = 0x34
 NANDO_4U = 0xf3a330                # 4U em_nando_tbl, 32-B rows {HP, attack, other: defense + 5 status} (f32)
 # GU's boss spawn types (C, GU main 0x162a680, read by the quest start 0x3adbcc): 9 rows x 5 waves, each the number of

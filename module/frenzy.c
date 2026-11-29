@@ -64,6 +64,7 @@
  *    given actions: none of the filled rows), 0x390f9c's gate on its motion-effect byte +0x11 (G: GU's this+0xb7d2 /
  *    0xb7d3 per-class rage / tired post bytes).
  *  - frenzy_dtor 0xc9d98 (uFestaEnemy dtor): the entry freed.
+ *  - frenzy_subq_init 0x3ac044 (0x3abc00, the quest's objective init): our subquest type active (subq_overcome).
  *  - the enemy arc path (stage_alias.c's hook on 0x15339c, kind 48): in a quest whose s_quests row names a GU-native
  *    boss (any state, FRENZY_ARC_ONLY too), its arc request opens our copy enemy\emNNN_15.arc (variant nibble 15,
  *    unused by GU and the mod: 0x4ecf8 splits the ID into em, variant bits 8..11, small bit 12, C); the request's
@@ -185,6 +186,7 @@ static const struct frenzy_quest s_quests[] = {
      * spawns have state 0, C; GU boss slots 1..3) */
     { 10776, 0x02, FRENZY_ARC_ONLY, 0 }, { 10776, 0x45, FRENZY_ARC_ONLY, 0 },   /* Stygian m10607: Rathalos, */
     { 10776, 0x4c, FRENZY_ARC_ONLY, 0 },                                        /* Seltas Queen, Seltas */
+    { 11428, 0x47, FRENZY_ARC_ONLY, 0 },   /* Stygian m11010: Gore Magala, 4U Heaven's Mount routes (em071_15, area only) */
     /* the frenzy package's quests (shared/frenzy/tools/build_frenzy_quest.py QUESTS): GU slot k holds 4U's k-th boss
      * spawn, intruders from slot 2 */
     { 431, 0x03, 1, 1 }, { 431, 0x03, 2, 2 },                                /* 4U 513 */
@@ -702,6 +704,66 @@ static void frenzy_start(struct frz *f, const char *how)
     logf("frenzy: %x start (%s), threshold %d", f->id, how, f->thr);
 }
 
+/* 4U's subquest "suppress the frenzy N times" (4U condition flag 0x4000: 0x6b6e70(mgr, em) from the overcome 0x937664
+ * for each of the quest's 3 conditions {u32 flags, u16 em, u16 count} with that flag and em: count - 1 when not 0, done
+ * when it was 0 or reaches 0 (C)). GU has no such kind: its type byte (questData +0x29, record +0x26) indexes the state
+ * table 0x162a760 (16 u32 = 4U's flag words: 8 -> 0x204 wound, 9 -> 0x2004 mount topple, C), whose entry 14 is 0 and
+ * which no GU quest uses (C, every hub / village questData), so type 14 = SUBQ_TYPE is ours: target = the GU ID (Phase
+ * 5's Apex weakening, 4U flag 0x8000 at 0x6b87ec: the same with target | 0x8000), code = 4U's count.
+ * GU's objective init 0x3abc00 (C) leaves a type whose table word is 0 inactive (state 0); frenzy_subq_init gives ours
+ * state 8 (active, no kind bit: none of GU's objective handlers, 0x3a75c8 hunt, 0x3a8b34 mount, 0x3a59f0, takes it).
+ * The done path is GU's own (C, the same block in 0x3a75c8 / 0x3a8b34 / 0x3a59f0 for objective 2): state | 0x20 unless
+ * failed (0x40), done, or the quest ending (+0x50 in 3..9); offline +0x63 = 1, online netSubQuestClr (message 0x5a,
+ * 0x216708(msg, state, 2, count, 0)) unless +0x4c is 5. 0x3a027c then shows GU's "subquest complete" (0x65dd68(1, 15 /
+ * 16, 0), +0x53) and the sub reward follows the state. LDN (C, the receiver 0x3b4df4): the host relays a mode-0 report
+ * to everyone (mode 1: the objective's state and count copied), collects acks (mode 2: +0x62 bit per player) and then
+ * sends mode 4 (+0x63 = 1 on every machine). Each machine also counts on its own: the overcome action reaches all of
+ * them (frenzy_act), as GU's own break and mount subquests run on every machine. */
+#define SUBQ_TYPE   14
+#define SUBQ_ACTIVE 0x8u
+#define Q_REC       0xa4u     /* the running quest's record */
+#define REC_SUBQ    0x26u     /* record: subquest type (s8), +0x28 u16 target, +0x2a u16 count (0x3abc00) */
+#define Q_SUBQ      0x104u    /* objective 2 = the subquest: u32 state, +4 u16 target, +6 u16 count */
+#define NET_MGR     0x18843f0u
+typedef int (*netOnline_t)(void *net);
+#define netOnline   FN(netOnline_t, 0x227a98)
+typedef void *(*netMsg_t)(void *net, uint32_t kind);
+#define netMsg      FN(netMsg_t, 0x227b3c)
+typedef void (*netSubClr_t)(void *msg, uint32_t state, uint32_t objective, uint32_t count, uint32_t mode);
+#define netSubClr   FN(netSubClr_t, 0x216708)
+
+/* 0x3ac044 in 0x3abc00, where it loads the subquest's state to mark it active (r4 = the quest, its record checked) */
+int frenzy_subq_init_c(uint32_t *regs)
+{
+    uint8_t *q = (uint8_t *)regs[R4], *rec = FIELD(uint8_t *, q, Q_REC);
+    if (rec[REC_SUBQ] != SUBQ_TYPE) return 0;
+    FIELD(uint32_t, q, Q_SUBQ) = SUBQ_ACTIVE;
+    logf("frenzy: quest %u: subquest suppress %x's frenzy %u times", FIELD(uint32_t, q, 0xe0),
+         FIELD(uint16_t, q, Q_SUBQ + 4), FIELD(uint16_t, q, Q_SUBQ + 6));
+    return 0;
+}
+
+static void subq_overcome(uint16_t id)
+{
+    uint8_t *q = *(uint8_t **)MAIN(QUEST_MGR), *rec = q ? FIELD(uint8_t *, q, Q_REC) : 0;
+    uint32_t st;
+    uint16_t n;
+    void *net, *msg;
+    if (!rec || rec[REC_SUBQ] != SUBQ_TYPE || FIELD(uint16_t, q, Q_SUBQ + 4) != id) return;
+    n = FIELD(uint16_t, q, Q_SUBQ + 6);
+    if (n && (FIELD(uint16_t, q, Q_SUBQ + 6) = --n)) {
+        logf("frenzy: subquest: %u more", n);
+        return;
+    }
+    st = FIELD(uint32_t, q, Q_SUBQ);
+    if (st & 0x40 || (st & 0x60) == 0x20 || (uint8_t)(q[0x50] - 3) < 7) return;
+    FIELD(uint32_t, q, Q_SUBQ) = st |= 0x20;
+    net = *(void **)MAIN(NET_MGR);
+    if (!netOnline(net)) q[0x63] = 1;
+    else if (q[0x4c] != 5 && (msg = netMsg(net, 0x5a))) netSubClr(msg, st, 2, n, 0);
+    logf("frenzy: subquest done (%s)", netOnline(net) ? "online: reported" : "offline");
+}
+
 /* 4U 0x937664 */
 static void frenzy_overcome(struct frz *f)
 {
@@ -710,6 +772,7 @@ static void frenzy_overcome(struct frz *f)
     f->pose = 0;                                        /* 0x93797c (C) */
     f->counter = 0;
     f->times++;
+    subq_overcome(f->id);
     f->thr = threshold(f);
     f->cooldown = COOLDOWN_F;
     f->wait = timer_of(timer_b(f));

@@ -127,7 +127,10 @@ ptr +0x18 move speed table; f32 +0x1c move speed cap; ptr +0x20 attack speed tab
   Apex species, was frenzied at spawn or overcome once (W+0x544), or is frenzied now. GU has Frenzy Shard 2134,
   Frenzy Crystal 2135, Vile Frenzy Crystal 2136; 4U's Pure Frenzy Crystal 1645 has no GU item.
 - Subquests: quest conditions at questmgr+0xad68 (12 B: u32 flags, u16 em, u16 count); flag 0x4000 = suppress the
-  frenzy N times (0x6b6e70), 0x8000 = weaken the Apex N times (0x6b87ec). GU has no such subquest type.
+  frenzy N times (0x6b6e70: count - 1 when not 0, done when it was or reaches 0), 0x8000 = weaken the Apex N times
+  (0x6b87ec). GU's subquest type byte indexes 4U's flag words (table 0x162a760: 8 = 0x204, 9 = 0x2004 = topple while
+  mounted, C), so 4U 0x2004 = GU type 9 as is; 0x4000 has none: our type 14 (module/frenzy.c subq_overcome: GU's own
+  done path and LDN message 0x5a).
 
 ## 4U: Apex (C)
 - Own em ids and arcs (full copies of the base's, AI table byte-identical: Apex AI = the shared table's op 0x91
@@ -333,7 +336,7 @@ To build now (27, in the frenzy package): 513, 517, 603, 606, 615, 616, 620, 622
 10323, 10522, 10528, 10529, 10530, 10618, 10827, 60001, 60121, 60142, 60242, 62201, 62203. Plus m10830 (Tigerstripe
 package). Same species in two slots with different states: 513 (Khezu 1 / 2), 60001 (Rathalos 0 / 2): rows keyed by
 slot. Heaven's Mount quests (506 out; 620, 622, 10323, 10528, 10529, 10530, 60001, 60142) require heavens_mount and
-need area data for their GU-native bosses on m30. Unknown subquest type 0x2004 (610, 909, 60244; G).
+need area data for their GU-native bosses on m30. Subquest 0x2004 (610, 909, 60244) = topple while mounted = GU type 9 (C).
 
 ## Plan
 0. Research (done): this file. 1a. Research: the per-hit overcome value, which frenzy / overcome / Apex actions and
