@@ -347,14 +347,14 @@ static const struct start_step s_em017_first[] = {
 static const struct start_step s_em017_later[] = {
     { .mot = 0x14, .blend = 2, .pose = 4, .on = 1, .frame = 70, .frame_efx = { 1026 } }, { 0 } };
 /* Rajang (uEm019): first 1/90 = 0x730e0c(0): 0x17, then 0x18 held with pose 2 and the 300 f, -> 1/91 = 0x730fa8(0) ->
- * 1/92 = 0x7302e4(2); later 1/93 = 0x7302e4(3), 1026 at 74 (C) */
+ * 1/92 = 0x7302e4(2); later 1/93 = 0x7302e4(3), 1026 at 74; 0x7302e4 blends 2 for arguments 2..5 (C) */
 static const struct start_step s_em019_first[] = {
     { .mot = 0x17, .blend = 4, .roar = AB, .pose = 1 },
     { .mot = 0x18, .blend = 4, .roar = AB, .pose_end = 2, .hold = 1, .wait = 300, .cond0 = 2 },
     { .mot = 0x19, .blend = 8, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
-    { .mot = 0x1d, .blend = 10, .roar = AB, .pose = 4 }, { 0 } };
+    { .mot = 0x1d, .blend = 2, .roar = AB, .pose = 4 }, { 0 } };
 static const struct start_step s_em019_later[] = {
-    { .mot = 0x1d, .blend = 10, .roar = AB, .pose = 4, .on = 1, .frame = 74, .frame_efx = { 1026 } }, { 0 } };
+    { .mot = 0x1d, .blend = 2, .roar = AB, .pose = 4, .on = 1, .frame = 74, .frame_efx = { 1026 } }, { 0 } };
 /* Kecha Wacha (uEm020): first 1/9 1/10 (0x743ba8) -> 1/13 = 0x73e424(1); later 1/14 = 0x73e424(2), no roar flags,
  * 1016 + 1026 at 140 (C) */
 static const struct start_step s_em020_first[] = {
