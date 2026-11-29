@@ -20,7 +20,10 @@ save_index is taken since Black Gravios, and a monster that has one keeps it), `
 another entry of the same package in which this monster is a further boss under its standin_id, e.g. Desert Seltas in
 the Queen's: module/port.c port_guest), `variant_alias = ID` (a variant of its parent ID's em that GU's class runs with
 the parent's variant byte, as the Apex monsters: monsters/apex/module/apex_alias.c; it shows the parent's name, so its
-name_entry is the parent's, GU's registry index or the parent entry's name_entry, which it may share).
+name_entry is the parent's, GU's registry index or the parent entry's name_entry, which it may share),
+`upgrade_in = [quest, ...]` (with variant_alias: quests of the entry whose em_id is the alias ID, in another package,
+whose boss of that ID becomes this entry while it is installed, as Apex Tidal Najarala in Tidal's 11453: module/main.c
+standin_swap, table PORT_UPGRADES of the header).
 [[map]] entries: a map package (maps/<name>) that owns quest IDs, never a registry index: its Harvest Tours (`quests`,
 described by the map's package.toml [[tour]] tables: tours()), appended to the quest list right after the quests of
 the monster `append_after` (module/quest.c).
@@ -336,6 +339,14 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             owners = [o for o in ms if q in o.get('quests', [])]
             if len(owners) != 1 or owners[0] is m or package(owners[0]) != package(m):
                 errs.append('%s: guest_in %d is no quest of another entry of its package' % (m['name'], q))
+    for m in ms:                                    # upgrade_in: quests of its alias parent's entry
+        uq = m.get('upgrade_in', [])
+        if uq and ('variant_alias' not in m or m.get('save') != 'lease'):
+            errs.append('%s: upgrade_in takes a variant_alias entry with save = "lease"' % m['name'])
+        for q in uq:
+            owners = [o for o in ms if q in o.get('quests', [])]
+            if len(owners) != 1 or owners[0].get('em_id') != m.get('variant_alias') or package(owners[0]) == package(m):
+                errs.append('%s: upgrade_in %d is no quest of its alias parent\'s entry (another package)' % (m['name'], q))
     errs += check_maps(reg, seen)
     errs += check_shared(reg, seen)
     errs += check_packages(reg)
@@ -510,6 +521,10 @@ def header(reg=None):
            '#define PORT_STAGE_COUNT %du' % len(stages()),
            '#define PORT_FILE_ID_MIN 0x%xu' % reg['pools']['file_ids'][0],
            '#define PORT_DATA_POOL %du' % DATA_POOL]
+    ups = [(q, m['variant_alias'], m['em_id']) for m in reg['monster'] for q in m.get('upgrade_in', [])]
+    if ups:                                         # {quest, alias parent ID, upgraded ID} (module/main.c)
+        out += ['#define PORT_UPGRADE_COUNT %du' % len(ups),
+                '#define PORT_UPGRADES {%s}' % ', '.join('{%du, 0x%xu, 0x%xu}' % u for u in ups)]
     for k, m in enumerate(reg['monster']):
         p = m['name'].upper()
         d = [('PORT', '%d' % k), ('EM_ID', '0x%xu' % m['em_id']), ('INDEX', '%du' % m['registry_index'])]

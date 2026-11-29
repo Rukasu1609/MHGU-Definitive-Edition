@@ -74,14 +74,28 @@ static uint32_t swap_id(uint32_t id)
  * standin_alt names the alternative stand-in instead (port_standin), and its standin_id boss stays a GU monster (e.g.
  * the Zinogre next to Stygian in 4U m10612). A guest (allocations.toml guest_in) is a monster of the same package with
  * quests of its own that is a further boss of another one's quests under its standin_id (Desert Seltas in the Desert
- * Seltas Queen's). */
+ * Seltas Queen's). An upgrade (allocations.toml upgrade_in) then turns the swapped ID into the upgrading entry's while
+ * that entry is installed (Tidal 0x144 -> Apex Tidal 0x344 in 11453). */
+static const uint32_t s_upgrades[PORT_UPGRADE_COUNT][3] = PORT_UPGRADES;   /* {quest, alias parent ID, upgraded ID} */
+
+/* the upgraded ID of id in quest qid (0 = not known yet: every upgrade of id), installed; 0 = none */
+static uint32_t upgrade(uint32_t id, uint32_t qid)
+{
+    for (uint32_t u = 0; u < PORT_UPGRADE_COUNT; u++) {
+        int m = port_by_em(s_upgrades[u][2]);
+        if (id == s_upgrades[u][1] && (!qid || qid == s_upgrades[u][0]) && m >= 0 && port_installed(m))
+            return s_upgrades[u][2];
+    }
+    return 0;
+}
+
 static uint32_t standin_swap(uint32_t id)
 {
     int k = -1, q = port_running_quest(&k);
-    uint32_t qid = q >= 0 ? port_quest_id() : 0;
+    uint32_t qid = q >= 0 ? port_quest_id() : 0, u;
     for (int m = 0; q >= 0 && m < PORT_N; m++) {
         uint16_t s = PORT_OWNER(m) == q ? port_standin(m, k) : port_guest(m, qid) ? port_monsters[m].standin_id : 0;
-        if (s && (id & 0xffff) == s) return port_monsters[m].em_id;
+        if (s && (id & 0xffff) == s) return (u = upgrade(port_monsters[m].em_id, qid)) ? u : port_monsters[m].em_id;
     }
     return id;
 }
@@ -142,6 +156,9 @@ int em_arc_request_c(uint32_t *regs)
         if (q && port_quest_owner(q, 0) != PORT_OWNER(m) && !port_guest(m, q)) continue;
         FN(void (*)(uint32_t, uint32_t), 0x15334c)(regs[R0], p->em_id);
     }
+    /* and the arc of the monster that upgrades this one in the quest (the request of the stand-in's re-enters here) */
+    uint32_t u = upgrade(id, q);
+    if (u) FN(void (*)(uint32_t, uint32_t), 0x15334c)(regs[R0], u);
     return 0;
 }
 

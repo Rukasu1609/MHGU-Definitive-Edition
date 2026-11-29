@@ -61,24 +61,33 @@ u stays in the arc too: the parent's shell def names it by path (C). 8 arcs, 14.
 ## For the engine (module/frenzy.c, module/build.py: not edited here)
 1. Wire `apex_alias_setup` (monsters/apex/module/apex_alias.c: mid hook at 0x6FB48, returns 0; r5 = this, the ID
    already at +0xb5f0): rec+0xb5f5 = the parent's variant for the 8 IDs.
-2. frenzy_op91 must tell a 4U Apex block from GU's own em switch: GU Gravios' table em005_00 holds GU 0x91 switches
-   (case 4 = Basarios) in g0 s2, g1 s0 s6 s8 s65 s74 s75 s78 s79 (C, scanned; frenzy.c's comment says the 8 tables hold
-   none). Rule that fits both: a `91 00` followed by a `91 01` case token is GU's switch, otherwise 4U's Apex test.
+2. Done in the AI build: GU Gravios' table em005_00 holds GU 0x91 em switches (g0 s2: case 5 = Gravios; g1 s0 s6 s8
+   s65 s74 s75 s78 s79: case 4 = Basarios; all with an else, C, scanned), resolved to em 5 in Apex Gravios' table
+   (apex_ai.gu_em_resolved; GU's semantics C from 0x852bc -> 0x8e144 kind 0 / 0x8e044: cases in order, value byte ==
+   em, else the else body); the build asserts that every op 0x91 left in the 8 Apex tables is a 4U Apex block (no
+   case). The other 7 parent tables hold no 0x91 (C). GU's 0x92 (variant) switches stay: they read the alias variant.
+   Open: Zinogre's em057_00 holds `92 01 03` variant-3 cases (GU's Apex Zinogre leftovers, in g0 s12 s13, g1 s18 s19
+   s20 s31 s57 s74 s80, g8 s0; g1 s18 s19 s74 are replaced by 4U's Apex view, the rest stay GU's) that the alias
+   (variant byte 0) never takes: resolving them to variant 3 in the Apex table is the maintainer's call.
 3. Apex rows (frenzy_apex) for 0x317 .. 0x34d; MEF 1028 = PEL u record 4028 in every Apex arc (1027 / 1030 too).
-4. The rec+0xb5f0 users of the 8 classes (5a) still to check: an ID compare to the parent's ID fails for 0x3NN.
+4. The rec+0xb5f0 users of the 8 classes (scan of every load of the full ID, C): uEm004_00 slots 123 / 124 (0xd317c4 /
+   0xd317f4: ID 5 -> Gravios' per-frame slots 288 / 289, 4 -> Basarios', else nothing) is the only compare with a
+   parent's ID: apex_alias.c apex_gravios_s123 / _s124 send 0x305 to Gravios' (MID_EXIT). Others: Deviljho 0xe869b8
+   compares with 0x2c (not its own ID); framework paths the classes call: 0x9d4f4 / 0xac0ec pass the ID to the break
+   list / item drop (rewards keyed by 0x3NN), 0xabe08 / 0xac0ec compare with 0x439 / 0x43c / 0x44f (other species).
 
-## 11453 (Tidal package) as Apex Tidal when the apex package is installed (design; the Tidal edit is a later step)
-Today: 11453 names Najarala 0x44, swapped to Tidal 0x144 at spawn (main.c standin_swap, allocations standin_id).
-Proposed:
-- allocations.toml, apex_tidal_najarala: `upgrade_in = [11453]` = quests of another package whose boss of the
-  variant_alias ID becomes this entry while it is installed (alloc.py: the quest belongs to the entry whose em_id is the
-  alias ID); module/build.py puts it in port_monsters (as guest_in).
-- main.c standin_swap: after the swap to 0x144, if the running quest is in an installed (port_installed) entry's
-  upgrade_in and that entry's alias ID is the swapped ID, return its em_id (0x344); quest_prep requests em068_03.arc
-  through the same swap.
-- the frenzy row of 11453 (4U m11022's Apex state, from dump/frenzy_quests.csv) only while 0x344 runs.
+## 11453 (Tidal package) as Apex Tidal when the apex package is installed (built: allocations.toml upgrade_in, main.c)
+11453 names Najarala 0x44, swapped to Tidal 0x144 at spawn (main.c standin_swap, allocations standin_id), then:
+- allocations.toml, apex_tidal_najarala: `upgrade_in = [11453]` = quests of the alias parent's entry (another
+  package) whose boss of the alias ID becomes this entry while it is installed (checked by tools/alloc.py; its header
+  emits PORT_UPGRADES {quest, alias ID, upgraded ID}).
+- main.c standin_swap: after the swap to 0x144 in 11453, 0x344 if the apex entry is installed (port_installed: its
+  arc); em_arc_request also requests em068_03.arc when 0x144's arc is requested in 11453 (or before the quest is
+  known, as the stand-in's own request). hunt_all_slot counts it through the same swap.
+- the frenzy row of 11453: { 11453, 0x344, 9, 0 } (4U m11022: Apex Tidal state 9, its only boss, C by
+  dump/frenzy_quests.csv), only met while 0x344 runs (quest_state matches the ID); to add in module/frenzy.c.
 - the Tidal package: its module's `IS_HER` tests (em068_01.c, em068_01_fx.c: EN_ID == 0x144) accept 0x344 too, so her
-  4U code runs for the Apex; no quest file change (the stand-in stays 0x44); the package's 11453 text may stay.
+  4U code runs for the Apex (done, with a second b0gate port em068_03_b0port); no quest file change (the stand-in stays 0x44); the package's 11453 text may stay.
 - stat rows: 4U's Apex Tidal HP = Tidal's (4850 both, C), so 11453's rows stand.
 
 ## For the quests step

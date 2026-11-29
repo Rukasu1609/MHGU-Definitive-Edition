@@ -41,6 +41,7 @@ apex_gravios: 18 Apex blocks, 19 Apex em cases; same 5, grafted 1, already in GU
   REVIEW   g1 s71 (1 blocks, Apex em case; native 2/3 7/79; calls -): no unique place in GU's script for a block (GU changed it)
   REVIEW   g1 s72 (3 blocks, Apex em case; native 2/3 7/79; calls -): no unique place in GU's script for a block (GU changed it)
   REVIEW   g21 s0 (0 blocks, Apex em case; native 1/12 1/42 1/45 3/1 3/7; calls 25): GU has no g21 s0 (4U's group 21, absent from GU's tables: its natives are frenzy / Apex start actions, S; the core's start chain)
+  em       GU em switches (op 0x91) resolved to em 5: g0 s2 g1 s0 g1 s6 g1 s8 g1 s74 g1 s75 g1 s78 g1 s79
 apex_diablos: 41 Apex blocks, 1 Apex em cases; same 13, grafted 1, already in GU 0, review 10
   same     g1 s9 (2 blocks; native 7/50; calls 50)
   same     g1 s17 (2 blocks; native 7/48; calls 50)

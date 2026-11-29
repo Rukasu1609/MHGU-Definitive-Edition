@@ -9,7 +9,8 @@
  * instructions run as GU's:
  *   ('apex_alias_setup', 0x6FB48)   setup 0x6fb14, right after its variant store 0x6fb44 (`strb r0, [r5, r1]`):
  *                                   r5 = this, the ID is at +0xb5f0 since 0x6fb34; displaced `ubfx r0, r7, #12, #1` /
- *                                   `movw r1, #0xb5f7` (no pc use) */
+ *                                   `movw r1, #0xb5f7` (no pc use)
+ *   ('apex_gravios_s123', 0xD317C4), ('apex_gravios_s124', 0xD317F4): see apex_gravios_slot (MID_EXIT) */
 #include <stdint.h>
 #include "game.h"
 #include "util.h"
@@ -38,3 +39,16 @@ int apex_alias_setup_c(uint32_t *regs)       /* 0x6fb48 (r5 = this) */
         }
     return 0;
 }
+
+/* The full ID's users in the 8 parent classes (scan of every rec+0xb5f0 load, GU v1.4, C): only uEm004_00's slots 123 /
+ * 124 (0xd317c4 / 0xd317f4, run every frame by 0xa5c40 / 0xadb3c) compare it with a parent's ID: 5 -> Gravios' slots
+ * 288 / 289 (vt+0x480 / 0x484: motion speeds by the state bytes this+0xca88), 4 -> Basarios' 286 / 287, any other ID
+ * returns. Apex Gravios takes Gravios' (S: 4U runs em115 on Gravios' class uEm038 as its base). Entry hooks on both,
+ * r0 = this: 1 = MID_EXIT to the ID-5 tail call (0xd317e8 / 0xd31818, r0 kept). */
+static int apex_gravios_slot(uint32_t *regs)
+{
+    return FIELD(uint16_t, (void *)regs[R0], EN_ID) == APEX_GRAVIOS_EM_ID;
+}
+
+int apex_gravios_s123_c(uint32_t *regs) { return apex_gravios_slot(regs); }
+int apex_gravios_s124_c(uint32_t *regs) { return apex_gravios_slot(regs); }
