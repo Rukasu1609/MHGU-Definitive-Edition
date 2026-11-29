@@ -69,6 +69,9 @@
  *  - wyb_rec 0x192530 (the item record getter behind 0x194228): a mark -> a copy of the Whetstone's record (icon 42,
  *    count shown as the Whetstone's) in 4U's colour of the stone (4U item table: 7 / 6 / 1 / 5), grey (10) while the
  *    local slot is active or recharging;
+ *  - wyb_icon 0x54ea34 (0x54e96c before it sets the icon sprite's rect): a stone's sprite draws our item atlas
+ *    (icons.c icons_item_own, tools/ui_icons.py ITEM_ATLASES) at 4U's icon of its type, any other item's its own
+ *    texture again; no atlas: the Whetstone's icon stays;
  *  - wyb_name 0x550744: 4U's item name of the stone (wystone_ui.c);
  *  - wyb_use 0x2eb9e0: our slot -> wystone_use; started: the handler returns at 0x2ecee0 (its "done" exit, r6 = 1),
  *    else the slot reads as none (GU's "nothing to use" path, the next command).
@@ -79,6 +82,7 @@
 #include "frenzy.h"
 #include "wystone.h"
 #include "wystone_ui.h"
+#include "icons.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define STACK(regs) ((uint8_t *)&(regs)[8])   /* the hooked function's sp: the trampoline pushed 8 words */
@@ -451,6 +455,32 @@ int wyb_rec_c(uint32_t *regs)
     s_rec[k][REC_COLOUR] = bar_mark((int)k, &state) == m && state ? GREY : s_colour[t];
     regs[R0] = (uint32_t)(uintptr_t)s_rec[k];
     return 1;
+}
+
+/* 4U's Wystone icons in our item atlas (tools/ui_icons.py ITEM_SPOTS, 256 x 512 units): Brace, Element, Force, Drive
+ * (4U icons 104..107) at kind 0 (16 units) and kind 1 (24 units) of GU's rect 0x560918 */
+static const uint16_t s_icon_at[2][4][2] = {
+    { {96, 144}, {112, 144}, {128, 144}, {144, 144} },
+    { {96, 448}, {120, 448}, {144, 448}, {168, 448} },
+};
+
+/* 0x54ea34 in 0x54e96c (r0 panel, r1 / r2 the icon sprite, r5 the bar entry: +4 item, +0xc rect kind; sp = the rect
+ * GU set from the record's icon, the Whetstone's): a stone's sprite shows our atlas, its rect 4U's icon of the type
+ * (rect = 2x units, as 0x560918 writes it); every other item's sprite its own texture again */
+int wyb_icon_c(uint32_t *regs)
+{
+    const uint8_t *ent = (const uint8_t *)regs[R5];
+    uint32_t m = FIELD(uint32_t, ent, 4) & 0xffff, kind = FIELD(uint32_t, ent, 0xc), t = m >> 1 & 7;
+    uint8_t *spr = icons_sprite(regs[R0], regs[R1], regs[R2]);
+    if (!spr) return 0;
+    if (!IS_MARK(m) || kind > 1 || t < WYSTONE_BRACE || t > WYSTONE_PROTO_DRIVE || !icons_item_own(spr, 1)) {
+        icons_item_own(spr, 0);
+        return 0;
+    }
+    const uint16_t *a = s_icon_at[kind][t == WYSTONE_PROTO_DRIVE ? 3 : t - 1];
+    float c = kind ? 24.0f : 16.0f, *r = (float *)STACK(regs);
+    r[0] = 2.0f * a[0], r[1] = 2.0f * a[1], r[2] = 2.0f * (a[0] + c), r[3] = 2.0f * (a[1] + c);
+    return 0;
 }
 
 /* 0x550744 (panel, item, a, b, cache): the name line of a bar entry, as GU's (show, text, cache) */
