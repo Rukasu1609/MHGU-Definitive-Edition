@@ -22,9 +22,10 @@ main).
 Packages: core-<v>.zip = MHGU Definitive Edition/exefs/{subsdk1, <build id>.ips} + MHGU Definitive
 Edition/romfs/nativeNX/mhgu_de/<every monster>.bin and <every shared package appending items>.bin (tools/alloc.py
 data_entries; always installed together: gear and item IDs depend on all of them, whatever packages are installed) + the
-icon atlases micon_sd/hd.tex and hudicon_sd/hd.tex; <monster>-<v>.zip = MHGU Definitive Edition/romfs/... (that
-monster's assets, optional); map-<map>-<v>.zip = a map package's RomFS (maps/<map>: a ported arena, installed with the
-monsters that require it); shared-<name>-<v>.zip = a shared package's RomFS (shared/<name>, kind "utility": installed
+icon atlases micon_sd/hd.tex and hudicon_sd/hd.tex + the sounds se4u.* (tools/se4u.py); <monster>-<v>.zip =
+MHGU Definitive Edition/romfs/... (that monster's assets, optional); map-<map>-<v>.zip = a map package's RomFS
+(maps/<map>: a ported arena, installed with the monsters that require it); shared-<name>-<v>.zip = a shared
+package's RomFS (shared/<name>, kind "utility": installed
 with the packages that require it; shared/frenzy = the frenzy arcs). Every zip extracts into the game's mod directory ('<mods>/contents/<title>/' for Ryujinx,
 '<load>/<TITLE>/' for the yuzu family) and they merge into the one 'MHGU Definitive Edition' folder.
 MHGU-Definitive-Edition-<release>-all-in-one.zip = all of them merged (core, every monster, every map) for players who
@@ -46,7 +47,7 @@ import glob, hashlib, io, json, os, re, struct, subprocess, sys, tomllib, zipfil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import alloc, paths, portdata, ui_icons
+import alloc, paths, portdata, se4u, ui_icons
 
 ROOT = paths.ROOT
 TITLE_ID = '0100770008DD8000'
@@ -505,7 +506,8 @@ def package(out, pre=None):
                ('exefs/' + build_id(), os.path.join(MODULE_OUT, build_id()))]
     members += [('romfs/nativeNX/mhgu_de/%s.bin' % m['name'], os.path.join(paths.gen(m['name']), m['name'] + '.bin'))
                 for p in pk for m in p['data']]
-    members += [('romfs/nativeNX/mhgu_de/' + name, os.path.join(MODULE_OUT, name)) for name in ui_icons.FILES]
+    members += [('romfs/nativeNX/mhgu_de/' + name, os.path.join(MODULE_OUT, name))
+                for name in ui_icons.FILES + se4u.FILES]
     core_zip = 'core-%s.zip' % c['version']
     every = [(MOD_NAME + '/' + a, s) for a, s in members]
     write_zip(os.path.join(out, core_zip), every)
