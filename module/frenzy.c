@@ -181,6 +181,7 @@ static const struct frenzy_quest s_quests[] = {
     { 11430, 0x10, 1, 3 },                                                   /* B. Gravios m10923: Iodrome */
     { 11427, 0x15, 1, 3 }, { 11427, 0x01, 1, 4 }, { 11427, 0x17, 1, 5 },     /* Stygian m10930: Congalala, Rathian, Rajang */
     { 11376, 0x143, 1, 0 },                                                  /* Tigerstripe m10830 */
+    { 11376, 0x01, 1, 3 }, { 11376, 0x17, 1, 4 },                            /* m10830 intruders Rathian, Rajang */
     { 11493, 0x17, 1, 3 },                                                   /* Tigerstripe m10821 intruder Rajang */
     /* the ports' unfrenzied GU-native partners on Heaven's Mount: their _15 arc for its area data only (4U m10607's
      * spawns have state 0, C; GU boss slots 1..3) */

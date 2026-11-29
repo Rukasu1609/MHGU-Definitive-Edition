@@ -123,7 +123,6 @@ ICON = {94: alloc.board_byte(DS['ui_icon']), 95: alloc.board_byte(DSQ['ui_icon']
 ICON_GU = {0x4c: 703, 0x11: 11111}  # GU quests whose first boss is that monster: its board icon (C)
 ICON_SMALL = {0x101a: 307}          # GU quest whose first objective slays that small monster: its board icon (C)
 SMALL_CHECK = {68: (0x101a, 307), 73: (0x102d, 313)}   # 4U Bnahabra / Konchu -> GU, a GU quest slaying it (C)
-INTRUDER_ICON = 106                 # GU's board icon of an intruder (C: q11124 / q11217 [.., 106])
 INTRUDER_DONOR = 11124              # GU's G1 hunt with one intruder in slot 2
 INTRUDER_SLOT = 2
 INTRUDER_FLAG = 0x8                 # questData +0x16F bit 3: set exactly with +0xCC (C)
@@ -502,9 +501,9 @@ def build(R, exe, nando, gu_item, names, zmap, out, spec, hp_table=None):
         assert struct.unpack_from('<BH', d, 0x1F) == (1, targets[0][1]) and d[0xD6], 'small-monster icon quest'
         icons.append(d[0xD6])
     for b in bosses:
-        if intr and b['slot'] == INTRUDER_SLOT: icons.append(INTRUDER_ICON)
-        else: icons.append(ICON[b['em']] if b['em'] in ICON else gu_icon(R, GU_OF[b['em']][1]))
-    qd[0xD6:0xDB] = bytes((icons + quest4u.outbreak_icons(q4) + [0] * 5)[:5])
+        if not (intr and b['slot'] == INTRUDER_SLOT):
+            icons.append(ICON[b['em']] if b['em'] in ICON else gu_icon(R, GU_OF[b['em']][1]))
+    quest4u.board_icons(qd, icons, q4)
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 

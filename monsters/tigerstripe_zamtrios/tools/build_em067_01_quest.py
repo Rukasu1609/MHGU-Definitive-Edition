@@ -56,8 +56,10 @@ SETNAME = 'b_m%02dem067_00' % STAGE          # no GU quest has Zamtrios on the D
 # rows they take (quest4u.intruders_gu). m10821 (C, its +0xCC list): Plum D.Hermitaur (4U 108, weight 50) and Pink
 # Rathian (3, 40) are not in GU: left out; Rajang (19, weight 10, state 1 = frenzied: module/frenzy.c s_quests) takes
 # GU's G3 Hub Rajang intruder record (11303 slot 3, 71 / 94 / 86, as Tidal Najarala's m10822). 30 % in 4U -> 3 %.
-INTRUDERS = {'m10821': {19: (0x17, 11303, 3)}}
-INTRUDER_ICON = 106                         # GU's board icon of an intruder: every GU quest with intruders lists it (C)
+# m10830 (C, its +0xCC list): Plum D.Hermitaur (108, weight 50) left out; Rathian (1, weight 40, state 1) takes GU's G3
+# Hub Rathian intruder record (11308 slot 2, 59 / 92 / 86), Rajang (19, weight 10, state 1) 11303's as above; both
+# frenzied (module/frenzy.c s_quests rows by slot). 30 % in 4U -> 15 %.
+INTRUDERS = {'m10821': {19: (0x17, 11303, 3)}, 'm10830': {1: (0x01, 11308, 2), 19: (0x17, 11303, 3)}}
 ICON = alloc.board_byte(ALLOC['ui_icon'])   # board icon: Tigerstripe's cell (module/icons.c; 4U m10821 +0xE8 = 102 = icon 101 + 1,
                                              # its second icon 84 is a label cell, not a monster)
 
@@ -117,11 +119,11 @@ def build(R, a, q4s, QID, SRC_4U):
     boss = struct.pack('<HBBBBBBBHBB', BOSS_ID, 0, 0, 1, hp, atk, other, 2, 100, 5, 3)
     qd[0x64:0x64 + 65] = boss + bytes(52)
     intr, intr_info, intr_out = [], [], []
-    if SRC_4U in INTRUDERS:              # m10830 keeps the template's +0xCC fields (none)
+    if SRC_4U in INTRUDERS:
         intr, intr_info, intr_out = quest4u.intruders_gu(
             R, qd, q4, INTRUDERS[SRC_4U], tpl['quest\\boss\\setEmMain\\b_m%02dem044_00' % STAGE][1],
             lambda gid, slot: 'b_m%02dem%03d_%02d' % (STAGE, gid & 0xff, 80 + slot))   # _8x: no GU / package name
-    qd[0xD6:0xDB] = bytes(([ICON] + [INTRUDER_ICON] * bool(intr) + quest4u.outbreak_icons(q4) + [0] * 5)[:5])
+    quest4u.board_icons(qd, [ICON], q4)
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
     qd = bytes(qd)

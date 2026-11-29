@@ -269,7 +269,6 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
     for i in range(len(ems)):
         recs += struct.pack('<HBBBBBBBHBB', BOSS_ID, 0, 0, b[3], hp, atk, other, b[7], stats_block(q4, i)[0], b[9], b[10])
     qd[0x64:0x64 + 65] = recs + bytes(65 - len(recs))
-    qd[0xD6:0xDB] = bytes(([ICON] * len(ems) + quest4u.outbreak_icons(q4) + [0] * 5)[:5])
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 
@@ -294,6 +293,7 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
         intr, intr_info, intr_out = quest4u.intruders_gu(
             R, qd, q4, spec['intruders'], tpl['quest\\boss\\setEmMain\\' + tnames[0]][1],
             lambda gid, slot: 'b_m%02dem%03d_%02d' % (stage, gid & 0xff, 70 + slot))
+    quest4u.board_icons(qd, [ICON] * len(ems), q4)
     for slot, nm, data in intr:
         assert _SETS.setdefault(nm, data) == data, ('setEmMain %s differs between quests' % nm)
         res.append(('quest\\boss\\setEmMain\\' + nm, T_SET, data))

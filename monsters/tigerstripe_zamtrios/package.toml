@@ -7,7 +7,9 @@ version = "1.1.9"       # bump on every published change of this monster's files
                         # second quest 11376 = 4U m10830 "Advanced: Tiger-sharq" (frenzied at spawn, core 3.2.0's
                         # frenzy engine; quest_slot 1111011), 11493's 4U random intruder GU has (Rajang, frenzied: 3 %,
                         # 4U's 30 % x its weight share), 11376's own 4U subquest "suppress the frenzy 2x" (the
-                        # core's frenzy subquest type, was 11493's dorsal fin); 1.1.8:
+                        # core's frenzy subquest type, was 11493's dorsal fin), 11376's 4U random intruders GU has
+                        # (Rathian and Rajang, frenzied: 15 %; Plum D.Hermitaur: not in GU) with GU's intruder board
+                        # icon after its OUTBREAK icon; 1.1.8:
                         # the 4U frenzy look and aura in the arc (Normal_to_VirusLv1 / back, PEL u 4013..4015 from 4U
                         # MEF 1013..1015) for the core frenzy engine; 1.1.7:
                         # rebuilt on Arch: arcs recompressed, same content; 1.1.6:

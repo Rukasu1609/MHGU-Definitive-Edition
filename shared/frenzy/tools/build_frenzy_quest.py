@@ -90,7 +90,6 @@ STAGE_GU = {1: 11, 3: 13, 4: 14, 5: 24, 11: 9, 15: 12, 16: 16}
 # [[quest]] map), Arena, Volcanic Hollow, Sanctuary (GU 16, where GU's own Shagaru Magala quests 10334 / 10701 / 11408
 # are, C; the CSV's 18 is not Shagaru's)
 NAME_4U = {43: 'Savage Deviljho', 45: 'Furious Rajang'}   # 4U emName names these variants like their base (tour4u)
-INTRUDER_ICON = 106                 # GU's board icon of an intruder (C: q11124 / q11217)
 INTRUDER_FLAG = quest4u.INTRUDER_FLAG   # questData +0x16F bit 3: set exactly with +0xCC (C)
 URGENT = 0x1
 QD_INTRUDE = quest4u.QD_INTRUDE
@@ -483,8 +482,7 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         flags &= ~INTRUDER_FLAG
     struct.pack_into('<H', qd, 0x16F, flags)
     qd[0x64:0x64 + 65] = b''.join(recs)
-    icons = [INTRUDER_ICON if b.get('intruder') else H.icon(b['gid']) for b in bosses]
-    qd[0xD6:0xDB] = bytes((icons + quest4u.outbreak_icons(q4) + [0] * 5)[:5])
+    quest4u.board_icons(qd, [H.icon(b['gid']) for b in bosses if not b.get('intruder')], q4)
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 
