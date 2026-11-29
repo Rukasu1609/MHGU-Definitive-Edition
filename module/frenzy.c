@@ -473,8 +473,36 @@ static const struct start_row s_start[] = {
 #define AURA_PEL 3000         /* PEL u list 2 id = MEF id + 3000 (tools/frenzy_arc.py) */
 struct aura_row { uint16_t gu_id; uint8_t joint; uint8_t iv[4]; };
 static const struct aura_row s_aura[] = {
-    { 0x20, 3, { 40, 20, 30, 40 } },    /* Tigrex: em011_0 -> em011_017 elements 0 / 1 / 2, 1018 em011_018 (C) */
-    { 0x45, 1, { 40, 20, 30, 0 } },     /* Seltas Queen: em026_0 -> em026_002 elements 0 / 1 / 2 (C), 1018 not read */
+    /* the 29 GU-native species: their 4U MEF emNNN_0 (the effect family of tools/frenzy_arc.py EFFECT_FAMILY), C */
+    { 0x01, 3, { 40, 20, 30, 40 } },    /* Rathian em001 */
+    { 0x02, 3, { 40, 20, 30, 40 } },    /* Rathalos em002 (Rathian's em001 effects) */
+    { 0x08, 3, { 40, 20, 30, 40 } },    /* Yian Kut-Ku em007 (1015 on joint 4) */
+    { 0x09, 3, { 40, 20, 30, 45 } },    /* Gypceros em009 */
+    { 0x20, 3, { 40, 20, 30, 40 } },    /* Tigrex em011: em011_017 elements 0 / 1 / 2, 1018 em011_018 */
+    { 0x0f, 103, { 40, 20, 30, 55 } },  /* Gendrome em013 (Velocidrome's em016 effects; 1015 on joint 2) */
+    { 0x10, 103, { 40, 20, 30, 55 } },  /* Iodrome em014 (em016 effects) */
+    { 0x0e, 103, { 40, 20, 30, 55 } },  /* Velocidrome em016 */
+    { 0x15, 3, { 40, 20, 30, 80 } },    /* Congalala em017 */
+    { 0x17, 3, { 40, 30, 30, 55 } },    /* Rajang em019 */
+    { 0x41, 4, { 40, 30, 40, 50 } },    /* Kecha Wacha em020 (1015 and 1018 on joint 3) */
+    { 0x42, 3, { 40, 20, 30, 40 } },    /* Tetsucabra em021 (1015 on joint 132) */
+    { 0x43, 3, { 40, 20, 30, 40 } },    /* Zamtrios em022 (1015 on joint 132) */
+    { 0x44, 11, { 40, 20, 30, 40 } },   /* Najarala em023 (1015 on 12, 1018 on 13) */
+    { 0x4c, 1, { 40, 20, 30, 60 } },    /* Seltas em025 */
+    { 0x45, 1, { 40, 20, 30, 40 } },    /* Seltas Queen em026: em026_002 elements 0 / 1 / 2 */
+    { 0x46, 1, { 40, 20, 30, 40 } },    /* Nerscylla em027 */
+    { 0x12, 3, { 40, 20, 30, 40 } },    /* Yian Garuga em030 (1015 on joint 4) */
+    { 0x03, 3, { 40, 20, 30, 70 } },    /* Khezu em036 */
+    { 0x04, 3, { 40, 20, 30, 60 } },    /* Basarios em038 */
+    { 0x05, 3, { 40, 20, 30, 60 } },    /* Gravios em040 */
+    { 0x2b, 3, { 40, 30, 30, 40 } },    /* Deviljho em042 */
+    { 0x3f, 4, { 40, 20, 30, 40 } },    /* Brachydios em044 */
+    { 0x3d, 3, { 40, 20, 30, 60 } },    /* Lagombi em047 */
+    { 0x39, 3, { 40, 20, 30, 60 } },    /* Zinogre em048 */
+    { 0x4d, 3, { 40, 20, 30, 40 } },    /* Seregios em088 */
+    { 0x07, 3, { 40, 20, 30, 40 } },    /* Diablos em099 */
+    { 0x11, 3, { 40, 20, 30, 40 } },    /* Cephadrome em105 */
+    { 0x13, 1, { 40, 30, 30, 40 } },    /* Daimyo Hermitaur em107 */
     /* the ports (their 4U MEFs, C; the joint of 1013 / 1014; a 1015 on another joint is in its PEL record) */
     { 0x105, 3, { 40, 20, 30, 60 } },   /* Black Gravios: em040_0 in em041.arc */
     { 0x139, 3, { 40, 20, 30, 60 } },   /* Stygian Zinogre: em048_0 in em049.arc */
