@@ -9,14 +9,14 @@ title = "Frenzy"
 version = "0.1.0"          # bump on every published change of its arcs
 requires_core = "3.2.0"    # the core with the frenzy engine (module/frenzy.c: arc swap, aura, look)
 
-[titles]                   # per installer language: GU's own word (its Frenzy Shard / Crystal item names)
+[titles]                   # per installer language: GU's own word (its Frenzy Shard / Crystal item names, Chinese too)
 en = "Frenzy"
 fr = "Furie"
 de = "Raserei"
 it = "Frenesia"
 es = "Cólera"
-zh_TW = "狂龍病毒"
-zh_CN = "狂龙病毒"
+zh_TW = "狂龍"
+zh_CN = "狂龙"
 
 [subtitles]                # the second line per installer language
 en = "MH4U's frenzied monsters, for the frenzy quests"
@@ -24,5 +24,5 @@ fr = "Les monstres en furie de MH4U, pour les quêtes de furie"
 de = "Die Monster in Raserei aus MH4U, für die Raserei-Quests"
 it = "I mostri frenetici di MH4U, per le missioni della frenesia"
 es = "Los monstruos con cólera de MH4U, para las misiones de cólera"
-zh_TW = "MH4U的狂龍化怪物，用於狂龍病毒任務"
-zh_CN = "MH4U的狂龙化怪物，用于狂龙病毒任务"
+zh_TW = "MH4U的狂龍怪物，用於狂龍任務"
+zh_CN = "MH4U的狂龙怪物，用于狂龙任务"
