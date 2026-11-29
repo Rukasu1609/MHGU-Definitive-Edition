@@ -242,6 +242,10 @@ bodies. C: 4U's block-op dispatch sends op 0x80 (table 0x94fac0 = ops 0x6f..0x80
 blocks now stay whole (Desert Seltas 0.1.22, Shrouded 0.1.19). Scripts changed: Desert Seltas g0 s2, the Queen g0
 s8, Shrouded g0 s2 (C: the old else-only transform of each new script gives the old one back).
 
+## Shipping (the maintainer, 2026-11-29)
+The 29 GU-native frenzy arcs (em0NN_15.arc) ship in one optional "frenzy" package; the frenzy quests require it,
+as monsters require their map packages. Core stays small.
+
 ## Engine findings from Tests 1-3 (2026-11-29, GU Tigrex in 10629)
 - Recomp's interpreter has no NEON widening ops: a vectorised s16 sum crashed Test 1. module/build.py now fails the
   build on any (llvm-objdump scan of the final ELF).
