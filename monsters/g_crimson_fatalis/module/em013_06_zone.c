@@ -15,11 +15,14 @@
  * Haze [0x893f44 spawn, 0x89c1fc per frame, C]: 4U makes a uMhHazeFilter at every Fatalis' spawn, hidden; the zone
  * hit shows it and restarts its 300-frame timer; the strength fades in by 4.25 x dt per frame to 255 while the timer
  * runs, then out to 0, then the filter is hidden. GU's uHazeFilter (newInstance 0x8c090c, 0xc0 bytes) is the
- * framework's shader filter: no colour; its strength is mHazeScale +0x8c / +0x90 (default 0.05), set here to HAZE_MAX x
+ * framework's shader filter: no colour; its strength is mHazeScale +0x8c / +0x90 (default 0.05), set here to HAZE_FULL x level x
  * strength / 255 (G); it goes on unit line 29 with mask 0x10 as sEffect's own filters (0xb92618) (S); 4U's draw bits
  * +4 0x400 / 0x800 = cUnit +0xc 0x400 / 0x800 (S: both cUnits start from the same flags constant 0xf4ff9). 4U's
  * delete of the filter was not traced: ours is killed with the monster (uEm013_00 destructors, port-only), as
- * Dalamadur's effects. */
+ * Dalamadur's effects.
+ * Two strengths (port-only, the maintainer 2026-11-29; 4U has one): GU's 0.05 while the local hunter is in the zone,
+ * half outside it (test 1: halved for visibility), full <-> half in HAZE_LV_STEP; 4U's fade in, hold
+ * and fade out run on top unchanged. */
 #include "em013_06.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
@@ -32,8 +35,9 @@ typedef void (*gcf_unit_add_t)(void *mgr, uint32_t line, void *unit, uint64_t ma
 #define UNIT_FLAGS    0xc
 #define UNIT_KILL     16
 #define HAZE_SCALE    0x8c          /* f32 x 2 mHazeScale */
-#define HAZE_MAX      0.025f        /* mHazeScale at full strength: half GU's default 0.05, which the maintainer found
-                                       too strong in test 1 (2026-11-22; the mapping is a guess, G) */
+#define HAZE_FULL     0.05f         /* mHazeScale at full strength in the zone: GU's default (the mapping is a guess, G) */
+#define HAZE_OUT      0.5f          /* its share outside the zone: the maintainer found 0.05 too strong there in test 1 */
+#define HAZE_LV_STEP  (1.0f / 8.0f) /* per frame: full <-> half in 8 frames (~0.27 s), fast but not a jump */
 #define HAZE_DRAW     0xc00u
 typedef int (*gcf_is_local_t)(void *h);
 #define isLocal       FN(gcf_is_local_t, 0x27bcd0)
@@ -48,7 +52,7 @@ static int haze_alive(void *h) { return h && (FIELD(uint32_t, h, UNIT_FLAGS) & 7
 static void haze_scale(struct gcf *s)
 {
     if (!haze_alive(s->haze)) return;
-    float v = HAZE_MAX * (float)s->haze_a / 255.0f;
+    float v = HAZE_FULL * s->haze_lv * (float)s->haze_a / 255.0f;
     FIELD(float, s->haze, HAZE_SCALE) = v;
     FIELD(float, s->haze, HAZE_SCALE + 4) = v;
 }
@@ -72,9 +76,18 @@ void gcf_haze_open(void *self, struct gcf *s)
 void gcf_haze_frame(void *self, struct gcf *s)
 {
     if (!s->haze_on) return;
-    float d = FIELD(float, self, EN_DT) * 4.25f;
+    float dt = FIELD(float, self, EN_DT), d = dt * 4.25f;
+    float want = s->haze_in ? 1.0f : HAZE_OUT, st = dt * HAZE_LV_STEP;
+    if (s->haze_in != s->haze_in_seen) {
+        static uint32_t s_n;
+        if (++s_n <= 40) logf("gcfport: %x heat haze %s the zone (level %d %%, fade %d)", (uint32_t)self,
+                              s->haze_in ? "in" : "out of", (int)(s->haze_lv * 100.0f), s->haze_a);
+        s->haze_in_seen = s->haze_in;
+    }
+    if (s->haze_lv < want) s->haze_lv = s->haze_lv + st < want ? s->haze_lv + st : want;
+    else s->haze_lv = s->haze_lv - st > want ? s->haze_lv - st : want;
+    s->haze_in = 0;
     if (!timerDown(self, &s->haze_t, 1.0f)) {
-        if (s->haze_a >= 255) return;
         s->haze_a = (int32_t)((float)s->haze_a + d);
         if (s->haze_a > 255) s->haze_a = 255;
     } else if (s->haze_a > 0) {
@@ -127,7 +140,9 @@ void gcf_zone_hunter(void *self, struct gcf *s)
     if (!h || FIELD(uint16_t, h, 0x2506) == 256 || (FIELD(uint8_t, h, 0x274a) & 0x20)) return;
     if (FIELD(uint8_t, h, H_AREA) != s->zone.area || !in_zone(&s->zone, &FIELD(float, h, H_POS))) return;
     if (haze_alive(s->haze)) FIELD(uint32_t, s->haze, UNIT_FLAGS) |= HAZE_DRAW;
+    if (!s->haze_on) s->haze_lv = 1.0f;    /* a fresh haze fades in at full, not from the half of the last one */
     s->haze_on = 1;
+    s->haze_in = 1;
     s->haze_t = 300.0f;
     FIELD(uint32_t, h, H_FLAGS) |= 0x1000;
     s->heat_t -= FIELD(float, h, EN_DT);
