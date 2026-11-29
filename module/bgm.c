@@ -48,10 +48,49 @@ static int has_type(const uint8_t *types, uint32_t n, uint32_t t)
     return 0;
 }
 
+/* A map with its own battle theme (allocations.toml [[map]] bgm_ids; the maintainer, 2026-11-29: the map's theme for
+ * every monster without one of its own, as 4U's stages). GU gives such a monster its stage's theme (0x4e63c4, C:
+ * stage 1..15 / 17 / > 27 -> the stage number, 16 -> 0x11, 19 -> 8, 20 -> 0xe, 22..24 -> stage + 100, 0 / 18 / 21 /
+ * 25..27 -> none). On the alias that is the host stage's: GU's selector runs first (a plugin's hook on it too), and
+ * only its host-stage answer becomes the map's sequence, served from the map's STQR by bgm_stqr_c. An arena host
+ * (9 / 10 / 15) answers its arena themes before that switch: not handled. */
+#define T_STQR 0x167dbbffu          /* rSoundStreamRequest */
+typedef void (*theme_select_t)(void *ctl, const uint16_t *entry, uint8_t *has, uint32_t *id);
+#define themeSelect FN(theme_select_t, 0x4e60d4)
+
+static uint32_t gu_stage_theme(uint32_t stage)
+{
+    if (stage == 16) return 0x11;
+    if (stage == 19) return 8;
+    if (stage == 20) return 0xe;
+    if (stage >= 22 && stage <= 24) return stage + 100;
+    if (stage == 0 || stage == 18 || stage == 21 || (stage >= 25 && stage <= 27)) return 0;
+    return stage;
+}
+
+static int map_theme(uint32_t *regs)
+{
+    static uint32_t s_n;
+    const struct port_stage *s = port_running_alias();
+    if (!s || !s->bgm_id) return 0;
+    uint8_t *has = (uint8_t *)regs[R2];
+    uint32_t *id = (uint32_t *)regs[R3];
+    themeSelect((void *)regs[R0], (const uint16_t *)regs[R1], has, id);
+    uint32_t gu = *id, host = gu_stage_theme(s->from);
+    if (*has && host && gu == host) {
+        int loaded = port_resource(s->bgm_stqr, T_STQR) != 0;
+        if (loaded) *id = s->bgm_id;
+        if (++s_n <= 20)
+            logf("port: %s bgm theme %x -> %x (entry em %x)%s", s->name, gu, *id, *(const uint16_t *)regs[R1],
+                 loaded ? "" : ": its STQR not loaded, GU theme kept");
+    }
+    return 1;                                   /* the selector ran here: the caller's call is skipped */
+}
+
 static int select_theme(uint32_t *regs)
 {
     const uint16_t *e = (const uint16_t *)regs[R1];
-    if (!e || !regs[R2] || !regs[R3] || !s_count) return 0;
+    if (!e || !regs[R2] || !regs[R3]) return 0;
     uint32_t type = e[0] & 0xff;
     void *mgr = *(void **)MAIN(UNIT_MGR_PTR);
     void *mon = mgr ? unit_by_key(mgr, e[3]) : 0;
@@ -75,7 +114,7 @@ static int select_theme(uint32_t *regs)
         }
         return 1;
     }
-    return 0;
+    return map_theme(regs);
 }
 
 int bgm_select_a_c(uint32_t *regs) { return select_theme(regs); }   /* 0x4de1bc */
@@ -98,6 +137,17 @@ int bgm_stqr_c(uint32_t *regs)
         if (++s_bgm[i].n_stqr <= 12)
             logf("%s: %s bgm stqr lookup id %x stqr %x -> %x%s", b->port, b->name, regs[R1], regs[R0],
                  (uint32_t)(uintptr_t)res, res ? "" : " (NOT LOADED: no entry)");
+        if (res) regs[R0] = (uint32_t)(uintptr_t)res;
+        return 0;
+    }
+    for (int k = 0; k < PORT_STAGE_N; k++) {          /* a map's own battle theme (map_theme) */
+        const struct port_stage *s = &port_stages[k];
+        if (!s->bgm_id || regs[R1] != s->bgm_id) continue;
+        static uint32_t s_n;
+        void *res = port_resource(s->bgm_stqr, T_STQR);
+        if (++s_n <= 12)
+            logf("port: %s bgm stqr lookup id %x -> %x%s", s->name, regs[R1], (uint32_t)(uintptr_t)res,
+                 res ? "" : " (NOT LOADED: no entry)");
         if (res) regs[R0] = (uint32_t)(uintptr_t)res;
         return 0;
     }

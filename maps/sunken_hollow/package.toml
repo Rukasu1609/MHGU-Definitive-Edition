@@ -1,0 +1,137 @@
+# Sunken Hollow map package (maps/sunken_hollow, issue #14): 4U stage 2 (m02) as a stage alias of GU stage 13, the
+# Primal Forest, with its Harvest Tours. A map no monster brings yet: it comes with the installer's Harvest Tours card
+# (bundles/harvest_tours), and later with every monster whose 4U quests run on it (their package.toml requires).
+name = "sunken_hollow"
+kind = "map"
+title = "Sunken Hollow"
+version = "0.4.3"          # bump on every published change of the map's files
+                           # 0.4.3 (2026-11-29): 4U's stage battle theme bgm_stage_02 for monsters without a theme
+                           # of their own (the maintainer's rule; battle STQR in m31d.arc, core 3.2.0 module/bgm.c)
+                           # 0.4.2 (2026-11-29): into the Black Diablos / Blue Yian Kut-Ku PR on v3.1.1, the map and
+                           # its 3 tours only (no Berserk Tetsucabra, no other quests: notes/sunken-hollow.md 24); its
+                           # map files byte-equal to 0.4.1; requires core 3.2.0 (its stage hooks are in no shipped core)
+                           # 0.4.1 (2026-11-22): on main c8d8f85; supply rockets land on 4U's per-area points
+                           # (issue #47); its GU monster data only on its own stage (module/port.c port_running_alias)
+                           # 0.4.0 (2026-11-11): a map package on core 3.0.0 (PR #35's map rework): stage alias, map UI,
+                           # routes and its three Harvest Tours (tools/tour4u.py); the other quests are not in it (#14)
+                           # 0.3.1 and before: a [[stage]] entry with 48 quests in the core (the 1.9.0 test builds)
+requires_core = "3.2.0"    # map packages (2.0.0), tours (2.2.0), plus this map's routes, ceiling, area links, Khezu
+                           # sound and its own data file (module/port.c, module/stage_alias.c): first shipped in 3.2.0
+gu_stage = 13              # the GU stage it is an alias of (the Primal Forest)
+folder = 31                # its own RomFS stage folder: m31
+stage_4u = 2               # 4U's m02: the installer shows 4U's own board name for it, per language
+
+[stage]                    # Sunken Hollow as an alias of the Primal Forest (module/stage_alias.c;
+                           # tools/build_sunken_hollow.py, notes/sunken-hollow.md)
+kinds = [49, 54, 55, 56, 58]   # arc paths -> m31: mapUI, map_com, language map_com, stage, area
+hold_kobj_areas = [3]      # area 3: the four hit-breakable rocks k01..k04 (4U state table A {3, 1..4, bits 0..3});
+                           # GU's quest-start command 0 would break them
+maprec = [[4.0, -8, -4], [1.1, -14, 0], [1.3, 4, 4], [1.8, 4, -4], [1.6, -9, 15], [1.9, 2, -2], [1.8, 0, 0],
+          [1.6, -12, 0], [1.0, 0, 0], [1.7, 0, 10], [3.0, -5, 25]]
+                           # area maps 0..10: 4U m02 records {k, x, y} (4U table 0xeebe0c + 0x18 * 2, checked by
+                           # tools/build_sunken_hollow_ui.py)
+wholemap_k = 1.0           # whole map: GU dims[13] / 4U m02 W = 60000 / 60000 (build_sunken_hollow_ui.py)
+links = [[1, 2], [1, 4], [1, 7], [1, 10], [2, 3], [2, 4], [2, 8], [3, 8], [4, 5], [4, 6], [4, 7], [5, 8], [6, 7],
+         [6, 8], [8, 9]]   # the exits monsters use (4U m02 SIS exits made two-way; build_sunken_hollow.py area_graph,
+                           # asserted): GU's "direct exit" test of the area moves (module/stage_alias.c stage_direct)
+ceiling_areas = [2, 3]     # GU mCeilingArea (a flyer walks out, stage_alias.c stage_ceiling): 4U's no-take-off areas
+                           # (emd word 16 on stage 2: Khezu 2 / 3, Gypceros 3; tools/routes4u.py, asserted)
+battle_sound_khezu = true  # Khezu's discovery jingle + battle music (GU: arena maps only; 4U: the stage theme, C)
+
+[routes]                   # GU monsters' area files rebuilt for the 4U area graph (tools/build_sunken_hollow.py
+                           # routes(), module/port.c route_c): the host map's records describe the Primal Forest, or
+                           # are missing (cloned from the monster's own record of another map)
+em001_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Rathian
+em003_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Khezu (GU maps 3 / 7 / 14: cloned)
+em009_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Gypceros
+em015_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Gendrome
+em021_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Congalala
+em023_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Rajang
+em032_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Tigrex
+em043_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Deviljho
+em043_05 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Savage Deviljho
+em065_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Kecha Wacha
+em066_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Tetsucabra (GU maps 1 / 6 / 12 / 14:
+                                                                                  # cloned)
+em070_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Nerscylla
+em076_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Seltas (user 2026-11-02)
+
+[behaviour]                # where each monster sleeps / eats on Sunken Hollow (map_info word 2 = sleep, word 1 = eat;
+                           # area_select Status 4 leads to the sleep area). 4U code constants of each monster class
+                           # (vtable slot 66: 4U stage 2 -> the area passed to 0x93e0ac, the weakened move = sleep, C,
+                           # and to 0x942358, the hunger move = eating, S; tools/routes4u.py doc), class by DTI name.
+                           # Areas used, links, stay times and routes come from the 4U data itself ([monsters_4u]).
+[behaviour.em001_00]       # Rathian: uEm001 slot 66 0x6ec464 (C)
+sleep = [7]
+eat = [4]
+[behaviour.em003_00]       # Khezu: uEm036 0x7fd964 (C)
+sleep = [3]
+eat = [7]
+[behaviour.em009_00]       # Gypceros: uEm009 0x703080 (C)
+sleep = [7]
+eat = [8]
+[behaviour.em015_00]       # Gendrome: no own class; the drome class uEm016 0x723814, whose stage-2 areas are
+sleep = [9]                # Gendrome's (the only drome of Sunken Hollow, both in its 4U area list, S)
+eat = [4]
+[behaviour.em021_00]       # Congalala: uEm017 0x72d314 (C); its stage-2 hunger targets depend on the area it is in
+sleep = [2]                # and came from (area 1 -> 4 or 2, area 6 -> 8 or 4, 0x72d40c, C): all three are listed
+eat = [2, 4, 8]
+[behaviour.em023_00]       # Rajang: uEm019 0x7392cc (C)
+sleep = [9]
+eat = [8]
+[behaviour.em032_00]       # Tigrex: uEm011 0x716548 (C)
+sleep = [9]
+eat = [4]
+[behaviour.em043_00]       # Deviljho: uEm042 0x817a78 (C)
+sleep = [9]
+eat = [8]
+[behaviour.em043_05]       # Savage Deviljho: same class (S)
+sleep = [9]
+eat = [8]
+[behaviour.em065_00]       # Kecha Wacha: uEm020 0x746cd4 (C)
+sleep = [6]
+eat = [4]
+[behaviour.em066_00]       # Tetsucabra: 0x75d138 (no DTI name found; stage list 2 / 4 / 13 / 15 = its emd stages, S)
+sleep = [9]
+eat = [8]
+[behaviour.em070_00]       # Nerscylla: uEm027 0x7a946c (C)
+sleep = [5]
+eat = [4]
+[behaviour.em076_00]       # Seltas: uEm025 0x788c64 (C)
+sleep = [7]
+eat = [4]
+
+[monsters_4u]              # each [routes] monster's 4U data class (dump/romfs/data/emNNN.arc EMC + em_data.arc emd;
+                           # 4U enemy index by name, its EMC path names the class): tools/routes4u.py reads its stage-2
+                           # area table, stay list, stay timers and routing (build_sunken_hollow.py routes)
+em001_00 = "em001"         # Rathian
+em003_00 = "em036"         # Khezu
+em009_00 = "em009"         # Gypceros
+em015_00 = "em013"         # Gendrome
+em021_00 = "em017"         # Congalala
+em023_00 = "em019"         # Rajang
+em032_00 = "em011"         # Tigrex
+em043_00 = "em042"         # Deviljho
+em043_05 = "em043"         # Savage Deviljho (4U index 43)
+em065_00 = "em020"         # Kecha Wacha
+em066_00 = "em021"         # Tetsucabra
+em070_00 = "em027"         # Nerscylla
+em076_00 = "em025"         # Seltas
+
+# Harvest Tours (tools/tour4u.py: each on GU's own tour of the same board and rank, with 4U's minutes, texts, small
+# monsters and intruders; allocations.toml [[map]] quests). Stars: GU's own precedent on this map's host, the Primal
+# Forest, which has exactly three tours: Village 7* q722, Hub 4* q10402, Hub G1* q11118 (C: GU's questData, +0x10 = 3,
+# +0x1F = 7, stage 13); 4U has a Sunken Hollow tour on each of these (C). 4U's two Low Rank tours (Village 3* m312, Hub
+# 1* m10102) have no such GU precedent and are left out (the maintainer's call, asked on #14).
+[[tour]]                   # Village 7*: 4U m704 (+ Seltas)
+quest = 744
+from_4u = 704
+template = 722
+[[tour]]                   # Hub 4*: 4U m10403 (+ Deviljho)
+quest = 10445
+from_4u = 10403
+template = 10402
+[[tour]]                   # Hub G1*: 4U m10808 (+ Gypceros)
+quest = 11137
+from_4u = 10808
+template = 11118

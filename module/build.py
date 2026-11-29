@@ -8,7 +8,7 @@
 Hooks: (name, main offset of the hooked instruction). The two instructions at the site
 are moved into the trampoline, so they must not be pc-relative or branches (checked).
 """
-import glob, os, re, shutil, struct, subprocess, sys, tomllib
+import glob, os, re, shutil, struct, subprocess, sys, tomllib, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -109,6 +109,8 @@ HOOKS = [
     ('quest_clear_fix', 0x388D40),  # results-scene clear write: rename the freshly loaded quest list first
     ('quest_group_append', 0x39BB6C),  # quest_group parser exit (r4 = the list): append the quest_append quests
     ('tour_board', 0x3BB318),    # a listed quest onto its star board: our tours lead theirs (quest.c)
+    ('quest_award_star', 0x3B87EC),  # clear-award counter 0x3b85d8, r9 = the ID's star: a ported hub G quest counts
+                                     # under its questData star (Black Diablos' 113NN on G4, quest.c)
     ('intruder_came', 0x3A1808), # scheduler state 6, an intruder slot spawned (r1 = the manager): MH4U's second
                                  # intruder armed on our tours (quest.c)
     ('notes_unlock_check', 0x554DA4),  # Hunter's Notes unlock condition (talk action 6 / condition 44): log entry 123
@@ -134,6 +136,9 @@ HOOKS = [
     ('stage_cart_ground', 0x2E85A4), ('stage_cart_air', 0x2E86FC),  # stage_cart.c: deck backstop for riders, log
     ('stage_frame', 0x503C7C),  # stage_doors.c (+ stage_cannon.c tick)
     ('stage_kobj_bcast', 0x500D18),  # quest-start KowareObj command 0: held in the alias's areas (stage_alias.c)
+    ('stage_ceiling', 0x8F3A4),     # area-move setup 0x8f004: the host's mCeilingArea -> the map's (stage_alias.c)
+    ('stage_direct', 0xB317C),      # (enemy, area, next) "no direct exit" by the host map's table -> the map's links
+    ('stage_khezu_sound', 0x4E4880),  # sSoundControl, Khezu's case: no battle state off arena maps -> the default case
     ('stage_cannon_ready', 0x503B88), ('stage_dragonator_post', 0x503A5C), ('stage_cannon_shot', 0x46365C),
     ('stage_shell_dtor', 0x4A18B4), ('stage_kobj_extra', 0x4FDF7C), ('stage_cleanup', 0x4FF074),  # stage_cannon.c
     ('stage_demolisher_pose', 0x466618), ('stage_demolisher_efx', 0x466B9C),  # stage_demolisher.c (uShellPlcom_011)
@@ -190,10 +195,22 @@ HOOKS = [
     ('em005_01_eat_pre', 0xD27D58),   # uEm004_00 1/18 (d27c8c) around its 0x9cf7c(this, 1) call: Black Gravios'
     ('em005_01_eat_post', 0xD27D64),  # 4U eating cost (em005_01_fx.c)
     ('em007_01_act', 0xD35E58),    # uEm007_00 slot 125 action dispatcher: Monoblos (variant 1) action / motion log
-                                   # (monsters/monoblos/module/em007_01_diag.c)
+                                   # (monsters/monoblos/module/em007_01_diag.c); Black Diablos (variant 2): his log and
+                                   # 2/17 (monsters/black_diablos/module/em007_02.c em007_02_act)
     ('em007_01_motion', 0xD38C0C), # uEm007_00 slot 130, every frame: his attacks tied to motions (em007_01_mv_j.c)
     ('em007_01_parts', 0xD39FC8),  # uEm007_00 slot 132, every frame: GU's parts states, which skip variant 1: his mesh
                                    # groups by his 4U rows (monsters/monoblos/module/em007_01_mat.c)
+    # Black Diablos (uEm007_00 variant 2; monsters/black_diablos/module/em007_02.c): variant 0's branch at GU's variant
+    # loads of slot 132 (parts states), slot 119 (broken horns) and slot 86 (shell preload 112), the load's offset
+    # pointed at a zero byte; his 4U eating cost around 1/5's 0x9cf7c(this, 1) call
+    ('em007_02_parts', 0xD39FD8), ('em007_02_horns', 0xD359C0), ('em007_02_preload', 0xD48404),
+    ('em007_02_eat_pre', 0xD3AA20), ('em007_02_eat_post', 0xD3AA2C),
+    # Blue Yian Kut-Ku (uEm008_00 variant 1; monsters/blue_yian_kut_ku/module/em008_01.c): his 4U eating cost around the
+    # 0x9cf7c(this, 1) calls of GU Yian Kut-Ku's two eating actions 1/18 d4aa9c / 1/21 d4abfc (slot 125 d52f50 ->
+    # d4b040, table d4b068; until 2026-11-29 wrongly at d576b8.. = Gypceros' uEm009_00 twins)
+    ('em008_01_eat_pre', 0xD4AB08), ('em008_01_eat_post', 0xD4AB14),
+    ('em008_01_eat_pre2', 0xD4AC68), ('em008_01_eat_post2', 0xD4AC74),
+    ('em008_01_act', 0xD52F50),    # uEm008_00 slot 125 action dispatcher: Blue Yian Kut-Ku's action / motion log only
     ('em068_01_act', 0xF8903C),    # uEm068_00 slot 125: Tidal Najarala (variant 1) log, 4U's 7/20 speed (monsters/tidal_najarala/module/em068_01.c)
     ('em068_01_start', 0xF7CED8),  # uEm068_00 slot 129 action start: her water scales GU dropped
     ('em068_01_fire', 0xF7D634),   # uEm068_00's scale request: her launches of 7/60 7/61 7/25
@@ -296,6 +313,7 @@ MID_EXIT = {
     'seltas_shot_a': 0xFD5328, 'seltas_shot_b': 0xFD613C, 'seltas_shot_c': 0xFD7F40, 'seltas_shot_d': 0xFD824C,
     'seltas_shot_e': 0xFD86F0, 'seltas_shot_q': 0xF987E0,
     'seltas_mark': 0x4E4B20,     # seltas.c: past sSoundControl's clear of the unit's announce mark (it stays set)
+    'stage_khezu_sound': 0x4E4EB4,  # the em-type switch's default case (r4 = the battle state, kept)
     # em013_06_alias.c: variant 1's branch for variant 6
     'em013_06_preload': 0xD8E3FC,  # slot 86: rows 134..137 preloaded
     'em013_06_flags': 0xD8E108,    # slot 79: this+0x13f4 |= 0x38000
@@ -542,22 +560,41 @@ def monsters_c(stub=False):
     own = [next(m for m in own if package(m)['code'] == c) for c in codes]
     port = {m['name']: k for k, m in enumerate(MONSTERS)}
     stages = alloc.stages()                  # port_stages: one per map with [stage] (port.h)
+    data_maps = [e['name'] for e in alloc.map_data()]   # maps with a data file of their own: slots PORT_N + k
     board = {}                               # the stage's board name: a monster's [monster.append] stage_name
     for m in MONSTERS:
         if m.get('append', {}).get('stage_name'):
             mp = alloc.stage_map(m)
             assert mp and mp not in board, (m['name'], mp, 'one stage_name per map')
             board[mp] = GU_QUEST_MESSAGE + alloc.offset(m['name'], 'stage_name')
+    for e in alloc.map_data():               # or the map's own ([map.append] stage_name: no monster of its own)
+        if e['append'].get('stage_name'):
+            assert e['name'] not in board, (e['name'], 'one stage_name per map')
+            board[e['name']] = GU_QUEST_MESSAGE + alloc.offset(e['name'], 'stage_name')
+    out.append('const char *const port_map_data[] = {%s};' % (', '.join('"%s"' % n for n in data_maps) or '0'))
+    routes = {mp: [] if stub else map_routes(mp) for mp in stages}   # stub: no GU main to read the manifests from
+    for k, mp in enumerate(stages):          # the map's routes (port.h port_route, port.c route_c)
+        out.append('static const struct port_route routes_%d[] = {%s};' % (k, ' '.join(
+            '{0x%x, 0x%x, 0x%x}, /* %s */' % r for r in routes[mp]) or '{0, 0, 0}'))
     out.append('const struct port_stage port_stages[] = {')
-    for mp in stages:
+    for k, mp in enumerate(stages):
         t = paths.package_toml(mp)
         st = stage_alias_of(mp)
-        mr = st.get('maprec', []) + [[0, 0, 0]] * (4 - len(st.get('maprec', [])))
-        out.append('    {"%s", %d, %d, 0x%x, 0x%x, %d, {%s}, {%s}, {%s}, %sf, %d},' % (
-            mp, t['gu_stage'], t['folder'], sum(1 << a for a in st.get('hold_kobj_areas', [])),
-            sum(1 << (k - 48) for k in st.get('kinds', [])), len(st.get('maprec', [])),
-            ', '.join('%rf' % float(r[0]) for r in mr), ', '.join('%d' % r[1] for r in mr),
-            ', '.join('%d' % r[2] for r in mr), repr(float(st.get('wholemap_k', 0))), board.get(mp, 0)))
+        mr = st.get('maprec', []) + [[0, 0, 0]] * (PORT_STAGE_AREAS - len(st.get('maprec', [])))
+        links = [0] * PORT_STAGE_AREAS       # port.h links: both directions of each exit
+        for a, b in st.get('links', []):
+            links[a] |= 1 << b; links[b] |= 1 << a
+        bgm = next((e.get('bgm_ids', [0])[0] for e in alloc.maps() if e['name'] == mp), 0)   # its own battle theme
+        bgm_hash = zlib.crc32(alloc.battle_stqr_path(t['folder']).encode('ascii')) ^ 0xFFFFFFFF if bgm else 0
+        out.append('    {"%s", %d, %d, 0x%x, 0x%x, %d, {%s}, {%s}, {%s}, %sf, %d, 0x%x, %d, %d, {%s}, %d, routes_%d, %d, '
+                   '0x%x, 0x%x},'
+                   % (mp, t['gu_stage'], t['folder'], sum(1 << a for a in st.get('hold_kobj_areas', [])),
+                      sum(1 << (kk - 48) for kk in st.get('kinds', [])), len(st.get('maprec', [])),
+                      ', '.join('%rf' % float(r[0]) for r in mr), ', '.join('%d' % r[1] for r in mr),
+                      ', '.join('%d' % r[2] for r in mr), repr(float(st.get('wholemap_k', 0))), board.get(mp, 0),
+                      sum(1 << a for a in st.get('ceiling_areas', [])), int(bool(st.get('links'))),
+                      int(bool(st.get('battle_sound_khezu'))), ', '.join('0x%x' % v for v in links),
+                      len(routes[mp]), k, data_maps.index(mp) if mp in data_maps else -1, bgm, bgm_hash))
     out.append('    {0}' if not stages else '')
     out.append('};')
     out.append('const struct port_tour port_tours[] = {')
@@ -603,18 +640,49 @@ def monsters_c(stub=False):
 
 
 GU_QUEST_MESSAGE = 120   # GU's questMessage strings (resident_eng.arc GUI\06_msg): stage names 4..28, 114..119
+PORT_STAGE_AREAS = 13    # port.h: area map records and area links per alias
+FILES_TABLE, FILEID_TABLE = 0x1732A68, 0x15A0CE0   # registry index -> manifest (51 file IDs); file ID -> (hash, type)
 
 
 def stage_alias_of(mp):
-    """[stage] of map package mp, checked (module/stage_alias.c port_stages)"""
+    """[stage] of map package mp, checked (module/stage_alias.c port_stages): besides the alias, a map may give the GU
+    monsters' area moves on it (ceiling_areas, links = [[area, area]...] direct exits, battle_sound_khezu: port.h)"""
     st = paths.package_toml(mp).get('stage')
     if not st or not st.get('kinds'):
         sys.exit('maps/%s/package.toml: [stage] needs kinds' % mp)
     assert all(48 <= k < 80 for k in st['kinds']) and all(0 <= a < 8 for a in st.get('hold_kobj_areas', [])), st
-    assert (49 in st['kinds']) == bool(st.get('maprec')) and len(st.get('maprec', [])) <= 4, st
+    assert (49 in st['kinds']) == bool(st.get('maprec')) and len(st.get('maprec', [])) <= PORT_STAGE_AREAS, st
     assert (55 in st['kinds']) == bool(st.get('wholemap_k')), st
     assert isinstance(paths.package_toml(mp).get('gu_stage'), int), (mp, 'no gu_stage')
+    assert all(0 <= a < 16 for a in st.get('ceiling_areas', [])), st
+    assert all(0 <= a < PORT_STAGE_AREAS and 0 <= b < PORT_STAGE_AREAS for a, b in st.get('links', [])), st
     return st
+
+
+def map_routes(mp):
+    """[(GU file ID, path hash, type, what)] of map mp's routes (package.toml [routes] = {GU monster arc name: [area file
+    kinds]}, alloc.ROUTE_FIELDS): each a GU monster's area file of its registry manifest -> the map's own copy at
+    alloc.route_path, in its map_com arc (module/port.c route_c)"""
+    routes = paths.package_toml(mp).get('routes', {})
+    if not routes: return []
+    img = open(MAIN_IMG, 'rb').read()
+    pairs = dict(struct.unpack_from('<II', img, alloc.GU_PAIRS + 8 * i) for i in range(alloc.GU_COUNT))   # id -> index
+    folder, out = paths.package_toml(mp)['folder'], []
+    for em, kinds in sorted(routes.items()):        # 'em021_00' = [kind, ...]
+        assert all(k in alloc.ROUTE_FIELDS for k in kinds), (mp, em, kinds)
+        index = pairs[int(em[2:5]) | int(em[6:8]) << 8]
+        man = struct.unpack_from('<51I', img, struct.unpack_from('<I', img, FILES_TABLE + 4 * index)[0])
+        for kind in kinds:
+            fid = man[alloc.ROUTE_FIELDS[kind]]
+            gtype = struct.unpack_from('<II', img, FILEID_TABLE + 8 * fid)[1]
+            h = zlib.crc32(alloc.route_path(em, kind, folder).encode('ascii')) ^ 0xFFFFFFFF
+            out.append((fid, h, gtype, '%s %s' % (em, kind)))
+    return out
+
+
+def map_data_files():
+    """[(name, path)] of the maps' own data files (allocations.toml [map.append]: maps/<map>/gen/<map>.bin)"""
+    return [(e['name'], os.path.join(paths.gen(e['name']), e['name'] + '.bin')) for e in alloc.map_data()]
 
 
 def stage_alias(m):
@@ -632,11 +700,11 @@ def stage_alias(m):
     if not st or not st.get('kinds'):
         sys.exit('%s: stage_alias needs [stage] kinds in maps/%s/package.toml' % (m['name'], mp))
     assert all(48 <= k < 80 for k in st['kinds']) and all(0 <= a < 8 for a in st.get('hold_kobj_areas', [])), st
-    assert (49 in st['kinds']) == bool(st.get('maprec')) and len(st.get('maprec', [])) <= 4, st
+    assert (49 in st['kinds']) == bool(st.get('maprec')) and len(st.get('maprec', [])) <= PORT_STAGE_AREAS, st
     assert (55 in st['kinds']) == bool(st.get('wholemap_k')), st
     return st
 
-OUT = os.path.join(HERE, 'out')
+OUT =os.path.join(HERE, 'out')
 EXTRA_DEFINES = ['-D' + d for d in os.environ.get('GOG_DEFINES', '').split()]
 CFLAGS = ['--target=armv7a-none-eabihf', '-mcpu=cortex-a57', '-marm', '-mfloat-abi=hard',
           '-fPIC', '-fvisibility=hidden', '-ffreestanding', '-fno-builtin', '-nostdlib', '-O2', '-Wall', '-Wextra',
@@ -765,8 +833,7 @@ def check_data_pool():
     at run time with only a log line, and its monster then runs on its donor's manifest. A file not built yet counts 0:
     tools/release.py and the install step ask for all of them"""
     used = 0
-    for m in MONSTERS:
-        p = os.path.join(paths.gen(m['name']), m['name'] + '.bin')
+    for p in [os.path.join(paths.gen(m['name']), m['name'] + '.bin') for m in MONSTERS] + [p for _, p in map_data_files()]:
         used += (os.path.getsize(p) + 15) & ~15 if os.path.exists(p) else 0
     if used > alloc.DATA_POOL:
         sys.exit('data files: %d bytes do not fit the module\'s pool of %d: raise tools/alloc.py DATA_POOL' % (used, alloc.DATA_POOL))
@@ -903,6 +970,9 @@ def install():
     for m in MONSTERS:
         src = os.path.join(paths.gen(m['name']), m['name'] + '.bin')
         if not os.path.exists(src): sys.exit('no data file %s: run monsters/%s/build.sh' % (src, alloc.package(m)))
+        shutil.copy(src, os.path.join(dst, 'nativeNX', 'mhgu_de'))
+    for name, src in map_data_files():                 # a map's own data file (its board name), with the monsters'
+        if not os.path.exists(src): sys.exit('no data file %s: run maps/%s/build.py' % (src, name))
         shutil.copy(src, os.path.join(dst, 'nativeNX', 'mhgu_de'))
     for name in ui_icons.FILES:
         shutil.copy(os.path.join(OUT, name), os.path.join(dst, 'nativeNX', 'mhgu_de'))

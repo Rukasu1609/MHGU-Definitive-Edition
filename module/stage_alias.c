@@ -51,6 +51,53 @@ int stage_kobj_bcast_c(uint32_t *regs)
     return 0;
 }
 
+/* GU monster area moves on a map's alias (maps/sunken_hollow/notes/sunken-hollow.md section 18). The area-move setup
+ * 0x8f004 reads the host map's resident area_link record (resident.arc enemy\area_link\enemy, enemy+0x762c =
+ * 0x69d9e8(res, map) at 0x70c48; never released, 0x6edb8 clears the pointer), which describes the GU stage: +6
+ * mCeilingArea (a flyer in such an area walks out: move type 0 -> 1, 6 -> 5, C 0x8f3a4) and its hop table
+ * (0xb317c(enemy, area, next) = 0x698eb4(record, area, next) != 1: no direct exit -> the area_act_tbl "sub" move type,
+ * C 0x8f348; area / next = enemy+0x1054 / +0x73f8, C 0x8f19c). For a map that gives them (package.toml [stage]
+ * ceiling_areas / links) both come from the map; GU's record stays untouched, and a map without them keeps the host's.
+ * stage_ceiling @0x8f3a4 (`ldrh r2, [r2, #6]`, r2 = the record): r2 -> a 4-u16 block holding the alias's mask at +6.
+ * stage_direct @0xb317c (entry): the answer from the alias's exits. */
+int stage_ceiling_c(uint32_t *regs)
+{
+    static uint16_t s_rec[4];
+    const struct port_stage *s = port_running_alias();
+    if (!s || !s->ceiling) return 0;
+    s_rec[3] = s->ceiling;
+    regs[R2] = (uint32_t)(uintptr_t)s_rec;
+    return 0;
+}
+
+int stage_direct_c(uint32_t *regs)
+{
+    static uint32_t s_n;
+    const struct port_stage *s = port_running_alias();
+    if (!s || !s->has_links) return 0;
+    uint32_t a = regs[R1], b = regs[R2];
+    int direct = a < PORT_STAGE_AREAS && b < 16 && (s->links[a] >> b & 1);
+    if (++s_n <= 20) logf("port: %s area move %u -> %u: %s exit", s->name, a, b, direct ? "direct" : "no direct");
+    regs[R0] = !direct;
+    return 1;
+}
+
+/* sSoundControl's per-monster battle state (0x4e4cd4..: rec+0x2c0 in {1, 2} -> the discovery jingle 0x4e5240 and the
+ * battle theme), switched on the em type (0x4e4d44): Khezu's case 0x4e4880 keeps it only on maps 9 / 10 / 15 (mask
+ * 0x8600, GU's arena-type maps: the same test picks the arena music in 0x4e60d4) and clears it elsewhere, so GU's
+ * Khezu has neither on a field map (C). 4U gives Khezu the stage battle theme like any monster without its own (4U
+ * selector 0x30e16c: em 36 -> stage sequence 11, C); a map with battle_sound_khezu takes the default case (MID_EXIT
+ * 0x4e4eb4) while a quest on it runs. */
+int stage_khezu_sound_c(uint32_t *regs)
+{
+    static uint32_t s_n;
+    const struct port_stage *s = port_running_alias();
+    (void)regs;
+    if (!s || !s->khezu_battle) return 0;
+    if (++s_n <= 4) logf("port: %s Khezu battle state kept (sound control)", s->name);
+    return 1;
+}
+
 /* Stage name on the boards / quest info (allocations.toml [monster.append] stage_name, its TXTA string: the stage's
  * board_name, for the quests of every monster using that stage and for its map's tours). GU's only
  * readers of the stage-name table 0x1634f74 (questMessage index per stage, 24 -> 116 "Ruined Pinnacle"; word
@@ -122,14 +169,14 @@ int stage_name_board_c(uint32_t *regs)
  * (0x5a5f14 + 0xb82e38: u = off + (x * k + 10000) / 20000 * 128), so the alias record = GU's copy with the 4U stage's
  * k / offset (4U table 0xeebe0c + 0x18 * stage, package.toml [stage] maprec) over the 2x 4U map picture. C */
 #define MAPREC_SIZE 0x34u
-static uint32_t s_maprec[4][MAPREC_SIZE / 4];
+static uint32_t s_maprec[PORT_STAGE_AREAS][MAPREC_SIZE / 4];
 
 int stage_maprec_c(uint32_t *regs)
 {
     uint32_t stage = FIELD(uint32_t, regs[R4], 0x94), area = FIELD(uint32_t, regs[R4], 0x98), i;
     const uint32_t *src = (const uint32_t *)(uintptr_t)regs[R0];
     const struct port_stage *s = port_running_stage();
-    if (!s || stage != s->from || area >= s->map_n || !src) return 0;
+    if (!s || stage != s->from || area >= s->map_n || area >= PORT_STAGE_AREAS || !src) return 0;
     for (i = 0; i < MAPREC_SIZE / 4; i++) s_maprec[area][i] = src[i];
     FIELD(float, s_maprec[area], 0x2c) = s->map_k[area];
     FIELD(int16_t, s_maprec[area], 0x30) = s->map_x[area];

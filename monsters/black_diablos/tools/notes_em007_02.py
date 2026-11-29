@@ -1,0 +1,37 @@
+"""notes_em007_02.py : Black Diablos in the Hunter's Notes large-monster list -> data file sections NOTE + TXTA
+(gen/*-notes.sec; tools/notes4u.py for the tables and the format).
+
+  notes_em007_02.py          write the sections
+  notes_em007_02.py show     print it only
+
+Description = 4U emExp[100]. No tips page: GU Diablos' page is GU's own text about Diablos (Monoblos' rule).
+Record as GU's Diablos entry 112 (type 11, capturable, size records shown), listed right after it (GU lists every
+variant next to its base; Monoblos is listed there too). Threat 6 (Monoblos' notes: Black Diablos is 6, a step above
+GU's Diablos 5; S: 4U's own value not located). His entry 134 is past the save map: module/notes.c shows it as soon as
+any of his quests is cleared and writes nothing; the quest here (quests[0]) is only what the unlock table names.
+"""
+import os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MON = os.path.dirname(HERE)                         # monsters/black_diablos
+ROOT = os.path.dirname(os.path.dirname(MON))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
+import alloc, notes4u
+
+NAME = 'black_diablos'
+EM4U = 100                               # 4U em number = emName / emExp index
+DIABLOS = 112                            # GU's Diablos entry (name entry 114, em 0x7)
+THREAT = 6
+
+
+def main():
+    gu = notes4u.gu_record(DIABLOS)
+    kind, large, capturable, sizes = gu[2], gu[6], gu[7], gu[8]
+    secs = notes4u.sections(NAME, kind, THREAT, DIABLOS, alloc.monster(NAME)['quests'][0],
+                            desc=lambda t: t['emExp'][EM4U], tips=None, large=large, capturable=capturable,
+                            sizes=sizes, check_after=(114, 0x7))
+    notes4u.main(NAME, secs)
+
+
+if __name__ == '__main__':
+    main()

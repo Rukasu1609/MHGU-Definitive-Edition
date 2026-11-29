@@ -23,12 +23,15 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define EN_SCRIPT  0x72fc           /* u8 group, u8 script of the running AI script (C: GU 0x8282c) */
 
 int em007_01_moves_run(void *self);                         /* em007_01_moves.c: his ported 4U actions */
+int em007_02_act(void *self);                               /* monsters/black_diablos/module/em007_02.c */
 
 static void diag(void *self);
 
 int em007_01_act_c(uint32_t *regs)
 {
     void *self = (void *)regs[R0];
+    /* the site's one hook serves every uEm007_00 port: Black Diablos (variant 2) has his own code */
+    if (FIELD(uint16_t, self, EN_ID) == BLACK_DIABLOS_EM_ID) return em007_02_act(self);
     if (FIELD(uint16_t, self, EN_ID) != MONOBLOS_EM_ID) return 0;
     diag(self);
     return em007_01_moves_run(self);                       /* 1: his port ran, GU's dispatch is skipped */

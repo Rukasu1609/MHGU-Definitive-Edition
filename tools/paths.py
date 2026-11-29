@@ -53,7 +53,9 @@ def romfs(name):
 
 
 def gen(name):
-    """monsters/<package>/gen: generated tables and the entries' data files <name>.bin"""
+    """monsters/<package>/gen: generated tables and the entries' data files <name>.bin; maps/<name>/gen for a map with
+    a data file of its own (allocations.toml [map.append])"""
+    if os.path.exists(os.path.join(ROOT, 'maps', name, 'package.toml')): return os.path.join(ROOT, 'maps', name, 'gen')
     return os.path.join(monster(name), 'gen')
 
 
