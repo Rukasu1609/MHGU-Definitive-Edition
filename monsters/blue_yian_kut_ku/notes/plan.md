@@ -230,3 +230,15 @@ map, tools/gu_schema.py), then a raw diff of the 4U etd files until every differ
   pattern is all 4U's; only fine light / dark detail is GU Kut-Ku's. Torn-ear bar after the build: tan (= intact ear).
 - Lost (S): his 4U material animations (GU dropped Kut-Ku's too), the frenzy look (groups 50 / 51, hidden anyway).
   DEVIATION from his 4U textures by the user's wish.
+
+## The maintainer's test of PR #60 (2026-11-29, 11255): his bank-4 attacks (0.2.5)
+- 7/70 (motions 0x465 -> 0x466 -> 0x467, the beak in the ground; 7/71 plays 0x467..0x469): no sound, white effects,
+  no smoke.
+- Sound (C): GU em008_00's sound call (manifest field 12, 137 records) has no bank-4 record; 4U's (em007's, 146) has
+  4000 and 4101..4107. His own sound call sound\call\em\em008_01 (file ID 0x10d0c) = GU's records + 4U's bank-4
+  ones (build_em008_01_arc.py sound_call): every request they name is in GU's request file with 4U's entry; record +6
+  = the motion's last frame, GU's rule (120 of 120).
+- White (C): em008_000 (3001, 0x467 frame 6) draws two grey rock-chunk models (qe001_000 aaaaaa, qe000_001 9e9e9e),
+  which GU washes out to near white (issue #6): hidden (hide_grey_models 'chunks', as every other port). Its smoke and
+  qe006_000's (3000, 0x466 frame 3) stay 4U's at 1x (soil files: Desert Seltas' DUST_1X rule). Next if the smoke still
+  does not show: his em008_000 at 4U's x2 (Intensity 1).

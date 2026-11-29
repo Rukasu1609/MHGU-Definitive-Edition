@@ -3,7 +3,9 @@ name = "blue_yian_kut_ku"
 kind = "monster"
 title = "Blue Yian Kut-Ku"
 class = "Bird Wyvern"      # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.2.4"       # bump on every published change of this monster's files (data, assets or code); 0.2.4: file
+version = "0.2.5"       # bump on every published change of this monster's files (data, assets or code); 0.2.5: his
+                        # bank-4 sounds (own sound call = GU's + 4U's bank-4 records) and the grey rock chunks of
+                        # em008_000 hidden (issue #6 rule; GU drew them white); 0.2.4: file
                         # IDs 0x10d00.. (off the maintainer's draft #58's claims); 0.2.3: GU
                         # Yian Kut-Ku's model in his 4U colours (GU's sharp detail; tools/recolour_gu.py); 0.2.2: his
                         # torn ear in his intact ear's colour (4U's is Kut-Ku's red), helm XFS from the template
