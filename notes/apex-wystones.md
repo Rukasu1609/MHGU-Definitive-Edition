@@ -337,3 +337,14 @@ Text: 4U's item names and plurals (C, 4U text); "Manage Wystones" / "No Wystone"
 Open: the help line on our entry (GU leaves the previous entry's help: a text setter for help+0x64 bypassing the
 0x55bac0 lookup, G), the greyed rows (+0xa4.., by row, not by entry: with the scroll the greying of 0x713c68 moves one
 entry down), left / right to change a slot (pad masks not traced). Untested in game.
+
+## GU's leftover Apex content (comparison, 2026-11-29)
+GU's variant-3 AI cases (Zinogre op 0x92 cases 3 in g0 s12 s13, g8 s0, g1 s18 s19 s20 s31 s57 s74 s80; Najarala g0
+s18, g1 s18 s63) are 4U's op 0x46 em switch relabelled (Zinogre 114 -> 3, Najarala 120 -> 3) with every 4U Apex block
+(op 0x91) cut to its ELSE body: GU's variant 3 runs exactly as variant 0 (Zinogre) / 1 (Najarala) in every script (C).
+The other 6 tables hold no variant-3 case (Tigrex's and Diablos' else bodies are Brute / Bloodbath leftovers: keep the
+alias at the parent's variant). No `_03` arcs, no VirusLv1 / Lv2 MRL entries, no Apex PEL 1027 / 1028 (GU's 1030 is its
+own cm202_060), no variant-3 registry ID or names in GU (C). The only Apex leftovers with value are the class-code gates
+(frenzy_gate_1..9) and the bit-0x20 tests, already used. Unlike G-rank Crimson Fatalis, nothing to reuse: the 4U graft
+stays. To watch in the playtest: the slot-130 Apex flags, the slot-119 / 129 floats (Najarala 0.91 / 0.89, Seregios
+0.90 / 0.85), Seregios' slot-19 turn constants, Najarala's slot-127 action remap vs our pick hook.
