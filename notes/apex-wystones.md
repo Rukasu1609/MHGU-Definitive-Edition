@@ -1,0 +1,235 @@
+# Apex and Wystones (4U) -> GU: Phase 5 design
+
+Status: design for the maintainer's approval (2026-11-29). Nothing built. Builds on notes/frenzy-apex.md (read it
+first: the 4U state fields, the frenzy engine module/frenzy.c, the 17 Apex quests). Marks: C = read in code or data,
+S = strong, G = guess. Addresses: 4U = MH4U v1.1 (dump/exefs_v11/mem.bin, base 0x100000), GU = MHGU v1.4 main
+offsets. W = the 4U enemy work `[enemy + 0xe28]`; rec = the GU enemy record.
+
+## A. Apex
+
+### A1. The 8 species (C unless marked)
+
+| Apex | 4U em | 4U base em | 4U class | GU em (ID) | GU registry variants now | 4U base HP Apex / base |
+|---|---|---|---|---|---|---|
+| Rajang | 112 | 19 | uEm019 | 23 (0x17) | 0, 5 | 5000 / 4500 |
+| Deviljho | 113 | 42 | uEm042 | 43 (0x2b) | 0, 5 (Savage) | 6600 / 6600 |
+| Zinogre | 114 | 48 | uEm048 | 57 (0x39) | 0, 4 (Thunderlord) | 5300 / 5300 |
+| Gravios | 115 | 40 | uEm038 | 5 (0x05) | 0 | 4800 / 4400 |
+| Diablos | 119 | 99 | uEm099 | 7 (0x07) | 0, 4 (Bloodbath) | 4000 / 4300 |
+| Tidal Najarala | 120 | 93 | uEm023 | 68 (0x44) | 0, 1 (ours, Tidal) | 4850 / 4850 |
+| Tigrex | 121 | 11 | uEm011 | 32 (0x20) | 0, 4 (Grimclaw) | 5200 / 5000 |
+| Seregios | 122 | 88 | uEm088 | 77 (0x4d) | 0 | 4700 / 4200 |
+
+GU registry: the pair table 0x1597ea4 (scan, C). **Variant 3 is free for all 8**, and it is the variant GU's leftover
+Apex gates test (A3): Apex IDs 0x317, 0x32b, 0x339, 0x305, 0x307, 0x344, 0x320, 0x34d (proposal).
+HP = 4U etd +0x10 (C); the Apex Diablos really has less base HP than Diablos (C).
+
+**Names**: 4U names every Apex like its base (emName 112..122 = the base's string, C, as Savage Deviljho). So no new
+monsterName entry is needed: each Apex uses its base's GU name entry. Only 2 entries are left in the pool (109, 222),
+so this matters. Hunter's Notes: none (as G-rank Crimson Fatalis, `notes = false`; S: 4U gives them no own page).
+
+**4U data per Apex** (C, byte diff of em_data.arc Apex vs base):
+- AI table: byte-identical to the base's (Tidal's and Apex Tidal's table is em120_cmd in both arcs). Apex AI = the
+  shared table's op 0x91 blocks. Naive count of `91 00` block starts (S, not tokenised): Rajang 1 in 1 script,
+  Deviljho 7 / 7, Zinogre 9 / 9, Gravios 18 / 11, Diablos 41 / 23, Tidal 5 / 3, Tigrex 13 / 12, Seregios 5 / 3. GU's
+  tables hold no op 0x91 block for these species (frenzy-apex.md, C).
+- etd: HP (+0x10) and one 12-byte record at etd header word 24 (S: a per-em tuning block; meaning open) differ; Tidal
+  also differs in 4 more regions (73 bytes), Seregios in word 10's region (20 bytes). Everything else is the base's.
+- emd: 5..92 bytes differ, all in the last sections (header words 43..45; S: the hitzone / part tables). Apex Gravios'
+  emd is identical to Gravios'. So the hardness hitzones (flag 4) are probably in the base data already and only read
+  while Apex (S; Phase 5a decodes the record).
+- Frenzy block (etd word 32): the base's (frenzy-apex.md, C). Lv2 look: the MRL VirusLv2 entries
+  (frenzy_arc.py --lv2). Apex EFLs: MEF ids 1027, 1028, 1030 are group 120, in the Apex arcs, not the base's (C,
+  monsters/tidal_najarala/notes/plan.md).
+
+### A2. 4U Apex mechanics (C unless marked)
+- **Spawn states** (frenzy-apex.md): 9 = Apex at spawn, cyclic; 10..19 = countdown 60 / 120 / 180 / 300 s or an HP
+  rule; 20 / 21 = rerolled at spawn from tables 0xe080b8 (9..19) / 0xe06eb8 (10..13, 0); 22 = 600 s or HP <= 75 %;
+  23 = needs frenzy first; 24 = 60 s. Our 17 quests use 9 and 22 (1028, 60246); the intruders of the port quests use
+  20 (10805 Apex Rajang, 10923 Apex Seregios).
+- **Becoming Apex**: AI request 0x94ca24 -> action kind 21 (`[W+0xb04] + 0x54`). The class runs its roar helper with
+  argument 5. Tigrex (0x708140(5), C): roar motion 0x1a (setMotionEx flags 0x11), both roar flags, at the frame test
+  0x941dbc: 0x939c00(this, 0x20) = Apex bit on, 0x94c980 = W+0x540 window (60 s; other values only for 4U quests
+  22005 / 22006 / 61110 / 61206 / 61207, none ours), sound 0x2fff1c(mgr, 432, 2, this, area), MEF 1028 through
+  0x390f9c (its timer W+0xc78). Argument 3 (the later frenzy) posts 1026 and the sting 0x2fd110 instead. The other
+  7 classes: the apx column of frenzy-apex.md (Rajang 1/95, Gravios 1/43, Deviljho ?/55, Zinogre 1/41 1/43,
+  Seregios 1/36, Najarala ?/25, Diablos ?/25; S that each is the roar helper with argument 5).
+- **While Apex**: the frenzy effects (block flags), rage 3600 f, Lv2 material state, **hardness** (hits on flag-4
+  hitzone records bounce: 0xbe9c64 / 0x68ea10, unless a type 4 / 5 Wystone is active, 0xb485f8).
+- **Weakening** (cyclic): the per-hit value (the overcome value, A4) into W+0x7aea; threshold 0x94c878: rank class
+  (0x69ae70) 2 -> 115 flat; else table 0xffeea4[em], or 0xfff27c[em] when the quest predicate 0x6b3970 holds (and
+  0x6a22fc / 0x6ae2ec do not; meanings open, G: event / special quests); + 140 per earlier weakening.
+  Values (default / alt): Rajang 155 / 155, Deviljho 165 / 100, Zinogre 225 / 140, Gravios 255 / 255, Diablos
+  185 / 185, Tidal 235 / 235, Tigrex 215 / 235, Seregios 175 / 175 (the frenzy overcome table for comparison: 195..265).
+  Then reaction 8 (the topple), bit cleared, normal for 130 s - a player-count term (table 0x10b87d0, bss, G) - 15 s
+  per earlier weakening (at least 60 s), SE 0x1ae, the 0x8000 subquest counter; then Apex again (state 9 cyclic).
+- **Apex states in W**: +0x7ae0 mPerfectVirusWaitTimer, +0x7e80 bit 0x20 Apex now, +0x545 Apex once, +0x7ae6 /
+  0x7ae8 / 0x7aea times / threshold / counter.
+
+### A3. GU side (C)
+- **Apex bit**: 4U's bit = GU rec+0x5e08 & 0x20. The test helper 0xa1fc8(rec, mask) is a generic status-bit test
+  (93 callers, masks 1, 2, 4, 8, 9, 12, 16, 24, 29, 32, 127, 253). **Mask 0x20 = Apex: 47 sites**, never true in GU:
+  - framework (12): 0x82a68 (AI, uEnemy slot 255), 0x85c44, 0x87cc0, 0x998f0 / 0x9999c / 0x99a70 (status), 0xbd370,
+    0xc0a64 / 0xc0b20 / 0xc0bdc / 0xc0c98, 0x4e44f4 (sound);
+  - Rajang uEm023_00 (3): 0xde5784 (slot 130), 0xde5bcc (slot 132), 0xdefd30 (slot 133);
+  - Deviljho uEm043_00 (13): 0xe75f80 0xe75fa8 0xe75fcc 0xe76130 (slot 127, action remap: Apex picks action 21 /
+    142), 0xe7a7fc 0xe7aafc 0xe7b1c8 0xe7bcc4 0xe7bd84 0xe7e0cc (slot 119), 0xe82214 (slot 130), 0xe83490 0xe834d0;
+    most are "variant != 5 (Savage) and Apex", so they need no variant;
+  - Najarala uEm068_00 (4): 0xf7cd0c (slot 127), 0xf7dfdc (slot 119), 0xf7fe5c (slot 247), 0xf8af5c (slot 130);
+  - Seregios uEm077_00 (15): 0xfdd414 (slot 118), 0xfdde0c (slot 129), 0xfe116c (slot 130), 0xfe4258 0xfe43a4
+    0xfebc94 0xfece38 0xfed208 0xfedddc 0xfee384 0xfee3e8 0xfee4cc 0xfeeb3c 0xfeef98 0xfef1e8 (slot 19).
+  Tigrex, Zinogre, Gravios, Diablos: none (their Apex code is gone).
+- **Variant-3 gates** (`ldrb +0xb5f5; cmp #3`, then the mask-0x20 test): Rajang 0xde5774, 0xdefd20; Deviljho 0xe82204;
+  Najarala 0xf7ccfc, 0xf7dfcc (its else tests variant 1 = Tidal), 0xf8af4c; Seregios 0xfdddfc, 0xfe115c, 0xfebcd0.
+  9 sites.
+- **AI**: GU's EMC op 0x91 exists (GU's first 146 ops = 4U's) and its tables hold no 0x91 block; S: its handler tests
+  rec+0x5e08 & 0x20 like 4U's (to confirm in 5a: the handler next to frenzy_op80 0xc9b58).
+- **Arcs**: GU's arcs of the 8 species carry no VirusLv2 MRL entries (S, by frenzy_arc.py: only Tigrex keeps a
+  1-frame 'Virus' entry); the Lv2 layer comes from 4U (frenzy_arc.py --lv2) as the Lv1 one does.
+- **Bounce**: GU's own sharpness bounce exists; GU's pair of 4U's flag-4 path (0xbe9c64 / 0x68ea10) is not traced
+  (match4u has no pair). 5a: find GU's hitzone read in the hunter calc (the hit handlers 0x176ad0 / 0x173a24 that
+  frenzy_hit marks) and its bounce decision (the Mind's Eye skill test sits there, S).
+
+### A4. Proposed implementation
+**State in the engine (module/frenzy.c)**: the Apex is a frenzy state of the same table (s_frz), plus:
+- `apex` = 4U W+0x7e80 bit 0x20, written to GU's own rec+0x5e08 bit 0x20 (C location). That one write turns on the
+  47 GU leftover sites (framework, AI op 0x91 if S holds, Rajang / Deviljho / Najarala / Seregios), so most Apex code
+  comes free. Nothing else in GU sets that bit (S), so only our Apex monsters see it. It is not in GU's sync: our
+  byte 19 of the action message gets bit 0x8 = Apex (frenzy_pack / frenzy_unpack, as frenzied).
+- spawn states 9..24 (frenzy.c line 652's TODO): 9 at spawn; the countdown / HP rules for 10..19, 22..24; 20 / 21
+  rerolled at spawn from 4U's tables (copied into frenzy_data.h by frenzy4u.py).
+- the Apex start: our ACT_START with a per-species `apex` chain (one step: the roar motion of argument 5, the Apex bit at
+  the frame, the 60-s window, MEF 1028, the Apex sting request 0x14 / SE 432 when the sound is found); Deviljho's GU
+  slot 127 already remaps an Apex pick to 21 / 142 (C), check it does not fight our pick hook.
+- weakening: the same per-hit value (frenzy_hit) into a second counter while Apex; thresholds 0xffeea4 / 0xfff27c
+  (+140), the topple (our ACT_OVERCOME), then the 130-s rule (player count from GU's quest member count; table
+  0x10b87d0 is bss: G, read who fills it in 5a), SE 0x1ae (a converted 4U sound: GU has 415 requests), table B, Apex
+  again.
+- hardness: one hook on GU's hitzone read (5a): a flag-4 record on an Apex monster forces the bounce unless the hunter's
+  Wystone of type 4 / 5 is active.
+- crystals: Apex species always add the crystal entry (4U 0x6aaaa8's Apex test, C), at G rank the Pure Frenzy Crystal
+  row of the species' group 1.
+- subquest 0x8000 "weaken the Apex N times": already designed (target | 0x8000 into subq_overcome). None of our 17
+  quests uses it (C, dump/frenzy_quests.csv suppress column empty): build it only if a quest needs it.
+
+**Variant alias** (the maintainer's design): each Apex record gets its parent's variant in the variant byte
+rec+0xb5f5 (0 for 7, 1 for Apex Tidal) right after GU's setup 0x6fb14; the full ID rec+0xb5f0 and the index +0xb5f6
+keep 0x3NN, so the registry, files and saves see the Apex. Then:
+- the 9 variant-3 gates take a hook each: "full ID variant == 3" instead of the byte (not "Apex now": 4U tests em 120
+  there, weakened or not, and lets the bit test choose; C for 0xf7dfcc's shape);
+- every user of rec+0xb5f0 in the 8 classes and the framework paths they reach is listed in 5a (an ID compare to the
+  base ID would fail for 0x3NN);
+- Apex Tidal: every Tidal port hook that checks `EN_ID == 0x144` (module em068_01) must accept 0x344 too.
+
+**Registry entries** (allocations.toml): 8 [[monster]] entries, registry_index 151..158 (the pool ends at 160: 2
+left after this), em_id 0x3NN, donor = the base species, name_entry = the base's GU entry (needs alloc.py to accept a
+GU entry outside the pool), save = "lease", no notes entry, file_ids 64 each, `gu_class` = the base's class. The
+shared packages cannot own a registry index (allocations.toml rule), so one package **monsters/apex** holds all 8
+entries (precedent: dalamadur + dalamadur_tail are two entries; check alloc.py for 8 in one package).
+
+**Arcs** (per Apex, em0NN_03.arc in the apex package): GU's base arc + 4U's Lv1 and Lv2 frenzy layers
+(frenzy_arc.py --lv2) + the Apex AI (GU's table with 4U's op 0x91 blocks grafted in where the GU script equals 4U's
+around the block, as the op 0x87 fix did; a script that differs elsewhere is listed, not guessed) + 4U's Apex em_data
+differences (HP, word-24 block, the hitzone sections, converted by emdata4u.py) + group 120 (MEF 1027 / 1028 / 1030,
+efl4u2gu.py) + the weaken SE. Size: 8 arcs of about 15 MB each (the _15 frenzy arcs average ~15 MB, 450 MB for 29).
+Alternative to save space: the Apex entry's manifest points at the frenzy package's em0NN_15 arc resources plus a
+small Apex arc (AI, dttune, group 120 only); needs the apex package to require frenzy. Recommended: full arcs (one
+load, no cross-package dependency).
+
+**Quests** (17 in 4U):
+- build now (14): 1028 (caravan, Arena: Apex Diablos + Apex Seregios state 22, Apex Deviljho intruder 100 %),
+  11017 (Heaven's Mount: requires heavens_mount + area data for Zinogre on m30), 11019 / 11028 / 11032
+  (Battlequarters: requires the battlequarters map), 11020, 11021, 11027, 11031, 11037 (Arena, 4 waves: Tigrex,
+  Zinogre, Brachydios frenzied, Gore Magala, Apex Seregios), 60225, 60244 (subquest 0x2004 = GU type 9), 60246
+  (state 22), 60247 (subquest deliver 826).
+- later: 1001 (Everwood: GU has no Everwood: needs a map package), 11018 (Sunken Hollow, after its map package).
+- 11022 is Tidal's shipped 11453 (hub G4): keep its ID in the Tidal package (IDs never move); its boss becomes Apex
+  Tidal 0x344 when the apex package is installed, else it runs as today (plain Tidal with the stat step).
+- ranks: 4U G★10 guild -> GU hub G4 (no free 114NN ID is left: 113NN IDs with questData G4, as 11377); caravan 1001 /
+  1028 -> village ★10 (10NN); DLC events -> hub G4. IDs from the usual free check (no q%07d.arc, no quest_group entry,
+  not in the catalog 0x1595e98). Stat rows by the multi-vs-multi rule; Apex rows as the Tidal note's r step.
+- package: the 14 in monsters/apex (they need its registry entries), requiring frenzy (11037's frenzied bosses) and
+  their maps. Board icons: base species' icons (4U shows the base's, S).
+- the port quests' Apex intruders: 10805 (Desert Seltas: Apex Rajang 20) and 10923 (Apex Seregios 20) become real
+  Apex rows (frenzy.c rows by slot); a cross-package guest (the apex package) as Tigerstripe in 11370: same rule.
+
+## B. Wystones
+
+### B1. 4U (C for the code, S for readings; numbers from frenzy-apex.md)
+- Items (4U item table 0xf029e4): type 1 Brace, 2 Element, 3 Force, 4 Drive, 5 Proto Drive; Lv1 1237..1240, Lv2
+  1813..1816, Proto 1725. Active 110 / 80 / 70 / 65 / 80 s, recharge 90 / 90 / 110 / 130 / 60 s.
+- Hunter work pw = [player + 0xa29c]: two AntiVirus slots (type / level / timer / cooldown) +0x2c0..0x2d0; "two at
+  once" = the two slots; one level for both (save +0xd80 level, +0xd82 types). At quest start each chosen stone becomes
+  a fixed item-bar slot (count 99), pouch copies removed; use = activate (timer), then recharge.
+- Effects: every type adds to the overcome / weaken value (0xbe9c64: MV x k x bonus, Lv1 0.16, Lv2 0.28; two stones:
+  the better one); Brace x0.75 damage taken; Force x1.2 damage vs a frenzied / Apex monster (0xb46f90); Element x1.2
+  element vs frenzied, opens element / status on Apex (S); Drive (4) / Proto Drive (5): no hardness bounce (0xb485f8).
+- Not traced (5a): the use motion, the HUD, the Wyceum menu, recipes (which crystals, how many), the quests giving
+  them, the unlocks (the maintainer's play notes: caravan 9★ "Forge Ahead", villager request "Improve the Wyceum"
+  after Tiger Sharq + Spider Study, "In the Name of Science!" after Escaped Convicts + Lab Partners). Leads: writers
+  of save +0xd80 / +0xd82 in dump/mh4u.asm; references to items 1237..1240 / 1725 / 1813..1816 in 4U's shop, combine
+  and request tables; the quest titles in core_quest.arc.
+
+### B2. GU mapping (proposal)
+- **Items**: 9 appended items (Lv1 x4, Lv2 x4, Proto), the apex package's data file (as frenzy.bin); GU has no Wystone
+  item (S). The level is the item: holding a Lv2 stone = Lv2, so **no save field** (4U's +0xd80 / +0xd82 become the
+  pouch). Two at once = two different stones in the pouch.
+- **Item bar, not consumed**: GU has non-consumed bar items (the Whetstone, Binoculars, BBQ Spit; S: an itemData
+  flag). Wystones take that flag; the use runs our action: start the timer if not recharging (else GU's "cannot use"
+  path), no count change. Recharge and active timers in a core per-hunter table (2 slots), cleared at quest end. 5a:
+  GU's item-use dispatch (by item type / sub-type) and the non-consumed flag.
+- **Effects**: damage taken x0.75 (GU's hunter damage-taken path, after defense: the place GU applies its own
+  multipliers, 5a); raw x1.2 / element x1.2 vs a frenzied / Apex monster (the hunter calc behind 0x176ad0 / 0x173a24);
+  Drive: the bounce hook of A4; every type: frenzy_hit's Wystone bonus term (`MV x k x bonus`, now 0).
+- **HUD**: GU's buff icon row by the health bar (S) with a stone icon while active; recharge shown on the item bar
+  slot (greyed). Smallest working version: the item bar's count digit shows the seconds left (G: feasibility in 5a).
+- **LDN**: effects belong to each hunter and run locally; only the monster side (overcome / weaken counts) is synced already.
+- **Crafting**: GU has no Wyceum. Closest: the Wycoon (Wycademy) item trades, or the Melding Pot, or an item
+  combination recipe (Frenzy Crystal + X). Recommended: combination list rows (cheapest code: data only, if the list
+  can be appended) or Wycoon trades; 4U amounts once traced.
+- **Unlocks**: 4U unlocks by quests / villager requests GU does not have. Closest: GU's own key quests or a mod
+  quest that rewards the first stones (Lv1 at the frenzy package's first quests, Lv2 / Proto at G rank), the recipes
+  showing once the item is known (GU's combination list hides unknown items, S).
+
+## C. Open questions for the maintainer (recommended answer first)
+1. Apex IDs: variant 3 of each base (0x317 .. 0x34d), the variant GU's leftover gates test? **Yes.**
+2. Names: each Apex shows its base's name (4U does the same) and gets no Hunter's Notes page? **Yes** (2 name entries
+   left in the pool otherwise).
+3. Package: one "apex" package (8 registry entries, 8 arcs, the 14 Apex quests, the Wystone items), requiring frenzy
+   and the maps? **Yes.** Or Apex arcs / quests in the frenzy package (needs a shared package to own registry
+   entries: an alloc.py rule change).
+4. 11453 (Tidal's 4U m11022): stays in the Tidal package and spawns Apex Tidal when the apex package is installed,
+   plain Tidal otherwise? **Yes.** Or move the quest (its ID stays) to the apex package.
+5. Arcs: full Apex arcs (~15 MB each, ~120 MB) or a small Apex arc on top of the frenzy arc? **Full arcs.**
+6. 1001 (Everwood) and 11018 (Sunken Hollow) wait for their map packages? **Yes** (as 609 / 10837).
+7. Apex AI: graft 4U's op 0x91 blocks into GU's scripts, list scripts where GU differs around a block for review?
+   **Yes** (not 4U's whole table: it would drop GU's own AI changes).
+8. Wystone level = the item held (no save field), two at once = two stones in the pouch? **Yes.**
+9. Crafting place in GU: item combination list, Wycoon trades, or Melding Pot? **Combination list** (data only),
+   Wycoon if the list cannot grow.
+10. Unlock in GU: first Lv1 stones as rewards of early frenzy quests (4U's own reward rows where they exist), Lv2 /
+    Proto at G rank, recipes once you own one; no new villager request? **Yes.** The play notes' unlock quests have no
+    GU place (no caravan, no requests); tell me if you want a mod quest named after "Forge Ahead".
+11. Wystones usable on GU-native quests too (any frenzied / Apex monster), or only in the frenzy / apex packages'
+    quests? **Everywhere** (they act only on frenzied / Apex monsters and on damage taken).
+12. HUD: a buff icon + greyed bar slot while recharging is enough? **Yes.**
+
+## D. Phase 5 plan
+| step | what | size | parallel |
+|---|---|---|---|
+| 5a | static research: 7 Apex start chains (kind 21 per class), rec+0xb5f0 users in the 8 classes, GU op 0x91 handler, the 4U flag-4 record + GU's hitzone / bounce path, GU damage-taken / raw / element sites, GU item-use dispatch + non-consumed flag, 4U Wystone use / HUD / recipes / unlock writers, the weaken SE and group-120 effects per species | M | yes, with 5b |
+| 5b | tools: frenzy_arc.py --lv2 for the 8, Apex AI graft (emc.py), Apex em_data diffs (emdata4u.py), group 120 EFLs, SE 0x1ae | M | yes |
+| 5c | core: Apex states 9..24, the Apex bit, Apex start chain rows, weakening, hardness hook, LDN bit, crystals | M | after 5a's GU sites |
+| 5d | alias + the 9 gate hooks + Tidal's 0x344 checks, registry entries / package monsters/apex / alloc | M | after 5b |
+| 5e | quests: 14 + 11453 switch + the 2 port intruders | M | after 5d |
+| 5f | Wystones: items, use action, timers, effects, HUD, crafting rows, rewards | L | after 5a; beside 5c..5e |
+| 5g | the one playtest (solo + LDN): one Apex of each GU-gated class (Seregios, Deviljho) and one gate-less (Tigrex), weaken cycle, bounce + Drive, each Wystone, 11037 waves | - | last |
+
+Needs a human: the Lv2 look and the Apex effects (visual), the Apex roar sound, HUD readability; the rest is read from
+the log (gogreport.py-style lines for state, weaken counts, Wystone timers, bounces).
+
+## Follow-ups noticed (not part of Phase 5)
+- 0xa1fc8 is a generic status-bit test, not an Apex test (masks 1..253): frenzy.c's `statusBit` comment says "rec+0x5e08
+  & bit" (correct); frenzy-apex.md "test helper 0xa1fc8 = 4U 0x936418" reads as Apex-only.
+- frenzy-apex.md says the Apex weaken threshold uses "0xffeea4 / 0xfff27c" per em; the choice between them is the quest
+  predicate 0x6b3970, and rank class 2 uses a flat 115 (0x94c878, C).
