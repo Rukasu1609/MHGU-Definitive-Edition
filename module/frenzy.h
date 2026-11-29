@@ -36,5 +36,9 @@ struct frenzy_timer { uint16_t step_s, chance, after_s, max_s, hp_pct; };
 /* the 4U frenzy state a quest gives a GU monster at spawn (1..5 frenzy, 9..24 Apex: not yet) */
 struct frenzy_quest { uint32_t quest; uint16_t em_id; uint8_t state; };
 
+/* 4U's frenzy fields of a monster as the engine keeps them: field 0x53a (frenzied), 0x544 (frenzied at spawn or once
+ * overcome / started), 0x545 (Apex once: 0 until Apex is ported); 0 for a monster without a frenzy state */
+uint32_t frenzy_flag(void *self, uint32_t field);
+
 /* stage_alias.c's arc path hook passes kind-48 (enemy arc) requests here */
 void frenzy_arc_path(uint32_t *regs);
