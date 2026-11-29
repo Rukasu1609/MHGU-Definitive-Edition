@@ -53,8 +53,21 @@ struct frenzy_quest { uint32_t quest; uint16_t em_id; uint8_t state, slot; };
  * overcome / started), 0x545 (Apex once); 0 for a monster without a frenzy state */
 uint32_t frenzy_flag(void *self, uint32_t field);
 
+/* 1 = the monster is frenzied now, 2 = Apex now (4U's W+0x53a / Apex bit 0x20 tests), 0 = neither or no state (any
+ * pointer: never dereferenced) */
+int frenzy_active(void *self);
+
 /* 1 = every frenzy arc the quest's rows need is installed (port.c: a quest without them stays unavailable) */
 int frenzy_quest_ready(uint32_t quest);
 
 /* stage_alias.c's arc path hook passes kind-48 (enemy arc) requests here */
 void frenzy_arc_path(uint32_t *regs);
+
+/* a hook whose C side needs the hooked function's r6..r11 (the trampoline passes r0..r5 only): name_c keeps them in
+ * a stack copy (hi[0] = r6 .. hi[5] = r11, before any C code can clobber them) for name_hi; r3 pads the push to 8
+ * bytes */
+#define HI_ENTRY(name) \
+    int name##_hi(uint32_t *regs, const uint32_t *hi) __attribute__((used)); \
+    __attribute__((naked)) int name##_c(uint32_t *r) \
+    { __asm__ volatile("push {r3, r6-r11, lr}\n add r1, sp, #4\n bl " #name "_hi\n pop {r3, r6-r11, pc}"); } \
+    int name##_hi(uint32_t *regs, const uint32_t *hi)

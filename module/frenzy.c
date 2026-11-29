@@ -64,7 +64,8 @@
  *    given actions: none of the filled rows), 0x390f9c's gate on its motion-effect byte +0x11 (G: GU's this+0xb7d2 /
  *    0xb7d3 per-class rage / tired post bytes).
  *  - frenzy_dtor 0xc9d98 (uFestaEnemy dtor): the entry freed.
- *  - frenzy_subq_init 0x3ac044 (0x3abc00, the quest's objective init): our subquest type active (subq_overcome).
+ *  - frenzy_subq_init 0x3ac044 (0x3abc00, the quest's objective init): our subquest type active (subq_overcome);
+ *    the Wystones' quest start (wystone.c).
  *  - the enemy arc path (stage_alias.c's hook on 0x15339c, kind 48): in a quest whose s_quests row names a GU-native
  *    boss (any state, FRENZY_ARC_ONLY too), its arc request opens our copy enemy\emNNN_15.arc (variant nibble 15,
  *    unused by GU and the mod: 0x4ecf8 splits the ID into em, variant bits 8..11, small bit 12, C); the request's
@@ -860,6 +861,7 @@ typedef void (*netSubClr_t)(void *msg, uint32_t state, uint32_t objective, uint3
 int frenzy_subq_init_c(uint32_t *regs)
 {
     uint8_t *q = (uint8_t *)regs[R4], *rec = FIELD(uint8_t *, q, Q_REC);
+    wystone_quest_start();                              /* every quest's objective init: the quest start */
     if (rec[REC_SUBQ] != SUBQ_TYPE) return 0;
     FIELD(uint32_t, q, Q_SUBQ) = SUBQ_ACTIVE;
     logf("frenzy: quest %u: subquest suppress %x's frenzy %u times", FIELD(uint32_t, q, 0xe0),
@@ -1327,6 +1329,12 @@ int frenzy_look_c(uint32_t *regs)
     return 0;
 }
 
+int frenzy_active(void *self)
+{
+    struct frz *f = find(self);
+    return !f ? 0 : f->apex ? 2 : f->on ? 1 : 0;
+}
+
 uint32_t frenzy_flag(void *self, uint32_t field)
 {
     struct frz *f = find(self);
@@ -1487,15 +1495,6 @@ int frenzy_crystal_group_c(uint32_t *regs)
     logf("frenzy: crystal group for %x, rank class %d%s", id, r, regs[R0] ? "" : ": no species row");
     return 1;
 }
-
-/* a hook whose C side needs the hooked function's r6..r11 (the trampoline passes r0..r5 only): name_c keeps them in
- * a stack copy (hi[0] = r6 .. hi[5] = r11, before any C code can clobber them) for name_hi; r3 pads the push to 8
- * bytes */
-#define HI_ENTRY(name) \
-    int name##_hi(uint32_t *regs, const uint32_t *hi) __attribute__((used)); \
-    __attribute__((naked)) int name##_c(uint32_t *r) \
-    { __asm__ volatile("push {r3, r6-r11, lr}\n add r1, sp, #4\n bl " #name "_hi\n pop {r3, r6-r11, pc}"); } \
-    int name##_hi(uint32_t *regs, const uint32_t *hi)
 
 /* EMC op 0x91 (header): r8 = the monster, r9 = the op's mode byte */
 HI_ENTRY(frenzy_op91)

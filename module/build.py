@@ -229,6 +229,8 @@ HOOKS = [
     # the Apex monsters (variant 3 of their parents): the parent's variant in the variant byte after GU's setup stores it
     # (monsters/apex/module/apex_alias.c; mid hook, returns 0)
     ('apex_alias_setup', 0x6FB48),
+    # Gravios' class picks its per-frame slots 123 / 124 by the full ID (5 / 4): Apex Gravios 0x305 takes Gravios' (MID_EXIT)
+    ('apex_gravios_s123', 0xD317C4), ('apex_gravios_s124', 0xD317F4),
     # G-rank Crimson Fatalis (uEm013_00 variant 6): variant 1's branch where GU switches on 0 / 1 / 2 only
     # (monsters/g_crimson_fatalis/module/em013_06_alias.c): slot 86's shell preload and slot 79's flags (MID_EXIT),
     # four shot posts (register rewrites, one MID_EXIT)
@@ -321,6 +323,9 @@ HOOKS = [
     ('frenzy_gate_1', 0xDE57DC), ('frenzy_gate_2', 0xDEFD1C), ('frenzy_gate_3', 0xE82200),
     ('frenzy_gate_4', 0xF7CCF8), ('frenzy_gate_5', 0xF7DFC8), ('frenzy_gate_6', 0xF8AF48),
     ('frenzy_gate_7', 0xFDDDF8), ('frenzy_gate_8', 0xFE1158), ('frenzy_gate_9', 0xFEBCCC),
+    # 4U's Wystones (wystone.c)
+    ('wystone_tick', 0x2A49E8),    # hunter status update 0x2a49c0 before its 0x27bcd0 test (r4 = player): the timers
+    ('wystone_brace', 0x1793F8),   # hunter damage-taken calc 0x178b00 at its float -> int: Brace x0.75
 ]
 # weapon / sharpness table load exits (gear.c GEAR_HOOK wrappers, out/gear_hooks.inc), "name 0xSITE", written by
 # monsters/gogmazios/tools/gear_weapons_em089.py (gu_class finds and checks each class's site)
@@ -360,6 +365,7 @@ MID_EXIT = {
     'frenzy_gate_1': 0xDE577C, 'frenzy_gate_2': 0xDEFD28, 'frenzy_gate_3': 0xE8220C,   # frenzy.c: the gates'
     'frenzy_gate_4': 0xF7CD04, 'frenzy_gate_5': 0xF7DFD4, 'frenzy_gate_6': 0xF8AF54,   # variant-3 paths
     'frenzy_gate_7': 0xFDDE04, 'frenzy_gate_8': 0xFE1164, 'frenzy_gate_9': 0xFEBCD8,
+    'apex_gravios_s123': 0xD317E8, 'apex_gravios_s124': 0xD31818,   # apex_alias.c: Gravios' (ID 5) tail call
     'bgm_select_a': 0x4DE1C0, 'bgm_select_b': 0x4E4528, 'bgm_select_c': 0x4E5680, 'bgm_select_d': 0x4E5B04,
 }
 # GU code that third-party Forge plugins check against v1.4 before hooking it (each plugin's table of main address +
