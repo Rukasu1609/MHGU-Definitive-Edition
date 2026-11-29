@@ -24,6 +24,8 @@ typedef void (*efx_stop_t)(void *eff, uint32_t now);
 #define REQ_TARGET   0xd0     /* attach model */
 #define VT_ATTACH    0x130    /* unit slot 76: the attach model getter (monsters and shells) */
 #define UNIT_AREA    0x1054   /* u8 map area of a monster / shell */
+#define EN_REQ       0xb640   /* the monster's own effect request: GU's code posts (0xa4274 -> slot 116 / 115 -> 0x6ff74)
+                                 pass it with its byte +0xc set to the monster's area first (C) */
 
 static void post_log(uint32_t id, const char *how, void *eff)
 {
@@ -70,6 +72,13 @@ void *efx_on(void *owner, uint32_t id, void *unit)
     efx_req_dtor(req);
     post_log(id, "on a unit", eff);
     return eff;
+}
+
+void *efx_self(void *owner, uint32_t id)
+{
+    if (!owner) return 0;
+    FIELD(uint8_t, owner, EN_REQ + 0xc) = FIELD(uint8_t, owner, UNIT_AREA);
+    return efx_post_u(owner, LIST_CODE, id, (uint8_t *)owner + EN_REQ);
 }
 
 void efx_finish(void *eff)

@@ -301,9 +301,11 @@ HOOKS = [
     ('frenzy_op80', 0xC9B58),      # EMC op 0x80 handler: the frenzy test
     ('frenzy_rage', 0xC992C),      # the rage timer setter: 3600 f while frenzied
     ('frenzy_stamina', 0xBCC04),   # the stamina use: x the species' factor while frenzied
-    ('frenzy_look_a', 0xAE864), ('frenzy_look_b', 0xAF2D0),   # after 0xae42c's two slot-132 calls: groups 50 / 51
+    ('frenzy_look', 0xAE41C),      # the parts frame 0xae3e8 after its class (slot 132) and engine (0x6f5a4) parts states:
+                                   # groups 50 / 51
     ('frenzy_pack_begin', 0xCB330), ('frenzy_pack', 0xCB954),        # action message pack / unpack: class block
     ('frenzy_unpack_begin', 0xCC154), ('frenzy_unpack', 0xCC830),    # byte 19 = the frenzy flags
+    ('frenzy_aura', 0xA42C0),      # GU 0xa4274 past its gates: 4U's frenzy aura instead of GU's rage / tired posts (MID_EXIT)
     ('frenzy_dtor', 0xC9D98),      # uFestaEnemy dtor: the frenzy entry freed
 ]
 # weapon / sharpness table load exits (gear.c GEAR_HOOK wrappers, out/gear_hooks.inc), "name 0xSITE", written by
@@ -337,6 +339,7 @@ MID_EXIT = {
     'em013_06_shot_d': 0xD898F8,   # 0xd8775c: variant 1's post
     # bgm.c: the selector call skipped, the caller's next instruction kept
     'frenzy_act': 0xA5CC0,       # frenzy.c: past the slot-125 call, our action ran instead
+    'frenzy_aura': 0xA440C,      # frenzy.c: 0xa4274's pop, GU's rage / tired posts skipped while frenzied
     'bgm_select_a': 0x4DE1C0, 'bgm_select_b': 0x4E4528, 'bgm_select_c': 0x4E5680, 'bgm_select_d': 0x4E5B04,
 }
 # GU code that third-party Forge plugins check against v1.4 before hooking it (each plugin's table of main address +

@@ -11,6 +11,9 @@ void *efx_world(void *owner, uint32_t id, const float *pos, const float *rot);
 /* on a unit (a shell: attach model vt+0x130, flags 3, its position and area), through 0x6ff74: the record follows it
  * (PEL_TAIL_PREV). The unit must outlive the effect: stop it, then wait for it (Dalamadur's fireball) */
 void *efx_on(void *owner, uint32_t id, void *unit);
+/* on the monster itself, as GU's own code posts (its request this+0xb640, through 0x6ff74, which attaches the effect to
+ * the monster's model; the record's joint and tail place it). Not logged here: a caller posting on a timer logs */
+void *efx_self(void *owner, uint32_t id);
 void efx_finish(void *eff);         /* GU 0x32a400(eff, 0): stop emitting, it ends on its own (4U 0xc470dc) */
 void efx_kill(void *eff);           /* GU 0x32a400(eff, 1): at once */
 int efx_alive(void *eff);           /* unit state 1 / 2 */
