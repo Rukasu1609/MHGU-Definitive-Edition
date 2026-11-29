@@ -89,7 +89,10 @@ QUESTS = {
     60225: dict(quest=11387, star=14, rows={0: ('ref', 10904)}, rows_from={0: G4_SINGLE}),
     60244: dict(quest=11388, star=14, rows={0: ('ref', 60204)}),
     60246: dict(quest=11389, star=14, rows={0: ('ref', 10920)}),
-    60247: dict(quest=11390, star=14, rows={0: ('ref', 60226)}),
+    # 60247: its only plain 4U Deviljho G reference (60226) is a two-boss quest (ratio 1.92 / 1.75 -> 112 / 120); the
+    # maintainer chose (2026-11-29, option B of a G4 comparison) 4U 60247's ratio over a standard 4U Apex G3 quest (1.09 /
+    # 1.37) applied to our Apex single G4 level (85 / 107): 90 / 116, Alatreon-level HP, Teostra / Nakarkos attack
+    60247: dict(quest=11390, star=14, rows={0: ('rows', 90, 116)}),
 }
 F.QUESTS = QUESTS
 

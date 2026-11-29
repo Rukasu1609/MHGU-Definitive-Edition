@@ -36,7 +36,8 @@ Sources (C unless marked):
                  2; GU's hunt-all quests fill 2 / 3 with +0xCC zero, q11363). 4U's intruder is its stat block 2: slot 2 here.
   Intruder       +0xCC..+0xD3 and +0x16F bit 3 of GU's G1 hunt with one intruder in slot 2, q11124 (64 00 64 00 00 00 64 00, as
                  GU's other G quests with one: q11101..q11126, q11217; bit 3 is set on exactly the 417 GU quests with +0xCC
-                 set). Which of those bytes is a chance is not traced (G); 4U's chance is 100 % in both quests. The +0xA8 spawn
+                 set): +0xCC chance, +0xCD first minute, +0xCE first check's chance (tools/quest4u.py intruders_gu), taken from 4U
+                 (m10805: 50 %, minute 2, 40 %; tools/quest4u.py intrude_4u, C); the weights stay GU's. The +0xA8 spawn
                  condition (q11114 / q11217: after 10 small monsters) is cleared: 4U's intruder list holds a chance and a spawn
                  record only.
   Rows (HP / attack / other) GU's own record of the species at the placement (DS: Seltas', the Queen: Seltas Queen's) with
@@ -490,6 +491,7 @@ def build(R, exe, nando, gu_item, names, zmap, out, spec, hp_table=None):
         assert [s for s in range(5) if drec[s][0]] == [0, INTRUDER_SLOT] and struct.unpack_from('<H', dq, 0x16F)[0] & INTRUDER_FLAG
         assert (dq[0x12], dq[0x13]) == (11, qd[0x13]), ('intruder donor of another rank', INTRUDER_DONOR)
         qd[0xCC:0xD4] = dq[0xCC:0xD4]
+        qd[0xCC:0xCF] = bytes(quest4u.intrude_4u(q4))    # 4U's chance, first minute, first check (the maintainer, 2026-11-29)
         flags |= INTRUDER_FLAG
     else:
         qd[0xCC:0xD4] = bytes(8)
