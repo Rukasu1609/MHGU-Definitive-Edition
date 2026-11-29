@@ -125,7 +125,7 @@ ptr +0x18 move speed table; f32 +0x1c move speed cap; ptr +0x20 attack speed tab
   Apex hardness bounce (0xb485f8).
 - Reward group 1 (frenzy crystals) at kill / capture (0x6aaaa8 -> 0x6a8920(mgr, em, 1, 2)) when the monster is an
   Apex species, was frenzied at spawn or overcome once (W+0x544), or is frenzied now. GU has Frenzy Shard 2134,
-  Frenzy Crystal 2135, Vile Frenzy Crystal 2136; 4U's Pure Frenzy Crystal 1645 has no GU item: the mod appends it (3063).
+  Frenzy Crystal 2135, Vile Frenzy Crystal 2136; 4U's Pure Frenzy Crystal 1645 has no GU item: the mod appends it (3070).
 - Subquests: quest conditions at questmgr+0xad68 (12 B: u32 flags, u16 em, u16 count); flag 0x4000 = suppress the
   frenzy N times (0x6b6e70: count - 1 when not 0, done when it was or reaches 0), 0x8000 = weaken the Apex N times
   (0x6b87ec). GU's subquest type byte indexes 4U's flag words (table 0x162a760: 8 = 0x204, 9 = 0x2004 = topple while
@@ -312,9 +312,9 @@ installable package with its own card; port quests with a GU-native frenzied par
 - Frenzy crystals (C): frenzy.c frenzy_tally (GU 0x3a6108 = 4U 0x6aaaa8) adds a break-list entry with cond 240 for a
   monster killed / captured while frenzied or after its first frenzy; frenzy_crystal_group (0x354484) answers the
   species' 4U break group 1 at the quest's rank (frenzy4u.py CRYSTAL_GU; Pure Frenzy Crystal 1645 = the appended
-  item 3063, in the frenzy package's own data file frenzy.bin, shipped in core: shared/frenzy/tools/items_frenzy.py,
+  item 3070, in the frenzy package's own data file frenzy.bin, shipped in core: shared/frenzy/tools/items_frenzy.py,
   notes/items-append.md).
-  An Apex ID (variant 3) rolls its 4U Apex em's own group 1 instead, the Zenith Wyvern Gems 3064 / 3065 (apex package,
+  An Apex ID (variant 3) rolls its 4U Apex em's own group 1 instead, the Zenith Wyvern Gems 3071 / 3072 (apex package,
   monsters/apex/notes/plan.md "Rewards").
 - Done in Phase 3 (engine): s_start rows for all 37 species (4U group-16 picks, C), overcome scripts (state class 0 =
   10/217; the runner mode is the state class, C; 4 port script addresses corrected), per-species show / hide groups

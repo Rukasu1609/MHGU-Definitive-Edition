@@ -7,7 +7,7 @@ title = "Apex"
 version = "0.0.1"          # bump on every published change of its files; 0.0.1: IDs claimed, arcs built, untested
 requires_core = "3.2.0"    # PLACEHOLDER: the core with the frenzy engine; the Apex engine (state, alias hooks) bumps it
 requires = ["frenzy", "heavens_mount", "battlequarters"]   # an Apex is frenzied too (the frenzy engine) and 11037
-                           # has frenzied GU-native bosses (their frenzy arcs); 11378 runs on Heaven's Mount, 11379 /
+                           # has frenzied GU-native bosses (their frenzy arcs); 11391 runs on Heaven's Mount, 11392 /
                            # 11383 / 11385 on Battlequarters (allocations.toml stage_alias)
 code = "apex"              # C prefix of its module code (monsters/apex/module)
 

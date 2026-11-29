@@ -102,9 +102,9 @@ several packages share one map's alias). The package requires frenzy, heavens_mo
 | GU | 4U | stage | board | boss (state) | rows HP / atk / other (base; 4U ratio over) | subquest |
 |---|---|---|---|---|---|---|
 | 1065 | 1028 caravan 10* | Arena 9 | village 10* G (5) | A.Diablos 22 + A.Seregios 22, A.Deviljho intruder 9 (100 %) | 40/106/83, 40/107/83 (q1044's two-boss rows; 0.63 / 1.17, 1.21 over 1024 / 1011, floored); Deviljho q1040 68/103/91 | hunt A.Deviljho |
-| 11378 | 11017 G3 | Heaven's Mount 24 | G4 | A.Zinogre 9 | 85/107/87 (q11409's single rows; 1.19 / 1.22 over 10903) | wound front leg (3) |
-| 11379 | 11019 G3 | Battlequarters 26 | G4 | A.Tigrex 9 | 90/111/87 (q11405; 1.11 / 1.44 over 60229) | sever tail (7) |
-| 11380 | 11020 G3 | Dunes 5 | G4 | A.Diablos 9 | 85/106/87 (q11406; 1.19 / 1.19 over 10920) | sever tail (7) |
+| 11391 | 11017 G3 | Heaven's Mount 24 | G4 | A.Zinogre 9 | 85/107/87 (q11409's single rows; 1.19 / 1.22 over 10903) | wound front leg (3) |
+| 11392 | 11019 G3 | Battlequarters 26 | G4 | A.Tigrex 9 | 90/111/87 (q11405; 1.11 / 1.44 over 60229) | sever tail (7) |
+| 11393 | 11020 G3 | Dunes 5 | G4 | A.Diablos 9 | 85/106/87 (q11406; 1.19 / 1.19 over 10920) | sever tail (7) |
 | 11381 | 11021 G3 | Primal Forest 13 | G4 | A.Gravios 9 | 85/107/87 (q11409's single rows; 1.19 / 1.22 over 10904) | wound chest (3) |
 | 11382 | 11027 G3 | Dunes 5 | G4 | A.Seregios 9 | 96/107/87 (q11403; 1.19 / 1.22 over 10901) | leg claw (3) |
 | 11383 | 11028 G3 | Battlequarters 26 | G4 | A.Seregios 9 | 98/107/87 (q11403; 1.22 / 1.22 over 10901) | horn (1) |
@@ -136,7 +136,7 @@ hunt-all clear, 11138 / 11430 with and without apex (log line "intruder slot 3 (
 in their arcs, G; Gogmazios' stage code on m28), Apex Zinogre on Heaven's Mount (area data from frenzy_arc).
 
 ## Rewards (2026-11-29, tools/items_apex.py; static checks only)
-- Items (C): 4U 1646 Zenith Wyvern Gem / 1647 Zenith Wyvern Gem L -> GU 3064 / 3065, appended by apex_rajang (the
+- Items (C): 4U 1646 Zenith Wyvern Gem / 1647 Zenith Wyvern Gem L -> GU 3071 / 3072, appended by apex_rajang (the
   package's first entry; all 8 data files ship in core): DUMMY template + 4U rarity 8 / 9, icon 28, colours 5 / 10,
   sell 5000 / 6000, buy 50000 / 60000, GU category 9 (the same-icon materials' rule). Text: 4U's five; Chinese
   lang/zh_*.toml itemData.6128..6131 (this project's: GU's 龍玉 / 大龍玉 + 極限).
@@ -150,7 +150,7 @@ in their arcs, G; Gogmazios' stage code on m28), Apex Zinogre on Heaven's Mount 
   by items); s0..s3 GU's filler; Zinogre's GU-only kind-4 Fulgurbug table left out (as Stygian's). Own files under
   emNNN_03 paths (build_apex_arc.py OWN_ORDER 46..50).
 - Items: every other 4U item by its English name; T.Najarala Piel / Cortex / Splasher = the Tidal port's 3048..3050.
-  4U 1538 Twisted Stouthorn (Apex Diablos' horn break, 82 %; GU has no item of that name) -> GU 3066, appended like
+  4U 1538 Twisted Stouthorn (Apex Diablos' horn break, 82 %; GU has no item of that name) -> GU 3073, appended like
   the gems (the maintainer, 2026-11-29): 4U rarity 8, icon 10, colour 11, sell 7200 / buy 72000; text 4U's five,
   Chinese lang/zh_*.toml itemData.6132 / 6133 (this project's: GU's 彎曲角 + 剛角).
 - 11453's Apex Tidal (0x344) gets these through its ID (items.c bui_record_c, the em068_03 arc's hagi).
