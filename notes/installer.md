@@ -37,8 +37,8 @@ again, with the saves of those places migrated and cleaned. Decisions are the ma
 ## Packages
 
 - **core** always comes along. **monsters** are what the player ticks. **maps** (`maps/<map>/`, core 2.0.0): a
-  ported arena, required by the monsters fought there (`requires` in their package.toml); later, shared utility
-  packages work the same way. A required package comes with the first monster that needs it and leaves with the last.
+  ported arena, required by the monsters fought there (`requires` in their package.toml); shared packages
+  (`shared/<name>/`, kind "utility": the frenzy arcs) work the same way. A required package comes with the first monster that needs it and leaves with the last.
   The core counts a monster whose map's stage arc is missing as not installed (module/port.c port_installed).
 - A place on an older release has everything it keeps moved to the newest release (a package whose version and files
   are unchanged is not downloaded again). A package whose files went missing is repaired.

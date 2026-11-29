@@ -30,7 +30,6 @@ kept (same order, names and contents) except the model, its MRL and its parts st
        ports'), the records at the end of GU's PEL u list 2 as ids + 3000 (pel_record with the MEF flag rule: 4U's code post
        0x390f9c applies the record flags as its motion-sequence post does, C). GU's records stay as they are.
 Facts: phase 0 R2 Q4 / Q5 (model fit), 4U ids = the notes' list C paired by name (tools/dt_map.shared_pairs).
-Not read: Rajang's and Brachydios' 4U MRL animations (a track kind tools/mrl_anim.py does not parse: the build stops).
 """
 import os, re, struct, sys
 import numpy as np
@@ -52,6 +51,24 @@ SPECIES = {'em001_00': 1, 'em002_00': 2, 'em008_00': 7, 'em009_00': 9, 'em032_00
 GU_ATLAS = ('em008_00', 'em023_00', 'em069_00', 'em003_00', 'em043_00')
 LV1 = ('Normal_to_VirusLv1', 'VirusLv1_to_Normal')
 LV2 = ('Normal_to_VirusLv2', 'VirusLv2_to_Normal', 'VirusLv1_to_VirusLv2', 'VirusLv2_to_VirusLv1')
+# 4U material -> GU material where GU renamed it (the frenzy entries go on the GU one): picked by name (same mNN
+# and role) and checked by geometry (share of the 4U material's vertices within 1 unit of the GU material's: C).
+# Zinogre's m03_body / m04_head, Diablos' body01 / body02 and Lagombi's m00_body / m00_hair are one GU material each;
+# their 4U entries are the same (asserted), so those rows add nothing to the arc, they only say where the entries are.
+MATERIAL_MAP = {
+    'em063_00': {'XfB__E_m00_body': 'XfB__E0__m00_body'},                                     # Brachydios 0.80
+    'em061_00': {'XfBAN__E1__m00_hair': 'XfBAN__E1__m00_body'},                               # Lagombi 1.00
+    'em057_00': {'XfB_N__E_m03_body': 'XfB_N__E_m00_body', 'XfB_N__E_m04_head': 'XfB_N__E_m00_body'},  # Zinogre .98 / 1
+    'em076_00': {'XfB__E_m00_wing': 'XfBA_E1__m00_wing'},                                     # Seltas 1.00
+    'em015_00': {'XfB__E_m00_body': 'XfB_N__E0__m00_body'},                                   # Gendrome 0.46
+    'em014_00': {'XfB__E_m00_body': 'XfB_N__E0__m00_body'},                                   # Velocidrome 0.88
+    'em007_00': {'XfB_N__E_m00_body02': 'XfB_N__E_m00_body01'},                               # Diablos 1.00
+    'em067_00': {'XfB__E0__m00_body': 'XfB_N__E0__m00_body'},                                 # Zamtrios 0.82
+    'em023_00': {'XfB__E_m00_body': 'XfB_N__E0__m00_body', 'XfBA__E1__m00_hair': 'XfBAN__E1__m00_hair',   # Rajang
+                 'XfBA__E1__m01_hairline': 'XfBAN__E1__m01_hairline', 'XfBA__E1__m02_hair_a': 'XfBAN__E1__m02_hair_a'},
+    'em068_00': {'XfB__E0__m00_body': 'XfB_N__E0__m00_body', 'XfB_0__m01_alpha': 'XfB_N__E0__m01_alpha'},  # Najarala
+    'em066_00': {'XfB_0__m01_tail': 'XfB_N_0__m01_tail'},                                     # Tetsucabra 1.00
+}
 OVERLAY_TEMPLATE = 'add_const'
 ADD_CONST = ('/nativeNX/arc/enemy/em076_00.arc', 'enemy\\em076\\em076_00\\mod\\em076_00', 3)     # as Desert Seltas'
 mrl_build.TEMPLATES.setdefault(OVERLAY_TEMPLATE, ADD_CONST)
@@ -91,9 +108,63 @@ def gu_mod(d, m, groups=(), names=(), meshes=(), envs=(), vb=b'', ib=b'', verts=
     return out + b'\0' * (end + 4 - len(out))
 
 
-def overlay_mod(dg, mg, d4, m4):
-    """GU MOD bytes with 4U's overlay meshes; returns (bytes, overlay groups, [(4U material name, GU material index)])"""
-    assert mg['aabb'] == m4['aabb'] and mg['invbind'][0][0] == m4['invbind'][0][0], 'model frames differ'
+# species whose GU body differs from 4U's under the overlay: GU group whose surface the far overlay vertices go onto.
+# Yian Garuga: GU reshaped the head (4U body vertices on bones 6 / 10 up to 21 units from GU's surface, every other 4U
+# body vertex within 1 unit; 27 of the vein mesh's 101 vertices more than SNAP_MIN off, up to 14: C)
+SNAP = {'em018_00': 0}
+SNAP_MIN = 0.6        # model units: the other species' overlays are within this of GU's surface (notes)
+
+
+def gu_triangles(dg, mg, group):
+    """(n, 3, 3) normalised positions of the triangles of GU's meshes in `group` (s16 positions, indices absolute in
+    the mesh's stream: C)"""
+    out = []
+    for x in mg['mesh_list']:
+        if x['group'] != group: continue
+        t = np.array(mod4u2gu.strip_triangles(mg['ib'], x['indexStart'], x['numIndices']))
+        if not len(t): continue
+        st = x['stride']
+        v = np.frombuffer(dg, np.uint8, (int(t.max()) + 1) * st, mg['offsets']['vb'] + x['streamOff']).reshape(-1, st)
+        p = np.frombuffer(v[:, :6].tobytes(), '<i2').reshape(-1, 3) / 32767
+        assert (p[t] >= 0).all(), 'GU mesh format %#x: no s16 positions' % x['fmt']
+        out.append(p[t])
+    return np.concatenate(out)
+
+
+def closest_points(P, T):
+    """closest point on the triangles T (n, 3, 3) to each point of P, and its distance"""
+    a, b, c = T[:, 0], T[:, 1], T[:, 2]
+    ab, ac = b - a, c - a
+    nrm = np.cross(ab, ac)
+    nn = (nrm * nrm).sum(1)
+    d00, d01, d11 = (ab * ab).sum(1), (ab * ac).sum(1), (ac * ac).sum(1)
+    den = np.where(nn > 0, d00 * d11 - d01 * d01, 1)
+
+    def seg(p, u, w):
+        e = w - u
+        t = np.clip(((p - u) * e).sum(1) / np.maximum((e * e).sum(1), 1e-30), 0, 1)
+        return u + t[:, None] * e
+
+    out, dist = np.empty_like(P), np.empty(len(P))
+    for k, p in enumerate(P):
+        q = p - (((p - a) * nrm).sum(1) / np.where(nn > 0, nn, 1))[:, None] * nrm
+        ap = q - a
+        d20, d21 = (ap * ab).sum(1), (ap * ac).sum(1)
+        v, w = (d11 * d20 - d01 * d21) / den, (d00 * d21 - d01 * d20) / den
+        inside = (nn > 0) & (v >= 0) & (w >= 0) & (v + w <= 1)
+        cands = [np.where(inside[:, None], q, seg(p, a, b)), seg(p, b, c), seg(p, c, a)]
+        D = np.stack([((cd - p) ** 2).sum(1) for cd in cands])
+        D[1:, inside] = np.inf
+        j, i = np.unravel_index(np.argmin(D), D.shape)
+        out[k], dist[k] = cands[j][i], np.sqrt(D[j, i])
+    return out, dist
+
+
+def overlay_mod(dg, mg, d4, m4, snap=None):
+    """GU MOD bytes with 4U's overlay meshes; returns (bytes, overlay groups, [(4U material name, GU material index)],
+    number of vertices moved onto GU's surface). snap: SNAP's GU group, or None"""
+    # the position frame is the AABB's min corner + the cube side; Rajang's AABB max y differs (GU 127.22, 4U 126.31)
+    assert mg['aabb'][:3] == m4['aabb'][:3] and mg['invbind'][0][0] == m4['invbind'][0][0], 'model frames differ'
     over = [i for i, n in enumerate(m4['material_names']) if is_overlay(n)]
     names = [m4['material_names'][i] for i in over]
     assert not set(names) & set(mg['material_names']), 'GU has an overlay material name already'
@@ -104,6 +175,8 @@ def overlay_mod(dg, mg, d4, m4):
     for idx4, bid in id_of.items():
         lut[idx4] = mg['remap'][bid]
     L, mn = mg['invbind'][0][0], np.array(mg['aabb'][:3])
+    surface = gu_triangles(dg, mg, snap) if snap is not None else None
+    moved = 0
     vb_base = len(mg['vb']) + (-len(mg['vb']) % 16)
     vb, ib, recs, envs = bytearray(), bytearray(), [], []
     nverts = tris = 0
@@ -111,6 +184,11 @@ def overlay_mod(dg, mg, d4, m4):
     for x in m4['mesh_list']:
         if x['material'] not in over: continue
         pos, nrm, uv, gb, w, tan = mod4u2gu.read_4u_vertices(d4, m4, x)
+        if surface is not None:
+            near, dist = closest_points(pos, surface)
+            far = dist * L > SNAP_MIN
+            pos = np.where(far[:, None], near, pos)
+            moved += int(far.sum())
         gb = lut[gb]
         gb[w == 0] = 0
         assert (gb[w > 0] != 255).all(), '4U overlay bone without a GU bone of the same id'
@@ -140,7 +218,7 @@ def overlay_mod(dg, mg, d4, m4):
     og = m4['offsets']['groups']
     grecs = [d4[og + 32 * i:og + 32 * i + 32] for i, g in enumerate(m4['group_list']) if g[0] in groups]
     out = gu_mod(dg, mg, grecs, names, recs, envs, bytes(vb), bytes(ib), nverts, tris)
-    return out, groups, list(zip(names, (gu_index[i] for i in over)))
+    return out, groups, list(zip(names, (gu_index[i] for i in over))), moved
 
 
 def gu_mrl(d, r, textures=(), mats=(), anims=None):
@@ -209,9 +287,15 @@ AURA_PEL = 3000                   # PEL id = MEF id + 3000 (frenzy.c AURA_PEL): 
                                   # GU PEL u list 2 of the 29 species uses 2000..9999 (C, scanned)
 
 
+# 4U species whose effects live in another species' family (their arc carries that family's MEF _0 and EFLs; C):
+# Rathalos -> Rathian's em001, Gendrome / Iodrome -> Velocidrome's em016
+EFFECT_FAMILY = {2: 1, 13: 16, 14: 16}
+
+
 def aura_path(r, e4):
-    if r['kind'] == 5 and r['grp'] == e4:
-        return 'effect\\efl\\em\\em%03d\\em%03d_%03d' % (e4, e4, r['file'])
+    fam = EFFECT_FAMILY.get(e4, e4)
+    if r['kind'] == 5 and r['grp'] == fam:
+        return 'effect\\efl\\em\\em%03d\\em%03d_%03d' % (fam, fam, r['file'])
     assert r['kind'] == 1 and r['grp'] == 13, 'em%03d: MEF %d outside its own EFL family and qe013' % (e4, r['id'])
     return efl4u2gu.GROUP_EFL[13] % r['file']
 
@@ -221,7 +305,8 @@ def aura(gid, e4, p4, ents):
     appended to list 2, notes"""
     E = efl4u2gu
     S = E.sources(p4, [])
-    recs = [r for r in E.mef_records(S[('effect\\mef\\em\\em%03d_0' % e4, E.T['MEF'])]) if r['id'] in AURA_IDS + START_IDS]
+    mef = 'effect\\mef\\em\\em%03d_0' % EFFECT_FAMILY.get(e4, e4)
+    recs = [r for r in E.mef_records(S[(mef, E.T['MEF'])]) if r['id'] in AURA_IDS + START_IDS]
     assert {r['id'] for r in recs} >= set(AURA_IDS), 'em%03d: no MEF aura record %s' % (e4, AURA_IDS)
     pel = 'effect\\pel\\em\\%su' % gid
     gp = [d for p, t, d in ents if (p, t) == (pel, E.T['PEL'])]
@@ -298,16 +383,24 @@ def build(gid, lv2=False):
         raise SystemExit('%s: 4U em%03d MRL animations not readable by tools/mrl_anim.py (%s)' % (gid, e4, ex))
     want = {mrl.name_hash(n): n for n in LV1 + (LV2 if lv2 else ())}
     notes = []
-    # material animations on GU's materials of the same name
-    anims = {}
+    # material animations on GU's materials of the same name (or MATERIAL_MAP's)
+    anims, conv = {}, {}
     gnames = {mrl.name_hash(n) for n in mg['material_names']}
-    for h, entries in anims4.items():
+    names4 = {mrl.name_hash(n): n for n in m4['material_names']}
+    for h4, entries in anims4.items():
         sel = [e for e in entries if e['name'] in want]
         if not sel: continue
+        name4 = names4.get(h4, '%08x' % h4)
+        h = mrl.name_hash(MATERIAL_MAP[gid][name4]) if name4 in MATERIAL_MAP.get(gid, {}) else h4
         if h not in gnames:
-            notes.append('4U material %08x (%d frenzy entries) has no GU material of its name: not converted' % (h, len(sel)))
+            notes.append('4U material %s (%d frenzy entries) has no GU material of its name: not converted' % (name4, len(sel)))
             continue
         i = [k for k, m in enumerate(rg['mats']) if m['name'] == h][0]
+        if i in conv:
+            cbw, done = conv[i]
+            assert mrl_anim.gu_entries(sel, cbw) == done, '%s: 4U %s differs from the entries already on its GU material' % (gid, name4)
+            notes.append('4U material %s: same entries as the ones already on its GU material' % name4)
+            continue
         m = rg['mats'][i]
         cbw = {}
         for k in range(m['words'][6] & 0xFFF):
@@ -317,16 +410,21 @@ def build(gid, lv2=False):
         assert not {e['name'] for e in old} & set(want), '%s: GU material %08x has frenzy entries already' % (gid, h)
         old = [dict(name=e['name'], frames=e['frames'], flags=e['flags'], tracks=e['tracks']) for e in old]
         assert not old or mrl_anim.build(old) == m['anim'], '%s: GU animation block of %08x does not round-trip' % (gid, h)
-        anims[i] = mrl_anim.build(old + mrl_anim.gu_entries(sel, cbw))
+        conv[i] = cbw, mrl_anim.gu_entries(sel, cbw)
+        anims[i] = mrl_anim.build(old + conv[i][1])
         dropped = sum(1 for e in sel for t in e['tracks'] if mrl_anim.var_name(0x20, t['cb'], t['var']) not in mrl_anim.TRACK_MAP)
-        notes.append('GU material %s: + %s%s' % ([n for n in mg['material_names'] if mrl.name_hash(n) == h][0],
-                     [want[e['name']] for e in sel], ', %d 4U tracks without a GU equivalent dropped' % dropped if dropped else ''))
+        gname = [n for n in mg['material_names'] if mrl.name_hash(n) == h][0]
+        notes.append('GU material %s: + %s%s%s' % (gname, [want[e['name']] for e in sel], ' (4U %s)' % name4 if h != h4 else '',
+                     ', %d 4U tracks without a GU equivalent dropped' % dropped if dropped else ''))
     if not anims and not any(is_overlay(n) for n in m4['material_names']):
         raise SystemExit('%s: 4U em%03d has no frenzy layer GU can take' % (gid, e4))
     new_tex, new_mats, groups = [], [], []
     mod_out = dg
     if any(is_overlay(n) for n in m4['material_names']):
-        mod_out, groups, gmats = overlay_mod(dg, mg, d4, m4)
+        mod_out, groups, gmats, moved = overlay_mod(dg, mg, d4, m4, SNAP.get(gid))
+        if gid in SNAP:
+            notes.append('overlay: %d vertices more than %g units from GU\'s surface moved onto GU group %d' % (
+                moved, SNAP_MIN, SNAP[gid]))
         arc_names = {p for p, t, _ in ents}
         for name, gi in gmats:
             path, src, own = overlay_texture(gid, e4, r4, name, rg, arc_names, P)

@@ -20,7 +20,12 @@ Layout (same in both games, decoded on 4U em089.mrl and GU em049_00 / em080_00):
   track   u32 cb state word, u8 kind, u8 nkeys, u16 0, u32 variable word, nkeys x {u32 frame, f32 v[n]}
           variable word = (cb record << 22) | (float offset << 12) | (cols - 1) << 10 | (rows - 1) << 8 | 1
           kind & 0xF: 0 = 1 float, 1 = 4 floats (colour), 6 = 5 floats (UV transform: offset u, v, scale u, v,
-          rotation) -> n, 3 = texture index (GU em013_01); kind >> 4: 1 or 2 (interpolation?, GU uses both)
+          rotation) -> n, 3 = texture swap; kind >> 4: 1 or 2 (interpolation?, GU uses both)
+  kind 3  u32 texture slot state word (tAlbedoMap, tExtendMap), u8 3, u8 nkeys, u16 0, nkeys x {u32 frame,
+          u32 texture index}: no variable word (both games: 4U em019 / em078 / em093, GU em013_01 nkeys 4 =
+          frames 0, 29, 30, 60, each track ends where the next starts; C). Parsed with var 0.
+  An entry without tracks on a constant buffer has cb list offset 0 (4U Rajang em019's texture-swap entries):
+  ntracks comes from the flags.
           loop bit: 4U Solid/Liquid/Gas 0x11, transitions 0x10, Small/Large 5, SmalltoLarge 4; GU 8/9
 """
 import struct, sys, os
@@ -28,7 +33,7 @@ import struct, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mrl
 
-KIND_FLOATS = {0: 1, 1: 4, 3: 1, 6: 5}      # 3 = texture swap (u32 texture index; cb word = texture slot)
+KIND_FLOATS = {0: 1, 1: 4, 6: 5}           # kind 3 (texture swap) has its own key layout (above)
 
 
 def parse(blk):
@@ -37,17 +42,19 @@ def parse(blk):
     out = []
     for o in offs:
         frames, flags, cbl, nh = struct.unpack_from('<4I', blk, o)
-        nt = (cbl - o - 16) // 4
+        nt = (flags & 0xFFFF) >> 2
         toffs = struct.unpack_from('<%dI' % nt, blk, o + 16)
         cbs = list(struct.unpack_from('<%dI' % ((flags >> 16) // 4), blk, cbl))
         tracks = []
         for t in toffs:
-            cbw, kind, nk, pad, var = struct.unpack_from('<IBBHI', blk, t)
-            nf = KIND_FLOATS[kind & 0xF]
-            fmt = '<II' if kind & 0xF == 3 else '<I%df' % nf
-            keys = [struct.unpack_from(fmt, blk, t + 12 + k * 4 * (1 + nf)) for k in range(nk)]
-            tracks.append(dict(cb=cbw, kind=kind, pad=pad, var=var, keys=keys,
-                               size=12 + nk * 4 * (1 + nf), off=t))
+            cbw, kind, nk, pad = struct.unpack_from('<IBBH', blk, t)
+            if kind & 0xF == 3:
+                var, head, fmt = 0, 8, '<II'
+            else:
+                var, head, fmt = struct.unpack_from('<I', blk, t + 8)[0], 12, '<I%df' % KIND_FLOATS[kind & 0xF]
+            ks = struct.calcsize(fmt)
+            keys = [struct.unpack_from(fmt, blk, t + head + k * ks) for k in range(nk)]
+            tracks.append(dict(cb=cbw, kind=kind, pad=pad, var=var, keys=keys, size=head + nk * ks, off=t))
         out.append(dict(off=o, frames=frames, flags=flags, name=nh, cbs=cbs, tracks=tracks))
     return out
 
@@ -72,8 +79,8 @@ HASHNAME = {mrl.name_hash(s): s for s in NAMES}
 
 
 def material_anims(d, tail=b''):
-    """{material name hash: [entries]} of an MRL file (4U entry w12 = size, w14 = offset, as in GU). tail: bytes a file lacks at
-    its end (4U em093's last track, a texture swap, stops before its last key's frame, C)."""
+    """{material name hash: [entries]} of an MRL file (4U entry w12 = size, w14 = offset, as in GU). tail: bytes appended
+    to the file (read past the last block; no file needs it since kind 3 is read without a variable word)."""
     d += tail
     ver = struct.unpack_from('<I', d, 4)[0]
     nmat = struct.unpack_from('<I', d, 8)[0]
@@ -208,14 +215,18 @@ def build(entries):
         offs.append(o)
         cbs = []
         for t in e['tracks']:
-            if t['cb'] not in cbs: cbs.append(t['cb'])
+            if t['cb'] not in cbs and t['kind'] & 0xF != 3: cbs.append(t['cb'])     # texture slots are not listed
         nt = len(e['tracks'])
-        cbl = o + 16 + 4 * nt
-        t_off = cbl + 4 * len(cbs)
+        t_off = o + 16 + 4 * nt + 4 * len(cbs)
+        cbl = o + 16 + 4 * nt if cbs else 0
         toffs, tdata = [], bytearray()
         for t in e['tracks']:
             toffs.append(t_off + len(tdata))
-            tdata += struct.pack('<IBBHI', t['cb'], t['kind'], len(t['keys']), 0, t['var'])
+            tdata += struct.pack('<IBBH', t['cb'], t['kind'], len(t['keys']), 0)
+            if t['kind'] & 0xF == 3:
+                tdata += b''.join(struct.pack('<II', *k) for k in t['keys'])
+                continue
+            tdata += struct.pack('<I', t['var'])
             for k in t['keys']:
                 tdata += struct.pack('<I%df' % (len(k) - 1), *k)
         body += struct.pack('<4I', e['frames'], ((4 * len(cbs)) << 16) | (e['flags'] & 0xFFFF), cbl, e['name'])

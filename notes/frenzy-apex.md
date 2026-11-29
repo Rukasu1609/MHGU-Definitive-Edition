@@ -161,8 +161,17 @@ ptr +0x18 move speed table; f32 +0x1c move speed cap; ptr +0x20 attack speed tab
 - **Models**: 4U's frenzy layer fits GU's models of all 29 species as is (identical skeletons by bone id, same frame,
   overlay meshes within 0.6 units of GU's surface except Yian Garuga and Brachydios; C): overlay meshes (group 50 / 51,
   21 species; 15 use a 64x64 vein texture GU lacks, Daimyo needs 4U's atlas part) + 15-frame colour-constant body
-  material animations (all 29; tools/mrl_anim.py cannot read one track kind of Rajang and Brachydios yet). Keep 4U's
-  depth-bias render state on the overlays.
+  material animations (all 29). Keep 4U's depth-bias render state on the overlays.
+  - Yian Garuga: GU reshaped the head (4U body vertices on bones 6 / 10 up to 21 units from GU's surface, the rest
+    within 1; C): the 27 vein vertices more than 0.6 units off go onto GU's group-0 surface (frenzy_arc.py SNAP; edge
+    lengths 0.29..2.12 x 4U's: look at it in game). Brachydios: its 6 far vertices are as far from 4U's own body (C),
+    kept. Rajang: GU's AABB max y differs (127.22 / 126.31), the position frame (min corner, cube side) is the same.
+  - 11 species have frenzy entries on 4U materials GU renamed or merged: frenzy_arc.py MATERIAL_MAP (picked by name,
+    checked by geometry). Zinogre's m03_body / m04_head and Diablos' / Lagombi's merged materials carry the same
+    entries (asserted).
+  - Rathalos' 4U effects are Rathian's family (MEF em001_0, EFL em001), the Gendrome's and Iodrome's the
+    Velocidrome's (em016) (C, their arcs): frenzy_arc.py EFFECT_FAMILY.
+  - The MRL texture-swap track (kind 3, Rajang's texture entries) has no variable word: tools/mrl_anim.py (C).
 - **Ports**: all 8 keep their group-50 meshes, hidden by the base parts state; the MRL Virus entries are kept except
   in Black Gravios and Tigerstripe Zamtrios (their builders convert no MRL animations); Shrouded Nerscylla's GU slot
   132 re-hides group 50 every frame (C).
@@ -245,6 +254,12 @@ s8, Shrouded g0 s2 (C: the old else-only transform of each new script gives the 
 ## Shipping (the maintainer, 2026-11-29)
 The 29 GU-native frenzy arcs (em0NN_15.arc) ship in one optional "frenzy" package; the frenzy quests require it,
 as monsters require their map packages. Core stays small.
+- shared/frenzy (package.toml kind "utility", build.py step `arcs`: tools/frenzy_arc.py per species into
+  shared/frenzy/romfs/nativeNX/arc/enemy/emNNN_15.arc, ~450 MB). tools/release.py zips it as shared-frenzy-<v>.zip;
+  the installer reads the kind as Utility (installer/core/src/manifest.rs): installed only with a package whose
+  `requires` names it (tools/alloc.py accepts map and shared packages there).
+- Open: which package carries the frenzy quests and requires "frenzy" (the core has no `requires`); the core should
+  treat a frenzy quest as unavailable when its arc is missing (as port_installed does for a missing map).
 
 ## Engine findings from Tests 1-3 (2026-11-29, GU Tigrex in 10629)
 - Recomp's interpreter has no NEON widening ops: a vectorised s16 sum crashed Test 1. module/build.py now fails the

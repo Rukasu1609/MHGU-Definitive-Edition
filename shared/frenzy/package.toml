@@ -1,0 +1,28 @@
+# Frenzy package: the frenzy arcs of the 29 GU-native species 4U can frenzy (tools/frenzy_arc.py SPECIES), each GU's
+# own arc + 4U's frenzy layer as enemy\emNNN_15.arc (variant 15), loaded instead of GU's arc by the core while a
+# frenzy quest names that boss (module/frenzy.c frenzy_arc_path). GU's own arcs and quests stay untouched. Optional:
+# installed with the packages that require it (the frenzy quests'), as a map with its monsters (notes/frenzy-apex.md
+# Shipping).
+name = "frenzy"
+kind = "utility"           # a shared package (shared/<name>): the installer's Utility kind, installed like a map
+title = "Frenzy"
+version = "0.1.0"          # bump on every published change of its arcs
+requires_core = "3.2.0"    # the core with the frenzy engine (module/frenzy.c: arc swap, aura, look)
+
+[titles]                   # per installer language: GU's own word (its Frenzy Shard / Crystal item names)
+en = "Frenzy"
+fr = "Furie"
+de = "Raserei"
+it = "Frenesia"
+es = "Cólera"
+zh_TW = "狂龍病毒"
+zh_CN = "狂龙病毒"
+
+[subtitles]                # the second line per installer language
+en = "MH4U's frenzied monsters, for the frenzy quests"
+fr = "Les monstres en furie de MH4U, pour les quêtes de furie"
+de = "Die Monster in Raserei aus MH4U, für die Raserei-Quests"
+it = "I mostri frenetici di MH4U, per le missioni della frenesia"
+es = "Los monstruos con cólera de MH4U, para las misiones de cólera"
+zh_TW = "MH4U的狂龍化怪物，用於狂龍病毒任務"
+zh_CN = "MH4U的狂龙化怪物，用于狂龙病毒任务"

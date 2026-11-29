@@ -13,6 +13,8 @@ functions below take an entry name and resolve its package; gen/ keeps one data 
 maps/<map>/{package.toml,build.py,tools,notes} = a map package (a ported arena: stage arcs, map UI, map_com, stage
 BGM), required by the monsters whose package.toml lists it in `requires`; maps/<map>/romfs = its converted RomFS
 (gitignored). A map has no allocations.toml entry: its stage folder is the stage_alias of the monsters requiring it.
+shared/<name>/{package.toml,build.py} = a shared package (kind "utility": files that packages requiring it use, e.g.
+shared/frenzy = the frenzy arcs); shared/<name>/romfs = its converted RomFS (gitignored).
 """
 import glob, os, tomllib
 
@@ -85,17 +87,27 @@ def bundles():
     return sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(BUNDLES, '*', 'package.toml')))
 
 
+SHARED = os.path.join(ROOT, 'shared')
+
+
+def shared():
+    """shared package names (shared/<name>/package.toml, kind "utility"), sorted"""
+    return sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(SHARED, '*', 'package.toml')))
+
+
 def package_dir(name):
-    """the folder of any package: maps/<name> for a map, bundles/<name> for a bundle, else monsters/<package of name>"""
+    """the folder of any package: maps/<name> for a map, bundles/<name> for a bundle, shared/<name> for a shared
+    package, else monsters/<package of name>"""
     if os.path.exists(os.path.join(map_dir(name), 'package.toml')): return map_dir(name)
     if os.path.exists(os.path.join(BUNDLES, name, 'package.toml')): return os.path.join(BUNDLES, name)
+    if os.path.exists(os.path.join(SHARED, name, 'package.toml')): return os.path.join(SHARED, name)
     return monster(name)
 
 
 def package_toml(name):
     """the package.toml of any package: a map, or the package of a monster entry (KeyError: no such package)"""
     p = os.path.join(package_dir(name), 'package.toml')
-    if not os.path.exists(p): raise KeyError('no package %r (maps/<name> or monsters/<name>)' % name)
+    if not os.path.exists(p): raise KeyError('no package %r (maps/<name>, shared/<name> or monsters/<name>)' % name)
     with open(p, 'rb') as f:
         return tomllib.load(f)
 
