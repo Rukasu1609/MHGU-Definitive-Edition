@@ -3,7 +3,7 @@
  "id": "0x108",
  "registry_index": 152,
  "file_id_base": "0x10d00",
- "file_count": 12,
+ "file_count": 13,
  "manifest": [
   {
    "field": 0,
@@ -79,10 +79,10 @@
   },
   {
    "field": 12,
-   "file_id": "0x7890",
-   "path": "sound\\call\\em\\em008",
+   "file_id": "0x10d0c",
+   "path": "sound\\call\\em\\em008_01",
    "type": "0x10ebe843",
-   "source": "shared (GU em008_00, its file ID)"
+   "source": "GU em008_00 + 4U em007 bank-4 records"
   },
   {
    "field": 13,
@@ -402,6 +402,12 @@
    "path": "enemy\\hagi\\hagi_s4_em008_01",
    "type": "0x33a84e14",
    "path_hash": "0xab01451a"
+  },
+  {
+   "file_id": "0x10d0c",
+   "path": "sound\\call\\em\\em008_01",
+   "type": "0x10ebe843",
+   "path_hash": "0xf8170a4f"
   }
  ],
  "notes": [
@@ -411,6 +417,7 @@
   "model: GU em008_00 MOD / MRL / textures under em008_01 paths (GU's entry order), albedo maps ['em008_00_BM'] in his 4U colours",
   "parts states: 5 (GU layout), groups dropped (not in em008): [], hidden at spawn: []",
   "motions bank 4: 4U em008_4 (slots [101, 102, 103, 104, 105, 106]) in field 8",
+  "sound call: GU em008_00 (137 records) + 4U bank-4 records [4000, 4101, 4102, 4103, 4104, 4105, 4106, 4107] (+6 = last frame where a motion has it)",
   "dt_tune: GU em008_00 + 62 bytes of 4U em007 -> em008 differences ['0x38', '0x39', '0x8d', '0x8e', '0x90', '0x91', '0x92', '0x96', '0x97', '0x98', '0x9a', '0x9b', '0xa0', '0xa1', '0xa2', '0xa4', '0xa5', '0xaa', '0xab', '0xac', '0xae', '0xaf', '0xb4', '0xb5']; GU's retunes of 4U Kut-Ku kept (14 bytes)",
   "dt_tune: 23 values not converted by dt_convert (etd words [16, 24, 26]) set to his 4U values (19 where GU kept 4U Kut-Ku's, 4 scaled from GU's retune); 18 bytes differ from GU's",
   "dt_base: GU em008_00 + 1 bytes of 4U em007 -> em008 differences ['0x1a']; GU's retunes of 4U Kut-Ku kept (0 bytes)",
@@ -421,6 +428,6 @@
   "  PEL effect\\pel\\em\\em008_01u: 3 records (list 1) + 12 GU records (list 2); PSL x1 from LMT event group 2",
   "carves: 4U em008 High / G tables in hagi s2 / s4 (tools/hagi_em008_01.py)",
   "kept effect\\pel\\em\\em008_00u although replaced: named by ['shell\\\\em\\\\em008_00_shell00\\\\em008_00_00', 'shell\\\\em\\\\em008_00_shell01\\\\em008_00_01', 'shell\\\\em\\\\em008_00_shell13\\\\em008_00_13']",
-  "shared from em008_00: 527 files kept, 13 dropped (replaced or its model)"
+  "shared from em008_00: 526 files kept, 14 dropped (replaced or its model)"
  ]
 }

@@ -61,7 +61,7 @@ P4 = 'enemy\\em008\\'            # 4U Blue Yian Kut-Ku's own paths
 P0 = 'enemy\\em008\\em008_00\\'  # GU variant 0
 P = 'enemy\\em008\\em008_01\\'   # ours
 # manifest fields with our own file: IDs are given in this order (append only: IDs never move once shipped)
-OWN_ORDER = [0, 3, 8, 33, 32, 17, 22, 46, 47, 48, 49, 50]
+OWN_ORDER = [0, 3, 8, 33, 32, 17, 22, 46, 47, 48, 49, 50, 12]
 DT_DIR = os.path.join(ROOT, 'dump/converted/em008')            # build.py step dt
 # His look (the user, 2026-11-29, after Black Diablos 0.2.5: "Bekommen wir das auch so beim blauen Yian Kut-Ku hin";
 # a preview, then "Yes, Blue too"). In 4U Blue Yian Kut-Ku IS Kut-Ku's model with other albedo maps (C: all 13 em008
@@ -82,6 +82,9 @@ RECOLOUR = dict(
     skip_groups=(50, 51))
 HIDDEN_GROUPS = (50, 51)         # 4U's frenzy look (rows cond 10, as Kut-Ku's): GU has no frenzy, hidden at spawn
 BANK4_FIELD = 8                  # manifest field of motion list 4 (fields 4..8 = lists 0..4)
+CALL_FIELD = 12                  # manifest field of the sound call (sound\\call\\em\\em008 in GU em008_00)
+P_CALL, P4_CALL = 'sound\\call\\em\\em008_01', 'sound\\call\\em\\em007'   # ours; 4U em008.arc carries em007's
+T_CALL, T4_CALL = 0x10EBE843, 0x6E171A6E                                   # MSS, GU / 4U (tools/snd4u2gu.py)
 PEL_U = 'effect\\pel\\em\\em008_01u'
 PSL4 = 'effect\\psl\\enemy\\em008\\em008_01\\mot\\em008_01_4'
 MEF_4U = 'effect\\mef\\em\\em008_1'
@@ -314,7 +317,8 @@ def effects(gu_pel_u, notes):
     T4 = efl4u2gu.T
     gu_lists = efl4u2gu.pel_lists(gu_pel_u)
     spec = dict(arc=SRC_4U, stage_unpacked=[], mef=MEF_4U, em_efl='effect\\efl\\em\\em008\\', groups=EFX_GROUPS,
-                extra=[], lmts=[(P4 + 'mot\\em008_4', PSL4)], pel=PEL_U, soil=steppe_soil(notes), list2=gu_lists[2])
+                extra=[], lmts=[(P4 + 'mot\\em008_4', PSL4)], pel=PEL_U, soil=steppe_soil(notes), list2=gu_lists[2],
+                hide_grey_models='chunks')   # issue #6: GU draws em008_000's grey rock chunks white (2026-11-29 test, 7/70)
     log = []
     out = efl4u2gu.effect_set(spec, log)
     mine_lists = efl4u2gu.pel_lists(out.pop((PEL_U, T4['PEL'])))
@@ -335,6 +339,46 @@ def effects(gu_pel_u, notes):
                      gu_lists[0][0], gu_lists[1][0], gu_lists[2][0], pel_ids(mine[1]), len(out) - 1))
     notes += ['  ' + l for l in log if not l.startswith('EFL ')]
     return ents, {17: (PEL_U, T4['PEL']), 22: (PSL4, T4['PSL'])}
+
+
+def sound_call(gu, u4, bank4, notes):
+    """his sound call (C): GU em008_00's 137 records + 4U em007's bank-4 records 4000, 4101..4107, which GU's file lacks
+    (GU ships no Blue), so his bank-4 motions played silent (2026-11-29 test: 7/70). MSS (tools/snd4u2gu.py): header
+    {'MSS\\0', version, flags << 24 | n, 0}, u16 index[512] @0x10 (0..n-1, then 0xffff), n x {u32 key = bank * 1000 +
+    motion, u32 offset} @0x410 sorted by key, then the records (their event offsets are their own). His records are
+    4U's bytes: the requests they name (1 2 3 21 48 64 65 78 104 112 114 116) are in GU's request file with 4U's
+    entries (64 / 65: GU's own pitch word). Record +6 = the motion's last frame, as GU (120 of its 120 records with a
+    motion; 4U writes 300); 4000 / 4107 (no motion) keep 300 as GU's record 0."""
+    def parse(d):
+        w = struct.unpack_from('<I', d, 8)[0]
+        n = w & 0xFFFFFF
+        pairs = [struct.unpack_from('<II', d, 0x410 + 8 * i) for i in range(n)]
+        recs = {k: d[o:pairs[i + 1][1] if i + 1 < n else len(d)] for i, (k, o) in enumerate(pairs)}
+        assert struct.unpack_from('<%dH' % n, d, 0x10) == tuple(range(n)), 'MSS index not 0..n-1'
+        return w >> 24, recs
+    flags, recs = parse(gu)
+    _, recs4 = parse(u4)
+    assert not any(k >= 4000 for k in recs), 'GU em008_00 has bank-4 sound records now'
+    frames = {i: struct.unpack_from('<I', bank4, o + 8)[0] for i, o in enumerate(lmt.anims(bank4)) if o}
+    for k in sorted(k for k in recs4 if k >= 4000):
+        r = bytearray(recs4[k])
+        assert struct.unpack_from('<H', r, 0)[0] == k and struct.unpack_from('<H', r, 6)[0] == 300, k
+        if k % 1000 in frames:
+            struct.pack_into('<H', r, 6, frames[k % 1000] - 1)
+        recs[k] = bytes(r)
+    keys = sorted(recs)
+    assert len(keys) <= 512
+    out = bytearray(gu[:8] + struct.pack('<II', flags << 24 | len(keys), 0))
+    out += struct.pack('<512H', *(list(range(len(keys))) + [0xFFFF] * (512 - len(keys))))
+    at = 0x410 + 8 * len(keys)
+    for k in keys:
+        out += struct.pack('<II', k, at)
+        at += len(recs[k])
+    out += b''.join(recs[k] for k in keys)
+    assert parse(bytes(out))[1] == recs and bytes(out[:0x10])[:8] == gu[:8]
+    notes.append('sound call: GU em008_00 (%d records) + 4U bank-4 records %s (+6 = last frame where a motion has it)' % (
+        len(keys) - len([k for k in keys if k >= 4000]), [k for k in keys if k >= 4000]))
+    return bytes(out)
 
 
 def main():
@@ -365,6 +409,9 @@ def main():
     own[BANK4_FIELD] = (P + 'mot\\em008_01_4', T['LMT'])
     notes.append('motions bank 4: 4U em008_4 (slots %s) in field %d' % (
         [i for i, o in enumerate(lmt.anims(own4)) if o], BANK4_FIELD))
+    assert ghash[fileid_entry(img, gman[CALL_FIELD])] == ('sound\\call\\em\\em008', T_CALL), 'GU em008_00 sound call field'
+    ents.append((P_CALL, T_CALL, sound_call(gfile(CALL_FIELD), S[(P4_CALL, T4_CALL)], own4, notes)))
+    own[CALL_FIELD] = (P_CALL, T_CALL)
     conv = lambda d, f: open(os.path.join(DT_DIR, d, f), 'rb').read()
     for k, f, kind in ((33, 'dttune.bin', 'dt_tune'), (32, 'dtbase.bin', 'dt_base')):
         typ = ghash[fileid_entry(img, gman[k])][1]
@@ -408,7 +455,8 @@ def main():
         new_files.append((fid,) + own[k])
         manifest[k] = fid
         src_of[k] = 'GU em008_00 model, albedo in his 4U colours' if k == 0 else \
-                    'GU em008_00 parts states' if k == 3 else 'converted (4U em008)'
+                    'GU em008_00 parts states' if k == 3 else \
+                    'GU em008_00 + 4U em007 bank-4 records' if k == CALL_FIELD else 'converted (4U em008)'
     for k in range(51):
         if k not in own and manifest[k] != -1: src_of[k] = 'shared (GU em008_00, its file ID)'
 
