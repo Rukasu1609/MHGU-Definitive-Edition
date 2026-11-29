@@ -18,7 +18,7 @@ nothing tested in game.
 
 - Each has `variant_alias` = its parent's ID (tools/alloc.py: same em, another variant; its name entry is the parent's:
   GU's entry k = registry index k, module/main.c name_index_c, C; or the parent entry's). alloc.h gives
-  `<ENTRY>_ALIAS_ID` / `_ALIAS_VARIANT`. save = "lease", notes = false, no quests yet.
+  `<ENTRY>_ALIAS_ID` / `_ALIAS_VARIANT`. save = "lease", notes = false; quests: "Quests" below.
 - Arc path: GU's loader builds "enemy\\em%03d_%02d" from the ID (registry.md, C), so 0x3NN loads emNNN_03.arc, which is
   also the core's installed test (module/port.c port_installed).
 
@@ -90,10 +90,42 @@ u stays in the arc too: the parent's shell def names it by path (C). 8 arcs, 14.
   4U code runs for the Apex (done, with a second b0gate port em068_03_b0port); no quest file change (the stand-in stays 0x44); the package's 11453 text may stay.
 - stat rows: 4U's Apex Tidal HP = Tidal's (4850 both, C), so 11453's rows stand.
 
-## For the quests step
-14 quests (apex-wystones.md A4), each boss's stand-in = the parent's GU ID (as standin_id / standin_alt) or a direct
-0x3NN in the quest file; the Apex state per slot (frenzy rows by slot); requires heavens_mount (11017) and the
-battlequarters map (11019 / 11028 / 11032); 10805 / 10923's Apex intruders as cross-package guests.
+## Quests (2026-11-29, tools/build_apex_quest.py; built, untested)
+14 quests (1001 Everwood and 11018 Sunken Hollow wait for their maps), built by the frenzy package's builder
+(shared/frenzy/tools/build_frenzy_quest.py build) with the Apex additions. Each in the `quests` of its first Apex
+boss' entry (quest_append), a second Apex boss / Apex intruder as guest_in (1065: Apex Seregios, Apex Deviljho);
+records name the parent (standin_id = the parent's GU ID), swapped to the Apex at spawn (main.c standin_swap); hunt
+targets and subquests name the Apex ID (C: the tally compares the killed ID). Stage aliases: Apex Zinogre [24, 30]
+(Heaven's Mount), Apex Rajang / Tigrex / Seregios [26, 28] (Battlequarters; tools/alloc.py now lets entries of
+several packages share one map's alias). The package requires frenzy, heavens_mount, battlequarters.
+
+| GU | 4U | stage | board | boss (state) | rows HP / atk / other (base; 4U ratio over) | subquest |
+|---|---|---|---|---|---|---|
+| 1065 | 1028 caravan 10* | Arena 9 | village 10* G (5) | A.Diablos 22 + A.Seregios 22, A.Deviljho intruder 9 (100 %) | 40/106/83, 40/107/83 (q1044's two-boss rows; 0.63 / 1.17, 1.21 over 1024 / 1011, floored); Deviljho q1040 68/103/91 | hunt A.Deviljho |
+| 11378 | 11017 G3 | Heaven's Mount 24 | G4 | A.Zinogre 9 | 85/107/87 (q11409's single rows; 1.19 / 1.22 over 10903) | wound front leg (3) |
+| 11379 | 11019 G3 | Battlequarters 26 | G4 | A.Tigrex 9 | 90/111/87 (q11405; 1.11 / 1.44 over 60229) | sever tail (7) |
+| 11380 | 11020 G3 | Dunes 5 | G4 | A.Diablos 9 | 85/106/87 (q11406; 1.19 / 1.19 over 10920) | sever tail (7) |
+| 11381 | 11021 G3 | Primal Forest 13 | G4 | A.Gravios 9 | 85/107/87 (q11409's single rows; 1.19 / 1.22 over 10904) | wound chest (3) |
+| 11382 | 11027 G3 | Dunes 5 | G4 | A.Seregios 9 | 96/107/87 (q11403; 1.19 / 1.22 over 10901) | leg claw (3) |
+| 11383 | 11028 G3 | Battlequarters 26 | G4 | A.Seregios 9 | 98/107/87 (q11403; 1.22 / 1.22 over 10901) | horn (1) |
+| 11384 | 11031 G3 | Ancestral Steppe 11 | G4 | A.Rajang 9 | 80/97/87 (q11409; 1.09 / 1.00 over 60204) | horns (1) |
+| 11385 | 11032 G3 | Battlequarters 26 | G4 | A.Rajang 9 | 82/97/87 (q11409; 1.11 / 1.00 over 60204) | tail (2) |
+| 11386 | 11037 G3 | Arena 9 | G4, type 5 waves 1/2/1/1 | Tigrex 1; Zinogre 1 + Brachydios 1; Gore Magala; A.Seregios 9 | 65/115/87, 55/107/92 (over 11016), 65/105/87, 71/115/86, 86/115/87 (partner of the Tigrex, floored at each base) | none (hunt all) |
+| 11387 | 60225 DLC | Arena 9 | G4 | A.Gravios 9 (size 50 %) | 87/107/87 (q11409's; 1.23 / 1.22 over 10904) | wound head (1) |
+| 11388 | 60244 DLC | Arena 9 | G4 | A.Rajang 9 | 78/97/87 (q11409; 1.06 / 0.30 over 60204, attack floored) | topple while mounted (9) |
+| 11389 | 60246 DLC | Arena 9 | G4 | A.Diablos 22 | 74/97/87 (q11406; 0.95 / 1.00, floored) | none |
+| 11390 | 60247 DLC | Primal Forest 13 | G4 | A.Deviljho 9 | 112/120/91 (q11410; 1.92 / 1.75 over 60226, Deviljho's only plain G quest, a two-boss one) | deliver |
+
+Engine rows: module/frenzy.c s_quests (the Apex IDs, 11386's frenzied GU-native bosses, 11453's Apex Tidal). Not
+done: 10805 (11138, Apex Rajang 20 intruder) and 10923 (11430, Apex Seregios 20 intruder) keep GU's plain monster
+(Rajang) / leave it out (Seregios): an Apex in another package's quest needs that package to require apex (the
+maintainer's cross-package rule), or an optional upgrade as 11453's (allocations.toml upgrade_in, which today only
+takes quests of the alias parent's own entry: a GU-native parent needs tools/alloc.py and main.c standin_swap to
+upgrade an unswapped GU ID too).
+Playtest: each Apex boss spawns as the Apex (em_create log 0x3NN), its state (9 / 22: the Apex at spawn / after the
+countdown), the hunt / subquest clears on it, 1065's guests (Seregios, the Deviljho intruder), 11386's waves and its
+hunt-all clear, the Battlequarters quests (start area 0, area moves of GU classes on the alias: no map-26 area data
+in their arcs, G; Gogmazios' stage code on m28), Apex Zinogre on Heaven's Mount (area data from frenzy_arc).
 
 ## Rewards (2026-11-29, tools/items_apex.py; static checks only)
 - Items (C): 4U 1646 Zenith Wyvern Gem / 1647 Zenith Wyvern Gem L -> GU 3064 / 3065, appended by apex_rajang (the
@@ -110,8 +142,9 @@ battlequarters map (11019 / 11028 / 11032); 10805 / 10923's Apex intruders as cr
   by items); s0..s3 GU's filler; Zinogre's GU-only kind-4 Fulgurbug table left out (as Stygian's). Own files under
   emNNN_03 paths (build_apex_arc.py OWN_ORDER 46..50).
 - Items: every other 4U item by its English name; T.Najarala Piel / Cortex / Splasher = the Tidal port's 3048..3050.
-  SUBSTITUTE (not 4U's item): 4U 1538 Twisted Stouthorn (Apex Diablos horn break 82 %) -> GU Majestic Horn, GU's own
-  stand-in in GU Diablos' G horn group.
+  4U 1538 Twisted Stouthorn (Apex Diablos' horn break, 82 %; GU has no item of that name) -> GU 3066, appended like
+  the gems (the maintainer, 2026-11-29): 4U rarity 8, icon 10, colour 11, sell 7200 / buy 72000; text 4U's five,
+  Chinese lang/zh_*.toml itemData.6132 / 6133 (this project's: GU's 彎曲角 + 剛角).
 - 11453's Apex Tidal (0x344) gets these through its ID (items.c bui_record_c, the em068_03 arc's hagi).
 - Playtest: an Apex G quest's reward screen (break rewards per part, capture, a gem line), carving body / tail, shiny
   drops; 11453 with the apex package installed.

@@ -285,14 +285,14 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             errs.append('%s: em number %d is a GU monster (variant 0)' % (m['name'], em))
         for key, v in (('em_id', m.get('em_id')), ('stage folder', (m.get('stage_alias') or [0, None])[1])):
             if v is None: continue
-            # one stage alias may serve several entries of the same package (Dalamadur / Shah: Speartip Crag)
-            if key == 'stage folder' and (key, v) in seen and m.get('package') == seen.get(('stage folder pkg', v)) \
-                    and m['stage_alias'] == seen.get(('stage alias', v)):
+            # one stage alias serves every entry with the same one: the map package that holds it (stage_map; Dalamadur
+            # / Shah: Speartip Crag; the Apex package on Gogmazios' Battlequarters and Stygian's Heaven's Mount)
+            if key == 'stage folder' and (key, v) in seen and m['stage_alias'] == seen.get(('stage alias', v)):
                 continue
             if (key, v) in seen: errs.append('%s: %s %#x already taken by %s' % (m['name'], key, v, seen[key, v]))
             seen[key, v] = m['name']
             if key == 'stage folder':
-                seen[('stage folder pkg', v)], seen[('stage alias', v)] = m.get('package'), m['stage_alias']
+                seen[('stage alias', v)] = m['stage_alias']
         sa = m.get('stage_alias')
         if sa and not pools['stage_folder'][0] <= sa[1] <= pools['stage_folder'][1]:
             errs.append('%s: stage folder %d outside the pool' % (m['name'], sa[1]))

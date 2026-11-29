@@ -271,6 +271,25 @@ static const struct frenzy_quest s_quests[] = {
     { 11375, 0x12, 2, 0 },                                                   /* 60242 */
     { 11252, 0x15, 1, 0 },                                                   /* 62201 */
     { 11377, 0x2b, 1, 0 },                                                   /* 62203 */
+    /* the apex package's quests (monsters/apex/tools/build_apex_quest.py QUESTS): the Apex IDs (their records name the
+     * parent, swapped at spawn: module/main.c standin_swap) and 11386's frenzied GU-native bosses, 4U's state +0xF */
+    { 1065, 0x307, 22, 0 }, { 1065, 0x34d, 22, 0 }, { 1065, 0x32b, 9, 3 },   /* 4U 1028 (+ intruder Apex Deviljho) */
+    { 11378, 0x339, 9, 0 },                                                  /* 11017 */
+    { 11379, 0x320, 9, 0 },                                                  /* 11019 */
+    { 11380, 0x307, 9, 0 },                                                  /* 11020 */
+    { 11381, 0x305, 9, 0 },                                                  /* 11021 */
+    { 11382, 0x34d, 9, 0 },                                                  /* 11027 */
+    { 11383, 0x34d, 9, 0 },                                                  /* 11028 */
+    { 11384, 0x317, 9, 0 },                                                  /* 11031 */
+    { 11385, 0x317, 9, 0 },                                                  /* 11032 */
+    { 11386, 0x20, 1, 0 }, { 11386, 0x39, 1, 0 }, { 11386, 0x3f, 1, 0 },     /* 11037 waves 1-2 (Gore Magala: 0) */
+    { 11386, 0x34d, 9, 0 },                                                  /* 11037 wave 4 */
+    { 11387, 0x305, 9, 0 },                                                  /* 60225 */
+    { 11388, 0x317, 9, 0 },                                                  /* 60244 */
+    { 11389, 0x307, 22, 0 },                                                 /* 60246 */
+    { 11390, 0x32b, 9, 0 },                                                  /* 60247 */
+    { 11453, 0x344, 9, 0 },   /* Tidal's 4U m11022, upgraded to Apex Tidal while the apex package is installed
+                                 (allocations.toml upgrade_in; met only while 0x344 runs) */
     { 0 },
 };
 

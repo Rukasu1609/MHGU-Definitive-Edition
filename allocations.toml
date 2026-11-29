@@ -28,7 +28,8 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
           1062, 11370, 11371, 841, 10547, 11372, 1068, 11138, 11139, 11140, 11374, 11373, 11498, 11499, 11497,
           11378, 11379, 11380, 737, 744, 10445, 11137, 10450, 11255,
           431, 642, 643, 644, 430, 647, 645, 646, 1060, 1061, 1063, 1064, 10235, 10342, 10343,
-          10793, 10672, 10673, 10674, 10794, 11251, 10344, 10548, 10795, 11375, 11252, 11377, 11376]
+          10793, 10672, 10673, 10674, 10794, 11251, 10344, 10548, 10795, 11375, 11252, 11377, 11376,
+          1065, 11378, 11379, 11380, 11381, 11382, 11383, 11384, 11385, 11386, 11387, 11388, 11389, 11390]
                                         # entry; v1.0 RomFS); 107NN = Hub HR 7, 114NN = Hub G4 (the ID's digits decide
                                         # which hub loads it, the questData bytes the rank: plan.md Dalamadur 6.),
                                         # 10NN = village ★10 (Stygian Zinogre, 2026-10-28); 10780 / 11430 / 10781 /
@@ -78,7 +79,9 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
                                         # the class comes from questData +0x13), 102NN / 103NN / 105NN / 106NN / 107NN = Hub
                                         # 2 / 3 / 5 / 6 / 7 stars, 112NN / 113NN = G2 / G3; 11377 is a G4 quest under a
                                         # 113NN ID (GU's board comes from questData +0x12, the loader only wants NN 1..99:
-                                        # 11493 is the other way round)
+                                        # 11493 is the other way round). 1065 / 11378 .. 11390 (the Apex quests,
+                                        # monsters/apex, 2026-11-29: the same check; 1065 = village 10-star G class,
+                                        # 113NN = G4 questData under 113NN IDs as 11377)
 quest_slots = [1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 1110114, 1110115, 1111011]
                                         # quest_group group-127 entries renamed in memory. 1010007 / 1010177 / 1110009 /
                                         # 1110114 / 1110115 (indexes 1307 / 1329 / 1314 / 1393 / 1394, 2026-10-21):
@@ -898,7 +901,8 @@ w11 = 1
 # each is variant 3 of its parent (the variant GU's leftover Apex gates test, C), run by the parent's GU class with the
 # parent's variant in rec+0xb5f5 (variant_alias: the parent's ID; the alias code monsters/apex/module/apex_alias.c),
 # shown under the parent's name (4U names every Apex like its base, C: name_entry = the parent's), no Hunter's Notes
-# entry. One package owns all 8 (shared packages own no registry index). Quests come in a later step.
+# entry. One package owns all 8 (shared packages own no registry index). Its 14 quests (2026-11-29): each in the quests
+# of its first Apex boss' entry, a second Apex boss / Apex intruder as guest_in, all under the parent's ID (standin_id).
 
 [[monster]]
 name = "apex_rajang"                     # Apex Rajang
@@ -912,12 +916,18 @@ file_ids = [0x10ac0, 0x10aff]
 save = "lease"
 name_entry = 21                     # the parent's (GU's entry = its registry index)
 notes = false
-items = [3064, 3065]                # appended after the frenzy package's: 4U 1646 / 1647 Zenith Wyvern Gem / Gem L, the
-                                    # 8 Apex' break group 1 (monsters/apex/tools/items_apex.py); in the first Apex
-                                    # entry's data file, as the package's first entry (all 8 data files ship in core)
+standin_id = 0x17                   # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [11384, 11385, 11388]      # 4U m11031 m11032 m60244 (monsters/apex/tools/build_apex_quest.py)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
+stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
+items = [3064, 3066]                # appended after the frenzy package's: 4U 1646 / 1647 Zenith Wyvern Gem / Gem L, the
+                                    # 8 Apex' break group 1, and 4U 1538 Twisted Stouthorn, Apex Diablos' horn break
+                                    # (3066, 2026-11-29: unreleased, nothing appended after it; monsters/apex/tools/
+                                    # items_apex.py); in the first Apex entry's data file, as the package's first entry
+                                    # (all 8 data files ship in core)
 
 [monster.append]
-items = 2
+items = 3
 
 [[monster]]
 name = "apex_deviljho"                   # Apex Deviljho
@@ -931,6 +941,10 @@ file_ids = [0x10b00, 0x10b3f]
 save = "lease"
 name_entry = 34                     # the parent's (GU's entry = its registry index)
 notes = false
+standin_id = 0x2b                   # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [11390]                    # 4U m60247 (monsters/apex/tools/build_apex_quest.py)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
+guest_in = [1065]                   # 4U m01028's intruder (apex_diablos' quest)
 
 [[monster]]
 name = "apex_zinogre"                    # Apex Zinogre
@@ -944,6 +958,10 @@ file_ids = [0x10b40, 0x10b7f]
 save = "lease"
 name_entry = 44                     # the parent's (GU's entry = its registry index)
 notes = false
+standin_id = 0x39                   # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [11378]                    # 4U m11017 (monsters/apex/tools/build_apex_quest.py)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
+stage_alias = [24, 30]              # Heaven's Mount (maps/heavens_mount), as Stygian Zinogre's
 
 [[monster]]
 name = "apex_gravios"                    # Apex Gravios
@@ -957,6 +975,9 @@ file_ids = [0x10b80, 0x10bbf]
 save = "lease"
 name_entry = 113                    # the parent's (GU's entry = its registry index)
 notes = false
+standin_id = 0x5                    # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [11381, 11387]             # 4U m11021 m60225 (monsters/apex/tools/build_apex_quest.py)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
 
 [[monster]]
 name = "apex_diablos"                    # Apex Diablos
@@ -970,6 +991,9 @@ file_ids = [0x10bc0, 0x10bff]
 save = "lease"
 name_entry = 114                    # the parent's (GU's entry = its registry index)
 notes = false
+standin_id = 0x7                    # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [1065, 11380, 11389]       # 4U m01028 m11020 m60246 (monsters/apex/tools/build_apex_quest.py)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
 
 [[monster]]
 name = "apex_tidal_najarala"             # Apex Tidal Najarala
@@ -998,6 +1022,10 @@ file_ids = [0x10c40, 0x10c7f]
 save = "lease"
 name_entry = 27                     # the parent's (GU's entry = its registry index)
 notes = false
+standin_id = 0x20                   # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [11379]                    # 4U m11019 (monsters/apex/tools/build_apex_quest.py)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
+stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
 
 [[monster]]
 name = "apex_seregios"                   # Apex Seregios
@@ -1011,6 +1039,11 @@ file_ids = [0x10c80, 0x10cbf]
 save = "lease"
 name_entry = 62                     # the parent's (GU's entry = its registry index)
 notes = false
+standin_id = 0x4d                   # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [11382, 11383, 11386]      # 4U m11027 m11028 m11037 (monsters/apex/tools/build_apex_quest.py)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
+guest_in = [1065]                   # 4U m01028's second boss (apex_diablos' quest)
+stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
 # ---- maps (maps/<name>): the IDs a map package owns, never a registry index ---------------------------------------
 # A map's Harvest Tours (maps/<map>/package.toml [[tour]]) ship in its package: a monster requiring the map brings them,
 # and so does the Harvest Tours bundle (bundles/harvest_tours). Appended to the quest list (module/quest.c) right after
