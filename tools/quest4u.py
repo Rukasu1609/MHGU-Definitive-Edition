@@ -243,6 +243,15 @@ def intrude_4u(q):
     return chance, minute, start
 
 
+def outbreak_icons(q4):
+    """board icon bytes of 4U's OUTBREAK icons in a 4U quest's +0xE8 list, in its order (4U lists them after the boss
+    icons: 88 frenzy, 123 Apex; C over all 620 quests): our atlas' cells (tools/alloc.py ICON_OUTBREAK*). DANGER (84)
+    is not taken: GU has its own (the maintainer, 2026-11-29)"""
+    import alloc
+    cell = {88: alloc.ICON_OUTBREAK, 123: alloc.ICON_OUTBREAK_APEX}
+    return [alloc.board_byte(cell[v]) for v in struct.unpack_from('<5H', q4, 0xE8) if v in cell]
+
+
 def degrees(angle):
     """a 4U 16-bit angle -> degrees in (-180, 180]"""
     d = angle * 360.0 / 65536.0

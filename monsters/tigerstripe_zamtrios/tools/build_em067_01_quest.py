@@ -109,7 +109,7 @@ def build(R, a, q4s, QID, SRC_4U):
     assert struct.unpack_from('<H', q4, quest4u.STATS_4U)[0] == 100
     boss = struct.pack('<HBBBBBBBHBB', BOSS_ID, 0, 0, 1, hp, atk, other, 2, 100, 5, 3)
     qd[0x64:0x64 + 65] = boss + bytes(52)
-    qd[0xD6:0xDB] = bytes([ICON, 0, 0, 0, 0])
+    qd[0xD6:0xDB] = bytes(([ICON] + quest4u.outbreak_icons(q4) + [0] * 5)[:5])
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
     qd = bytes(qd)
