@@ -37,12 +37,29 @@
  *    3600 f while frenzied (4U's order: 720 first).
  *  - frenzy_stamina 0xbcc04 (= 4U 0x933b30, S pair): the stamina use x block +0xc (4U scales after its HP table; here
  *    before it: rounding only).
- *  - frenzy_look_a / _b 0xae864 / 0xaf2d0 (after the two slot-132 calls of 0xae42c, where classes apply their parts
- *    states, which our arcs make hide groups 50 / 51): the frenzy groups drawn again while frenzied.
+ *  - frenzy_look 0xae41c (0xae3e8, the parts frame, after its two steps: 0xae42c, whose two slot-132 calls apply the
+ *    class's parts states, then 0x6f5a4, which applies the engine state this+0xb610 / 0xb614 / 0xb618 that a class sets
+ *    through 0x71454; Tigrex sets 4 / 2 / 3 at 0xe2373c, so a show after slot 132 was hidden again the same frame, C:
+ *    Test 2's missing red eyes): the frenzy groups, which our arcs hide in every parts state, drawn while frenzied, as
+ *    4U's rows (group, 10, 1) / (group, 11, 0) (0x948378: hidden while not frenzied, and while dead or captured =
+ *    0x94d7a8, whose GU pair is slot 253: the same first gate of 0xa4274 / 0x919f38, S). Tigrex's group 50 is his eye
+ *    glow (58 vertices on head bone 23 around the eye, additive, constant x1.8, a magenta vein texture, C); 4U hides no
+ *    other Tigrex group while frenzied. Not ported: other species' (group, 10, 0) rows (a normal group hidden while
+ *    frenzied, e.g. Rathian's 9, Kut-Ku's 4).
  *  - frenzy_pack_begin / frenzy_pack 0xcb330 / 0xcb954 and frenzy_unpack_begin / frenzy_unpack 0xcc154 / 0xcc830: byte
  *    19 of the 20-byte class block of the action message (pack slot 171 -> sp+152, unpack slot 172 <- r1; bytes 16..19
  *    are free in 27 of the 29 GU classes, R2; not in Brachydios): 0x80 | frenzied | frenzied once << 1, written after
  *    the class's slot 171, read before its slot 172 (GU's unpack sets the action after it, 0xcc854).
+ *  - frenzy_aura 0xa42c0 (GU 0xa4274 = 4U 0x919f38, W, past its gates: slot 253 (think blocked = 4U 0x94d7a8),
+ *    0x81c6c(self, 1), slot 182; at its rage test): while frenzied, 4U's frenzy branch instead of GU's rage / tired
+ *    posts (C, 4U 0x91a444..0x91a700): enraged -> MEF 1014 on the rage timer (W+0x792c = GU rec+0x5c6c), tired (0x92e998 =
+ *    GU 0x816d0) -> 1015 on the tired timer (W+0x7930 = rec+0x5c70: GU's same timers, its 30 / 48-f reloads, C), else
+ *    1013 on W+0x7938 (s_frz.aura), not in state class 4 (REC_STATE); each reloads with the record's interval (0x390f9c
+ *    returns the MEF record's +0x14, C) and clears the other two timers. The records are our arc's PEL u list 2 ids
+ *    + AURA_PEL (tools/frenzy_arc.py). MID_EXIT 0xa440c (its pop). Not ported: 4U's per-species exceptions to the
+ *    state-4 test (ems 22, 23, 42..44, 92, 93, 107, 108, 113, 120 in given actions: none of the filled rows), the
+ *    virus-pose effect 1018 (pose byte W+0x790d, not ported), 0x390f9c's gate on its motion-effect byte +0x11 (G: GU's
+ *    this+0xb7d2 / 0xb7d3 per-class rage / tired post bytes).
  *  - frenzy_dtor 0xc9d98 (uFestaEnemy dtor): the entry freed.
  *  - the enemy arc path (stage_alias.c's hook on 0x15339c, kind 48): in a quest whose s_quests row names a GU-native
  *    boss, its arc request opens our copy enemy\emNNN_15.arc (variant nibble 15, unused by GU and the mod: 0x4ecf8
@@ -57,6 +74,7 @@
 #include "port.h"
 #include "frenzy.h"
 #include "frenzy_data.h"
+#include "efx.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR, SP0 };
 #define STACK(regs) ((uint8_t *)&(regs)[8])   /* the hooked function's sp: the trampoline pushed 8 words */
@@ -92,6 +110,9 @@ typedef void *(*matGet_t)(void *self, uint32_t i);
 #define matGet     FN(matGet_t, 0x890adc)            /* material i < this+0xfc (C, monsters/monoblos em007_01_mat.c) */
 typedef int (*animFind_t)(void *set, const char *name);
 #define animFind   FN(animFind_t, 0xb0bb0c)          /* the material's animation set obj+0x74, by name (C) */
+typedef int (*selfInt_t)(void *self);
+#define rageOn     FN(selfInt_t, 0x8172c)            /* rec W+0x530 == 1 [4U 0x954e48] (C) */
+#define tiredOn    FN(selfInt_t, 0x816d0)            /* not Apex, W+0x51c 2 / 3 [4U 0x92e998] (C) */
 typedef void (*animPlay_t)(void *mat, uint32_t slot, uint32_t index);
 #define animPlay   FN(animPlay_t, 0xb0cab0)          /* [4U 0x636b64] (C) */
 /* 4U's per-hit floor by the hit's source. 0x170968 dispatches a hit on a monster by the attack's kind byte +0x6d to one
@@ -134,6 +155,16 @@ static const struct start_row s_start[] = {
     { 0x20, { 0x1a, 0 }, { 12.0f, 0.0f }, 1 },
 };
 
+/* the aura per species: 4U's MEF records 1013 / 1014 / 1015 (frenzied / + enraged / + tired) have the same ids in every
+ * species' MEF (4U 0x919f38 posts them by id, C), so a row holds only their intervals (record +0x14) and their joint
+ * (logged; the PEL record carries it) */
+#define AURA_PEL 3000         /* PEL u list 2 id = MEF id + 3000 (tools/frenzy_arc.py) */
+struct aura_row { uint16_t gu_id; uint8_t joint; uint8_t iv[3]; };
+static const struct aura_row s_aura[] = {
+    { 0x20, 3, { 40, 20, 30 } },    /* Tigrex: em011_0 -> em011_017 elements 0 / 1 / 2 (C) */
+    { 0x45, 1, { 40, 20, 30 } },    /* Seltas Queen: em026_0 -> em026_002 elements 0 / 1 / 2 (C) */
+};
+
 struct frz {
     void *self;
     const struct frenzy_species *sp;
@@ -142,7 +173,9 @@ struct frz {
     uint8_t type;               /* 4U mVirusType, the spawn state */
     uint8_t on, pending, once;  /* mVirusMonster, mPreVirusMonster, W+0x544 */
     uint8_t times, look, step;  /* times overcome (W+0x7af3), the look shown, our actions' step */
-    uint8_t vis_logged;         /* TEST_FRENZY: the overlay's first drawn frame logged */
+    uint8_t vis_logged;         /* TEST_FRENZY: the overlay state last logged + 1 */
+    uint8_t aura_logged;        /* TEST_FRENZY: the aura state last logged + 1 */
+    float aura;                 /* 4U W+0x7938: the 1013 timer */
     int16_t counter, thr;       /* W+0x7af6, W+0x7af4 */
     float wait, window, cooldown, decay;   /* mVirusWaitTimer, mAntiVirusWaitTimer, mVirusChangeTimer, W+0x7af8 */
 };
@@ -281,6 +314,7 @@ static void frenzy_overcome(struct frz *f)
     f->thr = threshold(f);
     f->cooldown = COOLDOWN_F;
     f->wait = timer_of(timer_b(f));
+    f->aura_logged = 0;
     logf("frenzy: %x overcome %u, next threshold %d, re-arm after %u f + %u f", f->id, f->times, f->thr,
          (uint32_t)COOLDOWN_F, (uint32_t)f->wait);
 }
@@ -509,23 +543,29 @@ int frenzy_stamina_c(uint32_t *regs)
     return 0;
 }
 
-static void groups_show(void *self)
+int frenzy_look_c(uint32_t *regs)
 {
+    typedef int (*blocked_t)(void *);
+    void *self = (void *)regs[R4];
     struct frz *f = find(self);
-    if (!f || !f->on) return;
-    FIELD(uint32_t, self, EN_GROUP_VIS + 4 * (GROUP_A >> 5)) |= 1u << (GROUP_A & 31);
-    FIELD(uint32_t, self, EN_GROUP_VIS + 4 * (GROUP_B >> 5)) |= 1u << (GROUP_B & 31);
+    uint32_t *w, before;
+    int show;
+    if (!f) return 0;
+    w = &FIELD(uint32_t, self, EN_GROUP_VIS + 4 * (GROUP_A >> 5));   /* GROUP_A and GROUP_B share a word */
+    before = *w;
+    show = f->on && !((blocked_t)((*(uint32_t **)self)[SLOT_THINK_BLOCKED]))(self);
+    if (show) *w |= 1u << (GROUP_A & 31) | 1u << (GROUP_B & 31);
 #ifdef TEST_FRENZY
-    if (!f->vis_logged) {
-        f->vis_logged = 1;
-        logf("frenzy: %x groups %u / %u drawn (visibility word %x)", f->id, GROUP_A, GROUP_B,
-             FIELD(uint32_t, self, EN_GROUP_VIS + 4 * (GROUP_A >> 5)));
+    if (f->vis_logged != show + 1) {
+        f->vis_logged = (uint8_t)(show + 1);
+        logf("frenzy: %x groups %u / %u %s (visibility word %x after GU's parts states, %x now)", f->id, GROUP_A,
+             GROUP_B, show ? "shown" : "left hidden", before, *w);
     }
+#else
+    (void)before;
 #endif
+    return 0;
 }
-
-int frenzy_look_a_c(uint32_t *regs) { groups_show((void *)regs[R4]); return 0; }
-int frenzy_look_b_c(uint32_t *regs) { groups_show((void *)regs[R4]); return 0; }
 
 int frenzy_pack_begin_c(uint32_t *regs) { s_pack = (void *)regs[R0]; return 0; }
 int frenzy_unpack_begin_c(uint32_t *regs) { s_unpack = (void *)regs[R0]; return 0; }
@@ -548,6 +588,38 @@ int frenzy_unpack_c(uint32_t *regs)
     f->once = b >> 1 & 1;
     if (f->on) f->pending = 0;
     return 0;
+}
+
+int frenzy_aura_c(uint32_t *regs)
+{
+    void *self = (void *)regs[R4];
+    struct frz *f = find(self);
+    const struct aura_row *row = 0;
+    uint8_t *rec = REC(self);
+    float *t, *rage = &FIELD(float, rec, 0x5c6c), *tired = &FIELD(float, rec, 0x5c70);
+    uint32_t k;
+    void *eff;
+    if (!f || !f->on) return 0;                         /* GU's own rage / tired posts */
+    for (uint32_t i = 0; i < sizeof s_aura / sizeof s_aura[0]; i++)
+        if (s_aura[i].gu_id == f->id) { row = &s_aura[i]; break; }
+    if (!row) return 0;
+    if (rageOn(self) == 1) { k = 1; t = rage; f->aura = 0.0f; *tired = 0.0f; }
+    else if (tiredOn(self) == 1) { k = 2; t = tired; f->aura = 0.0f; *rage = 0.0f; }
+    else { k = 0; t = &f->aura; *rage = *tired = 0.0f; }
+    if (timerDown(self, t, 1.0f) && (k || rec[REC_STATE] != 4)) {
+        eff = efx_self(self, AURA_PEL + 1013 + k);
+        *t = (float)row->iv[k];
+#ifdef TEST_FRENZY
+        if (f->aura_logged != k + 1) {
+            f->aura_logged = (uint8_t)(k + 1);
+            logf("frenzy: %x aura %s: PEL %u (4U MEF %u) on joint %u every %u f -> effect %x", f->id,
+                 k == 1 ? "enraged" : k == 2 ? "tired" : "frenzied", AURA_PEL + 1013 + k, 1013 + k, row->joint,
+                 row->iv[k], (uint32_t)eff);
+        }
+#endif
+        (void)eff;
+    }
+    return 1;
 }
 
 int frenzy_dtor_c(uint32_t *regs)

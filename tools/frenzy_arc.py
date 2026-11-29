@@ -24,6 +24,11 @@ kept (same order, names and contents) except the model, its MRL and its parts st
        GU_ATLAS sample GU's own atlas, which keeps 4U's layout under the overlay (corr 0.95..0.99, C).
   XFS  GU's parts states with the overlay groups hidden in every state, so whatever state GU's class applies hides
        them (S: an unnamed group draws, the ports hide group 50 in their base states); the frenzy code shows them.
+  PEL  the aura (module/frenzy.c frenzy_aura): 4U 0x919f38 re-posts the species' MEF code records 1013 / 1014 / 1015
+       (frenzied / + enraged / + tired) while frenzied (C). Their EFLs (MEF kind 5: group = the species' own EFL
+       family, S) and textures / animations go in under their 4U paths (tools/efl4u2gu.py, Intensity baked as the
+       ports'), the records at the end of GU's PEL u list 2 as ids + 3000 (pel_record with the MEF flag rule: 4U's code post
+       0x390f9c applies the record flags as its motion-sequence post does, C). GU's records stay as they are.
 Facts: phase 0 R2 Q4 / Q5 (model fit), 4U ids = the notes' list C paired by name (tools/dt_map.shared_pairs).
 Not read: Rajang's and Brachydios' 4U MRL animations (a track kind tools/mrl_anim.py does not parse: the build stops).
 """
@@ -34,7 +39,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths
 sys.path.insert(1, paths.GU_PY)
 from romfs import RomFS
-import arcpack, emdata4u, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, tex
+import arcpack, efl4u2gu, emdata4u, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, tex
 
 T = dict(MOD=0x58A15856, MRL=0x2749C8A8, TEX=0x241F5DEB, XFS=0x7CD0E77E)
 # GU id -> 4U em of the 29 GU-native species 4U can frenzy (notes/frenzy-apex.md "Which species", list C)
@@ -195,6 +200,52 @@ def overlay_texture(gid, e4, r4, name, rg, arc_names, P):
     return path, src, True
 
 
+AURA_IDS = (1013, 1014, 1015)     # 4U 0x919f38: 0x3f5 / 0x3f6 / 0x3f7 (C); its 1018 needs the pose byte W+0x790d (not ported)
+AURA_PEL = 3000                   # PEL id = MEF id + 3000 (frenzy.c AURA_PEL): GU's own 1015 is the Seltas Queen's; no
+                                  # GU PEL u list 2 of the 29 species uses 2000..9999 (C, scanned)
+
+
+def aura(gid, e4, p4, ents):
+    """[(path, type, bytes)] of the aura's EFLs and their resources, GU's PEL u path and its bytes with the aura records
+    appended to list 2, notes"""
+    E = efl4u2gu
+    S = E.sources(p4, [])
+    recs = [r for r in E.mef_records(S[('effect\\mef\\em\\em%03d_0' % e4, E.T['MEF'])]) if r['id'] in AURA_IDS]
+    assert recs, 'em%03d: no MEF aura record %s' % (e4, AURA_IDS)
+    assert all(r['kind'] == 5 and r['grp'] == e4 for r in recs), 'em%03d: an aura record outside its own EFL family' % e4
+    pel = 'effect\\pel\\em\\%su' % gid
+    gp = [d for p, t, d in ents if (p, t) == (pel, E.T['PEL'])]
+    assert len(gp) == 1, '%s: no PEL %s' % (gid, pel)
+    lists = E.pel_lists(gp[0])
+    n2, body2 = lists[2]
+    gu_ids, i = set(), 0
+    for _ in range(n2):
+        gu_ids.add(struct.unpack_from('<H', body2, i + 1 + body2[i] + 2 + 0x30)[0])
+        i += 1 + body2[i] + 2 + 160
+    assert not gu_ids & {i + AURA_PEL for i in AURA_IDS}, '%s: GU\'s PEL u list 2 has an aura id already' % gid
+    new, need, notes = {}, set(), []
+    for r in recs:
+        path = 'effect\\efl\\em\\em%03d\\em%03d_%03d' % (e4, e4, r['file'])
+        d4 = S[(path, E.T['EFL'])]
+        if path not in new:
+            new[path] = (E.T['EFL'], E.convert_efl(d4, intensity=True))
+            assert not E.check_efl(new[path][1])[1], path
+            need |= set(E.efl_paths(d4))
+        body2 += E.pel_record(path, dict(r, id=r['id'] + AURA_PEL), S, motion=True, mef_rotation=True)
+        notes.append('aura: MEF %d -> PEL u list 2 record %d, %s element %d, joint %d, every %g f' % (
+            r['id'], r['id'] + AURA_PEL, path.split('\\')[-1], r['k'], r['joint'], r['interval']))
+    res = []
+    for p in sorted(need):
+        found = [t for (q, t) in S if q == p]
+        assert found and set(found) <= {E.T['TEX'], E.T['EAN']}, '%s: aura resource %s not a texture / animation' % (gid, p)
+        for t in found:
+            res.append((p, t, E.convert_tex(S[(p, t)]) if t == E.T['TEX'] else E.convert_ean(S[(p, t)])))
+    res.sort(key=lambda e: e[1] != E.T['TEX'])          # efl4u2gu.effect_set's load order: textures, animations, EFLs
+    out = gp[0][:8] + b''.join(struct.pack('<I', n) + b for n, b in lists[:2])
+    out += struct.pack('<I', n2 + len(recs)) + body2
+    return res + [(p, t, d) for p, (t, d) in new.items()], pel, out, notes
+
+
 def build(gid, lv2=False):
     if gid not in SPECIES:
         raise SystemExit('%s: not one of the 29 GU-native species 4U can frenzy (SPECIES)' % gid)
@@ -273,9 +324,15 @@ def build(gid, lv2=False):
         notes.append('overlay: %d meshes in groups %s, hidden in all %d parts states' % (
             modlib.parse(mod_out)['meshes'] - mg['meshes'], groups, len(states)))
     mrl_out = gu_mrl(rgb, rg, [p for p, _ in new_tex], new_mats, anims)
+    aura_res, pel, pel_out, aura_notes = aura(gid, e4, p4, ents)
+    notes += aura_notes
+    assert not {(p, t) for p, t, _ in ents} & {(p, t) for p, t, _ in aura_res}, '%s: GU has an aura resource path already' % gid
     out = []
     for p, t, data in ents:
-        if (p, t) == (stem, T['MRL']):
+        if (p, t) == (pel, efl4u2gu.T['PEL']):
+            out += aura_res
+            data = pel_out
+        elif (p, t) == (stem, T['MRL']):
             out += [(tp, T['TEX'], tb) for tp, tb in new_tex]
             data = mrl_out
         elif (p, t) == (stem, T['MOD']):
