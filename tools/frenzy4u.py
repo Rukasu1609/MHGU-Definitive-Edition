@@ -43,6 +43,13 @@ SPEED_MAX = 8                      # pairs per speed table (the longest 4U table
 CRYSTAL_GU = {688: 2134, 689: 2135, 690: 2136, 1645: alloc.data_entry('frenzy')['items'][0]}
 CRYSTAL_RANKS = (1, 2, 3)
 CRYSTAL_N = 4                      # entries per rank (the longest 4U group 1 holds 3), then the chance-255 end
+# Apex (C): the GU base ID of each 4U Apex em (notes/apex-wystones.md A1; Apex Tidal's base is the Tidal port 0x144).
+# Weaken thresholds (4U 0x94c878): u16 per 4U em, 0xffeea4 (default) and 0xfff27c (when the quest flag 0x40000 holds,
+# 0x6b3970, and neither 0x6a22fc nor 0x6ae2ec: not ported, frenzy.c); the normal time after a weakening (0x937664):
+# s16 seconds 0xffec86 + 2 k, k = the em's place in 112..115, 119..122 (every one 130, C)
+APEX = {0x17: 112, 0x2b: 113, 0x39: 114, 0x05: 115, 0x07: 119, 0x144: 120, 0x20: 121, 0x4d: 122}
+APEX_THR, APEX_THR_ALT, APEX_NORMAL = 0xffeea4, 0xfff27c, 0xffec86
+APEX_ORDER = (112, 113, 114, 115, 119, 120, 121, 122)
 
 # GU em ID -> (4U em, 4U 10/217 overcome script address or 0 = not filled). List C of notes/frenzy-apex.md. Marks: C =
 # the dispatch read (0x949634 + the class's 10/x dispatcher); the class / em of each address in the comment.
@@ -126,7 +133,8 @@ def header(stub=False):
         return '\n'.join(['/* stub of tools/frenzy4u.py (no 4U inputs): never commit it */', '#pragma once',
                           '#include "frenzy.h"', 'static const struct frenzy_species frenzy_species[1];',
                           '#define FRENZY_SPECIES_N 0', 'static const struct frenzy_timer frenzy_timer_a[4];',
-                          'static const struct frenzy_timer frenzy_timer_b[4];']) + '\n'
+                          'static const struct frenzy_timer frenzy_timer_b[4];',
+                          'static const struct frenzy_apex frenzy_apex[1];', '#define FRENZY_APEX_N 0']) + '\n'
     need(MEM_4U)
     need(emdata4u.EM_DATA)
     mem = open(MEM_4U, 'rb').read()
@@ -152,6 +160,12 @@ def header(stub=False):
                        tab(atk), tab(oth), sname, crystals(mem, em)))
     out += ['static const struct frenzy_species frenzy_species[] = {'] + rows + ['};',
             '#define FRENZY_SPECIES_N %d' % len(rows)]
+    rows = []
+    for gu, em in sorted(APEX.items()):
+        thr, alt = (struct.unpack_from('<H', mem, a + 2 * em - BASE_4U)[0] for a in (APEX_THR, APEX_THR_ALT))
+        normal = struct.unpack_from('<h', mem, APEX_NORMAL + 2 * APEX_ORDER.index(em) - BASE_4U)[0]
+        rows.append('    { 0x%02x, %d, %d, %d, %d },' % (gu, em, thr, alt, normal))
+    out += ['static const struct frenzy_apex frenzy_apex[] = {'] + rows + ['};', '#define FRENZY_APEX_N %d' % len(rows)]
     for name, a in (('frenzy_timer_a', TIMER_A), ('frenzy_timer_b', TIMER_B)):
         recs = [struct.unpack_from('<HBBHHH', mem, a - BASE_4U + 10 * k) for k in range(4)]
         out.append('static const struct frenzy_timer %s[4] = { %s };' % (name, ', '.join(

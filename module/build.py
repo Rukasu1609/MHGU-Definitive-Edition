@@ -310,6 +310,14 @@ HOOKS = [
     ('frenzy_tally', 0x3A6108),    # the quest's kill / capture report (= 4U 0x6aaaa8): a frenzied monster's crystal entry
     ('frenzy_crystal_group', 0x354484),  # break record group lookup (reward screen 0x3828e8): the crystal group
     ('frenzy_subq_init', 0x3AC044),  # objective init 0x3abc00 at its subquest state load: our subquest type active
+    # Apex (frenzy.c header: Apex)
+    ('frenzy_op91', 0x852BC),      # EMC dispatcher 0x82f80's op 0x91 case: 4U's Apex test for an Apex state (MID_EXIT)
+    ('frenzy_bounce_b', 0x17836C), # blade hit class (0x178030) after its +10 & 0x2000 load: Apex hardness (MID_EXIT)
+    ('frenzy_bounce_g', 0x174AE0), # gunner hit class (0x1748a8), the same (MID_EXIT)
+    # GU's variant-3 Apex gates: the full ID's variant (MID_EXIT into each variant-3 path)
+    ('frenzy_gate_1', 0xDE57DC), ('frenzy_gate_2', 0xDEFD1C), ('frenzy_gate_3', 0xE82200),
+    ('frenzy_gate_4', 0xF7CCF8), ('frenzy_gate_5', 0xF7DFC8), ('frenzy_gate_6', 0xF8AF48),
+    ('frenzy_gate_7', 0xFDDDF8), ('frenzy_gate_8', 0xFE1158), ('frenzy_gate_9', 0xFEBCCC),
 ]
 # weapon / sharpness table load exits (gear.c GEAR_HOOK wrappers, out/gear_hooks.inc), "name 0xSITE", written by
 # monsters/gogmazios/tools/gear_weapons_em089.py (gu_class finds and checks each class's site)
@@ -343,6 +351,12 @@ MID_EXIT = {
     # bgm.c: the selector call skipped, the caller's next instruction kept
     'frenzy_act': 0xA5CC0,       # frenzy.c: past the slot-125 call, our action ran instead
     'frenzy_aura': 0xA440C,      # frenzy.c: 0xa4274's pop, GU's rage / tired posts skipped while frenzied
+    'frenzy_op91': 0x855A0,      # frenzy.c: the dispatcher's advance (r0 = 0: the Apex block's body runs)
+    'frenzy_bounce_b': 0x178374, # frenzy.c: movne r10, r9 with the trampoline's NE flags: hit class 0 (bounce)
+    'frenzy_bounce_g': 0x174AE8, # frenzy.c: movne r0, #0, the same
+    'frenzy_gate_1': 0xDE577C, 'frenzy_gate_2': 0xDEFD28, 'frenzy_gate_3': 0xE8220C,   # frenzy.c: the gates'
+    'frenzy_gate_4': 0xF7CD04, 'frenzy_gate_5': 0xF7DFD4, 'frenzy_gate_6': 0xF8AF54,   # variant-3 paths
+    'frenzy_gate_7': 0xFDDE04, 'frenzy_gate_8': 0xFE1164, 'frenzy_gate_9': 0xFEBCD8,
     'bgm_select_a': 0x4DE1C0, 'bgm_select_b': 0x4E4528, 'bgm_select_c': 0x4E5680, 'bgm_select_d': 0x4E5B04,
 }
 # GU code that third-party Forge plugins check against v1.4 before hooking it (each plugin's table of main address +
@@ -918,7 +932,7 @@ def main():
     srcs = [os.path.join(HERE, f) for f in ('crt0.S', 'main.c', 'util.c', 'port.c', 'quest.c', 'items.c', 'gear.c',
                                             'notes.c', 'stage_alias.c', 'bgm.c', 'icons.c', 'save.c',
                                             'modsave.c', 'savefile.c', 'b0gate.c', 'shell.c', 'efx.c',
-                                            'shellswap.c', 'nextact.c', 'frenzy.c')]
+                                            'shellswap.c', 'nextact.c', 'frenzy.c', 'wystone.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]
