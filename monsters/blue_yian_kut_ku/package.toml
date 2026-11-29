@@ -1,0 +1,27 @@
+# Blue Yian Kut-Ku package: what the installer shows and installs, and the version written into its data file.
+name = "blue_yian_kut_ku"
+kind = "monster"
+title = "Blue Yian Kut-Ku"
+class = "Bird Wyvern"      # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
+version = "0.2.5"       # bump on every published change of this monster's files (data, assets or code); 0.2.5: his
+                        # bank-4 sounds (own sound call = GU's + 4U's bank-4 records) and the grey rock chunks of
+                        # em008_000 hidden (issue #6 rule; GU drew them white); 0.2.4: file
+                        # IDs 0x10d00.. (off the maintainer's draft #58's claims); 0.2.3: GU
+                        # Yian Kut-Ku's model in his 4U colours (GU's sharp detail; tools/recolour_gu.py); 0.2.2: his
+                        # torn ear in his intact ear's colour (4U's is Kut-Ku's red), helm XFS from the template
+                        # models (Kut-Ku Helm Z hid the face); 0.2.1: his
+                        # own 4U icon (icon_4u 8, was Yian Kut-Ku's 7), an action log (em008_01_act); 0.2.0: his
+                        # materials and break rewards (the items step had not run), his eating-cost hooks in Yian
+                        # Kut-Ku's own actions (were in Gypceros'), MHGU-level tired / trap times, hub
+                        # copy 10450, hub G2 quest 11255 and his G gear (Kut-Ku Z, 4 G weapons) = ADDITIONS 4U does
+                        # not have (the user, 2026-11-29); 0.1.0: the port (model with his own motions and effects,
+                        # eating cost, carves, gear, village quest 737 with its gate, Notes 135; core 3.2.0); 0.0.1:
+                        # its allocations.toml IDs only (the draft PR)
+requires_core = "3.2.0"    # oldest core module (exefs) that runs this version
+requires = []              # packages it needs besides the core (maps/<name>; later shared utilities)
+code = "em008_01"          # C prefix of its module code (hooks gated on GU variant 1)
+gu_class = "uEm008_00"     # GU's Yian Kut-Ku class runs it as variant 1 (module/build.py: registry DTI = donor's)
+
+[size]                     # quest-result size record (module/main.c size_data): 4U table 0xf32008 + 16 x em {f32 base
+                           # cm, mini, silver, gold}; em008 (Yian Kut-Ku em007: 898.6, 0.9, 1.15, 1.23)
+blue_yian_kut_ku = [898.6, 0.9, 1.17, 1.23]

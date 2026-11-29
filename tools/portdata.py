@@ -30,6 +30,9 @@ Sections (written by the monster tools, consumed by module/*.c):
         0xff: a monster's runtime gather-point item lists (monsters/dalamadur/module/dala_gather.c)
   WALK  u32 n, n x {u16 joint, u16 triangles, u32 offset}, triangles x 9 f32 bone-local vertices: 4U walk strips
         for the module's copy of 4U's ground query (monsters/dalamadur/module/dala_walk.c, tools/walk_em090.py)
+  QGAT  u32 n, n x {u32 quest, u32 conds, 8 x {u32 kind, u32 value}}: a ported village quest is unlocked only when
+        every condition holds: kind 1 = GU boss demo `value` seen, kind 2 = GU registry index `value` slain or
+        captured once (tools/quest_gates.py: its GU monsters' first meetings)                              (quest.c)
 TBLA flags: 1 = the sharpness table, 2 = needs that monster's sharpness rows (skipped when they were refused).
 L = the languages: the section files (gen/*.sec) the tools write carry LANGS (4U's five); pack writes format 2 with
 TEXT_LANGS, the chT / chS strings from lang/zh_TW.toml / zh_CN.toml (tools/translate.py; English where a key is
@@ -139,11 +142,14 @@ def zh_text(rom, lang):
 
 def name_section(name, entry, names, rom):
     """NAME of entry `name`: its monsterName entry and names in LANGS order (pack adds the Chinese pair). The entry
-    must hold a GU dummy in the Chinese monsterName too, as items.c renames it there as well."""
+    must hold a GU dummy (or be one of the empty entries, alloc.NAME_EMPTY) in the Chinese monsterName too, as items.c
+    renames it there as well."""
+    import alloc
     assert len(names) == len(LANGS) and all(n and '\0' not in n and '\n' not in n for n in names), (name, names)
     for lang in ZH:
         gm = zh_text(rom, lang)[0]
-        assert re.fullmatch(r'dummy[1-9]', gm[entry]), (lang, entry, gm[entry])
+        assert re.fullmatch(r'dummy[1-9]', gm[entry]) or (entry in alloc.NAME_EMPTY and gm[entry] == ''), (
+            lang, entry, gm[entry])
     sec = Section('NAME')
     sec.u32(entry)
     for n in names: sec.str(n)
@@ -165,15 +171,18 @@ def write_section(name, sec, part=None):
 
 
 def version(name):
-    with open(os.path.join(paths.monster(name), 'package.toml'), 'rb') as f:
-        v = tomllib.load(f)['version']
+    v = paths.package_toml(name)['version']          # a monster's package, or a map with a data file of its own
     major, minor, patch = (int(x) for x in v.split('.'))
     return v, major << 16 | minor << 8 | patch
 
 
 def pack(name):
     import alloc
-    m = alloc.monster(name)
+    try:
+        em_id = alloc.monster(name)['em_id']
+    except KeyError:                       # a map's own data file (allocations.toml [map.append]): em_id 0 (module/port.c)
+        assert alloc.map_entry(name).get('append'), (name, 'no [map.append]: no data file of its own')
+        em_id = 0
     d = sec_dir(name)
     secs = []
     missing = []
@@ -184,7 +193,7 @@ def pack(name):
     for x in missing[:10]: print('no translation (English shown):', x)
     if missing: print('%d strings without a translation (tools/translate.py check)' % len(missing))
     vs, v = version(name)
-    head = MAGIC + struct.pack('<HH16sII', FORMAT, len(secs), name.encode(), v, m['em_id'])
+    head = MAGIC + struct.pack('<HH16sII', FORMAT, len(secs), name.encode(), v, em_id)
     off = len(head) + 12 * len(secs)
     dir_, body = b'', b''
     for tag, b in secs:

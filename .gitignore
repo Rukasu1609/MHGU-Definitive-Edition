@@ -5,8 +5,9 @@ monsters/*/romfs/
 monsters/*/romfs-*/
 # generated tables holding 4U text / records (monsters/<name>/tools/*.py -> monsters/<name>/gen/)
 monsters/*/gen/
-# map packages (maps/<name>): their converted RomFS
+# map packages (maps/<name>): their converted RomFS, and the tables of a map with a data file of its own (4U text)
 maps/*/romfs/
+maps/*/gen/
 # emulator data dir of tools/ryutest.sh (holds prod.keys / title.keys and a save copy)
 ryuroot/
 save-backup-*/
