@@ -271,6 +271,9 @@ static int overcome_blocked(void *self, const struct frz *f)
 static float speed_pick(const int16_t (*t)[2], uint32_t n)
 {
     int32_t sum = 0, r;
+    /* not vectorized: clang makes this sum NEON widening adds (vaddw.s16), which MHGU Recomp's interpreter does not
+     * run ("unsupported neon 3diff", Test 1 crash) */
+#pragma clang loop vectorize(disable) interleave(disable)
     for (uint32_t i = 0; i < n; i++) sum += t[i][0];
     if (sum <= 0) return 1.0f;
     r = (int32_t)(rnd() % (uint32_t)sum);
@@ -360,7 +363,8 @@ int frenzy_act_c(uint32_t *regs)
     speed_apply(self, f);
     if (cat == 1 && num == ACT_START) {
         const struct start_row *row = 0;
-        for (uint32_t i = 0; i < sizeof s_start / sizeof s_start[0]; i++) if (s_start[i].gu_id == f->id) row = &s_start[i];
+        for (uint32_t i = 0; i < sizeof s_start / sizeof s_start[0]; i++)
+            if (s_start[i].gu_id == f->id) { row = &s_start[i]; break; }
         if (!row) { VCALL0(self, SLOT_ACTION_END); return 1; }
         if (row->roar) { sleepFlagA(self); sleepFlagB(self); }
         if (f->step == 0) {                             /* step 0: the first motion; 1: the second; 2: to the end */
@@ -519,6 +523,6 @@ void frenzy_arc_path(uint32_t *regs)
     regs[R3] = (regs[R3] & ~0xf00u) | 0xf00u;
     if (s_quest != quest) {
         s_quest = quest;
-        logf("frenzy: quest %u: enemy arc %x -> enemy\\em%03u_15", quest, id, id & 0xff);
+        logf("frenzy: quest %u: enemy arc %x -> variant 15", quest, id);   /* logf has no field widths */
     }
 }
