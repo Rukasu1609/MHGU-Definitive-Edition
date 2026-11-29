@@ -328,7 +328,7 @@ HOOKS = [
     ('wystone_brace', 0x1793F8),   # hunter damage-taken calc 0x178b00 at its float -> int: Brace x0.75
     ('wystone_whet_jump', 0x2D6700),  # Whetstone action 0x2d6634 step 1: a stone's use takes the frame-96 jump (MID_EXIT)
     ('wystone_whet_use', 0x2D67A8),   # its frame 260 past the 0x3a5ed0 test: the stone activates (MID_EXIT)
-    ('wystone_whet_se', 0x2D68CC),    # its frame 274: no weapon sound for a stone (MID_EXIT)
+    ('wystone_whet_se', 0x2D68CC),    # its frame 274: the stone's swipe SE 424, no weapon sound (MID_EXIT)
     ('wystone_dmg_m', 0x1774F8),   # hunter melee handler 0x176ad0 at raw + element: Force / Element / Drive, Apex rule
     ('wystone_dmg_s', 0x173F9C),   # hunter shot handler 0x173a24, the same
     ('wystone_status', 0x9D8C0),   # monster status add 0x9d8b4 (vt+0x40c): none on an Apex hit without Element (MID_EXIT)

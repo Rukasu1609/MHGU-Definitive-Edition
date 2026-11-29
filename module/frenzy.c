@@ -1174,6 +1174,7 @@ int frenzy_act_c(uint32_t *regs)
                     for (int i = 0; i < 2; i++) if (s->frame_efx[i]) start_post(f, self, s->frame_efx[i], "at its frame");
                     if (s->apex) apex_start(f, "action");
                     if (s->se) se4u_play(self, s->se);
+                    if (s->on) se4u_sting(self, 0);     /* 4U 0x2fd110(mgr, this, 0) right after MEF 1026 (Tigrex 0x7082dc) */
                 }
                 if (!s->hold && !isMotionEnd(self)) break;
                 if (s->pose_end) f->pose = s->pose_end;

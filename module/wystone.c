@@ -26,6 +26,13 @@
  *    - wystone_whet_use 0x2d67a8 (frame 260, past the 0x3a5ed0(mgr, 5, 1) test = 4U 0x6b4014(mgr, 5)): the stone
  *      activates (4U 0xb3cacc), no item use / sharpness / Protective Polish -> 0x2d68b8;
  *    - wystone_whet_se 0x2d68cc (frame 274): no weapon-class sound (4U has no frame 274) -> 0x2d69b4.
+ *  - sounds (se4u.c; 4U's quest bank group 33): while a stone is active, 4U's player update re-requests SE 425
+ *    anti_virus_effect_loop every 60 f at the player (0xb362ac: pw+0x1f8 & 0x300000, timer pw+0x2d8 run every frame,
+ *    at <= 0 0xb37294 = the aura effect + 0x2fce0c(425) and the timer = 60; C): no looped request, nothing to stop.
+ *    SE 426 anti_virus_item_effect (activation) and 424 anti_virus_togi (swipe) have no request in 4U's code (the
+ *    stone action 0xb5acc4 tests frames 96 / 260 only, 0xb3cacc requests none; G: motion / effect data, not found):
+ *    426 plays at the activation (frame 260), 424 replaces GU's frame-274 weapon sound (G: by their names). The
+ *    player's area for the gate: unit +0x1054 as for monsters and shells (S).
  *  - damage dealt (4U 0xbe9c64's factors, which GU dropped): the hunter melee handler 0x176ad0 at 0x1774f8 (raw s16 +
  *    element s20, after the raw product attack+56 x .. and GU's skill / weapon factors; kind 29's fixed damage skips
  *    it) and the shot handler 0x173a24 at 0x173f9c (raw s18 + element s20); r6 = the attack record, r9 = the monster,
@@ -47,7 +54,8 @@
  * LDN (S): each machine computes the hits of its own hunter (the handlers run on the attacker's machine) and the
  * damage its own hunter takes, so those effects need only the local hunter's slots; a remote hunter's stone becomes
  * known on a machine when its copy of the action reaches frame 260 with the mark (the overcome bonus of its hits on a
- * machine that counts them). The recharge end plays 4U's SE 431 (se4u.c). Not ported: the HUD.
+ * machine that counts them). The recharge end plays 4U's SE 431 (se4u.c). Not ported: the HUD, the aura effect of
+ * 0xb37294.
  *
  * The item bar (4U 0xb3bc00: types 1..4 become fixed bar entries {item, 99}, pouch copies removed; the bar refuses a
  * stone while a timer > 0, 0xb3e0d8). GU (C): the bar's selection is the local player's u16 +0x3298, an index into
@@ -98,6 +106,7 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define ACT_WHETSTONE 90
 #define WY_ITEM 0xfe00u         /* the mark: | slot << 4 | type << 1 | level - 1 */
 #define IS_MARK(v) (((v) & 0xffe0u) == WY_ITEM)
+#define AURA_FRAMES 60.0f       /* 4U 0xb35fe0 */
 
 typedef void (*plAction_t)(void *pl, uint32_t kind, uint32_t action, uint32_t a3, uint32_t a4);
 #define plAction FN(plAction_t, 0x2b6e94)
@@ -112,6 +121,7 @@ struct hunter {
     void *pl;
     uint8_t type[2], level[2];
     float active[2], recharge[2];
+    float aura;                 /* 4U pw+0x2d8: frames to the next SE 425 */
     int8_t using;               /* the slot a local use marked player+0x2520 for, -1 = none */
     uint16_t item;              /* player+0x2520 before it */
 };
@@ -192,8 +202,13 @@ int wystone_tick_c(uint32_t *regs)
             }
         } else if (h->recharge[k] > 0 && timerDown(pl, &h->recharge[k], 1.0f)) {
             logf("wystone: stone %u (slot %u) ready", t, k);
-            se4u_play(0, 431);                         /* 4U 0xb18560: 2D */
+            if (pl == local_hunter()) se4u_play(0, 431);   /* 4U 0xb18560: 2D, the local hunter's own stones only */
         }
+    }
+    if (h->aura > 0) timerDown(pl, &h->aura, 1.0f);
+    if (h->aura <= 0 && (h->active[0] > 0 || h->active[1] > 0)) {
+        se4u_play(pl, 425);                            /* 4U 0xb37294 */
+        h->aura = AURA_FRAMES;
     }
     return 0;
 }
@@ -273,13 +288,17 @@ int wystone_whet_use_c(uint32_t *regs)
         h->recharge[k] = 0;
         logf("wystone: hunter %x stone %u Lv%u (slot %u) active %u f", (uint32_t)(uintptr_t)pl, t, l, k,
              (uint32_t)s_stone[t].active);
+        se4u_play(pl, 426);
     }
     return 1;                                           /* MID_EXIT 0x2d68b8: no item use, no sharpness */
 }
 
 int wystone_whet_se_c(uint32_t *regs)
 {
-    return marked((void *)regs[R4]);                    /* MID_EXIT 0x2d69b4: no frame-274 sound */
+    void *pl = (void *)regs[R4];
+    if (!marked(pl)) return 0;
+    se4u_play(pl, 424);
+    return 1;                                           /* MID_EXIT 0x2d69b4: no weapon sound at frame 274 */
 }
 
 /* the hit's raw / element factors (out[0] / out[1]) for the attack record on the monster; remembers the hit */
