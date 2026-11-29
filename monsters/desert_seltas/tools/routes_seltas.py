@@ -27,7 +27,7 @@ import arcpack                      # noqa: E402
 
 N_AREAS = 11
 MAP_INFO_HEAD, MAP_INFO_BLOCK = 12, 86
-DONOR = ('/nativeNX/arc/enemy/em007_00.arc', 'em007_00')
+DONOR = ('/nativeNX/arc/enemy/em007_00.arc', 'em007_00', 'GU Diablos\'')     # arc, GU id, name in the notes
 # entry -> (4U em, GU area_act_tbl index, [(4U stage, GU map, sleep areas, eating areas)])
 PLANS = {
     'desert_seltas': ('em094', 61, [(17, 5, [3], [10]), (1, 11, [9], [8])]),
@@ -251,9 +251,9 @@ def mask(areas):
     return sum(1 << a for a in areas)
 
 
-def _donor(rom, kind):
-    _, g = arcpack.read(rom.read(DONOR[0]))
-    d = [x for p, t, x in g if p == 'enemy\\%s\\%s' % (kind, DONOR[1])]
+def _donor(rom, kind, donor=DONOR):
+    _, g = arcpack.read(rom.read(donor[0]))
+    d = [x for p, t, x in g if p == 'enemy\\%s\\%s' % (kind, donor[1])]
     assert len(d) == 1, kind
     return d[0]
 
@@ -263,27 +263,27 @@ def _arr(root):
     return arr if isinstance(arr, list) else [arr]
 
 
-def _with_map(data, rom, kind, m):
-    """the parsed GU file and its records of map m: its own, else GU Diablos' map-m records merged in (Stygian's area_files)"""
+def _with_map(data, rom, kind, m, donor=DONOR):
+    """the parsed GU file and its records of map m: its own, else the donor's (GU Diablos') map-m records merged in (Stygian's area_files)"""
     assert xfs.build(data, xfs.parse(data)) == data, 'XFS round trip'
     root = xfs.parse(data)
     arr = _arr(root)
     if any(o['mMapNo'] == m for o in arr):
         return root, [o for o in arr if o['mMapNo'] == m], 'its own'
-    dn = _donor(rom, kind)
+    dn = _donor(rom, kind, donor)
     darr = _arr(xfs.parse(dn))
     mine = [o for o in darr if o['mMapNo'] == m]
     assert mine and {o['_class'] for x in mine for o in xfs.walk(x)} <= {h for h, _ in xfs.defs(data)[1]}
     at = sum(1 for o in arr if o['mMapNo'] < m)
     root['RouteFindDataResource']['mpArray'] = arr[:at] + mine + arr[at:]
-    return root, mine, 'GU Diablos\' shapes'
+    return root, mine, '%s shapes' % donor[2]
 
 
-def area_link_file(data, rom, P, notes):
+def area_link_file(data, rom, P, notes, donor=DONOR):
     """per map: hops (none -> 255, self 0) over its links in the records without the weak bit (kind 1 / 2 / 3), kind 4 = its way to its sleep area as GU's
     sparser form (each row names only the areas on that way)"""
     for p in P:
-        root, mine, src = _with_map(data, rom, 'area_link', p['map'])
+        root, mine, src = _with_map(data, rom, 'area_link', p['map'], donor)
         assert any(o['mKind'] & 4 for o in mine) and any(o['mKind'] & 3 for o in mine), [o['mKind'] for o in mine]
         weak = {a: _path(p['links'], a, p['sleep'][0]) for a in p['areas']}
         for o in mine:
@@ -297,7 +297,7 @@ def area_link_file(data, rom, P, notes):
     return data
 
 
-def area_eat_file(data, rom, P, notes):
+def area_eat_file(data, rom, P, notes, donor=DONOR):
     """per map: the species' own eating row (Status 2: hunger chance by stamina, as GU gives its species; 4U keeps none, its rest group is replaced
     by this engine) in the map's record; a map GU's species has keeps its record"""
     for p in P:
@@ -305,22 +305,22 @@ def area_eat_file(data, rom, P, notes):
         own = [o['mAreaSelDataArray']['mpArray'] for o in _arr(root) if o['mMapNo'] != p['map']]
         rows = [r for x in own for r in (x if isinstance(x, list) else [x]) if r['Status'] == 2]      # one row: not a list (tools/xfs.py)
         assert rows, 'GU\'s species has no eating row'
-        root, mine, src = _with_map(data, rom, 'area_eat', p['map'])
+        root, mine, src = _with_map(data, rom, 'area_eat', p['map'], donor)
         assert len(mine) == 1, len(mine)
         if src == 'its own':
             notes.append('area_eat map %d: GU\'s record of the species kept' % p['map'])
             continue
         mine[0]['mAreaSelDataArray']['mpArray'] = [copy.deepcopy(rows[0])]
         data = xfs.build(data, root)
-        notes.append('area_eat map %d: GU\'s species\' eating row (of %d) in GU Diablos\' record shape' % (p['map'], len(rows)))
+        notes.append('area_eat map %d: GU\'s species\' eating row (of %d) in %s record shape' % (p['map'], len(rows), donor[2]))
     return data
 
 
-def area_select_file(data, rom, P, notes):
+def area_select_file(data, rom, P, notes, donor=DONOR):
     """per map: rows from its 4U routing (Monoblos' rule), over the links GU's stage has: Status 2 per neighbour it came from, Status 4 = the first step
     toward its sleep area, Status 0 = 4U's 'from nowhere' or default; the map's records replaced"""
     for p in P:
-        root, mine_list, src = _with_map(data, rom, 'area_select', p['map'])
+        root, mine_list, src = _with_map(data, rom, 'area_select', p['map'], donor)
         arr = _arr(root)
         mine = {o['mAreaNo']: o for o in mine_list}
         first = mine_list[0]['mAreaSelDataArray']['mpArray']

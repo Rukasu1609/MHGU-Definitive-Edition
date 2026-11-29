@@ -31,6 +31,9 @@ kept (same order, names and contents) except the model, its MRL and its parts st
        family, S) and textures / animations go in under their 4U paths (tools/efl4u2gu.py, Intensity baked as the
        ports'), the records at the end of GU's PEL u list 2 as ids + 3000 (pel_record with the MEF flag rule: 4U's code post
        0x390f9c applies the record flags as its motion-sequence post does, C). GU's records stay as they are.
+AREA the species of HEAVENS_MOUNT: GU's area_link / area_eat / map_info / area_select with map 24 (the Heaven's
+       Mount alias, maps/heavens_mount) from 4U's stage-5 data of the species (tools/routes_hm.py), as Stygian
+       Zinogre's; GU's other maps' records stay as they are.
 Facts: phase 0 R2 Q4 / Q5 (model fit), 4U ids = the notes' list C paired by name (tools/dt_map.shared_pairs).
 """
 import os, re, struct, sys
@@ -40,7 +43,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths
 sys.path.insert(1, paths.GU_PY)
 from romfs import RomFS
-import arcpack, efl4u2gu, emdata4u, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, tex
+import arcpack, efl4u2gu, emdata4u, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, routes_hm, tex
 
 T = dict(MOD=0x58A15856, MRL=0x2749C8A8, TEX=0x241F5DEB, XFS=0x7CD0E77E)
 # GU id -> 4U em of the 29 GU-native species 4U can frenzy (notes/frenzy-apex.md "Which species", list C)
@@ -49,6 +52,23 @@ SPECIES = {'em001_00': 1, 'em002_00': 2, 'em008_00': 7, 'em009_00': 9, 'em032_00
            'em068_00': 23, 'em076_00': 25, 'em069_00': 26, 'em070_00': 27, 'em018_00': 30, 'em003_00': 36,
            'em004_00': 38, 'em005_00': 40, 'em043_00': 42, 'em063_00': 44, 'em061_00': 47, 'em057_00': 48,
            'em077_00': 88, 'em007_00': 99, 'em017_00': 105, 'em019_00': 107}
+# The species of the frenzy quests on Heaven's Mount (shared/frenzy/package.toml map = "heavens_mount"; + Rajang, a
+# frenzied intruder of Stygian Zinogre's 11427 there): GU id -> its 4U class' sleep / eating areas on stage 5 (vtable
+# slot 66: the weakened move 0x93e0ac, the hunger move 0x942358; C). Their GU area files carry the Ruined Pinnacle's
+# map-24 records or none, so map 24 comes from their 4U stage-5 data (tools/routes_hm.py), as Stygian Zinogre's.
+HEAVENS_MOUNT = {
+    'em001_00': ([8], [6]),        # uEm001 0x6ec464, no species test on stage 5
+    'em002_00': ([8], [6]),        # uEm001 too (4U has no uEm002 class, em002.arc's AI table is em001_cmd: S)
+    'em021_00': ([7], [2, 3, 6]),  # uEm017 0x72d314: eats from area 1 (in 3; in 2 when W+0x200 == 3) or area 5 (in 6;
+                                   # in 3 when W+0x200 == 6), elsewhere never (W+0x200 not traced, G: the area it came
+                                   # from); GU's map_info has one eating mask: all three (DEVIATION)
+    'em023_00': ([7], [3]),        # uEm019 0x7392cc
+    'em057_00': ([7], [6]),        # uEm048 0x8589c8 (Stygian's em049 runs the same class: his 7 / 6)
+    'em069_00': ([7], [6]),        # uEm026 0x79953c (both Queens, no species test)
+    'em076_00': ([3], [6]),        # uEm025 0x788c64 (with a Queen in another area he goes to hers first: GU's own
+                                   # pair code does that, routes_seltas notes)
+    'em077_00': ([8], [6]),        # uEm088 0x8b53fc
+}
 # overlays sampling the body atlas where GU's keeps 4U's layout (R2 Q5): Kut-Ku, Rajang, Seltas Queen, Khezu, Deviljho
 GU_ATLAS = ('em008_00', 'em023_00', 'em069_00', 'em003_00', 'em043_00')
 LV1 = ('Normal_to_VirusLv1', 'VirusLv1_to_Normal')
@@ -537,6 +557,15 @@ def build(gid, lv2=False):
         notes.append('overlay: %d meshes in groups %s, hidden in all %d parts states' % (
             modlib.parse(mod_out)['meshes'] - mg['meshes'], groups, len(states)))
     mrl_out = gu_mrl(rgb, rg, [p for p, _ in new_tex], new_mats, anims)
+    area = {}
+    if gid in HEAVENS_MOUNT:
+        cmd = [d for p, t, d in ents4 if re.search(r'\\data\\em\d{3}_cmd$', p)]
+        assert len(cmd) == 1, '%s: 4U em%03d has %d AI tables' % (gid, e4, len(cmd))
+        kinds = {'enemy\\%s\\%s' % (k, gid): k for k in routes_hm.FILES}
+        files = {kinds[p]: d for p, t, d in ents if p in kinds}
+        assert len(files) == len(kinds) == sum(1 for p, t, d in ents if p in kinds), '%s: area files' % gid
+        new = routes_hm.area_files(rom, e4, cmd[0], files, *HEAVENS_MOUNT[gid], notes)
+        area = {p: new[k] for p, k in kinds.items()}
     aura_res, pel, pel_out, aura_notes = aura(gid, e4, p4, ents)
     notes += aura_notes
     assert not {(p, t) for p, t, _ in ents} & {(p, t) for p, t, _ in aura_res}, '%s: GU has an aura resource path already' % gid
@@ -552,6 +581,8 @@ def build(gid, lv2=False):
             data = mod_out
         elif (p, t) == (stem, T['XFS']):
             data = xfs
+        elif p in area:
+            data = area[p]
         out.append((p, t, data))
     return arcpack.build(out), notes
 
