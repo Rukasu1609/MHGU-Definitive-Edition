@@ -341,6 +341,13 @@ HOOKS = [
     ('wui_subtext', 0x5C25CC),     # the menu's sub-list texts done: our two slot rows
     ('wui_open', 0x71416C),        # the box's confirm (r5 the entry): ours opens its sub-list (MID_EXIT)
     ('wui_sub', 0x7140FC),         # the box's state 3 before its case switch: our sub-list's update
+    # the chosen Wystones at the end of the item bar (wystone.c "The item bar")
+    ('wyb_slot', 0x19B670),        # pouch slot getter (mgr, index): our indices 50 / 51 -> our slot
+    ('wyb_find', 0x19B6E4),        # pouch slot by item: a stone's mark -> our slot
+    ('wyb_next', 0x19BFCC),        # the bar's step (mgr, index, back): the stones after GU's last entry
+    ('wyb_rec', 0x192530),         # item record getter (behind 0x194228): a mark -> the stone's record (icon, colour)
+    ('wyb_name', 0x550744),        # a panel's item name line: 4U's stone name
+    ('wyb_use', 0x2EB9E0),         # request handler 0x2e9d54's item command at its slot: our slot -> wystone_use (MID_EXIT)
 ]
 # weapon / sharpness table load exits (gear.c GEAR_HOOK wrappers, out/gear_hooks.inc), "name 0xSITE", written by
 # monsters/gogmazios/tools/gear_weapons_em089.py (gu_class finds and checks each class's site)
@@ -381,6 +388,7 @@ MID_EXIT = {
     'wystone_whet_se': 0x2D69B4,   # past the frame-274 sound: the motion end test
     'wystone_status': 0x9DB10,     # 0x9d8b4's epilogue: no status added
     'wui_open': 0x714298,          # wystone_ui.c: the frame's end past the cases (0x713db8's common tail)
+    'wyb_use': 0x2ECEE0,           # wystone.c: the request handler's "done" return (r6 = 1)
     'frenzy_bounce_b': 0x178374, # frenzy.c: movne r10, r9 with the trampoline's NE flags: hit class 0 (bounce)
     'frenzy_bounce_g': 0x174AE8, # frenzy.c: movne r0, #0, the same
     'frenzy_gate_1': 0xDE577C, 'frenzy_gate_2': 0xDEFD28, 'frenzy_gate_3': 0xE8220C,   # frenzy.c: the gates'

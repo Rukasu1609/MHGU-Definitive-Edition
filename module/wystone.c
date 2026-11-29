@@ -47,13 +47,38 @@
  * LDN (S): each machine computes the hits of its own hunter (the handlers run on the attacker's machine) and the
  * damage its own hunter takes, so those effects need only the local hunter's slots; a remote hunter's stone becomes
  * known on a machine when its copy of the action reaches frame 260 with the mark (the overcome bonus of its hits on a
- * machine that counts them). Not ported: the item bar entries (wystone_slot / wystone_use are its interface), the HUD,
- * SE 431 at the recharge end (no GU request found). */
+ * machine that counts them). Not ported: the HUD, SE 431 at the recharge end (no GU request found).
+ *
+ * The item bar (4U 0xb3bc00: types 1..4 become fixed bar entries {item, 99}, pouch copies removed; the bar refuses a
+ * stone while a timer > 0, 0xb3e0d8). GU (C): the bar's selection is the local player's u16 +0x3298, an index into
+ * the pouch manager's 50 slots {u16 item, s16 count} at mgr+26 (mgr = [0x183a828]): 0..23 the pouch, 32..49 more
+ * stacks, 24..31 only while 0x27c7ec(player, 1); the slot getter 0x19b670(mgr, index, mode) returns 0 past 49. The
+ * bar steps with 0x19bfcc(mgr, index, back) (forward order 0..23, 32..39, 40..49, 24..31 (gated), wrapping to 0; its
+ * back table 0x1625bb0: 0 -> 31, 24 -> 49, 32 -> 23, 40 -> 39), skipping slots with count < 1 or an item 0x194250
+ * refuses; callers: the player's left / right 0x2f7f38 (0x2880fc), cUIOCPanelItemSelector vt39 0x650d20 (its
+ * neighbour chain), cUIOFormItemWindow 0x562f60, the pouch add 0x19b7fc / removal 0x19d354 (which leave an index
+ * past 49 alone, 0x19ba2c). Drawing: icon cell = item record +0x18, colour +0x19 (0x54e96c, from vt38 each frame),
+ * name 0x550744 (record +0x08 x 2 -> itemData text, cached per panel), count 0x55080c (none for the Whetstone's
+ * record). Use: the player's request handler 0x2e9d54 (local players only, 0x27bcd0), command 238 / 255: the selected
+ * slot 0x287fec(player, +0x3298, 2) (0x2eb414) or by item 0x28802c (0x2eb9cc), both meeting at 0x2eb9e0; the item
+ * goes to vt+0x5b8 = 0x2f80f8 (items 56 / 252 / 362: kind 1, action 90), then +0x2520 = the item and the action.
+ * Ours: virtual indices 50 / 51 (BAR_IDX + slot), never pouch slots (not stolen, not consumed, not saved):
+ *  - wyb_slot 0x19b670 / wyb_find 0x19b6e4: a static slot {mark, 1} (the mark = the use mark below, so the item
+ *    record, the name and the use know the stone); {0, 0} for a slot without a stone;
+ *  - wyb_next 0x19bfcc: GU's order, then the stones at its end (where GU's step wraps), then GU's first again;
+ *  - wyb_rec 0x192530 (the item record getter behind 0x194228): a mark -> a copy of the Whetstone's record (icon 42,
+ *    count shown as the Whetstone's) in 4U's colour of the stone (4U item table: 7 / 6 / 1 / 5), grey (10) while the
+ *    local slot is active or recharging;
+ *  - wyb_name 0x550744: 4U's item name of the stone (wystone_ui.c);
+ *  - wyb_use 0x2eb9e0: our slot -> wystone_use; started: the handler returns at 0x2ecee0 (its "done" exit, r6 = 1),
+ *    else the slot reads as none (GU's "nothing to use" path, the next command).
+ * The bar is the local player's (0x276278, 0x27bcd0); other machines see the action 90 with the mark (above). */
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
 #include "frenzy.h"
 #include "wystone.h"
+#include "wystone_ui.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define STACK(regs) ((uint8_t *)&(regs)[8])   /* the hooked function's sp: the trampoline pushed 8 words */
@@ -163,11 +188,6 @@ int wystone_tick_c(uint32_t *regs)
         } else if (h->recharge[k] > 0 && timerDown(pl, &h->recharge[k], 1.0f)) {
             logf("wystone: stone %u (slot %u) ready", t, k);
         }
-#ifdef TEST_WYSTONE
-        /* test: used as soon as it is ready and the hunter stands idle (common / weapon action 4, G) */
-        if (h->active[k] <= 0 && h->recharge[k] <= 0 && pl == local_hunter() && FIELD(uint16_t, pl, PL_ACTION) == 4)
-            wystone_use(pl, k);
-#endif
     }
     return 0;
 }
@@ -313,5 +333,153 @@ HI_ENTRY(wystone_brace)
     logf("wystone: Brace: damage taken %d -> %d", (int32_t)fp[0], (int32_t)(fp[0] * BRACE_RATE));
 #endif
     fp[0] *= BRACE_RATE;
+    return 0;
+}
+
+/* ---- the item bar (header: "The item bar") ---- */
+#define BAR_IDX     50          /* our virtual indices 50 / 51: GU's slot indices end at 49 (0x19b670) */
+#define GU_LAST_IDX 49
+#define REC_SIZE    56          /* rItemData record (items.c) */
+#define REC_COLOUR  0x19
+#define WHETSTONE   56          /* GU item: its record is the stones' (0x2f80f8 case of items 56 / 252 / 362) */
+#define GREY        10          /* GU's grey item colour (S: Ancient Shard, Dark Stone use it) */
+#define GU_ORDER_END 31         /* 0x19bfcc forward from 31 = GU's first entry (its jump table: 31 -> 0) */
+
+typedef uint32_t (*bar_next_t)(void *mgr, uint32_t index, uint32_t back);
+typedef void (*ui_show_t)(void *panel, uint32_t a, uint32_t b, uint32_t on);
+typedef void (*ui_text_t)(void *panel, uint32_t a, uint32_t b, const char *text);
+#define bar_next FN(bar_next_t, 0x19bfcc)
+#define ui_show  FN(ui_show_t, 0x56e530)
+#define ui_text  FN(ui_text_t, 0x56e808)
+
+static const uint8_t s_colour[6] = { 0, 7, 6, 1, 5, 5 };    /* 4U item table +5 of 1237..1240 / 1725 */
+static struct { uint16_t item; int16_t count; } s_bar[2];
+static uint8_t s_rec[2][REC_SIZE];
+static uint8_t s_rec_ok[2];
+static int s_nest;              /* wyb_next calling GU's own step */
+
+/* the local hunter's stone of slot k as a bar item (its mark), 0 = none; *state as wystone_slot */
+static uint32_t bar_mark(int k, int *state)
+{
+    int level, t = wystone_slot(local_hunter(), k, &level, state);
+    return t ? WY_ITEM | (uint32_t)k << 4 | (uint32_t)t << 1 | (uint32_t)(level - 1) : 0;
+}
+
+static void *bar_slot(int k)
+{
+    int state;
+    uint32_t m = bar_mark(k, &state);
+    s_bar[k].item = (uint16_t)m;
+    s_bar[k].count = m ? 1 : 0;
+    return &s_bar[k];
+}
+
+/* 0x19b670 (mgr, index, mode): our indices -> our slot (never null: the bar reads it unchecked, vt39) */
+int wyb_slot_c(uint32_t *regs)
+{
+    uint32_t k = regs[R1] - BAR_IDX;
+    if (k > 1) return 0;
+    regs[R0] = (uint32_t)(uintptr_t)bar_slot((int)k);
+    return 1;
+}
+
+/* 0x19b6e4 (mgr, item, mode): the slot holding an item; a mark -> our slot while it holds that stone */
+int wyb_find_c(uint32_t *regs)
+{
+    uint32_t m = regs[R1] & 0xffff;
+    if (!IS_MARK(m)) return 0;
+    int k = (int)(m >> 4 & 1);
+    regs[R0] = ((uint16_t *)bar_slot(k))[0] == m ? (uint32_t)(uintptr_t)&s_bar[k] : 0;
+    return 1;
+}
+
+static uint32_t gu_step(void *mgr, uint32_t index, uint32_t back)
+{
+    s_nest = 1;
+    uint32_t r = bar_next(mgr, index, back) & 0xffff;
+    s_nest = 0;
+    return r;
+}
+
+static int gu_has(const uint8_t *mgr, uint32_t i)
+{
+    return i <= GU_LAST_IDX && FIELD(int16_t, mgr, 28 + 4 * i) >= 1 && FIELD(uint16_t, mgr, 26 + 4 * i);
+}
+
+/* GU's forward order (0x19bfcc): 0..23, 32..39, 40..49, 24..31 */
+static uint32_t gu_pos(uint32_t i)
+{
+    return i < 24 ? i : i < 32 ? i + 18 : i - 8;
+}
+
+/* 0x19bfcc (mgr, index, back): GU's step, the stones after GU's last entry */
+int wyb_next_c(uint32_t *regs)
+{
+    uint8_t *mgr = (uint8_t *)regs[R0];
+    uint32_t idx = regs[R1] & 0xffff, back = regs[R2] != 0, v[2], n = 0, r;
+    int state, j = -1;
+    if (s_nest) return 0;
+    for (int k = 0; k < 2; k++) if (bar_mark(k, &state)) v[n++] = BAR_IDX + k;
+    if (!n) return 0;
+    for (uint32_t i = 0; i < n; i++) if (v[i] == idx) j = (int)i;
+    if (j >= 0 && !back && (uint32_t)j + 1 < n) r = v[j + 1];
+    else if (j > 0 && back) r = v[j - 1];
+    else if (j >= 0 || idx > GU_LAST_IDX) {                 /* past the stones: GU's first / last entry */
+        uint32_t f = gu_step(mgr, GU_ORDER_END, 0);
+        r = !gu_has(mgr, f) ? v[back ? n - 1 : 0] : back ? gu_step(mgr, f, 1) : f;
+    } else {
+        uint32_t g = gu_step(mgr, idx, back);
+        int wrap = !gu_has(mgr, g) || (back ? gu_pos(g) >= gu_pos(idx) : gu_pos(g) <= gu_pos(idx));
+        r = wrap ? v[back ? n - 1 : 0] : g;
+    }
+    regs[R0] = r;
+    return 1;
+}
+
+/* 0x192530 (rItemData, id): a mark -> the Whetstone's record in the stone's colour, grey while it cannot be used */
+int wyb_rec_c(uint32_t *regs)
+{
+    uint8_t *tbl = (uint8_t *)regs[R0];
+    uint32_t m = regs[R1], k = m >> 4 & 1, t = m >> 1 & 7;
+    int state = 0;
+    if (!IS_MARK(m) || m > 0xffff || t > WYSTONE_PROTO_DRIVE || FIELD(uint32_t, tbl, 0x64) <= WHETSTONE) return 0;
+    if (!s_rec_ok[k]) {
+        const uint8_t *w = FIELD(uint8_t *, tbl, 0x6c) + REC_SIZE * WHETSTONE;
+        for (int i = 0; i < REC_SIZE; i++) s_rec[k][i] = w[i];
+        s_rec_ok[k] = 1;
+    }
+    s_rec[k][REC_COLOUR] = bar_mark((int)k, &state) == m && state ? GREY : s_colour[t];
+    regs[R0] = (uint32_t)(uintptr_t)s_rec[k];
+    return 1;
+}
+
+/* 0x550744 (panel, item, a, b, cache): the name line of a bar entry, as GU's (show, text, cache) */
+int wyb_name_c(uint32_t *regs)
+{
+    uint32_t m = regs[R1] & 0xffff;
+    uint16_t *cache = *(uint16_t **)STACK(regs);
+    const char *name = IS_MARK(m) ? wystone_name((int)(m >> 1 & 7), (int)(m & 1) + 1) : 0;
+    if (!name) return 0;
+    if (cache && *cache == m) {
+        regs[R0] = 0;
+        return 1;
+    }
+    ui_show((void *)regs[R0], regs[R2], regs[R3], 1);
+    ui_text((void *)regs[R0], regs[R2], regs[R3], name);
+    if (cache) *cache = (uint16_t)m;
+    regs[R0] = 1;
+    return 1;
+}
+
+/* 0x2eb9e0 (the request handler's item command, r0 = the slot, r4 = the player): our slot uses the stone (MID_EXIT
+ * 0x2ecee0: the handler's "done" return); a stone that is not ready reads as no slot (GU's next command) */
+int wyb_use_c(uint32_t *regs)
+{
+    for (int k = 0; k < 2; k++) {
+        if (regs[R0] != (uint32_t)(uintptr_t)&s_bar[k]) continue;
+        if (s_bar[k].item && wystone_use((void *)regs[R4], k)) return 1;
+        regs[R0] = 0;
+        return 0;
+    }
     return 0;
 }

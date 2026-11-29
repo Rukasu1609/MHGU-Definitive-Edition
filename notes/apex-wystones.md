@@ -291,9 +291,7 @@ GU (C unless marked):
   with 0x2b6e94(player, 0, action, 0, 0) (vt+0x68c; S). A stone's use (module/wystone.c): player+0x2520 = 0xfe00 |
   slot << 4 | type << 1 | level - 1 (GU's action variable message carries +0x2520: netPlActionVariableProcedure
   0x2092a8, S), action 90; hooks 0x2d6700 (jump), 0x2d67a8 (activate, no item use), 0x2d68cc (no frame-274 sound).
-- How the item bar starts action 90 (open): the request builder 0x27ca28 allows request 90 on the item-use button
-  (pad bits player+0x13f4, the button mask 0x65f93c) by the selected item's kind bits player+0x1444; the bar itself
-  is cUIOCPanelItemSelector(L / S); appending entries is not done (wystone_slot / wystone_use are its interface).
+- How the item bar starts action 90: see "The item bar" below (the request handler 0x2e9d54 and vt+0x5b8, C).
 - Damage taken 0x178b00 (4U 0xbe8dfc, W): wystone_brace at 0x1793f8 (both kind paths meet; r4 kind, r9 hunter,
   sp+0x44 the attacker, S).
 - Damage dealt (C): the hunter handlers 0x176ad0 (melee) / 0x173a24 (shots): attack record r6 (+56 the motion value,
@@ -303,7 +301,7 @@ GU (C unless marked):
   (uFestaEnemy 0x9d8b4) per attack+0x40 bit after the damage (hook 0x9d8c0).
 - Timers: wystone_tick at 0x2a49e8 (0x2a49c0 = GU's hunter status update with the virus tick, r4 = player).
 - Selection: module/wystone_ui.c's wystone_sel (a level per slot).
-Open: the item-bar entries, the HUD, SE 431, Drive's attack +0x44 bit 0 condition and +0.05 branch, the overcome
+Open: the HUD, SE 431, Drive's attack +0x44 bit 0 condition and +0.05 branch, the overcome
 k = 0.5 cases (4U weapon / motion IDs), LDN sync of a remote hunter's stones beyond the marked action.
 
 ## Wystone selection UI (the maintainer, 2026-11-29)
@@ -348,3 +346,27 @@ own cm202_060), no variant-3 registry ID or names in GU (C). The only Apex lefto
 (frenzy_gate_1..9) and the bit-0x20 tests, already used. Unlike G-rank Crimson Fatalis, nothing to reuse: the 4U graft
 stays. To watch in the playtest: the slot-130 Apex flags, the slot-119 / 129 floats (Najarala 0.91 / 0.89, Seregios
 0.90 / 0.85), Seregios' slot-19 turn constants, Najarala's slot-127 action remap vs our pick hook.
+
+### The item bar (2026-11-29; module/wystone.c "The item bar")
+GU (C unless marked): the bar's selection is the local player's u16 +0x3298, an index into the pouch manager's 50
+slots {u16 item, s16 count} at mgr+26 (mgr = [0x183a828]; 0..23 the pouch, 32..49 more stacks, 24..31 only while
+0x27c7ec(player, 1)). Slot getter 0x19b670(mgr, index, mode): 0 past 49. Step 0x19bfcc(mgr, index, back): forward
+0..23, 32..39, 40..49, 24..31 (gated), wrapping to 0 (back table 0x1625bb0), skipping count < 1 and items 0x194250
+refuses; callers the player's left / right 0x2f7f38, cUIOCPanelItemSelector vt39 0x650d20 (the neighbour chain),
+cUIOFormItemWindow 0x562f60, the pouch add 0x19b7fc and removal 0x19d354 (both leave an index past 49 alone). Drawing:
+icon cell record +0x18 and colour +0x19 (0x54e96c, called by the selectors' vt38), the name 0x550744 (record +0x08 x 2
+-> itemData text, cached per panel), the count 0x55080c. Use: the request handler 0x2e9d54 (local players, 0x27bcd0),
+commands 238 / 255: slot 0x287fec(player, +0x3298, 2) (0x2eb414) or by item 0x28802c (0x2eb9cc), both at 0x2eb9e0;
+the item goes to vt+0x5b8 = 0x2f80f8 (items 56 Whetstone / 252 Alchemy Whetstone / 362 Whetfish: kind 1, action 90;
+gunners only with skill 89), then +0x2520 = the item and the action. The handler's return value is unused (0x29be2c).
+The radial / shortcut menu lists items by their ID (configured sets), not the selection: no stone there (S).
+Ours: virtual indices 50 / 51 (no pouch slot: never stolen, consumed or saved). wyb_slot 0x19b670 / wyb_find 0x19b6e4
+give a static slot {mark, 1} (the use mark of wystone.c, so record, name and use know the stone); wyb_next 0x19bfcc
+puts the stones after GU's last entry (where its step wraps); wyb_rec 0x192530 (the record getter behind 0x194228)
+gives a mark a copy of the Whetstone's record (icon 42, count shown as GU shows the Whetstone's) in 4U's colour of the
+stone (4U item table: Brace 7, Element 6, Force 1, Drive 5), grey (10, S) while the slot is active or recharging;
+wyb_name 0x550744 4U's item name (wystone_ui.c); wyb_use 0x2eb9e0: our slot -> wystone_use, the handler returns at
+0x2ecee0 when started; a stone not ready reads as no slot (GU's next command, no sound).
+Icons: 4U's stones use icons 104..107 (C); GU's items use icons up to 105 and 105 is GU's Alchemy Barrel, so 4U's
+cells are not GU's (S): the Whetstone's icon in 4U's colours instead (a deviation; GU's item atlas cells 104 / 106 /
+107 not looked at). Untested in game.
