@@ -11,7 +11,9 @@ kept (same order, names and contents) except the model, its MRL and its parts st
        the games, the skeletons are the same by id: C), positions as they are (both games share the model frame,
        AABB and cube side: C, asserted), 4U's group records for 50 / 51, one material per 'vir' material. GU's
        meshes, groups, materials, envelopes and buffers stay byte for byte; the overlay's vertices follow as their own
-       stream (vertexStart 0, indices local to the mesh, as mod4u2gu's vertex-colour meshes).
+       stream (vertexStart 0, indices local to the mesh, as mod4u2gu's vertex-colour meshes). + 4U's other frenzy-only
+       meshes (frenzy_plan: eyes, add glows, Zinogre's light) in groups 50 / 51, on GU's own material where its
+       texture keeps 4U's layout under them (ON_GU_MATERIAL), else on a material and texture of their own (MRL, TEX).
   MRL  GU's MRL + the overlay material(s) on Capcom's constant-colour overlay preset (GU em076_00 mat 3 'add_const',
        Capcom's conversion of 4U's CBMaterialConstant overlays: monsters/desert_seltas) with 4U's blend, depth and
        raster states (the depth bias: 4U lifts the coplanar overlay with RSMeshBiasN, without it the overlay
@@ -77,6 +79,48 @@ assert mrl_build.TEMPLATES[OVERLAY_TEMPLATE] == ADD_CONST
 
 def is_overlay(name):
     return 'vir' in name.lower()
+
+
+# 4U draws a group only while frenzied when one of its visibility rows (emd +0x88, emdata4u.part_rows) is cond 10 mode 1
+# (4U W+0x53a, the frenzy look: C per the Monoblos / Stygian ports). Besides the veins those groups hold, on 25 species
+# (C, 4U data): the frenzy eye (a copy of the normal eye, same material, UVs moved by a constant offset onto the
+# eye's frenzy texels; 4U hides the normal eye under cond 10 mode 0 on 18 of them), add glows (Rathian, Rathalos,
+# Kecha Wacha, Seltas, Nerscylla, Gravios, Seregios, Diablos) and Zinogre's light_01 (his group 52). They join the
+# overlay in the groups module/frenzy.c shows: 50 / 51 as they are, Zinogre's 52 as 51 (his 4U 51 is the charge
+# light, state bit 128, not a frenzy mesh).
+FRENZY_GROUP = {50: 50, 51: 51, 52: 51}
+# GU's eye material where GU renamed it: the 4U m01_eye of Gendrome / Velocidrome is GU's m00_eye (as Iodrome's)
+EYE_MAP = {'em015_00': {'XfB__m01_eye': 'XfB__m00_eye'}, 'em014_00': {'XfB__m01_eye': 'XfB__m00_eye'}}
+# species whose frenzy meshes draw with GU's own material of the same name (Capcom's conversion of that 4U material,
+# the one GU's normal eye uses): its texture keeps 4U's layout under them (texel correlation 4U / GU at the meshes'
+# own UVs over their triangles 0.73..0.95, C). The rest get a material of their own on 4U's texture: Rathian 0.36,
+# Rathalos 0.14, Kecha Wacha 0.24, Zamtrios 0.11, Zinogre 0.21, Diablos -0.10 (GU's atlas lost those texels) and the
+# add / light materials GU has none of (Rathian, Rathalos, Seregios, Diablos, Zinogre)
+ON_GU_MATERIAL = {'em008_00', 'em009_00', 'em015_00', 'em016_00', 'em014_00', 'em021_00', 'em023_00', 'em066_00',
+                  'em068_00', 'em076_00', 'em069_00', 'em070_00', 'em018_00', 'em004_00', 'em005_00', 'em063_00',
+                  'em061_00', 'em077_00', 'em017_00'}
+
+
+def frenzy_plan(gid, e4, mg, m4):
+    """the frenzy meshes besides the veins: ({4U mesh index: (GU group, GU material index)}, [(GU name, 4U name)] of
+    their new materials, numbered after the veins'"""
+    rows = emdata4u.part_rows(emdata4u.load_4u('em%03d' % e4)['emd'])
+    frz = {g for g, c, m, p, t in rows if c == 10 and m == 1}
+    n4, ng = m4['material_names'], mg['material_names']
+    base = mg['materials'] + sum(1 for n in n4 if is_overlay(n))
+    extra, new = {}, []
+    for k, x in enumerate(m4['mesh_list']):
+        name = n4[x['material']]
+        if x['group'] not in frz or is_overlay(name): continue
+        gname = EYE_MAP.get(gid, {}).get(name, name)
+        if gid in ON_GU_MATERIAL and gname in ng:
+            mi = ng.index(gname)
+        else:
+            own = name + '_frenzy' if name in ng else name
+            if (own, name) not in new: new.append((own, name))
+            mi = base + new.index((own, name))
+        extra[k] = (FRENZY_GROUP[x['group']], mi)
+    return extra, new
 
 
 def gu_mod(d, m, groups=(), names=(), meshes=(), envs=(), vb=b'', ib=b'', verts=0, tris=0):
@@ -160,15 +204,22 @@ def closest_points(P, T):
     return out, dist
 
 
-def overlay_mod(dg, mg, d4, m4, snap=None):
+def overlay_mod(dg, mg, d4, m4, snap=None, extra=None, extra_names=()):
     """GU MOD bytes with 4U's overlay meshes; returns (bytes, overlay groups, [(4U material name, GU material index)],
-    number of vertices moved onto GU's surface). snap: SNAP's GU group, or None"""
+    number of vertices moved onto GU's surface). snap: SNAP's GU group, or None. extra: {4U mesh index: (GU group, GU
+    material index)} of the frenzy meshes (frenzy_plan), extra_names: their new material names, after the veins'"""
     # the position frame is the AABB's min corner + the cube side; Rajang's AABB max y differs (GU 127.22, 4U 126.31)
     assert mg['aabb'][:3] == m4['aabb'][:3] and mg['invbind'][0][0] == m4['invbind'][0][0], 'model frames differ'
     over = [i for i, n in enumerate(m4['material_names']) if is_overlay(n)]
     names = [m4['material_names'][i] for i in over]
-    assert not set(names) & set(mg['material_names']), 'GU has an overlay material name already'
+    extra = extra or {}
+    assert not set(names + list(extra_names)) & set(mg['material_names']), 'GU has an overlay material name already'
     gu_index = {i: mg['materials'] + k for k, i in enumerate(over)}
+    target = {}                                       # 4U mesh index -> (GU group, GU material index)
+    for k, x in enumerate(m4['mesh_list']):
+        if x['material'] in over: target[k] = (x['group'], gu_index[x['material']])
+    assert not set(target) & set(extra), 'a frenzy mesh is a vein mesh'
+    target.update(extra)
     # 4U bone array index -> bone id -> GU bone array index
     id_of = {m4['remap'][b]: b for b in range(256) if m4['remap'][b] != 255}
     lut = np.full(256, 255, np.int64)
@@ -181,10 +232,10 @@ def overlay_mod(dg, mg, d4, m4, snap=None):
     vb, ib, recs, envs = bytearray(), bytearray(), [], []
     nverts = tris = 0
     mesh_index = max(x['meshIndex'] for x in mg['mesh_list']) + 1
-    for x in m4['mesh_list']:
-        if x['material'] not in over: continue
+    for k, x in enumerate(m4['mesh_list']):
+        if k not in target: continue
         pos, nrm, uv, gb, w, tan = mod4u2gu.read_4u_vertices(d4, m4, x)
-        if surface is not None:
+        if surface is not None and x['material'] in over:
             near, dist = closest_points(pos, surface)
             far = dist * L > SNAP_MIN
             pos = np.where(far[:, None], near, pos)
@@ -203,7 +254,7 @@ def overlay_mod(dg, mg, d4, m4, snap=None):
         vb += enc.tobytes()
         vb += b'\0' * (-len(vb) % 16)
         ib += local.tobytes() + b'\xff\xff'
-        d0 = x['group'] | (gu_index[x['material']] << 12) | (x['lod'] << 24)
+        d0 = target[k][0] | (target[k][1] << 12) | (x['lod'] << 24)
         d1 = (1 | (x['shape'] << 1) | (x['sort'] << 2) | (min(4, max(3, nweights)) << 3) | (x['alpha'] << 8) |
               (mod4u2gu.GU_STRIDE << 16) | (x['prim'] << 24) | (x['binflip'] << 30))
         recs.append(struct.pack('<HHIIIIIIIIBBHHHI', mod4u2gu.gu_drawmode(x['drawMode']), x['numVertices'], d0, d1, 0,
@@ -213,11 +264,15 @@ def overlay_mod(dg, mg, d4, m4, snap=None):
         mesh_index += 1
         nverts += x['numVertices']
         tris += len(mod4u2gu.strip_triangles(m4['ib'], x['indexStart'], x['numIndices']))
-    groups = sorted({x['group'] for x in m4['mesh_list'] if x['material'] in over})
+    src = {}                                          # GU group -> the 4U group whose record it takes
+    for k, (g, _) in target.items():
+        assert src.setdefault(g, m4['mesh_list'][k]['group']) == m4['mesh_list'][k]['group'], 'two 4U groups in GU group %d' % g
+    groups = sorted(src)
     assert not set(groups) & {g[0] for g in mg['group_list']}, 'GU uses an overlay group already'
     og = m4['offsets']['groups']
-    grecs = [d4[og + 32 * i:og + 32 * i + 32] for i, g in enumerate(m4['group_list']) if g[0] in groups]
-    out = gu_mod(dg, mg, grecs, names, recs, envs, bytes(vb), bytes(ib), nverts, tris)
+    rec4 = {g[0]: d4[og + 32 * i:og + 32 * i + 32] for i, g in enumerate(m4['group_list'])}
+    grecs = [struct.pack('<I', g) + rec4[src[g]][4:] for g in groups]
+    out = gu_mod(dg, mg, grecs, names + list(extra_names), recs, envs, bytes(vb), bytes(ib), nverts, tris)
     return out, groups, list(zip(names, (gu_index[i] for i in over))), moved
 
 
@@ -246,18 +301,22 @@ def gu_mrl(d, r, textures=(), mats=(), anims=None):
     return out + b''.join(a for _, _, a in rows)
 
 
-def overlay_material(rom, r4, name, tex_index):
+def overlay_material(rom, r4, name, tex_index, gu_name=None, template=OVERLAY_TEMPLATE):
     """(15 words, parameter block) of one overlay material on OVERLAY_TEMPLATE with 4U's states, type, depth-bias
-    nibble and constant colour (CBMaterialConstant -> $Globals.fConstantColor, mrl_anim.CONSTANT_MAP)"""
+    nibble and constant colour (CBMaterialConstant -> $Globals.fConstantColor, mrl_anim.CONSTANT_MAP). Another
+    template (a frenzy eye's GU eye material) keeps its own constants, every texture slot on tex_index. gu_name: the
+    material's name in GU when it is not 4U's"""
     mm = [x for x in r4['mats'] if x['name'] == mrl.name_hash(name)][0]
     states = [s for s in mm['states'] if s and s[:2] in ('BS', 'DS', 'RS')]
-    cb = [v for n, t, v in mm['params'] if t == 1 and n == 'CBMaterialConstant']
-    assert cb, '%s: not a constant-colour material (no CBMaterialConstant)' % name
-    fo, rows, cols = mrl.cb_layout(0x20, 'CBMaterialConstant')['fMaterialConstantBase']
-    base = struct.unpack_from('<%df' % (rows * cols), mm['block'], cb[0] + 4 * fo)
-    consts = {g: tuple(f(base, 1.0)) for g, f, _ in mrl_anim.CONSTANT_MAP[('CBMaterialConstant', 'fMaterialConstantBase')]}
+    consts = {}
+    if template == OVERLAY_TEMPLATE:
+        cb = [v for n, t, v in mm['params'] if t == 1 and n == 'CBMaterialConstant']
+        assert cb, '%s: not a constant-colour material (no CBMaterialConstant)' % name
+        fo, rows, cols = mrl.cb_layout(0x20, 'CBMaterialConstant')['fMaterialConstantBase']
+        base = struct.unpack_from('<%df' % (rows * cols), mm['block'], cb[0] + 4 * fo)
+        consts = {g: tuple(f(base, 1.0)) for g, f, _ in mrl_anim.CONSTANT_MAP[('CBMaterialConstant', 'fMaterialConstantBase')]}
     extra = dict(mtype=int(re.search(r'_m(\d\d)_', name).group(1)), bias=(mm['words'][7] >> 16) & 0xF)
-    b = mrl_build.build(rom, [(name, OVERLAY_TEMPLATE, {'tAlbedoMap': tex_index}, states, consts, extra)], [])
+    b = mrl_build.build(rom, [(gu_name or name, template, {'tAlbedoMap': tex_index}, states, consts, extra)], [])
     w = struct.unpack_from('<15I', b, 0x1C)
     return w, b[w[13]:w[13] + w[2]], states
 
@@ -420,8 +479,9 @@ def build(gid, lv2=False):
         raise SystemExit('%s: 4U em%03d has no frenzy layer GU can take' % (gid, e4))
     new_tex, new_mats, groups = [], [], []
     mod_out = dg
-    if any(is_overlay(n) for n in m4['material_names']):
-        mod_out, groups, gmats, moved = overlay_mod(dg, mg, d4, m4, SNAP.get(gid))
+    extra, fmats = frenzy_plan(gid, e4, mg, m4)
+    if extra or any(is_overlay(n) for n in m4['material_names']):
+        mod_out, groups, gmats, moved = overlay_mod(dg, mg, d4, m4, SNAP.get(gid), extra, [a for a, _ in fmats])
         if gid in SNAP:
             notes.append('overlay: %d vertices more than %g units from GU\'s surface moved onto GU group %d' % (
                 moved, SNAP_MIN, SNAP[gid]))
@@ -437,6 +497,36 @@ def build(gid, lv2=False):
             new_mats.append((w, block))
             notes.append('overlay material %s (GU material %d): %s, states %s, texture %s%s' % (
                 name, gi, OVERLAY_TEMPLATE, states, path.split('\\')[-1], ' (4U\'s, converted)' if own else ' (GU\'s)'))
+        for gu_name, name in fmats:
+            mm = [m for m in r4['mats'] if m['name'] == mrl.name_hash(name)][0]
+            src = r4['textures'][[v for n, t, v in mm['params'] if n == 'tAlbedoMap'][0] - 1][1]
+            path = P + src.split('\\')[-1].replace('em%03d' % e4, gid)
+            gu_tex = [k for k, (_, p) in enumerate(rg['textures']) if p == path]
+            if gu_tex:      # GU kept 4U's texture under its name (Seregios' 02_BM: his frenzy eye correlates 0.93 on it)
+                idx = gu_tex[0] + 1
+            else:
+                assert path not in arc_names, '%s: GU has a texture %s already' % (gid, path)
+                if path not in [p for p, _ in new_tex]:
+                    new_tex.append((path, tex.encode_gu(tex.decode(F4[(src, T['TEX'])]), 'bc3')))
+                idx = len(rg['textures']) + 1 + [p for p, _ in new_tex].index(path)
+            if any(n == 'CBMaterialConstant' for n, t, v in mm['params'] if t == 1):
+                key = OVERLAY_TEMPLATE
+            else:                                    # an eye: GU's eye material of the species as the template
+                gname = EYE_MAP.get(gid, {}).get(name, name)
+                assert gname in mg['material_names'], '%s: no GU material %s for the frenzy mesh template' % (gid, gname)
+                key = 'frenzy_%s_%s' % (gid, gname)
+                mrl_build.TEMPLATES.setdefault(key, ('/nativeNX/arc/enemy/%s.arc' % gid, stem,
+                                                     [m['name'] for m in rg['mats']].index(mrl.name_hash(gname))))
+            w, block, states = overlay_material(rom, r4, name, idx, gu_name, key)
+            new_mats.append((w, block))
+            notes.append('frenzy material %s (4U %s, GU material %d): %s, states %s, texture %s%s' % (
+                gu_name, name, mg['materials'] + len(new_mats) - 1, key, states, path.split('\\')[-1],
+                ' (GU\'s)' if gu_tex else ' (4U\'s, converted)'))
+        for k, (g, mi) in sorted(extra.items()):
+            x = m4['mesh_list'][k]
+            notes.append('frenzy mesh: 4U mesh %d (group %d, %s, %d vertices) -> GU group %d, material %d %s' % (
+                k, x['group'], m4['material_names'][x['material']], x['numVertices'], g, mi,
+                'GU\'s own' if mi < mg['materials'] else 'new'))
         r, states = emdata4u.parse_xfs_states(xfs)
         data, nobj = emdata4u.xfs_states(states)
         assert data == xfs[r:], 'XFS round trip differs: emdata4u.xfs_states no longer matches GU files'
