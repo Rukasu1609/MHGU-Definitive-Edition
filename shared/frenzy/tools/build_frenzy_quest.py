@@ -88,10 +88,12 @@ from romfs import RomFS             # noqa: E402
 from build_em057_01_quest import quest_4u, zako_4u, esl_gu, objectives_4u   # noqa: E402 (via tour4u's path)
 
 NAME = 'frenzy'
-STAGE_GU = {1: 11, 3: 13, 4: 14, 5: 24, 11: 9, 15: 12, 16: 16}
-# 4U stages: Ancestral Steppe, Primal Forest, Frozen Seaway, Heaven's Mount (GU 24 = the heavens_mount alias, its
-# [[quest]] map), Arena, Volcanic Hollow, Sanctuary (GU 16, where GU's own Shagaru Magala quests 10334 / 10701 / 11408
-# are, C; the CSV's 18 is not Shagaru's)
+STAGE_GU = {1: 11, 2: 13, 3: 13, 4: 14, 5: 24, 11: 9, 15: 12, 16: 16}
+# 4U stages: Ancestral Steppe, Sunken Hollow (GU 13 = the sunken_hollow alias of the Primal Forest, its [[quest]] map),
+# Primal Forest, Frozen Seaway, Heaven's Mount (GU 24 = the heavens_mount alias, its [[quest]] map), Arena, Volcanic
+# Hollow, Sanctuary (GU 16, where GU's own Shagaru Magala quests 10334 / 10701 / 11408 are, C; the CSV's 18 is not
+# Shagaru's)
+MAP_4U = {2: 'sunken_hollow', 5: 'heavens_mount'}  # 4U stage -> the map package of its GU stage alias ([[quest]] map)
 NAME_4U = {43: 'Savage Deviljho', 45: 'Furious Rajang'}   # 4U emName names these variants like their base (tour4u)
 INTRUDER_FLAG = quest4u.INTRUDER_FLAG   # questData +0x16F bit 3: set exactly with +0xCC (C)
 URGENT = 0x1
@@ -112,6 +114,8 @@ PART_CODE = {
     (22, 5): 4,     # Zamtrios tail (S: GU 14 = head and tail)
     (2, 2): 1,      # Rathalos head (S: GU 12 = head + wings, wings 2)
     (30, 5): 4,     # Yian Garuga back (S: GU 14 = head + back)
+    (13, 2): 1,     # Gendrome head (C: q10111's subquest text names the head)
+    (21, 4): 3,     # Tetsucabra back (C: q10224's subquest text names the back)
     (17, 8): 3,     # Congalala tail (G: GU's Congalala break record has groups 10 / 20 / 30, its subquests name only
                     # 1 crest and 2 claws; the third taken for the tail)
 }
@@ -175,6 +179,19 @@ QUESTS = {
     # 4U has no plain G Yian Garuga quest (C, the CSV): GU's G3 single Garuga (11302) as is; size 125 % (4U)
     62201: dict(star=12, rows={0: ('ref', 10819)}),
     62203: dict(star=14, rows={0: ('ref', 60226)}),
+    # Sunken Hollow (map sunken_hollow, 2026-11-29: once PR #60 brought the map)
+    609: dict(star=5, rank=0, rows={0: ('ref', 408), 1: ('partner', 0)}),
+    # Gendrome (frenzy 1) then Khezu (frenzy 2, 4U list 1 = second round), hunt all. 4U's caravan 6-star finale of both
+    # species, above all their plain 4U Low Rank quests (513, two frenzied Khezu at 4U 5 stars, is GU's village 4):
+    # GU's top village Low Rank multi records are Gendrome 5 (522, 11 / 14 / 4) and Khezu 4 (423), and 5 is GU's top
+    # village Low Rank star with Khezu at all (q507, a type-4 quest: no regular record): village 5, multi vs multi.
+    # Gendrome by 4U's ratio over m00408 (4U's caravan Congalala + Gendrome, multi); Khezu has no GU record at village 5:
+    # his rows by 4U's ratio to the Gendrome here (615's Zamtrios rule), record bytes of his nearest (423)
+    10837: dict(star=13, rows={0: ('ref', 60219), 1: ('ref', 10813)}, rows_from={0: 11348, 1: 11348}),
+    # Nerscylla + Tetsucabra (frenzy 1 both), both targets. GU has Nerscylla in G2..G4 and Tetsucabra in G1..G3, its
+    # only G multi record of either is Nerscylla's G3 11348 (58 / 94 / 86, the Primal Forest): G3 (the CSV's), multi
+    # vs multi, 11348's rows for both (Tetsucabra has only intruder records at G3: his record bytes from them); 4U
+    # ratios over m60219 / m10813 (the CSV's plain G references), floored
 }
 _SETS = {}           # setEmMain name -> data over every quest built: one content per name, as GU's
 
@@ -258,12 +275,14 @@ class GU:
                           any(role == 'intruder' and (r[4], r[5], r[6]) == rows for k, r, role in self.slots(d)))
 
     def nearest_record(self, gid, star):
-        """any record of gid (no aura) at the nearest star, the same rank group first: (GU quest, record)"""
+        """any record of gid (no aura) at the nearest star, the same rank group first, a regular quest's first (q507's
+        type-4 Khezu restores 10 times): (GU quest, record)"""
         grp = lambda s: 0 if s <= 3 else 1 if s <= 7 else 2
         other = (lambda d: d[0x13] != self.rank) if self.rank is not None else (lambda d: grp(d[0x12]) != grp(star))
-        cands = [(other(d), abs(d[0x12] - star), qid, r) for qid, d in self.qd.items()
+        odd = lambda qid, d: d[0x10] not in (0, 1, 2, 5)
+        cands = [(other(d), odd(qid, d), abs(d[0x12] - star), qid, r) for qid, d in self.qd.items()
                  for r in self.recs(d) if r[0] == gid and not r[2]]
-        return min(cands)[2:]
+        return min(cands)[3:]
 
     def icon(self, gid):
         """GU's board icon of monster gid: the icon of a GU quest whose first boss it is (no aura)"""
@@ -320,7 +339,7 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
     intr = quest4u.intruders_4u(q4)                          # weight > 0
     assert not intr or len(bosses) <= 2, (m4, 'intruders after more than two bosses')
     stage = STAGE_GU[q4[0xC4]]
-    assert (stage == 24) == (spec_q.get('map') == 'heavens_mount'), (m4, 'package.toml map against the 4U stage')
+    assert spec_q.get('map') == MAP_4U.get(q4[0xC4]), (m4, 'package.toml map against the 4U stage')
     objs, sub4 = objectives_4u(q4)
     star = spec['star']
     multi = len(bosses) >= 2
