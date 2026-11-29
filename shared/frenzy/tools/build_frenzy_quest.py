@@ -39,6 +39,9 @@ Rows (HP / attack / other) per boss (rows()):
             another species, when GU has no record of the species of the quest's kind at that star (single vs single,
             multi vs multi; asserted); the record bytes stay the species' own.
   as        (boss index): that boss's rows (2628).
+  wave      (boss index): that boss's rows with this boss's 4U HP / attack ratio to it (the nearest em_nando row, no
+            floor) and its other row: a 4U quest that gives every wave boss one row set (11037: HP / other rows equal,
+            attack rows by wave) keeps it in GU, the species' own GU records left out (the maintainer, 2026-11-29).
   none      the base's rows (1.0).
   Size % = 4U's (0 -> 100). A 4U spawn count above 1 (Seltas Queen's Seltas: 99 / 5) = GU's restore count (its
   base's, 5 as GU's Queen quests 10605 / 10727 / 11305 when the base has none).
@@ -407,7 +410,7 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
     recs, info, frenzy = [bytes(13)] * 5, [], []
     tiers = lambda m: ('multi', 'single', 'intruder') if m else ('single', 'multi', 'intruder')
     hp_of = {}
-    for i, b in sorted(enumerate(bosses), key=lambda ib: spec['rows'][ib[0]][0] in ('partner', 'as')):   # those last
+    for i, b in sorted(enumerate(bosses), key=lambda ib: spec['rows'][ib[0]][0] in ('partner', 'as', 'wave')):   # those last
         found = G.base_record(b['gid'], star, tiers(multi))
         base_q, base = found if found else (None, None)
         bytes_q, bytes_r = found if found else G.nearest_record(b['gid'], star)
@@ -441,6 +444,13 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         elif how[0] == 'as':
             hp, atk, other = hp_of[how[1]]
             note += ', rows of boss %d' % how[1]
+        elif how[0] == 'wave':
+            pr4 = stats_block(q4, bosses[how[1]]['block'])
+            r_hp, r_atk = row4u(exe, r4[1])[0] / row4u(exe, pr4[1])[0], row4u(exe, r4[2])[1] / row4u(exe, pr4[2])[1]
+            php, patk, other = hp_of[how[1]]
+            hp = php if r_hp == 1 else pick(nando, 0, nando[php][0] * r_hp, 0)
+            atk = patk if r_atk == 1 else pick(nando, 1, nando[patk][1] * r_atk, 0)
+            note = 'rows of boss %d, 4U %.2f / %.2f of it' % (how[1], r_hp, r_atk)
         else:
             assert how == ('none',) and base, (m4, i, how)
         hp_of[i] = (hp, atk, other)

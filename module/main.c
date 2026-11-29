@@ -75,18 +75,51 @@ static uint32_t swap_id(uint32_t id)
  * the Zinogre next to Stygian in 4U m10612). A guest (allocations.toml guest_in) is a monster of the same package with
  * quests of its own that is a further boss of another one's quests under its standin_id (Desert Seltas in the Desert
  * Seltas Queen's). An upgrade (allocations.toml upgrade_in) then turns the swapped ID into the upgrading entry's while
- * that entry is installed (Tidal 0x144 -> Apex Tidal 0x344 in 11453). */
-static const uint32_t s_upgrades[PORT_UPGRADE_COUNT][3] = PORT_UPGRADES;   /* {quest, alias parent ID, upgraded ID} */
+ * that entry is installed (Tidal 0x144 -> Apex Tidal 0x344 in 11453), or a GU-native parent's ID named in the quest
+ * (Rajang 0x17 -> Apex Rajang 0x317 in Desert Seltas' 11138). */
+static const uint32_t s_upgrades[PORT_UPGRADE_COUNT][4] = PORT_UPGRADES;   /* {quest, parent ID, upgraded ID, only} */
 
-/* the upgraded ID of id in quest qid (0 = not known yet: every upgrade of id), installed; 0 = none */
+/* the upgraded ID of id in quest qid (0 = not known yet: every upgrade of a ported parent; a GU-native parent's arc
+ * is in GU quests too, so its upgrade waits for the quest), installed; 0 = none */
 static uint32_t upgrade(uint32_t id, uint32_t qid)
 {
     for (uint32_t u = 0; u < PORT_UPGRADE_COUNT; u++) {
         int m = port_by_em(s_upgrades[u][2]);
-        if (id == s_upgrades[u][1] && (!qid || qid == s_upgrades[u][0]) && m >= 0 && port_installed(m))
+        if (id == s_upgrades[u][1] && (qid ? qid == s_upgrades[u][0] : port_by_em(id) >= 0) && m >= 0 &&
+            port_installed(m))
             return s_upgrades[u][2];
     }
     return 0;
+}
+
+/* allocations.toml upgrade_only: the intruder slot of the parent ID in that quest is there for the upgrade alone. While
+ * the upgrading entry is not installed, the quest's record (quest manager +0xa4; its intruder fields at questData's
+ * offset + 0x0a) takes the slot out of the intruder roll: its weight (+0xdc + slot - 2) = 0 (GU's pick 0x3ab588 skips
+ * a weight 0, C) and the quest chance (+0xd6, rolled at 0x3acaa0 in the objective init 0x3abc00, C) shrinks by the
+ * kept weight share, rounded half up (the builder's kept-share rule: the quest as built without the slot, asserted by
+ * monsters/black_gravios/tools/build_em005_01_quest.py). Called from that objective init before the roll (frenzy.c
+ * frenzy_subq_init); a replay writes the same values again. The slot's record stays (a GU monster, its arc GU's). */
+#define QREC_CHANCE 0xd6u
+#define QREC_WEIGHT 0xdcu
+#define QREC_BOSS   0x64u       /* boss records, 14 B each (questData's 13 + a pad before the u16 size; C: 0x3aa104
+                                 * reads slot k's rows at +0x69 + 14 k, its size at +0x6e + 14 k) */
+void port_upgrade_strip(uint8_t *quest)
+{
+    uint8_t *rec = quest ? FIELD(uint8_t *, quest, 0xa4) : 0;
+    uint32_t qid = quest ? FIELD(uint32_t, quest, 0xe0) : 0;
+    for (uint32_t u = 0; rec && u < PORT_UPGRADE_COUNT; u++) {
+        int m = port_by_em(s_upgrades[u][2]);
+        if (!s_upgrades[u][3] || qid != s_upgrades[u][0] || (m >= 0 && port_installed(m))) continue;
+        for (uint32_t s = 2; s < 5; s++) {
+            uint32_t w = rec[QREC_WEIGHT + s - 2], all = rec[QREC_WEIGHT] + rec[QREC_WEIGHT + 1] + rec[QREC_WEIGHT + 2];
+            if (FIELD(uint16_t, rec, QREC_BOSS + 14 * s) != s_upgrades[u][1] || !w) continue;
+            uint32_t c = rec[QREC_CHANCE], kept = (c * (all - w) * 2 + all) / (2 * all);
+            rec[QREC_CHANCE] = (uint8_t)kept;
+            rec[QREC_WEIGHT + s - 2] = 0;
+            logf("mhgu-de: quest %u: intruder slot %u (%x) out: its upgrade %s is not installed, chance %u -> %u %%",
+                 qid, s, s_upgrades[u][1], m >= 0 ? port_monsters[m].name : "?", c, kept);
+        }
+    }
 }
 
 static uint32_t standin_swap(uint32_t id)
@@ -97,7 +130,7 @@ static uint32_t standin_swap(uint32_t id)
         uint16_t s = PORT_OWNER(m) == q ? port_standin(m, k) : port_guest(m, qid) ? port_monsters[m].standin_id : 0;
         if (s && (id & 0xffff) == s) return (u = upgrade(port_monsters[m].em_id, qid)) ? u : port_monsters[m].em_id;
     }
-    return id;
+    return q >= 0 && (u = upgrade(id & 0xffff, qid)) ? u : id;   /* a GU-native parent named in a port's quest */
 }
 
 /* 0x4ebcc(id, serial, spawn data, r3): monster factory */

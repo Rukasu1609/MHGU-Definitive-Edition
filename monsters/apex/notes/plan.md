@@ -110,21 +110,29 @@ several packages share one map's alias). The package requires frenzy, heavens_mo
 | 11383 | 11028 G3 | Battlequarters 26 | G4 | A.Seregios 9 | 98/107/87 (q11403; 1.22 / 1.22 over 10901) | horn (1) |
 | 11384 | 11031 G3 | Ancestral Steppe 11 | G4 | A.Rajang 9 | 80/97/87 (q11409; 1.09 / 1.00 over 60204) | horns (1) |
 | 11385 | 11032 G3 | Battlequarters 26 | G4 | A.Rajang 9 | 82/97/87 (q11409; 1.11 / 1.00 over 60204) | tail (2) |
-| 11386 | 11037 G3 | Arena 9 | G4, type 5 waves 1/2/1/1 | Tigrex 1; Zinogre 1 + Brachydios 1; Gore Magala; A.Seregios 9 | 65/115/87, 55/107/92 (over 11016), 65/105/87, 71/115/86, 86/115/87 (partner of the Tigrex, floored at each base) | none (hunt all) |
+| 11386 | 11037 G3 | Arena 9 | G4, type 5 waves 1/2/1/1 | Tigrex 1; Zinogre 1 + Brachydios 1; Gore Magala; A.Seregios 9 | 65/115/87 (Tigrex over 11016); every other boss the Tigrex's rows with its 4U attack ratio ('wave': 4U gives all five HP row 37 / other 87, attack 117 / 107 / 107 / 117 / 117, C): Zinogre, Brachydios 65/105/87, Gore Magala, A.Seregios 65/115/87, no floor at their own G4 records (the maintainer) | none (hunt all) |
 | 11387 | 60225 DLC | Arena 9 | G4 | A.Gravios 9 (size 50 %) | 87/107/87 (q11409's; 1.23 / 1.22 over 10904) | wound head (1) |
 | 11388 | 60244 DLC | Arena 9 | G4 | A.Rajang 9 | 78/97/87 (q11409; 1.06 / 0.30 over 60204, attack floored) | topple while mounted (9) |
 | 11389 | 60246 DLC | Arena 9 | G4 | A.Diablos 22 | 74/97/87 (q11406; 0.95 / 1.00, floored) | none |
 | 11390 | 60247 DLC | Primal Forest 13 | G4 | A.Deviljho 9 | 112/120/91 (q11410; 1.92 / 1.75 over 60226, Deviljho's only plain G quest, a two-boss one) | deliver |
 
-Engine rows: module/frenzy.c s_quests (the Apex IDs, 11386's frenzied GU-native bosses, 11453's Apex Tidal). Not
-done: 10805 (11138, Apex Rajang 20 intruder) and 10923 (11430, Apex Seregios 20 intruder) keep GU's plain monster
-(Rajang) / leave it out (Seregios): an Apex in another package's quest needs that package to require apex (the
-maintainer's cross-package rule), or an optional upgrade as 11453's (allocations.toml upgrade_in, which today only
-takes quests of the alias parent's own entry: a GU-native parent needs tools/alloc.py and main.c standin_swap to
-upgrade an unswapped GU ID too).
+Engine rows: module/frenzy.c s_quests (the Apex IDs, 11386's frenzied GU-native bosses, 11453's Apex Tidal, the two
+intruder upgrades below).
+Apex intruders in other packages' quests, OPTIONAL (the maintainer, as 11453): allocations.toml upgrade_in now takes a
+GU-native alias parent too (any quest of another package's entry naming it; tools/alloc.py), and main.c standin_swap
+upgrades that ID directly in a port's running quest (no stand-in), the arc request only once the quest is known (a GU
+parent's arc is in GU quests too).
+- 11138 (Desert Seltas, 4U m10805): its shipped GU Rajang intruder (slot 2, 71/94/86, GU's +0xCC timing) becomes Apex
+  Rajang 0x317 while apex is installed, state 20 (s_quests { 11138, 0x317, 20, 3 }). No quest file change (byte-equal).
+- 11430 (Black Gravios, 4U m10923: Iodrome 50 / Azure Rathalos 30 / Apex Seregios 20 at 30 %): slot 3 = Seregios 0x4d
+  (GU G4 intruder rows of q11464 slot 2: 62/97/87), weight 20, chance 21 % (kept share 70 / 100); apex_seregios
+  upgrade_in + upgrade_only [11430]. With apex: swapped to 0x34d, state 20 ({ 11430, 0x34d, 20, 4 }). Without it the
+  core takes slot 3 out of the roll (main.c port_upgrade_strip from frenzy_subq_init, before GU's roll 0x3acaa0 in the
+  objective init: weight 0, chance 21 -> 15 = the Iodrome-only build, asserted by the builder). Its record stays a GU
+  Seregios: never picked; G whether GU preloads its arc (GU's own, so no missing-arc risk) or shows it anywhere.
 Playtest: each Apex boss spawns as the Apex (em_create log 0x3NN), its state (9 / 22: the Apex at spawn / after the
 countdown), the hunt / subquest clears on it, 1065's guests (Seregios, the Deviljho intruder), 11386's waves and its
-hunt-all clear, the Battlequarters quests (start area 0, area moves of GU classes on the alias: no map-26 area data
+hunt-all clear, 11138 / 11430 with and without apex (log line "intruder slot 3 (4d) out" without), the Battlequarters quests (start area 0, area moves of GU classes on the alias: no map-26 area data
 in their arcs, G; Gogmazios' stage code on m28), Apex Zinogre on Heaven's Mount (area data from frenzy_arc).
 
 ## Rewards (2026-11-29, tools/items_apex.py; static checks only)

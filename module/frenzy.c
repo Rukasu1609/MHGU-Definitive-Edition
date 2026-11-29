@@ -92,11 +92,10 @@
  *    the ports' are module/items.c's): CRYSTAL_COND answers the species' 4U group 1 at the quest's rank, which GU's
  *    screen rolls once (count 1: table 0x1629d78 = 1 roll, C); an Apex ID its 4U Apex em's group 1 (frenzy_apex).
  * Not ported: flags 0x2 / 0x4 / 0x200 (meanings G), 0x20 tired (no GU counterpart of 4U 0x93efb0 found: the W pair
- * 0x711e8 is a getter), 0x100 hitzone add (4U getter 0x947a34: no GU site found), the overcome SE 0xef (GU request 239,
- * S: GU's request function for the common quest bank not traced), the frenzy start sting 0x2fd110 (every class's start
+ * 0x711e8 is a getter), 0x100 hitzone add (4U getter 0x947a34: no GU site found), the frenzy start sting 0x2fd110 (every class's start
  * calls it: SE 0xe7 of the quest bank and request 0x13 of the bank at its manager +0x90, for a hunter in the monster's
  * area, then W+0x790e = 1; Apex 0x14 / W+0x7af2; C: sound requests only, no screen filter), Apex. The pose byte
- * W+0x790d is ours (s_frz.pose): no GU code reads one.
+ * W+0x790d is ours (s_frz.pose): no GU code reads one. The overcome SE 0xef (request 239) plays through module/se4u.c.
  *
  * Apex (notes/apex-wystones.md; 4U C unless marked): states 9..24 of the same table. An Apex monster is never frenzied
  * at the same time (4U 0x93f51c arms no frenzy for an Apex species but in state 23, not ported); f->apex = 4U W+0x7e80
@@ -117,7 +116,7 @@
  *    branch, same blocks and decay); at W+0x7ae8 (0x94c878: rank class 2 -> 115, else 0xffeea4[em]; + 140 per earlier
  *    weakening) reaction 8 (our ACT_OVERCOME topple) and 0x937664's Apex path: Apex off, normal for 130 s (0xffec86)
  *    - 130 x factor[rank class] (table 0x10b87d0: bss, no writer found by its address: factor 0 here, G) - 15 s per
- *    earlier weakening (at least 60 s), W+0x548 = 0, SE 0x1ae (a 4U sound past GU's 415 requests: not played), the
+ *    earlier weakening (at least 60 s), W+0x548 = 0, SE 0x1ae (request 430, module/se4u.c), the
  *    0x8000 subquest; then the countdown, the Apex action again. Seregios at rank class 2: 180 s (C).
  *  - Lv2 look (0x94b154, names 0xe0e9bc): Normal / VirusLv1 / VirusLv2 transitions by the state shown (S for the
  *    pairing of the names with the states).
@@ -146,6 +145,7 @@
 #include "frenzy_data.h"
 #include "efx.h"
 #include "wystone.h"
+#include "se4u.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR, SP0 };
 #define STACK(regs) ((uint8_t *)&(regs)[8])   /* the hooked function's sp: the trampoline pushed 8 words */
@@ -290,6 +290,8 @@ static const struct frenzy_quest s_quests[] = {
     { 11390, 0x32b, 9, 0 },                                                  /* 60247 */
     { 11453, 0x344, 9, 0 },   /* Tidal's 4U m11022, upgraded to Apex Tidal while the apex package is installed
                                  (allocations.toml upgrade_in; met only while 0x344 runs) */
+    { 11138, 0x317, 20, 3 },  /* Desert Seltas' m10805 intruder (slot 2), Apex Rajang while installed (upgrade_in) */
+    { 11430, 0x34d, 20, 4 },  /* Black Gravios' m10923 intruder (slot 3), Apex Seregios while installed (upgrade_only) */
     { 0 },
 };
 
@@ -318,7 +320,7 @@ struct start_step {
     uint16_t frame_efx[2];      /* MEF ids posted at motion frame `frame` (0: none) */
     uint16_t wait;              /* frames after the motion end (with `hold`: after its start) */
     uint8_t apex;               /* Apex on at motion frame `frame` (the Apex action, s_apex_start) */
-    uint16_t se;                /* the 4U sound 0x2fff1c posts with frame_efx (logged only: past GU's requests) */
+    uint16_t se;                /* the 4U sound 0x2fff1c posts with frame_efx (module/se4u.c) */
 };
 #define AB 3                    /* both roar flags */
 
@@ -885,6 +887,7 @@ int frenzy_subq_init_c(uint32_t *regs)
 {
     uint8_t *q = (uint8_t *)regs[R4], *rec = FIELD(uint8_t *, q, Q_REC);
     wystone_quest_start();                              /* every quest's objective init: the quest start */
+    port_upgrade_strip(q);                              /* before this init's intruder roll (0x3acaa0) */
     if (rec[REC_SUBQ] != SUBQ_TYPE) return 0;
     FIELD(uint32_t, q, Q_SUBQ) = SUBQ_ACTIVE;
     logf("frenzy: quest %u: subquest suppress %x's frenzy %u times", FIELD(uint32_t, q, 0xe0),
@@ -933,7 +936,8 @@ static void apex_weaken(struct frz *f)
     f->weak_thr = apex_threshold(f);
     f->aura_logged = 0;
     subq_overcome((uint16_t)(f->id | 0x8000));
-    logf("frenzy: %x weakened %u, normal for %d s, next weaken threshold %d (4U SE 0x1ae not played: no GU request)",
+    se4u_play(f->self, 430);
+    logf("frenzy: %x weakened %u, normal for %d s, next weaken threshold %d",
          f->id, f->weak_times, s, f->weak_thr);
 }
 
@@ -964,6 +968,7 @@ static void frenzy_overcome(struct frz *f)
     f->cooldown = COOLDOWN_F;
     f->wait = timer_of(timer_b(f));
     f->aura_logged = 0;
+    se4u_play(f->self, 239);                            /* 4U plays it last, after the counters */
     logf("frenzy: %x overcome %u, next threshold %d, re-arm after %u f + %u f", f->id, f->times, f->thr,
          (uint32_t)COOLDOWN_F, (uint32_t)f->wait);
 }
@@ -1168,7 +1173,7 @@ int frenzy_act_c(uint32_t *regs)
                 if (s->frame_efx[0] && atFrame(self, (float)s->frame)) {
                     for (int i = 0; i < 2; i++) if (s->frame_efx[i]) start_post(f, self, s->frame_efx[i], "at its frame");
                     if (s->apex) apex_start(f, "action");
-                    if (s->se) logf("frenzy: %x 4U SE %u at the frame: not played (no GU request)", f->id, s->se);
+                    if (s->se) se4u_play(self, s->se);
                 }
                 if (!s->hold && !isMotionEnd(self)) break;
                 if (s->pose_end) f->pose = s->pose_end;

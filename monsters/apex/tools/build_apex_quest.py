@@ -79,11 +79,13 @@ QUESTS = {
     11028: dict(quest=11383, star=14, map='battlequarters', rows={0: ('ref', 10901)}),
     11031: dict(quest=11384, star=14, rows={0: ('ref', 60204)}),
     11032: dict(quest=11385, star=14, map='battlequarters', rows={0: ('ref', 60204)}),
-    11037: dict(quest=11386, star=14, tpl=11480, rows={0: ('ref', 11016), 1: ('ref', 11016), 2: ('partner', 0),
-                                                       3: ('partner', 0), 4: ('partner', 0)}),
+    11037: dict(quest=11386, star=14, tpl=11480, rows={0: ('ref', 11016), 1: ('wave', 0), 2: ('wave', 0),
+                                                       3: ('wave', 0), 4: ('wave', 0)}),
     # 4 waves on the Arena (4U lists 1 / 2 / 1 / 1: frenzied Tigrex; frenzied Zinogre + Brachydios; Gore Magala; Apex
-    # Seregios), hunt all: GU type 5 with the boss spawn type (issue #53), template GU's G4 Arena hunt-all q11480;
-    # Tigrex / Zinogre over 4U's G3 Arena multi m11016 (multi vs multi), the others by 4U's ratio to the Tigrex
+    # Seregios), hunt all: GU type 5 with the boss spawn type (issue #53), template GU's G4 Arena hunt-all q11480.
+    # 4U gives every boss one row set (C: HP row 37 and other row 87 for all five, attack 117 / 107 / 107 / 117 / 117),
+    # so GU's do too (the maintainer, 2026-11-29): the Tigrex over 4U's G3 Arena multi m11016 (multi vs multi), every
+    # other boss the Tigrex's rows with its 4U attack ratio to him ('wave': no floor at the species' own G4 record)
     60225: dict(quest=11387, star=14, rows={0: ('ref', 10904)}, rows_from={0: G4_SINGLE}),
     60244: dict(quest=11388, star=14, rows={0: ('ref', 60204)}),
     60246: dict(quest=11389, star=14, rows={0: ('ref', 10920)}),
