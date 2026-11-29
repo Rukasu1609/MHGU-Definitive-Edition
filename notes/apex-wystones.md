@@ -304,4 +304,4 @@ every machine from 0x9d6f8, frenzy.c).
 ## Wystone selection UI (the maintainer, 2026-11-29)
 Not inside GU's Hunter Arts screen: a new entry in the Item Box menu list (like "Change Style/Arts" / "Manage
 Equipment"), e.g. "Manage Wystones", opening a selection of the equipped stone(s). Proto Drive is left out (not
-choosable in 4U, C).
+choosable in 4U, C). A level per stone (the maintainer: each slot picks its own Lv1 / Lv2; 4U shared one level).
