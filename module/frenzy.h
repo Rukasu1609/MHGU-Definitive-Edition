@@ -37,9 +37,13 @@ struct frenzy_timer { uint16_t step_s, chance, after_s, max_s, hp_pct; };
 #define FRZ_POWER     0x80    /* attack power class + 1 */
 #define FRZ_HITZONE   0x100   /* hitzone values + (not ported: no GU site, frenzy.c) */
 
-/* the 4U frenzy state a quest gives a GU monster at spawn (1..5 frenzy, 9..24 Apex: not yet). slot: the GU boss slot
- * + 1 the row is for (1, 2 the quest's bosses, 3..5 its intruders), 0 = every monster of that ID in the quest */
+/* the 4U frenzy state a quest gives a GU monster at spawn (1..5 frenzy, 9..24 Apex: not yet; FRENZY_ARC_ONLY). slot:
+ * the GU boss slot + 1 the row is for (1, 2 the quest's bosses, 3..5 its intruders), 0 = every monster of that ID in
+ * the quest */
 struct frenzy_quest { uint32_t quest; uint16_t em_id; uint8_t state, slot; };
+/* a row state of our own (no 4U state): the quest loads the species' emNNN_15.arc for its Heaven's Mount area data
+ * (tools/frenzy_arc.py AREA), the monster spawns without a frenzy state (no entry: no frenzy, aura, look, crystal) */
+#define FRENZY_ARC_ONLY 0xff
 
 /* 4U's frenzy fields of a monster as the engine keeps them: field 0x53a (frenzied), 0x544 (frenzied at spawn or once
  * overcome / started), 0x545 (Apex once: 0 until Apex is ported); 0 for a monster without a frenzy state */
