@@ -43,11 +43,13 @@ int apex_alias_setup_c(uint32_t *regs)       /* 0x6fb48 (r5 = this) */
 /* The full ID's users in the 8 parent classes (scan of every rec+0xb5f0 load, GU v1.4, C): only uEm004_00's slots 123 /
  * 124 (0xd317c4 / 0xd317f4, run every frame by 0xa5c40 / 0xadb3c) compare it with a parent's ID: 5 -> Gravios' slots
  * 288 / 289 (vt+0x480 / 0x484: motion speeds by the state bytes this+0xca88), 4 -> Basarios' 286 / 287, any other ID
- * returns. Apex Gravios takes Gravios' (S: 4U runs em115 on Gravios' class uEm038 as its base). Entry hooks on both,
- * r0 = this: 1 = MID_EXIT to the ID-5 tail call (0xd317e8 / 0xd31818, r0 kept). */
+ * returns. Apex Gravios and Black Gravios (0x105, shipped without it until now: the maintainer, 2026-11-29) take
+ * Gravios' (S: 4U runs em115 and em041 on Gravios' class uEm038). Entry hooks on both, r0 = this: 1 = MID_EXIT to the
+ * ID-5 tail call (0xd317e8 / 0xd31818, r0 kept). */
 static int apex_gravios_slot(uint32_t *regs)
 {
-    return FIELD(uint16_t, (void *)regs[R0], EN_ID) == APEX_GRAVIOS_EM_ID;
+    uint16_t id = FIELD(uint16_t, (void *)regs[R0], EN_ID);
+    return id == APEX_GRAVIOS_EM_ID || id == BLACK_GRAVIOS_EM_ID;
 }
 
 int apex_gravios_s123_c(uint32_t *regs) { return apex_gravios_slot(regs); }

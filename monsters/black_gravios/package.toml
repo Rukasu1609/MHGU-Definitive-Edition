@@ -7,7 +7,8 @@ version = "1.0.6"       # bump on every published change of this monster's files
                         # requires the frenzy package: 10780's Gravios is frenzied (4U m10611, its em005_15 arc,
                         # module/frenzy.c); 11430 gets 4U m10923's frenzied intruder Iodrome (GU's intruder system,
                         # tools/quest4u.py intruders_gu; Azure Rathalos: not in GU; Apex Seregios: Apex not ported)
-                        # and GU's intruder board icon; 1.0.5:
+                        # and GU's intruder board icon; core: he now runs Gravios' per-frame motion speeds (GU's
+                        # slots 123 / 124 compared the full ID with 5 only: monsters/apex/module/apex_alias.c); 1.0.5:
                         # the 4U frenzy look and aura in the arc (Normal_to_VirusLv1 / back, PEL u 4013..4015 from 4U
                         # MEF 1013..1015) for the core frenzy engine; 1.0.4:
                         # the Tigrex's board icon in 10782 / 11451 is GU's regular one, was the Hyper one (issue #53);
