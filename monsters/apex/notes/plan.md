@@ -91,7 +91,7 @@ u stays in the arc too: the parent's shell def names it by path (C). 8 arcs, 14.
 - stat rows: 4U's Apex Tidal HP = Tidal's (4850 both, C), so 11453's rows stand.
 
 ## Quests (2026-11-29, tools/build_apex_quest.py; built, untested)
-14 quests (1001 Everwood and 11018 Sunken Hollow wait for their maps), built by the frenzy package's builder
+15 quests (1001 Everwood waits for its map; 11018 Sunken Hollow added 2026-11-30), built by the frenzy package's builder
 (shared/frenzy/tools/build_frenzy_quest.py build) with the Apex additions. Each in the `quests` of its first Apex
 boss' entry (quest_append), a second Apex boss / Apex intruder as guest_in (1065: Apex Seregios, Apex Deviljho);
 records name the parent (standin_id = the parent's GU ID), swapped to the Apex at spawn (main.c standin_swap); hunt
@@ -115,7 +115,12 @@ several packages share one map's alias). The package requires frenzy, heavens_mo
 | 11388 | 60244 DLC | Arena 9 | G4 | A.Rajang 9 | 78/97/87 (q11409; 1.06 / 0.30 over 60204, attack floored) | topple while mounted (9) |
 | 11389 | 60246 DLC | Arena 9 | G4 | A.Diablos 22 | 74/97/87 (q11406; 0.95 / 1.00, floored) | none |
 | 11390 | 60247 DLC | Primal Forest 13 | G4 | A.Deviljho 9 | 112/120/91 (q11410; 1.92 / 1.75 over 60226, Deviljho's only plain G quest, a two-boss one) | deliver |
+| 11394 | 11018 G3 | Sunken Hollow 13 (alias) | G4 | A.Tigrex 9 | 89/111/87 (q11405; 1.09 / 1.44 over 60229) | wound head (1) |
 
+11394's owner is apex_tidal_najarala (quests = [11394], stage_alias = [13, 31], the package requires sunken_hollow):
+an entry holds one stage_alias, apex_tigrex's is Battlequarters (11392), and port.c port_running_stage takes the owner's.
+Apex Tigrex is its guest_in (main.c standin_swap: a guest's stand-in 0x20 -> 0x320; build_apex_quest.py QUESTS
+owner). A per-quest alias in the core would let apex_tigrex own it (the maintainer's call).
 Engine rows: module/frenzy.c s_quests (the Apex IDs, 11386's frenzied GU-native bosses, 11453's Apex Tidal, the two
 intruder upgrades below).
 Apex intruders in other packages' quests, OPTIONAL (the maintainer, as 11453): allocations.toml upgrade_in now takes a

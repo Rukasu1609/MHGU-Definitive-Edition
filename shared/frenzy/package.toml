@@ -9,10 +9,13 @@ kind = "utility"           # a shared package (shared/<name>): the installer's U
 card = true                # ... and ticked like a monster: its own installer card (release.py writes `card` into the
                            # manifest; an installer that does not read it installs the package only when required)
 title = "Frenzy"
-version = "0.1.0"          # bump on every published change of its arcs or quests
+version = "0.1.1"          # bump on every published change of its arcs or quests
+                           # 0.1.1 (2026-11-30): + 525 / 11315 (4U m00609 / m10837) on Sunken Hollow, requires
+                           # sunken_hollow
 requires_core = "3.2.0"    # the core with the frenzy engine (module/frenzy.c: arc swap, aura, look) and the shared
                            # packages' quests (module/quest.c)
-requires = ["heavens_mount"]   # 8 of its quests run on Heaven's Mount (the [[quest]] tables' map)
+requires = ["heavens_mount", "sunken_hollow"]   # 8 of its quests run on Heaven's Mount, 2 on Sunken Hollow (the
+                           # [[quest]] tables' map)
 
 [titles]                   # per installer language: GU's own word (its Frenzy Shard / Crystal item names, Chinese too)
 en = "Frenzy"
@@ -150,3 +153,13 @@ from_4u = 62201
 [[quest]]
 quest = 11377
 from_4u = 62203
+
+[[quest]]
+quest = 525
+from_4u = 609
+map = "sunken_hollow"
+
+[[quest]]
+quest = 11315
+from_4u = 10837
+map = "sunken_hollow"

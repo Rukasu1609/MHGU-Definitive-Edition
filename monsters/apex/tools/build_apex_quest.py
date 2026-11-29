@@ -8,6 +8,8 @@ with this package's QUESTS and the Apex additions below.
 Writes (default DIR = monsters/apex/romfs) the quest arc, loose questData / questLink and the 7 GMDs per quest, and
 prints the module/frenzy.c s_quests rows (`apex row`; the frenzy builder's own `frenzy row` lines name the parent). Marks: C = read in data / code, S = strong, G = guess.
 
+An entry holds one stage_alias: a quest on a map whose Apex boss' entry has another one names an `owner` (QUESTS) that
+holds that map's alias and no Apex of the quest, its Apex bosses all guest_in (11394: Apex Tigrex on Sunken Hollow).
 Apex bosses (C, tools/alloc.py variant_alias / standin_id): a boss record names the Apex's parent (its entry's
 standin_id, GU's own ID of the species: board icon, loader, records of the species), swapped to the Apex ID at spawn
 (module/main.c standin_swap: the quest's owner entry, or a guest_in entry of the same package). An objective or subquest
@@ -26,7 +28,7 @@ C): GU's G4 single rows of Rajang / Diablos q11409 (74 / 97 / 87), above their G
 G class holds no Diablos / Seregios record but Hyper q1030 (C): 1028's rows from GU's two-boss village G hunt q1044
 (40 / 98 / 83), their record bytes from the nearest record of the species (GUApex.base_record).
 Subquests (4U 0x204 wound / sever -> GU type 8, PART_CODE below; 0x2004 topple while mounted -> GU 9; 2 deliver -> GU 5;
-1 hunt -> GU 1): none uses 4U's 0x8000 "weaken the Apex N times" (C: the 14 quests' +0xDC).
+1 hunt -> GU 1): none uses 4U's 0x8000 "weaken the Apex N times" (C: the 15 quests' +0xDC).
 """
 import argparse, os, struct, sys
 
@@ -48,6 +50,7 @@ APEX_4U = {apex: (base, alloc.monster(entry)['em_id']) for entry, (base, apex, *
 BASE_4U = {apex: base for apex, (base, _) in APEX_4U.items()}
 F.STAGE_GU = {**F.STAGE_GU, 17: 5, 18: 5, 19: 26}   # 4U Dunes (day, night) -> GU Dunes (GU has no night
 # Dunes; the ports' STAGE_GU), Battlequarters -> the Fortress 26, its alias (maps/battlequarters, the owner's stage_alias)
+F.MAP_4U = {**F.MAP_4U, 19: 'battlequarters'}
 # GU break codes of 4U's 0x204 parts on the Apex ems (4U subquest text vs GU's subquest texts of the species)
 F.PART_CODE = {**F.PART_CODE,
     (114, 3): 3,    # Zinogre front leg (S: GU 13 = head + front legs, the frenzy builder's (48, 3))
@@ -59,6 +62,7 @@ F.PART_CODE = {**F.PART_CODE,
     (122, 2): 1,    # Seregios horn (C: q10306 "Break Seregios's horn")
     (112, 2): 1,    # Rajang horns (C: q10631 "Break Rajang's horns")
     (112, 3): 2,    # Rajang tail (C: q10618 "Wound Rajang's tail")
+    (121, 2): 1,    # Tigrex head (C: q608 / q11462 "Wound the Tigrex's head", the frenzy builder's (11, 2))
 }
 # the species' strongest plain single 4U G quest (C: every 4U quest of the species without a frenzy state, ROM and
 # DLC): its HP / attack rows are the ratio's denominator
@@ -93,6 +97,12 @@ QUESTS = {
     # maintainer chose (2026-11-29, option B of a G4 comparison) 4U 60247's ratio over a standard 4U Apex G3 quest (1.09 /
     # 1.37) applied to our Apex single G4 level (85 / 107): 90 / 116, Alatreon-level HP, Teostra / Nakarkos attack
     60247: dict(quest=11390, star=14, rows={0: ('rows', 90, 116)}),
+    11018: dict(quest=11394, star=14, map='sunken_hollow', owner='apex_tidal_najarala', rows={0: ('ref', 60229)}),
+    # Apex Tigrex on Sunken Hollow (2026-11-29, once PR #60 brought the map): as 11019 (11392), base GU's G4 single
+    # Tigrex (11405, 84 / 97 / 87). Owner: an entry holds one stage_alias and apex_tigrex's is Battlequarters (11392),
+    # so the quest sits in apex_tidal_najarala's `quests` (no quest of its own, stage_alias = Sunken Hollow; module/
+    # port.c port_running_stage takes the owner's alias) and Apex Tigrex is its guest_in (main.c standin_swap swaps
+    # a guest's stand-in as an owner's)
 }
 F.QUESTS = QUESTS
 
@@ -174,14 +184,15 @@ def main():
     nando = F.nando_gu(R)
     own = owners()
     assert sorted(own) == sorted(s['quest'] for s in QUESTS.values()), 'allocations.toml apex quests against QUESTS'
-    for k, (num, spec) in enumerate(sorted(QUESTS.items())):
+    for k, (num, spec) in enumerate(QUESTS.items()):     # QUESTS order: a later quest never renames another's files
         qid = spec['quest']
         if a.only not in (None, qid): continue
         q4 = F.quest_4u(num)
         apex = [s[0] for s in _spawns(q4)] + [e['em'] for e in quest4u.intruders_4u(q4)]
         _CUR.clear()
         _CUR.update({em_gu[names4[em]]: APEX_4U[em][1] for em in apex if em in APEX_4U})
-        entries = [own[qid][0]] + own[qid][1]
+        assert own[qid][0] == spec.get('owner', own[qid][0]), (num, 'owner entry', own[qid][0])
+        entries = ([] if 'owner' in spec else [own[qid][0]]) + own[qid][1]   # an explicit owner only holds the stage
         need = {alloc.monster(e)['em_id'] for e in entries}
         assert need == set(_CUR.values()), (num, 'owner + guest_in entries against the quest\'s Apex bosses', entries)
         assert all(alloc.monster(e)['standin_id'] == p for p, i in _CUR.items() for e in entries

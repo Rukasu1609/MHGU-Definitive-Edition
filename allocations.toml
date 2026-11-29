@@ -29,7 +29,8 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
           11378, 11379, 11380, 737, 744, 10445, 11137, 10450, 11255,
           431, 642, 643, 644, 430, 647, 645, 646, 1060, 1061, 1063, 1064, 10235, 10342, 10343,
           10793, 10672, 10673, 10674, 10794, 11257, 10344, 10548, 10795, 11375, 11258, 11377, 11376,
-          1065, 11391, 11392, 11393, 11381, 11382, 11383, 11384, 11385, 11386, 11387, 11388, 11389, 11390]
+          1065, 11391, 11392, 11393, 11381, 11382, 11383, 11384, 11385, 11386, 11387, 11388, 11389, 11390,
+          525, 11315, 11394]
                                         # entry; v1.0 RomFS); 107NN = Hub HR 7, 114NN = Hub G4 (the ID's digits decide
                                         # which hub loads it, the questData bytes the rank: plan.md Dalamadur 6.),
                                         # 10NN = village ★10 (Stygian Zinogre, 2026-10-28); 10780 / 11430 / 10781 /
@@ -85,7 +86,11 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
                                         # the Apex 11378..11380 became 11391..11393 (Black Diablos' since #60), the
                                         # frenzy 11251 / 11252 became 11257 / 11258 (11251..11254: the unshipped Sunken
                                         # Hollow / Berserk Tetsucabra work above); the same check (no q%07d.arc, no
-                                        # questData, not in the catalog 0x1595e98, C)
+                                        # questData, not in the catalog 0x1595e98, C). 525 / 11315 / 11394 (the Sunken
+                                        # Hollow frenzy quests 4U m00609 / m10837 and Apex m11018, 2026-11-30, once #60
+                                        # brought the map: the same check, and none is an ID maps/sunken_hollow/notes/
+                                        # sunken-hollow.md plans for its own quests; 525 = village 5, 11315 = G3, 11394
+                                        # = G4 questData under a 113NN ID)
 quest_slots = [1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 1110114, 1110115, 1111011]
                                         # quest_group group-127 entries renamed in memory. 1010007 / 1010177 / 1110009 /
                                         # 1110114 / 1110115 (indexes 1307 / 1329 / 1314 / 1393 / 1394, 2026-10-21):
@@ -1015,6 +1020,9 @@ name_entry = 227                    # the parent's (Tidal Najarala's)
 notes = false
 upgrade_in = [11453]                # Tidal's 11453 (4U m11022, whose boss is Apex Tidal em120): her 0x144 boss
                                     # becomes 0x344 while the apex package is installed (the maintainer's decision)
+quests = [11394]                    # 4U m11018 (Apex Tigrex, its guest_in): held here for the stage alias alone
+quest_append = true                 # (an entry has one stage_alias, apex_tigrex's is Battlequarters; build_apex_quest.py
+stage_alias = [13, 31]              # QUESTS owner): Sunken Hollow (maps/sunken_hollow), the Primal Forest's alias
 
 [[monster]]
 name = "apex_tigrex"                     # Apex Tigrex
@@ -1031,6 +1039,7 @@ notes = false
 standin_id = 0x20                   # its quests name the parent (loader-visible), swapped to its ID at spawn
 quests = [11392]                    # 4U m11019 (monsters/apex/tools/build_apex_quest.py)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
+guest_in = [11394]                  # 4U m11018 on Sunken Hollow (apex_tidal_najarala's quest: its stage alias)
 stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
 
 [[monster]]
@@ -1087,9 +1096,10 @@ bgm_ids = [0x905]                       # its own battle theme, 4U bgm_stage_02,
 name = "frenzy"                         # shared/frenzy: 4U's frenzy quests of GU-native monsters (notes/frenzy-apex.md
                                         # "Frenzy quests"), in 4U number order: 513 517 603 606 615 616 620 622 908 909 910
                                         # 2628 10319 10322 10323 10522 10528 10529 10530 10618 10827 60001 60121 60142
-                                        # 60242 62201 62203
+                                        # 60242 62201 62203, then the Sunken Hollow ones (2026-11-30, map
+                                        # sunken_hollow): 609 10837
 quests = [431, 642, 643, 644, 430, 647, 645, 646, 1060, 1061, 1063, 1064, 10235, 10342, 10343,
-          10793, 10672, 10673, 10674, 10794, 11257, 10344, 10548, 10795, 11375, 11258, 11377]
+          10793, 10672, 10673, 10674, 10794, 11257, 10344, 10548, 10795, 11375, 11258, 11377, 525, 11315]
 append_after = "blue_yian_kut_ku"       # after the last monster entry and the Sunken Hollow tours: no earlier quest's
                                         # list index moves
 items = [3070, 3070]                    # appended: 4U 1645 Pure Frenzy Crystal, the frenzy engine's G-rank crystal

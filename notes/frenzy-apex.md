@@ -8,7 +8,9 @@ enemy work struct `[enemy + 0xe28]`; GU rec = the GU enemy record (module/game.h
 - Frenzy for the species 4U can frenzy that exist in GU (list C, 29) or are already ported (list B, 8); Apex for all
   8 Apex monsters. The 14 frenzy species in neither GU nor the mod (Pink Rathian, Azure Rathalos, Blue Yian Kut-Ku,
   Purple Gypceros, Brute Tigrex, Great Jaggi, Emerald Congalala, Red Khezu, Ruby Basarios, Ash Kecha Wacha,
-  Berserk Tetsucabra, Black Diablos, White Monoblos, Plum Daimyo Hermitaur) wait for their own ports.
+  Berserk Tetsucabra, Black Diablos, White Monoblos, Plum Daimyo Hermitaur) wait for their own ports. Black Diablos
+  and Blue Yian Kut-Ku came with PR #60 (2026-11-30): the maintainer had them frenzy-capable too ("Black Diablos and
+  Blue Yian Kut-Ku" below).
 - Quests: every 4U frenzy / Apex quest whose bosses all exist in GU or the mod (53 ROM + 14 DLC; no Grudge Match),
   plus the frenzy states the ports' quests dropped (m00911, m01029, m10612, m10616, m10818, m10914, m10928; m10830
   is added).
@@ -328,6 +330,23 @@ installable package with its own card; port quests with a GU-native frenzied par
   frenzied; m10830 (Tigerstripe "Suppress its Frenzy" quest, rank
   as 11493).
 
+## Black Diablos and Blue Yian Kut-Ku (PR #60's ports, the maintainer: add both, 2026-11-29)
+Both are built on GU's own model (Black Diablos 0x207 = Diablos variant 2 on uEm007_00, 4U em100 on uEm099; Blue Yian
+Kut-Ku 0x108 = Kut-Ku variant 1 on uEm008_00, 4U em008 on uEm007), so their frenzy layer is the frenzy package's GU
+Diablos / Kut-Ku code run on their own 4U em (frenzy_model() in each arc builder: frenzy_arc.build with SPECIES /
+EFFECT_FAMILY pointed at em100 / em008). C: em100's frenzy tint entries and frenzy-mesh textures (eye em100_01_BM,
+glow em100_04_BM) differ from em099's; em008's tint equals em007's, his eye and veins draw on GU's body texture, so in
+his colours. Aura and start records: 4U MEF em099_0 / em007_0 (shipped in em100.arc / em008.arc, C); Black Diablos
+gets his own PEL u em007_02u (field 17, file ID 0x10ccd; it shared GU's em007_00u), Blue had his own (em008_01u).
+- Engine rows (C unless marked): SPECIES 0x207 (100, 0xff8708), 0x108 (8, 0xfd3010) (uEm099 0x8d324c / uEm007
+  0x6f4cbc 10/217 take no em test, disp4u.py); s_start = Diablos' / Kut-Ku's (em100_cmd group 16 = em099_cmd's,
+  em008.arc ships em007_cmd; S: no em test in those actions); s_aura {0x207, 3, 40 20 30 40}, {0x108, 3, 40 20 30 40}
+  (1015 on joint 4); s_look hide 5 / 4 (4U rows = em099's / em007's).
+- 11380 (4U m11011): spawn byte +0xF Seregios 1, Black Diablos 1, Rajang 3 (C, the 4U quest file): s_quests rows, the
+  OUTBREAK board icon, Black Diablos requires "frenzy" (Seregios / Rajang arcs). 11378 (m10921): only its Brute
+  Tigrex intruder is frenzied, left out with him. Blue Yian Kut-Ku: no fixed 4U quest frenzies him (only Guild
+  Quests); his layer shows with a test row (TEST_FRENZY's 10629 row style: a quest ID with 0x108 in s_quests).
+
 ## Frenzy quests (Phase 4a research + the maintainer's decisions, 2026-11-29)
 Scan of all 620 4U quests (500 ROM, 120 DLC; table in dump/frenzy_quests.csv, gitignored; scripts were scratch):
 46 frenzy quests in scope, 17 Apex (Phase 5), 28 with frenzy only on a random intruder, 35 out of scope. Preset-gear
@@ -336,9 +355,20 @@ else). No 4U quest reward row holds a frenzy crystal (C): the crystals come only
 Decisions:
 - Left out: the preset-gear DLC challenges (61102, 61104, 61206, 61207), like the Grudge Matches; the 7 LR quests
   whose species has no GU LR quest (506, 514, 605, 610, 10320, 10321, 10324).
-- Sunken Hollow (609, 10837, Apex 11018): dropped from this plan (the maintainer, 2026-11-29): the Sunken Hollow map
-  comes with issue #59's PR (a contributor's Black Diablos / Blue Yian Kut-Ku port); these 3 quests can follow once
-  that map is in.
+- Sunken Hollow (609, 10837, Apex 11018): held back until the map came (issue #59's PR #60), then built (2026-11-30,
+  untested; the maintainer: in our frenzy / apex packages, although maps/sunken_hollow/notes/sunken-hollow.md lists
+  them among its future quests): 525 = 4U m00609 (village 5 Low Rank, Gendrome 1 + Khezu 2, hunt all, wound
+  Gendrome's head; rows 21/25/4 (4U 1.73 / 1.26 over m00408 on q522's) and 19/24/4 (Khezu: 4U ratio to the Gendrome,
+  no GU village 5 record)), 11315 = 4U m10837 (G3, Nerscylla 1 + Tetsucabra 1, wound Tetsucabra's back = 3, C; rows
+  61/94/86 and 58/97/86 on q11348's multi rows), both frenzy package with map = "sunken_hollow" (the package requires
+  it; module/port.c port_tour_present keeps them off without the map); 11394 = 4U m11018 (apex package, G4, Apex
+  Tigrex 9, wound head; 89/111/87, 4U 1.09 / 1.44 over m60229 on q11405). No intruders in the three (C). 11394 sits
+  in apex_tidal_najarala's quests for its stage_alias [13, 31] (an entry holds one alias, apex_tigrex's is
+  Battlequarters), Apex Tigrex as guest_in (monsters/apex/notes/plan.md). Routes (C, static): every frenzied boss
+  keeps GU's ID and registry manifest (the Apex shares its parent's area file IDs, emNNN_03_manifest.json fields
+  40..44), the frenzy arc only replaces the arc file, and area files resolve by manifest file ID through 0x152960
+  (port.c file_id_c -> route_c, by port_running_alias = the quest's map while its stage is 13), so they get the map's
+  copies; frenzy_arc.py unchanged.
 - Intruder-only frenzy: restored only in the port quests we ship (10805, 10821, 10822, 10902, 10923, 10930); no
   quest added for an intruder alone.
 - 2628 (Caravaneer's finale: Furious Rajang + frenzied Zinogre + Shagaru Magala): a hard HR multi-boss quest.
@@ -355,3 +385,32 @@ motions GU's classes kept, GU's hunter-virus code, Wystones, the effect and soun
 cycle, effects, AI op 0x80 / 0x91, infection, overcome, rewards, subquests, look, LDN sync); test vehicle
 Tigerstripe Zamtrios m10830. 2. List B. 3. List C arcs and AI. 4. Frenzy quests. 5. Apex (variants + alias + the
 variant-3 gates) and Wystones. 6. One playtest (solo and LDN).
+
+## The final playtest (2026-11-30, after the rebase on PR #60)
+One build of everything: core 3.2.0, all monster / map packages, frenzy 0.1.1, apex 0.0.2, no test switch (installed
+to MHGU Recomp; LDN on two Ryujinx instances). Buttons in Xbox letters (Ryujinx positional map): confirm = B, back = A.
+Play, close the game, and I read the log; only what a log cannot show is asked (looks, sounds, text on screen).
+
+1. Wystones (village): Item Box -> "Manage Wystones" (the tenth entry, the list scrolls by one): B cycles a slot
+   (no stone, Brace Lv1 / Lv2, Force, Element, Drive), A goes back. In a quest the two stones sit at the END of the item
+   bar (4U's icons, grey while active / recharging); use one like a whetstone. Look / listen: icons, the swipe and
+   activation sounds, the chime when ready.
+2. Frenzy, one quest per kind (the purple OUTBREAK icon on the board):
+   - village Low Rank 431 (4U 513), village ★10 High Rank 1060 / 1061 / 1063 (4U 908 / 909 / 910: "suppress the
+     frenzy N times", subquest type 14) and 1064 (4U 2628);
+   - hub High Rank 10342 (Tigrex), Heaven's Mount 10343 (Zinogre: its 4U routes in the frenzy arc);
+   - G rank 11257 (two Zamtrios), 11258 (Congalala tail), 11377 (Deviljho);
+   - look: eyes / veins, aura, skin tint, the start sting (GU 231 + 4U jingle), the topple when overcome, frenzy
+     crystals in the rewards (Pure Frenzy Crystal 3070 in G rank).
+3. Apex (the red OUTBREAK icon): 11392 Apex Tigrex (Battlequarters, no GU gate), 11382 Apex Seregios and 11390 Apex
+   Deviljho (GU-gated classes), 11393 Apex Diablos, 1065 (village ★10 G: Apex Diablos + Seregios, Apex Deviljho
+   intruder). Look: the bounce on hard parts until weakened, weakening with Drive / overcome, Zenith Wyvern Gems
+   3071 / 3072, Twisted Stouthorn 3073 from Apex Diablos' horn.
+4. Port quests whose frenzy came back: 11376 (Tigerstripe, 4U m10830), 11380 (Black Diablos m11011: frenzied
+   Seregios, Black Diablos, Rajang), 11453 (Tidal: Apex Tidal while the apex package is installed), 11138 (Desert
+   Seltas: Apex Rajang intruder), 11430 (Apex Seregios intruder).
+5. Sunken Hollow: 525 (village ★5, Gendrome + Khezu frenzied), 11315 (G3, Nerscylla + Tetsucabra frenzied), 11394
+   (G4, Apex Tigrex). The map's routes must hold for frenzied GU monsters (route_c by file ID).
+6. LDN: one frenzy quest and one Apex quest with the second instance as guest (the log must have no "with no quest"
+   line; frenzy state and weakening must match on both).
+7. Blue Yian Kut-Ku's frenzy only shows with TEST_FRENZY (11255); not part of this run unless wanted.

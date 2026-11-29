@@ -273,6 +273,8 @@ static const struct frenzy_quest s_quests[] = {
     { 11375, 0x12, 2, 0 },                                                   /* 60242 */
     { 11258, 0x15, 1, 0 },                                                   /* 62201 */
     { 11377, 0x2b, 1, 0 },                                                   /* 62203 */
+    { 525, 0x0f, 1, 0 }, { 525, 0x03, 2, 0 },                                /* 609 (Sunken Hollow) */
+    { 11315, 0x46, 1, 0 }, { 11315, 0x42, 1, 0 },                            /* 10837 (Sunken Hollow) */
     /* the apex package's quests (monsters/apex/tools/build_apex_quest.py QUESTS): the Apex IDs (their records name the
      * parent, swapped at spawn: module/main.c standin_swap) and 11386's frenzied GU-native bosses, 4U's state +0xF */
     { 1065, 0x307, 22, 0 }, { 1065, 0x34d, 22, 0 }, { 1065, 0x32b, 9, 3 },   /* 4U 1028 (+ intruder Apex Deviljho) */
@@ -290,6 +292,7 @@ static const struct frenzy_quest s_quests[] = {
     { 11388, 0x317, 9, 0 },                                                  /* 60244 */
     { 11389, 0x307, 22, 0 },                                                 /* 60246 */
     { 11390, 0x32b, 9, 0 },                                                  /* 60247 */
+    { 11394, 0x320, 9, 0 },                                                  /* 11018 (Sunken Hollow) */
     { 11453, 0x344, 9, 0 },   /* Tidal's 4U m11022, upgraded to Apex Tidal while the apex package is installed
                                  (allocations.toml upgrade_in; met only while 0x344 runs) */
     { 11138, 0x317, 20, 3 },  /* Desert Seltas' m10805 intruder (slot 2), Apex Rajang while installed (upgrade_in) */
