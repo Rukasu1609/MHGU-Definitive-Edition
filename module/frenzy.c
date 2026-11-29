@@ -31,7 +31,9 @@
  *  - frenzy_attack 0x7dc98 (attackEx after its 32-byte copy of the attack record to sp+24): FRZ_INFECT: "can infect"
  *    byte 0x13 bit 6 -> the Magalas' infecting bit 3 (P1a, C; GU's hunter side does the rest, S); FRZ_POWER: the
  *    power class (4U record byte 18 bits 2..4, moved by GU to byte 31 bits 0..2: tools/emdata4u.py, S) + 1, up to 7.
- *  - frenzy_speed_act 0x75c98 (setAction 0x755b4 after its slot-218 speed recompute): FRZ_SPEED / FRZ_SPEEDPICK.
+ *  - frenzy_speed_act 0x768f4 (setAction 0x76154 after its two speed recomputes: slot 218 at 0x7689c, every action
+ *    start, and the one on a branch of its bookkeeping 0x755b4 at 0x75c94, which Tigrex's actions never took: Test 3
+ *    had no speed log at the old site 0x75c98): FRZ_SPEED / FRZ_SPEEDPICK.
  *  - frenzy_op80 0xc9b58 (EMC op 0x80, the frenzy test GU always answers false): true while frenzied.
  *  - frenzy_rage 0xc992c (= 4U 0x93ef30, W pair; the rage timer this+0x7400 = 720 f when 0xc09ec, else 2700 f, C):
  *    3600 f while frenzied (4U's order: 720 first).
@@ -56,10 +58,11 @@
  *    GU 0x816d0) -> 1015 on the tired timer (W+0x7930 = rec+0x5c70: GU's same timers, its 30 / 48-f reloads, C), else
  *    1013 on W+0x7938 (s_frz.aura), not in state class 4 (REC_STATE); each reloads with the record's interval (0x390f9c
  *    returns the MEF record's +0x14, C) and clears the other two timers. The records are our arc's PEL u list 2 ids
- *    + AURA_PEL (tools/frenzy_arc.py). MID_EXIT 0xa440c (its pop). Not ported: 4U's per-species exceptions to the
- *    state-4 test (ems 22, 23, 42..44, 92, 93, 107, 108, 113, 120 in given actions: none of the filled rows), the
- *    virus-pose effect 1018 (pose byte W+0x790d, not ported), 0x390f9c's gate on its motion-effect byte +0x11 (G: GU's
- *    this+0xb7d2 / 0xb7d3 per-class rage / tired post bytes).
+ *    + AURA_PEL (tools/frenzy_arc.py). Before all of it 4U tests the pose byte W+0x790d (s_frz.pose, 0x91a18c, C):
+ *    2, 3, 7 or 8 -> MEF 1018 alone on the 1013 timer, no other post, frenzied or not. MID_EXIT 0xa440c (its pop).
+ *    Not ported: 4U's per-species exceptions to the state-4 test (ems 22, 23, 42..44, 92, 93, 107, 108, 113, 120 in
+ *    given actions: none of the filled rows), 0x390f9c's gate on its motion-effect byte +0x11 (G: GU's this+0xb7d2 /
+ *    0xb7d3 per-class rage / tired post bytes).
  *  - frenzy_dtor 0xc9d98 (uFestaEnemy dtor): the entry freed.
  *  - the enemy arc path (stage_alias.c's hook on 0x15339c, kind 48): in a quest whose s_quests row names a GU-native
  *    boss, its arc request opens our copy enemy\emNNN_15.arc (variant nibble 15, unused by GU and the mod: 0x4ecf8
@@ -67,7 +70,10 @@
  *    aliases), so GU's own file and GU's quests stay untouched.
  * Not ported: flags 0x2 / 0x4 / 0x200 (meanings G), 0x20 tired (no GU counterpart of 4U 0x93efb0 found: the W pair
  * 0x711e8 is a getter), 0x100 hitzone add (4U getter 0x947a34: no GU site found), the overcome SE 0xef (GU request 239,
- * S: GU's request function for the common quest bank not traced), 4U's idle pose byte W+0x790d (no GU reader), Apex. */
+ * S: GU's request function for the common quest bank not traced), the frenzy start sting 0x2fd110 (every class's start
+ * calls it: SE 0xe7 of the quest bank and request 0x13 of the bank at its manager +0x90, for a hunter in the monster's
+ * area, then W+0x790e = 1; Apex 0x14 / W+0x7af2; C: sound requests only, no screen filter), Apex. The pose byte
+ * W+0x790d is ours (s_frz.pose): no GU code reads one. */
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
@@ -115,6 +121,10 @@ typedef int (*selfInt_t)(void *self);
 #define tiredOn    FN(selfInt_t, 0x816d0)            /* not Apex, W+0x51c 2 / 3 [4U 0x92e998] (C) */
 typedef void (*animPlay_t)(void *mat, uint32_t slot, uint32_t index);
 #define animPlay   FN(animPlay_t, 0xb0cab0)          /* [4U 0x636b64] (C) */
+typedef int (*atFrame_t)(void *self, float frame);
+#define atFrame    FN(atFrame_t, 0xb0a30)            /* [4U 0x941dbc] (S, the ports' pair) */
+typedef void (*cond0Set_t)(void *self, uint32_t v);
+#define cond0Set   FN(cond0Set_t, 0xbd650)           /* rec+0x5d02 = 1, rec+0x5d00 = v [4U 0x92213c] (C, dala_parts.c) */
 /* 4U's per-hit floor by the hit's source. 0x170968 dispatches a hit on a monster by the attack's kind byte +0x6d to one
  * handler per source, each calling 0x9d6f8 once (C): 2 = a monster's attack (0x7dc2c builds them, kind 2), 4 = the
  * Palico's (0x113729c, owner kind 3; 4U 0x97dd90), 1 = the hunter's (0x2b72d4) split by 0x27c6f8 on the owner (the
@@ -133,36 +143,60 @@ HIT_SITE(0) HIT_SITE(1) HIT_SITE(2) HIT_SITE(3) HIT_SITE(4)
 /* the frenzy state a quest gives a GU monster at spawn; filled by the frenzy quests (Phase 4) */
 static const struct frenzy_quest s_quests[] = {
 #ifdef TEST_FRENZY
-    { 10629, 0x20, 1 },    /* test: GU hub HR 6-star "Quartz Rivalry", Tigrex (its only large monster, an intruder)
-                              frenzied at spawn */
+    { 10629, 0x20, 2 },    /* test: GU hub HR 6-star "Quartz Rivalry", Tigrex (its only large monster, an intruder),
+                              state 2: the first frenzy (fake sleep chain) at 5..8 min or HP < 75 % */
 #endif
     { 0, 0, 0 },
 };
 
-/* the start action per species: 4U's start motions (GU arcs have them, P1a), and whether its roar is the frenzy
- * variant, which sets the two flags 4U's roar helper sets every frame (4U 0x6deaf0 variants 2 / 3: 0x922cd8 +
- * 0x93c6c8 = GU 0x7fcbc + 0xc0410, C; GU uEm069_00's 1/45 1/46 do the same, C). Not filled: the frenzy starts at the
- * pick with no motion. */
-struct start_row { uint16_t gu_id; uint16_t mot[2]; float blend[2]; uint8_t roar; };
+/* the start action per species: 4U's class actions of the frenzy start, played as steps of our one action (GU arcs have
+ * their motions, P1a). A step = one 4U action: its motion (setMotionEx with the row's flags), the pose byte W+0x790d
+ * its action start writes (class vt47) and its motion end writes, the frenzy state writes (vt47: W+0x53a, 0x9482d4,
+ * W+0x544), MEF code posts at its start and at a motion frame (4U 0x941dbc = GU atFrame 0xb0a30, S), then a wait with
+ * the cond-0 visibility value (4U 0x92213c(this, v) = GU 0xbd650, S) every frame of it. `first` plays while the
+ * monster was never frenzied (4U W+0x544 and +0x545 clear), `later` after that. The roar flag: the two flags 4U's roar
+ * helper sets every frame (4U 0x922cd8 + 0x93c6c8 = GU 0x7fcbc + 0xc0410, C; GU uEm069_00's 1/45 1/46 do the same,
+ * C). Not filled: the frenzy starts at the pick with no motion. */
+struct start_step {
+    uint16_t mot;
+    uint8_t blend, pose, pose_end, on;
+    uint16_t efx[2];            /* MEF ids posted at the step start (0: none) */
+    uint16_t frame, frame_efx;  /* a MEF id posted at motion frame `frame` (0: none) */
+    uint16_t wait;              /* frames after the motion end */
+    uint8_t cond0;              /* 0xbd650's value during the wait (0: none) */
+};
+#define START_STEPS 3
+struct start_row { uint16_t gu_id; uint8_t roar; uint32_t mflags; struct start_step first[START_STEPS], later[START_STEPS]; };
 static const struct start_row s_start[] = {
     /* Seltas Queen: 4U 1/44 (0x308, the lead-in) then her roar 1/46 (0x5); GU 0xf93330 plays the same motions with
-     * blend 8 / 10 (C) */
-    { 0x45, { 0x308, 0x5 }, { 8.0f, 10.0f }, 1 },
+     * blend 8 / 10 (C); the state writes at the first as before, flags 0 and no pose (G: 4U's not read) */
+    { .gu_id = 0x45, .roar = 1,
+      .first = { { .mot = 0x308, .blend = 8, .on = 1 }, { .mot = 0x5, .blend = 10 } },
+      .later = { { .mot = 0x308, .blend = 8, .on = 1 }, { .mot = 0x5, .blend = 10 } } },
     /* Tigrex: 4U picks the start from his EMC group 16 (0x94603c: 0x93d584(this, 16)), whose test (class condition 5,
      * 0x715bbc: W+0x544 and +0x545 clear) sends a first frenzy to 1/18 -> 1/19 -> 1/29 and every later one, and a
-     * monster frenzied at spawn (W+0x544 = 1), to 1/50: the roar helper 0x708140(3), motion 0x1a, blend 12 (C). GU
-     * uEm032_00 keeps 1/18, 1/19, 1/29 with 4U's motions but has no 1/50 (C) */
-    { 0x20, { 0x1a, 0 }, { 12.0f, 0.0f }, 1 },
+     * monster frenzied at spawn (W+0x544 = 1), to 1/50 (C). Every step: setMotionEx flags 0x11 and the two roar flags
+     * every frame (C). 1/18 (0x7086e4(0)): pose 1 (vt47), motion 0x16 blend 4, at its end pose 2 and 300 f with
+     * 0x92213c(this, 2) every frame (the fake sleep), then 1/19. 1/19 (0x708860(0)): the state writes, pose 3, motion
+     * 0x15 blend 8, MEF 1016 and 1019 at its start, then 1/29. 1/29 (0x708140(1)): pose 4, the roar 0x1a blend 12 (its
+     * plain roar effect at frame 132, 4U 0xc0819c, not ported). 1/50 (0x708140(3)): the state writes, pose 4, the
+     * roar 0x1a blend 12, MEF 1026 at frame 132 (C). 1019 and 1026 post the same EFL (em011_009), the frenzy start
+     * burst. GU uEm032_00 keeps 1/18, 1/19, 1/29 with 4U's motions but has no 1/50 (C) */
+    { .gu_id = 0x20, .roar = 1, .mflags = 0x11,
+      .first = { { .mot = 0x16, .blend = 4, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+                 { .mot = 0x15, .blend = 8, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+                 { .mot = 0x1a, .blend = 12, .pose = 4 } },
+      .later = { { .mot = 0x1a, .blend = 12, .pose = 4, .on = 1, .frame = 132, .frame_efx = 1026 } } },
 };
 
-/* the aura per species: 4U's MEF records 1013 / 1014 / 1015 (frenzied / + enraged / + tired) have the same ids in every
- * species' MEF (4U 0x919f38 posts them by id, C), so a row holds only their intervals (record +0x14) and their joint
- * (logged; the PEL record carries it) */
+/* the aura per species: 4U's MEF records 1013 / 1014 / 1015 (frenzied / + enraged / + tired) and the pose's 1018 have the
+ * same ids in every species' MEF (4U 0x919f38 posts them by id, C), so a row holds only their intervals (record +0x14)
+ * and their joint (logged; the PEL record carries it) */
 #define AURA_PEL 3000         /* PEL u list 2 id = MEF id + 3000 (tools/frenzy_arc.py) */
-struct aura_row { uint16_t gu_id; uint8_t joint; uint8_t iv[3]; };
+struct aura_row { uint16_t gu_id; uint8_t joint; uint8_t iv[4]; };
 static const struct aura_row s_aura[] = {
-    { 0x20, 3, { 40, 20, 30 } },    /* Tigrex: em011_0 -> em011_017 elements 0 / 1 / 2 (C) */
-    { 0x45, 1, { 40, 20, 30 } },    /* Seltas Queen: em026_0 -> em026_002 elements 0 / 1 / 2 (C) */
+    { 0x20, 3, { 40, 20, 30, 40 } },    /* Tigrex: em011_0 -> em011_017 elements 0 / 1 / 2, 1018 em011_018 (C) */
+    { 0x45, 1, { 40, 20, 30, 0 } },     /* Seltas Queen: em026_0 -> em026_002 elements 0 / 1 / 2 (C), 1018 not read */
 };
 
 struct frz {
@@ -173,6 +207,8 @@ struct frz {
     uint8_t type;               /* 4U mVirusType, the spawn state */
     uint8_t on, pending, once;  /* mVirusMonster, mPreVirusMonster, W+0x544 */
     uint8_t times, look, step;  /* times overcome (W+0x7af3), the look shown, our actions' step */
+    uint8_t chain, phase, pose; /* the start's chain (0 first, 1 later), its step's phase, 4U W+0x790d */
+    float step_t;               /* the start step's wait */
     uint8_t vis_logged;         /* TEST_FRENZY: the overlay state last logged + 1 */
     uint8_t aura_logged;        /* TEST_FRENZY: the aura state last logged + 1 */
     float aura;                 /* 4U W+0x7938: the 1013 timer */
@@ -246,6 +282,7 @@ static void spawn(struct frz *f)
     if (f->type == 1) {
         f->on = f->once = 1;
         f->window = WINDOW_F;
+        f->pose = 4;                                    /* 0x93f6e4's tail: 4 if frenzied, else 0 (C) */
     } else if (f->type >= 2 && f->type <= 5) {
         f->wait = timer_of(&frenzy_timer_a[f->type - 2]);
     } else if (f->type >= 9) {
@@ -295,10 +332,10 @@ static void play(void *self, const char *name)
     logf("frenzy: %x material animation %s on %u of %u materials", FIELD(uint16_t, self, EN_ID), name, hits, n);
 }
 
-/* the class action start of 4U's frenzy action (vt47: W+0x53a = 1, 0x9482d4) */
+/* the class action start of 4U's frenzy action (vt47: W+0x53a = 1, 0x9482d4, W+0x544 = 1) */
 static void frenzy_start(struct frz *f, const char *how)
 {
-    f->on = 1;
+    f->on = f->once = 1;
     f->pending = 0;
     f->window = WINDOW_F;
     logf("frenzy: %x start (%s), threshold %d", f->id, how, f->thr);
@@ -309,6 +346,7 @@ static void frenzy_overcome(struct frz *f)
 {
     f->on = f->pending = 0;
     f->once = 1;
+    f->pose = 0;                                        /* 0x93797c (C) */
     f->counter = 0;
     f->times++;
     f->thr = threshold(f);
@@ -346,14 +384,16 @@ static float speed_pick(const int16_t (*t)[2], uint32_t n)
     return 1.0f;
 }
 
-/* setAction 0x755b4 after its slot-218 recompute wrote GU's rage speed to REC_SPEED (= 4U setAction 0x90f758..0x90f78c:
- * the factor pick, then 0x922d1c): FRZ_SPEEDPICK picks from table +0x20 for categories 2 / 4, +0x18 for 7, other
- * categories keep 1 (G: 4U stores a register it does not set on that path); FRZ_SPEED multiplies, capped by block +0x24
- * (2 / 4), +0x1c (7), else 10 (none). Here, so the action's first motion takes it (written later, it would wait for the
- * next setMotion). GU's other slot-218 calls are the spawn 0xb8f2c and the first update 0xa5900 (C) */
+/* setAction 0x76154 at 0x768f4, past both slot-218 recomputes that write GU's rage speed to REC_SPEED and before the
+ * class's slot 125 sets the action's first motion (= 4U setAction 0x90f758..0x90f78c: the factor pick, then 0x922d1c):
+ * FRZ_SPEEDPICK picks from table +0x20 for categories 2 / 4, +0x18 for 7, other categories keep 1 (G: 4U stores a
+ * register it does not set on that path); FRZ_SPEED multiplies, capped by block +0x24 (2 / 4), +0x1c (7), else 10
+ * (none). GU's other slot-218 calls are the spawn 0xb8f2c and the first update 0xa5900 (C). The other REC_SPEED
+ * writers are class code at their own action starts (0xb0978 = 1.0 from 63 class sites, Tigrex's roar 0xe1c058 step 0,
+ * C), no per-frame one; GU's own factor this+0xb724 / cap +0xb728 (on while byte +0xb720) sits inside slot 218 (C) */
 int frenzy_speed_act_c(uint32_t *regs)
 {
-    void *self = (void *)regs[R4];
+    void *self = (void *)regs[R0];
     struct frz *f = find(self);
     float *s, v, factor = 1.0f;
     uint8_t cat;
@@ -419,6 +459,20 @@ int frenzy_frame_c(uint32_t *regs)
     return 0;
 }
 
+static const struct start_row *start_row_of(uint16_t id)
+{
+    for (uint32_t i = 0; i < sizeof s_start / sizeof s_start[0]; i++) if (s_start[i].gu_id == id) return &s_start[i];
+    return 0;
+}
+
+/* a start step's MEF code post (4U 0x390f9c on the monster's effect object): our arc's PEL u list 2 record */
+static void start_post(const struct frz *f, void *self, uint16_t mef, const char *when)
+{
+    void *eff = efx_self(self, AURA_PEL + mef);
+    logf("frenzy: %x start effect MEF %u (PEL %u) %s -> %x%s", f->id, mef, AURA_PEL + mef, when, (uint32_t)eff,
+         eff ? "" : " (no PEL record: tools/frenzy_arc.py)");
+}
+
 int frenzy_act_c(uint32_t *regs)
 {
     void *self = (void *)regs[R4];
@@ -431,26 +485,48 @@ int frenzy_act_c(uint32_t *regs)
     serial = FIELD(uint16_t, self, EN_ACT_SERIAL);
     if (serial != f->serial) {                          /* an action start */
         f->serial = serial;
-        f->step = 0;
-        if (cat == 1 && num == ACT_START) frenzy_start(f, "action");
+        f->step = f->phase = 0;
+        f->chain = f->once;                             /* 4U class condition 5: W+0x544 (and +0x545) clear -> first */
         if (cat == 10 && num == ACT_OVERCOME) frenzy_overcome(f);
     }
     if (cat == 1 && num == ACT_START) {
-        const struct start_row *row = 0;
-        for (uint32_t i = 0; i < sizeof s_start / sizeof s_start[0]; i++)
-            if (s_start[i].gu_id == f->id) { row = &s_start[i]; break; }
+        const struct start_row *row = start_row_of(f->id);
+        const struct start_step *chain, *s;
         if (!row) { VCALL0(self, SLOT_ACTION_END); return 1; }
+        chain = f->chain ? row->later : row->first;
         if (row->roar) { sleepFlagA(self); sleepFlagB(self); }
-        if (f->step == 0) {                             /* step 0: the first motion; 1: the second; 2: to the end */
-            setTargetMode(self, 0);
-            stopMove(self);
-            setMotion(self, row->mot[0], row->blend[0], 0.0f);
-            f->step = row->mot[1] ? 1 : 2;
-        } else if (isMotionEnd(self)) {
-            if (f->step == 1) {
-                setMotion(self, row->mot[1], row->blend[1], 0.0f);
-                f->step = 2;
-            } else VCALL0(self, SLOT_ACTION_END);
+        for (;;) {                                      /* phase 0: the step's start, 1: its motion, 2: its wait */
+            s = &chain[f->step];
+            if (f->phase == 0) {
+                if (s->on) frenzy_start(f, "action");
+                f->pose = s->pose;
+                logf("frenzy: %x start %s chain step %u: motion %x blend %u, pose %u", f->id, f->chain ? "later" : "first",
+                     f->step, s->mot, s->blend, f->pose);
+                setTargetMode(self, 0);
+                stopMove(self);
+                setMotionEx(self, s->mot, row->mflags, (float)s->blend, 0.0f);
+                for (int i = 0; i < 2; i++) if (s->efx[i]) start_post(f, self, s->efx[i], "at the step start");
+                f->phase = 1;
+                break;
+            }
+            if (f->phase == 1) {
+                if (s->frame_efx && atFrame(self, (float)s->frame)) start_post(f, self, s->frame_efx, "at its frame");
+                if (!isMotionEnd(self)) break;
+                if (s->pose_end) f->pose = s->pose_end;
+                f->step_t = (float)s->wait;
+                f->phase = 2;
+                if (s->wait) logf("frenzy: %x start step %u: wait %u f, pose %u", f->id, f->step, s->wait, f->pose);
+            }
+            if (s->cond0) cond0Set(self, s->cond0);
+            if (f->step_t > 0.0f && !timerDown(self, &f->step_t, 1.0f)) break;
+            if (f->step + 1 < START_STEPS && chain[f->step + 1].mot) {
+                f->step++;
+                f->phase = 0;
+                continue;
+            }
+            logf("frenzy: %x start chain done, frenzied %u", f->id, f->on);
+            VCALL0(self, SLOT_ACTION_END);
+            break;
         }
         return 1;
     }
@@ -474,9 +550,8 @@ int frenzy_pick_c(uint32_t *regs)
 #endif
     f = find((void *)regs[R0]);
     if (!f || !f->pending || f->on || regs[R1] != 7) return 0;
-    for (uint32_t i = 0; i < sizeof s_start / sizeof s_start[0]; i++) {
-        if (s_start[i].gu_id != f->id) continue;
-        logf("frenzy: %x pick %u/%u -> the start action", f->id, regs[R1], regs[R2]);
+    if (start_row_of(f->id)) {
+        logf("frenzy: %x pick %u/%u -> the start action (%s chain)", f->id, regs[R1], regs[R2], f->once ? "later" : "first");
         regs[R1] = 1;
         regs[R2] = ACT_START;
         return 0;
@@ -599,10 +674,26 @@ int frenzy_aura_c(uint32_t *regs)
     float *t, *rage = &FIELD(float, rec, 0x5c6c), *tired = &FIELD(float, rec, 0x5c70);
     uint32_t k;
     void *eff;
-    if (!f || !f->on) return 0;                         /* GU's own rage / tired posts */
+    if (!f) return 0;
     for (uint32_t i = 0; i < sizeof s_aura / sizeof s_aura[0]; i++)
         if (s_aura[i].gu_id == f->id) { row = &s_aura[i]; break; }
     if (!row) return 0;
+    if (f->pose == 2 || f->pose == 3 || f->pose == 7 || f->pose == 8) {   /* 4U 0x91a18c: the pose's 1018 alone */
+        if (row->iv[3] && timerDown(self, &f->aura, 1.0f)) {
+            eff = efx_self(self, AURA_PEL + 1018);
+            f->aura = (float)row->iv[3];
+#ifdef TEST_FRENZY
+            if (f->aura_logged != 4) {
+                f->aura_logged = 4;
+                logf("frenzy: %x aura pose %u: PEL %u (4U MEF 1018) every %u f -> effect %x", f->id, f->pose,
+                     AURA_PEL + 1018, row->iv[3], (uint32_t)eff);
+            }
+#endif
+            (void)eff;
+        }
+        return 1;
+    }
+    if (!f->on) return 0;                               /* GU's own rage / tired posts */
     if (rageOn(self) == 1) { k = 1; t = rage; f->aura = 0.0f; *tired = 0.0f; }
     else if (tiredOn(self) == 1) { k = 2; t = tired; f->aura = 0.0f; *rage = 0.0f; }
     else { k = 0; t = &f->aura; *rage = *tired = 0.0f; }
