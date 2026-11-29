@@ -1,0 +1,29 @@
+"""build.py : rebuild the frenzy package from the dumps (game data: the outputs are gitignored, never published).
+
+  python3 shared/frenzy/build.py [STEP ...]      default: every step, in order (--list: the steps)
+
+Outputs: shared/frenzy/romfs/nativeNX/arc/enemy/emNNN_15.arc, one per species of tools/frenzy_arc.py SPECIES (GU's
+emNNN_00.arc + 4U's frenzy layer). Inputs: dump/romfs (4U emNNN.arc) and the GU RomFS of tools/paths.py. One line per
+step on stdout, the step's own output (frenzy_arc.py's notes per species) in $BUILD_LOGS/<step>.log (tools/steps.py).
+"""
+import os, sys
+PKG = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(PKG, '..', '..', 'tools'))
+from steps import py, main
+import frenzy_arc
+
+ENEMY = os.path.join(PKG, 'romfs', 'nativeNX', 'arc', 'enemy')
+
+
+def arcs():
+    os.makedirs(ENEMY, exist_ok=True)
+    for gid in frenzy_arc.SPECIES:        # em032_00 -> em032_15.arc: the path the core swaps in (frenzy_arc_path)
+        yield py('tools/frenzy_arc.py', gid, os.path.join(ENEMY, gid[:6] + '15.arc'))
+
+
+STEPS = [
+    ('arcs', 'frenzy arcs emNNN_15.arc (29 species)', arcs),
+]
+
+if __name__ == '__main__':
+    main('frenzy', STEPS)

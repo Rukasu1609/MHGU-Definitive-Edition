@@ -336,14 +336,16 @@ def check_maps(reg, seen):
 
 
 def check_packages(reg=None):
-    """package dependencies: every `requires` names a map package (maps/<name>/package.toml, kind "map"), an entry with
-    stage_alias requires exactly one map whose folder is stage_alias[1], every map is required by a monster"""
+    """package dependencies: every `requires` names a map package (maps/<name>/package.toml, kind "map") or a shared
+    one (shared/<name>/package.toml, kind "utility"), an entry with stage_alias requires exactly one map whose folder
+    is stage_alias[1], every map is required by a monster"""
     errs, used = [], set()
     maps = paths.maps()
     for p in packages(reg):
         for r in paths.package_toml(p).get('requires', []):
-            if r not in maps or paths.package_toml(r).get('kind') != 'map':
-                errs.append('%s: requires %r, which is no map package (maps/<name>/package.toml)' % (p, r))
+            if not (r in maps and paths.package_toml(r).get('kind') == 'map' or
+                    r in paths.shared() and paths.package_toml(r).get('kind') == 'utility'):
+                errs.append('%s: requires %r, which is no map or shared package (maps/<name>, shared/<name>)' % (p, r))
             used.add(r)
     for m in monsters(reg):
         try:
@@ -361,6 +363,10 @@ def check_packages(reg=None):
             errs.append('maps/%s/package.toml: name = its folder, kind = "map" and a folder number' % mp)
         if mp not in used:
             errs.append('map %s is required by no monster and no bundle' % mp)
+    for s in paths.shared():
+        t = paths.package_toml(s)
+        if t.get('name') != s or t.get('kind') != 'utility':
+            errs.append('shared/%s/package.toml: name = its folder and kind = "utility"' % s)
     toured = {e['name'] for e in globals()['maps'](reg) if e.get('quests')}
     brought = set()
     for b in paths.bundles():

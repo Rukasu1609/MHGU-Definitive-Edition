@@ -1022,7 +1022,7 @@ def install():
     names = list(dict.fromkeys(r for n in names for r in paths.requires(n) + [n]))
     owner = {}
     for name in names:                                 # packages never ship the same RomFS path
-        src = paths.map_romfs(name) if name in paths.maps() else paths.romfs(name)
+        src = os.path.join(paths.package_dir(name), 'romfs')
         for d, _, files in os.walk(src):
             for f in files:
                 rel = os.path.relpath(os.path.join(d, f), src)

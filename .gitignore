@@ -8,6 +8,8 @@ monsters/*/gen/
 # map packages (maps/<name>): their converted RomFS, and the tables of a map with a data file of its own (4U text)
 maps/*/romfs/
 maps/*/gen/
+# shared packages (shared/<name>): their converted RomFS (shared/frenzy: the frenzy arcs)
+shared/*/romfs/
 # emulator data dir of tools/ryutest.sh (holds prod.keys / title.keys and a save copy)
 ryuroot/
 save-backup-*/

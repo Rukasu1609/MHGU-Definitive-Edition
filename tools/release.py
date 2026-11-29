@@ -23,7 +23,8 @@ Packages: core-<v>.zip = MHGU Definitive Edition/exefs/{subsdk1, <build id>.ips}
 Edition/romfs/nativeNX/mhgu_de/<every monster>.bin (always installed together: gear IDs depend on all of them) + the
 icon atlases micon_sd/hd.tex and hudicon_sd/hd.tex; <monster>-<v>.zip = MHGU Definitive Edition/romfs/... (that
 monster's assets, optional); map-<map>-<v>.zip = a map package's RomFS (maps/<map>: a ported arena, installed with the
-monsters that require it). Every zip extracts into the game's mod directory ('<mods>/contents/<title>/' for Ryujinx,
+monsters that require it); shared-<name>-<v>.zip = a shared package's RomFS (shared/<name>, kind "utility": installed
+with the packages that require it; shared/frenzy = the frenzy arcs). Every zip extracts into the game's mod directory ('<mods>/contents/<title>/' for Ryujinx,
 '<load>/<TITLE>/' for the yuzu family) and they merge into the one 'MHGU Definitive Edition' folder.
 MHGU-Definitive-Edition-<release>-all-in-one.zip = all of them merged (core, every monster, every map) for players who
 install by hand: one download, one extract (issue #34); not in manifest.json (the installer takes the packages), and
@@ -110,12 +111,12 @@ def map_titles(p):
 
 def shown_names(p):
     """(titles, class, with) of a package for the manifest: its name, class (GU's) and the other named entries
-    (Shah Dalamadur), each {installer language: text}; a map has its quest-board names (map_titles); a bundle its
-    package.toml [titles], and [subtitles] as its class (the installer shows the class in its language as the card's
-    second line)"""
+    (Shah Dalamadur), each {installer language: text}; a map has its quest-board names (map_titles); a bundle or a
+    shared package its package.toml [titles], and [subtitles] as its class (the installer shows the class in its
+    language as the card's second line)"""
     if p.get('kind') == 'map':
         return map_titles(p), {}, []
-    if p.get('kind') == 'bundle':
+    if p.get('kind') in ('bundle', 'utility'):
         return dict(p.get('titles', {'en': p['title']})), dict(p.get('subtitles', {})), []
     names = [n for n in (entry_names(m['name']) for m in shown_entries(p)) if n]
     return names[0], gu_classes()[p['class']], names[1:]
@@ -150,12 +151,15 @@ def packages():
                         romfs=paths.map_romfs(mp), tours=[t['quest'] for t in ts], boards=[t['quest'] for t in ts]))
     for b in paths.bundles():               # bundles/<name>: no files (an empty zip), `requires` only
         out.append(dict(paths.package_toml(b), entries=[], alloc=None, romfs=None))
+    for s in paths.shared():                # shared/<name>: files only, installed with the packages requiring it
+        out.append(dict(paths.package_toml(s), entries=[], alloc=None, romfs=os.path.join(paths.package_dir(s), 'romfs')))
     return out
 
 
 def zip_name(p):
-    """<monster>-<v>.zip, map-<map>-<v>.zip, bundle-<bundle>-<v>.zip (empty)"""
-    return ({'map': 'map-%s-%s.zip', 'bundle': 'bundle-%s-%s.zip'}.get(p.get('kind'), '%s-%s.zip')) % (
+    """<monster>-<v>.zip, map-<map>-<v>.zip, bundle-<bundle>-<v>.zip (empty), shared-<name>-<v>.zip"""
+    return ({'map': 'map-%s-%s.zip', 'bundle': 'bundle-%s-%s.zip', 'utility': 'shared-%s-%s.zip'}.get(
+        p.get('kind'), '%s-%s.zip')) % (
         p['name'], p['version'])
 
 
@@ -208,7 +212,7 @@ def check():
                 bad.append('%s: data file version %x != package.toml %s' % (e, hdr['version'], p['version']))
             if os.path.getmtime(data) < os.path.getmtime(os.path.join(paths.monster(e), 'package.toml')):
                 bad.append('%s: data file older than package.toml (repack)' % e)
-        if p.get('kind') not in ('map', 'bundle') and all(os.path.exists(os.path.join(paths.gen(m['name']), m['name'] + '.bin'))
+        if p.get('kind') not in ('map', 'bundle', 'utility') and all(os.path.exists(os.path.join(paths.gen(m['name']), m['name'] + '.bin'))
                                           for m in p['entries']):
             if p.get('class') not in gu_classes():
                 bad.append('%s: class %r is not one of GU\'s (%s)' % (name, p.get('class'), ', '.join(gu_classes())))
@@ -218,11 +222,12 @@ def check():
                     bad.append('%s: package.toml title %r, the game shows %r' % (name, p['title'], titles['en']))
                 if p.get('zh') and titles['zh_CN'] != p['zh'][shown_entries(p)[0]['name']][1]:
                     bad.append('%s: data file has no Chinese name (rebuild its name step)' % name)
-        if p.get('kind') == 'bundle':        # no files: its requires are checked by tools/alloc.py
+        if p.get('kind') in ('bundle', 'utility'):
             codes = {code for code, _ in SHOWN}
             for key in ('titles', 'subtitles'):
                 if set(p.get(key, {})) != codes:
                     bad.append('%s: package.toml [%s] needs %s' % (name, key, ', '.join(sorted(codes))))
+        if p.get('kind') == 'bundle':        # no files: its requires are checked by tools/alloc.py
             continue
         if p.get('kind') == 'map':
             zh = [z for z in ('chT', 'chS') if not os.path.isdir(os.path.join(p['romfs'], 'nativeNX', z, 'arc', 'stage'))]
@@ -434,7 +439,7 @@ def manifest(rel, pre, c, pk, out, icons):
         if cls: more.update({'class': cls, 'with': also})
         if p.get('kind') == 'map':
             more['folder'] = p['folder']
-        elif p.get('kind') == 'bundle':
+        elif p.get('kind') in ('bundle', 'utility'):
             more['subtitle'] = p.get('subtitles', {}).get('en', '')
         else:
             more['entries'] = [m['name'] for m in p['entries']]
@@ -443,7 +448,7 @@ def manifest(rel, pre, c, pk, out, icons):
     return dict(schema=MANIFEST_SCHEMA, release=rel, prerelease=bool(pre), installer_min=INSTALLER_MIN,
                 title_id=TITLE_ID, mod_folder=MOD_NAME, icons='icons-%s.zip' % rel, packages=ps,
                 migrations=migrations(rel), save_format=save_format(),
-                cleaning={p['name']: cleaning(p) for p in pk if p.get('kind') not in ('map', 'bundle')},
+                cleaning={p['name']: cleaning(p) for p in pk if p.get('kind') not in ('map', 'bundle', 'utility')},
                 warnings=[w if isinstance(w, str) else w['en'] for w in c.get('warnings', [])],
                 warnings_i18n=[{'en': w} if isinstance(w, str) else w for w in c.get('warnings', [])])
 
@@ -529,7 +534,7 @@ def notes(c, pk, pre=None):
     by = {p['name']: p for p in pk}
     assert all(r in by for p in pk for r in p.get('requires', [])), 'requires a package that is not in the release'
     need = ', '.join('`%s` for %s' % (zip_name(mp), ', '.join(p['title'] for p in pk if mp['name'] in p.get('requires', [])))
-                     for mp in pk if mp.get('kind') == 'map')
+                     for mp in pk if mp.get('kind') in ('map', 'utility'))
     lines = (['> **Pre-release**: a test build that may contain bugs; use it at your own discretion (the installer '
               'offers it only when pre-releases are switched on in its Settings).', ''] if pre else []) + \
             ["## What's new"] + '\n'.join(news(v)).strip().split('\n')
