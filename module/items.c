@@ -16,6 +16,7 @@
 #include "util.h"
 #include "game.h"
 #include "port.h"
+#include "wystone_ui.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
@@ -236,6 +237,7 @@ int item_text_loaded_c(uint32_t *regs)
     for (uint32_t k = 0; suffix && k < sizeof(LANGS) / sizeof(LANGS[0]); k++)
         if (str_eq(suffix, LANGS[k])) lang = k;          /* others: English */
     gmd_text_loaded(msg, name, lang);                    /* gear, skill, weapon, Notes texts (gear.c) */
+    if (str_eq(name, "Lb_ItemBoxMsg")) wystone_ui_lang(lang);   /* the Wystone menu's language */
     /* read the string table only now: a TXTA append (appended items' itemData) replaces it with a grown copy, and
      * names written into the old one were lost (test 2026-10-21: every DUMMY material named DUMMY) */
     const char **str = FIELD(const char **, msg, 0x98);

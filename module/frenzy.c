@@ -24,10 +24,13 @@
  *    action message, so both run everywhere.
  *  - frenzy_hit 0x9d818 (0x9d6f8, the per-hit part damage add: r0 = the hit's damage after the monster's rate 0x388,
  *    r5 = monster; its 5 callers are the 5 hit handlers of 0x170968): 4U's value 0.035 x damage + MV x k x Wystone
- *    bonus; with no Wystone (GU has none) the bonus is 0 (P1a, C), so the value is 0.035 x damage, at least 1 for a
- *    hunter's melee hit (handler 0x176ad0) and 2 for a hunter's shot (0x173a24), the two hunter handlers of 4U's one
- *    hunter calc 0xbe9c64 (S); the monster, Palico and other handlers count nothing (S: 4U adds it only in the hunter
- *    calc). frenzy_hit_0..4 mark the five call sites (s_sites).
+ *    bonus (0xbec478, C), at least 1 for a hunter's melee hit (handler 0x176ad0) and 2 for a hunter's shot
+ *    (0x173a24), the two hunter handlers of 4U's one hunter calc 0xbe9c64 (S); the monster, Palico and other handlers
+ *    count nothing (S: 4U adds it only in the hunter calc). MV = the attack record's +56 (4U's s17 from the same
+ *    field, S), the hunter and the attack kind from wystone.c's damage hooks in those two handlers (the same hit:
+ *    they run before its 0x9d6f8 call), the bonus the hunter's best active slot (wystone_overcome_bonus); k = 1 (4U's
+ *    0.5 cases test 4U weapon / motion IDs, G), kinds 25..29 none. frenzy_hit_0..4 mark the five call sites
+ *    (s_sites); the three non-hunter marks end wystone.c's Apex status block.
  *  - frenzy_attack 0x7dc98 (attackEx after its 32-byte copy of the attack record to sp+24): FRZ_INFECT: "can infect"
  *    byte 0x13 bit 6 -> the Magalas' infecting bit 3 (P1a, C; GU's hunter side does the rest, S); FRZ_POWER: the
  *    power class (4U record byte 18 bits 2..4, moved by GU to byte 31 bits 0..2: tools/emdata4u.py, S) + 1, up to 7.
@@ -202,7 +205,8 @@ static const struct { uint8_t floor; const char *what; } s_sites[] = {
     { 0, "other (0x171350)" }, { 0, "monster (0x172bf0)" }, { 2, "hunter shot (0x173a24)" },
     { 0, "palico (0x174c0c)" }, { 1, "hunter melee (0x176ad0)" },
 };
-#define HIT_SITE(n) int frenzy_hit_##n##_c(uint32_t *regs) { (void)regs; s_hit_site = n; return 0; }
+#define HIT_SITE(n) int frenzy_hit_##n##_c(uint32_t *regs) \
+    { (void)regs; s_hit_site = n; if (!s_sites[n].floor) wystone_hit_other(); return 0; }
 HIT_SITE(0) HIT_SITE(1) HIT_SITE(2) HIT_SITE(3) HIT_SITE(4)
 
 /* the frenzy state a quest gives a GU monster at spawn (slot: GU boss slot + 1, frenzy.h); the frenzy package's quests
@@ -1207,7 +1211,10 @@ int frenzy_pick_c(uint32_t *regs)
 int frenzy_hit_c(uint32_t *regs)
 {
     struct frz *f = find((void *)regs[R5]);
-    int32_t d = (int16_t)regs[R0], v, site = s_hit_site, floor = site >= 0 ? s_sites[site].floor : 0;
+    int32_t d = (int16_t)regs[R0], v, site = s_hit_site, floor = site >= 0 ? s_sites[site].floor : 0, mv;
+    void *hunter;
+    uint32_t kind;
+    float bonus = 0;
     s_hit_site = -1;
     if (!f || !ACTIVE(f) || d < 1) return 0;
     if (!floor) {                                      /* 4U adds the value only in the hunter's damage calc (S) */
@@ -1216,7 +1223,11 @@ int frenzy_hit_c(uint32_t *regs)
 #endif
         return 0;
     }
-    v = (int32_t)(0.035f * (float)d);
+    /* 4U 0xbec478: + MV x k x the hunter's Wystone bonus (k = 0.5 for some 4U weapon / motion IDs, 0xbec38c..0xbec44c,
+     * which have no GU mapping: 1 here, G), none for attack kinds 25..29 */
+    if (wystone_hit_take(f->self, &hunter, &mv, &kind) && (kind < 25 || kind > 29))
+        bonus = (float)mv * wystone_overcome_bonus(hunter);
+    v = (int32_t)(0.035f * (float)d + bonus);
     if (v < floor) v = floor;
     if (f->apex) {                                     /* 0x93732c: the Apex branch first */
         f->weak = (int16_t)(f->weak + v);
@@ -1226,7 +1237,8 @@ int frenzy_hit_c(uint32_t *regs)
         f->decay = DECAY_HIT_F;
     }
 #ifdef TEST_FRENZY
-    logf("frenzy: %x hit %d part %u from %s +%d -> %s %d / %d", f->id, d, regs[R4], s_sites[site].what, v,
+    logf("frenzy: %x hit %d part %u from %s +%d (Wystone %d) -> %s %d / %d", f->id, d, regs[R4], s_sites[site].what, v,
+         (int32_t)bonus,
          f->apex ? "weaken" : "counter", f->apex ? f->weak : f->counter, f->apex ? f->weak_thr : f->thr);
 #endif
     return 0;

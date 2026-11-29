@@ -284,24 +284,56 @@ the log (gogreport.py-style lines for state, weaken counts, Wystone timers, boun
     damage + MV x k x bonus (0xbec478; MV = 0xbe9c64's r2, k = 0.5 for some attack kinds 0xbec44c, else 1; attack kinds
     25..29 get no bonus).
 GU (C unless marked):
-- The Whetstone action 0x2d6634 (4U 0xb580dc, W) has the same shape: motion 0x1487, its own frame-96 -> 238 jump
-  (Speed Sharpening), the item use at frame 260 (vt+0x360 with the item at player+0x2520, unless 0x3a5ed0(mgr, 5,
-  1)), the sharpness at frame 274, idle 0x2b6e94 at the end. Its case is 0x2cce08 of the player action switch
-  (number not traced). A stone's use = this action with a Wystone mark: jump at 96, activate instead of the item use
-  at 260, no sharpness at 274 (hooks in 0x2d6634; not done).
+- The Whetstone action 0x2d6634 (4U 0xb580dc, W) = common action 90 (the player action switch 0x2cbfcc on
+  player+0x250a, its case 0x2cce08; C): motion 0x1487, its own frame-96 -> 238 jump (Speed Sharpening), the item use at
+  frame 260 (vt+0x360 with the item at player+0x2520, unless 0x3a5ed0(mgr, 5, 1)), sharpness / Protective Polish
+  there too (0x2ad288, skill 89), a weapon-class sound at frame 274, idle 0x2b6e94 at the end. GU starts common actions
+  with 0x2b6e94(player, 0, action, 0, 0) (vt+0x68c; S). A stone's use (module/wystone.c): player+0x2520 = 0xfe00 |
+  slot << 4 | type << 1 | level - 1 (GU's action variable message carries +0x2520: netPlActionVariableProcedure
+  0x2092a8, S), action 90; hooks 0x2d6700 (jump), 0x2d67a8 (activate, no item use), 0x2d68cc (no frame-274 sound).
+- How the item bar starts action 90 (open): the request builder 0x27ca28 allows request 90 on the item-use button
+  (pad bits player+0x13f4, the button mask 0x65f93c) by the selected item's kind bits player+0x1444; the bar itself
+  is cUIOCPanelItemSelector(L / S); appending entries is not done (wystone_slot / wystone_use are its interface).
 - Damage taken 0x178b00 (4U 0xbe8dfc, W): wystone_brace at 0x1793f8 (both kind paths meet; r4 kind, r9 hunter,
   sp+0x44 the attacker, S).
-- Damage dealt: the hunter handlers 0x176ad0 (melee) / 0x173a24 (shots) call 0x178030 (sharpness, bounce),
-  0x178660 / 0x1784d8 / 0x17885c / 0x1798cc; GU dropped 4U's s25 factor and the Apex element zeroing: the raw /
-  element sites in those helpers are not identified yet (open).
+- Damage dealt (C): the hunter handlers 0x176ad0 (melee) / 0x173a24 (shots): attack record r6 (+56 the motion value,
+  +0x3a the kind, +0x40 the status bits, the hunter +0xc / +0x70), monster r9; raw = attack+56 x .. (blade helpers
+  0x178030 / 0x178660 / 0x1784d8 fill sp+84 / 88, element 0x17885c sp+76), total raw + element at 0x1774f8 (s16 + s20)
+  / 0x173f9c (s18 + s20): Force / Element / Drive and the Apex element rule hook there; statuses = monster vt+0x40c
+  (uFestaEnemy 0x9d8b4) per attack+0x40 bit after the damage (hook 0x9d8c0).
 - Timers: wystone_tick at 0x2a49e8 (0x2a49c0 = GU's hunter status update with the virus tick, r4 = player).
-- Selection: sUserInfo +0x3694 / +0x3695 slot types, +0x3696 level (4U's one level for both); saved with the
-  character (the mod file's region record of the reserved block).
-Open: the selection screen, the item-bar entries, the use action, Force / Element / Drive / overcome in GU, the
-HUD, SE 431, LDN (each machine computes its own hunter's hits and damage taken, S; the overcome counter runs on
-every machine from 0x9d6f8, frenzy.c).
+- Selection: module/wystone_ui.c's wystone_sel (a level per slot).
+Open: the item-bar entries, the HUD, SE 431, Drive's attack +0x44 bit 0 condition and +0.05 branch, the overcome
+k = 0.5 cases (4U weapon / motion IDs), LDN sync of a remote hunter's stones beyond the marked action.
 
 ## Wystone selection UI (the maintainer, 2026-11-29)
 Not inside GU's Hunter Arts screen: a new entry in the Item Box menu list (like "Change Style/Arts" / "Manage
 Equipment"), e.g. "Manage Wystones", opening a selection of the equipped stone(s). Proto Drive is left out (not
 choosable in 4U, C). A level per stone (the maintainer: each slot picks its own Lv1 / Lv2; 4U shared one level).
+
+### The Item Box menu (2026-11-29; module/wystone_ui.c)
+GU (C unless marked): uUIItemBox (ctor 0x712584, update vt9 0x713db8, state +0x40) owns a cUIOLeftMenu (object 0, a
+cUIOListWindow). Type 0 (+0x98, 0x5c3fac from 0x713b74) is the village box (mode +0x3c = 0); type 1 is the 5-entry box
+of mode 1 (entries mapped by 0x16502f4: 0, 1, 2, 3, 8). Type 0 has 9 rows, the GUI elements 3, 4, 5, 6, 9, 10, 11, 13,
+31 (0x16328f0), texts Lb_ItemBoxMsg 1, 2, 3, 4, 8, 5, 7, 6, 225 (bytes 0x1632974), written each frame by the loop at
+0x5c20b0 (`0x56fc58(menu, element, 1, 1, 22, string)`: slot 22 = Lb_ItemBoxMsg, 0x55bac0 -> 0xb84114 gives the char *,
+0x547564 sets it, 0x545630 shows the element). Entries: 9, 8 while Provision Division is locked (0x191688), at
+0x714598 (the cursor +0x12c, row = cursor+0xd) and 0x713b74 (menu +0x5c). Confirm (pad [0x188c670]+0x6bfc & 0x2000)
+stores the entry at +0x74 (0x714170), cases 0..8 at 0x7141b4; Manage Equipment (case 5, 0x714b20) opens the sub-list:
+sub-cursor +0x150, 0x5c4108(menu, subtype 3, 6 rows), state 3, update 0x718084 (+0x58 = 1 input, +0x84 the row; B =
+0x4000 closes: 0x714598, state 1). Sub-list rows = the menu's elements 18, 19, 20, 21, 29, 30, texts per subtype 1..5
+at 0x5c22d8 (Manage Equipment: 17, 18, 19, 222, 20, 21). The sub-list window (element 15, 0x5c2610) and the cursor frame
+(cUIOListWindow 0x5c56e8) sit at the cursor row x the row spacing. The bottom help line: 0x714e34 -> 0x65e5bc(4, 1,
+22, string) -> 0x6429a4 (cached by slot / string at help+0x54..0x5a), not for entries past 8.
+
+Ours: a tenth entry (index = GU's count) in the village box. The 9 rows scroll by one while the cursor is on it (hooks:
+wui_count 0x7145d4 and wui_menu_setup 0x5c3fac the counts, wui_row 0x5c20f8 our text / GU's shifted strings / the
+highlight r9, wui_panel 0x5c2610 and wui_frame 0x5c5700 the row minus the scroll). Confirm opens a 2-row sub-list
+(wui_open 0x71416c, MID_EXIT 0x714298; subtype 6, which GU's text switch skips; texts wui_subtext 0x5c25cc; update
+wui_sub 0x7140fc in state 3 with +0x74 = 9, past GU's cases): A cycles the slot (no stone, Brace Lv1 / Lv2, Force,
+Element, Drive; the other slot's type skipped), B goes back. Each change goes straight into sUserInfo +0x3694 /
++0x3695 (types) and +0x3696 / +0x3697 (levels), saved with the character; `wystone_sel(slot, &type, &level)` reads it.
+Text: 4U's item names and plurals (C, 4U text); "Manage Wystones" / "No Wystone" and every Chinese string are ours.
+Open: the help line on our entry (GU leaves the previous entry's help: a text setter for help+0x64 bypassing the
+0x55bac0 lookup, G), the greyed rows (+0xa4.., by row, not by entry: with the scroll the greying of 0x713c68 moves one
+entry down), left / right to change a slot (pad masks not traced). Untested in game.
