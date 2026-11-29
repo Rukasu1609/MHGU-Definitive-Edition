@@ -799,3 +799,96 @@ Notes: monsters/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-a
   first blamed (em117_202). Before blaming a converted effect, list every shell the variant posts and the PEL list-2
   ids its kinds post (ef files = cParam {list, id}). The fix without touching GU's monster: copies of the defs on
   the port's PEL, the records on edited EFL copies, swapped in by the core (module/shellswap.c).
+
+## Lessons from Sunken Hollow (a map without a monster of its own, 2026-11-11)
+- A field map (not an arena) is walked by GU's own monsters, which read the HOST map's area records: their area files
+  (area_link / area_eat / map_info / area_select / area_patrol), its ceiling areas and its direct exits describe the GU
+  stage, not the 4U one (monsters stuck in one area, flyers taking off in caves). A map package can give its own:
+  package.toml [routes] (the map's copies of each GU monster's area files, rebuilt from 4U's per-monster stage data,
+  tools/routes4u.py; module/port.c route_c), [stage] ceiling_areas / links (module/stage_alias.c stage_ceiling /
+  stage_direct) and battle_sound_khezu (GU silences Khezu's battle music off its arena maps; 4U does not). A map
+  without them keeps the host's.
+- Board name: a map that no monster names yet gets a data file of its own (allocations.toml [[map]] append =
+  {stage_name = 1}: maps/<map>/gen/<map>.bin with the TXTA string, in the core zip). When a monster of the map takes
+  [monster.append] stage_name later, the map's goes.
+- Harvest Tours: the host's own GU tours give the stars and the templates (Sunken Hollow on the Primal Forest: GU's
+  Village 7* / Hub 4* / Hub G1* tours, which 4U has too). GU's Low Rank village tours have no intruder slot, so
+  tools/tour4u.py cannot take them as templates.
+- Gathering: check every 4U item of the IPL lists against GU's names first (maps/sunken_hollow/tools
+  build_sunken_hollow.py ITEM_SUBSTITUTES): the nectars of 4U's kinsect have GU jellies of the same icon and colour.
+
+## Lessons from Black Diablos and Blue Yian Kut-Ku (two subspecies on GU's own classes, 2026-11-28)
+- **Find every 4U species test first, then its GU twin.** `tools/xref.py 4u em N` (and the parent's number) lists the
+  compares; a `cmp em, #7` before `ldrlo pc, [pc, r0, lsl #2]` is a jump-table bound, not a test. A hit in another
+  class's code (4U Konchu's 0x88e310 tests em 8, Blue Kut-Ku) is that class's reaction to him: find the class by its
+  vtable (a4u.vtables, allowing zero slots: vtable_entries stops at the first 0). The GU twin of an action comes from
+  its motion numbers and callees (GU main.asm), not from GU's variant tests: GU often keeps a variant branch (Blue's
+  turn offset, d50800) and drops others.
+- **Eating costs moved to data in GU.** 4U passes the cost as a constant to 0x93bac0(this, 1, cost) per species; GU's
+  0x9cf7c(this, 1) reads [this+0x75f0]+196, a record shared with the species. Three ports now hook around that call
+  (Black Gravios, Black Diablos, Blue Yian Kut-Ku): look for it in every subspecies' eating action, inside the right
+  class (see "Hook a twin only after checking its class").
+- **Weapon names: compare every GU level name.** A GU weapon MsgData holds 6 strings per weapon (name, description,
+  three levels): GU's Kut-Ku Pair is "Dual Kut-Ku" at its later levels, which a check of the first name only missed.
+  Label a clash " (4U)" per weapon (LABEL_4U), and in Chinese with the full-width label.
+- **A 4U weapon model GU already has** (same number, the same model: GU kept 4U's numbers) is no new model: use GU's
+  arcs and sounds, check the GU weapon that owns the number (gear_weapons_em008_01.py GU_MODELS).
+- **The village gate is core now** (section QGAT, module/quest.c gate_open, tools/quest_gates.py; Sunken Hollow's
+  rule). A monster package writes it from its quest builder for a village quest with GU monsters; a GU monster that
+  only appears as a rare High Rank intruder elsewhere (Savage Deviljho) would hide the quest for most players: ask.
+- **`tools/translate.py apply` drops every key the tree cannot build.** Without the 4U extdata the event quests of
+  Dalamadur, Stygian Zinogre and G-rank Crimson Fatalis are not built, so their [quests] keys show as "unused" and
+  apply removes them; it also gives every key of one English string the first translation found (11371's 博士 became
+  教授). After apply, compare with the committed file (only additions may remain) and put back what went.
+- **monsterName has no dummy left** (222 was the last); entry 249 is empty in every language and may hold a name
+  (tools/alloc.py NAME_EMPTY; items.c and portdata.name_section accept it). Ask the maintainer before using another.
+- **A full star's quests can sit on another G star.** No 114NN ID is free; GU boards a quest by its questData star
+  (+0x12), and its ID digits only decide the hub and the rank class. Black Diablos' 113NN quests carry star 14 and G4
+  bytes; the core hook quest_award_star (module/quest.c) gives GU's one ID-star reader, the clear-award counter
+  0x3b85d8, the file's star. Any free 111NN..114NN ID works for a hub G quest this way. Never 6- or 7-digit IDs.
+- **dt_convert leaves some etd blocks as GU's** (words 16 tired time, 24, 26 trap times, 30, 32: it only gates them).
+  Both conversions then carry GU's bytes, so a rule that compares the parent's and the subspecies' conversions
+  (RETUNE_QTY, dt_merge) cannot see the subspecies' own values: diff the raw 4U etd files and port those blocks by
+  hand (unconverted_blocks: a value GU kept takes the subspecies' 4U value, a GU-retuned one is scaled). Shipped
+  Monoblos likely has the same gap (4U em101 differs from em099 in words 24 / 26): for later, not silently.
+- **Quest size / stamina bytes go by rank.** Bytes 9 / 10 of a boss record (size table, stamina) differ per rank (GU
+  Seregios 18 / 1 at High Rank, 37 / 3 at hub G; village High Rank Kut-Ku 3 / 1, hub 4 / 1): take them from GU's
+  records of the same board family and rank tier (species_bytes), not over every quest.
+- **A subspecies with G gear but no 4U G quest** (Blue Yian Kut-Ku: his 4U G materials come from the Everwood only):
+  tell the user, add a hub quest only on the user's word, and mark it as an ADDITION everywhere (allocations, builder,
+  notes, the user's test docs, issue, PR). Its rank comes from GU's quests of that star, its rewards are a constructed
+  row: name it so (the 4U High -> G shape is not a rule: 28 of 38 4U species change it).
+- **Run every build step once.** A step that never ran leaves no error, only missing sections (Blue's items step: no
+  materials, no break rewards, while translate.py check still passed, because it reads the built sections). Before a
+  test folder: `build.py` with no step, or compare gen/*.sec against the sister port's.
+- **Hook a twin only after checking its class.** GU's monster classes sit back to back (uEm008_00 Yian Kut-Ku
+  d49ee0..d56030, uEm009_00 Gypceros from d56030), and Gypceros' eating actions look exactly like Kut-Ku's (same
+  motions, same 0x9cf7c call shape): Blue's first eating hooks sat in Gypceros' code and never ran. Follow the class's
+  own slot-125 dispatch (category table -> action) to the twin, or check the address against tools/gu_enemy.py classes
+  (ctor / vtable), before hooking. The same check turned a "Blue-only G-rank function" (d57eec) into Gypceros'.
+- **The AI table branches by rank too.** A subspecies that GU never shipped can run AI scripts GU never ran: GU's
+  em008_00 table switches on the variant (op 0x92) and then on the quest rank (op 0x6a), so Blue's first G quest uses
+  his 4U G selector g0 s16 for the first time. Compare such scripts with 4U's byte for byte and list the actions they
+  reach before a G test.
+- **4U icon index: no "+1" in the left block.** 4U's cmn_micon has a left block (indexes 0..97, 0 = '?') where a
+  quest's +0xE8 list value IS the index, and a right block (98..) where it is index + 1. Blue Yian Kut-Ku took index 7
+  (Yian Kut-Ku's pink icon) instead of 8; render the cells (tools/ui_icons.py icon_4u) and look before shipping.
+- **A dark subspecies on a GU template looks oily.** The templates carry their own lighting constants (solid_nm =
+  Rathian's 0.4 / 16), and a 4U specular mask may be full where the parent's is sparse (Black Diablos' shell: 4U's
+  normal map of Diablos with the alpha set to 255). The GU parent's lighting constants per material name
+  (build_em007_02_arc.py gu_look) were not enough: GU's lighting has no 3DS lookup tables, so a full mask reads as oil.
+  Black Diablos takes 4U Diablos' mask for that texture (MASK_PARENT, the user's choice); check every mask's mean
+  (scratch specmaps.py) against the parent's before a test. Superseded for him by the next point.
+- **A 4U recolour subspecies: build it on the GU parent's model.** First compare the 4U model with the parent's
+  (mesh twins by group / material / vertex count, then positions, UVs, normals) and the normal maps' RGB. When they
+  are the parent's (Black Diablos: em100 = em099), the subspecies is "parent + other albedo": take the GU parent's
+  MOD / MRL / XFS / normal and specular maps under the variant's paths, and give GU's albedo the subspecies' own 4U
+  colours, carried per triangle into GU's UV layout, with GU's map adding only its luminance detail (tools/recolour_gu.py,
+  spec in monsters/black_diablos/tools/recolour_em007_02.py; check the match by transferring the 4U map alone).
+  Multiplying GU's albedo by the 4U parent -> subspecies colour change instead left GU's hue in (Black Diablos' tail
+  club looked yellowish, 0.2.4). GU's 1024 maps, lighting and eye then come for free; the
+  converted 4U model gave a blurred 256 body, an oily shell and a flat dark eye quad from a distance. What the parent's
+  GU MRL lacks (4U material animations GU dropped) goes with it: say so. Keep the parent's arc entry order, textures
+  before MRL and MOD: with the textures after them he was drawn plain white (0.2.3).
+- **Pass float results on.** A GU getter returning in s0 followed by a setter reading s0 (0xbf6e8 -> 0xbf7bc) must be
+  typed float / (self, float) in C: void typedefs leave s0 to chance (tools/fncheck.py MISSING finds them).

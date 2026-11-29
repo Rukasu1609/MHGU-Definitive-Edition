@@ -30,8 +30,8 @@ typedef void (*fs_close_t)(fs_file f);
 #define FORMAT 2u          /* 2: every text in the 7 languages of items.c LANGS (core 2.1.0) */
 static uint8_t s_pool[POOL_SIZE] __attribute__((aligned(16)));
 static uint32_t s_pool_used;
-static const uint8_t *s_data[PORT_N];
-static uint32_t s_state[PORT_N];        /* 0 not tried, 1 loading, 2 loaded, 3 missing / invalid */
+static const uint8_t *s_data[PORT_D];
+static uint32_t s_state[PORT_D];        /* 0 not tried, 1 loading, 2 loaded, 3 missing / invalid */
 static uint32_t s_installed[PORT_N];    /* 0 not checked, 1 yes, 2 no */
 uint32_t port_manifests[PORT_N][51] __attribute__((aligned(4)));
 
@@ -53,22 +53,28 @@ static void sleep_ns(uint32_t ns)          /* svcSleepThread */
     __asm__ volatile("svc #0x0b" : "+r"(r0), "+r"(r1) : : "memory");
 }
 
+/* data slot m: port_monsters[m], or a map's own data file (port_map_data[m - PORT_N]: em_id 0 in its header) */
+static const char *data_name(int m)
+{
+    return m < PORT_N ? port_monsters[m].name : port_map_data[m - PORT_N];
+}
+
 /* header 32 B {"MH4P", u16 format, u16 sections, char name[16], u32 version, u32 em_id}, sections 12 B each
  * {tag, offset, size} (tools/portdata.py) */
 static int valid(int m, const uint8_t *d, uint32_t size)
 {
-    const struct port_monster *p = &port_monsters[m];
-    uint32_t n = size >= 32 ? FIELD(uint16_t, d, 6) : 0;
+    const char *name = data_name(m);
+    uint32_t n = size >= 32 ? FIELD(uint16_t, d, 6) : 0, em = m < PORT_N ? port_monsters[m].em_id : 0;
     if (size < 32 || FIELD(uint32_t, d, 0) != 0x5034484du || FIELD(uint16_t, d, 4) != FORMAT ||
-        !header_name_eq((const char *)d + 8, p->name) || FIELD(uint32_t, d, 28) != p->em_id || 32 + 12 * n > size) {
-        logf("mhgu-de: %s data: bad header (format %u, em %x), not used", p->name, size >= 32 ? d[4] : 0,
+        !header_name_eq((const char *)d + 8, name) || FIELD(uint32_t, d, 28) != em || 32 + 12 * n > size) {
+        logf("mhgu-de: %s data: bad header (format %u, em %x), not used", name, size >= 32 ? d[4] : 0,
              size >= 32 ? FIELD(uint32_t, d, 28) : 0);
         return 0;
     }
     for (uint32_t k = 0; k < n; k++) {
         uint32_t off = FIELD(uint32_t, d, 36 + 12 * k), len = FIELD(uint32_t, d, 40 + 12 * k);
         if ((off & 3) || off > size || len > size - off) {
-            logf("mhgu-de: %s data: section %u outside the file, not used", p->name, k);
+            logf("mhgu-de: %s data: section %u outside the file, not used", name, k);
             return 0;
         }
     }
@@ -89,14 +95,14 @@ static const uint8_t *section_of(const uint8_t *d, const char *tag, int nth, uin
 
 static int load(int m)
 {
-    const struct port_monster *p = &port_monsters[m];
+    const char *name = data_name(m);
     char path[80];
     fs_file f;
     int64_t size = 0;
     uint32_t got = 0, base = 0;
-    put(put(put(path, DATA_DIR), p->name), ".bin");
+    put(put(put(path, DATA_DIR), name), ".bin");
     if (fs_open(&f, path, 1)) {
-        logf("mhgu-de: %s: no data file %s: its gear / items / quests stay off, later monsters' tables too", p->name,
+        logf("mhgu-de: %s: no data file %s: its gear / items / quests stay off, later monsters' tables too", name,
              path);
         return 0;
     }
@@ -108,17 +114,17 @@ static int load(int m)
     }
     fs_close(f);
     if (!ok || !valid(m, s_pool + base, (uint32_t)size)) {
-        logf("mhgu-de: %s: data file %s unreadable (size %u, read %u, pool %u of %u)", p->name, path, (uint32_t)size, got,
+        logf("mhgu-de: %s: data file %s unreadable (size %u, read %u, pool %u of %u)", name, path, (uint32_t)size, got,
              s_pool_used, POOL_SIZE);
         return 0;
     }
     s_data[m] = s_pool + base;
     uint32_t v = FIELD(uint32_t, s_data[m], 24);
-    logf("mhgu-de: %s data %u.%u.%u loaded (%u bytes, %u sections)", p->name, v >> 16, (v >> 8) & 0xff, v & 0xff,
+    logf("mhgu-de: %s data %u.%u.%u loaded (%u bytes, %u sections)", name, v >> 16, (v >> 8) & 0xff, v & 0xff,
          (uint32_t)size, FIELD(uint16_t, s_data[m], 6));
-    /* the registry manifest of its index (reg_files[index] = port_manifests[m]) */
+    /* the registry manifest of its index (reg_files[index] = port_manifests[m]); a map's data file has none */
     uint32_t fsz;
-    const uint8_t *fs = section_of(s_data[m], "FILE", 0, &fsz);
+    const uint8_t *fs = m < PORT_N ? section_of(s_data[m], "FILE", 0, &fsz) : 0;
     if (fs && fsz >= 8 + 51 * 4) {
 #ifndef NATIVE_DONOR
         for (int k = 0; k < 51; k++) port_manifests[m][k] = PORT_U32(fs, 8 + 4 * k);
@@ -134,7 +140,7 @@ int port_data(int m)
     if (__atomic_compare_exchange_n(&s_state[m], &zero, 1, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
         int ok = load(m);
         __atomic_store_n(&s_state[m], ok ? 2u : 3u, __ATOMIC_RELEASE);
-        if (ok) notes_data_loaded(m);      /* after the state: it reads the data through port_section */
+        if (ok && m < PORT_N) notes_data_loaded(m);   /* after the state: it reads the data through port_section */
         return ok;
     }
     while ((st = __atomic_load_n(&s_state[m], __ATOMIC_ACQUIRE)) == 1) sleep_ns(100000);
@@ -143,7 +149,7 @@ int port_data(int m)
 
 void port_load_all(void)
 {
-    for (int m = 0; m < PORT_N; m++) port_data(m);
+    for (int m = 0; m < PORT_D; m++) port_data(m);
 }
 
 const uint8_t *port_section(int m, const char *tag, int nth, uint32_t *size)
@@ -309,6 +315,17 @@ const struct port_stage *port_running_stage(void)
     return t >= 0 && port_tour_present(t) ? &port_stages[port_tours[t].stage - 1] : 0;
 }
 
+/* port_running_stage, only while the running quest's stage is the map's GU stage: a monster with a map can have quests
+ * on other GU maps (one quest on the ported map, another on a GU map of the same host or not), and the map's GU
+ * monster data (routes, ceiling areas, exits, Khezu's sound) belongs to its stage only. Stage = byte [[0x188ca48]+0x48]
+ * (set at 0x6c0380 from the accepted quest's record, the stage the stage requests use: module/stage_alias.c). */
+const struct port_stage *port_running_alias(void)
+{
+    const struct port_stage *s = port_running_stage();
+    uint32_t q = s ? *(uint32_t *)MAIN(0x188ca48) : 0;
+    return q && *(uint8_t *)(uintptr_t)(q + 0x48) == s->from ? s : 0;
+}
+
 uint16_t port_standin(int m, int k)
 {
     const struct port_monster *p = &port_monsters[m];
@@ -323,12 +340,39 @@ int port_guest(int m, uint32_t quest_id)
     return 0;
 }
 
+/* A map's routes (package.toml [routes], port.h port_route): while a quest on its alias runs, a GU monster's area
+ * file (area_link / area_eat / map_info / area_select / area_patrol of its registry manifest, GU file IDs) resolves to
+ * the alias's own copy instead (same type, its path hash; shipped in the map's map_com arc, loaded with the stage):
+ * the copy's records describe the 4U stage's area graph (maps/<map>/tools: GU's records of the host map rebuilt,
+ * maps/sunken_hollow/notes/sunken-hollow.md section 18). Lookup only, as for the ported monsters' IDs below; a copy
+ * not loaded falls back to GU's own file. */
+static int route_c(uint32_t *regs)
+{
+    const struct port_stage *s = port_running_alias();
+    if (!s || !s->n_routes) return 0;
+    for (uint32_t k = 0; k < s->n_routes; k++) {
+        if (s->routes[k].file_id != regs[R1]) continue;
+        void *mgr = *(void **)MAIN(0x2126a64);
+        typedef void *(*find_t)(void *, uint32_t, uint32_t, uint32_t);
+        find_t find = (*(find_t **)mgr)[0x38 / 4];
+        uint32_t res = (uint32_t)find(mgr, (uint32_t)find, s->routes[k].hash, s->routes[k].type);
+        static uint32_t s_n;
+        if (++s_n <= 40 || !res)
+            logf("mhgu-de: %s route file %x -> hash %x type %x -> %x lr=%x", s->name, regs[R1], s->routes[k].hash,
+                 s->routes[k].type, res, regs[LR] - MAIN_BASE);
+        if (!res) return 0;                       /* not loaded: GU's own file, its arguments untouched */
+        regs[R0] = res;
+        return 1;
+    }
+    return 0;
+}
+
 /* hook 0x152960(_, fileId) -> resource. The game indexes its (path hash, type) table with IDs up to 0x106d0,
  * then tail-calls mgr->vt[0x38/4](mgr, <that function>, hash, type); IDs from PORT_FILE_ID_MIN are the ported
- * monsters' (data file section FILE: first ID, count, manifest[51], {hash, type}[count]). */
+ * monsters' (data file section FILE: first ID, count, manifest[51], {hash, type}[count]); below it, a map's routes. */
 int file_id_c(uint32_t *regs)
 {
-    if (regs[R1] < PORT_FILE_ID_MIN) return 0;
+    if (regs[R1] < PORT_FILE_ID_MIN) return route_c(regs);
     for (int m = 0; m < PORT_N; m++) {
         uint32_t size;
         const uint8_t *fs = port_section(m, "FILE", 0, &size);

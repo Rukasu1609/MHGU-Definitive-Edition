@@ -246,12 +246,20 @@ def check():
                     bad.append('%s: quest %d is not in its allocations' % (name, qid))
                 if hp < 10:
                     bad.append('%s: quest %d has HP row %d (a test build?)' % (name, qid, hp))
+    for e in (mp['name'] for mp in alloc.map_data()):   # a map's own data file (its board name): in the core zip
+        data = os.path.join(paths.gen(e), e + '.bin')
+        if not os.path.exists(data):
+            bad.append('%s: no data file %s (maps/%s/build.py)' % (e, data, e)); continue
+        if portdata.read(data)[0]['version'] != portdata.version(e)[1]:
+            bad.append('%s: data file version != package.toml (maps/%s/build.py stagename pack)' % (e, e))
+        if os.path.getmtime(data) < os.path.getmtime(os.path.join(paths.map_dir(e), 'package.toml')):
+            bad.append('%s: data file older than package.toml (repack)' % e)
     import translate
     for code, r in translate.check().items():
         if r['missing'] or r['stale']:
             bad.append('lang/%s.toml: %d missing, %d stale translations (tools/translate.py check %s)' % (
                 code, len(r['missing']), len(r['stale']), code))
-    for e in (m['name'] for p in packages() for m in p['entries']):
+    for e in [m['name'] for p in packages() for m in p['entries']] + [mp['name'] for mp in alloc.map_data()]:
         data = os.path.join(paths.gen(e), e + '.bin')
         lt = max([os.path.getmtime(f) for f in glob.glob(os.path.join(translate.LANG_DIR, '*.toml'))] or [0])
         if os.path.exists(data) and os.path.getmtime(data) < lt:
@@ -452,6 +460,8 @@ def package(out, pre=None):
                ('exefs/' + build_id(), os.path.join(MODULE_OUT, build_id()))]
     members += [('romfs/nativeNX/mhgu_de/%s.bin' % m['name'], os.path.join(paths.gen(m['name']), m['name'] + '.bin'))
                 for p in pk for m in p['entries']]
+    members += [('romfs/nativeNX/mhgu_de/%s.bin' % mp['name'], os.path.join(paths.gen(mp['name']), mp['name'] + '.bin'))
+                for mp in alloc.map_data()]          # a map's own data file, with the monsters' (allocations [map.append])
     members += [('romfs/nativeNX/mhgu_de/' + name, os.path.join(MODULE_OUT, name)) for name in ui_icons.FILES]
     core_zip = 'core-%s.zip' % c['version']
     every = [(MOD_NAME + '/' + a, s) for a, s in members]

@@ -42,7 +42,8 @@ Sources:
     0x282368 / 0x28236c) and +32 40-bit loadable mask (C: decodes Gogmazios' kiranico ammo exactly); bowgun +22..+26
     five special-fire slots, 0xff empty (C: getter 0x2f5e10, read by the clip size 0x28200c): HBG crouching fire = a
     4U ammo index, LBG rapid fire = a row of RAPID_4U (Bethorned Dystopia: kiranico's Pierce 2 x3, Pellet 1 x3,
-    Sleep 1 x2); melee +17 SA / CB phial = GU mBinType (S), GL (level - 1) * 3 + type =
+    Sleep 1 x2); melee +17 SA / CB phial = GU mBinType (S; SA types 2..5 too, C: Assault Axe / Flickaxe 2, Rough Edge
+    3, Axe Semper Tyrannis 4 in both games; GU gives those a value 4U lacks: spec phial), GL (level - 1) * 3 + type =
     GU mShootType / mShootLevel + 1 (S), HH note set = an index into NOTES_4U, byte-equal to GU fueMusicData (C;
     identity on most HH pairs). 4U elements +12 1..5 (fire, water, thunder, dragon, ice) = GU mElement 1..5 (C).
     Bow arc shot: not in the 40-B record (searched; G: another table).
@@ -589,8 +590,16 @@ def build(spec, exact=None):
                     b['mElement'] = elem
                     r['mElementValue'] = val
                 if nn in (8, 14):
-                    assert w['extra'] in (0, 1), w               # SA Power / Element phial, CB Impact / Element
-                    b['mBinType'], r['mBinElementValue'] = w['extra'], 0     # (types 2.. carry a value: not read)
+                    if w['extra'] in (0, 1):                     # SA Power / Element phial, CB Impact / Element
+                        b['mBinType'], r['mBinElementValue'] = w['extra'], 0
+                    else:
+                        # SA types 2.. (4U's numbers = GU's, C: every SA both games have by name with such a type)
+                        # carry a value in GU that 4U's record lacks: the monster's spec phial gives it (a choice)
+                        assert nn == 8 and (nn, i4) in spec.get('phial', {}), (
+                            '4U phial type %d needs a GU value: spec phial[(%d, 4U ID %d)]' % (w['extra'], nn, i4))
+                        b['mBinType'], r['mBinElementValue'] = w['extra'], spec['phial'][nn, i4]
+                        log.append('%s %d %s: 4U phial type %d, GU value %d (spec phial)' % (
+                            short, ids[k], t4['eng'][txt + 'Name'][i4], w['extra'], r['mBinElementValue']))
                 elif nn == 9:                                    # 4U (level - 1) * 3 + type (Normal, Long, Wide)
                     b['mShootType'], r['mShootLevel'] = w['extra'] % 3, w['extra'] // 3
                 elif nn == 12 and 'hh' in cs:
