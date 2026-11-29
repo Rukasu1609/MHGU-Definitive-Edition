@@ -1,0 +1,301 @@
+"""frenzy_arc.py : our copy of a GU-native species' enemy arc with MH4U's frenzy layer added (notes/frenzy-apex.md).
+
+  frenzy_arc.py GU_ID [OUT] [--lv2]     e.g. em032_00; OUT default dump/frenzy_arcs/<GU_ID>.arc
+                                        --lv2 also converts the Apex look's entries (the VirusLv2 set)
+
+Inputs: GU's nativeNX/arc/enemy/<GU_ID>.arc (tools/paths.py GU_ROMFS), 4U's dump/romfs/data/emNNN.arc (SPECIES).
+Our frenzy quests load this copy instead of GU's arc, so outside a frenzy it must draw as GU's: every GU entry is
+kept (same order, names and contents) except the model, its MRL and its parts states, and only additions go in:
+  MOD  GU's model + 4U's frenzy overlay meshes (the meshes of 4U's 'vir' materials, group 50 / 51; no GU model uses
+       those groups) in GU's vertex format (tools/mod4u2gu.py), bones matched by id (the array order differs between
+       the games, the skeletons are the same by id: C), positions as they are (both games share the model frame,
+       AABB and cube side: C, asserted), 4U's group records for 50 / 51, one material per 'vir' material. GU's
+       meshes, groups, materials, envelopes and buffers stay byte for byte; the overlay's vertices follow as their own
+       stream (vertexStart 0, indices local to the mesh, as mod4u2gu's vertex-colour meshes).
+  MRL  GU's MRL + the overlay material(s) on Capcom's constant-colour overlay preset (GU em076_00 mat 3 'add_const',
+       Capcom's conversion of 4U's CBMaterialConstant overlays: monsters/desert_seltas) with 4U's blend, depth and
+       raster states (the depth bias: 4U lifts the coplanar overlay with RSMeshBiasN, without it the overlay
+       z-fights with the body, Gogmazios' tar lesson), its type and its constant colour; + 4U's frenzy material
+       animations (Normal_to_VirusLv1, VirusLv1_to_Normal) on GU's materials of the same name (tools/mrl_anim.py
+       gu_entries; GU's own entries kept first). Layout as GU's: header, textures, entries, parameter blocks,
+       animation blocks, each in material order, parameter blocks 16-aligned (C: rebuilding an untouched GU MRL gives its bytes, asserted).
+  TEX  the overlay's texture where GU has none: 4U's own (a 64x64 vein texture on 15 species, Daimyo's 512x256
+       atlas whose layout GU's differs from: corr -0.08, C) as a GU BC3 texture before the MRL; the 5 species of
+       GU_ATLAS sample GU's own atlas, which keeps 4U's layout under the overlay (corr 0.95..0.99, C).
+  XFS  GU's parts states with the overlay groups hidden in every state, so whatever state GU's class applies hides
+       them (S: an unnamed group draws, the ports hide group 50 in their base states); the frenzy code shows them.
+Facts: phase 0 R2 Q4 / Q5 (model fit), 4U ids = the notes' list C paired by name (tools/dt_map.shared_pairs).
+Not read: Rajang's and Brachydios' 4U MRL animations (a track kind tools/mrl_anim.py does not parse: the build stops).
+"""
+import os, re, struct, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths
+sys.path.insert(1, paths.GU_PY)
+from romfs import RomFS
+import arcpack, emdata4u, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, tex
+
+T = dict(MOD=0x58A15856, MRL=0x2749C8A8, TEX=0x241F5DEB, XFS=0x7CD0E77E)
+# GU id -> 4U em of the 29 GU-native species 4U can frenzy (notes/frenzy-apex.md "Which species", list C)
+SPECIES = {'em001_00': 1, 'em002_00': 2, 'em008_00': 7, 'em009_00': 9, 'em032_00': 11, 'em015_00': 13, 'em016_00': 14,
+           'em014_00': 16, 'em021_00': 17, 'em023_00': 19, 'em065_00': 20, 'em066_00': 21, 'em067_00': 22,
+           'em068_00': 23, 'em076_00': 25, 'em069_00': 26, 'em070_00': 27, 'em018_00': 30, 'em003_00': 36,
+           'em004_00': 38, 'em005_00': 40, 'em043_00': 42, 'em063_00': 44, 'em061_00': 47, 'em057_00': 48,
+           'em077_00': 88, 'em007_00': 99, 'em017_00': 105, 'em019_00': 107}
+# overlays sampling the body atlas where GU's keeps 4U's layout (R2 Q5): Kut-Ku, Rajang, Seltas Queen, Khezu, Deviljho
+GU_ATLAS = ('em008_00', 'em023_00', 'em069_00', 'em003_00', 'em043_00')
+LV1 = ('Normal_to_VirusLv1', 'VirusLv1_to_Normal')
+LV2 = ('Normal_to_VirusLv2', 'VirusLv2_to_Normal', 'VirusLv1_to_VirusLv2', 'VirusLv2_to_VirusLv1')
+OVERLAY_TEMPLATE = 'add_const'
+ADD_CONST = ('/nativeNX/arc/enemy/em076_00.arc', 'enemy\\em076\\em076_00\\mod\\em076_00', 3)     # as Desert Seltas'
+mrl_build.TEMPLATES.setdefault(OVERLAY_TEMPLATE, ADD_CONST)
+assert mrl_build.TEMPLATES[OVERLAY_TEMPLATE] == ADD_CONST
+
+
+def is_overlay(name):
+    return 'vir' in name.lower()
+
+
+def gu_mod(d, m, groups=(), names=(), meshes=(), envs=(), vb=b'', ib=b'', verts=0, tris=0):
+    """GU model d (parsed m) + group records (inserted by group id), material names, mesh records, envelopes, vertex
+    bytes (after GU's buffer padded to 16) and index bytes (after GU's indices); header counts grow by verts / tris"""
+    o = m['offsets']
+    nb, ng, nmat, nm, ne = m['bones'], m['groups'], m['materials'], m['meshes'], m['envCount']
+    old_g = [d[o['groups'] + 32 * i:o['groups'] + 32 * i + 32] for i in range(ng)]
+    grp = b''.join(sorted(old_g + list(groups), key=lambda g: struct.unpack_from('<I', g)[0]))
+    bones = d[o['bones']:o['groups']] if nb else b''
+    mats = d[o['materials']:o['materials'] + 128 * nmat] + b''.join(n.encode('ascii').ljust(128, b'\0') for n in names)
+    recs = d[o['meshes']:o['meshes'] + 48 * nm] + b''.join(meshes)
+    env = d[m['envelopes_off']:m['envelopes_off'] + 144 * ne] + b''.join(envs)
+    gvb = m['vb'] + (b'\0' * (-len(m['vb']) % 16) + vb if vb else b'')
+    gib = m['ib'] + ib
+    o_b = 0x84
+    o_g = o_b + len(bones)
+    o_m = o_g + len(grp)
+    o_me = o_m + len(mats)
+    o_vb = o_me + len(recs) + len(env)
+    o_ib = o_vb + len(gvb)
+    end = o_ib + len(gib)
+    end += -end % 4
+    hdr = d[0:6] + struct.pack('<HHHIII', nb, nm + len(meshes), nmat + len(names), m['vertices'] + verts,
+                               len(gib) // 2, m['edges'] + tris)
+    hdr += struct.pack('<10I', len(gvb), m['textures'], ng + len(groups), o_b if nb else 0, o_g, o_m, o_me, o_vb, o_ib, end)
+    hdr += d[0x40:0x80] + struct.pack('<I', ne + len(envs))
+    out = hdr + bones + grp + mats + recs + env + gvb + gib
+    return out + b'\0' * (end + 4 - len(out))
+
+
+def overlay_mod(dg, mg, d4, m4):
+    """GU MOD bytes with 4U's overlay meshes; returns (bytes, overlay groups, [(4U material name, GU material index)])"""
+    assert mg['aabb'] == m4['aabb'] and mg['invbind'][0][0] == m4['invbind'][0][0], 'model frames differ'
+    over = [i for i, n in enumerate(m4['material_names']) if is_overlay(n)]
+    names = [m4['material_names'][i] for i in over]
+    assert not set(names) & set(mg['material_names']), 'GU has an overlay material name already'
+    gu_index = {i: mg['materials'] + k for k, i in enumerate(over)}
+    # 4U bone array index -> bone id -> GU bone array index
+    id_of = {m4['remap'][b]: b for b in range(256) if m4['remap'][b] != 255}
+    lut = np.full(256, 255, np.int64)
+    for idx4, bid in id_of.items():
+        lut[idx4] = mg['remap'][bid]
+    L, mn = mg['invbind'][0][0], np.array(mg['aabb'][:3])
+    vb_base = len(mg['vb']) + (-len(mg['vb']) % 16)
+    vb, ib, recs, envs = bytearray(), bytearray(), [], []
+    nverts = tris = 0
+    mesh_index = max(x['meshIndex'] for x in mg['mesh_list']) + 1
+    for x in m4['mesh_list']:
+        if x['material'] not in over: continue
+        pos, nrm, uv, gb, w, tan = mod4u2gu.read_4u_vertices(d4, m4, x)
+        gb = lut[gb]
+        gb[w == 0] = 0
+        assert (gb[w > 0] != 255).all(), '4U overlay bone without a GU bone of the same id'
+        enc, nweights = mod4u2gu.encode_gu_vertices(pos, nrm, uv, gb, w, tan)
+        e = mod4u2gu.envelopes_for(mn + pos * L, gb, w)
+        run = np.frombuffer(m4['ib'][2 * x['indexStart']:2 * (x['indexStart'] + x['numIndices'])], '<u2').astype(np.int64)
+        assert len(run) == x['numIndices'], 'short 4U index buffer'
+        local = np.where(run == 0xFFFF, 0xFFFF, run - x['vertexStart']).astype('<u2')
+        assert (local[local != 0xFFFF] < x['numVertices']).all(), '4U overlay index outside its mesh'
+        istart = len(mg['ib']) // 2 + len(ib) // 2
+        stream = vb_base + len(vb)
+        vb += enc.tobytes()
+        vb += b'\0' * (-len(vb) % 16)
+        ib += local.tobytes() + b'\xff\xff'
+        d0 = x['group'] | (gu_index[x['material']] << 12) | (x['lod'] << 24)
+        d1 = (1 | (x['shape'] << 1) | (x['sort'] << 2) | (min(4, max(3, nweights)) << 3) | (x['alpha'] << 8) |
+              (mod4u2gu.GU_STRIDE << 16) | (x['prim'] << 24) | (x['binflip'] << 30))
+        recs.append(struct.pack('<HHIIIIIIIIBBHHHI', mod4u2gu.gu_drawmode(x['drawMode']), x['numVertices'], d0, d1, 0,
+                                stream, mod4u2gu.GU_FMT, istart, len(local), 0, 0, len(e), mesh_index, 0,
+                                x['numVertices'] - 1, 0))
+        envs += e
+        mesh_index += 1
+        nverts += x['numVertices']
+        tris += len(mod4u2gu.strip_triangles(m4['ib'], x['indexStart'], x['numIndices']))
+    groups = sorted({x['group'] for x in m4['mesh_list'] if x['material'] in over})
+    assert not set(groups) & {g[0] for g in mg['group_list']}, 'GU uses an overlay group already'
+    og = m4['offsets']['groups']
+    grecs = [d4[og + 32 * i:og + 32 * i + 32] for i, g in enumerate(m4['group_list']) if g[0] in groups]
+    out = gu_mod(dg, mg, grecs, names, recs, envs, bytes(vb), bytes(ib), nverts, tris)
+    return out, groups, list(zip(names, (gu_index[i] for i in over)))
+
+
+def gu_mrl(d, r, textures=(), mats=(), anims=None):
+    """GU MRL d (read r) + texture paths, material entries [(15 words, parameter block)] and new animation blocks
+    {GU material index: block}, laid out as GU's (see the docstring)"""
+    anims = anims or {}
+    toff = 0x1C
+    ntex = len(r['textures']) + len(textures)
+    rows = [(list(m['words']), m['block'], anims.get(i, m['anim'])) for i, m in enumerate(r['mats'])]
+    rows += [(list(w), b, b'') for w, b in mats]
+    pos = toff + 76 * ntex + 60 * len(rows)
+    for w, b, a in rows:
+        pos += -pos % 16
+        w[2], w[13] = len(b), pos
+        pos += len(b)
+    for w, b, a in rows:
+        w[12], w[14] = (len(a), pos) if a else (0, 0)
+        pos += len(a)
+    old = r['textures']
+    hdr = struct.pack('<4s6I', b'MRL\0', r['version'], len(rows), ntex, r['pkg'], toff, toff + 76 * ntex)
+    tab = d[toff:toff + 76 * len(old)] + b''.join(struct.pack('<3I64s', T['TEX'], 0, 0, p.encode('ascii')) for p in textures)
+    out = hdr + tab + b''.join(struct.pack('<15I', *w) for w, _, _ in rows)
+    for w, b, _ in rows:
+        out += b'\0' * (w[13] - len(out)) + b
+    return out + b''.join(a for _, _, a in rows)
+
+
+def overlay_material(rom, r4, name, tex_index):
+    """(15 words, parameter block) of one overlay material on OVERLAY_TEMPLATE with 4U's states, type, depth-bias
+    nibble and constant colour (CBMaterialConstant -> $Globals.fConstantColor, mrl_anim.CONSTANT_MAP)"""
+    mm = [x for x in r4['mats'] if x['name'] == mrl.name_hash(name)][0]
+    states = [s for s in mm['states'] if s and s[:2] in ('BS', 'DS', 'RS')]
+    cb = [v for n, t, v in mm['params'] if t == 1 and n == 'CBMaterialConstant']
+    assert cb, '%s: not a constant-colour material (no CBMaterialConstant)' % name
+    fo, rows, cols = mrl.cb_layout(0x20, 'CBMaterialConstant')['fMaterialConstantBase']
+    base = struct.unpack_from('<%df' % (rows * cols), mm['block'], cb[0] + 4 * fo)
+    consts = {g: tuple(f(base, 1.0)) for g, f, _ in mrl_anim.CONSTANT_MAP[('CBMaterialConstant', 'fMaterialConstantBase')]}
+    extra = dict(mtype=int(re.search(r'_m(\d\d)_', name).group(1)), bias=(mm['words'][7] >> 16) & 0xF)
+    b = mrl_build.build(rom, [(name, OVERLAY_TEMPLATE, {'tAlbedoMap': tex_index}, states, consts, extra)], [])
+    w = struct.unpack_from('<15I', b, 0x1C)
+    return w, b[w[13]:w[13] + w[2]], states
+
+
+def overlay_texture(gid, e4, r4, name, rg, arc_names, P):
+    """(GU MRL texture path, 4U texture path, whether the texture is 4U's own) of the overlay material's albedo"""
+    mm = [x for x in r4['mats'] if x['name'] == mrl.name_hash(name)][0]
+    src = r4['textures'][[v for n, t, v in mm['params'] if n == 'tAlbedoMap'][0] - 1][1]
+    stem = src.split('\\')[-1].replace('em%03d' % e4, gid)
+    if gid in GU_ATLAS:
+        # GU names its first atlas emNNN_00_BM where 4U says emNNN_01_BM
+        cands = [stem, stem.replace('_00_01_', '_00_')]
+        hit = [p for _, p in rg['textures'] if p.split('\\')[-1] in cands]
+        assert hit, '%s: GU has no texture %s' % (gid, cands)
+        return hit[0], src, False
+    path = P + stem
+    assert path not in arc_names, '%s: GU has a texture %s already' % (gid, path)
+    return path, src, True
+
+
+def build(gid, lv2=False):
+    if gid not in SPECIES:
+        raise SystemExit('%s: not one of the 29 GU-native species 4U can frenzy (SPECIES)' % gid)
+    e4 = SPECIES[gid]
+    p4 = os.path.join(paths.DUMP, 'romfs', 'data', 'em%03d.arc' % e4)
+    if not os.path.exists(p4):
+        raise SystemExit('missing 4U arc %s' % p4)
+    rom = RomFS(paths.GU_ROMFS)
+    dg_arc = rom.read('/nativeNX/arc/enemy/%s.arc' % gid)
+    ver, ents = arcpack.read(dg_arc)
+    _, ents4 = arcpack.read(open(p4, 'rb').read())
+    num = gid[2:5]
+    P = 'enemy\\em%s\\%s\\mod\\' % (num, gid)
+    stem, stem4 = P + gid, 'enemy\\em%03d\\mod\\em%03d' % (e4, e4)
+    G = {(p, t): k for k, (p, t, _) in enumerate(ents)}
+    F4 = {(p, t): data for p, t, data in ents4}
+    dg, rgb, xfs = (ents[G[(stem, T[k])]][2] for k in ('MOD', 'MRL', 'XFS'))
+    d4, r4b = F4[(stem4, T['MOD'])], F4[(stem4, T['MRL'])]
+    mg, m4, rg, r4 = modlib.parse(dg), modlib.parse(d4), mrl.read(rgb), mrl.read(r4b)
+    assert gu_mod(dg, mg) == dg, '%s: MOD rebuild differs from GU\'s file' % gid
+    assert gu_mrl(rgb, rg) == rgb, '%s: MRL rebuild differs from GU\'s file' % gid
+    try:
+        anims4 = mrl_anim.material_anims(r4b)[1]
+    except struct.error as ex:
+        raise SystemExit('%s: 4U em%03d MRL animations not readable by tools/mrl_anim.py (%s)' % (gid, e4, ex))
+    want = {mrl.name_hash(n): n for n in LV1 + (LV2 if lv2 else ())}
+    notes = []
+    # material animations on GU's materials of the same name
+    anims = {}
+    gnames = {mrl.name_hash(n) for n in mg['material_names']}
+    for h, entries in anims4.items():
+        sel = [e for e in entries if e['name'] in want]
+        if not sel: continue
+        if h not in gnames:
+            notes.append('4U material %08x (%d frenzy entries) has no GU material of its name: not converted' % (h, len(sel)))
+            continue
+        i = [k for k, m in enumerate(rg['mats']) if m['name'] == h][0]
+        m = rg['mats'][i]
+        cbw = {}
+        for k in range(m['words'][6] & 0xFFF):
+            a, v, word = struct.unpack_from('<III', m['block'], 12 * k)
+            if a & 0xF == 1: cbw[mrl.rec_name(0x22, word)] = word
+        old = mrl_anim.parse(m['anim']) if m['anim'] else []
+        assert not {e['name'] for e in old} & set(want), '%s: GU material %08x has frenzy entries already' % (gid, h)
+        old = [dict(name=e['name'], frames=e['frames'], flags=e['flags'], tracks=e['tracks']) for e in old]
+        assert not old or mrl_anim.build(old) == m['anim'], '%s: GU animation block of %08x does not round-trip' % (gid, h)
+        anims[i] = mrl_anim.build(old + mrl_anim.gu_entries(sel, cbw))
+        dropped = sum(1 for e in sel for t in e['tracks'] if mrl_anim.var_name(0x20, t['cb'], t['var']) not in mrl_anim.TRACK_MAP)
+        notes.append('GU material %s: + %s%s' % ([n for n in mg['material_names'] if mrl.name_hash(n) == h][0],
+                     [want[e['name']] for e in sel], ', %d 4U tracks without a GU equivalent dropped' % dropped if dropped else ''))
+    if not anims and not any(is_overlay(n) for n in m4['material_names']):
+        raise SystemExit('%s: 4U em%03d has no frenzy layer GU can take' % (gid, e4))
+    new_tex, new_mats, groups = [], [], []
+    mod_out = dg
+    if any(is_overlay(n) for n in m4['material_names']):
+        mod_out, groups, gmats = overlay_mod(dg, mg, d4, m4)
+        arc_names = {p for p, t, _ in ents}
+        for name, gi in gmats:
+            path, src, own = overlay_texture(gid, e4, r4, name, rg, arc_names, P)
+            if own:
+                new_tex.append((path, tex.encode_gu(tex.decode(F4[(src, T['TEX'])]), 'bc3')))
+                idx = len(rg['textures']) + len(new_tex)
+            else:
+                idx = [k for k, (_, p) in enumerate(rg['textures']) if p == path][0] + 1
+            w, block, states = overlay_material(rom, r4, name, idx)
+            new_mats.append((w, block))
+            notes.append('overlay material %s (GU material %d): %s, states %s, texture %s%s' % (
+                name, gi, OVERLAY_TEMPLATE, states, path.split('\\')[-1], ' (4U\'s, converted)' if own else ' (GU\'s)'))
+        r, states = emdata4u.parse_xfs_states(xfs)
+        data, nobj = emdata4u.xfs_states(states)
+        assert data == xfs[r:], 'XFS round trip differs: emdata4u.xfs_states no longer matches GU files'
+        data, nobj = emdata4u.xfs_states([st + [(g, 0) for g in groups] for st in states])
+        head = bytearray(xfs[:r])
+        struct.pack_into('<I', head, 8, nobj)
+        xfs = bytes(head) + data
+        notes.append('overlay: %d meshes in groups %s, hidden in all %d parts states' % (
+            modlib.parse(mod_out)['meshes'] - mg['meshes'], groups, len(states)))
+    mrl_out = gu_mrl(rgb, rg, [p for p, _ in new_tex], new_mats, anims)
+    out = []
+    for p, t, data in ents:
+        if (p, t) == (stem, T['MRL']):
+            out += [(tp, T['TEX'], tb) for tp, tb in new_tex]
+            data = mrl_out
+        elif (p, t) == (stem, T['MOD']):
+            data = mod_out
+        elif (p, t) == (stem, T['XFS']):
+            data = xfs
+        out.append((p, t, data))
+    return arcpack.build(out), notes
+
+
+if __name__ == '__main__':
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    if not args:
+        raise SystemExit(__doc__)
+    gid = args[0]
+    dst = args[1] if len(args) > 1 else os.path.join(paths.DUMP, 'frenzy_arcs', gid + '.arc')
+    data, notes = build(gid, '--lv2' in sys.argv)
+    os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
+    with open(dst, 'wb') as f:
+        f.write(data)
+    for n in notes:
+        print('  ' + n)
+    print('%s -> %s (%d bytes)' % (gid, dst, len(data)))
