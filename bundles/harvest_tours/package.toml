@@ -5,9 +5,10 @@
 name = "harvest_tours"
 kind = "bundle"
 title = "Harvest Tours"
-version = "1.0.0"          # bump on every published change of `requires` or of its texts
+version = "1.1.0"          # bump on every published change of `requires` or of its texts
+                           # 1.1.0 (2026-11-11): Sunken Hollow's three tours (issue #14)
 requires_core = "2.2.0"    # the core that lists a map's tours (module/quest.c, port_tours)
-requires = ["heavens_mount"]
+requires = ["heavens_mount", "sunken_hollow"]
 
 [titles]                   # the card's title per installer language: 4U's own word (its tours' titles), GU's in Chinese
 en = "Harvest Tours"
