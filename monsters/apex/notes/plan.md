@@ -141,7 +141,7 @@ hunt-all clear, 11138 / 11430 with and without apex (log line "intruder slot 3 (
 in their arcs, G; Gogmazios' stage code on m28), Apex Zinogre on Heaven's Mount (area data from frenzy_arc).
 
 ## Rewards (2026-11-29, tools/items_apex.py; static checks only)
-- Items (C): 4U 1646 Zenith Wyvern Gem / 1647 Zenith Wyvern Gem L -> GU 3071 / 3072, appended by apex_rajang (the
+- Items (C): 4U 1646 Zenith Wyvern Gem / 1647 Zenith Wyvern Gem L -> GU 3079 / 3080 (3071 / 3072 until 2026-11-30, moved after the frenzy package's Wystones), appended by apex_rajang (the
   package's first entry; all 8 data files ship in core): DUMMY template + 4U rarity 8 / 9, icon 28, colours 5 / 10,
   sell 5000 / 6000, buy 50000 / 60000, GU category 9 (the same-icon materials' rule). Text: 4U's five; Chinese
   lang/zh_*.toml itemData.6128..6131 (this project's: GU's 龍玉 / 大龍玉 + 極限).
@@ -155,7 +155,7 @@ in their arcs, G; Gogmazios' stage code on m28), Apex Zinogre on Heaven's Mount 
   by items); s0..s3 GU's filler; Zinogre's GU-only kind-4 Fulgurbug table left out (as Stygian's). Own files under
   emNNN_03 paths (build_apex_arc.py OWN_ORDER 46..50).
 - Items: every other 4U item by its English name; T.Najarala Piel / Cortex / Splasher = the Tidal port's 3048..3050.
-  4U 1538 Twisted Stouthorn (Apex Diablos' horn break, 82 %; GU has no item of that name) -> GU 3073, appended like
+  4U 1538 Twisted Stouthorn (Apex Diablos' horn break, 82 %; GU has no item of that name) -> GU 3081 (was 3073), appended like
   the gems (the maintainer, 2026-11-29): 4U rarity 8, icon 10, colour 11, sell 7200 / buy 72000; text 4U's five,
   Chinese lang/zh_*.toml itemData.6132 / 6133 (this project's: GU's 彎曲角 + 剛角).
 - 11453's Apex Tidal (0x344) gets these through its ID (items.c bui_record_c, the em068_03 arc's hagi).

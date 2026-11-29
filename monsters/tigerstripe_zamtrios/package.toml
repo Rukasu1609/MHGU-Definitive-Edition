@@ -4,6 +4,7 @@ kind = "monster"
 title = "Tigerstripe Zamtrios"
 class = "Amphibian"        # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "1.1.9"       # bump on every published change of this monster's files (data, assets or code); 1.1.9:
+                        # 4U's overcome effect in the arc (MEF 1031 -> PEL 4031, tools/frenzy_arc.py aura);
                         # second quest 11376 = 4U m10830 "Advanced: Tiger-sharq" (frenzied at spawn, core 3.2.0's
                         # frenzy engine; quest_slot 1111011), 11493's 4U random intruder GU has (Rajang, frenzied: 3 %,
                         # 4U's 30 % x its weight share), 11376's own 4U subquest "suppress the frenzy 2x" (the

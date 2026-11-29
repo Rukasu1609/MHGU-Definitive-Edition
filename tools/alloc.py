@@ -445,8 +445,13 @@ def check_shared(reg, seen):
         name = e.get('name')
         if name not in paths.shared():
             errs.append('shared entry %r: no shared/%s/package.toml' % (name, name)); continue
-        extra = set(e) - {'name', 'quests', 'append_after', 'items', 'append'}
+        extra = set(e) - {'name', 'quests', 'append_after', 'items', 'append', 'bgm_ids'}
         if extra: errs.append('shared %s: unknown keys %s' % (name, sorted(extra)))
+        for v in e.get('bgm_ids', []):
+            if not reg['pools']['bgm_ids'][0] <= v <= reg['pools']['bgm_ids'][-1]:
+                errs.append('shared %s: bgm_id %#x outside the pool' % (name, v))
+            if ('bgm_ids', v) in seen: errs.append('shared %s: bgm_id %#x already taken by %s' % (name, v, seen['bgm_ids', v]))
+            seen['bgm_ids', v] = name
         if set(e.get('append', {})) - {'items'}:        # only items so far: the core appends nothing else of theirs
             errs.append('shared %s: [shared.append] takes items only' % name)
         n_app = e.get('append', {}).get('items', 0)     # appended items: right after those of append_after
@@ -542,6 +547,8 @@ def header(reg=None):
            '#define PORT_STAGE_COUNT %du' % len(stages()),
            '#define PORT_FILE_ID_MIN 0x%xu' % reg['pools']['file_ids'][0],
            '#define PORT_DATA_POOL %du' % DATA_POOL]
+    for e in shared(reg):                           # a shared package's appended items (wystone.c)
+        if e.get('items'): out.append('#define SHARED_%s_ITEM_FIRST %du' % (e['name'].upper(), e['items'][0]))
     ups = [(q, m['variant_alias'], m['em_id'], int(q in m.get('upgrade_only', [])))
            for m in reg['monster'] for q in m.get('upgrade_in', [])]
     if ups:                                         # {quest, alias parent ID, upgraded ID, only} (module/main.c)
@@ -565,6 +572,8 @@ def header(reg=None):
         if 'stage_alias' in m: d += [('STAGE_FROM', '%du' % m['stage_alias'][0]), ('STAGE_FOLDER', '%du' % m['stage_alias'][1])]
         out.append('/* %s */' % m.get('title', m['name']))
         out += ['#define %s_%s %s' % (p, k, v) for k, v in d]
+    for e in shared(reg):                               # a shared package's own sequences (frenzy.c: FRENZY_BGM_ID0..)
+        out += ['#define %s_BGM_ID%d 0x%xu' % (e['name'].upper(), i, v) for i, v in enumerate(e.get('bgm_ids', []))]
     return '\n'.join(out) + '\n'
 
 

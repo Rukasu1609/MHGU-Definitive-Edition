@@ -3,6 +3,7 @@ name = "tidal_najarala"
 title = "Tidal Najarala"
 class = "Snake Wyvern"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "0.2.15"      # bump on every published change of this monster's files (data, assets or code); 0.2.15:
+                        # 4U's overcome effect in the arc (MEF 1031 -> PEL 4031, tools/frenzy_arc.py aura);
                         # the 4U frenzy aura in the arc (PEL u 4013..4015 from 4U MEF 1013..1015) for the core frenzy
                         # engine; 11368 gets 4U m10822's frenzied intruders Lagombi and Rajang (GU's intruder
                         # system, tools/quest4u.py intruders_gu; Red Khezu: not in GU) and GU's intruder board icon,

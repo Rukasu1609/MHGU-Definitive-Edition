@@ -4,6 +4,7 @@ kind = "monster"
 title = "Stygian Zinogre"
 class = "Fanged Beast"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "1.0.9"       # bump on every published change of this monster's files (data, assets or code); 1.0.9:
+                        # 4U's overcome effect in the arc (MEF 1031 -> PEL 4031, tools/frenzy_arc.py aura);
                         # requires the frenzy package: 10778's Zinogre and 1024's Seregios are frenzied (4U m10612 /
                         # m01029, their em0NN_15 arcs, module/frenzy.c); 11427 gets 4U m10930's frenzied intruders
                         # Congalala, Rathian and Rajang (GU's intruder system, tools/quest4u.py intruders_gu) and

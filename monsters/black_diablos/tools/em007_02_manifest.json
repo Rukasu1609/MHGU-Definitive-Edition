@@ -453,7 +453,9 @@
   "aura: MEF 1018 -> PEL u list 2 record 4018, em099_013 element -1, joint 3, every 40 f",
   "aura: MEF 1019 -> PEL u list 2 record 4019, qe013_009 element -1, joint -1, every 0 f",
   "aura: MEF 1026 -> PEL u list 2 record 4026, qe013_009 element -1, joint -1, every 0 f",
+  "aura: MEF 1031 -> PEL u list 2 record 4031, em099_102 element -1, joint -1, every 0 f",
   "aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
-  "aura: 9 files added (['cm000', 'cm000_000', 'cm000_000', 'cm000_GSM_HQ_NOMIP', 'em099_013', 'em099_014', 'qe001', 'qe001_BM_NOMIP', 'qe013_009']), 0 shipped by the port already"
+  "aura: MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
+  "aura: 13 files added (['cm000', 'cm000_000', 'cm000_000', 'cm000_GSM_HQ_NOMIP', 'em099_013', 'em099_014', 'em099_102', 'qe001', 'qe001_000', 'qe001_000', 'qe001_001_BM_NOMIP', 'qe001_BM_NOMIP', 'qe013_009']), 0 shipped by the port already"
  ]
 }

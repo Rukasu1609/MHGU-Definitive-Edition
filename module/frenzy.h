@@ -58,6 +58,11 @@ uint32_t frenzy_flag(void *self, uint32_t field);
  * pointer: never dereferenced) */
 int frenzy_active(void *self);
 
+/* bgm.c: the sequence of 4U's frenzy / Apex music for the monsters' poses (0 = none: the normal theme) and its STQR;
+ * the STQR of one of those sequence ids (0 = not ours) */
+uint32_t frenzy_bgm(void **stqr);
+void *frenzy_bgm_stqr(uint32_t id);
+
 /* 1 = every frenzy arc the quest's rows need is installed (port.c: a quest without them stays unavailable) */
 int frenzy_quest_ready(uint32_t quest);
 

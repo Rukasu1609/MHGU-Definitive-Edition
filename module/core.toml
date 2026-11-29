@@ -21,8 +21,12 @@ version = "3.2.0"          # 3.2.0: Black Diablos (uEm007_00 variant 2: variant 
                            #        file frenzy.bin; data slots monsters / maps / shared, port.h), the 8 Apex as
                            #        variant aliases of their parents (apex_alias.c, GU op 0x91 answered), quests
                            #        upgraded while a package is installed (upgrade_in), Wystones (wystone.c,
-                           #        wystone_ui.c: the Item Box's Manage Wystones, item bar slots, per-character save
-                           #        bytes), 4U sounds in the core's own sound request (se4u.c);
+                           #        wystone_ui.c: the Item Box's Manage Wystones as its 7th of 10 rows (menu_left
+                           #        patched in memory), a picker with the stones' descriptions, item bar slots at its
+                           #        end, used through GU's item use, per-character save bytes), 4U's frenzy / Apex
+                           #        music and notice jingles (bgm.c, frenzy.c frenzy_bgm), 4U's first-Apex fake
+                           #        sleep, 4U sounds in the core's own sound request (se4u.c), a monster entry's
+                           #        quest on another map (allocations.toml quest_maps, port.c port_quest_stage);
                            # 3.1.2: G-rank Crimson Fatalis' heat haze at full strength in its zone, half outside it
                            #        (em013_06_zone.c);
                            # 3.1.1: battle theme hooks at the selector's four calls, off the bytes the Forge

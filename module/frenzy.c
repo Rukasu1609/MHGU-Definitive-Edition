@@ -95,7 +95,8 @@
  * 0x711e8 is a getter), 0x100 hitzone add (4U getter 0x947a34: no GU site found), the frenzy start sting 0x2fd110 (every class's start
  * calls it: SE 0xe7 of the quest bank and request 0x13 of the bank at its manager +0x90, for a hunter in the monster's
  * area, then W+0x790e = 1; Apex 0x14 / W+0x7af2; C: sound requests only, no screen filter), Apex. The pose byte
- * W+0x790d is ours (s_frz.pose): no GU code reads one. The overcome SE 0xef (request 239) plays through module/se4u.c.
+ * W+0x790d is ours (s_frz.pose): no GU code reads one; frenzy_bgm (module/bgm.c) picks 4U's music by it. The overcome
+ * SE 0xef (request 239) plays through module/se4u.c.
  *
  * Apex (notes/apex-wystones.md; 4U C unless marked): states 9..24 of the same table. An Apex monster is never frenzied
  * at the same time (4U 0x93f51c arms no frenzy for an Apex species but in state 23, not ported); f->apex = 4U W+0x7e80
@@ -109,9 +110,10 @@
  *    75 %, 18 / 19 < 50 %, 22 < 75 %), and it runs while not Apex and W+0x548 <= 0. At 0 the AI's next pick starts the
  *    Apex action (0x94ca24: not Apex, countdown 0, able to act, in combat, a hunter in range -> kind 21; the same
  *    attack-pick stand-in as the frenzy start, frenzy_pick).
- *  - the Apex action (ACT_APEX): each class's roar helper with argument 5 (s_apex_start: one step, the motion of the
- *    later frenzy roar; at its frame 0x939c00(this, 0x20) Apex on, 0x94c980 the 60-s window, MEF 1028, SE 432 but for
- *    Najarala).
+ *  - the Apex action (ACT_APEX, s_apex_start): a first Apex runs the class's fake sleep, rise and roar with the Apex
+ *    argument (poses 6 -> 7 -> 8 -> 9, Apex on at the rise, MEF 1027, SE 432, jingle 20), every later one the roar
+ *    helper with argument 5 (pose 9; at its frame 0x939c00(this, 0x20) Apex on, 0x94c980 the 60-s window, MEF 1028,
+ *    SE 432 but for Najarala).
  *  - weakening: every counted hit adds frenzy_hit's value to W+0x7aea instead of the overcome counter (0x93732c's Apex
  *    branch, same blocks and decay); at W+0x7ae8 (0x94c878: rank class 2 -> 115, else 0xffeea4[em]; + 140 per earlier
  *    weakening) reaction 8 (our ACT_OVERCOME topple) and 0x937664's Apex path: Apex off, normal for 130 s (0xffec86)
@@ -562,12 +564,23 @@ static const struct start_row s_start[] = {
     START_ROW(0x207, em099), START_ROW(0x108, em007),
 };
 
-/* the Apex action per species (4U kind 21 -> the class's roar helper with argument 5, one step, C): the motion, blend
- * and frame of the later frenzy roar (argument 3: the same code path), at the frame MEF 1028 instead of 1026 and the
- * Apex writes (0x939c00(this, 0x20), 0x94c980) instead of the start sting; both roar flags (every helper sets them for
- * 5). S: that kind 21 runs this helper alone in every class (the helpers' argument-5 branches, C; the class tables'
- * kind-21 actions not read) */
-#define APEX_STEP(m, f, b, fr, s) { { .mot = m, .flags = f, .blend = b, .roar = AB, .frame = fr, \
+/* the Apex action per species: 4U kind 21 = the EMC group 21 of the species' table, whose class condition (the one of
+ * group 16, the W+0x544 / +0x545 test: S as there) picks (C, the 8 tables): a first Apex (W+0x544 and +0x545 clear:
+ * the countdown states before their first Apex) -> the first chain, every later one -> the later action.
+ * - first (C, every class: its fake-sleep, rise and roar helpers with the Apex argument, the branches at the action
+ *   numbers of group 21; Tigrex 1/51 0x7086e4(1) -> 1/52 0x708860(1) -> 1/53 0x708140(4), Rajang 1/94..96, Najarala
+ *   1/24..26, Gravios 1/42..44, Deviljho 1/54..56, Zinogre 1/40..42, Seregios 1/35..37, Diablos 1/24..26): the
+ *   species' frenzy `first` chain of s_start played with the Apex arguments (frenzy_act's `ax`): the same
+ *   motions, the pose byte + 5 (the fake sleep 6, at its end 7 with the 300 f and cond-0 2, the rise 8, the roar 9:
+ *   Tigrex vt47 0x714eb4, C), and where the frenzy rise turns the frenzy on and posts MEF 1016 / 1019 with the
+ *   frenzy sting, the Apex rise turns the Apex on (0x939c00(this, 0x20), 0x94c980, W+0x545) and posts MEF 1027, SE 432
+ *   on joint 2 and the Apex sting (0x2fd110(.., 1): jingle 20); the Apex roar posts nothing (its plain roar effect is
+ *   not ported, as the frenzy roar's). The lie-down's end also calls 4U's sound control 0x310104 (the pose-7 music:
+ *   module/bgm.c reads the pose instead).
+ * - later (the roar helper with argument 5, one step, C): the motion, blend and frame of the later frenzy roar
+ *   (argument 3: the same code path), pose 9 at its start (vt47: W+0x545, pose 9), at the frame MEF 1028 instead of
+ *   1026 and the Apex writes instead of the start sting; both roar flags (every helper sets them for 5) */
+#define APEX_STEP(m, f, b, fr, s) { { .mot = m, .flags = f, .blend = b, .roar = AB, .pose = 9, .frame = fr, \
                                      .frame_efx = { 1028 }, .apex = 1, .se = s }, { 0 } }
 static const struct start_step s_apx_tigrex[] = APEX_STEP(0x1a, 0x11, 12, 132, 432);    /* 0x708140(5) */
 static const struct start_step s_apx_rajang[] = APEX_STEP(0x1d, 0, 2, 74, 432);         /* 0x7302e4(5) */
@@ -642,7 +655,8 @@ struct frz {
     uint8_t times, look, step;  /* times overcome (W+0x7af3), the look shown (0, 1 Lv1, 2 Lv2), our actions' step */
     uint8_t chain, phase, pose; /* the start's chain (0 first, 1 later), its step's phase, 4U W+0x790d */
     float step_t;               /* the start step's wait */
-    uint8_t vis_logged;         /* TEST_FRENZY: the overlay state last logged + 1 */
+    uint8_t vis_logged;         /* the overlay state last logged + 1 */
+    uint8_t vis_kept;           /* frenzy_frame's view of group 50's bit last logged + 1 */
     uint8_t aura_logged;        /* TEST_FRENZY: the aura state last logged + 1 */
     uint8_t crystal;            /* its crystal entry was added (frenzy_tally) */
     float aura;                 /* 4U W+0x7938: the 1013 timer */
@@ -658,6 +672,7 @@ struct frz {
 #define ACTIVE(f) ((f)->on || (f)->apex)   /* 4U's (W+0x53a or Apex) */
 #define FRZ_N 16                /* the enemy manager has 10 monster slots */
 static struct frz s_frz[FRZ_N];
+static void bgm_load(void);     /* frenzy_bgm, below */
 static void *s_pack, *s_unpack; /* the monster whose action message is being packed / unpacked */
 static uint32_t s_rand = 0x2545f491u;
 
@@ -833,6 +848,7 @@ static struct frz *state_of(void *self)
             for (int a = 0; type >= 9 && a < FRENZY_APEX_N; a++) if (frenzy_apex[a].gu_id == sid) f->ap = &frenzy_apex[a];
             logf("frenzy: %x is boss slot %d", id, boss_slot(self));
             spawn(f);
+            bgm_load();
             return f;
         }
         logf("frenzy: %x: no free entry", id);
@@ -1047,6 +1063,14 @@ int frenzy_frame_c(uint32_t *regs)
     void *self = (void *)regs[R0];
     struct frz *f = state_of(self);
     if (!f) return 0;
+    if (ACTIVE(f)) {        /* group 50's bit at the next update: frenzy_look's show survived the frame's draw (notes: eyes) */
+        uint8_t kept = (uint8_t)(FIELD(uint32_t, self, EN_GROUP_VIS + 4 * (GROUP_A >> 5)) >> (GROUP_A & 31) & 1);
+        if (f->vis_kept != kept + 1) {
+            f->vis_kept = (uint8_t)(kept + 1);
+            logf("frenzy: %x group %u bit at the next update: %u (%s)", f->id, GROUP_A, kept,
+                 kept ? "kept through the frame" : "cleared again after frenzy_look: the frenzy meshes cannot draw");
+        }
+    }
     if (f->window > 0.0f) timerDown(self, &f->window, 1.0f);
     if (f->cooldown > 0.0f) timerDown(self, &f->cooldown, 1.0f);
     if (timerDown(self, &f->decay, 1.0f)) {             /* 4U 0x947558 */
@@ -1155,28 +1179,40 @@ int frenzy_act_c(uint32_t *regs)
     if (serial != f->serial) {                          /* an action start */
         f->serial = serial;
         f->step = f->phase = 0;
-        f->chain = f->once;                             /* 4U class condition 5: W+0x544 (and +0x545) clear -> first */
-        if (cat == 10 && num == ACT_OVERCOME) frenzy_overcome(f);
+        f->chain = f->once || f->apex_once;             /* 4U class condition 5: W+0x544 and +0x545 clear -> first */
+        if (cat == 10 && num == ACT_OVERCOME) {         /* 4U's 10/217 start: 0x937664, then MEF 1031 (frenzy_arc.py) */
+            frenzy_overcome(f);
+            start_post(f, self, 1031, "at the overcome");
+        }
     }
     if (cat == 1 && (num == ACT_START || num == ACT_APEX)) {
         const struct start_row *row = start_row_of(f->sid);
         const struct start_step *chain, *s;
-        chain = num == ACT_APEX ? apex_chain_of(f->sid) : !row ? 0 : f->chain ? row->later : row->first;
+        int ax = num == ACT_APEX && !f->chain && row;   /* a first Apex: the frenzy first chain, Apex arguments */
+        chain = ax ? row->first : num == ACT_APEX ? apex_chain_of(f->sid) : !row ? 0 : f->chain ? row->later : row->first;
         if (!chain) { VCALL0(self, SLOT_ACTION_END); return 1; }
         if (chain[f->step].roar & 1) sleepFlagA(self);
         if (chain[f->step].roar & 2) sleepFlagB(self);
         for (;;) {                                      /* phase 0: the step's start, 1: its motion, 2: its wait */
             s = &chain[f->step];
             if (f->phase == 0) {
-                if (s->on) frenzy_start(f, "action");
-                if (s->pose) f->pose = s->pose;
+                if (s->pose) f->pose = (uint8_t)(s->pose + (ax ? 5 : 0));
                 logf("frenzy: %x start %s chain step %u: motion %x flags %x blend %u, pose %u", f->id,
-                     num == ACT_APEX ? "Apex" : f->chain ? "later" : "first", f->step, s->mot, s->flags, s->blend,
-                     f->pose);
+                     num == ACT_APEX ? ax ? "Apex first" : "Apex" : f->chain ? "later" : "first", f->step, s->mot,
+                     s->flags, s->blend, f->pose);
                 setTargetMode(self, 0);
                 stopMove(self);
                 setMotionEx(self, s->mot, s->flags, (float)s->blend, 0.0f);
-                for (int i = 0; i < 2; i++) if (s->efx[i]) start_post(f, self, s->efx[i], "at the step start");
+                if (s->on && ax) {                      /* the Apex rise (header: the Apex action) */
+                    apex_start(f, "action");
+                    start_post(f, self, 1027, "at the step start");
+                    se4u_play(self, 432);
+                    se4u_sting(self, 1);
+                } else {
+                    if (s->on) frenzy_start(f, "action");
+                    for (int i = 0; i < 2; i++) if (s->efx[i]) start_post(f, self, s->efx[i], "at the step start");
+                    if (s->on && !s->frame_efx[0]) se4u_sting(self, 0);   /* the first rise: 0x2fd110 at its start (Tigrex 0x708860, C) */
+                }
                 f->phase = 1;
                 break;
             }
@@ -1188,7 +1224,7 @@ int frenzy_act_c(uint32_t *regs)
                     if (s->on) se4u_sting(self, 0);     /* 4U 0x2fd110(mgr, this, 0) right after MEF 1026 (Tigrex 0x7082dc) */
                 }
                 if (!s->hold && !isMotionEnd(self)) break;
-                if (s->pose_end) f->pose = s->pose_end;
+                if (s->pose_end) f->pose = (uint8_t)(s->pose_end + (ax ? 5 : 0));
                 f->step_t = (float)s->wait;
                 f->phase = 2;
                 if (s->wait) logf("frenzy: %x start step %u: wait %u f, pose %u", f->id, f->step, s->wait, f->pose);
@@ -1230,7 +1266,10 @@ int frenzy_pick_c(uint32_t *regs)
             logf("frenzy: %x pick %u/%u -> the Apex action", f->id, regs[R1], regs[R2]);
             regs[R1] = 1;
             regs[R2] = ACT_APEX;
-        } else apex_start(f, "no Apex action row: no motion");
+        } else {
+            apex_start(f, "no Apex action row: no motion");
+            f->pose = 9;
+        }
         return 0;
     }
     if (!f || !f->pending || f->on || regs[R1] != 7) return 0;
@@ -1365,16 +1404,12 @@ int frenzy_look_c(uint32_t *regs)
     if (show) *w |= 1u << (GROUP_A & 31) | 1u << (GROUP_B & 31);
     if (show && row && row->show) *vis_word(self, row->show) |= 1u << (row->show & 31);
     if (ACTIVE(f) && row && row->hide) *vis_word(self, row->hide) &= ~(1u << (row->hide & 31));   /* 4U: cond 10 alone */
-#ifdef TEST_FRENZY
-    if (f->vis_logged != show + 1) {
+    if (f->vis_logged != show + 1) {                   /* the playtest's eye question (notes: "Eyes"): every change */
         f->vis_logged = (uint8_t)(show + 1);
-        logf("frenzy: %x groups %u / %u %s, extra show %u hide %u (visibility word %x after GU's parts states, %x now)",
-             f->id, GROUP_A, GROUP_B, show ? "shown" : "left hidden", row ? row->show : 0, row ? row->hide : 0, before,
-             *w);
+        logf("frenzy: %x groups %u / %u %s, extra show %u hide %u (visibility word %x after GU's parts states, %x now; "
+             "words %x %x)", f->id, GROUP_A, GROUP_B, show ? "shown" : "left hidden", row ? row->show : 0,
+             row ? row->hide : 0, before, *w, FIELD(uint32_t, self, EN_GROUP_VIS), FIELD(uint32_t, self, EN_GROUP_VIS + 4));
     }
-#else
-    (void)before;
-#endif
     return 0;
 }
 
@@ -1391,6 +1426,86 @@ uint32_t frenzy_flag(void *self, uint32_t field)
     if (field == 0x53a) return f->on;
     if (field == 0x544) return f->once;
     if (field == 0x545) return f->apex_once;
+    return 0;
+}
+
+/* 4U's frenzy / Apex music (notes/frenzy-apex.md "Music", C): 4U's sound control scans the monsters every frame
+ * (0x308744): of those in the hunter's area (W+0x14c == the player's area) and in combat (W+0x34c 1 / 2) it marks one
+ * with the pose byte 2 (bgm_VirusFind_loop instead of the battle theme), one with 7 (bgm_Perfect_loop) and one with 8
+ * / 9 (bgm_Perfect as the battle theme; this slot wins over the others in its state machine 0x3056bc); each mark goes
+ * when its pose leaves. A frenzied monster at pose 4 keeps its normal theme (the theme selector 0x30e16c has no frenzy
+ * test). GU's pairs: the area unit+0x1054 == playerArea() and the alert rec+0x2c0 1 / 2 (GU's scan 0x4e4224, C).
+ * Here the answer for module/bgm.c's theme pick: the sequence of the strongest pose among our monsters (8 / 9 >
+ * 7 > 2; S that 0x3056bc ranks the pose-2 and pose-7 slots so), 0 = none. Our own STQR mhgu_de\bgm_frenzy
+ * (shared/frenzy/tools/bgm_frenzy.py, allocations.toml frenzy bgm_ids) loads at the first monster with a frenzy state
+ * and is kept, as se4u.c's request; not installed (no frenzy package): no answer, GU's theme stays. */
+#define BGM_STQR      "mhgu_de\\bgm_frenzy"
+#define BGM_STQR_FILE "app:/nativeNX/mhgu_de/bgm_frenzy.stqr"
+#define RES_MGR       0x2126a64     /* sResource (behind GOT 0x1839450) */
+#define DTI_RSTQR     0x2125d40     /* rSoundStreamRequest (GOT 0x183e854; its DTI ctor at 0xb6d86c names it) */
+#define REC_ALERT     0x2c0         /* u8 1 / 2 = in combat [4U W+0x34c] */
+#define UNIT_AREA     0x1054        /* u8 the unit's map area [4U W+0x14c] */
+typedef uint32_t (*playerArea_t)(void);
+#define playerArea    FN(playerArea_t, 0x4971c)     /* the player's map area (0x4e4224's test) */
+typedef void *(*res_get_t)(void *mgr, void *dti, const char *path, uint32_t mode);
+static void *s_bgm;
+static uint8_t s_bgm_tried;
+
+static void bgm_load(void)
+{
+    uint32_t type = 0;
+    void *mgr = *(void **)MAIN(RES_MGR);
+    if (s_bgm_tried || !mgr) return;
+    s_bgm_tried = 1;
+    if (fsEntryType(&type, BGM_STQR_FILE) || type != 1) {
+        logf("frenzy: bgm %s NOT installed: GU's battle themes stay", BGM_STQR_FILE);
+        return;
+    }
+    s_bgm = (*(res_get_t **)mgr)[0x30 / 4](mgr, (void *)MAIN(DTI_RSTQR), BGM_STQR, 1);
+    logf("frenzy: bgm STQR %s -> %x", BGM_STQR, (uint32_t)(uintptr_t)s_bgm);
+}
+
+uint32_t frenzy_bgm(void **stqr)
+{
+    static const uint32_t s_id[4] = { 0, FRENZY_BGM_ID0, FRENZY_BGM_ID2, FRENZY_BGM_ID1 };  /* VirusFind, Perfect_loop, Perfect */
+    static uint32_t s_last, s_n;
+    uint32_t best = 0, area = playerArea();
+    for (int i = 0; s_bgm && i < FRZ_N; i++) {
+        struct frz *f = &s_frz[i];
+        uint8_t *r = f->self ? REC(f->self) : 0, alert = r ? r[REC_ALERT] : 0, rank;
+        if (!r || FIELD(int32_t, r, REC_HP) <= 0 || (alert != 1 && alert != 2) ||
+            FIELD(uint8_t, f->self, UNIT_AREA) != area) continue;
+        rank = f->pose == 8 || f->pose == 9 ? 3 : f->pose == 7 ? 2 : f->pose == 2 ? 1 : 0;
+        if (rank > best) best = rank;
+    }
+    if (s_id[best] != s_last && ++s_n <= 40)
+        logf("frenzy: bgm %s (sequence %x)", best == 3 ? "Perfect (pose 8 / 9)" : best == 2 ? "Perfect_loop (pose 7)" :
+             best == 1 ? "VirusFind_loop (pose 2)" : "none: the normal theme", s_id[best]);
+    s_last = s_id[best];
+    *stqr = s_bgm;
+    return s_id[best];
+}
+
+/* the STQR holding sequence id (bgm.c bgm_stqr_c), 0 = not ours */
+void *frenzy_bgm_stqr(uint32_t id)
+{
+    return s_bgm && (id == FRENZY_BGM_ID0 || id == FRENZY_BGM_ID1 || id == FRENZY_BGM_ID2) ? s_bgm : 0;
+}
+
+/* GU's first notice (0x4e4224 at 0x4e4ef4, r6 the unit, r1 = &ctl+0x1b9d, the discovery sting flag it sets next, C):
+ * 4U's scan 0x308744 raises its frenzy jingle flag (+0x1787 -> jingle 19) instead of the normal one (+0x1786 -> 9) when
+ * the noticed monster is frenzied (0x93731c), and the Apex one (+0x1837 -> 20) when it is Apex once (W+0x545) and
+ * holds the Apex slot (pose 8 / 9), C. Here: GU's flag is not set (its store goes to a dummy) and se4u.c plays the
+ * jingle; every other monster keeps GU's sting */
+HI_ENTRY(frenzy_notice)
+{
+    static uint8_t s_dummy;
+    struct frz *f = find((void *)hi[0]);
+    uint32_t jingle = !f ? 0 : f->on ? 19 : f->apex_once && (f->pose == 8 || f->pose == 9) ? 20 : 0;
+    if (!jingle) return 0;
+    regs[R1] = (uint32_t)(uintptr_t)&s_dummy;
+    logf("frenzy: %x first notice: 4U jingle %u instead of GU's discovery sting", f->id, jingle);
+    se4u_play(0, jingle);
     return 0;
 }
 

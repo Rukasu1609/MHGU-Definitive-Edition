@@ -288,9 +288,13 @@ GU (C unless marked):
   player+0x250a, its case 0x2cce08; C): motion 0x1487, its own frame-96 -> 238 jump (Speed Sharpening), the item use at
   frame 260 (vt+0x360 with the item at player+0x2520, unless 0x3a5ed0(mgr, 5, 1)), sharpness / Protective Polish
   there too (0x2ad288, skill 89), a weapon-class sound at frame 274, idle 0x2b6e94 at the end. GU starts common actions
-  with 0x2b6e94(player, 0, action, 0, 0) (vt+0x68c; S). A stone's use (module/wystone.c): player+0x2520 = 0xfe00 |
-  slot << 4 | type << 1 | level - 1 (GU's action variable message carries +0x2520: netPlActionVariableProcedure
-  0x2092a8, S), action 90; hooks 0x2d6700 (jump), 0x2d67a8 (activate, no item use), 0x2d68cc (no frame-274 sound).
+  as the item bar does it: the request handler 0x2e9d54 -> vt+0x5b8 = 0x2f80f8 -> 0x2ab670 (C, "3. Why a stone never
+  activates"; 0x2b6e94 is "back to neutral", not an action start). A stone's use (module/wystone.c, 2026-11-30): the
+  stone is an item of its own (3071..3078), the classifier hook wyb_classify (0x2f80f8's entry) answers kind 1 /
+  action 90 while its slot is ready, GU's handler gates the use like a Whetstone's, writes player+0x2520 = the stone
+  and starts action 90 with its own network message (+0x2520 travels with it: netPlActionVariableProcedure 0x2092a8,
+  S); hooks 0x2d6700 (jump), 0x2d67a8 (activate, no item use), 0x2d68cc (no frame-274 sound) test "+0x2520 is a
+  stone".
 - How the item bar starts action 90: see "The item bar" below (the request handler 0x2e9d54 and vt+0x5b8, C).
 - Damage taken 0x178b00 (4U 0xbe8dfc, W): wystone_brace at 0x1793f8 (both kind paths meet; r4 kind, r9 hunter,
   sp+0x44 the attacker, S).
@@ -299,9 +303,13 @@ GU (C unless marked):
   0x178030 / 0x178660 / 0x1784d8 fill sp+84 / 88, element 0x17885c sp+76), total raw + element at 0x1774f8 (s16 + s20)
   / 0x173f9c (s18 + s20): Force / Element / Drive and the Apex element rule hook there; statuses = monster vt+0x40c
   (uFestaEnemy 0x9d8b4) per attack+0x40 bit after the damage (hook 0x9d8c0).
-- Timers: wystone_tick at 0x2a49e8 (0x2a49c0 = GU's hunter status update with the virus tick, r4 = player).
+- Timers (2026-11-30): no per-frame hook. The activation stores the quest time; active / recharging are computed when
+  asked from the quest manager [0x188ad90]: seconds = (full - left) x limit x 60 / full, full = limit x
+  (int)[[0x2126764]+56] x 60, limit +0xcc, left +0x1c (the intruder scheduler 0x3a0f64's own formula, C; that the
+  clock stands still in the pause menu: S). SE 425 every 2 s while active and SE 431 at a recharge end come from the
+  item bar's draw (wyb_icon), so they need the bar on screen (S: always in a quest).
 - Selection: module/wystone_ui.c's wystone_sel (a level per slot).
-Open: the HUD, SE 431, Drive's attack +0x44 bit 0 condition and +0.05 branch, the overcome
+Open: the HUD, Drive's attack +0x44 bit 0 condition and +0.05 branch, the overcome
 k = 0.5 cases (4U weapon / motion IDs), LDN sync of a remote hunter's stones beyond the marked action.
 
 ## Wystone selection UI (the maintainer, 2026-11-29)
@@ -324,17 +332,22 @@ at 0x5c22d8 (Manage Equipment: 17, 18, 19, 222, 20, 21). The sub-list window (el
 (cUIOListWindow 0x5c56e8) sit at the cursor row x the row spacing. The bottom help line: 0x714e34 -> 0x65e5bc(4, 1,
 22, string) -> 0x6429a4 (cached by slot / string at help+0x54..0x5a), not for entries past 8.
 
-Ours: a tenth entry (index = GU's count) in the village box. The 9 rows scroll by one while the cursor is on it (hooks:
-wui_count 0x7145d4 and wui_menu_setup 0x5c3fac the counts, wui_row 0x5c20f8 our text / GU's shifted strings / the
-highlight r9, wui_panel 0x5c2610 and wui_frame 0x5c5700 the row minus the scroll). Confirm opens a 2-row sub-list
-(wui_open 0x71416c, MID_EXIT 0x714298; subtype 6, which GU's text switch skips; texts wui_subtext 0x5c25cc; update
-wui_sub 0x7140fc in state 3 with +0x74 = 9, past GU's cases): A cycles the slot (no stone, Brace Lv1 / Lv2, Force,
-Element, Drive; the other slot's type skipped), B goes back. Each change goes straight into sUserInfo +0x3694 /
-+0x3695 (types) and +0x3696 / +0x3697 (levels), saved with the character; `wystone_sel(slot, &type, &level)` reads it.
-Text: 4U's item names and plurals (C, 4U text); "Manage Wystones" / "No Wystone" and every Chinese string are ours.
-Open: the help line on our entry (GU leaves the previous entry's help: a text setter for help+0x64 bypassing the
-0x55bac0 lookup, G), the greyed rows (+0xa4.., by row, not by entry: with the scroll the greying of 0x713c68 moves one
-entry down), left / right to change a slot (pad masks not traced). Untested in game.
+Ours (2026-11-30): the 7th of ten rows, all on screen ("Wystone rework": "1. Ten rows at once"), only while the
+frenzy package is installed (its first arc nativeNX/arc/enemy/em001_15.arc, checked once; the stones' items and use
+come with it) and menu_left.gui has GU's layout (else GU's rows as shipped, no entry). Confirm opens a 2-row sub-list (wui_open
+0x71416c, MID_EXIT 0x714298; subtype 6, which GU's text switch skips; texts wui_subtext 0x5c25cc; update wui_sub
+0x7140fc in state 3 with +0x74 = 9, past GU's cases), one row per slot with its stone's item name. A on a slot opens
+the picker in the same window (0x5c4108 with 5 rows, the cursor reset by 0x54edec): No Wystone, Brace, Force,
+Element, Drive, each stone row showing its item name at the row's level, left / right (pad 0x80 / 0x20, stick
+0x80000 / 0x20000: the cursor's direction table 0x162d0c0, S) Lv1 <-> Lv2; A picks (the other slot's type is refused,
+a log line), B back to the slots, B there back to the top list. The bottom help line: the highlighted stone's item
+description, our own text on the entry and on "No Wystone": GU's help object = object 4 of 0x55d2b4([0x1899458], 0)
+(0x65e5bc, C), its text setter vt+0x64 (0x6429a4's, C), its cache +0x54 (u8) / +0x56 (u16) cleared so GU's next
+help text goes through (S). Each change goes straight into sUserInfo +0x3694 / +0x3695 (types) and +0x3696 /
++0x3697 (levels), saved with the character; `wystone_sel(slot, &type, &level)` reads it. Text: the appended items'
+itemData names / descriptions (items.c hands wystone_ui.c the loaded itemData GMD); "Manage Wystones", "No Wystone",
+both help lines and every Chinese string are ours; the other slot's type is refused with GU's refusal SE 3 (a greyed
+entry's, 0x7141a8). The greyed rows follow the entries (wui_grey). Untested in game.
 
 ## GU's leftover Apex content (comparison, 2026-11-29)
 GU's variant-3 AI cases (Zinogre op 0x92 cases 3 in g0 s12 s13, g8 s0, g1 s18 s19 s20 s31 s57 s74 s80; Najarala g0
@@ -360,13 +373,21 @@ commands 238 / 255: slot 0x287fec(player, +0x3298, 2) (0x2eb414) or by item 0x28
 the item goes to vt+0x5b8 = 0x2f80f8 (items 56 Whetstone / 252 Alchemy Whetstone / 362 Whetfish: kind 1, action 90;
 gunners only with skill 89), then +0x2520 = the item and the action. The handler's return value is unused (0x29be2c).
 The radial / shortcut menu lists items by their ID (configured sets), not the selection: no stone there (S).
-Ours: virtual indices 50 / 51 (no pouch slot: never stolen, consumed or saved). wyb_slot 0x19b670 / wyb_find 0x19b6e4
-give a static slot {mark, 1} (the use mark of wystone.c, so record, name and use know the stone); wyb_next 0x19bfcc
-puts the stones after GU's last entry (where its step wraps); wyb_rec 0x192530 (the record getter behind 0x194228)
-gives a mark a copy of the Whetstone's record (icon 42, count shown as GU shows the Whetstone's) in 4U's colour of the
-stone (4U item table: Brace 7, Element 6, Force 1, Drive 5), grey (10, S) while the slot is active or recharging;
-wyb_name 0x550744 4U's item name (wystone_ui.c); wyb_use 0x2eb9e0: our slot -> wystone_use, the handler returns at
-0x2ecee0 when started; a stone not ready reads as no slot (GU's next command, no sound).
+Ours (2026-11-30): the 8 stones are appended items 3071..3078 (Lv1 Brace, Element, Force, Drive, then Lv2), right
+after the Pure Frenzy Crystal in the frenzy package's own block (allocations.toml [[shared]] frenzy items [3070, 3078],
+frenzy.bin, shared/frenzy/tools/items_frenzy.py; the maintainer's choice: the unreleased Apex items moved to 3079..3081), each from GU's Whetstone record 56 (type,
+carry, flags byte +9, category; icon 42) with 4U's rarity (5 / 6) and colour (7 / 6 / 1 / 5), price 0, 4U's names and
+descriptions, our Chinese (lang/zh_*.toml itemData.6142..6157). GU's record getter, names and descriptions work
+unhooked. Bar slots: the virtual indices 50 / 51 (no pouch slot: never stolen, consumed or saved) hold {stone, 1},
+answered at the bar's own readers: wyb_slot 0x287fec (entry; the local player's slot by index, behind which GU calls
+0x19b670: the request handler 0x2eb424 and the bar's 0x2d9818 / 0x120fb14; 0x2eb424 itself cannot carry a hook, its
+next instruction is a branch), wyb_sel 0x650f04 (selector vt39), wyb_hud 0x60f34c (HUD), wyb_form 0x563290 (form
+window), each MID_EXIT past its 0x19b670 call. wyb_next 0x19bfcc puts the stones between GU's entries before 40 and
+40 (forward: after GU's last entry before 40, then 40's; back from 40's first entry: the stones), by cyclic distance in
+GU's order. wyb_icon 0x650d04 (the selector vt38's loop 0x650cc0 right after its 0x54e96c call, r4 the panel, r6 the
+entry's offset): a stone's sprite takes our atlas and 4U's rect (0x56eec8, as 0x54ea38 sets it) and grey (0x560d3c
+colour 10 -> 0x56e6fc, as 0x54ea5c / 0x54ea70) unless ready; another item's sprite its own texture again. The use:
+wyb_classify (above).
 Icons (2026-11-29): 4U's stones use icons 104..107 (C), four shapes (a weapon piece and a swirled stone: Brace a
 shield, Element a blade with a ring, Force a cleaver, Drive a blade with a star; the Proto Drive Wystone 1725 = 107),
 grey art tinted by the record colour as GU's. 4U draws item icons from core_common.arc cmn_icon_GSM_NOMIP (256 x 512,
@@ -376,7 +397,7 @@ are the cells at (96.., 144) next to it (S: same shapes as the 24-unit ones). GU
 HD_cmn_icon_GSM_NOMIP (rgba8 512 x 1024 = 2x the 256 x 512 units; HD UI v4: 1024 x 2048), rect 0x560918 kind 0 (16
 units) / 1 (24 units): ids < 95 on a 10-column grid, 95..106 a position list; GU's 104 / 106 hold its own icons, no
 Wystone shape. Ours (no GU icon or file replaced): the record keeps the Whetstone's icon 42, and hook wyb_icon
-(0x54ea34, 0x54e96c before its rect call) points a stone's sprite at our item atlas (core files
+(2026-11-30: 0x650d04, after the bar selector's 0x54e96c call; was 0x54ea34 inside 0x54e96c) points a stone's sprite at our item atlas (core files
 nativeNX/mhgu_de/itemicon_sd / _hd.tex, tools/ui_icons.py ITEM_ATLASES, GU's / HD UI's size, 4U's art at its own
 spots, 2x / 4x nearest) through icons.c's entry copy (icons_item_own) and sets the rect to 4U's spot of the type; any
 other item drawn on that sprite gets its texture back. No atlas for the texture's size: the Whetstone's icon stays.
@@ -517,3 +538,115 @@ Options (cost):
 3. Ten rows need the GUI object insertion (high cost). Go, or keep a scroll until it is done?
 4. Timers from a quest-only site (they pause while no monster is loaded), or keep the per-frame hunter hook?
 5. Icon: 4U's art through a bar-only hook, or a GU icon in the record (no hook)?
+
+## Wystone rework (2026-11-30): what was built from the playtest research
+Built: points 1 (ten rows at once, ours 7th; second round, the maintainer's go), 2 (the picker with levels and the
+help line), 3 (the stones as appended items 3071..3078, the use through GU's item use), 4 (the stones between 39 and
+40), 5 (no hook left in GU's generic item code, no per-frame timer hook). C = read in code / data, S = strong, G = guess.
+
+### The hooks and what they cost (counts from dump/gu/ghidra/functions.tsv; runs per town load / frame: S)
+| hook | GU function (size, callers) | runs | town load | per frame |
+|---|---|---|---|---|
+| wyb_classify | 0x2f80f8 item-use classifier (2120 B, 16) | an item use (bar, radial, shortcut) | 0 | 0, a use |
+| wyb_slot | 0x287fec local slot by index (60 B, 39) | the request handler, the bar's 0x2d9818 / 0x120fb14 | ~0 | a few in a quest |
+| wyb_sel | 0x650d20 selector vt39 (1100 B, 3) | the bar's neighbour chain | 0 | 1 per drawn bar |
+| wyb_hud | 0x60ebc0 HUD (1996 B, 1) | the HUD's selected item | 0 | <= 1 in a quest |
+| wyb_form | 0x562f60 form window (1556 B, 1) | the item form window | 0 | while it is open |
+| wyb_next | 0x19bfcc bar step (464 B, 5) | left / right, the neighbour chain | ~0 | a few in a quest |
+| wyb_icon | 0x650cc0 selector vt38 loop (92 B, 1) | each bar entry drawn | 0 | ~5 in a quest |
+| wystone_whet_* | the Whetstone action (case of 0x2cbfcc) | action 90 only | 0 | during a use |
+| wystone_dmg_m / _s, brace, status | 0x1769f8 / 0x17394c (132 B), 0x178b00 (408 B), 0x9d8b4 (80 B, 94) | hits / damage | 0 | per hit |
+| gui_patch | 0xb7f988 rGUI_vt16, the .gui fixup (4720 B, 1) | each .gui load | one per GUI loaded (a name test) | 0 |
+| wui_init | 0x5c1ce0 cUIOLeftMenu init | a left menu's creation | 0 | 0 |
+| wui_row / wui_subtext | 0x5c1fa4 left-menu draw (7840 B, 1) | rows / sub-list texts | 0 | 1 per open left menu |
+| wui_menu_setup / count / entry / restore_* / grey / open / sub | 0x5c3fac, 0x714598, 0x713b74.., 0x713db8 | the box | 0 | box only |
+Gone: wyb_rec 0x192530, wyb_slot 0x19b670, wyb_find 0x19b6e4, wyb_name 0x550744, wyb_icon in 0x54e96c, wyb_use in
+0x2e9d54, wystone_tick in 0x2a49c0, and the scroll hooks wui_panel 0x5c2610 / wui_frame 0x5c5700 (ten rows now).
+
+### 1. Ten rows at once: findings (C unless marked; GU's and HD UI v4's menu_left.gui have the same layout)
+- The rGUI file is fixed up in memory by rGUI_vt16 0xb7f988 (vtable 0x1794c9c slot 16; the buffer = rGUI+0x64): the
+  header's section offsets at file +0xa4..+0x120 become pointers, the counts sit at +0x18..+0x90 (+0x18 the next free
+  instance ID, 0xf1 here). Its entry (push / sub) can carry a hook, once per GUI load; a patched copy goes in through
+  the resource's own allocator vt+0x50 (0xb81274, align 16) and the old buffer out through vt+0x54 (0xb812a4), as
+  rGUI_vt15 0xb7f77c frees it.
+- Records and their index fields (all raw indexes / pool offsets before the fixup): animations +0xa4 (24 B: +4 objects
+  u16 / sequences u16, +0xc first animation object, +0x10 name, +0x14 first sequence), sequences +0xa8 (12 B: id, 0,
+  name), animation objects +0xac (36 B: id, param count, sibling, child, name, class hash, first param, first
+  object-sequence, extra), object-sequences +0xb0 (16 B, one per animation object x sequence: byte 2 = param overrides,
+  byte 3 = keyframe tracks, +8 first param, +0xc first track), params +0xb4 (20 B: +4 type, +0xc name, +0x10 value or
+  pool offset: 2 floats +0x110, 3 bytes +0x10c, 4 vectors +0x114), tracks +0xb8 (24 B, keys at +0x108), instances
+  +0xbc (36 B: id, 0, sibling, child, param count, name, class hash, first param, extra), flows +0xc0.., strings +0x104.
+- The rows: instances Anm_mesM_00..08 (indexes 3, 4, 5, 6, 9, 10, 11, 13, 31; 22 params each, the last ones in the
+  file: 0x435..0x44a), placed by their own PosY param (0, 36, .., 288), no keyframes. A tenth row = instance 32 cloned
+  from 31 (its params appended after the last param: no existing index moves), PosY + 36 in a new float, 31's sibling
+  -> 32, the next ID +1. That part is simple.
+- The separator lines: Pol_line00..08 are animation objects of the animation 'line' (11 objects, 9 sequences), which
+  the instance Anm_line (12) plays; Pol_lineN has one param override in sequences 0..N-1 (hidden there): sequence s =
+  s + 1 lines. cUIOListWindow's setCount 0x5c5500 drives element +0x6c (12 here) with 0x570468 -> 0x5460ec ->
+  0xa368dc(instance, base + (count - 1) x spacing): the sequence (or frame) for count rows (S). A tenth line = a new
+  animation object (inserted after Pol_line08: every later animation object's index, the animations' first-object
+  fields and the sibling / child indexes move), its 9 object-sequences, plus a tenth sequence of 'line' (every later
+  sequence index moves, and every object of 'line' needs one more object-sequence: the object-sequence indexes of
+  every later object move), with the new line hidden in sequences 0..8; the id GU's code would select for 10 rows is
+  not known (G: by index in the animation).
+- The window background: not located (G: the same count-driven mechanism on another instance; its size for 10 rows may
+  be past the end of its animation).
+- Code: the row capacity is the descriptor 0x5c4cb4(desc, 9, 0, 1, rows table 0x16328f0, 1, 12, table, 27) in the
+  cUIOLeftMenu init 0x5c1ce0 (0x5c1d48), for every left menu; a hook at 0x5c1d7c (mov + bl) could give the village
+  menu 10 rows and our tables. Then the entry remap in uUIItemBox (confirm 0x71416c, greyed rows 0x713c68, help
+  0x714e34, count 0x714598, Provision Division) as planned.
+- Built (2026-11-30, the maintainer's go; the line idea is the coordinator's):
+  - gui_patch (rGUI_vt16's entry, once per .gui load: a name test on the last instance first): menu_left with GU's
+    layout (32 instances, Anm_mesM_00 / 07 / 08 at 3 / 13 / 31, Anm_line at 12, 22 params each, PosY floats) gets
+    instance 32 = a copy of Anm_mesM_08 at PosY + 36 (the 08 - 07 spacing) and instance 33 = a copy of Anm_line at
+    PosY + 9 x 36: Anm_line plays 'line' sequence 0 (its SequenceId value 0xf4263 = line01, C), which shows Pol_line00
+    alone, so the copy draws the line at the top of row 9; GU toggles Pol_line01..08 of Anm_line itself by code
+    (cUIOListWindow setCount 0x5c5500: list+0x80 = local object indexes 3..10 (0x1632914), shown while index <
+    count; C), so no tenth sequence or animation object is needed. Params go after the last param and instances
+    after the last instance (no existing index moves), the two PosY floats and names at the file's end (pool / string
+    offsets are unbounded), sibling links 31 -> 32 and 12 -> 33, the next ID + 2, every section offset past an
+    insertion moved; the copy comes from the resource's allocator vt+0x50, the old buffer goes back through vt+0x54.
+    Checked offline: the same patch in Python and the module's C (host build) give identical bytes on GU's 7
+    languages and HD UI v4's English, and every index of the patched file stays in its table. Another layout: a log
+    line, the file untouched, no entry.
+  - The window background (C): list+0x6c = the descriptor's r3 = instance 1 Anm_Window_main (window_main.gui),
+    setCount writes its +0xa4 (0xa368dc) = base + (count - 1) x 1.8, base its own value at init (0x546124), so it grows
+    linearly with ten rows (S: window_main.gui has no keyframed geometry, 2 bool tracks only).
+  - wui_init (0x5c1d7c): a menu whose GUI has 34 instances gets 10 rows (rows table + instance 32) and a 9-entry line
+    table; wui_menu_setup puts list+0x60 back to GU's 8 lines, adds our entry to the village menu and shows instance
+    33 with ten village rows only.
+  - uUIItemBox: +0x70 keeps the ENTRY (wui_entry 0x714040: rows 0..5 -> 0..5, row 6 -> 9 = ours, rows 7..9 -> GU's
+    6..8; wui_restore_a 0x713be8 / _b 0x7145dc map it back to the cursor row), so GU's confirm (0x714154), its refusal
+    of greyed entries 4..7 (0x7141a8, SE 3) and its help line (0x714e34) see GU's entries; wui_grey (0x713cac) moves
+    GU's greyed-row bytes menu+0xa4.. one row down from row 6 (ours enabled); wui_row writes our label on row 6, GU's
+    labels one row lower and draws row 9's text and colour itself (the loop 0x5c20b0 stops at a fixed 9 rows,
+    0x5c212c). With Provision Division locked: 9 entries, rows 0..8.
+  - The refusal SE for the other slot's type: 3, GU's own for a greyed Item Box entry (0x7141a8 -> 0x714060, C).
+- Open (S / G): that the menu's open animation leaves instance 33's visibility as wui_menu_setup set it; that
+  cGUI+0x298 is the instance count (icons.c reads it so).
+
+### Playtest checklist (Wystones; read the log, then ask only about visuals)
+1. Village, Item Box: ten rows on screen, "Manage Wystones" the 7th (after Manage Equipment), separator lines under
+   every row, the window tall enough (visual: ask); Equipment Set, Change Style/Arts and Provision Division one row
+   lower, each opening its own screen; a greyed entry still greyed on its new row. Help line on ours: "Choose the
+   Wystones you take on quests." Log (once per menu_left load): `wystone ui: menu_left patched: 32 -> 34 instances,
+   1099 -> 1143 params, row 32 at y 324, line 33 at y 324, 29808 -> 30800 bytes` and `wystone ui: frenzy package
+   installed ...`.
+2. A on it: two slot rows with item names ("Wystone Lv1: Brace" ..) or "No Wystone"; the help line shows the slot's
+   description. Log: `wystone ui: open (slots t0 / t1)`.
+3. A on a slot: five rows No Wystone, Brace, Force, Element, Drive; left / right on a stone row switches Lv1 / Lv2 in
+   its name; the help line follows the cursor with the stone's description. A picks (log `wystone ui: slot k = type t
+   level l`), picking the other slot's type plays GU's refusal sound and does nothing (log `... is the other slot's`), B returns to the slots, B
+   again to the top list.
+4. Quest: the stones sit after the last pouch item, before the quest's fixed items (where the bar starts), with 4U's
+   icons; log `wystone: hunter X: stones t0 Lvl0 / t1 Lvl1`.
+5. Use a stone (every weapon class, also bow / bowguns): the short Whetstone swipe, no Whetstone consumed. Log
+   `wystone: hunter X stone t Lvl (slot k) active N s at T s`; the icon greys; a second press while grey does nothing.
+6. After active + recharge (Brace 110 + 90 s, Element 80 + 90, Force 70 + 110, Drive 65 + 130): SE 431 and log
+   `wystone: stone t (slot k) ready`; the icon is coloured again.
+7. Against a frenzied / Apex monster with TEST_FRENZY: `wystone: hit kind ..: raw x120% ..` (Force), `Brace: damage
+   taken ..`, the overcome counter as before.
+8. Without the frenzy package installed: GU's 9 rows, no entry (log `... missing: the Item Box entry hidden`, no
+   `menu_left patched`). With another UI mod's menu layout: `menu_left has another layout ...`, GU's rows.
+9. LDN (two instances): the other hunter's stone use plays the short swipe on this machine and logs its activation
+   with its hunter address; nothing is consumed on either side.

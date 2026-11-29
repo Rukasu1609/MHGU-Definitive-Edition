@@ -316,7 +316,7 @@ installable package with its own card; port quests with a GU-native frenzied par
   species' 4U break group 1 at the quest's rank (frenzy4u.py CRYSTAL_GU; Pure Frenzy Crystal 1645 = the appended
   item 3070, in the frenzy package's own data file frenzy.bin, shipped in core: shared/frenzy/tools/items_frenzy.py,
   notes/items-append.md).
-  An Apex ID (variant 3) rolls its 4U Apex em's own group 1 instead, the Zenith Wyvern Gems 3071 / 3072 (apex package,
+  An Apex ID (variant 3) rolls its 4U Apex em's own group 1 instead, the Zenith Wyvern Gems 3079 / 3080 (apex package,
   monsters/apex/notes/plan.md "Rewards").
 - Done in Phase 3 (engine): s_start rows for all 37 species (4U group-16 picks, C), overcome scripts (state class 0 =
   10/217; the runner mode is the state class, C; 4 port script addresses corrected), per-species show / hide groups
@@ -405,7 +405,7 @@ Play, close the game, and I read the log; only what a log cannot show is asked (
 3. Apex (the red OUTBREAK icon): 11392 Apex Tigrex (Battlequarters, no GU gate), 11382 Apex Seregios and 11390 Apex
    Deviljho (GU-gated classes), 11393 Apex Diablos, 1065 (village ★10 G: Apex Diablos + Seregios, Apex Deviljho
    intruder). Look: the bounce on hard parts until weakened, weakening with Drive / overcome, Zenith Wyvern Gems
-   3071 / 3072, Twisted Stouthorn 3073 from Apex Diablos' horn.
+   3079 / 3080, Twisted Stouthorn 3081 from Apex Diablos' horn.
 4. Port quests whose frenzy came back: 11376 (Tigerstripe, 4U m10830), 11380 (Black Diablos m11011: frenzied
    Seregios, Black Diablos, Rajang), 11453 (Tidal: Apex Tidal while the apex package is installed), 11138 (Desert
    Seltas: Apex Rajang intruder), 11430 (Apex Seregios intruder).
@@ -414,6 +414,28 @@ Play, close the game, and I read the log; only what a log cannot show is asked (
 6. LDN: one frenzy quest and one Apex quest with the second instance as guest (the log must have no "with no quest"
    line; frenzy state and weakening must match on both).
 7. Blue Yian Kut-Ku's frenzy only shows with TEST_FRENZY (11255); not part of this run unless wanted.
+8. Phase B (after the first run; core + frenzy + apex rebuilt, see "Phase B" below). Log lines that prove it:
+   - Apex Diablos (11393 / 1065) and Apex Tigrex (11392): look at the Apex tint: a faint magenta (Diablos) / red-orange
+     (Tigrex) sheen on GU's own shininess, no longer a matte purple film; after a weakening the body is GU's own.
+   - 1065 (state 22, countdown): at 600 s or 75 % HP the first Apex is a fake sleep: `start Apex first chain step 0
+     ... pose 6`, `wait 300 f, pose 7`, then `step 1 ... pose 8`, `Apex (action)`, `start effect MEF 1027`,
+     `se4u: SE 432`, `se4u: SE 20 jingle`, `step 2 ... pose 9`. A later Apex: `start Apex chain step 0 ... pose 9`.
+     Listen: the lie-down plays bgm_Perfect_loop (`frenzy: bgm Perfect_loop (pose 7)`), from the rise on the Apex
+     theme bgm_Perfect (`frenzy: bgm Perfect (pose 8 / 9)`, `bgm stqr` lookups of 907); after a weakening the
+     normal theme returns (`frenzy: bgm none: the normal theme`).
+   - 11392 (Apex Tigrex from spawn, pose 9): bgm_Perfect from the first notice (`frenzy: bgm Perfect`), the notice
+     jingle 20 instead of GU's sting (`first notice: 4U jingle 20`).
+   - A state-2 frenzy quest (e.g. 10342 Tigrex): during the fake sleep `frenzy: bgm VirusFind_loop (pose 2)`; listen
+     for the change, then the normal theme again at the rise; the rise plays the frenzy sting (SE 231 + jingle 19).
+     A frenzied monster noticed first (state 1, e.g. 1061): `first notice: 4U jingle 19`.
+   - `frenzy: bgm STQR mhgu_de\bgm_frenzy -> <non-zero>` once per session (`NOT installed` = no frenzy package).
+   - Overcome / weakening: the 4U overcome burst (MEF 1031) with the topple: `start effect MEF 1031 (PEL 4031) at the
+     overcome -> <non-zero>` (`no PEL record` = not in the arc).
+   - Eyes (notes "Phase B: eyes"): a frenzied / Apex monster's eye should be a bright red (Tetsucabra magenta) eye,
+     as 4U's; Diablos also a dim red glow around it. Say what you see. `frenzy: <id> groups 50 / 51 shown, extra show .. hide .. (visibility word a after GU's
+     parts states, b now; words x y)`: `shown` with bit 18 set in `now` (groups 50 / 51 = word 1 bits 18 / 19) proves
+     the engine switched them on; `group 50 bit at the next update: 1 (kept through the frame)` says nothing cleared
+     it before the draw; `0 (cleared again ...)` names the cause of missing eyes / veins.
 
 ## Playtest feedback: 4U frenzy / Apex behaviour, music, look (research)
 Research of 2026-11-29 on the final playtest's feedback (Apex Diablos + Apex Seregios in 1065, frenzied Deviljho in
@@ -535,7 +557,7 @@ no first-notice jingle 19 / 20; the Apex start is one roar step for every start 
 chain for the first Apex of a countdown state, poses 6..9, S); no +500 / +700 sound ids; the Lv2 specular conversion
 above; GU's state-6 leftover at a notice of an Apex is not handled.
 
-### Proposed fixes (none applied)
+### Proposed fixes (1-3 done in Phase B, below; 4 open; 5 kept as 4U)
 1. Pose bytes for Apex: apex_start() (and spawn for state 9, already) sets f->pose = 9; a weakening sets 0 (done).
    For the first Apex of a countdown state, a 4U chain per Apex class (1/51 fake sleep with pose 6 -> 7, 1/52 rise
    with Apex on + pose 8, 1/53 roar with pose 9) in s_apex_start as a `first` / `later` pair like s_start, after
@@ -556,3 +578,106 @@ above; GU's state-6 leftover at a notice of an Apex is not handled.
 4. Eyes: look first (G): compare a GU-bloom render of the add glow and the frenzy eye with 4U captures; possible
    fixes are a lower constant colour on the add_const overlay or 4U's own eye constants on the frenzy eye material.
 5. State 1 at quest start: no change by the 4U code; ask the maintainer (section 1).
+
+## Phase B (2026-11-30): the playtest fixes (C / S / G as above)
+1. Specular (fix 3): tools/mrl_anim.py specular_relative, used by tools/frenzy_arc.py only (gu_entries extra=, per GU
+   material: its static $Globals.fSpecularColor and fShininess, the 4U material's static fMaterialStdSpecular rgb x w as
+   the normal value). The track's fourth float lands on GU's fShininess (float 47, C: $Globals layout), so it now keeps
+   GU's exponent. Shipped output: frenzy em003_15 (Khezu), em005_15 (Gravios), em019_15 (Daimyo), em077_15 (Seregios)
+   and the Apex arcs em005/007/023/032/043/057/077_03 changed, only their MRL (C, arc entry compare); Apex Najarala
+   em068_03, the other 25 frenzy arcs, Black Diablos and Blue Yian Kut-Ku byte-identical (C, sha256 before / after).
+   4U Lv1 / Lv2 specular entries exist only on 4U em011, 019, 036, 040, 042, 048, 088, 099, 107 (C; no port's 4U em).
+   Values, end key of Normal_to_VirusLv2 (rgb, exponent): Apex Diablos body / wing before (0.3, 0, 0.3), 0.3 -> after
+   (0.12, 0, 0.12), 20; VirusLv2_to_Normal ends on (0.5 grey, 0.5) before, GU's own (0.2 grey, 20) after. Apex Tigrex
+   body before (1, 0.15, 0), 1.0 -> after (0.26, 0.039, 0), 16 (GU 0.26 / 0.26 / 0.14); wing (0.1, 0.015, 0), 16.
+2. Apex poses and the first Apex (fix 1, C unless marked): 4U's kind 21 is the EMC group 21 of the species' table with
+   the group-16 class condition (S: the W+0x544 / +0x545 test): first -> the fake sleep, later -> the roar(5). Action
+   numbers (first / later): Tigrex 1/51 / 1/54, Rajang 1/94 / 1/97, Najarala 1/24 / 1/27, Gravios 1/42 / 1/45, Deviljho
+   1/54 / 1/57, Zinogre 1/40 / 1/43, Seregios 1/35 / 1/38, Diablos 1/24 / 1/29 (the 8 4U tables). Every class's
+   fake-sleep, rise and roar helpers have an Apex argument (sleep(1), rise(1), roar(4), roar(5); the tail-call tables,
+   C): sleep(1) = the frenzy sleep with pose 7 at its end (+ 0x310104) and next the Apex rise; rise(1) = the same motion,
+   MEF 1027, SE 432 on joint 2, sting(1) (jingle 20), next the Apex roar; roar(4) = the roar, no MEF; Tigrex vt47:
+   1/51 pose 6, 1/52 W+0x545 + Apex bit + 0x94c980 + pose 8, 1/53 pose 9, 1/54 W+0x545 + pose 9. module/frenzy.c plays
+   the species' frenzy `first` rows with these Apex arguments (pose + 5) for a first Apex (no W+0x544 / +0x545) and
+   s_apx_* (now pose 9) for a later one. State 9 stays Apex from spawn (pose 9). Also fixed on the way: the frenzy
+   first rise now plays the start sting at its start (4U rise(0) calls 0x2fd110 there, C Tigrex, S the others); it
+   was played only by the later roar.
+3. Music (fix 2): shared/frenzy/tools/bgm_frenzy.py (frenzy step `bgm`) converts 4U com 14 VirusFind_loop, bat 38
+   Perfect, com 21 Perfect_loop (tools/snd_bgm.py: 4U loop points, 4U dB + the anchor median -1.48 dB = -1.48 / -4.58 /
+   -2.98 dB, priority 120 > GU's 110 maximum) into mhgu_de\bgm_frenzy.stqr + 3 opus streams, sequences 0x906 / 0x907 /
+   0x908 (allocations.toml [[shared]] frenzy bgm_ids). One owner, the frenzy package, for all three: the apex package
+   requires it, Apex is the frenzy engine's state, one STQR means one loader and one lookup, and the two Perfect
+   streams are about 0.9 MB on a 450 MB package. Loaded loose by frenzy.c (rSoundStreamRequest DTI 0x2125d40, C: its
+   ctor 0xb6d86c) at the first monster with a frenzy state, kept. module/bgm.c answers frenzy_bgm() first in its
+   theme pick: pose 8 / 9 -> Perfect, 7 -> Perfect_loop, 2 -> VirusFind_loop, among our monsters alive, in the
+   player's area (unit+0x1054 == playerArea() 0x4971c) and alert 1 / 2 (rec+0x2c0), C = GU 0x4e4224's own tests;
+   pose 4 keeps the normal theme. bgm_stqr_c points the lookups of 0x906..0x908 at that STQR. GU's leftover: word patch
+   0x4e44f4 `bl statusBit` -> `mov r0, #0` (state 5 for an Apex notice, so its theme is picked). First-notice
+   jingle: hook frenzy_notice 0x4e4ef4 (r6 the unit, the store of the sting flag ctl+0x1b9d next): frenzied -> 19,
+   Apex once at pose 8 / 9 -> 20 (4U 0x308744, C), GU's sting not raised. The switch back after a weakening (pose 0)
+   or an overcome is GU's own per-frame re-selection (0x4e51c8's tail, C as for Gogmazios' phase 2); untested.
+4. Voice ids +500 / +700 (S in the research, now C): 4U 0x306a68 takes the request's attribute (0xbcac58(.., 2)): 5 ->
+   +500 while frenzied, 7 -> +700 at pose 9, 12 -> +700 at pose 9 else +500 while frenzied. 4U's monster requests
+   carry the variants (em042 / 099 / 021 / 027 / 088 / 036: 105 / 107 / 112 -> 605 / 607 / 612, Tigrex also 1012),
+   GU's converted requests of the same species have no 6xx ids at all (C: em007 / 043 / 066 / 070 / 077 / 003 / 032).
+   Not ported: it needs the 4U request entries, banks and waves of every species converted into the frenzy / Apex
+   arcs and the ports (tools/snd4u2gu.py can) plus a hook at GU's request-id resolver (its pair of 0x306a68 not
+   traced). Its own phase if wanted.
+5. State 1 and the eye glow: unchanged (the maintainer: state 1 stays as 4U).
+6. Overcome effect: 4U's 27 frenzy classes post MEF 1031 at the start of their 10/217 right after 0x937664 (C, the
+   literal's 27 class sites, e.g. Tigrex 0x7155f0, Diablos 0x8d5c78); 10/225 posts 1032 (a reaction the engine does
+   not run). The Apex weakening runs the same 10/217 (0x937664's Apex branch, C), so the same 1031. tools/frenzy_arc.py
+   aura() takes 1031 (OVERCOME_IDS -> PEL u list 2 record 4031) for every frenzy / Apex / port arc; frenzy.c posts it at
+   its overcome action start (`frenzy: <id> start effect MEF 1031 (PEL 4031) at the overcome -> <effect>`).
+
+### Phase B: eyes ("they don't glow red at all, but they should"; the maintainer's 4U screenshots: a bright red glowing eye)
+Where 4U's red comes from (C, data): the frenzy eye mesh of group 50 (shown under cond 10, the normal eye's group hidden
+on 18 species). Its material is the eye's own unlit CBMaterialStd (diffuse 0, emission 1: texel x 1, no light) and its
+UVs sit on a red frenzy eye painted in the eye atlas: Brachydios em044 mesh 31 -> em044_01_BM (167, 13, 11), peaks 246;
+Diablos em099 mesh 12 -> em099_01_BM (148, 24, 13), peaks 255 (the red eye at u 0.39, 1 - v 0.68; the normal eye's
+pink one at the top); also Rathian (158, 22, 10), Basarios (233, 27, 7), Gravios (208, 9, 3), Yian Garuga (217, 26,
+25), Cephadrome (244, 50, 14), Tetsucabra magenta (108, 10, 59), ... The add glows are dim red additive (Diablos
+m02_add (26, 3, 10), peaks 81, constant 1.0; Brachydios' veins x 1.8). No vertex colours (36-byte skinned formats),
+no material animation on these meshes, no red in the aura EFLs (their 8 emitters' colour words: brown, purple,
+yellow, orange; 4U posts elements 0..2). "Light trail": no trail / ribbon record found in the frenzy MEF ids (G).
+Correction: the earlier rows of this section sampled 4U textures at row v; both games sample the decoded image at row
+1 - v4 = GU v (checked on Diablos' atlas: the mesh's u / 1 - v lands on the red eye; Tetsucabra's normal eye
+then reads teal in both games), so the old "dark brown / grey frenzy eyes" were the wrong texels.
+Ours (C, read from the built arcs at the converted meshes' own UVs): the same red: Brachydios em063_15 eye on GU's
+own em063_00_BM (117, 6, 5), peaks 231, constant-output material; Diablos em007_15 eye_frenzy on 4U's texture
+(88, 16, 6), peaks 255, GU's eye shader with fEmissionColor 1 (texel at least x 1); Tetsucabra (127, 3, 72). So the
+materials and textures give a red eye; nothing to change there (C). If the maintainer sees none, the group-50 meshes
+do not draw in game (or GU's normal eye covers them): GU's parts frame 0xae3e8 returns at once while a global flag
+(+0x2a2c bit 2) is clear, frenzy_look sits after its 0x6f5a4, and the tail 0xa3fac writes no visibility (C); whether
+another writer clears the bit before the draw is not known (G). Two log lines decide it: frenzy_look's `groups 50 / 51
+shown ... now <word>` (bit 18 of the word = group 50) and frenzy_frame's `group 50 bit at the next update: 1 (kept
+through the frame)` / `0 (cleared again ...)`. The ports' lit m01_add (Black Gravios, Shrouded) stay a separate
+proposal (one 4U material for normal and frenzy meshes there).
+
+Two more static checks (2026-11-30, no change made):
+- Occlusion (C): 4U hides the normal eye under cond 10 (mode 0) where our s_look does (Rathian / Rathalos 9, Basarios 9,
+  Diablos 5, Kut-Ku 4, Gypceros 7, the dromes 3, Garuga 11, Rajang 14, Zinogre 26, Lagombi 4, Brachydios 19,
+  Tetsucabra / Zamtrios 1, Najarala 10, Seregios 2: each the GU group of the mesh coplanar with the frenzy eye). Gravios'
+  4U row hides group 9, a 64-vertex body mesh, not his eye (group 19); Congalala, Kecha Wacha, Seltas, Seltas Queen and
+  the Desert pair have no hide row: 4U draws their normal and frenzy eyes together, coplanar, as we do. In our
+  GU-native arcs the frenzy eye lies ~4e-5 of the cube side (one s16 step) from GU's own eye (our quantization of 4U's
+  positions vs GU's), in the ports at the same positions; both eye materials DSZTestWrite, the frenzy one drawn after
+  (S: equal depth decided by GU's depth function, not traced; G that a near-coplanar pair z-fights). Not ported:
+  4U hides nothing more than we do.
+- The early return of the parts frame 0xae3e8 (C): the flag is the unit manager's (GOT 0x1838bc0 -> 0x1851fe0) +0x2a2c
+  bit 1 (value 2), set by the scene state machine 0x5d74 at its step 15 (0x7244, with [r7+0xc8] = 15) and cleared by the
+  manager resets 0x5b3e4 / 0x5b428 (bic 0x40000003) and inits 0x5a18c / 0x5a2e4: S a "quest running" flag. While clear,
+  GU's own parts states are not applied either and the bits keep their last values: no selective undo of our show (S).
+
+### Phase B: load time (the maintainer's rule; GU function sizes from dump/gu/ghidra/functions.tsv)
+- frenzy_notice 0x4e4ef4 and the word patch 0x4e44f4 sit in sSoundControl's scan 0x4e4224 (3544 B), which runs every
+  frame (S) and already had two hooks (seltas_mark, bgm_select_b): no new GU function touched; the hook's path runs
+  only at a monster's first notice, the patch costs nothing. bgm.c's select / stqr hooks gain one call each
+  (frenzy_bgm: a 16-entry loop only in a battle-theme pick; frenzy_bgm_stqr: one compare per sequence lookup). No hook
+  added to a town-load path. frenzy_frame loads the STQR once per session, at the first frenzy monster.
+- quest_award_star (module/quest.c, mid hook 0x3b87ec in the clear-award counter 0x3b85d8; functions.tsv splits it,
+  its only caller 0x6c02c8 in 0x6c02a4, reached only by a tail call from 0x6bd0fc at its state +0x1e0 == 4, whose
+  only caller is 0x6bcc1c; C): one call of 0x3b85d8 per pass of that state (S: once per town arrival, after the save
+  update), and the hook runs once per listed quest in it, about 1000..1500 times per call (quest.c's own note), each a
+  range compare for a GU ID. So: one pass per town load, ~1500 trampoline calls, and the whole 0x3b85d8 in Recomp's
+  interpreter for that pass (S). Not changed.

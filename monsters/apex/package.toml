@@ -6,7 +6,9 @@ kind = "monster"
 title = "Apex"
 version = "0.0.2"          # bump on every published change of its files
                            # 0.0.2 (2026-11-30): + 11394 (4U m11018, Apex Tigrex on Sunken Hollow), requires
-                           # sunken_hollow; untested
+                           # sunken_hollow; items moved to 3079..3081 (the frenzy package's Wystones took
+                           #        3071..3078; unreleased); the arcs: 4U's Lv2 specular relative to GU's material,
+                           #        4U's overcome effect (MEF 1031 -> PEL 4031); untested
                            # 0.0.1: IDs claimed, arcs built, untested
 requires_core = "3.2.0"    # PLACEHOLDER: the core with the frenzy engine; the Apex engine (state, alias hooks) bumps it
 requires = ["frenzy", "heavens_mount", "battlequarters", "sunken_hollow"]   # an Apex is frenzied too (the frenzy
