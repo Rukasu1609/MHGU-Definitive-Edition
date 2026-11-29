@@ -291,9 +291,13 @@ installable package with its own card; port quests with a GU-native frenzied par
 - Done in Phase 3 (engine): s_start rows for all 37 species (4U group-16 picks, C), overcome scripts (state class 0 =
   10/217; the runner mode is the state class, C; 4 port script addresses corrected), per-species show / hide groups
   under 4U cond 10 (s_look), Stygian's sz_rest_w4u reads the engine (frenzy_flag).
+- Frenzy-only meshes (Phase 3C): 25 species get 4U's cond-10 eye / add / light meshes (the frenzy eye = a copy of the
+  normal eye with shifted UVs, C), 19 on GU's own material; Zinogre's light_01 in group 51. Tigrex has none: his Test 3
+  "red eyes" were the vein glow beside them (S). Yian Garuga's eye 4U 12 = GU 11 (mesh match, S).
 - Open: overcome scripts for the dromes, Najarala, Tidal, Lagombi (script types 9 / 38 / 52 not decoded); the
   airborne / hanging overcomes (10/226, 10/227) and Zamtrios' ice form; the roar's attack and plain roar effect; GU
-  Zinogre has no group-52 mesh; Yian Garuga's eye group 11 (G); m10830 (Tigerstripe "Suppress its Frenzy" quest, rank
+  Congalala's group-51 vein mesh draws in 4U under state bit 4096 (cond 7), not cond 10, but the engine shows it while
+  frenzied; m10830 (Tigerstripe "Suppress its Frenzy" quest, rank
   as 11493).
 
 ## Plan
