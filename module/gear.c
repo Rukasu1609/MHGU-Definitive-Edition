@@ -330,7 +330,8 @@ static void kirx_level_loaded(int m, const char *path, int ok)
 void gear_tables_loaded(void *res)        /* also items.c: the item table's TBLA blocks (appended items) */
 {
     s_appended_cur = -1;
-    for (int m = 0; m < PORT_N; m++) {
+    for (int j = 0; j < PORT_DATA_N; j++) {  /* append order: a shared package's items after its append_after's */
+        int m = port_data_order[j];          /* (its blocks carry no sharpness / rapid-fire flags: m < PORT_N there) */
         const uint8_t *s;
         for (int k = 0; (s = port_section(m, "TBLA", k, 0)) != 0; k++) {
             for (uint32_t i = 0, n = PORT_U32(s, 0); i < n; i++) {
@@ -440,7 +441,8 @@ static void gmd_append(uint8_t *m, uint32_t expect, const uint8_t *sec, const ui
  * TXTA entry (16 B): GMD name, base (expected string count), count, strings (u32 offsets [5][count]) */
 void gmd_text_loaded(uint8_t *msg, const char *name, uint32_t lang)
 {
-    for (int m = 0; m < PORT_D; m++) {             /* the maps' own data files' texts after the monsters' */
+    for (int j = 0; j < PORT_DATA_N; j++) {  /* the TBLA order (gear_tables_loaded) */
+        int m = port_data_order[j];
         const uint8_t *s;
         for (int k = 0; (s = port_section(m, "TXTA", k, 0)) != 0; k++)
             for (uint32_t i = 0, n = PORT_U32(s, 0); i < n; i++) {

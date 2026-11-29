@@ -31,14 +31,14 @@ typedef void (*fs_close_t)(fs_file f);
 #define FORMAT 2u          /* 2: every text in the 7 languages of items.c LANGS (core 2.1.0) */
 static uint8_t s_pool[POOL_SIZE] __attribute__((aligned(16)));
 static uint32_t s_pool_used;
-static const uint8_t *s_data[PORT_D];
-static uint32_t s_state[PORT_D];        /* 0 not tried, 1 loading, 2 loaded, 3 missing / invalid */
+static const uint8_t *s_data[PORT_DATA_N];
+static uint32_t s_state[PORT_DATA_N];   /* 0 not tried, 1 loading, 2 loaded, 3 missing / invalid */
 static uint32_t s_installed[PORT_N];    /* 0 not checked, 1 yes, 2 no */
 uint32_t port_manifests[PORT_N][51] __attribute__((aligned(4)));
 
 static char *put(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 
-/* the header's char name[16] = the monster's name, cut to 16 bytes (NUL-padded when shorter: tools/portdata.py) */
+/* the header's char name[16] = the entry's name, cut to 16 bytes (NUL-padded when shorter: tools/portdata.py) */
 static int header_name_eq(const char *h, const char *name)
 {
     for (int i = 0; i < 16; i++) {
@@ -54,18 +54,12 @@ static void sleep_ns(uint32_t ns)          /* svcSleepThread */
     __asm__ volatile("svc #0x0b" : "+r"(r0), "+r"(r1) : : "memory");
 }
 
-/* data slot m: port_monsters[m], or a map's own data file (port_map_data[m - PORT_N]: em_id 0 in its header) */
-static const char *data_name(int m)
-{
-    return m < PORT_N ? port_monsters[m].name : port_map_data[m - PORT_N];
-}
-
 /* header 32 B {"MH4P", u16 format, u16 sections, char name[16], u32 version, u32 em_id}, sections 12 B each
  * {tag, offset, size} (tools/portdata.py) */
 static int valid(int m, const uint8_t *d, uint32_t size)
 {
-    const char *name = data_name(m);
-    uint32_t n = size >= 32 ? FIELD(uint16_t, d, 6) : 0, em = m < PORT_N ? port_monsters[m].em_id : 0;
+    const char *name = port_data_names[m];
+    uint32_t n = size >= 32 ? FIELD(uint16_t, d, 6) : 0, em = m < PORT_N ? port_monsters[m].em_id : 0;  /* map, shared: 0 */
     if (size < 32 || FIELD(uint32_t, d, 0) != 0x5034484du || FIELD(uint16_t, d, 4) != FORMAT ||
         !header_name_eq((const char *)d + 8, name) || FIELD(uint32_t, d, 28) != em || 32 + 12 * n > size) {
         logf("mhgu-de: %s data: bad header (format %u, em %x), not used", name, size >= 32 ? d[4] : 0,
@@ -96,7 +90,7 @@ static const uint8_t *section_of(const uint8_t *d, const char *tag, int nth, uin
 
 static int load(int m)
 {
-    const char *name = data_name(m);
+    const char *name = port_data_names[m];
     char path[80];
     fs_file f;
     int64_t size = 0;
@@ -123,7 +117,8 @@ static int load(int m)
     uint32_t v = FIELD(uint32_t, s_data[m], 24);
     logf("mhgu-de: %s data %u.%u.%u loaded (%u bytes, %u sections)", name, v >> 16, (v >> 8) & 0xff, v & 0xff,
          (uint32_t)size, FIELD(uint16_t, s_data[m], 6));
-    /* the registry manifest of its index (reg_files[index] = port_manifests[m]); a map's data file has none */
+    /* the registry manifest of its index (reg_files[index] = port_manifests[m]); a map's or shared package's data
+     * file has none */
     uint32_t fsz;
     const uint8_t *fs = m < PORT_N ? section_of(s_data[m], "FILE", 0, &fsz) : 0;
     if (fs && fsz >= 8 + 51 * 4) {
@@ -150,7 +145,7 @@ int port_data(int m)
 
 void port_load_all(void)
 {
-    for (int m = 0; m < PORT_D; m++) port_data(m);
+    for (int m = 0; m < PORT_DATA_N; m++) port_data(m);
 }
 
 const uint8_t *port_section(int m, const char *tag, int nth, uint32_t *size)

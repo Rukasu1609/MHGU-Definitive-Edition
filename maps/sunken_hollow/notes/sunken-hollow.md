@@ -672,7 +672,7 @@ tools/tour4u.py, allocations.toml [[map]]). This branch is that PR (9b548b8) plu
   Heaven's Mount); no monster names Sunken Hollow yet, so the map has a data file of its own: allocations.toml [[map]]
   append = {stage_name = 1} (tools/alloc.py map_data), maps/sunken_hollow/gen/sunken_hollow.bin (TXTA questMessage 121
   = 4U's mapName[2] "S. Hollow"; em_id 0), shipped in the core zip with the monsters' (tools/release.py), loaded in data
-  slot PORT_N + k (port.h PORT_D, port.c data_name; gear.c appends its TXTA after the monsters'). Chinese 地底洞窟 (4G's
+  slot PORT_N + k (port.h PORT_DATA_N, port_data_names; gear.c appends its TXTA after the monsters'). Chinese 地底洞窟 (4G's
   kanji, as 天空山). When a monster of the map names it later, the [map.append] goes (tools/alloc.py refuses both).
 - **Gathering** by the maintainer's rule (Phase 5 "Gathering"): 4U-only items -> the GU item of the same type, icon and
   colour, nearest rarity and price (build_sunken_hollow.py ITEM_SUBSTITUTES: Stam Nectar: Water / Stamina+ Nectar ->
@@ -741,7 +741,7 @@ tools/tour4u.py, allocations.toml [[map]]). This branch is that PR (9b548b8) plu
   port-request issue (README roadmap). Not played since its user tests 1 + 2 (2026-11-22).
 - **The other 45 quests of 0.3.1** (vanilla GU monsters on this map, their gates QGAT, the maintainer's D15): the 0.3.1
   work is Workspace/MH4U-sunkenhollow-seltas (sections 20, 21). The gate machinery is core now (tools/quest_gates.py,
-  quest.c gate_open, per monster package: a stage package's QGAT would need the map's data file slot, port_map_data).
+  quest.c gate_open, per monster package: a stage package's QGAT would need the map's data file slot, port_data_names).
 - **Roadmap monsters with 4U quests on this map**: Red Khezu, Purple Gypceros, Emerald Congalala, Pink Rathian (Great
   Jaggi: the other project).
 - 4U's Low Rank tours m312 (Village 3*) / m10102 (Hub 1*): no GU tour on the host to template (section 22).

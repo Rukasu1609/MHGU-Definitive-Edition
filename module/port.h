@@ -3,17 +3,21 @@
  * symbol prefix), in registry order. Every registered monster's data file nativeNX/mhgu_de/<name>.bin always ships
  * (tables + text, tools/portdata.py); the monster counts as INSTALLED when its assets are present (its monster arc).
  * Gear / items / Notes / name come from the data file whatever is installed (IDs never move); quests, spawning and
- * quest-time hooks need the monster installed. */
+ * quest-time hooks need the monster installed. A map with no monster of its own (its board name) and a shared package
+ * that appends items (the frenzy package's Pure Frenzy Crystal) have a data file too, shipped and loaded the same way
+ * (data slots after the monsters', port_data_names). */
 #pragma once
 #include <stdint.h>
 #include "alloc.h"
 
 #define PORT_N ((int)PORT_MONSTER_COUNT)
+/* data file slots: the monsters' (0 .. PORT_N - 1), then the maps' own (allocations.toml [[map]] with [map.append]:
+ * a map with no monster of its own carries its board name, Sunken Hollow: slot PORT_N + port_stages[].data), then the
+ * shared packages' that append records ([shared.append]); their append order is port_data_order (tools/alloc.py
+ * data_entries) */
+#define PORT_DATA_N ((int)PORT_DATA_COUNT)
 #define PORT_TOUR_N ((int)PORT_TOUR_COUNT)
 #define PORT_STAGE_N ((int)PORT_STAGE_COUNT)
-/* data file slots: the monsters' (0 .. PORT_N - 1), then the maps' own (allocations.toml [[map]] with [map.append]:
- * a map with no monster of its own carries its board name, Sunken Hollow), slot PORT_N + port_stages[].data */
-#define PORT_D (PORT_N + (int)PORT_MAP_DATA_COUNT)
 #define PORT_STAGE_AREAS 13       /* area map records per alias: GU's table holds 14 pointers per stage (stage_alias.c) */
 
 /* A map's routes (package.toml [routes]): a GU monster's area file (its registry manifest's file ID) -> the alias's own
@@ -110,10 +114,10 @@ struct port_monster {
 extern const struct port_monster port_monsters[];   /* out/port_monsters.c */
 extern uint32_t port_manifests[][51];               /* registry file manifests (reg_files[index] points here) */
 
-/* data file of slot m (a monster, or PORT_N + k: a map's own, port_map_data[k]): 1 = loaded and valid (loads on the
- * first call, from any thread) */
+extern const char *const port_data_names[];        /* out/port_monsters.c: data slot -> file name <name>.bin */
+extern const uint8_t port_data_order[];            /* data slots in append order (TBLA / TXTA: their bases chain) */
+/* data file of slot m (< PORT_DATA_N): 1 = loaded and valid (loads on the first call, from any thread) */
 int port_data(int m);
-extern const char *const port_map_data[];          /* out/port_monsters.c: the maps with a data file, in slot order */
 void port_load_all(void);
 /* the nth section with this tag (several may share one), 0 if none; *size = its size */
 const uint8_t *port_section(int m, const char *tag, int nth, uint32_t *size);

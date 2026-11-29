@@ -1,7 +1,7 @@
 """build.py : build subsdk1 (core + every registered monster's code) + the main IPS patch.
 
   build.py            build into module/out/
-  build.py install    also install into the Ryujinx mod folder: exefs/, every monster's data file
+  build.py install    also install into the Ryujinx mod folder: exefs/, every data file (monsters', shared packages')
                       (romfs/nativeNX/mhgu_de/<name>.bin, always) and the monsters' assets (romfs/...); PORT_ASSETS =
                       comma-separated packages whose assets to install (default: all, "none" = none)
 
@@ -595,7 +595,6 @@ def monsters_c(stub=False):
         if e['append'].get('stage_name'):
             assert e['name'] not in board, (e['name'], 'one stage_name per map')
             board[e['name']] = GU_QUEST_MESSAGE + alloc.offset(e['name'], 'stage_name')
-    out.append('const char *const port_map_data[] = {%s};' % (', '.join('"%s"' % n for n in data_maps) or '0'))
     routes = {mp: [] if stub else map_routes(mp) for mp in stages}   # stub: no GU main to read the manifests from
     for k, mp in enumerate(stages):          # the map's routes (port.h port_route, port.c route_c)
         out.append('static const struct port_route routes_%d[] = {%s};' % (k, ' '.join(
@@ -641,6 +640,11 @@ def monsters_c(stub=False):
     out.append('    {0}' if not rows else '')
     out.append('};')
     out.append('const int port_board_n = %d;' % len(rows))
+    data = alloc.data_entries()              # data slots: monsters (index = port index), maps (PORT_N + port_stages[].data),
+    names = [m['name'] for m in MONSTERS] + data_maps   # then the shared packages'
+    names += [e['name'] for e in data if e['name'] not in names]
+    out.append('const char *const port_data_names[] = {%s};' % ', '.join('"%s"' % n for n in names))
+    out.append('const uint8_t port_data_order[] = {%s};' % ', '.join('%d' % names.index(e['name']) for e in data))
     out.append('const struct port_monster port_monsters[] = {')
     for m in MONSTERS:
         q, s = [(m.get(k, []) + [0] * QUESTS_PER_ENTRY)[:QUESTS_PER_ENTRY] for k in ('quests', 'quest_slots')]
@@ -706,11 +710,6 @@ def map_routes(mp):
             h = zlib.crc32(alloc.route_path(em, kind, folder).encode('ascii')) ^ 0xFFFFFFFF
             out.append((fid, h, gtype, '%s %s' % (em, kind)))
     return out
-
-
-def map_data_files():
-    """[(name, path)] of the maps' own data files (allocations.toml [map.append]: maps/<map>/gen/<map>.bin)"""
-    return [(e['name'], os.path.join(paths.gen(e['name']), e['name'] + '.bin')) for e in alloc.map_data()]
 
 
 def stage_alias(m):
@@ -874,11 +873,12 @@ def modsave_quests_h(stub=False):
 
 
 def check_data_pool():
-    """every monster's data file must fit the module's pool (port.c load: each rounded up to 16 B). One that does not is refused
-    at run time with only a log line, and its monster then runs on its donor's manifest. A file not built yet counts 0:
-    tools/release.py and the install step ask for all of them"""
+    """every data file (monsters', shared packages': alloc.data_entries) must fit the module's pool (port.c load: each
+    rounded up to 16 B). One that does not is refused at run time with only a log line, and its monster then runs on its
+    donor's manifest. A file not built yet counts 0: tools/release.py and the install step ask for all of them"""
     used = 0
-    for p in [os.path.join(paths.gen(m['name']), m['name'] + '.bin') for m in MONSTERS] + [p for _, p in map_data_files()]:
+    for m in alloc.data_entries():
+        p = os.path.join(paths.gen(m['name']), m['name'] + '.bin')
         used += (os.path.getsize(p) + 15) & ~15 if os.path.exists(p) else 0
     if used > alloc.DATA_POOL:
         sys.exit('data files: %d bytes do not fit the module\'s pool of %d: raise tools/alloc.py DATA_POOL' % (used, alloc.DATA_POOL))
@@ -1006,7 +1006,8 @@ def main():
 
 
 def install():
-    """exefs + every monster's data file (always: gear IDs depend on all of them) + the selected monsters' assets"""
+    """exefs + every data file (monsters' and shared packages', always: gear and item IDs depend on all of them) + the
+    selected monsters' assets"""
     ex = os.path.join(MOD_DIR, 'exefs')
     os.makedirs(ex, exist_ok=True)
     for f in ('subsdk1', MAIN_BUILD_ID + '.ips'):
@@ -1014,12 +1015,10 @@ def install():
     dst = os.path.join(MOD_DIR, 'romfs')
     shutil.rmtree(dst, ignore_errors=True)
     os.makedirs(os.path.join(dst, 'nativeNX', 'mhgu_de'))
-    for m in MONSTERS:
+    for m in alloc.data_entries():
         src = os.path.join(paths.gen(m['name']), m['name'] + '.bin')
-        if not os.path.exists(src): sys.exit('no data file %s: run monsters/%s/build.sh' % (src, alloc.package(m)))
-        shutil.copy(src, os.path.join(dst, 'nativeNX', 'mhgu_de'))
-    for name, src in map_data_files():                 # a map's own data file (its board name), with the monsters'
-        if not os.path.exists(src): sys.exit('no data file %s: run maps/%s/build.py' % (src, name))
+        if not os.path.exists(src): sys.exit('no data file %s: run %s' % (src, os.path.join(
+            paths.package_dir(alloc.package(m)), 'build.py')))
         shutil.copy(src, os.path.join(dst, 'nativeNX', 'mhgu_de'))
     for name in ui_icons.FILES:
         shutil.copy(os.path.join(OUT, name), os.path.join(dst, 'nativeNX', 'mhgu_de'))

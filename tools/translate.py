@@ -70,7 +70,7 @@ def needed():
     """[(table, key, English)] of every string the data files and quests carry (their source sections and arcs)"""
     import alloc, portdata
     out = []
-    for m in alloc.monsters() + alloc.map_data():     # a map's own data file too (its board name: [map.append])
+    for m in alloc.data_entries():
         e = m['name']
         d = portdata.sec_dir(e)
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:

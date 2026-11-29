@@ -310,7 +310,8 @@ installable package with its own card; port quests with a GU-native frenzied par
 - Frenzy crystals (C): frenzy.c frenzy_tally (GU 0x3a6108 = 4U 0x6aaaa8) adds a break-list entry with cond 240 for a
   monster killed / captured while frenzied or after its first frenzy; frenzy_crystal_group (0x354484) answers the
   species' 4U break group 1 at the quest's rank (frenzy4u.py CRYSTAL_GU; Pure Frenzy Crystal 1645 = the appended
-  item 3063, carried by g_crimson_fatalis' data file: a shared package has none).
+  item 3063, in the frenzy package's own data file frenzy.bin, shipped in core: shared/frenzy/tools/items_frenzy.py,
+  notes/items-append.md).
 - Done in Phase 3 (engine): s_start rows for all 37 species (4U group-16 picks, C), overcome scripts (state class 0 =
   10/217; the runner mode is the state class, C; 4 port script addresses corrected), per-species show / hide groups
   under 4U cond 10 (s_look), Stygian's sz_rest_w4u reads the engine (frenzy_flag).

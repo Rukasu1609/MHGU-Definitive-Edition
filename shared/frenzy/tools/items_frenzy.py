@@ -1,0 +1,57 @@
+"""items_frenzy.py : the frenzy package's appended item, 4U 1645 Pure Frenzy Crystal (the frenzy engine's G-rank
+crystal: module/frenzy.c, tools/frenzy4u.py CRYSTAL_GU) -> data file sections TBLA + TXTA of shared/frenzy/gen/frenzy.bin
+(tools/portdata.py, notes/items-append.md; allocations.toml [[shared]] frenzy items).
+  items_frenzy.py          write the sections
+  items_frenzy.py show     print them only
+Record (the maintainer's decision, 2026-11-29): GU's frenzy crystal family, 2134 Frenzy Shard / 2135 Frenzy Crystal /
+2136 Vile Frenzy Crystal (4U 688 / 689 / 690). It starts from 2136's record (type, category, carry limit 10, flags byte
++9), with 4U 1645's rarity, icon, colour and price: checked here to be the family's steps (C, 4U item table and GU
+table\\itemData): rarity one above Vile's (GU 4 / 5 / 6, 4U 4 / 5 / 6 / 7), icon 83 (the family's, in both games), price
+= Vile's x 4U's Vile -> Pure ratio (4U 3000 -> 4000 sell; GU's Vile sells for 4U's price, so 4U's own values). Colour:
+4U's 0 (white), where its Vile and GU's family have 5: 4U tells the Pure one apart by its colour only. Text: 4U's, 5
+languages; Chinese from lang/zh_*.toml (itemData.<2 x id>, .<2 x id + 1>).
+"""
+import os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import paths
+sys.path.insert(0, paths.GU_PY)
+import gear4u, items4u, portdata
+from items4u import EXE, text_4u
+from romfs import RomFS
+
+NAME = 'frenzy'
+PURE_4U, VILE_4U, VILE_GU = 1645, 690, 2136
+FAMILY_GU = (2134, 2135, 2136)                  # GU's Frenzy Shard / Frenzy Crystal / Vile Frenzy Crystal
+
+
+def check_family(R, exe):
+    """the rules above hold for 4U 1645 against GU's family; returns 2136's category"""
+    d = gear4u.gu_arc(R.read('/nativeNX/loc/arc/resident.arc'))['table\\itemData']
+    rec = lambda i: d[8 + items4u.ITEM_FILE_REC * i:8 + items4u.ITEM_FILE_REC * (i + 1)]
+    fam = [rec(i) for i in FAMILY_GU]
+    sell = lambda r: int.from_bytes(r[0x13:0x17], 'little')
+    rare, icon, _, _, _ = items4u.item_4u(exe, PURE_4U)
+    _, _, _, v_sell, v_buy = items4u.item_4u(exe, VILE_4U)
+    assert [r[5] for r in fam] == [fam[0][5] + k for k in range(3)] and rare - 1 == fam[2][5] + 1, 'rarity step'
+    assert all(r[0x10] == icon for r in fam), 'GU family icon != 4U Pure Frenzy Crystal icon'
+    # Vile x Pure / Vile is 4U's Pure price while GU's Vile price is 4U's
+    assert sell(fam[2]) == v_sell and int.from_bytes(fam[2][0x17:0x1b], 'little') == v_buy, 'GU Vile price != 4U\'s'
+    return fam[2][0x1b]
+
+
+def main():
+    R = RomFS(paths.GU_ROMFS)
+    exe = open(EXE, 'rb').read()
+    m = items4u.Materials(NAME, [(PURE_4U, check_family(R, exe))])
+    out = m.append_sections(exe, {lang: text_4u(lang) for lang in items4u.LANGS}, R, template={PURE_4U: VILE_GU})
+    if sys.argv[1:] == ['show']:
+        for s in out: print(s.tag, portdata.decode(s.tag, s.bytes()))
+        return
+    for s in out: print('wrote', portdata.write_section(NAME, s))
+
+
+if __name__ == '__main__':
+    main()

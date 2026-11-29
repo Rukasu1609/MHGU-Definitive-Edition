@@ -20,7 +20,8 @@ main).
                              is left alone
 
 Packages: core-<v>.zip = MHGU Definitive Edition/exefs/{subsdk1, <build id>.ips} + MHGU Definitive
-Edition/romfs/nativeNX/mhgu_de/<every monster>.bin (always installed together: gear IDs depend on all of them) + the
+Edition/romfs/nativeNX/mhgu_de/<every monster>.bin and <every shared package appending items>.bin (tools/alloc.py
+data_entries; always installed together: gear and item IDs depend on all of them, whatever packages are installed) + the
 icon atlases micon_sd/hd.tex and hudicon_sd/hd.tex; <monster>-<v>.zip = MHGU Definitive Edition/romfs/... (that
 monster's assets, optional); map-<map>-<v>.zip = a map package's RomFS (maps/<map>: a ported arena, installed with the
 monsters that require it); shared-<name>-<v>.zip = a shared package's RomFS (shared/<name>, kind "utility": installed
@@ -164,22 +165,26 @@ def core():
 
 def packages():
     """one dict per package: its package.toml + romfs = its RomFS folder + entries = its allocations.toml entries (one
-    data file each) + alloc = the first entry; monster packages in registry order, then the map packages
+    data file each) + alloc = the first entry + data = the entries whose data file it brings (a monster package's
+    entries; a shared package's own [[shared]] entry when it appends items, a map's own [[map]] entry when it has
+    [map.append]: alloc.data_entries; all ship in core); monster packages in registry order, then the map packages
     (maps/<name>: no entries, alloc None; tours = boards = its Harvest Tour quests, allocations.toml [[map]])"""
     out = []
     for p in alloc.packages():
         ents = [m for m in alloc.monsters() if alloc.package(m) == p]
         out.append(dict(toml(os.path.join(paths.monster(p), 'package.toml')), entries=ents, alloc=ents[0],
-                        romfs=paths.romfs(p)))
+                        romfs=paths.romfs(p), data=ents))
     for mp in paths.maps():
         ts = [t for t in alloc.tours() if t['map'] == mp]
         out.append(dict(toml(os.path.join(paths.map_dir(mp), 'package.toml')), entries=[], alloc=None,
+                        data=[e for e in alloc.map_data() if e['name'] == mp],   # its own data file (core zip)
                         romfs=paths.map_romfs(mp), tours=[t['quest'] for t in ts], boards=[t['quest'] for t in ts]))
     for b in paths.bundles():               # bundles/<name>: no files (an empty zip), `requires` only
-        out.append(dict(paths.package_toml(b), entries=[], alloc=None, romfs=None))
+        out.append(dict(paths.package_toml(b), entries=[], alloc=None, data=[], romfs=None))
     for s in paths.shared():                # shared/<name>: installed with the packages requiring it, or ticked when its
         qs = [t['quest'] for t in alloc.pkg_quests() if t['pkg'] == s]   # package.toml has card = true; its quests
         out.append(dict(paths.package_toml(s), entries=[], alloc=None, romfs=os.path.join(paths.package_dir(s), 'romfs'),
+                        data=[e for e in alloc.data_entries() if e['name'] == s],
                         tours=qs, boards=qs))   # (allocations.toml [[shared]]) are listed like a map's tours
     return out
 
@@ -231,14 +236,14 @@ def check():
         name = p['name']
         if vtuple(p['requires_core']) > vtuple(c['version']):
             bad.append('%s requires core %s, core is %s' % (name, p['requires_core'], c['version']))
-        for e in (m['name'] for m in p['entries']):
+        for e in (m['name'] for m in p['data']):
             data = os.path.join(paths.gen(e), e + '.bin')
             if not os.path.exists(data):
                 bad.append('%s: no data file %s' % (e, data)); continue
             hdr, _ = portdata.read(data)
             if hdr['version'] != portdata.version(e)[1]:
                 bad.append('%s: data file version %x != package.toml %s' % (e, hdr['version'], p['version']))
-            if os.path.getmtime(data) < os.path.getmtime(os.path.join(paths.monster(e), 'package.toml')):
+            if os.path.getmtime(data) < os.path.getmtime(os.path.join(paths.package_dir(e), 'package.toml')):
                 bad.append('%s: data file older than package.toml (repack)' % e)
         if p.get('kind') not in ('map', 'bundle', 'utility') and all(os.path.exists(os.path.join(paths.gen(m['name']), m['name'] + '.bin'))
                                           for m in p['entries']):
@@ -283,20 +288,12 @@ def check():
                 if hp < low:
                     bad.append('%s: quest %d has HP row %d, below GU\'s lowest %d at its board (a test build?)' % (
                         name, qid, hp, low))
-    for e in (mp['name'] for mp in alloc.map_data()):   # a map's own data file (its board name): in the core zip
-        data = os.path.join(paths.gen(e), e + '.bin')
-        if not os.path.exists(data):
-            bad.append('%s: no data file %s (maps/%s/build.py)' % (e, data, e)); continue
-        if portdata.read(data)[0]['version'] != portdata.version(e)[1]:
-            bad.append('%s: data file version != package.toml (maps/%s/build.py stagename pack)' % (e, e))
-        if os.path.getmtime(data) < os.path.getmtime(os.path.join(paths.map_dir(e), 'package.toml')):
-            bad.append('%s: data file older than package.toml (repack)' % e)
     import translate
     for code, r in translate.check().items():
         if r['missing'] or r['stale']:
             bad.append('lang/%s.toml: %d missing, %d stale translations (tools/translate.py check %s)' % (
                 code, len(r['missing']), len(r['stale']), code))
-    for e in [m['name'] for p in packages() for m in p['entries']] + [mp['name'] for mp in alloc.map_data()]:
+    for e in (m['name'] for p in packages() for m in p['data']):
         data = os.path.join(paths.gen(e), e + '.bin')
         lt = max([os.path.getmtime(f) for f in glob.glob(os.path.join(translate.LANG_DIR, '*.toml'))] or [0])
         if os.path.exists(data) and os.path.getmtime(data) < lt:
@@ -442,6 +439,14 @@ def moved_ids():
             grown = k in ('quests', 'quest_slots') and isinstance(cur, list) and cur[:len(o.get(k, []))] == o.get(k, [])
             if n in now and o.get(k) != cur and not grown:      # a new quest after the shipped ones moves nothing
                 bad.append('allocations.toml: %s %s changed since %s (%s -> %s)' % (n, k, tag, o.get(k), now[n].get(k)))
+    old_sh = {e['name']: e for e in tomllib.loads(r.stdout).get('shared', [])}   # shared packages: quests, items
+    now_sh = {e['name']: e for e in alloc.shared()}
+    for n, o in old_sh.items():
+        for k in ('quests', 'items', 'append', 'append_after'):
+            cur = now_sh.get(n, {}).get(k)
+            grown = k == 'quests' and isinstance(cur, list) and cur[:len(o.get(k, []))] == o.get(k, [])
+            if o.get(k) != cur and not grown:
+                bad.append('allocations.toml: shared %s %s changed since %s (%s -> %s)' % (n, k, tag, o.get(k), cur))
     steps = [s for s in migrations(core()['version']) if s['release'] == core()['version']]
     if bad and steps:
         print('allocations moved shipped IDs since %s, with migration step(s) %s: check that they cover:\n  %s' % (
@@ -498,9 +503,7 @@ def package(out, pre=None):
     members = [('exefs/subsdk1', os.path.join(MODULE_OUT, 'subsdk1')),
                ('exefs/' + build_id(), os.path.join(MODULE_OUT, build_id()))]
     members += [('romfs/nativeNX/mhgu_de/%s.bin' % m['name'], os.path.join(paths.gen(m['name']), m['name'] + '.bin'))
-                for p in pk for m in p['entries']]
-    members += [('romfs/nativeNX/mhgu_de/%s.bin' % mp['name'], os.path.join(paths.gen(mp['name']), mp['name'] + '.bin'))
-                for mp in alloc.map_data()]          # a map's own data file, with the monsters' (allocations [map.append])
+                for p in pk for m in p['data']]
     members += [('romfs/nativeNX/mhgu_de/' + name, os.path.join(MODULE_OUT, name)) for name in ui_icons.FILES]
     core_zip = 'core-%s.zip' % c['version']
     every = [(MOD_NAME + '/' + a, s) for a, s in members]
