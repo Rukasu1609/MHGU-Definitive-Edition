@@ -23,6 +23,7 @@
 #include "util.h"
 #include "game.h"
 #include "port.h"
+#include "frenzy.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR, SP0 };   /* SP0 = first stack argument (p2) */
 
@@ -33,6 +34,7 @@ int stage_path_c(uint32_t *regs)
 {
     uint32_t kind = regs[R2];
     const struct port_stage *s = port_running_stage();
+    frenzy_arc_path(regs);                       /* the same builder serves the enemy arcs (frenzy.c) */
     if (!s || regs[R3] != s->from || kind < 48 || kind >= 80 || !(s->kinds >> (kind - 48) & 1)) return 0;
     regs[R3] = s->folder;
     logf("port: %s stage path kind %u area %u -> m%u (quest %u)", s->name, kind, regs[SP0], regs[R3], port_quest_id());
