@@ -1097,3 +1097,23 @@ Play, close the game; I read the log and ask only about looks.
 4. Hunters: lit as before (their key light now comes from 4U's sun side), shadows on the ground in the sun's direction.
 5. Questions after: the sheen and the dark parts on Battlequarters; is any monster too bright or too glossy on one of
    the four maps; Dalamadur's skin.
+
+## Playtest 7 (2026-11-30, build f4a25da): results
+Log kept locally: dump/playtest_logs/frenzy-apex-playtest7_2026-11-30.txt.
+- The maintainer: Battlequarters "still no purple, still some black" (same as before; only the Tigrex checked);
+  Sunken Hollow's Tigrex fine; Dalamadur back to normal; hunters lit as before; Heaven's Mount not played.
+- Log (C): both maps load our area arcs (Battlequarters kind 58 area 0 / 2 -> m28, Sunken Hollow areas 9 / 8 -> m31);
+  the Apex material animation Normal_to_VirusLv2 on 2 of 5 materials on both. So Battlequarters loads our filter, and
+  its monster looked the same through three different light changes (playtests 5, 6, 7) while Sunken Hollow reacted
+  to each: the open question is whether Battlequarters' monsters receive the filter's EM lights at all (their light
+  group mask / cap, or something else lighting them).
+
+### Playtest 8: diagnostic build (read only, no look change)
+- Hook frenzy_light_gather @0xbd2adc (the model light gather; r0 manager, r2 the model's mask +0x100, r3 its
+  mMaxLightNum): each new (mask, cap) of the quest (`frenzy diag: light gather mask .. cap ..`, 16 at most).
+- frenzy_frame_c every 600 updates, 3 times per monster: `frenzy diag: <id> light group mask .. cap ..` and every light
+  of the manager's direct / hemisphere list (+0x30 / +0x34) and ambient list (+0x40 / +0x44): vtable, unit flags,
+  mGroup ("ours" if it meets the monster's mask), view mask, attr, technique, ShadowGroup0 / 1, balance, mode, colour,
+  +0x3c0 (direction, or the ambient light's cube) .
+- Checklist: 11392 (Battlequarters) and 11394 (Sunken Hollow), each ~20 s in the monster's area with the monster in
+  view, then close the game. Nothing to look at.
