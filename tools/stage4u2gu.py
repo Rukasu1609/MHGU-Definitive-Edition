@@ -528,6 +528,57 @@ def stage_lights(g, go, u, uo, done):
         done.append('ColorFog.mCurve linear')
 
 
+# The shadow follows the sun (playtest 6 research, notes/frenzy-apex.md): GU's StableShadow takes its direction from
+# its target light every update (uStableShadow_vt10 0x975758, C), and GU's filters keep that light (PL01, the hunters'
+# key light) on EM01's direction in 113 of 120 (C). EM01 carries 4U's sun here, PL01 the host's: a monster's sunlit
+# side was masked by a shadow cast from elsewhere (EM01 ShadowGroup0 1.0). The target light takes EM01's direction, or
+# the shadow's own mLightDir where its target is off (Battlequarters a01, Heaven's Mount a03 / a06).
+def sun_shadow(g, go, uo, done):
+    import sdl
+    if 'base01-InfiniteLight' not in uo or 'EM01-InfiniteLight' not in go or 'StableShadow' not in go: return
+    st, sun = go['StableShadow'][1], go['EM01-InfiniteLight'][1]['mDir']
+    if 'mpTargetLight' not in st or 'mTargetLightEnable' in st and 0 in sdl.values(g, st['mTargetLightEnable']):
+        if 'mLightDir' in st:                         # no target: the shadow's own direction (same convention)
+            sdl.set_values(g, st['mLightDir'], sdl.values(g, sun), times=sun['times'])
+            done.append('StableShadow.mLightDir <- EM01 (the shadow follows 4U\'s sun)')
+        return
+    target = g['ents'][sdl.values(g, st['mpTargetLight'])[0]]['name']
+    if target == 'EM01-InfiniteLight' or 'mDir' not in go.get(target, (0, {}))[1]: return
+    sdl.set_values(g, go[target][1]['mDir'], sdl.values(g, sun), times=sun['times'])
+    done.append('%s.mDir <- EM01 (the shadow follows 4U\'s sun)' % target)
+
+
+# 4U's camera light through GU's own EM02 (playtest 6 research): 4U lights monsters in every area with uCameraLight
+# (colour 1.0, balance -0.8; its vt9 0x2be700 aims it from the target to the eye every frame, C). A 3rd direct light
+# is over the monsters' mMaxLightNum (playtest 6, S), so EM02 (GU's fill from below, no 4U counterpart) becomes it:
+# 4U's Draw / colour / balance, mMode 3 (wrap by balance; 4U's own use of the balance is in the 3DS shader, G), no
+# shadow, and mAttr 0x10 with mDir (0, 0, 1): uInfiniteLight_vt10 0x923650 then turns mDir by the current camera's
+# look-at (third column = normalize(eye - target), 0x7c5e4c), 4U's direction, with no core code (C for the math).
+# mMode / mAttr tracks are copies of the scheduler's own uLight ones (any light class: same property type, C; GU puts
+# mAttr on infinite lights in 25 objects).
+CAMERA_MODE, CAMERA_ATTR = 3, 0x10
+
+
+def camera_light(g, go, u, uo, done):
+    import sdl
+    if 'CameraLight' not in uo or 'EM02-InfiniteLight' not in go: return
+    em, ut = go['EM02-InfiniteLight'], uo['CameraLight'][1]
+    for k in ('Draw', 'mColor', 'mBalance'):
+        assert em[1][k]['kind'] == sdl.KIND_4U_TO_GU[ut[k]['kind']], k
+        sdl.set_values(g, em[1][k], sdl.values(u, ut[k]), times=ut[k]['times'])
+    sdl.set_values(g, em[1]['mDir'], [(0.0, 0.0, 1.0, 0.0)] * len(em[1]['mDir']['times']))
+    if 'ShadowGroup0' in em[1]: sdl.set_values(g, em[1]['ShadowGroup0'], [0.0] * len(em[1]['ShadowGroup0']['times']))
+    for k, v, ptype in (('mMode', CAMERA_MODE, 0xa), ('mAttr', CAMERA_ATTR, 6)):   # uLight's (GodRaysFilter: own mMode)
+        t = em[1].get(k)
+        if t is None:
+            src = [tr[k] for i, n, c, tr in sdl.objects(g) if k in tr and tr[k]['ptype'] == ptype]
+            assert src, 'no %s track to copy in this filter' % k
+            obj = [i for i, n, c, tr in sdl.objects(g) if n == 'EM02-InfiniteLight'][0]
+            t = em[1][k] = sdl.insert_track(g, obj, src[0])
+        sdl.set_values(g, t, [v] * len(t['times']))
+    done.append('EM02-InfiniteLight <- 4U CameraLight (mMode %d, mAttr %#x, camera space)' % (CAMERA_MODE, CAMERA_ATTR))
+
+
 def port_filter(gu, u4d):
     import sdl
     g = sdl.parse(gu); u = sdl.parse(u4d)
@@ -547,6 +598,8 @@ def port_filter(gu, u4d):
         t = go['MhFilter_top'][1]['Draw']                     # 4U draws no gradient filter at all here
         sdl.set_values(g, t, [0] * len(t['times'])); done.append('MhFilter_top.Draw=0')
     if STAGE_LIGHTS: stage_lights(g, go, u, uo, done)
+    sun_shadow(g, go, uo, done)
+    camera_light(g, go, u, uo, done)
     return sdl.build(g), done
 
 

@@ -1076,3 +1076,24 @@ Log kept locally: dump/playtest_logs/frenzy-apex-playtest6_2026-11-30.txt.
   it (GU's own rule in 113 / 120 filters); B = where 4U's area has a CameraLight, EM02 becomes it: 4U's colour 1.0 /
   balance -0.8, mMode 3, mAttr 0x10, mDir (0, 0, 1), ShadowGroup0 0 (two direct lights as now; GU's ground fill from
   below goes, which 4U never had).
+- The maintainer (2026-11-30): "A + B, all ported maps".
+
+### Sun shadow + camera light (2026-11-30; data only, no core code, no light added)
+- tools/stage4u2gu.py port_filter (every ported map: Battlequarters' alias, Sunken Hollow, Heaven's Mount, Speartip):
+  sun_shadow = the StableShadow's target light (PL01) takes EM01's mDir (4U's sun); camera_light = where 4U's area
+  has a CameraLight (every m02 / m05 / m08 / m19 area, C), EM02 takes its Draw / colour 1.0 / balance -0.8, mMode 3,
+  mAttr 0x10, mDir (0, 0, 1), ShadowGroup0 0; missing mMode / mAttr tracks are copies of the filter's own uLight
+  ones (property types 0xa / 6 on every light class, C) inserted by tools/sdl.py insert_track (track parents and
+  classrefs renumbered).
+- Packages: battlequarters 1.1.0 and sunken_hollow 0.4.3 (unreleased) extended, heavens_mount 1.1.3, speartip_crag
+  1.0.3; core unchanged.
+
+## Playtest 7 checklist (one build; Xbox letters, confirm = B, back = A)
+Play, close the game; I read the log and ask only about looks.
+1. 11392 Apex Tigrex (Battlequarters): walk around it, look from several sides: the Apex red / purple sheen on the side
+   you see, no black parts.
+2. 11394 Apex Tigrex (Sunken Hollow): still right (sheen, no black parts); the monster may be a little brighter.
+3. A Dalamadur quest on Speartip Crag: no checkered skin; any quest on Heaven's Mount: monsters normal.
+4. Hunters: lit as before (their key light now comes from 4U's sun side), shadows on the ground in the sun's direction.
+5. Questions after: the sheen and the dark parts on Battlequarters; is any monster too bright or too glossy on one of
+   the four maps; Dalamadur's skin.
