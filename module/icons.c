@@ -17,7 +17,7 @@
  * quest_eng.arc HD_hud_icon, never rebinding. A caller (em089_tarhunter.c: tar = GU's web, cell 22) points the
  * sprite at a copy of its entry whose rTexture is our HUD atlas (tools/ui_icons.py HUD_ATLASES: GU's size, our art
  * in GU's cells) and back with GU's bind 0xa4faf0 and the sprite's own ID. Item icons (icons_item_own): the same for
- * an item sprite of resident HD_cmn_icon and our item atlas (tools/ui_icons.py ITEM_ATLASES; wystone.c wyb_icon). */
+ * an item sprite of resident HD_cmn_icon and our item atlas (tools/ui_icons.py ITEM_ATLASES; wystone.c wyb_window). */
 #include <stdint.h>
 #include "game.h"
 #include "util.h"

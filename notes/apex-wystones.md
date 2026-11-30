@@ -315,8 +315,9 @@ GU (C unless marked):
   and PEL u list-2 record 2900 + element posted on the hunter (efx_on: its attach model vt+0x130) through a loaded
   monster with a frenzy state (frenzy.c frenzy_monster; none loaded: no effect, logged); the records are in the frenzy
   arcs and the Apex arcs built on them (tools/frenzy_arc.py WYSTONE_RECS: qe008_024 converted, follow tail, playing
-  once per post). The pulses, SE 425 and SE 431 come from the item bar's draw (bar_frame), so they need the bar on
-  screen (S: always in a quest). 424 / 426 are no longer played (no 4U request found).
+  once per post). The pulses, SE 425 and SE 431 come from the quest item window's update (bar_frame from wyb_window,
+  every HUD frame; S: the window is in every quest, a HUD hidden in a cutscene may pause them). 424 / 426 are no
+  longer played (no 4U request found).
 - Selection: module/wystone_ui.c's wystone_sel (a level per slot).
 Open: the HUD, Drive's attack +0x44 bit 0 condition and +0.05 branch, the overcome
 k = 0.5 cases (4U weapon / motion IDs), LDN sync of a remote hunter's stones beyond the marked action.
@@ -394,17 +395,20 @@ next instruction is a branch), wyb_sel 0x650f04 and wyb_near 0x650fac (selector 
 neighbours; the L / S selectors' vt39 branch to it), wyb_hud 0x60f34c (HUD), wyb_form 0x563290 and wyb_form_near
 0x563350 (form window), each MID_EXIT past its 0x19b670 call (GU reads the slot unchecked: never null). wyb_next 0x19bfcc puts the stones between GU's entries before 40 and
 40 (forward: after GU's last entry before 40, then 40's; back from 40's first entry: the stones), by cyclic distance in
-GU's order. wyb_icon 0x650d04 / wyb_icon_l 0x651478 / wyb_icon_s 0x651b04 (vt38 of cUIOCPanelItemSelector and its L
-/ S classes, each its own copy of the loop, right after its 0x54e96c call; r4 the panel, r6 the entry's offset; the
-quest bar is L or S, C: playtest 2 drew no stone icon with the base hook only): a stone's sprite takes our atlas and
-4U's rect (0x56eec8, as 0x54ea38 sets it); another item's sprite its own texture again. The state (2026-11-30, 4U's bar
-icon 0xb9ed80, C): active = a glow overlay (255, 210, 0, alpha 80 + 50 (1 + cos(timer / 20))) over the part still to
-run and a black overlay (alpha 200) over the part used, split at timer / duration (0xb45014); recharging = the black
-overlay over the part of the recharge still to run (0xb480cc) and a "cannot use" object; ready: plain after a white
-flash (not ported). GU's entry has one icon sprite with one colour word (0x54700c; no partial overlay without a second
-sprite), so ours becomes that colour: the item colour (record +0x19 through 0x560d3c) mixed with the glow by its
-alpha and darkened by the black's share; GU's red cross (entry +0x18 through 0x56e530; 0x54eb44 shows it for an item
-not in the pouch) only while active or recharging. The use: wyb_classify (above).
+GU's order. The display (2026-11-30, after playtest 3; "Playtest 3 research: the item display"): wyb_window 0x562f34
+in the quest item window cUIOFormItemWindow's vt19, after its 0x54e96c calls of its 6 entries (r4 the window; the
+cUIOCPanelItemSelector hooks wyb_icon / _l / _s are gone: touch panels, never drawn in a quest). A stone entry's icon
+and its second sprite `Txt_itemicon_a` (same atlas, hidden by GU for a stone) both take our atlas and the type's cell
+and each draws one part of it, as 4U's bar icon 0xb9ed80 splits it (C): active, f = time left / duration: the top 2 +
+22 f of the cell's 24 texels in the item colour (record +0x19 through 0x560d3c) mixed with the glow (255, 210, 0) by
+alpha 80 + 50 (1 + cos(timer / 20)), the rest below at 55 / 255 of it (4U's black alpha 200 over the icon);
+recharging, f = recharge left / recharge: the top 2 + 22 f at 55 / 255, the rest below plain; ready: plain, after
+4U's white flash (alpha 20 a unit for 12.5 of 4U's 1/60 s units, then back down to 0 at 25: mixed towards white). A
+part = its sprite's Size (cGUIObjTexture vt28 0xa4fbf4), rect (0x56eec8) and PosY (+0x84, +0x54 |= 0x20000 as
+0x545cb0; the sprites are centred, ControlPoint 5) cut to it; GU's values of each sprite are saved at its first
+stone and given back when its entry shows another item. GU's red cross (entry +0x18 through 0x56e530; 0x54eb44 shows
+it for an item not in the pouch) only while recharging (the maintainer's "non-usable state"). bar_frame (the pulses,
+SE 425, SE 431) runs from the same hook. The use: wyb_classify (above).
 Icons (2026-11-29): 4U's stones use icons 104..107 (C), four shapes (a weapon piece and a swirled stone: Brace a
 shield, Element a blade with a ring, Force a cleaver, Drive a blade with a star; the Proto Drive Wystone 1725 = 107),
 grey art tinted by the record colour as GU's. 4U draws item icons from core_common.arc cmn_icon_GSM_NOMIP (256 x 512,
@@ -413,8 +417,8 @@ icon % 10 * 24, 208 + icon / 10 * 24); the 16-unit grid puts 104..107 on the wea
 are the cells at (96.., 144) next to it (S: same shapes as the 24-unit ones). GU's item atlas is resident_eng.arc
 HD_cmn_icon_GSM_NOMIP (rgba8 512 x 1024 = 2x the 256 x 512 units; HD UI v4: 1024 x 2048), rect 0x560918 kind 0 (16
 units) / 1 (24 units): ids < 95 on a 10-column grid, 95..106 a position list; GU's 104 / 106 hold its own icons, no
-Wystone shape. Ours (no GU icon or file replaced): the record keeps the Whetstone's icon 42, and hook wyb_icon
-(2026-11-30: 0x650d04, after the bar selector's 0x54e96c call; was 0x54ea34 inside 0x54e96c) points a stone's sprite at our item atlas (core files
+Wystone shape. Ours (no GU icon or file replaced): the record keeps the Whetstone's icon 42, and hook wyb_window
+(2026-11-30: 0x562f34, after the quest item window's 0x54e96c calls) points a stone's sprites at our item atlas (core files
 nativeNX/mhgu_de/itemicon_sd / _hd.tex, tools/ui_icons.py ITEM_ATLASES, GU's / HD UI's size, 4U's art at its own
 spots, 2x / 4x nearest) through icons.c's entry copy (icons_item_own) and sets the rect to 4U's spot of the type; any
 other item drawn on that sprite gets its texture back. No atlas for the texture's size: the Whetstone's icon stays.
@@ -570,14 +574,15 @@ help line), 3 (the stones as appended items 3071..3078, the use through GU's ite
 | wyb_hud | 0x60ebc0 HUD (1996 B, 1) | the HUD's selected item | 0 | <= 1 in a quest |
 | wyb_form | 0x562f60 form window (1556 B, 1) | the item form window | 0 | while it is open |
 | wyb_next | 0x19bfcc bar step (464 B, 5) | left / right, the neighbour chain | ~0 | a few in a quest |
-| wyb_icon | 0x650cc0 selector vt38 loop (92 B, 1) | each bar entry drawn | 0 | ~5 in a quest |
+| wyb_window | 0x562e2c item window vt19 (296 B, 0: vtable) | the quest item window's update | 0 | 1 in a quest |
 | wystone_whet_* | the Whetstone action (case of 0x2cbfcc) | action 90 only | 0 | during a use |
 | wystone_dmg_m / _s, brace, status | 0x1769f8 / 0x17394c (132 B), 0x178b00 (408 B), 0x9d8b4 (80 B, 94) | hits / damage | 0 | per hit |
 | gui_patch | 0xb7f988 rGUI_vt16, the .gui fixup (4720 B, 1) | each .gui load | one per GUI loaded (a name test) | 0 |
 | wui_init | 0x5c1ce0 cUIOLeftMenu init | a left menu's creation | 0 | 0 |
 | wui_row / wui_subtext | 0x5c1fa4 left-menu draw (7840 B, 1) | rows / sub-list texts | 0 | 1 per open left menu |
 | wui_menu_setup / count / entry / restore_* / grey / open / sub | 0x5c3fac, 0x714598, 0x713b74.., 0x713db8 | the box | 0 | box only |
-Gone: wyb_rec 0x192530, wyb_slot 0x19b670, wyb_find 0x19b6e4, wyb_name 0x550744, wyb_icon in 0x54e96c, wyb_use in
+Gone: wyb_rec 0x192530, wyb_slot 0x19b670, wyb_find 0x19b6e4, wyb_name 0x550744, wyb_icon in 0x54e96c and in the
+selectors' vt38 (0x650d04 / 0x651478 / 0x651b04, never ran in a quest), wyb_use in
 0x2e9d54, wystone_tick in 0x2a49c0, and the scroll hooks wui_panel 0x5c2610 / wui_frame 0x5c5700 (ten rows now).
 
 ### 1. Ten rows at once: findings (C unless marked; GU's and HD UI v4's menu_left.gui have the same layout)
@@ -659,18 +664,23 @@ Recomp's positional map: confirm = B, back = A)
    logs `wystone ui: picker row r: cursor rows 5, total 5, page 0 of 1, count 5` (if Drive is still out of reach,
    these lines say where).
 4. Quest: the stones sit after the last pouch item, before the quest's fixed items (where the bar starts), with 4U's
-   icons on the selected entry and on its neighbours (playtest 2: an empty neighbour), no red cross while ready; log
-   `wystone: hunter X: stones t0 Lvl0 / t1 Lvl1` and once `wystone: the bar drawn by its L selector` (or its S /
-   cUIOCPanelItemSelector).
+   icons (not the Whetstone's) in the selected box and in the scroll list while cycling, no red cross while ready; the
+   items next to them keep their own icons, sizes and marks. Log `wystone: hunter X: stones t0 Lvl0 / t1 Lvl1` and,
+   the first time each stone is on screen, `wystone: item window entry k: stone t ready, 100% left` (k 0 = the
+   selected box, 1..5 the scroll list).
 5. Use a stone (every weapon class, also bow / bowguns) against a frenzied / Apex monster: the short Whetstone swipe,
    no Whetstone consumed, 4U's Wystone effect on the hunter and SE 425 (no other new sound). Log `wystone: hunter X
    stone t Lvl (slot k) active N s at T s` with N = 110 / 80 / 70 / 65 (Brace / Element / Force / Drive) and
    `mhgu-de: efx post id 2900 on a unit -> <not 0>`; without such a monster `wystone: no monster with a frenzy state
-   loaded: no effect`. While active: the icon yellowish and pulsing (about every 2 s), darkening as the time runs out,
-   GU's red cross on it; every second SE 425 and the effect again (`efx post id 2901`); a second press does nothing.
-   Ask: the glow / darkening and the effect's look.
-6. After the active time the recharge (Brace 90 s, Element 90, Force 110, Drive 130): the icon dark, brightening back
-   to its colour, the cross shown; at the end SE 431, log `wystone: stone t (slot k) ready`, the icon plain, no cross.
+   loaded: no effect`. While active (log `wystone: item window entry k: stone t active, N% left` once the stone is on
+   screen): the icon's top part glows yellow, pulsing about every 2 s, its bottom part dimmed; the dim part grows
+   upwards as the time runs out; no red cross; every second SE 425 and the effect again (`se4u: SE 425 at unit`,
+   `efx post id 2901` up to the efx log's cap); a second press does nothing. Ask: the glow / dimming and the effect's
+   look.
+6. After the active time the recharge (Brace 90 s, Element 90, Force 110, Drive 130; log `... stone t recharging, N%
+   left`): the icon dimmed with the red cross, coming back from the bottom up; at the end SE 431, log `wystone: stone t
+   (slot k) ready` and `... stone t ready, 100% left`, a short white flash on the icon, then plain, no cross. Scroll
+   another item onto the stone's place: it shows whole, in its own colour.
 7. Against a frenzied / Apex monster: `wystone: hit kind ..: raw x120% ..` (Force), `Brace: damage
    taken ..`, the overcome counter as before.
 8. Without the frenzy package installed: GU's 9 rows, no entry (log `... missing: the Item Box entry hidden`, no
@@ -743,3 +753,7 @@ and every second, 431, no 424 / 426), 6 (FPS_4U 60). See "Wystones in the module
   |= 0x20000 as 0x545cb0, ui_colour 0x56e6fc), the cross only while recharging, GU's values restored when the entry
   shows another item; bar_frame (the 1 s pulse SE 425 + PEL 2901, SE 431 at ready) driven from there. The dead
   wyb_icon / _l / _s hooks go.
+- Built (2026-11-30, the maintainer's "Apply all"): as planned (module/wystone.c wyb_window; "The item bar" above),
+  with 4U's ready flash (white, alpha 20 a unit up to 12.5 units, back down to 0 at 25). Log: per local slot, the
+  first time and at each state change seen in the window, `wystone: item window entry k: stone t <state>, N% left`.
+  Untested in game.

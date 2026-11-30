@@ -881,3 +881,26 @@ Log kept locally: dump/playtest_logs/frenzy-apex-playtest3_2026-11-30.txt. Playe
   movement (S). Candidates: frame pacing on the alias scene (G), GU's Fortress area files driving the Apex (no [routes]
   on Battlequarters, G), terrain (unlikely: the hunter would be slowed too), the siege flag quest+0x1776 (unlikely).
   One build settles it: mean EN_DT / REC_SPEED / action categories every 600 frames, bounded speed lines, quest+0x1776.
+- The maintainer on the sheen (look question): "There was no purple, and I think some parts of the monsters were fully
+  dark. I think the arena itself is fine, but unsure". Fully dark parts fit the shadow / weak key light candidates
+  (lit by the fill only); no change this round.
+
+### Playtest 3 fixes (2026-11-30)
+- Music: hook frenzy_alert 0x4e4d2c (the scan past its alert load): alert 2 -> 1 for our monster at pose 8 / 9 / 7 / 2,
+  the notice flag left to the scan, so the frenzy / Apex music starts at the first notice on every map (S, above).
+- Diagnostics (bounded): `frenzy: <id> bgm state <ctl+0x1b92>, entry state <n> notice <n>, ctl+0x24 <n>, ch1 ...` on
+  change (60 per monster); `frenzy: bgm play ...` (GU's stream requests, deduplicated, 60) while a frenzy monster
+  lives; `frenzy: <id> 600 updates: mean dt, speed, action starts move / attack / other` (60 per monster);
+  `frenzy: <id> action c/n: speed ... x factor ...` (first 30 per monster, every build now); `is boss slot <n> (quest
+  siege phase <n>)` at the spawn. frenzy_bgm's last answer resets at a spawn, so each quest logs its first pick.
+
+## Playtest 4 checklist (one build: Battlequarters music, diagnostics; Xbox letters, confirm = B, back = A)
+Play, close the game; I read the log and ask only about sound and looks.
+1. 11392 Apex Tigrex (Battlequarters, hub G4): enter the arena without attacking and let it spot you; keep away a few
+   seconds. The Apex music (Perfect) starts right after the notice jingle, not only once it attacks. Then fight it for
+   a few minutes (the speed lines come every ~10 s).
+2. 11394 Apex Tigrex (Sunken Hollow, hub G4): the same, music from the first notice, a few minutes of fighting (the
+   speed lines to compare with 1).
+3. Questions after: did the music start at the notice on both maps; did the Apex on Battlequarters still feel slower;
+   on Battlequarters, were the fully dark parts the ones facing away from the light or the whole monster in the
+   arena's shadow?

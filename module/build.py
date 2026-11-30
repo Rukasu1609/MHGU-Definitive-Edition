@@ -317,6 +317,8 @@ HOOKS = [
     ('frenzy_subq_init', 0x3AC044),  # objective init 0x3abc00 at its subquest state load: our subquest type active
     ('frenzy_notice', 0x4E4EF4),   # sSoundControl's scan 0x4e4224 at a unit's first notice (r6 unit, r1 = &sting flag):
                                    # 4U's frenzy / Apex jingle 19 / 20 instead of GU's sting (frenzy.c)
+    ('frenzy_alert', 0x4E4D2C),    # the same scan past its alert load (r4, record r1): alert 2 -> 1 for our music poses,
+                                   # so 4U's frenzy / Apex music starts at the first notice (frenzy.c)
     # Apex (frenzy.c header: Apex)
     ('frenzy_op91', 0x852BC),      # EMC dispatcher 0x82f80's op 0x91 case: 4U's Apex test for an Apex state (MID_EXIT)
     ('frenzy_bounce_b', 0x17836C), # blade hit class (0x178030) after its +10 & 0x2000 load: Apex hardness (MID_EXIT)
@@ -355,9 +357,7 @@ HOOKS = [
     ('wyb_hud', 0x60F34C),         # the HUD's slot call, the same (MID_EXIT)
     ('wyb_form', 0x563290),        # cUIOFormItemWindow's slot call, the same (MID_EXIT)
     ('wyb_next', 0x19BFCC),        # the bar's step (mgr, index, back): the stones between GU's entries before 40 and 40
-    ('wyb_icon', 0x650D04),        # the bar selector vt38 after an entry's 0x54e96c: 4U's icon, its state; the bar's frame
-    ('wyb_icon_l', 0x651478),      # the same in the L selector's own vt38 copy 0x651434
-    ('wyb_icon_s', 0x651B04),      # and in the S selector's 0x651ac0
+    ('wyb_window', 0x562F34),      # quest item window vt19 past its 0x54e96c calls: the stones' states, the bar's frame
     ('wyb_near', 0x650FAC),        # vt39's neighbour slot call: our indices -> our slot (MID_EXIT; GU reads it unchecked)
     ('wyb_form_near', 0x563350),   # cUIOFormItemWindow's neighbour slot call, the same (MID_EXIT)
 ]

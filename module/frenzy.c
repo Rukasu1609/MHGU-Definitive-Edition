@@ -683,11 +683,18 @@ struct frz {
     uint8_t weak_times;         /* W+0x7ae6 */
     int16_t weak, weak_thr;     /* W+0x7aea, W+0x7ae8 */
     float apex_wait, weak_decay;           /* mPerfectVirusWaitTimer W+0x7ae0, W+0x7aec */
+    /* playtest 3's Battlequarters diagnostics (silence at alert 2, slow Apex): bgm_diag, frenzy_frame, frenzy_speed_act */
+    uint32_t bgm_last[2];       /* GU's music state last logged */
+    uint8_t bgm_n, sum_n, speed_n;         /* lines logged */
+    uint16_t frames, acts[3];   /* updates, action starts (move, attack, other) since the last summary */
+    float dt_sum;
 };
 #define ACTIVE(f) ((f)->on || (f)->apex)   /* 4U's (W+0x53a or Apex) */
 #define FRZ_N 16                /* the enemy manager has 10 monster slots */
 static struct frz s_frz[FRZ_N];
 static void bgm_load(void);     /* frenzy_bgm, below */
+static void bgm_diag(struct frz *f);
+static uint32_t s_bgm_last;     /* frenzy_bgm's last answer, reset at a spawn: each quest logs its first pick */
 static void *s_pack, *s_unpack; /* the monster whose action message is being packed / unpacked */
 static uint32_t s_rand = 0x2545f491u;
 
@@ -861,9 +868,12 @@ static struct frz *state_of(void *self)
             *f = (struct frz){ .self = self, .sp = &frenzy_species[k], .quest = quest, .id = id, .sid = sid,
                                .type = type, .serial = FIELD(uint16_t, self, EN_ACT_SERIAL) };
             for (int a = 0; type >= 9 && a < FRENZY_APEX_N; a++) if (frenzy_apex[a].gu_id == sid) f->ap = &frenzy_apex[a];
-            logf("frenzy: %x is boss slot %d", id, boss_slot(self));
+            uint8_t *q = *(uint8_t **)MAIN(QUEST_MGR);
+            /* +0x1776: the siege phase of GU's stage-26 tests (0x3a5ec4 / 0x3ae904 / 0x3aed0c), for the slow Apex */
+            logf("frenzy: %x is boss slot %d (quest siege phase %u)", id, boss_slot(self), q ? q[0x1776] : 0xff);
             spawn(f);
             bgm_load();
+            s_bgm_last = 0;
             return f;
         }
         logf("frenzy: %x: no free entry", id);
@@ -1056,9 +1066,11 @@ int frenzy_speed_act_c(uint32_t *regs)
     struct frz *f = find(self);
     float *s, v, factor = 1.0f;
     uint8_t cat;
-    if (!f || !ACTIVE(f) || !(f->sp->flags & FRZ_SPEED)) return 0;
-    s = &FIELD(float, REC(self), REC_SPEED);
+    if (!f) return 0;
     cat = FIELD(uint8_t, self, EN_ACT_CAT);
+    f->acts[cat == 2 || cat == 4 ? 0 : cat == 7 ? 1 : 2]++;     /* frenzy_frame's summary */
+    if (!ACTIVE(f) || !(f->sp->flags & FRZ_SPEED)) return 0;
+    s = &FIELD(float, REC(self), REC_SPEED);
     if (f->sp->flags & FRZ_SPEEDPICK) {
         if (cat == 2 || cat == 4) factor = speed_pick(f->sp->other, f->sp->n_other);
         else if (cat == 7) factor = speed_pick(f->sp->atk, f->sp->n_atk);
@@ -1066,10 +1078,9 @@ int frenzy_speed_act_c(uint32_t *regs)
     v = *s * factor;
     if ((cat == 2 || cat == 4) && v > f->sp->cap_other) v = f->sp->cap_other;
     if (cat == 7 && v > f->sp->cap_atk) v = f->sp->cap_atk;
-#ifdef TEST_FRENZY
-    logf("frenzy: %x action %u/%u: speed %u x factor %u -> %u (/1000)", f->id, cat, FIELD(uint8_t, self, EN_ACT_NUM),
-         (uint32_t)(*s * 1000.0f), (uint32_t)(factor * 1000.0f), (uint32_t)(v * 1000.0f));
-#endif
+    if (f->speed_n < 30 && ++f->speed_n)       /* playtest 3's slow Apex: compare the maps */
+        logf("frenzy: %x action %u/%u: speed %u x factor %u -> %u (/1000)", f->id, cat, FIELD(uint8_t, self, EN_ACT_NUM),
+             (uint32_t)(*s * 1000.0f), (uint32_t)(factor * 1000.0f), (uint32_t)(v * 1000.0f));
     *s = v;
     return 0;
 }
@@ -1079,6 +1090,16 @@ int frenzy_frame_c(uint32_t *regs)
     void *self = (void *)regs[R0];
     struct frz *f = state_of(self);
     if (!f) return 0;
+    bgm_diag(f);
+    f->dt_sum += FIELD(float, self, EN_DT);
+    if (++f->frames == 600) {   /* playtest 3's slow Apex on Battlequarters: frame pacing, speed factor, moves vs attacks */
+        if (f->sum_n < 60 && ++f->sum_n)
+            logf("frenzy: %x 600 updates: mean dt %u/1000, speed %u/1000, action starts: move %u attack %u other %u",
+                 f->id, (uint32_t)(f->dt_sum / 0.6f), (uint32_t)(FIELD(float, REC(self), REC_SPEED) * 1000.0f),
+                 f->acts[0], f->acts[1], f->acts[2]);
+        f->frames = f->acts[0] = f->acts[1] = f->acts[2] = 0;
+        f->dt_sum = 0.0f;
+    }
     if (ACTIVE(f)) {        /* group 50's bit at the next update: frenzy_look's show survived the frame's draw (notes: eyes) */
         uint8_t kept = (uint8_t)(FIELD(uint32_t, self, EN_GROUP_VIS + 4 * (GROUP_A >> 5)) >> (GROUP_A & 31) & 1);
         if (f->vis_kept != kept + 1) {
@@ -1521,7 +1542,7 @@ static void bgm_load(void)
 uint32_t frenzy_bgm(void **stqr)
 {
     static const uint32_t s_id[4] = { 0, FRENZY_BGM_ID0, FRENZY_BGM_ID2, FRENZY_BGM_ID1 };  /* VirusFind, Perfect_loop, Perfect */
-    static uint32_t s_last, s_n;
+    static uint32_t s_n;
     uint32_t best = 0, area = playerArea();
     for (int i = 0; s_bgm && i < FRZ_N; i++) {
         struct frz *f = &s_frz[i];
@@ -1531,10 +1552,10 @@ uint32_t frenzy_bgm(void **stqr)
         rank = f->pose == 8 || f->pose == 9 ? 3 : f->pose == 7 ? 2 : f->pose == 2 ? 1 : 0;
         if (rank > best) best = rank;
     }
-    if (s_id[best] != s_last && ++s_n <= 40)
+    if (s_id[best] != s_bgm_last && ++s_n <= 40)
         logf("frenzy: bgm %s (sequence %x)", best == 3 ? "Perfect (pose 8 / 9)" : best == 2 ? "Perfect_loop (pose 7)" :
              best == 1 ? "VirusFind_loop (pose 2)" : "none: the normal theme", s_id[best]);
-    s_last = s_id[best];
+    s_bgm_last = s_id[best];
     *stqr = s_bgm;
     return s_id[best];
 }
@@ -1543,6 +1564,41 @@ uint32_t frenzy_bgm(void **stqr)
 void *frenzy_bgm_stqr(uint32_t id)
 {
     return s_bgm && (id == FRENZY_BGM_ID0 || id == FRENZY_BGM_ID1 || id == FRENZY_BGM_ID2) ? s_bgm : 0;
+}
+
+/* GU's scan 0x4e4224 at 0x4e4d2c, r4 = the alert it just loaded from the record r1 (C). GU picks a battle theme only
+ * at alert 1 (entry state 5; frenzy_bgm answers there); at alert 2 it plays bgm_Find_loop (channel 1, when free), and
+ * it promotes alert 2 to 1 itself for its own em types (the switch at 0x4e4d38, which also sets the notice flag). 4U's
+ * scan 0x308744 gives our poses their slot at alert 1 or 2 (C), so the frenzy / Apex music plays from the first notice
+ * (S: 4U's state machine 0x3056bc not traced at alert 2). Playtest 3: silence until engaged on Battlequarters. Alert 2
+ * -> 1 only: the notice flag +0x1b5c stays the scan's, so frenzy_notice still sees the first notice */
+int frenzy_alert_c(uint32_t *regs)
+{
+    struct frz *f = find_rec((const uint8_t *)regs[R1]);
+    if (f && regs[R4] == 2 && (f->pose == 8 || f->pose == 9 || f->pose == 7 || f->pose == 2)) regs[R4] = 1;
+    return 0;
+}
+
+/* playtest 3's silence at alert 2 on Battlequarters only, cause not found statically: GU's music state ctl+0x1b92, this
+ * unit's scan entry (state +0x1b5b, notice flag +0x1b5c; key +0x1b5e = rec+0x1b6), ctl+0x24 and channel 1, on change.
+ * 0x4e5480 / 0x4e5584 start bgm_Find_loop on channel 1 only while ctl+0x24 != 0 and +0x1ab0 == 0 (C) */
+#define SND_MGR_PTR 0x1896f5cu      /* sSoundControl (monsters/gogmazios/module/em089_snd.c) */
+static void bgm_diag(struct frz *f)
+{
+    uint8_t *c = *(uint8_t **)MAIN(SND_MGR_PTR), st = 0xff, seen = 0xff;
+    uint32_t v[2];
+    if (!c || f->bgm_n >= 60) return;
+    for (int i = 0; i < 4; i++)
+        if (FIELD(uint16_t, c, 0x1b5e + 0xc * i) == FIELD(uint16_t, REC(f->self), 0x1b6))
+            st = c[0x1b5b + 0xc * i], seen = c[0x1b5c + 0xc * i];
+    v[0] = c[0x1b92] | st << 8 | seen << 16 | (uint32_t)c[0x24] << 24;
+    v[1] = c[0x1ab0] | c[0x1ab2] << 8 | c[0x1ab3] << 16 | FIELD(uint32_t, c, 0x1ab8) << 24;
+    if (v[0] == f->bgm_last[0] && v[1] == f->bgm_last[1]) return;
+    f->bgm_last[0] = v[0];
+    f->bgm_last[1] = v[1];
+    f->bgm_n++;
+    logf("frenzy: %x bgm state %u, entry state %u notice %u, ctl+0x24 %u, ch1 %u / %u kind %u id %x", f->id, c[0x1b92],
+         st, seen, c[0x24], c[0x1ab0], c[0x1ab2], c[0x1ab3], FIELD(uint32_t, c, 0x1ab8));
 }
 
 /* GU's first notice (0x4e4224 at 0x4e4ef4, r6 the unit, r1 = &ctl+0x1b9d, the discovery sting flag it sets next, C):
