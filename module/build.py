@@ -325,11 +325,13 @@ HOOKS = [
     ('frenzy_gate_1', 0xDE57DC), ('frenzy_gate_2', 0xDEFD1C), ('frenzy_gate_3', 0xE82200),
     ('frenzy_gate_4', 0xF7CCF8), ('frenzy_gate_5', 0xF7DFC8), ('frenzy_gate_6', 0xF8AF48),
     ('frenzy_gate_7', 0xFDDDF8), ('frenzy_gate_8', 0xFE1158), ('frenzy_gate_9', 0xFEBCCC),
+    ('frenzy_tigrex_look', 0xE2557C),  # GU Tigrex's variant-0 parts states after their rageOn: 4U's rage look while
+                                       # frenzied or Apex (frenzy.c)
     # 4U's Wystones (wystone.c)
     ('wystone_brace', 0x1793F8),   # hunter damage-taken calc 0x178b00 at its float -> int: Brace x0.75
     ('wystone_whet_jump', 0x2D6700),  # Whetstone action 0x2d6634 step 1: a stone's use takes the frame-96 jump (MID_EXIT)
     ('wystone_whet_use', 0x2D67A8),   # its frame 260 past the 0x3a5ed0 test: the stone activates (MID_EXIT)
-    ('wystone_whet_se', 0x2D68CC),    # its frame 274: the stone's swipe SE 424, no weapon sound (MID_EXIT)
+    ('wystone_whet_se', 0x2D68CC),    # its frame 274: no weapon sound for a stone (4U plays none there) (MID_EXIT)
     ('wystone_dmg_m', 0x1774F8),   # hunter melee handler 0x176ad0 at raw + element: Force / Element / Drive, Apex rule
     ('wystone_dmg_s', 0x173F9C),   # hunter shot handler 0x173a24, the same
     ('wystone_status', 0x9D8C0),   # monster status add 0x9d8b4 (vt+0x40c): none on an Apex hit without Element (MID_EXIT)
@@ -353,7 +355,11 @@ HOOKS = [
     ('wyb_hud', 0x60F34C),         # the HUD's slot call, the same (MID_EXIT)
     ('wyb_form', 0x563290),        # cUIOFormItemWindow's slot call, the same (MID_EXIT)
     ('wyb_next', 0x19BFCC),        # the bar's step (mgr, index, back): the stones between GU's entries before 40 and 40
-    ('wyb_icon', 0x650D04),        # the bar selector vt38 after an entry's 0x54e96c: 4U's icon, grey; the bar's SE 425 / 431
+    ('wyb_icon', 0x650D04),        # the bar selector vt38 after an entry's 0x54e96c: 4U's icon, its state; the bar's frame
+    ('wyb_icon_l', 0x651478),      # the same in the L selector's own vt38 copy 0x651434
+    ('wyb_icon_s', 0x651B04),      # and in the S selector's 0x651ac0
+    ('wyb_near', 0x650FAC),        # vt39's neighbour slot call: our indices -> our slot (MID_EXIT; GU reads it unchecked)
+    ('wyb_form_near', 0x563350),   # cUIOFormItemWindow's neighbour slot call, the same (MID_EXIT)
 ]
 # weapon / sharpness table load exits (gear.c GEAR_HOOK wrappers, out/gear_hooks.inc), "name 0xSITE", written by
 # monsters/gogmazios/tools/gear_weapons_em089.py (gu_class finds and checks each class's site)
@@ -397,6 +403,7 @@ MID_EXIT = {
     'wui_restore_a': 0x713BF0, 'wui_restore_b': 0x7145E4,   # wystone_ui.c: past GU's two loads of +0x13a / +0x70
     'wui_grey': 0x713CB4,          # wystone_ui.c: past GU's last two greyed-row stores (done in C)
     'wyb_sel': 0x650F08, 'wyb_hud': 0x60F350, 'wyb_form': 0x563294,   # wystone.c: past the slot call, r0 = our slot
+    'wyb_near': 0x650FB0, 'wyb_form_near': 0x563354,
     'frenzy_bounce_b': 0x178374, # frenzy.c: movne r10, r9 with the trampoline's NE flags: hit class 0 (bounce)
     'frenzy_bounce_g': 0x174AE8, # frenzy.c: movne r0, #0, the same
     'frenzy_gate_1': 0xDE577C, 'frenzy_gate_2': 0xDEFD28, 'frenzy_gate_3': 0xE8220C,   # frenzy.c: the gates'
@@ -494,6 +501,9 @@ WORD_PATCHES = [
     # (Apex) holds, and only state 5 picks a battle theme: `bl 0xa1fc8` -> `mov r0, #0`, so an Apex (frenzy.c, the only
     # writer of that bit, S) gets its theme pick (frenzy_bgm)
     (0x4E44F4, 0xEBEEF6B3, 0xE3A00000),
+    # GU's perception 0x7f0cc returns at once while statusBit(0xfd); 4U's (0x91f9f0) tests 0xdd, without the Apex bit
+    # 0x20, so an Apex sees, hears and takes hits as any monster (GU never sets that bit: only frenzy.c's Apex)
+    (0x7F29C, 0xE3A010FD, 0xE3A010DD),
 ]
 
 

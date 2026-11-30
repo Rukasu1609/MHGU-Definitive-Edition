@@ -31,7 +31,13 @@ version = "3.2.0"          # 3.2.0: Black Diablos (uEm007_00 variant 2: variant 
                            #        stage_alias_active; the floor cannons with Gogmazios only, as 4U) and the map's
                            #        own data file (its board name, no more "Fortress"); a data pool of 1 MB
                            #        (alloc.py DATA_POOL), 1280 loaded hub quests (build.py QUEST_LOAD_MAX), the
-                           #        board pass log's fullest board (quest.c);
+                           #        board pass log's fullest board (quest.c); playtest 2 fixes: an Apex sees,
+                           #        hears and takes hits (GU's perception mask 0xfd -> 4U's 0xdd), asks for its Apex
+                           #        action at any pick once due, 4U's Apex aura (MEF 1030), Tigrex's rage look while
+                           #        frenzied / Apex, Zinogre's second eye light only with the head intact
+                           #        (frenzy.c); the Wystones' tenth menu row text, their icons and states on GU's L /
+                           #        S bar selectors and beside the selected entry, 4U's use effect, sounds and
+                           #        60-units timers (wystone.c, wystone_ui.c);
                            # 3.1.2: G-rank Crimson Fatalis' heat haze at full strength in its zone, half outside it
                            #        (em013_06_zone.c);
                            # 3.1.1: battle theme hooks at the selector's four calls, off the bytes the Forge

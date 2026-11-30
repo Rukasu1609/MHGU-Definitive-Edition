@@ -30,12 +30,16 @@
  *    - wystone_whet_se 0x2d68cc (frame 274): no weapon-class sound (4U has no frame 274) -> 0x2d69b4.
  *  - timers: no per-frame hook. Activation stores the quest time; the state is computed when asked (quest time = the
  *    quest manager [0x188ad90]: limit +0xcc minutes, remaining +0x1c in units of 1 / [[0x2126764]+56] s, as the
- *    intruder scheduler 0x3a0f64 reads them; it stands still while the quest clock does, S).
- *  - sounds (se4u.c; 4U's quest bank group 33): while a stone is active, 4U's player update re-requests SE 425
- *    anti_virus_effect_loop every 60 f at the player (0xb362ac / 0xb37294, C); SE 426 anti_virus_item_effect at the
- *    activation, 424 anti_virus_togi in place of GU's frame-274 weapon sound (G: by their names, no 4U request
- *    found); 431 at a recharge end, the local hunter's only (4U 0xb18560). 425 and 431 come from the item bar's draw
- *    (wyb_icon, every frame of a quest), the hunter's area for the gate: unit +0x1054 as for monsters (S).
+ *    intruder scheduler 0x3a0f64 reads them (C: its elapsed minutes at 0x3a0ed4); it stands still while the quest
+ *    clock does, S). 4U's timers count 60 units a second (0xb0709c subtracts the frame step: Brace's 6600 = 110 s).
+ *  - effect and sounds (C): the activation ends in 0xb37294(pl, 0), and while a stone is active 4U's player update
+ *    calls 0xb37294(pl, 1) every 60 units (0xb362ac): SE 425 (se4u.c, 4U's quest bank) and the effect group 1 file 118
+ *    of 4U's flat EFL table 0xef895c = qe008_024 on the hunter, element mask 1 << the argument. The effect is the PEL u
+ *    list-2 record WYSTONE_PEL + element of the frenzy / Apex arcs (tools/frenzy_arc.py), posted through a loaded
+ *    monster with a frenzy state (frenzy_monster; none: no effect, the stones act on no other). SE 431 at a recharge
+ *    end, the local hunter's only (0xb18560); nothing at the active end (0xb184b8..0xb18524). 425, 431 and the pulses
+ *    come from the item bar's draw (bar_frame, every frame of a quest), the hunter's area for the gate: unit +0x1054
+ *    as for monsters (S).
  *  - damage dealt (4U 0xbe9c64's factors, which GU dropped): the hunter melee handler 0x176ad0 at 0x1774f8 (raw s16 +
  *    element s20, after the raw product attack+56 x .. and GU's skill / weapon factors; kind 29's fixed damage skips
  *    it) and the shot handler 0x173a24 at 0x173f9c (raw s18 + element s20); r6 = the attack record, r9 = the monster,
@@ -57,8 +61,9 @@
  * LDN (S): each machine computes the hits of its own hunter (the handlers run on the attacker's machine) and the
  * damage its own hunter takes, so those effects need only the local hunter's slots; a remote hunter's stone becomes
  * known on a machine when its copy of action 90 reaches frame 260 with the stone in +0x2520 (the overcome bonus of
- * its hits on a machine that counts them); nothing is consumed there either. Not ported: the HUD, the aura effect of
- * 0xb37294.
+ * its hits on a machine that counts them); nothing is consumed there either, its effect and sounds play there too.
+ * Not ported: 4U's Wystone HUD widget 0xb8f58c (a stone icon per slot while active, another object while recharging,
+ * a flash when ready again); the bar icon shows the states (bar_icon).
  *
  * The item bar. GU (C): the bar's selection is the local player's u16 +0x3298, an index into the pouch manager's 50
  * slots {u16 item, s16 count} at mgr+26 (mgr = [0x183a828]): 0..23 the pouch, 32..49 more stacks, 24..31 only while
@@ -68,14 +73,22 @@
  * (BAR_IDX + slot), never pouch slots (not stolen, not consumed, not saved), answered at the bar's own readers, not
  * in GU's generic slot getter (notes "Load times"):
  *  - wyb_slot 0x287fec (the local player's slot by index, 0x19b670 behind 0x27bcd0: the request handler 0x2eb424, the
- *    bar's 0x2d9818 / 0x120fb14), wyb_sel 0x650f04 (cUIOCPanelItemSelector vt39 0x650d20, the neighbour chain),
- *    wyb_hud 0x60f34c (the HUD 0x60ebc0), wyb_form 0x563290 (cUIOFormItemWindow 0x562f60): our index -> a static
- *    slot {stone, 1} ({0, 0} for a slot without a stone);
+ *    bar's 0x2d9818 / 0x120fb14), wyb_sel 0x650f04 and wyb_near 0x650fac (cUIOCPanelItemSelector vt39 0x650d20: the
+ *    selected entry, then its neighbours; the L / S selectors' vt39 0x651494 / 0x651b20 branch to it), wyb_hud
+ *    0x60f34c (the HUD 0x60ebc0), wyb_form 0x563290 and wyb_form_near 0x563350 (cUIOFormItemWindow 0x562f60): our
+ *    index -> a static slot {stone, 1} ({0, 0} for a slot without a stone; GU reads the slot unchecked, so never null);
  *  - wyb_next 0x19bfcc: the stones between GU's entries before 40 and 40 (the end of the bar the player scrolls to);
- *  - wyb_icon 0x650d04 (the selector's vt38 loop right after its 0x54e96c call of an entry, r4 the panel, r6 the
- *    entry's offset in [r4+0x98]): a stone's sprite draws 4U's icon of its type from our item atlas (icons.c
- *    icons_item_own, tools/ui_icons.py ITEM_ATLASES; no atlas: the record's Whetstone icon stays), grey (10, S)
- *    while active or recharging; any other item's sprite its own texture again. */
+ *  - wyb_icon 0x650d04, wyb_icon_l 0x651478, wyb_icon_s 0x651b04 (vt38 of cUIOCPanelItemSelector / L / S: each class
+ *    has its own copy of the loop; right after its 0x54e96c call of an entry, r4 the panel, r6 the entry's offset in
+ *    [r4+0x98]): a stone's sprite draws 4U's icon of its type from our item atlas (icons.c icons_item_own,
+ *    tools/ui_icons.py ITEM_ATLASES; no atlas: the record's Whetstone icon stays); any other item's sprite its own
+ *    texture again. The states as 4U's bar icon 0xb9ed80 draws them (C): active = a glow overlay (255, 210, 0, alpha
+ *    80 + 50 (1 + cos(timer / 20)), 0xb9f050..) over the part still to run and a black overlay (alpha 200) over the
+ *    part used, split at timer / duration (0xb45014); recharging = the black overlay over the part of the recharge
+ *    still to run (0xb480cc) and a "cannot use" object; ready: plain, after a white flash (not ported). GU's entry has
+ *    one icon sprite with one colour (0x54700c, no partial overlay), so the overlays become that colour: the glow
+ *    mixed in by its alpha, the black's share of the icon as a darkening; GU's red cross (entry +0x18, shown by
+ *    0x54eb44 for an item not in the pouch) only while active or recharging. */
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
@@ -84,6 +97,7 @@
 #include "wystone.h"
 #include "se4u.h"
 #include "icons.h"
+#include "efx.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define STACK(regs) ((uint8_t *)&(regs)[8])   /* the hooked function's sp: the trampoline pushed 8 words */
@@ -98,8 +112,9 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define KIND_COMMON 1           /* 0x2f8a58: the Whetstone's kind */
 #define KIND_NONE 255           /* 0x2f810c: nothing to use */
 #define STONE_FIRST (SHARED_FRENZY_ITEM_FIRST + 1)   /* the frenzy package's items: the crystal, then the stones */
-#define FPS_4U 30.0f            /* 4U's timers count 30 f per second */
-#define AURA_SEC 2.0f           /* 4U 0xb35fe0: 60 f */
+#define FPS_4U 60.0f            /* 4U's timers count 60 units a second (header) */
+#define AURA_SEC 1.0f           /* 4U 0xb35fe0: 60 units */
+#define WYSTONE_PEL 2900        /* tools/frenzy_arc.py WYSTONE_PEL: + the element, 0 the use, 1 the pulse */
 #define QUEST_MGR  0x188ad90u   /* the quest manager (quest.c, frenzy.c) */
 #define QM_LIMIT   0xcc         /* int: the quest's minutes */
 #define QM_LEFT    0x1c         /* the quest time left (0x3a0f80) */
@@ -121,6 +136,7 @@ struct hunter {
 };
 #define HUNTERS 4
 static struct hunter s_h[HUNTERS];
+static uint8_t s_sites;         /* the bar selectors seen drawing this quest (bar_icon's log) */
 
 /* the last hunter hit the damage hooks saw (frenzy_hit's term) and the monster whose statuses it blocks */
 static struct { void *monster, *hunter; int32_t mv; uint32_t kind; } s_hit;
@@ -176,6 +192,7 @@ void wystone_quest_start(void)
 {
     for (int i = 0; i < HUNTERS; i++) s_h[i] = (struct hunter){ 0 };
     s_hit.monster = s_nostatus = 0;
+    s_sites = 0;
 }
 
 /* the local hunter's entry, its slots from the character's selection at its first use in a quest: types 1..4,
@@ -265,6 +282,16 @@ int wystone_whet_jump_c(uint32_t *regs)
     return stone_in_use((void *)regs[R4]);              /* MID_EXIT 0x2d674c: the frame-96 -> 238 jump */
 }
 
+/* 4U 0xb37294(pl, element): SE 425 and the effect's element on the hunter (header) */
+static void stone_fx(void *pl, uint32_t element)
+{
+    static uint32_t s_n;
+    void *owner = frenzy_monster();
+    se4u_play(pl, 425);
+    if (owner) efx_on(owner, WYSTONE_PEL + element, pl);
+    else if (++s_n <= 5) logf("wystone: no monster with a frenzy state loaded: no effect");
+}
+
 int wystone_whet_use_c(uint32_t *regs)
 {
     void *pl = (void *)regs[R4];
@@ -283,17 +310,14 @@ int wystone_whet_use_c(uint32_t *regs)
         h->on[k] = quest_time();
         logf("wystone: hunter %x stone %u Lv%u (slot %u) active %u s at %d s", (uint32_t)(uintptr_t)pl, t, l, k,
              (uint32_t)s_stone[t].active, (int)h->on[k]);
-        se4u_play(pl, 426);
+        stone_fx(pl, 0);
     }
     return 1;                                           /* MID_EXIT 0x2d68b8: no item use, no sharpness */
 }
 
 int wystone_whet_se_c(uint32_t *regs)
 {
-    void *pl = (void *)regs[R4];
-    if (!stone_in_use(pl)) return 0;
-    se4u_play(pl, 424);
-    return 1;                                           /* MID_EXIT 0x2d69b4: no weapon sound at frame 274 */
+    return stone_in_use((void *)regs[R4]);              /* MID_EXIT 0x2d69b4: no weapon sound at frame 274 */
 }
 
 /* the hit's raw / element factors (out[0] / out[1]) for the attack record on the monster; remembers the hit */
@@ -361,17 +385,24 @@ HI_ENTRY(wystone_brace)
 #define GU_LAST_IDX 49
 #define GU_BEFORE   39          /* the stones sit after this index's place in GU's order ... */
 #define GU_AFTER    40          /* ... and before this one's (the quest's start entry, 0x29aac8) */
-#define GREY        10          /* GU's grey item colour (S: Ancient Shard, Dark Stone use it) */
 #define COLOURS     0x1899458u  /* the item colour table object (0x54ea1c's GOT 0x1838bd8) */
+#define ITEM_MGR    0x18583a8u  /* the item data 0x194228 reads (0x54e9f8's GOT 0x1838bd0) */
+#define NO_SPRITE   0x163e3d4u  /* an entry's sprite kind equal to this word is none (0x54eb44) */
+#define GLOW        0x00d2ffu   /* 4U's glow (255, 210, 0) as GU's colour bytes R, G, B; byte 3 alpha (0x560d68, S) */
+#define DIM         (200.0f / 255.0f)   /* 4U's black overlay, alpha 200 (0xb9f0b4, 0xb9f2d0) */
 
 typedef uint32_t (*bar_next_t)(void *mgr, uint32_t index, uint32_t back);
 typedef uint32_t (*colour_t)(void *table, uint32_t colour, uint32_t a);
 typedef void (*ui_colour_t)(void *panel, uint32_t a, uint32_t b, uint32_t colour);
 typedef void (*ui_rect_t)(void *panel, uint32_t a, uint32_t b, const float *rect);
-#define bar_next  FN(bar_next_t, 0x19bfcc)
-#define colour_of FN(colour_t, 0x560d3c)       /* 0x54ea5c */
-#define ui_colour FN(ui_colour_t, 0x56e6fc)    /* 0x54ea70 */
-#define ui_rect   FN(ui_rect_t, 0x56eec8)      /* 0x54ea38 */
+typedef void (*ui_show_t)(void *panel, uint32_t a, uint32_t b, uint32_t on);
+typedef const uint8_t *(*item_record_t)(void *mgr, uint32_t id);
+#define bar_next    FN(bar_next_t, 0x19bfcc)
+#define colour_of   FN(colour_t, 0x560d3c)       /* 0x54ea5c */
+#define ui_colour   FN(ui_colour_t, 0x56e6fc)    /* 0x54ea70 */
+#define ui_rect     FN(ui_rect_t, 0x56eec8)      /* 0x54ea38 */
+#define ui_show     FN(ui_show_t, 0x56e530)      /* 0x54ebd4 */
+#define item_record FN(item_record_t, 0x194228)  /* 0x54ea00 */
 
 static struct { uint16_t item; int16_t count; } s_bar[2];
 static int s_nest;              /* wyb_next calling GU's own step */
@@ -407,6 +438,8 @@ static int bar_call(uint32_t *regs)
 int wyb_sel_c(uint32_t *regs) { return bar_call(regs); }    /* 0x650f04 -> 0x650f08 */
 int wyb_hud_c(uint32_t *regs) { return bar_call(regs); }    /* 0x60f34c -> 0x60f350 */
 int wyb_form_c(uint32_t *regs) { return bar_call(regs); }   /* 0x563290 -> 0x563294 */
+int wyb_near_c(uint32_t *regs) { return bar_call(regs); }   /* 0x650fac -> 0x650fb0 */
+int wyb_form_near_c(uint32_t *regs) { return bar_call(regs); }   /* 0x563350 -> 0x563354 */
 
 static uint32_t gu_step(void *mgr, uint32_t index, uint32_t back)
 {
@@ -470,9 +503,9 @@ static const uint16_t s_icon_at[2][4][2] = {
     { {96, 448}, {120, 448}, {144, 448}, {168, 448} },
 };
 
-/* the bar's sounds once per drawn frame: 431 when a local stone gets ready (4U 0xb18560: 2D), 425 every 2 s at each
- * hunter with an active stone (4U 0xb37294) */
-static void bar_sounds(void)
+/* the bar's work once per drawn frame: 431 when a local stone gets ready (4U 0xb18560: 2D); every second at each hunter
+ * with an active stone 4U's pulse 0xb37294(pl, 1) (0xb362ac) */
+static void bar_frame(void)
 {
     float now = quest_time();
     struct hunter *me = local();
@@ -490,24 +523,42 @@ static void bar_sounds(void)
             h->state[k] = (uint8_t)st;
         }
         if (act && now >= h->aura) {
-            se4u_play(h->pl, 425);
+            stone_fx(h->pl, 1);
             h->aura = now + AURA_SEC;
         }
     }
 }
 
-/* 0x650d04 (cUIOCPanelItemSelector vt38, after 0x54e96c drew entry [r4+0x98] + r6: +4 item, +8 / +0x10 the sprite,
- * +0xc the rect kind): a stone's sprite shows 4U's icon of its type (rect = 2x units, as 0x560918 writes it), grey
- * unless ready; every other item's sprite its own texture again */
-HI_ENTRY(wyb_icon)
+/* colour word c with its bytes R, G, B mixed towards g's by t, then scaled by k (byte 3 kept) */
+static uint32_t tint(uint32_t c, uint32_t g, float t, float k)
 {
+    uint32_t out = c & 0xff000000u;
+    for (int s = 0; s < 24; s += 8) {
+        float a = (float)(c >> s & 0xff), b = (float)(g >> s & 0xff);
+        out |= (uint32_t)((a + (b - a) * t) * k) << s;
+    }
+    return out;
+}
+
+/* after 0x54e96c drew entry [r4+0x98] + r6 (+4 item, +8 / +0x10 the icon sprite, +0xc the rect kind, +0x18 the cross):
+ * a stone's sprite shows 4U's icon of its type (rect = 2x units, as 0x560918 writes it) and its state (header); every
+ * other item's sprite its own texture again */
+static int bar_icon(uint32_t *regs, const uint32_t *hi, uint32_t site)
+{
+    static const char *const s_site[3] = { "cUIOCPanelItemSelector", "its L", "its S" };
     uint8_t *panel = (uint8_t *)regs[R4];
     const uint8_t *ent = FIELD(uint8_t *, panel, 0x98) + hi[0];
     uint32_t a = FIELD(uint32_t, ent, 8), b = FIELD(uint32_t, ent, 0x10), kind = FIELD(uint32_t, ent, 0xc);
-    int level, t = wystone_of(FIELD(uint32_t, ent, 4) & 0xffff, &level), st = 0;
+    uint32_t item = FIELD(uint32_t, ent, 4) & 0xffff, cross = FIELD(uint32_t, ent, 0x18);
+    int level, t = wystone_of(item, &level), st = 0, k = 0;
     uint8_t *spr = icons_sprite((uint32_t)(uintptr_t)panel, a, b);
-    struct hunter *h;
-    if (hi[0] == 0) bar_sounds();                       /* the loop's first entry: once a frame */
+    struct hunter *h = local();
+    float now = quest_time();
+    if (!(s_sites & 1u << site)) {                      /* playtest 2: the stones' icons were never drawn by us */
+        s_sites |= (uint8_t)(1u << site);
+        logf("wystone: the bar drawn by %s selector", s_site[site]);
+    }
+    if (hi[0] == 0) bar_frame();                        /* the loop's first entry: once a frame */
     if (!t) {
         if (spr) icons_item_own(spr, 0);
         return 0;
@@ -517,8 +568,22 @@ HI_ENTRY(wyb_icon)
         float c = kind ? 24.0f : 16.0f, r[4] = { 2.0f * at[0], 2.0f * at[1], 2.0f * (at[0] + c), 2.0f * (at[1] + c) };
         ui_rect(panel, a, b, r);
     }
-    if ((h = local()) != 0)
-        for (int k = 0; k < 2; k++) if (h->type[k] == t) st = state(h, k, quest_time());
-    if (st) ui_colour(panel, a, b, colour_of(*(void **)MAIN(COLOURS), GREY, 1));
+    for (int j = 0; h && j < 2; j++) if (h->type[j] == t) k = j, st = state(h, j, now);
+    if (cross != *(uint32_t *)MAIN(NO_SPRITE)) ui_show(panel, a, cross, st != 0);
+    if (st) {
+        const uint8_t *rec = item_record(*(void **)MAIN(ITEM_MGR), item);
+        uint32_t base = rec ? colour_of(*(void **)MAIN(COLOURS), rec[0x19], 1) : 0xffffffffu;
+        float d = now - h->on[k], run = s_stone[t].active;
+        if (st == 1) {                                  /* 4U's glow pulse on the active timer left, in its units */
+            float glow = (80.0f + 50.0f * (1.0f + cosf_gu((run - d) * FPS_4U / 20.0f))) / 255.0f;
+            ui_colour(panel, a, b, tint(base, GLOW, glow, 1.0f - DIM * d / run));
+        } else {
+            ui_colour(panel, a, b, tint(base, 0, 0.0f, 1.0f - DIM * (1.0f - (d - run) / s_stone[t].recharge)));
+        }
+    }
     return 0;
 }
+
+HI_ENTRY(wyb_icon) { return bar_icon(regs, hi, 0); }      /* 0x650d04 */
+HI_ENTRY(wyb_icon_l) { return bar_icon(regs, hi, 1); }    /* 0x651478 */
+HI_ENTRY(wyb_icon_s) { return bar_icon(regs, hi, 2); }    /* 0x651b04 */

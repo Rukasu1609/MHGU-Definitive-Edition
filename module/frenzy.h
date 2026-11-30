@@ -58,6 +58,10 @@ uint32_t frenzy_flag(void *self, uint32_t field);
  * pointer: never dereferenced) */
 int frenzy_active(void *self);
 
+/* a loaded monster with a frenzy state (its frenzy / Apex arc carries wystone.c's effect records), 0 = none; its entry
+ * goes at its destruction (frenzy_dtor) */
+void *frenzy_monster(void);
+
 /* bgm.c: the sequence of 4U's frenzy / Apex music for the monsters' poses (0 = none: the normal theme) and its STQR;
  * the STQR of one of those sequence ids (0 = not ours) */
 uint32_t frenzy_bgm(void **stqr);

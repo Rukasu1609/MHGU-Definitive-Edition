@@ -15,8 +15,8 @@
  *  - frenzy_frame 0xadb3c (uEnemy update, every frame, every machine): timers, arming and the overcome request on the
  *    machine that controls the monster (EN_CONTROLLED), the material animations on every machine.
  *  - frenzy_pick 0x85a10 (the AI selector's setAction of an EMC pick, controller only: module/nextact.c): a pending
- *    frenzy swaps the pick for the start action. GU keeps no "in combat" field we know (4U W+0x34c) nor 4U's hunter
- *    range test 0x91f8bc in this path, so an attack pick (category 7) stands for both (G).
+ *    frenzy swaps the pick for the start action. An attack pick (category 7) stands for 4U's in-combat (W+0x34c) and
+ *    hunter range (0x91f8bc) tests (G); a pending Apex takes any pick in combat (REC_ALERT, header: Apex).
  *  - frenzy_act 0xa5cb0 (0xa5c40 before its slot-125 call, every machine): our two actions, which no GU class has:
  *    the start (1, ACT_START) plays the species' 4U start motions, the overcome (10, ACT_OVERCOME) runs the 4U topple
  *    script through GU's reaction runner 0xa134c (S: pair of 4U 0x9197c0, same script words; records with float blend
@@ -107,9 +107,12 @@
  *  - spawn (0x93f6e4): 9 = Apex at spawn (window 60 s, W+0x545); 10..19, 22..24 = a countdown W+0x7ae0 of 60 / 120 /
  *    180 / 300 / 600 s (jump table 0x93f78c); 20 / 21 rerolled from 0xe080b8 {9..19} / 0xe06eb8 {10..13, 0} (0x6b6f90:
  *    uniform, S). Countdown (0x93c9bc, every frame): until the first Apex an HP rule ends it (10..13 < 90 %, 14..17 <
- *    75 %, 18 / 19 < 50 %, 22 < 75 %), and it runs while not Apex and W+0x548 <= 0. At 0 the AI's next pick starts the
- *    Apex action (0x94ca24: not Apex, countdown 0, able to act, in combat, a hunter in range -> kind 21; the same
- *    attack-pick stand-in as the frenzy start, frenzy_pick).
+ *    75 %, 18 / 19 < 50 %, 22 < 75 %), and it runs while not Apex and W+0x548 <= 0. At 0 the AI's next pick in combat
+ *    (REC_ALERT 1) starts the Apex action: 4U asks 0x94ca24 (not Apex, countdown 0, able to act, in combat W+0x34c ==
+ *    1, a hunter in range -> kind 21) at every think-list choice (0x945e60), not only before an attack; the hunter
+ *    range test has no GU pair found (frenzy_pick).
+ *  - perception: GU's 0x7f0cc skips looking, listening and hit events while statusBit(0xfd), which holds the Apex bit;
+ *    4U's mask is 0xdd (0x91f9f0), so module/build.py's WORD_PATCHES gives GU 4U's.
  *  - the Apex action (ACT_APEX, s_apex_start): a first Apex runs the class's fake sleep, rise and roar with the Apex
  *    argument (poses 6 -> 7 -> 8 -> 9, Apex on at the rise, MEF 1027, SE 432, jingle 20), every later one the roar
  *    helper with argument 5 (pose 9; at its frame 0x939c00(this, 0x20) Apex on, 0x94c980 the 60-s window, MEF 1028,
@@ -122,6 +125,12 @@
  *    0x8000 subquest; then the countdown, the Apex action again. Seregios at rank class 2: 180 s (C).
  *  - Lv2 look (0x94b154, names 0xe0e9bc): Normal / VirusLv1 / VirusLv2 transitions by the state shown (S for the
  *    pairing of the names with the states).
+ *  - aura (frenzy_aura): 4U 0x919f38's Apex branch posts MEF 1030 (the Apex em's EFL _100, Gravios _101) every 18 f
+ *    (Seregios 24) on its own timer and 1013, neither in state class 4, and no enraged / tired record.
+ *  - class looks: of the 8 Apex classes only Tigrex (0x711144: the rage look while frenzied or Apex, frenzy_tigrex_look)
+ *    and Zinogre (0x859920: his 4U group 51, one eye's frenzy light, while frenzied or Apex and the head unbroken; not in
+ *    the GU-native / Apex arcs, where frenzy_arc.py puts his 4U 52 into 51) hold a look for Apex (C); Seregios' flare
+ *    follows rage alone (vt77 0x8b4d1c, C).
  *  - frenzy_op91 0x852bc (the EMC dispatcher 0x82f80's op 0x91 case, jump table 0x837ac): GU's op 0x91 is a switch on
  *    the em byte this+0xb5f4 (0x8e144 with value [sp+0xa4] = this+0xb5f4; op 0x92: the variant byte), not 4U's Apex
  *    test (4U 0x953ef8: 0x936418(this, 0x20)). Both ops have length class 0x80, so a 4U Apex block 91 00 .. 91 02 ..
@@ -163,6 +172,7 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR, SP0 };
 #define ACT_APEX     0xf2     /* (1, ACT_APEX): our Apex action (4U kind 21) */
 #define REC_APEX     0x5e08   /* u8 status bits (statusBit): 0x20 = Apex, never set by GU (S) */
 #define APEX_BIT     0x20
+#define REC_ALERT    0x2c0    /* u8 1 / 2 = in combat [4U W+0x34c] */
 #define GROUP_A 50            /* the frenzy overlay groups of tools/frenzy_arc.py */
 #define GROUP_B 51
 #define WINDOW_F   3600.0f    /* 4U 0x9482d4: 60 s, every em (C) */
@@ -178,6 +188,7 @@ typedef int32_t (*questRank_t)(void *quest);
 #define QUEST_MGR  0x188ad90u
 typedef int (*statusBit_t)(void *self, uint32_t bit);
 #define statusBit  FN(statusBit_t, 0xa1fc8)          /* rec+0x5e08 & bit [4U 0x936418] (C) */
+#define partRank   FN(uint32_t (*)(void *, uint32_t), 0x9d428)   /* a part's break rank, 0 = intact [4U 0x94741c] */
 typedef int (*rageShort_t)(void *self);
 #define rageShort  FN(rageShort_t, 0xc09ec)          /* 0xc992c's 720-f test (vseleq, C) [4U W+0x7a34 > 0] (S) */
 typedef void (*scriptRun_t)(void *self, const void *script, uint32_t mode);
@@ -590,10 +601,12 @@ static const struct start_step s_apx_deviljho[] = APEX_STEP(0x5, 0, 6, 100, 432)
 static const struct start_step s_apx_zinogre[] = APEX_STEP(0x314, 0, 4, 66, 432);       /* 0x847274(5) */
 static const struct start_step s_apx_seregios[] = APEX_STEP(0x4, 0, 10, 66, 432);       /* 0x8aafcc(5) */
 static const struct start_step s_apx_diablos[] = APEX_STEP(0x4, 0, 10, 110, 432);       /* 0x8ccb68(5) */
-static const struct { uint16_t gu_id; const struct start_step *chain; } s_apex_start[] = {
-    { 0x20, s_apx_tigrex }, { 0x17, s_apx_rajang }, { 0x44, s_apx_najarala }, { 0x144, s_apx_najarala },
-    { 0x05, s_apx_gravios }, { 0x2b, s_apx_deviljho }, { 0x39, s_apx_zinogre }, { 0x4d, s_apx_seregios },
-    { 0x07, s_apx_diablos },
+/* aura: the interval of the Apex em's MEF record 1030 (its own EFL, em1NN_100; 4U 0x919f38's Apex branch posts it, C) */
+struct apex_row { uint16_t gu_id; const struct start_step *chain; uint8_t aura; };
+static const struct apex_row s_apex_start[] = {
+    { 0x20, s_apx_tigrex, 18 }, { 0x17, s_apx_rajang, 18 }, { 0x44, s_apx_najarala, 18 }, { 0x144, s_apx_najarala, 18 },
+    { 0x05, s_apx_gravios, 18 }, { 0x2b, s_apx_deviljho, 18 }, { 0x39, s_apx_zinogre, 18 }, { 0x4d, s_apx_seregios, 24 },
+    { 0x07, s_apx_diablos, 18 },
 };
 
 /* the aura per species: 4U's MEF records 1013 / 1014 / 1015 (frenzied / + enraged / + tired) and the pose's 1018 have the
@@ -657,9 +670,11 @@ struct frz {
     float step_t;               /* the start step's wait */
     uint8_t vis_logged;         /* the overlay state last logged + 1 */
     uint8_t vis_kept;           /* frenzy_frame's view of group 50's bit last logged + 1 */
-    uint8_t aura_logged;        /* TEST_FRENZY: the aura state last logged + 1 */
+    uint8_t aura_logged;        /* the aura state last logged + 1 (TEST_FRENZY; the Apex aura in every build) */
     uint8_t crystal;            /* its crystal entry was added (frenzy_tally) */
-    float aura;                 /* 4U W+0x7938: the 1013 timer */
+    uint8_t alert_logged;       /* an Apex row's alert (REC_ALERT) last logged + 1 */
+    float aura, apex_aura;      /* 4U W+0x7938: the 1013 timer, W+0x793c: the Apex aura's 1030 timer */
+    float since;                /* frames since the last weakening (or the spawn), then since the Apex fell due (log) */
     int16_t counter, thr;       /* W+0x7af6, W+0x7af4 */
     float wait, window, cooldown, decay;   /* mVirusWaitTimer, mAntiVirusWaitTimer, mVirusChangeTimer, W+0x7af8 */
     uint16_t sid;               /* the ID of the species tables: an Apex ID's base (species_id) */
@@ -959,6 +974,7 @@ static void apex_weaken(struct frz *f)
     f->pose = 0;
     f->cooldown = 0.0f;
     f->apex_wait = 60.0f * (float)s;
+    f->since = 0.0f;
     f->weak_times++;
     f->weak_thr = apex_threshold(f);
     f->aura_logged = 0;
@@ -1086,6 +1102,12 @@ int frenzy_frame_c(uint32_t *regs)
         }
     }
     if (f->ap && FIELD(uint8_t, self, EN_CONTROLLED)) {
+        uint8_t alert = REC(self)[REC_ALERT];
+        if (f->alert_logged != alert + 1) {             /* playtest 2's Apex aggro: every change */
+            f->alert_logged = (uint8_t)(alert + 1);
+            logf("frenzy: %x alert %u (Apex %u)", f->id, alert, f->apex);
+        }
+        if (!f->apex) f->since += FIELD(float, self, EN_DT);   /* playtest 2's late re-Apex: the real time it takes */
         /* 4U 0x93c9bc: the HP rule until the first Apex, the countdown while not Apex and W+0x548 <= 0 */
         if (!f->apex && !f->apex_pending) {
             int32_t hp = FIELD(int32_t, REC(self), REC_HP), max = FIELD(int32_t, REC(self), REC_HP + 4), pct;
@@ -1095,7 +1117,9 @@ int frenzy_frame_c(uint32_t *regs)
             if (f->cooldown <= 0.0f && (f->type != 23 || f->on)) timerDown(self, &f->apex_wait, 1.0f);
             if (f->apex_wait <= 0.0f) {
                 f->apex_pending = 1;
-                logf("frenzy: %x Apex due (pending), hp %d / %d", f->id, hp, max);
+                logf("frenzy: %x Apex due (pending) %u f after the %s, hp %d / %d", f->id, (uint32_t)f->since,
+                     f->weak_times ? "weakening" : "spawn", hp, max);
+                f->since = 0.0f;
             }
         }
         if (f->apex && f->weak >= f->weak_thr &&
@@ -1145,10 +1169,10 @@ int frenzy_frame_c(uint32_t *regs)
     return 0;
 }
 
-static const struct start_step *apex_chain_of(uint16_t id)
+static const struct apex_row *apex_row_of(uint16_t id)
 {
     for (uint32_t i = 0; i < sizeof s_apex_start / sizeof s_apex_start[0]; i++)
-        if (s_apex_start[i].gu_id == id) return s_apex_start[i].chain;
+        if (s_apex_start[i].gu_id == id) return &s_apex_start[i];
     return 0;
 }
 
@@ -1187,9 +1211,10 @@ int frenzy_act_c(uint32_t *regs)
     }
     if (cat == 1 && (num == ACT_START || num == ACT_APEX)) {
         const struct start_row *row = start_row_of(f->sid);
+        const struct apex_row *ar = apex_row_of(f->sid);
         const struct start_step *chain, *s;
         int ax = num == ACT_APEX && !f->chain && row;   /* a first Apex: the frenzy first chain, Apex arguments */
-        chain = ax ? row->first : num == ACT_APEX ? apex_chain_of(f->sid) : !row ? 0 : f->chain ? row->later : row->first;
+        chain = ax ? row->first : num == ACT_APEX ? (ar ? ar->chain : 0) : !row ? 0 : f->chain ? row->later : row->first;
         if (!chain) { VCALL0(self, SLOT_ACTION_END); return 1; }
         if (chain[f->step].roar & 1) sleepFlagA(self);
         if (chain[f->step].roar & 2) sleepFlagB(self);
@@ -1261,9 +1286,15 @@ int frenzy_pick_c(uint32_t *regs)
     nextact_pick_c(regs);
 #endif
     f = find((void *)regs[R0]);
-    if (f && f->apex_pending && !f->apex && regs[R1] == 7) {   /* 4U 0x94ca24 -> kind 21 */
-        if (apex_chain_of(f->sid)) {
-            logf("frenzy: %x pick %u/%u -> the Apex action", f->id, regs[R1], regs[R2]);
+    if (f && f->apex_pending && !f->apex) {   /* 4U 0x945e60 asks 0x94ca24 at every think, in combat -> kind 21 */
+        uint8_t alert = REC(f->self)[REC_ALERT];
+        if (alert != 1) {                               /* 0x94ca24: W+0x34c == 1 */
+            logf("frenzy: %x pick %u/%u passed over: alert %u", f->id, regs[R1], regs[R2], alert);
+            return 0;
+        }
+        if (apex_row_of(f->sid)) {
+            logf("frenzy: %x pick %u/%u -> the Apex action, %u f after it fell due", f->id, regs[R1], regs[R2],
+                 (uint32_t)f->since);
             regs[R1] = 1;
             regs[R2] = ACT_APEX;
         } else {
@@ -1359,8 +1390,9 @@ int frenzy_stamina_c(uint32_t *regs)
  * while it holds (`hide`: the plain eye the frenzy eye replaces), every row's param and threshold 0 (C, the emd of
  * all 37 4U ems). GU numbers: GU's models keep 4U's group of the same material and vertex count (C, compared per
  * species: tools/emdata4u.part_rows + tools/mod.py), except Yian Garuga (4U eye group 12 = 9 vertices, GU group 12 =
- * wing / body; GU's eye is group 11, 18 vertices: G) and GU Zinogre (no group 52 mesh: nothing to show until an arc
- * carries one). Not ported: the groups' other rows (Kut-Ku 51 under condition 0, Gravios 9 under break rank 6), so a
+ * wing / body; GU's eye is group 11, 18 vertices: G). s_head_light: Zinogre's light on his other eye, 4U's group 51
+ * under look bit 0x80, which 0x859920 sets while frenzied or Apex with the head (part 0) intact (C): our arcs carry
+ * it as 52 (tools/frenzy_arc.py HEAD_LIGHT), Stygian's port as 4U's 51. Not ported: the groups' other rows (Kut-Ku 51 under condition 0, Gravios 9 under break rank 6), so a
  * show here can draw a group another GU parts rule hides; 4U's Basarios row (group 19) names no mesh. Species without
  * a row: Tigrex, Congalala, Kecha Wacha, Seltas, Seltas Queen, Nerscylla, Khezu, Deviljho, Daimyo and the Desert
  * Seltas / Queen, Shrouded ports (no condition-10 row but 50 / 51) */
@@ -1384,6 +1416,7 @@ static const struct look_row s_look[] = {
     { 0x207, 0, 5 }, { 0x108, 0, 4 },           /* Black Diablos, Blue Yian Kut-Ku (4U em100 / em008 = em099 / em007) */
     { 0x11, 0, 1 },                             /* Cephadrome */
 };
+static const struct { uint16_t gu_id; uint8_t group; } s_head_light[] = { { 0x39, 52 }, { 0x139, 51 } };
 
 static uint32_t *vis_word(void *self, uint32_t g) { return &FIELD(uint32_t, self, EN_GROUP_VIS + 4 * (g >> 5)); }
 
@@ -1403,6 +1436,12 @@ int frenzy_look_c(uint32_t *regs)
     show = ACTIVE(f) && !((blocked_t)((*(uint32_t **)self)[SLOT_THINK_BLOCKED]))(self);
     if (show) *w |= 1u << (GROUP_A & 31) | 1u << (GROUP_B & 31);
     if (show && row && row->show) *vis_word(self, row->show) |= 1u << (row->show & 31);
+    for (uint32_t i = 0; show && i < sizeof s_head_light / sizeof s_head_light[0]; i++)
+        if (s_head_light[i].gu_id == f->sid) {
+            uint32_t g = s_head_light[i].group;
+            if (partRank(self, 0)) *vis_word(self, g) &= ~(1u << (g & 31));
+            else *vis_word(self, g) |= 1u << (g & 31);
+        }
     if (ACTIVE(f) && row && row->hide) *vis_word(self, row->hide) &= ~(1u << (row->hide & 31));   /* 4U: cond 10 alone */
     if (f->vis_logged != show + 1) {                   /* the playtest's eye question (notes: "Eyes"): every change */
         f->vis_logged = (uint8_t)(show + 1);
@@ -1413,10 +1452,25 @@ int frenzy_look_c(uint32_t *regs)
     return 0;
 }
 
+/* GU Tigrex's variant-0 parts states 0xe25570 pick the rage state by rageOn (0xe25578; r0 = its answer, r4 = self).
+ * 4U 0x711144 shows the rage look (state bit 1: group 1 hidden, group 2 shown) also while frenzied or Apex; GU's
+ * twin 0xe23764 dropped both tests (C) */
+int frenzy_tigrex_look_c(uint32_t *regs)
+{
+    if (frenzy_active((void *)regs[R4])) regs[R0] = 1;
+    return 0;
+}
+
 int frenzy_active(void *self)
 {
     struct frz *f = find(self);
     return !f ? 0 : f->apex ? 2 : f->on ? 1 : 0;
+}
+
+void *frenzy_monster(void)
+{
+    for (int i = 0; i < FRZ_N; i++) if (s_frz[i].self) return s_frz[i].self;
+    return 0;
 }
 
 uint32_t frenzy_flag(void *self, uint32_t field)
@@ -1443,7 +1497,6 @@ uint32_t frenzy_flag(void *self, uint32_t field)
 #define BGM_STQR_FILE "app:/nativeNX/mhgu_de/bgm_frenzy.stqr"
 #define RES_MGR       0x2126a64     /* sResource (behind GOT 0x1839450) */
 #define DTI_RSTQR     0x2125d40     /* rSoundStreamRequest (GOT 0x183e854; its DTI ctor at 0xb6d86c names it) */
-#define REC_ALERT     0x2c0         /* u8 1 / 2 = in combat [4U W+0x34c] */
 #define UNIT_AREA     0x1054        /* u8 the unit's map area [4U W+0x14c] */
 typedef uint32_t (*playerArea_t)(void);
 #define playerArea    FN(playerArea_t, 0x4971c)     /* the player's map area (0x4e4224's test) */
@@ -1565,6 +1618,24 @@ int frenzy_aura_c(uint32_t *regs)
         return 1;
     }
     if (!ACTIVE(f)) return 0;                           /* GU's own rage / tired posts */
+    if (f->apex) {      /* 4U 0x91a1b0: MEF 1030 (the Apex em's own EFL) on its own timer W+0x793c and 1013 on W+0x7938,
+                           neither in state class 4, no enraged / tired records (C) */
+        const struct apex_row *ar = apex_row_of(f->sid);
+        if (ar && timerDown(self, &f->apex_aura, 1.0f) && rec[REC_STATE] != 4) {
+            eff = efx_self(self, AURA_PEL + 1030);
+            f->apex_aura = (float)ar->aura;
+            if (f->aura_logged != 5) {                  /* once per Apex phase: is the arc's PEL 4030 posted */
+                f->aura_logged = 5;
+                logf("frenzy: %x aura Apex: PEL %u (4U MEF 1030) every %u f -> effect %x", f->id, AURA_PEL + 1030,
+                     ar->aura, (uint32_t)eff);
+            }
+        }
+        if (timerDown(self, &f->aura, 1.0f) && rec[REC_STATE] != 4) {
+            efx_self(self, AURA_PEL + 1013);
+            f->aura = (float)row->iv[0];
+        }
+        return 1;
+    }
     if (rageOn(self) == 1) { k = 1; t = rage; f->aura = 0.0f; *tired = 0.0f; }
     else if (tiredOn(self) == 1) { k = 2; t = tired; f->aura = 0.0f; *rage = 0.0f; }
     else { k = 0; t = &f->aura; *rage = *tired = 0.0f; }
