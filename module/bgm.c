@@ -170,20 +170,27 @@ int bgm_stqr_c(uint32_t *regs)
 }
 
 /* 0x4e34a4(ctl, r1 channel, r2 kind, r3 STQR slot 0..4 = ctl+0x1a80+4*slot, sp0 sequence id, sp4 follow-up id,
- * sp8 force): sSoundControl "play stream request". Log only (while a registered monster's quest runs, bounded):
- * shows which area / jingle / battle sequences GU asks for (slot, id) and whether the slot holds an STQR at all. */
+ * sp8 force): sSoundControl "play stream request". Log only (while a registered monster's quest runs, or a frenzy /
+ * Apex monster lives: playtest 3's silence at alert 2 on Battlequarters; bounded): shows which area / jingle / battle
+ * sequences GU asks for (slot, id) and whether the slot holds an STQR at all. */
 enum { SP0 = 8 };
 int bgm_play_c(uint32_t *regs)
 {
-    for (uint32_t i = 0; i < s_count; i++) {
-        const struct port_bgm *b = s_bgm[i].b;
-        if (s_bgm[i].n_play >= 60 || !b->quest()) continue;
-        uint32_t slot = regs[R3];
-        void *stqr = slot <= 4 ? *(void **)(uintptr_t)(regs[R0] + 0x1a80 + 4 * slot) : 0;
-        s_bgm[i].n_play++;
-        logf("%s: bgm play ch %u kind %u slot %u id %x next %x force %u stqr %x", b->port, regs[R1], regs[R2], slot,
-             regs[SP0], regs[SP0 + 1] & 0xffff, regs[SP0 + 2], (uint32_t)(uintptr_t)stqr);
-        return 0;
-    }
+    static uint32_t s_frz_n, s_key;
+    const char *port = frenzy_monster() ? "frenzy" : 0;
+    uint32_t *n = &s_frz_n, key = regs[R1] | regs[R2] << 4 | regs[R3] << 8 | regs[SP0] << 12;
+    for (uint32_t i = 0; i < s_count; i++)
+        if (s_bgm[i].n_play < 60 && s_bgm[i].b->quest()) {
+            port = s_bgm[i].b->port;
+            n = &s_bgm[i].n_play;
+            break;
+        }
+    if (!port || *n >= 60 || key == s_key) return 0;   /* GU repeats a request every frame while it waits */
+    s_key = key;
+    uint32_t slot = regs[R3];
+    void *stqr = slot <= 4 ? *(void **)(uintptr_t)(regs[R0] + 0x1a80 + 4 * slot) : 0;
+    ++*n;
+    logf("%s: bgm play ch %u kind %u slot %u id %x next %x force %u stqr %x", port, regs[R1], regs[R2], slot,
+         regs[SP0], regs[SP0 + 1] & 0xffff, regs[SP0 + 2], (uint32_t)(uintptr_t)stqr);
     return 0;
 }
