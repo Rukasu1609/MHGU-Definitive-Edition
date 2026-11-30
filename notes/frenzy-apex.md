@@ -839,3 +839,23 @@ back = A). Play, close the game; I read the log and ask only about looks.
    village): a dark red vein glow; frenzied Zinogre (646, village): both eyes lit, one going out when his head
    breaks.
 5. Logs only (no question): `board pass: ... previous pass's fullest board slot ...` (the raised caps).
+
+## Playtest 3 (2026-11-30, build 8fc539c): results
+Log kept locally: dump/playtest_logs/frenzy-apex-playtest3_2026-11-30.txt. Played 11392, 11394, 11383.
+- Battlequarters (11392 Apex Tigrex): the quest works ("all good"). Open, on every Apex there (11383 Apex Seregios
+  too): no music while the monster has spotted the hunter but is not fighting yet (the log: 4U jingle 20 queued at
+  the first notice as on Sunken Hollow, alert 2 then 1, `bgm Perfect` only once engaged; GU's map theme table gives
+  the Fortress host stage 26 no theme); no Apex purple sheen although Apex from the start (the log: the Lv2 material
+  animation posted as on Sunken Hollow); the Apex is slow there compared with other maps (no speed log in this build).
+- Apex aggro / re-Apex / aura / Tigrex look (11394): "all good".
+- Wystones: the bar display never ran: no `wystone: the bar drawn by ...` line, so none of the three icon hooks
+  (0x650d04 / 0x651478 / 0x651b04) is the quest's item display; the stones still show GU's red cross, no state
+  display, no per-second pulse / SE 425 / ready SE 431 (they hang off it). The use effect was posted once (`efx post id
+  2900 on a unit -> c43cb90`). The maintainer's spec, again (2026-11-30, playtest 2 answer): "The icon glow while
+  active, and disappear progressively when used. It then switches to the non-usable state, and the icon
+  progressively appears again. Disappeared isn't fully disappeared but some sort of overlay on top that dims it" =
+  4U's bar icon 0xb9ed80 (C): a glow over the part still to run and a dark overlay (alpha 200) over the part used,
+  split at the timer's fraction; recharging = the non-usable state and the dark overlay over the part still to
+  recharge. A partial overlay, not a whole-icon colour (what 0c14ad6 built).
+- Eyes: Seregios' red frenzy eye shows (Apex Seregios 11383).
+- Capacity: fullest board slot 14 with 111 quests (cap 255), hub 893 loaded (cap 1280).
