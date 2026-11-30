@@ -509,6 +509,43 @@ FILTER_MAP = [  # (GU object names, 4U object name, tracks)
 STAGE_LIGHTS = False
 AMBIENT_SCALE = 0.75
 
+# 4U's camera light (every area checked: m02a04d, m19a03d; C): uCameraLight "CameraLight", mGroup 0xF001 (bit 0 = the
+# monsters' group, as base01 / EM0x), colour 1.0, balance -0.8, a light from the viewer. GU has no camera-light class
+# (DTI table) and no camera-space light in any stage filter (scan of GU's stage filters: no InfiniteLight sets mAttr bit
+# 0x10, C), so every ported map lost it: a monster's faces away from the sun got no fill and the Apex sheen (its Lv2
+# specular colour) no light near the view (playtest 5, Battlequarters: "purple sheen, black parts not fixed"). It comes
+# back as a GU uInfiniteLight with 4U's values (a clone of EM01, else EM02; its mGroup 0xF001 unique among GU's
+# lights) that the core aims at the camera every frame (module/stage_alias.c stage_camlight), in GU's usual
+# monster-light mMode 3 (the balance as a wrap: uInfiniteLight_vt10 0x923650, C; mMode 3 on EM01 in 102 of GU's
+# filters; 4U's own wrap is not traced: S). Terrain: converted set objects keep 4U's mLightGroup (4 on
+# Battlequarters' arena, which 0xF001 does not meet, as in 4U); GU-host ones carry 0 (not traced, G). If a ported
+# terrain gets brighter with it, AMBIENT_SCALE (its 0.75 stood in for this light) goes back to 0.5.
+CAMERA_LIGHT = 'CAM01-InfiniteLight'            # module/stage_alias.c finds it by its mGroup, not by this name
+CAMERA_MODE = 3
+
+
+def camera_light(g, go, u, uo, done):
+    import sdl
+    tmpl = [n for n in ('EM01-InfiniteLight', 'EM02-InfiniteLight') if n in go]   # Heaven's Mount a04 / a05: no EM01
+    if 'CameraLight' not in uo or not tmpl or CAMERA_LIGHT in go: return
+    ut = uo['CameraLight'][1]
+    src = [i for i, n, c, tr in sdl.objects(g) if n == tmpl[0]][0]
+    new = sdl.clone_object(g, src, CAMERA_LIGHT)
+    gt = [tr for i, n, c, tr in sdl.objects(g) if i == new][0]
+    for k in ('Draw', 'mGroup', 'mColor', 'mBalance'):
+        assert gt[k]['kind'] == sdl.KIND_4U_TO_GU[ut[k]['kind']], k
+        sdl.set_values(g, gt[k], sdl.values(u, ut[k]), times=ut[k]['times'])
+    if 'ShadowGroup0' in gt: sdl.set_values(g, gt['ShadowGroup0'], [0] * len(gt['ShadowGroup0']['times']))
+    sdl.set_values(g, gt['mDir'], [(0.0, 1.0, 0.0, 0.0)] * len(gt['mDir']['times']))   # aimed by the core
+    if 'mMode' in gt:
+        sdl.set_values(g, gt['mMode'], [CAMERA_MODE] * len(gt['mMode']['times']))
+    else:                                       # EM01 without mMode (older GU stages): another light's mMode track
+        t = [tr['mMode'] for i, n, c, tr in sdl.objects(g) if 'mMode' in tr and 'Light' in n][0]
+        e = dict(t); e['parent'] = new; e['times'] = list(t['times'])
+        g['ents'].append(e)
+        sdl.set_values(g, e, [CAMERA_MODE] * len(e['times']))
+    done.append('%s <- 4U CameraLight (mMode %d)' % (CAMERA_LIGHT, CAMERA_MODE))
+
 
 def stage_lights(g, go, u, uo, done):
     import sdl
@@ -547,6 +584,7 @@ def port_filter(gu, u4d):
         t = go['MhFilter_top'][1]['Draw']                     # 4U draws no gradient filter at all here
         sdl.set_values(g, t, [0] * len(t['times'])); done.append('MhFilter_top.Draw=0')
     if STAGE_LIGHTS: stage_lights(g, go, u, uo, done)
+    camera_light(g, go, u, uo, done)
     return sdl.build(g), done
 
 

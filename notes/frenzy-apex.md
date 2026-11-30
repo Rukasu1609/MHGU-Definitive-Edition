@@ -979,3 +979,31 @@ Log kept locally: dump/playtest_logs/frenzy-apex-playtest5_2026-11-30.txt.
 - GU uInfiniteLight_vt10 (0x923650, the light's shader constants): mMode at +0x44 picks the lighting technique (1, 2,
   3 = wrap by mBalance +0x38: L x (1 - |b| / 2), w = b + 1; else the default), mDir +0x50, mColor +0x3c0. A light with
   no mMode track keeps the class default (not traced, G).
+- The maintainer (2026-11-30): add it back on all ported maps; apply.
+
+### Camera light (2026-11-30; C unless marked)
+- GU sides: uInfiniteLight's properties (0x9234c4 + uLight 0x9228b0): mGroup +0x34, mBalance +0x38, mMode +0x44,
+  mColor +0x50, mDir +0x3c0; mAttr = the low byte of +0x30 (setter 0x92289c: bit 2 negates the colour, bit 4 makes vt10
+  turn mDir by the camera's matrix; no GU stage filter sets it). The light collector 0xbd0dac takes a light for a model
+  when light mGroup & the model's group mask != 0, its +0xe view mask matches and +0x30 bit 1 is set. uQuestCamera
+  registers uCamera's properties (0x1c2c0 -> 0x898744): mCameraPos +0x40, mTargetPos +0x60, mCameraUp +0x50.
+- Build (tools/stage4u2gu.py camera_light, in port_filter, so every ported map): where 4U's area filter has
+  CameraLight, EM01-InfiniteLight is cloned as CAM01-InfiniteLight with 4U's Draw / mGroup 0xF001 / colour 1.0 / balance
+  -0.8, ShadowGroup0 0, mMode 3 (GU's usual monster-light mode: 102 of GU's filters on EM01; 4U's own wrap not traced,
+  S), mDir (0, 1, 0) until aimed. Terrain: unchanged (its 4U groups; the issue-7 ambient stays).
+- Core (module/stage_alias.c stage_camlight, hook uInfiniteLight_vt10 0x923650): a light with mGroup 0xF001 gets mDir =
+  the unit vector from the quest camera's target to its eye (the word at 0x184d750) before GU builds its constants;
+  log `port: camera light <light> aimed from the eye (...) to the target (...)` once.
+- Packages: battlequarters 1.1.0 and sunken_hollow 0.4.3 (unreleased) extended, heavens_mount 1.1.3, speartip_crag
+  1.0.3; all four require core 3.2.0 (the aim).
+
+## Playtest 6 checklist (one build; Xbox letters, confirm = B, back = A)
+Play, close the game; I read the log and ask only about looks.
+1. 11392 Apex Tigrex (Battlequarters): walk around it and look from several sides: the Apex purple / red sheen shows
+   on the side you see, and no part of the monster turns black any more.
+2. 11394 Apex Tigrex (Sunken Hollow): the same look check; the monster may be a little brighter than before (4U's
+   camera light is on every ported map now).
+3. Any quest on Heaven's Mount or Speartip Crag (e.g. a Gogmazios / Dalamadur / Stygian one): monsters look normal, the
+   terrain looks as before (not brighter).
+4. Questions after: the sheen and the dark parts on Battlequarters; is any monster now too bright or too glossy on
+   one of the four maps?

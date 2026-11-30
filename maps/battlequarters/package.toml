@@ -6,13 +6,14 @@ kind = "map"
 title = "Battlequarters"
 version = "1.1.0"          # bump on every published change of this map's files. 1.1.0: its own data file
                            # (gen/battlequarters.bin, in the core zip): the board name "Battlequarters" for every
-                           # quest on it (they showed GU's "Fortress"); 1.0.2:
+                           # quest on it (they showed GU's "Fortress"); 4U's camera light on monsters (a GU light
+                           # with 4U's CameraLight values, tools/stage4u2gu.py camera_light); 1.0.2:
                            # rebuilt on Arch: arcs recompressed, music re-encoded, same content;
                            # 1.0.1: supply rockets land on
                            # its floors (map_com landing points, issue #47); the arena bank has the Demolisher's
                            # sounds again (tools/snd_area.py restore_requests, issue #6)
-requires_core = "2.0.0"    # oldest core that knows map packages (module/port.c port_installed: a monster whose
-                           # map is missing counts as not installed)
+requires_core = "3.2.0"    # 4U's camera light needs the core's aim (module/stage_alias.c stage_camlight, core 3.2.0);
+                           # map packages themselves: core 2.0.0 (module/port.c port_installed)
 gu_stage = 26              # the GU stage it is an alias of (the Fortress): = allocations.toml
                            # stage_alias[0] of every monster requiring it (tools/alloc.py checks it)
 folder = 28                # its RomFS stage folder m28 = allocations.toml stage_alias[1] of every monster

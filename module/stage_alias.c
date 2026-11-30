@@ -216,3 +216,41 @@ int stage_wholerec_c(uint32_t *regs)
     logf("port: %s whole map record -> k %d/1000", s->name, (int)(s->whole_k * 1000.0f + 0.5f));
     return 0;
 }
+
+/* 4U's camera light on the ported maps (tools/stage4u2gu.py camera_light: a uInfiniteLight with 4U's CameraLight values
+ * and its mGroup 0xF001, unique among GU's lights). uInfiniteLight_vt10 0x923650 (r0 the light) builds the light's
+ * shader constants every frame from its mDir +0x3c0 (the direction towards the light: EM01's sun points up, EM02's
+ * ground fill down; S) and mGroup +0x34 (uLight / uInfiniteLight property tables 0x9228b0 / 0x9234c4, C). The quest
+ * camera (the word at 0x184d750, Gogmazios' stage_gimmick.c CAMERA_MGR; uQuestCamera registers uCamera's properties
+ * 0x898744: mCameraPos +0x40, mTargetPos +0x60, C) gives the view: the light shines from the eye to the target, as 4U's
+ * uCameraLight. */
+#define LIGHT_GROUP  0x34u
+#define LIGHT_DIR    0x3c0u
+#define CAM_GROUP    0xf001u
+#define CAMERA_MGR   0x184d750u
+#define CAM_POS      0x40u
+#define CAM_TARGET   0x60u
+
+int stage_camlight_c(uint32_t *regs)
+{
+    static uint8_t s_logged;
+    uint8_t *l = (uint8_t *)(uintptr_t)regs[R0], *cam = *(uint8_t **)MAIN(CAMERA_MGR);
+    float d[3], n2 = 0.0f;
+    if (FIELD(uint32_t, l, LIGHT_GROUP) != CAM_GROUP || !cam) return 0;
+    for (int i = 0; i < 3; i++) {
+        d[i] = FIELD(float, cam, CAM_POS + 4 * i) - FIELD(float, cam, CAM_TARGET + 4 * i);
+        n2 += d[i] * d[i];
+    }
+    if (n2 < 1.0f) return 0;
+    float k = 1.0f / vsqrtf(n2);
+    for (int i = 0; i < 3; i++) FIELD(float, l, LIGHT_DIR + 4 * i) = d[i] * k;
+    FIELD(float, l, LIGHT_DIR + 12) = 0.0f;
+    if (!s_logged) {
+        s_logged = 1;
+        logf("port: camera light %x aimed from the eye (%d, %d, %d) to the target (%d, %d, %d)", (uint32_t)(uintptr_t)l,
+             (int)FIELD(float, cam, CAM_POS), (int)FIELD(float, cam, CAM_POS + 4), (int)FIELD(float, cam, CAM_POS + 8),
+             (int)FIELD(float, cam, CAM_TARGET), (int)FIELD(float, cam, CAM_TARGET + 4),
+             (int)FIELD(float, cam, CAM_TARGET + 8));
+    }
+    return 0;
+}
