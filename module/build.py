@@ -129,7 +129,8 @@ HOOKS = [
     ('bgm_select_c', 0x4E567C), ('bgm_select_d', 0x4E5B00),  # 0x4e60d4(ctl, boss entry, u8 *has, u32 *id): its id ->
                                                              # a registered monster's (bgm.c; issue #57)
     ('bgm_stqr', 0xB6D72C),    # (stqr, id) -> sequence: its bgm_ids looked up in its own STQR (bgm.c)
-    ('bgm_play', 0x4E34A4),    # sSoundControl play stream request: log only while its quests run (bgm.c)
+    ('bgm_play', 0x4E34A4),    # sSoundControl play stream request: 4U's spotted loop for frenzy / Apex monsters, log
+                               # while their quests run (bgm.c)
     ('stage_spear_count', 0x502694), ('stage_siege_phase', 0x3A5EC4), ('stage_dragonator_fire', 0x503BB0),  # stage_gimmick.c
     ('stage_cart_request', 0x497040), ('stage_cart_avail', 0x495B40), ('stage_cart_tick', 0x495D0C),  # stage_cart.c
     ('stage_cart_place', 0x495D6C),  # stage_cart.c: riders carried with the pose the collision was just placed with
@@ -317,8 +318,8 @@ HOOKS = [
     ('frenzy_subq_init', 0x3AC044),  # objective init 0x3abc00 at its subquest state load: our subquest type active
     ('frenzy_notice', 0x4E4EF4),   # sSoundControl's scan 0x4e4224 at a unit's first notice (r6 unit, r1 = &sting flag):
                                    # 4U's frenzy / Apex jingle 19 / 20 instead of GU's sting (frenzy.c)
-    ('frenzy_alert', 0x4E4D2C),    # the same scan past its alert load (r4, record r1): alert 2 -> 1 for our music poses,
-                                   # so 4U's frenzy / Apex music starts at the first notice (frenzy.c)
+    ('frenzy_wait_find', 0x4E539C),   # sSoundControl's state machine 0x4e51c8 storing a notice's wait (r1, r4 = ctl):
+    ('frenzy_wait_fight', 0x4E5520),  # state 1 / 4, 4U's waits where 4U's jingle replaced GU's sting (frenzy.c)
     # Apex (frenzy.c header: Apex)
     ('frenzy_op91', 0x852BC),      # EMC dispatcher 0x82f80's op 0x91 case: 4U's Apex test for an Apex state (MID_EXIT)
     ('frenzy_bounce_b', 0x17836C), # blade hit class (0x178030) after its +10 & 0x2000 load: Apex hardness (MID_EXIT)

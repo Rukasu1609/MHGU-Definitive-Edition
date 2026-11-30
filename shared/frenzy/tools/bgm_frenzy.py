@@ -4,7 +4,8 @@
 
 4U (C, its ROM): bgm_com.stq sequence 14 = wav/bgm_VirusFind_loop (0.0 dB, priority 30), bgm_bat.stq 38 =
 wav/bgm_Perfect (-3.1 dB, 73), bgm_com.stq 21 = wav/bgm_Perfect_loop (-1.5 dB, 35); 4U's sound control picks them
-by the monsters' pose byte (scan 0x308744). Each one becomes a sequence of our STQR mhgu_de\\bgm_frenzy
+by the monsters' pose byte (scan 0x308744). bgm_com.stq 10 = wav/bgm_Find_loop (-1.0 dB, 30), 4U's spotted loop
+(0x3056bc states 1 / 2 / 3 / 6), played instead of GU's for the frenzy / Apex quests' monsters (frenzy.c). Each one becomes a sequence of our STQR mhgu_de\\bgm_frenzy
 (allocations.toml [[shared]] frenzy bgm_ids, in this order), loaded loose by module/frenzy.c and served by
 module/bgm.c as a battle theme. Conversion and levels as tools/snd_bgm.py's (GU level = 4U dB + the median anchor
 delta, 4U's loop points from the .mca). Priority byte +0x18: PRIORITY, above every GU battle theme's (GU bgm_bt: 0..110,
@@ -24,6 +25,7 @@ TRACKS = [   # (4U file, our stream path, 4U dB)
     ('sound/bgm/common/wav/bgm_VirusFind_loop.mca', 'sound\\bgm\\battle\\wav\\bgm_frenzy_VirusFind_loop', 0.0),
     ('sound/bgm/battle/wav/bgm_Perfect.mca', 'sound\\bgm\\battle\\wav\\bgm_frenzy_Perfect', -3.1),
     ('sound/bgm/common/wav/bgm_Perfect_loop.mca', 'sound\\bgm\\battle\\wav\\bgm_frenzy_Perfect_loop', -1.5),
+    ('sound/bgm/common/wav/bgm_Find_loop.mca', 'sound\\bgm\\battle\\wav\\bgm_frenzy_Find_loop', -1.0),
 ]
 
 

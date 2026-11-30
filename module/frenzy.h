@@ -66,6 +66,8 @@ void *frenzy_monster(void);
  * the STQR of one of those sequence ids (0 = not ours) */
 uint32_t frenzy_bgm(void **stqr);
 void *frenzy_bgm_stqr(uint32_t id);
+/* bgm.c: 4U's spotted loop for the unit of key (rec+0x1b6) when it is one of our monsters, 0 = GU's own */
+uint32_t frenzy_find_loop(uint32_t key);
 
 /* 1 = every frenzy arc the quest's rows need is installed (port.c: a quest without them stays unavailable) */
 int frenzy_quest_ready(uint32_t quest);
