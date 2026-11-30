@@ -44,8 +44,6 @@ version = "3.2.0"          # 3.2.0: Black Diablos (uEm007_00 variant 2: variant 
                            #        spotted loop for frenzy / Apex monsters (frenzy.c frenzy_wait, frenzy_find_loop;
                            #        bgm.c bgm_play), the Apex theme only once engaged as 4U; the stone icon's parts
                            #        anchored at their edges (wystone.c part); real time and ground per 600 updates;
-                           #        4U's camera light on the ported maps aimed at the camera every frame (stage_alias.c
-                           #        stage_camlight; the light itself in each map's filters);
                            # 3.1.2: G-rank Crimson Fatalis' heat haze at full strength in its zone, half outside it
                            #        (em013_06_zone.c);
                            # 3.1.1: battle theme hooks at the selector's four calls, off the bytes the Forge

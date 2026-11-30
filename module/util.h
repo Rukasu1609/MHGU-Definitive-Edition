@@ -21,13 +21,5 @@ static inline uint32_t systick(uint32_t *hi)
     return r0;
 }
 
-/* the VFP square root (the module has no libm) */
-static inline float vsqrtf(float x)
-{
-    float r;
-    __asm__("vsqrt.f32 %0, %1" : "=t"(r) : "t"(x));
-    return r;
-}
-
 /* logf: %x (hex), %u (unsigned), %d, %s, %c; no width/flags. */
 void logf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
