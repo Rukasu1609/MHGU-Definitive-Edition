@@ -4,7 +4,8 @@ kind = "monster"
 title = "Black Diablos"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "0.2.8"       # bump on every published change of this monster's files (data, assets or code); 0.2.8:
-                        # 4U's overcome effect in the arc (MEF 1031 -> PEL 4031, tools/frenzy_arc.py aura);
+                        # 4U's overcome effect in the arc (MEF 1031 -> PEL 4031, tools/frenzy_arc.py aura); his
+                        # frenzy eye self-lit with 4U em100's own constants (tools/frenzy_arc.py EYE_TEMPLATE);
                         # the 4U frenzy layer for the core frenzy engine (his em100 tint and group-50 frenzy meshes on
                         # the body, the aura and start records in his own PEL u em007_02u, file ID 0x10ccd); requires
                         # the frenzy package: 11380's Seregios and Rajang are frenzied (4U m11011, their em0NN_15

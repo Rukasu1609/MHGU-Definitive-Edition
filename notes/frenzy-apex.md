@@ -734,12 +734,13 @@ dump/playtest_logs/ (frenzy-apex-playtest1_2026-11-29.txt, frenzy-apex-playtest2
   draw by; the log shows groups 50 / 51 on and the plain eye hidden on Apex Seregios (hide 2) and Apex Diablos (hide
   5). The overlay mesh records match GU's own (drawMode 0xEFFF, format 0x14D40022 as Capcom's add_const meshes, LOD
   255, unique mesh numbers, envelopes consistent) and every texture they name is in the arc (C).
-- The frenzy eye is drawn as a LIT eye (C): its material is GU's eye material of the species (features FLighting /
-  FBRDF / FShininess) where 4U draws it unlit (CBMaterialStd diffuse 0, emission 1: the texel itself). On the species
-  with their own copy (Diablos, Rathian, Rathalos, Kecha Wacha, Zamtrios, Zinogre) the copy also binds the red albedo
-  as its tSpecularMap (GU's own eye uses its BM+A there): full specular on the red texels (S: washes the red out).
-  GU has an unlit eye preset: Brachydios' XfB__E_m04_eye (opaque, FAlbedo + FConstantColor + FConstantOutput, no
-  FLighting), Capcom's conversion of a self-lit 4U eye (C).
+- The frenzy eye's material (C): 4U draws it self-lit (CBMaterialStd diffuse 0, emission 1; Seregios 2.0, Kecha
+  Wacha 0.6, specular 1 on Kecha Wacha and the Seltas Queen: every species' 4U eye). Ours copied GU's eye material of
+  the species, whose constants are GU's eye's: on Diablos the same self-lit values (diffuse 0, emission 1, specular 0,
+  so the red albedo bound as its specular map does nothing), on Yian Kut-Ku diffuse 1 / emission 0.5. Correction of an
+  earlier reading here: the FLighting feature does not make GU's eyes lit, their constants do or don't. So the old
+  Apex Diablos eye was a self-lit red eye if drawn: the material does not explain "no red eye" (playtest 3 asks what
+  the eye looks like: red, the normal eye, or none).
 - GU's atlas is not 4U's under several overlays (C, texels at the meshes' own UVs, ours vs 4U's, p90): Yian Kut-Ku's
   frenzy eye beige (210, 155, 140) vs 4U red (179, 10, 5); Khezu's overlay near-white (186, 184, 180) vs 4U dark
   purple (42, 27, 126) (an additive white sheet over 571 vertices); Deviljho's overlays black (6, 0, 0) vs 4U dark
@@ -777,8 +778,64 @@ dump/playtest_logs/ (frenzy-apex-playtest1_2026-11-29.txt, frenzy-apex-playtest2
   - Seregios: no Apex hold of the flare in 4U's code (scale flare = scaleObj(this+0x8d88)+0xe4 from rageOn or two
     actions at vt77 0x8b4d1c, copied to the look bits at vt50 0x8b3bb0; per-region flares from motion flags vt91
     0x8b5f48; em122's motions = em088's; the rage countdown 0x936664 / build-up 0x93674c test no Apex). An Apex rage
-    lasts 3600 f (0x93ef30) though, and 1030 adds the Apex aura: what the maintainer remembers may be those (G).
-  - Zinogre: 4U 0x859920 shows group 51 (look bit 0x80) while frenzied or Apex only with the head (part 0) unbroken;
-    frenzy_look shows it regardless (S that our 51 is that mesh).
+    lasts 3600 f (0x93ef30) though, and 1030 adds the Apex aura: what the maintainer remembers may be those (G). The
+    maintainer: his memory was wrong, 4U's code stands (no flare hold).
+  - Zinogre: 4U 0x859920 shows group 51 (look bit 0x80) while frenzied or Apex only with the head (part 0) unbroken.
+    That mesh is not in our arcs (C: tools/frenzy_arc.py FRENZY_GROUP takes cond-10 groups only and puts his 4U 52,
+    light_01, into our 51), so frenzy_look's 51 is right as it is; the 4U 51 mesh is missing (a frenzy_arc.py change:
+    take em048's cond-7 bit-128 group into a free GU group, shown by frenzy.c while ACTIVE and GU 0x9d428(self, 0) ==
+    0, 4U 0x94741c's pair; S that GU's part 0 is his head). It is not his charge light (C, 4U em048 model): 51 and 52
+    are both 11-vertex XfB__m02_light_01 meshes at the eyes, mirrored in x (52 at x 0.152..0.164, 51 at 0.178..0.189,
+    the eye meshes 26 / 50 span 0.159..0.183): one frenzy eye light each side, the 51 one hidden once the head breaks;
+    the charge lights are XfB__m01_light_02 (groups 12, 16, 23, 24, 25). tools/frenzy_arc.py's "charge light" comment
+    is wrong. Stygian (em049: the same rows, the same class code 0x859920 with no em test) keeps both meshes in his port
+    arc (em057_01 groups 51 and 52), so there frenzy_look's always-on 51 lacks only the head test.
   - Rajang: the golden fur follows rage only; the one Apex test only skips a second material block, kept in GU
     (0xde5bcc). Deviljho, Gravios, Diablos, Tidal Najarala: no cond-7 row tied to Apex; their Apex code is behaviour.
+
+### Apex fixes (2026-11-30, from the research above)
+- Aggro: module/build.py WORD_PATCHES 0x7f29c `mov r1, #0xfd` -> `#0xdd` (4U's mask). Log (controller, every change
+  of an Apex row's alert): `frenzy: <id> alert <n> (Apex <0/1>)`.
+- Re-Apex: frenzy_pick takes any EMC pick while the Apex is due and the alert is 1 (4U W+0x34c == 1), not only an
+  attack pick; the 130 s stay (4U). Logs (units of 1/60 s summed from EN_DT, 130 s = 7800): `Apex due (pending) <n> f
+  after the weakening` (or `the spawn`), `pick <c>/<n> passed over: alert <n>`, `pick <c>/<n> -> the Apex action, <n> f
+  after it fell due`.
+- Apex aura: frenzy_aura's Apex branch posts PEL 4030 (MEF 1030) every 18 f (Seregios 24, s_apex_start's column) and
+  PEL 4013 every 40 f, neither in state class 4, no 4014 / 4015. Once per Apex phase: `aura Apex: PEL 4030 (4U MEF
+  1030) every <n> f -> effect <x>` (0 = no record). PEL 4030 is in all 8 installed Apex arcs (C, checked).
+- Tigrex look: hook frenzy_tigrex_look 0xe2557c, after the rageOn of GU's variant-0 parts states 0xe25570: the rage
+  parts state while frenzied or Apex, as 4U 0x711144. It also changes the frenzied GU Tigrex (10342, 642, 644, 10793).
+- Zinogre: 4U's group 51 (the light on his other eye, look bit 0x80 with the head intact) goes into our arcs as
+  group 52 (tools/frenzy_arc.py HEAD_LIGHT), shown by frenzy.c s_head_light while part 0 is intact; Stygian's port
+  arc has it as 51 already, now hidden once his head breaks.
+- Not changed: Seregios (4U's code, the maintainer), the rank class 2 question (open).
+
+Playtest checklist (Xbox letters, Ryujinx positional map: confirm = B, back = A). Play, close the game; I read the log
+and ask only about looks.
+1. 11394 Apex Tigrex (Sunken Hollow, G4): walk into its view without attacking: it must turn on you (`alert 1`, the
+   notice jingle 20, bgm Perfect). On a second start hit it first before it has seen you: it must turn hostile at the
+   hit, no flinch needed.
+2. Same quest: weaken it (`weakened 1, normal for 130 s`), keep fighting near it: Apex again about 130 s later at its
+   next action (`Apex due ... 7800 f after the weakening` or a bit less, then `-> the Apex action` a few hundred f
+   after it fell due).
+3. Look while Apex: the Apex aura (the Apex em's own particles, besides the frenzy aura) all the time, gone after the
+   weakening, back with the Apex; Tigrex shows his enraged look (as when he enrages) for as long as he is Apex. Say
+   what you see.
+4. 10342 (frenzied Tigrex, hub High Rank): from the frenzy rise on, the enraged look while frenzied.
+5. 11382 Apex Seregios: the aura; his scales flare only when he enrages (4U).
+
+## Playtest 3 checklist (one build: Battlequarters quests, Apex, Wystones, frenzy eyes; Xbox letters, confirm = B,
+back = A). Play, close the game; I read the log and ask only about looks.
+1. 11392 Apex Tigrex (Battlequarters, hub G4): the quest no longer fails at once; the boards say "Battlequarters"
+   (also on Gogmazios' 11491 / 11492); the Dragonator works from the start, no floor cannons (4U: only with
+   Gogmazios); the boss is in the arena (area 2).
+2. Apex (11394 Apex Tigrex, Sunken Hollow, and any other Apex): items 1-5 of "Apex fixes" above (aggro on sight and on
+   the first hit, re-Apex about 130 s after a weakening, the Apex aura, Tigrex's enraged look while Apex).
+3. Wystones: notes/apex-wystones.md's checklist (the tenth Item Box row's text, the picker's fifth row, icons on the
+   bar and beside the selected one, the glow / darkening while active, recharge, 4U's effect and sounds, durations
+   110 / 80 / 70 / 65 s).
+4. Eyes, the look question of playtest 2: on Apex Diablos (11393) look at its eye up close: red, its normal eye, or
+   no eye at all? Frenzied Khezu (431, village): a dark purple vein glow, no white sheet; frenzied Deviljho (1061,
+   village): a dark red vein glow; frenzied Zinogre (646, village): both eyes lit, one going out when his head
+   breaks.
+5. Logs only (no question): `board pass: ... previous pass's fullest board slot ...` (the raised caps).

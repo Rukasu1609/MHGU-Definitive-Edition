@@ -15,7 +15,10 @@ version = "0.1.1"          # bump on every published change of its arcs or quest
                            #        names, descriptions, rarity and colours); 4U's frenzy / Apex music (bgm_frenzy.stqr:
                            #        bgm_VirusFind_loop, bgm_Perfect, bgm_Perfect_loop; bgm_ids 0x906..0x908); the arcs:
                            #        4U's Lv1 / Lv2 specular relative to GU's material (tools/mrl_anim.py), 4U's overcome
-                           #        effect (MEF 1031 -> PEL 4031)
+                           #        effect (MEF 1031 -> PEL 4031); playtest 2: the frenzy eyes self-lit with
+                           #        4U's own constants and every frenzy mesh on 4U's own texture (Yian Kut-Ku's eye
+                           #        red, Khezu's and Deviljho's veins as 4U's), Zinogre's second eye light, the
+                           #        Wystones' use effect (4U qe008_024, PEL 2900 / 2901)
 requires_core = "3.2.0"    # the core with the frenzy engine (module/frenzy.c: arc swap, aura, look) and the shared
                            # packages' quests (module/quest.c)
 requires = ["heavens_mount", "sunken_hollow"]   # 8 of its quests run on Heaven's Mount, 2 on Sunken Hollow (the

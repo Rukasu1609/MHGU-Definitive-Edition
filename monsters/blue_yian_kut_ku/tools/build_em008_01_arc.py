@@ -167,25 +167,27 @@ def torn_ear(t, kutku):
 
 
 def frenzy_model(rom, notes):
-    """{(path, type): data}: GU em008_00's MOD / MRL with 4U em008's frenzy layer, under GU's paths. tools/frenzy_arc.py
-    build (the frenzy package's code for GU Kut-Ku) run on his 4U em instead of em007: the same tint entries (C), his
-    eye and veins draw on GU's body texture (frenzy_arc GU_ATLAS / ON_GU_MATERIAL), so in his colours once gu_model
-    swaps its path; his MEF is em007_0 (shipped in em008.arc)"""
+    """({(path, type): data} of GU em008_00's MOD / MRL with 4U em008's frenzy layer, {(path, type): data} of that
+    layer's own textures), under GU's paths. tools/frenzy_arc.py build (the frenzy package's code for GU Kut-Ku) run
+    on his 4U em instead of em007: the same tint entries (C), his eye and veins on his own 4U texture (frenzy_arc
+    always converts 4U's: GU's atlas is not 4U's under them); his MEF is em007_0 (shipped in em008.arc)"""
     frenzy_arc.SPECIES['em008_00'], frenzy_arc.EFFECT_FAMILY[8] = 8, 7
     data, fnotes = frenzy_arc.build('em008_00')
     notes += ['frenzy model: ' + n for n in fnotes if not n.startswith('aura')]
     stem = P0 + 'mod' + chr(92) + 'em008_00'
-    out = {(p, t): d for p, t, d in arcpack.read(data)[1] if (p, t) in ((stem, T['MOD']), (stem, T['MRL']))}
-    assert len(out) == 2 and not [p for p, t, _ in arcpack.read(data)[1] if t == T['TEX'] and p.startswith(P0) and
-                                  p.split(chr(92))[-1] not in OWN_TEX], 'the frenzy layer adds textures now: ship them'
-    return out
+    ents = arcpack.read(data)[1]
+    out = {(p, t): d for p, t, d in ents if (p, t) in ((stem, T['MOD']), (stem, T['MRL']))}
+    gu = {p for p, t, _ in arcpack.read(rom.read(GU_ARC))[1]}
+    tex4 = {(p, t): d for p, t, d in ents if t == T['TEX'] and p.startswith(P0) and p not in gu}
+    assert len(out) == 2
+    return out, tex4
 
 
-def gu_model(G, rom, notes):
+def gu_model(G, rom, notes, tex4):
     """GU em008_00's model files under his paths (P), in GU's arc order (textures before MRL and MOD: a model fetches
     them by path while it loads; Black Diablos 0.2.3 was drawn white without it), the albedo map in his 4U colours
     (RECOLOUR above). The MRL names textures by path; ours swaps em008_00 for em008_01 (same length). G: GU's files,
-    the MOD / MRL with the frenzy layer (frenzy_model)."""
+    the MOD / MRL with the frenzy layer, tex4 that layer's own textures (frenzy_model), put before the MRL."""
     import recolour_gu
     k7 = [d for p, ty, d in arcpack.read(open(SRC_4U_KUTKU, 'rb').read())[1] if p.endswith('em007_01_BM') and ty == T['TEX']][0]
     spec = dict(RECOLOUR, u4_edit={P4 + 'mod' + chr(92) + 'em008_01_BM': lambda a: torn_ear(a, tex.decode(k7))})
@@ -204,7 +206,9 @@ def gu_model(G, rom, notes):
                 assert tex.parse(d)['width'] == h['width'] and tex.parse(d)['mips'] == h['mips'], name
         elif t == T['MRL']:
             r = mrl.read(d)
-            assert {q.split(chr(92))[-1] for th, q in r['textures'] if q} <= set(OWN_TEX), r['textures']
+            assert {q.split(chr(92))[-1] for th, q in r['textures'] if q} <= set(OWN_TEX) | {
+                q.split(chr(92))[-1] for q, _ in tex4}, r['textures']
+            out += [(q.replace(P0, P).replace('em008_00', 'em008_01'), u, tex4[(q, u)]) for q, u in sorted(tex4)]
             d = d.replace(old, new)
             assert b'em008_00' not in d and [q for th, q in mrl.read(d)['textures']] == [
                 q.replace('em008_00', 'em008_01') for th, q in r['textures']]
@@ -212,7 +216,8 @@ def gu_model(G, rom, notes):
             assert b'em008_00' not in d, 'a GU MOD names a path'
         out.append((p.replace(P0, P).replace('em008_00', 'em008_01'), t, d))
     kinds = [t for _, t, _ in out]
-    assert len(out) == len(OWN_TEX) + 2 and kinds.index(T['MRL']) > max(i for i, t in enumerate(kinds) if t == T['TEX'])
+    assert len(out) == len(OWN_TEX) + len(tex4) + 2 and \
+        kinds.index(T['MRL']) > max(i for i, t in enumerate(kinds) if t == T['TEX'])
     notes.append('model: GU em008_00 MOD / MRL / textures under em008_01 paths (GU\'s entry order), albedo maps %s in '
                  'his 4U colours' % sorted(recoloured))
     return out
@@ -418,8 +423,9 @@ def main():
     # ---- our own files
     own, ents = {}, []
     sys.path.insert(0, HERE)
-    G.update(frenzy_model(rom, notes))
-    ents += gu_model(G, rom, notes)
+    fm, tex4 = frenzy_model(rom, notes)
+    G.update(fm)
+    ents += gu_model(G, rom, notes, tex4)
     own[0] = (P + 'mod' + chr(92) + 'em008_01', T['MOD'])
     m4 = modlib.parse(G[(P0 + 'mod' + chr(92) + 'em008_00', T['MOD'])])
     groups = sorted({x['group'] for x in m4['mesh_list']})
