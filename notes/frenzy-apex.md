@@ -859,3 +859,25 @@ Log kept locally: dump/playtest_logs/frenzy-apex-playtest3_2026-11-30.txt. Playe
   recharge. A partial overlay, not a whole-icon colour (what 0c14ad6 built).
 - Eyes: Seregios' red frenzy eye shows (Apex Seregios 11383).
 - Capacity: fullest board slot 14 with 111 quests (cap 255), hub 893 loaded (cap 1280).
+
+### Playtest 3 research: Battlequarters (2026-11-30; no code changed)
+- Music (C for GU, S for 4U): after the scan 0x4e4224 its caller (0x4e24f0..0x4e2560) takes the highest entry state
+  and sets the music state ctl+0x1b92 (entry 2 -> 6, 3 -> 4, 4 -> 1, 5 -> 7, 6 -> 10). Alert 2 gives entry 3 / 4 at the
+  first notice, 2 later; alert 1 gives 5. Music states 2 / 3 / 6 play GU's common "spotted" loop 0x15 bgm_Find_loop on
+  channel 1 (0x4e53a8 / 0x4e5480 / 0x4e5584: only with ctl+0x24 != 0 and channel 1 idle, ctl+0x1ab0 == 0); the theme
+  picker, and so frenzy_bgm, runs only at entry 5 / music 7 = alert 1, on every map. Nothing in the sound control
+  tests stage 26 (arena mode ctl+0x1b90 = 2 only for 9 / 10 / 15; area stream id = area number). Why Find_loop is
+  heard on Sunken Hollow and not on Battlequarters is open (G: channel 1 still busy with the alias' area stream, or
+  ctl+0x24). 4U marks an Apex's music slot at alert 1 or 2 (S: Perfect from alert 2). GU itself promotes alert 2 to 1
+  for its em types 12, 13, 33, 38, 50, 58, 72, 84, 87, 88 (0x4e4d38); a hook after 0x4e4d28 can do it for our monster
+  at pose 8 / 9 (+ 7 / 2) without setting the notice flag +0x1b5c (frenzy_notice must still see the first notice).
+  Battlequarters has no map theme (4U's default slot 1 = bgm_st_19, S).
+- Sheen: the Lv2 animation runs the same on both maps (C). Lights (C, built filters): Battlequarters arena EM01 key
+  1.0 (4U m19, direction y 0.6), EM02 0.4, EM03 hemisphere 0.6 top / 0.09 bottom (4U); Sunken Hollow 2.0 / 0.6 /
+  0.05..0.455; AmbientLight + env cube still Fortress' (STAGE_LIGHTS off). Candidates: the weak key light under a strong
+  flat fill drowns the specular (S); the arena shadows the Apex (G); the env cube (G). Raising 4U's own values is not
+  faithful, and Gogmazios shares them: a look question first.
+- Slow: no stage term in the speed slot 218 (0xc0528) or frenzy_speed_act (C); GU's seven stage-26 tests touch no
+  movement (S). Candidates: frame pacing on the alias scene (G), GU's Fortress area files driving the Apex (no [routes]
+  on Battlequarters, G), terrain (unlikely: the hunter would be slowed too), the siege flag quest+0x1776 (unlikely).
+  One build settles it: mean EN_DT / REC_SPEED / action categories every 600 frames, bounded speed lines, quest+0x1776.

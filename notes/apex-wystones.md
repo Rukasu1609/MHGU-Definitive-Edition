@@ -717,3 +717,29 @@ Recomp's positional map: confirm = B, back = A)
 Built (2026-11-30): 1 (s_gui_n - 2), 2 (the diagnostic), 3 (the L / S icon hooks, the neighbour rows, the cross and the
 state colours), 4 (records 2900 / 2901 through frenzy_monster; tools/frenzy_arc.py WYSTONE_RECS), 5 (425 at the use
 and every second, 431, no 424 / 426), 6 (FPS_4U 60). See "Wystones in the module" and "The item bar".
+
+## Playtest 3 research: the item display (2026-11-30; no code changed)
+- What draws it (C): cUIOFormItemWindow (GUI/01_quest/hud/hud1_item.gui): its vt19 0x562e2c calls 0x562f60 every frame
+  (the selected item via 0x19b670 at 0x563290 = wyb_form, neighbours by 0x19bfcc then 0x19b670 at 0x563350 =
+  wyb_form_near; order: 1 forward of 0, 2 back of 0, 3 forward of 1, 4 back of 2, 5 forward of 3), then
+  0x54e96c(entry, window, player) for its 6 cItemIconForHud entries at window+0x84 + 0x20 k (k 0 = the selected box,
+  1..5 the scroll list; calls 0x562ee0..0x562f30). Entry +4 item, +8 instance, +0xc rect kind, +0x10 icon object,
+  +0x14 a second object (`Txt_itemicon_a`, same atlas), +0x18 the cross (`_b`, rect (240, 848)-(288, 896), vertex
+  colour (255, 10, 0)), +0x1c cross enable; objects (6, 7, 8), (15, 16, 17), (21, 22, 23), (27, 28, 29), (33, 34, 35),
+  (39, 40, 41) from vt18 0x562c48 (table 0x162f1c8), = the .gui's item_wind animation objects. None of them has
+  sequence overrides or key tracks: values we write stay. 0x54e96c shows `_a` only for items with record +0x14 or the
+  skill items, so a stone's `_a` is hidden every frame. The cross (0x54eb44): 0x3f8634(mgr) == 1, +0x1c set, and vt+0x5bc
+  refuses or the pouch count 0x19c21c is 0, always 0 for a stone. The cUIOCPanelItemSelector family (our wyb_icon /
+  _l / _s) are the 3DS-era touch panels: never drawn in a quest (playtest 3).
+- 4U's overlay (0xb9ed80, C unless marked): a vertical split of icon-shaped tints (both overlays draw the item cell, UV
+  from 0xc0de18): active, f = time left / duration (0xb45014): the glow (255, 210, 0), alpha 80 + 50 (1 + cos(timer /
+  20)) over the top 2 + 22 f of the cell's 24 texels, the black (alpha 200) over the rest (the bottom, growing upward);
+  recharging, f = recharge left (0xb480cc): black over the top 2 + 22 f (the icon comes back from the bottom), the
+  cannot-use object shown; ready: a white flash, alpha (25 - t) 20, then plain. Top / bottom from the UV (C), the
+  screen anchor matching it (S).
+- Plan: a hook after the six draws in vt19 (0x562f34 `ldr r0, [r4, #0x4c]`: r4 the window, r5 the player): the stone
+  entries drawn as two parts, the icon object (one part) and `_a` re-textured to the same cell (the other), each with
+  its own size / rect / position / colour (cGUIObjTexture vt28 0xa4fbf4 size, ui_rect 0x56eec8, PosY +0x84 with +0x54
+  |= 0x20000 as 0x545cb0, ui_colour 0x56e6fc), the cross only while recharging, GU's values restored when the entry
+  shows another item; bar_frame (the 1 s pulse SE 425 + PEL 2901, SE 431 at ready) driven from there. The dead
+  wyb_icon / _l / _s hooks go.
