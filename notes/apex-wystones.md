@@ -651,3 +651,39 @@ Recomp's positional map: confirm = B, back = A)
    `menu_left patched`). With another UI mod's menu layout: `menu_left has another layout ...`, GU's rows.
 9. LDN (two instances): the other hunter's stone use plays the short swipe on this machine and logs its activation
    with its hunter address; nothing is consumed on either side.
+
+## Playtest 2 research (2026-11-30, build c1f0485; no code changed; C / S / G as above)
+1. The tenth row's text (C): wui_row (module/wystone_ui.c) takes the tenth row's element from `hi[0]` = r6, GU's fixed
+   9-entry row table 0x16328f0 (GOT 0x5c20a4), not ours: entry [9] reads the next table 0x1632914, whose first word is
+   3 = row 0's instance. So label 225 and row 9's colour land on row 0 every frame and instance 32 never gets a text
+   (S: row 0 showed row 9's label and lit up with row 9's cursor). Fix: the element wui_init stores in s_rows[9]
+   (s_gui_n - 2). Note: `grey[9]` (wui_row) and `g[9]` (wui_grey) are menu+0xad, also the sub-list's first row flag
+   (0x5c4160 writes +0xad..+0xb2): harmless while row 9 exists only with Provision Division unlocked (S).
+2. The picker's fifth row (not settled): GU's cursor has no 4-row clamp (setup 0x54edec: +0xe = +0x14 = n, +0x12 = 1;
+   move 0x54ee98 wraps at vt+0x2c = 0x54f2e8 -> 0x557d58, +0x14 % +0xe else +0xe = 5; GU opens its own 5-row sub-list
+   the same way at 0x7144bc; C). No code in 0x712000..0x72c000 writes the sub-cursor box+0x15d..0x164; the log has no
+   `slot k = type 4` and no refusal line. Diagnostic: wui_sub logs the cursor fields after cursor_move on each change.
+3. Item bar (C unless marked):
+   - The quest bar is cUIOCPanelItemSelectorL / S with their own copies of the vt38 icon loop (L 0x651434, vtable
+     0x17798cc; S 0x651ac0, vtable 0x1779988); wyb_icon hooks only the base copy 0x650d04, so the stone icon, its
+     grey, SE 425 and SE 431 never run (log: no `(set 2)`, no 425 / 431). Their vt39 tail-call the base (0x651494 /
+     0x651b20), which is why wyb_sel works. Fix: the same body at 0x651478 (L) / 0x651b04 (S) (`ldr r0, [r4, #0x9c]`
+     after `bl 0x54e96c`, r4 = panel, r6 = entry offset).
+   - A stone beside the selected one: the neighbour loop 0x650fac calls 0x19b670 with index 50 / 51, gets 0 and reads
+     `ldrh r1, [r0]` at address 0 (Recomp returned item 0 = hidden; a null read elsewhere, S); the form window has the
+     same at 0x563350. Fix: bar_call rows at 0x650fac (exit 0x650fb0) and 0x563350 (exit 0x563354).
+   - The red cross: 0x54e96c shows sprite ent+0x18 in a quest when ent[0x1c] and (vt+0x5bc refuses or the pouch count
+     0x19c21c(mgr, item) is 0), always 0 for a stone. Fix: wyb_icon sets it itself through 0x56e530(panel, ent+8,
+     ent+0x18, show) (GU's own test 0x54eb44: ent+0x18 != [0x163e3d4]).
+   - 4U's Wystone HUD (0xb8f58c) is a widget of three objects per slot: the stone icon while active (cell 66 + type -
+     1), another object while recharging (no UV set), a fading flash when ready again (alpha from its +436 timer). It
+     reads no timer ratio: a state, not a countdown (C); whether the recharge object animates is unknown (G).
+4. Use effect (C): the activation ends in `b 0xb37294(pl, slot)`: effect 0xc088d8 group 1, file 118 of the table
+   0xef895c = effect\efl\qe\qe008\qe008_024 on the hunter, element mask 1 << slot (0xb372d0), + SE 425; 4U repeats it
+   every 60 units while active. Ours posts none.
+5. Sounds: 4U plays SE 425 with the effect at the activation and every 60 units (1 s) while active, SE 431 (2D) when a
+   stone is ready again, nothing at active -> recharge (0xb184b8..0xb18524) (C). All are in our bank (se4u.c). Ours
+   play 426 / 424 at a use (no 4U request found for either, G) and AURA_SEC 2.0 (should be 1 s).
+6. Durations x 2 (C): FPS_4U 30 in wystone.c; 4U's timers subtract the frame delta (0xb0709c, [obj+20]) at 60 units per
+   second (the nine table values / 60 are the maintainer's seconds; frenzy.c already uses 60). The active and
+   recharge times both halve. The quest clock itself is right: GU's 0x3a0f64 computes elapsed minutes the same way.

@@ -706,3 +706,79 @@ dump/playtest_logs/ (frenzy-apex-playtest1_2026-11-29.txt, frenzy-apex-playtest2
 - Apex look: an Apex must show its species' Apex markers, e.g. Seregios' scales always in their enraged (flared)
   state; ours don't (4U: trace what the Apex state forces per class, likely the rage parts / material state).
 - 1065 not played (the maintainer didn't know which quest item 5 meant); LDN not played.
+
+## Playtest 2 research (2026-11-30; no code changed; C / S / G as above)
+### Battlequarters quests: 11392 fails at once, "Fortress" on the boards
+- Three Apex quests run on the Battlequarters alias (questData stage 26): 11383 (Apex Seregios), 11385 (Apex Rajang),
+  11392 (Apex Tigrex) (C, built questData). The frenzy quest builder takes its G4 template's questPlus
+  (questPlus_0000): fortress HP 0 / 0, no Dragonator (C, read from the built arcs). On stage 26 a fortress HP of 0
+  fails the quest at once: the Gogmazios builder's bq_plus records it (in-game test 2026-10-18) and ships 600 / 600,
+  Dragonator usable at once, reuse 600 s (monsters/gogmazios/tools/build_gog_quest.py). The log agrees: spawn, then
+  `320 gone` a few lines after the quest photo (C).
+- Their boss spawns in area 3 (C, built setEmMain): the builder copies 4U's area byte, but 4U m19's areas a00 / a01 /
+  a03 are the alias' 0 / 1 / 2 (maps/battlequarters/package.toml maprec; Gogmazios' builder: 4U area byte 3 = alias
+  area 2, BQ_AREA). Area 3 does not exist on the alias.
+- The Battlequarters gimmick drivers (monsters/gogmazios/module/stage_*.c: 4U's Dragonator, doors / wall, cart loop,
+  Demolisher, floor cannons) all test stage_alias_active(), which is true for Gogmazios' two quests only (C,
+  monsters/gogmazios/module/stage.c). Without them GU's Fortress logic runs on the alias: 4 spears (4U has 2), the
+  Dragonator waits for a siege phase that never comes, the cart runs GU's linear rail. 4U's own conditions: the
+  Dragonator for every quest (0x6b0ce0, reuse 10 min), the doors / wall trigger for every quest (0x6b70cc: first large
+  monster's HP <= 40 % after 10 min), the floor cannons only with em 89 in the quest (0x6aa2d0 / 0x6aa550) (C, as
+  traced in those files' headers).
+- "Fortress": the Battlequarters map has no board name (out/port_monsters.c: port_stages battlequarters board_name 0,
+  C), so Gogmazios' quests show GU's "Fortress" too; Sunken Hollow carries its own ([[map]] + [map.append] stage_name,
+  maps/sunken_hollow/tools/stage_name_sunken_hollow.py, 4U mapName). Speartip Crag has the same gap (board_name 0).
+
+### Eyes and glows (frenzy layer)
+- Visibility is not the cause (C): GU's draw reads the same words (rec+0x110) that Gogmazios' tar groups use and
+  draw by; the log shows groups 50 / 51 on and the plain eye hidden on Apex Seregios (hide 2) and Apex Diablos (hide
+  5). The overlay mesh records match GU's own (drawMode 0xEFFF, format 0x14D40022 as Capcom's add_const meshes, LOD
+  255, unique mesh numbers, envelopes consistent) and every texture they name is in the arc (C).
+- The frenzy eye is drawn as a LIT eye (C): its material is GU's eye material of the species (features FLighting /
+  FBRDF / FShininess) where 4U draws it unlit (CBMaterialStd diffuse 0, emission 1: the texel itself). On the species
+  with their own copy (Diablos, Rathian, Rathalos, Kecha Wacha, Zamtrios, Zinogre) the copy also binds the red albedo
+  as its tSpecularMap (GU's own eye uses its BM+A there): full specular on the red texels (S: washes the red out).
+  GU has an unlit eye preset: Brachydios' XfB__E_m04_eye (opaque, FAlbedo + FConstantColor + FConstantOutput, no
+  FLighting), Capcom's conversion of a self-lit 4U eye (C).
+- GU's atlas is not 4U's under several overlays (C, texels at the meshes' own UVs, ours vs 4U's, p90): Yian Kut-Ku's
+  frenzy eye beige (210, 155, 140) vs 4U red (179, 10, 5); Khezu's overlay near-white (186, 184, 180) vs 4U dark
+  purple (42, 27, 126) (an additive white sheet over 571 vertices); Deviljho's overlays black (6, 0, 0) vs 4U dark
+  red (74, 14, 34). GU_ATLAS / ON_GU_MATERIAL chose GU's texture by correlation, which ignores brightness and hue.
+  Matching: Seregios, Rajang, Seltas Queen, and every species already on 4U's own texture (Tigrex, Diablos).
+- What 4U shows (C, 4U data): the red frenzy eyeball exists on the 18 species whose plain eye 4U hides (s_look) and
+  on Congalala, Kecha Wacha, Seltas, Seltas Queen and the Desert pair (drawn beside the plain eye). Tigrex and
+  Deviljho have none: their frenzy layer is a dim static additive glow (4U texel x 1.8 / x 1.0, no material animation
+  on any 'vir' material). The bright red around Deviljho's eye in the maintainer's 4U shots matches his RAGE material
+  m02_body_k (4U animates its constant alpha 0 -> 1 on rage; GU keeps the same mesh and does the same) (S). No eye
+  trail found in 4U's frenzy MEF / EFL / material data (G: none found; 1020..1025 are the plain rage effects,
+  0x91a704).
+
+### Apex: aggro, re-Apex, look
+- Aggro (C): GU's perception 0x7f0cc (4U 0x91f928) returns at once while statusBit(0xfd) holds (0x7f29c `mov r1,
+  #0xfd`, `bl 0xa1fc8`); 4U's test (0x91f9f0) is `tst [W+0x7e80], #0xdd`, without the Apex bit 0x20, which frenzy.c
+  sets every frame for GU's leftover Apex gates (GU itself never sets 0x20: its rec+0x5e08 writers OR only 2 / 8, S).
+  So an Apex never looks or listens for hunters and skips the hit events (rec+0x362 bits) handled after that return;
+  a reaction action is what brings it into combat (S). Frenzied state-1 monsters never set the bit (C). The
+  perception runs on the controlling machine only (this+0x7420 gate, C).
+- Re-Apex (C): 4U's countdown after a weakening is W+0x7ad6 = 130 s for the 8 species (table 0xffec86) minus 15 s per
+  earlier weakening, at least 60 s (the rank-class factor table 0x10b87d0 is bss, read only: 0, S), x 60 units,
+  counted by 0x93c9bc: frenzy.c does the same (the log's 130 s). The difference is the action request: 4U asks for the
+  Apex action (list 21) at every think-list choice (0x945e60 -> 0x94ca24: countdown 0, able to act, W+0x34c == 1, a
+  hunter in range), frenzy_pick only when GU picks an attack (`regs[R1] == 7`).
+- Found on the way (C): GU's questRank 0x3a8d68 returns 0, 1, 3 or 5, so frenzy.c's `questRank(q) == 2` (4U's rank
+  class 2: weaken threshold 115, Apex Seregios 180 s) never holds; which GU rank is 4U's class 2 is open (G).
+- Apex look, shared (C): 4U's aura 0x919f38 has an Apex branch (0x91a1b0..0x91a440) frenzy_aura does not port: while
+  Apex, MEF 1030 (the Apex em's own EFL em1NN_100, Gravios em115_101) on its own timer (record interval 18 units,
+  Seregios 24) and 1013 every 40 units, no 1014 / 1015, each skipped in state class 4. build_apex_arc.py ships 1030.
+- Per species (C; every 4U class function testing the Apex bit, and every cond-7 look-word writer, read):
+  - Tigrex: 4U 0x711144 sets his look bit 1 (cond-7 rows: group 1 hidden, 2 shown) on rage OR 0x90f97c OR frenzied OR
+    Apex; GU's twin 0xe23764 dropped the frenzy / Apex terms; GU applies it as applyPartsState(this, rageOn != 0)
+    (0xe25578 / 0xe2558c in vt132 0xe25530). Frenzied GU Tigrex should show it too.
+  - Seregios: no Apex hold of the flare in 4U's code (scale flare = scaleObj(this+0x8d88)+0xe4 from rageOn or two
+    actions at vt77 0x8b4d1c, copied to the look bits at vt50 0x8b3bb0; per-region flares from motion flags vt91
+    0x8b5f48; em122's motions = em088's; the rage countdown 0x936664 / build-up 0x93674c test no Apex). An Apex rage
+    lasts 3600 f (0x93ef30) though, and 1030 adds the Apex aura: what the maintainer remembers may be those (G).
+  - Zinogre: 4U 0x859920 shows group 51 (look bit 0x80) while frenzied or Apex only with the head (part 0) unbroken;
+    frenzy_look shows it regardless (S that our 51 is that mesh).
+  - Rajang: the golden fur follows rage only; the one Apex test only skips a second material block, kept in GU
+    (0xde5bcc). Deviljho, Gravios, Diablos, Tidal Najarala: no cond-7 row tied to Apex; their Apex code is behaviour.
