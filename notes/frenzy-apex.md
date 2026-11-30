@@ -904,3 +904,54 @@ Play, close the game; I read the log and ask only about sound and looks.
 3. Questions after: did the music start at the notice on both maps; did the Apex on Battlequarters still feel slower;
    on Battlequarters, were the fully dark parts the ones facing away from the light or the whole monster in the
    arena's shadow?
+
+## Playtest 4 (2026-11-30, build cd88934): results
+Log kept locally: dump/playtest_logs/frenzy-apex-playtest4_2026-11-30.txt. Played 11392 (Battlequarters) and 11394
+(Sunken Hollow), Wystones on both.
+- Battlequarters: "not fixed, nothing is fixed. And the apex music started before even the fight was engaged (still
+  spotted, but not engaged)". Sunken Hollow: "no regression". Wystones: "all good, the only thing that looks weird is
+  the icon redrawn that updates its position every frame and therefore causes some flicker".
+- The maintainer's answers (2026-11-30): slow = "the monsters only would be more logical" (the hunter did not seem
+  slower, not compared); the dark parts: "only part of the monsters, and not always black"; the spotted loop: 4U's.
+- Log, both maps alike (C): the notice -> jingle 20, GU music state 5 (entry state 1) for ~7.6 s with channel 1 idle
+  (silence), then state 0 -> 7 and `bgm Perfect` while the record still said alert 2 (frenzy_alert's promotion); no
+  spotted-loop request at all. Speed: mean dt 500/1000, speed 1000 -> 1300 -> 1400 / 1000 and a similar action mix
+  on both maps; quest siege phase 1 on Battlequarters, 0 on Sunken Hollow.
+
+### Playtest 4 research (C unless marked)
+- GU (0x4e4224, caller 0x4e24f0, state machine 0x4e51c8): a first notice at alert 2 gives entry 4 -> music state 1:
+  wait 708 (30ths of a second; state 2 starts bgm_Find_loop 0x15 on channel 1 once under 480, i.e. after 7.6 s), then
+  state 3 (the loop while the entry holds); at alert 1 entry 3 -> state 4: wait 228, then the battle theme. Both waits
+  cover GU's discovery sting (com 10 / 0xe on channel 4, ctl+0x1b9d), which frenzy_notice replaces by 4U's shorter
+  jingle: the rest of the wait was silence on every map. An entry in state 1 blocks the mapping, so engaging during
+  the wait cannot start the theme early.
+- 4U (0x308744, 0x3056bc): the jingles play beside the music; state 1 starts com 10 bgm_Find_loop at once and holds
+  6.5 s, state 4 waits 0.5 s (x the frame-rate constant +0x2c, 30 as GU's units, S). At alert 2 the scan drops the
+  Apex slot +0x1784 while the Perfect has not started (+0x1834 == 0): an Apex watching the hunter gets the normal
+  spotted loop, the Perfect only at alert 1 (pose 9 -> entry 6 -> state 10). frenzy_alert (playtest 3) was wrong.
+- Wystones: part() re-centred each part every frame (PosY + the move flag), the cut moving with the timer. GU's
+  vertex build 0xa4e7b4 anchors a sprite by its ControlPoint +0xa0 (bits 0..1 x, 2..3 y; setter 0xa4a9f4).
+- Sheen (open): the Apex purple is the Lv2 specular colour term, so it depends on the lights and the env cube
+  (Fortress' AmbientLight / env cube, 4U m19's weak key light). Next: an offline look at both.
+
+### Playtest 4 fixes (2026-11-30)
+- frenzy_alert removed. Hooks frenzy_wait_find 0x4e539c / frenzy_wait_fight 0x4e5520 (the state machine's stores of
+  708 / 228, r1, r4 = ctl): where frenzy_notice replaced GU's sting for that unit, 4U's 195 / 15 (6.5 s / 0.5 s);
+  log `frenzy: notice wait 708 -> 4U's 195`.
+- 4U's spotted loop: shared/frenzy bgm_Find_loop (4U com 10, -1.0 dB) as sequence 0x909 of bgm_frenzy.stqr
+  (allocations.toml frenzy bgm_ids); bgm.c bgm_play_c turns GU's kind-2 request of 0x15 for one of our monsters'
+  units (frenzy_find_loop, sp4 = the unit key) into 0x909 (`frenzy: bgm play ch 1 kind 2 slot 0 id 909`).
+- Wystones: each part anchored at the whole icon's top / bottom edge (ControlPoint 0 / 8 with GU's x bits; MT's enum
+  naming, S), so its position changes only with the state; GU's ControlPoint restored with its other values.
+- Slowness: `frenzy: <id> 600 updates in <ms> ms: ... ground <units>` (real time from svcGetSystemTick, util.h
+  systick now shared with savefile.c; ground = the record's x / z path, steps over 300 skipped).
+
+## Playtest 5 checklist (one build; Xbox letters, confirm = B, back = A)
+Play, close the game; I read the log and ask only about sound and looks.
+1. 11392 Apex Tigrex (Battlequarters, hub G4): let it spot you without attacking and keep away: 4U's Apex jingle and
+   4U's spotted loop at once, no silence; the Apex theme (Perfect) only once it engages. Then fight a few minutes.
+2. 11394 Apex Tigrex (Sunken Hollow, hub G4): the same; on a second try hit it before it sees you: the Apex theme
+   right after the jingle.
+3. Wystones: use one, watch the icon while active and recharging: no flicker, the two parts still line up.
+4. Questions after: the spotted loop and the theme's start on both maps; the stone icon; on Battlequarters, did the
+   Apex still feel slower, and did your hunter feel normal?

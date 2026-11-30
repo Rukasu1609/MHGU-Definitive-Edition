@@ -757,3 +757,13 @@ and every second, 431, no 424 / 426), 6 (FPS_4U 60). See "Wystones in the module
   with 4U's ready flash (white, alpha 20 a unit up to 12.5 units, back down to 0 at 25). Log: per local slot, the
   first time and at each state change seen in the window, `wystone: item window entry k: stone t <state>, N% left`.
   Untested in game.
+
+## Playtest 4 (2026-11-30, build cd88934)
+- The maintainer: "All good, the only thing that looks weird is the icon redrawn that updates its position every
+  frame and therefore causes some flicker". The item window display, states, pulse, sounds and use effect work
+  (log: `wystone: item window entry ...`, SE 425 and PEL 2901 every second while active).
+- Cause (C for the code, S for the flicker's mechanism): part() moved each part's centre every frame as the cut
+  moved (PosY + GU's move flag), on top of the size change. Fix: each part anchored at the whole icon's top / bottom
+  edge through GU's ControlPoint setter 0xa4a9f4 (the vertex build 0xa4e7b4 reads +0xa0 bits 0..3), so only its size
+  and texture rect follow the timer; GU's ControlPoint (5, centred) restored with the rest when the entry shows
+  another item. Checklist: notes/frenzy-apex.md "Playtest 5 checklist" item 3.

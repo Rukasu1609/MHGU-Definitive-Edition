@@ -692,9 +692,15 @@ struct frz {
 #define ACTIVE(f) ((f)->on || (f)->apex)   /* 4U's (W+0x53a or Apex) */
 #define FRZ_N 16                /* the enemy manager has 10 monster slots */
 static struct frz s_frz[FRZ_N];
+/* playtest 4: the speed numbers match Sunken Hollow's and the maintainer thinks only the monsters are slow on
+ * Battlequarters: real time (the frame rate) and ground covered per summary, per s_frz entry, reset at its first update
+ * (outside struct frz: its clear at frenzy_dtor stays inline) */
+static struct { uint32_t t0; float dist, last[2]; } s_walk[FRZ_N];
+#define STEP_MAX 300.0f         /* a longer step in one update is an area change, not ground covered */
 static void bgm_load(void);     /* frenzy_bgm, below */
 static void bgm_diag(struct frz *f);
 static uint32_t s_bgm_last;     /* frenzy_bgm's last answer, reset at a spawn: each quest logs its first pick */
+static uint32_t s_sting;        /* the unit key + 1 of the notice whose GU sting frenzy_notice replaced (frenzy_wait) */
 static void *s_pack, *s_unpack; /* the monster whose action message is being packed / unpacked */
 static uint32_t s_rand = 0x2545f491u;
 
@@ -873,7 +879,7 @@ static struct frz *state_of(void *self)
             logf("frenzy: %x is boss slot %d (quest siege phase %u)", id, boss_slot(self), q ? q[0x1776] : 0xff);
             spawn(f);
             bgm_load();
-            s_bgm_last = 0;
+            s_bgm_last = s_sting = 0;
             return f;
         }
         logf("frenzy: %x: no free entry", id);
@@ -1092,11 +1098,22 @@ int frenzy_frame_c(uint32_t *regs)
     if (!f) return 0;
     bgm_diag(f);
     f->dt_sum += FIELD(float, self, EN_DT);
+    float x = FIELD(float, REC(self), REC_POS_X), z = FIELD(float, REC(self), REC_POS_X + 8), d2;
+    typeof(s_walk[0]) *w = &s_walk[f - s_frz];
+    d2 = (x - w->last[0]) * (x - w->last[0]) + (z - w->last[1]) * (z - w->last[1]);
+    if (!f->frames) w->t0 = systick(0), w->dist = 0.0f;
+    else if (d2 < STEP_MAX * STEP_MAX) {
+        float d;
+        __asm__("vsqrt.f32 %0, %1" : "=t"(d) : "t"(d2));    /* no libm in the module */
+        w->dist += d;
+    }
+    w->last[0] = x, w->last[1] = z;
     if (++f->frames == 600) {   /* playtest 3's slow Apex on Battlequarters: frame pacing, speed factor, moves vs attacks */
         if (f->sum_n < 60 && ++f->sum_n)
-            logf("frenzy: %x 600 updates: mean dt %u/1000, speed %u/1000, action starts: move %u attack %u other %u",
-                 f->id, (uint32_t)(f->dt_sum / 0.6f), (uint32_t)(FIELD(float, REC(self), REC_SPEED) * 1000.0f),
-                 f->acts[0], f->acts[1], f->acts[2]);
+            logf("frenzy: %x 600 updates in %u ms: mean dt %u/1000, speed %u/1000, ground %u, action starts: move %u "
+                 "attack %u other %u", f->id, (systick(0) - w->t0) / 19200u, (uint32_t)(f->dt_sum / 0.6f),
+                 (uint32_t)(FIELD(float, REC(self), REC_SPEED) * 1000.0f), (uint32_t)w->dist, f->acts[0], f->acts[1],
+                 f->acts[2]);
         f->frames = f->acts[0] = f->acts[1] = f->acts[2] = 0;
         f->dt_sum = 0.0f;
     }
@@ -1563,21 +1580,39 @@ uint32_t frenzy_bgm(void **stqr)
 /* the STQR holding sequence id (bgm.c bgm_stqr_c), 0 = not ours */
 void *frenzy_bgm_stqr(uint32_t id)
 {
-    return s_bgm && (id == FRENZY_BGM_ID0 || id == FRENZY_BGM_ID1 || id == FRENZY_BGM_ID2) ? s_bgm : 0;
+    return s_bgm && (id == FRENZY_BGM_ID0 || id == FRENZY_BGM_ID1 || id == FRENZY_BGM_ID2 || id == FRENZY_BGM_ID3) ?
+           s_bgm : 0;
 }
 
-/* GU's scan 0x4e4224 at 0x4e4d2c, r4 = the alert it just loaded from the record r1 (C). GU picks a battle theme only
- * at alert 1 (entry state 5; frenzy_bgm answers there); at alert 2 it plays bgm_Find_loop (channel 1, when free), and
- * it promotes alert 2 to 1 itself for its own em types (the switch at 0x4e4d38, which also sets the notice flag). 4U's
- * scan 0x308744 gives our poses their slot at alert 1 or 2 (C), so the frenzy / Apex music plays from the first notice
- * (S: 4U's state machine 0x3056bc not traced at alert 2). Playtest 3: silence until engaged on Battlequarters. Alert 2
- * -> 1 only: the notice flag +0x1b5c stays the scan's, so frenzy_notice still sees the first notice */
-int frenzy_alert_c(uint32_t *regs)
+/* 4U's spotted loop (com 10 bgm_Find_loop, our sequence FRENZY_BGM_ID3) for the unit of key (rec+0x1b6) when it is
+ * one of our monsters (the maintainer's choice, 2026-11-30: 4U's loop, not GU's 0x15); 0 = GU's own */
+uint32_t frenzy_find_loop(uint32_t key)
 {
-    struct frz *f = find_rec((const uint8_t *)regs[R1]);
-    if (f && regs[R4] == 2 && (f->pose == 8 || f->pose == 9 || f->pose == 7 || f->pose == 2)) regs[R4] = 1;
+    for (int i = 0; s_bgm && i < FRZ_N; i++)
+        if (s_frz[i].self && FIELD(uint16_t, REC(s_frz[i].self), 0x1b6) == key) return FRENZY_BGM_ID3;
     return 0;
 }
+
+/* GU's music state machine 0x4e51c8 starting the wait of a notice (r4 the sound control, r1 the time it stores at
+ * ctl+0x1b98 in 30ths of a second, ctl+0x1b93 the scan entry it serves; C): state 1 (alert 2) waits 708, its
+ * bgm_Find_loop starting once under 480, i.e. after GU's 7.6 s discovery sting; state 4 (alert 1) waits 228, the
+ * battle theme after the same 7.6 s. 4U's 0x3056bc plays its jingles beside the music: state 1 starts the spotted loop
+ * at once and holds 6.5 s, state 4 waits 0.5 s (C; x its frame-rate constant, 30 as GU's units, S). Where frenzy_notice
+ * replaced GU's sting by 4U's jingle the wait is 4U's (playtest 4: 7.6 s of silence after the jingle); GU's sting keeps
+ * GU's. The Apex theme waits for alert 1 as in 4U, whose scan drops the Apex slot at alert 2 until its Perfect has
+ * started (0x308744: +0x1784 = 0xff while +0x1834 == 0, C) */
+static void wait_4u(uint32_t *regs, float wait)
+{
+    const uint8_t *c = (const uint8_t *)regs[R4];
+    uint8_t k = c[0x1b93];
+    union { uint32_t u; float f; } gu = { regs[R1] }, w = { .f = wait };
+    if (!s_sting || k > 3 || FIELD(uint16_t, c, 0x1b5e + 0xc * k) + 1u != s_sting) return;
+    s_sting = 0;
+    logf("frenzy: notice wait %u -> 4U's %u (30ths of a second)", (uint32_t)gu.f, (uint32_t)wait);
+    regs[R1] = w.u;
+}
+int frenzy_wait_find_c(uint32_t *regs) { wait_4u(regs, 6.5f * 30.0f); return 0; }
+int frenzy_wait_fight_c(uint32_t *regs) { wait_4u(regs, 0.5f * 30.0f); return 0; }
 
 /* playtest 3's silence at alert 2 on Battlequarters only, cause not found statically: GU's music state ctl+0x1b92, this
  * unit's scan entry (state +0x1b5b, notice flag +0x1b5c; key +0x1b5e = rec+0x1b6), ctl+0x24 and channel 1, on change.
@@ -1613,6 +1648,7 @@ HI_ENTRY(frenzy_notice)
     uint32_t jingle = !f ? 0 : f->on ? 19 : f->apex_once && (f->pose == 8 || f->pose == 9) ? 20 : 0;
     if (!jingle) return 0;
     regs[R1] = (uint32_t)(uintptr_t)&s_dummy;
+    s_sting = FIELD(uint16_t, REC(f->self), 0x1b6) + 1u;
     logf("frenzy: %x first notice: 4U jingle %u instead of GU's discovery sting", f->id, jingle);
     se4u_play(0, jingle);
     return 0;

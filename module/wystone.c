@@ -144,7 +144,7 @@ static struct hunter s_h[HUNTERS];
 /* the item window's sprites a stone was drawn on (entry k: [2k] its icon, [2k + 1] its second sprite) with GU's values
  * to give back; spr 0 = GU's own (header "The item bar") */
 #define WIN_ENTRIES 6
-static struct { uint8_t *spr; float size[2], y, rect[4]; uint32_t colour; } s_gu[2 * WIN_ENTRIES];
+static struct { uint8_t *spr; float size[2], y, rect[4]; uint32_t colour; uint8_t cp; } s_gu[2 * WIN_ENTRIES];
 static uint8_t s_seen[2];       /* the state + 1 the window last logged per local slot, 0 = none yet this quest */
 
 /* the last hunter hit the damage hooks saw (frenzy_hit's term) and the monster whose statuses it blocks */
@@ -408,6 +408,10 @@ HI_ENTRY(wystone_brace)
 #define SPR_SIZE    0xb4        /* Size x, y (getter 0xa4dc3c; set through spr_size, which redraws it) */
 #define SPR_RECT    0x10c       /* mTextureRect x0, y0, x1, y1 (getter 0xa4fb4c) */
 #define SPR_COLOUR  0xa4        /* VertexColor of the first of its 4 vertices (0xa4e0b8; 0x54700c sets all 4 alike) */
+#define SPR_CP      0xa0        /* ControlPoint, bits 0..3: x in 0..1 (0 left, 1 middle, 2 right), y in 2..3 (0 top, 4
+                                   middle, 8 bottom; the vertex build 0xa4e7b4, C; top / bottom as MT's enum, S) */
+#define CP_TOP      0u
+#define CP_BOTTOM   8u
 
 typedef uint32_t (*bar_next_t)(void *mgr, uint32_t index, uint32_t back);
 typedef uint32_t (*colour_t)(void *table, uint32_t colour, uint32_t a);
@@ -416,8 +420,10 @@ typedef void (*ui_rect_t)(void *panel, uint32_t a, uint32_t b, const float *rect
 typedef void (*ui_show_t)(void *panel, uint32_t a, uint32_t b, uint32_t on);
 typedef const uint8_t *(*item_record_t)(void *mgr, uint32_t id);
 typedef void (*spr_size_t)(void *spr, const float *size);
+typedef void (*spr_cp_t)(void *spr, uint32_t cp);
 #define bar_next    FN(bar_next_t, 0x19bfcc)
 #define spr_size    FN(spr_size_t, 0xa4fbf4)     /* cGUIObjTexture vt28: the Size property's setter (vt +0x70) */
+#define spr_cp      FN(spr_cp_t, 0xa4a9f4)       /* the ControlPoint setter (bits 0..3, then the vertices' rebuild) */
 #define colour_of   FN(colour_t, 0x560d3c)       /* 0x54ea5c */
 #define ui_colour   FN(ui_colour_t, 0x56e6fc)    /* 0x54ea70 */
 #define ui_rect     FN(ui_rect_t, 0x56eec8)      /* 0x54ea38 */
@@ -561,9 +567,10 @@ static uint32_t tint(uint32_t c, uint32_t g, float t, float k)
     return out;
 }
 
-/* window sprite i (s_gu) shows fraction h of cell r: its top part (top) or its bottom part, moved by half the cut so
- * the part stays where it sits in the whole icon (the sprites are centred: ControlPoint 5, bits 0..1 / 2..3 = middle
- * in the vertex build 0xa4e7b4; PosY grows downwards as menu_left's rows, S) */
+/* window sprite i (s_gu) shows fraction h of cell r: its top part (top) or its bottom part, anchored at the whole
+ * icon's top / bottom edge (GU's sprites are centred, ControlPoint 5), so only its size and rect follow the timer and
+ * it moves only when the state changes (playtest 4: re-centring it every frame flickered); PosY grows downwards as
+ * menu_left's rows (S) */
 static void part(uint8_t *win, uint32_t a, uint32_t obj, uint8_t *spr, int i, const float *r, int top, float h,
                  uint32_t colour)
 {
@@ -573,14 +580,16 @@ static void part(uint8_t *win, uint32_t a, uint32_t obj, uint8_t *spr, int i, co
         for (int j = 0; j < 4; j++) s_gu[i].rect[j] = FIELD(float, spr, SPR_RECT + 4 * j);
         s_gu[i].size[0] = FIELD(float, spr, SPR_SIZE), s_gu[i].size[1] = FIELD(float, spr, SPR_SIZE + 4);
         s_gu[i].y = FIELD(float, spr, SPR_POSY), s_gu[i].colour = FIELD(uint32_t, spr, SPR_COLOUR);
+        s_gu[i].cp = (uint8_t)(FIELD(uint32_t, spr, SPR_CP) & 0xf);
     }
     size[0] = s_gu[i].size[0], size[1] = s_gu[i].size[1] * h;
-    y = s_gu[i].y + (top ? -0.5f : 0.5f) * (s_gu[i].size[1] - size[1]);
+    y = s_gu[i].y + (top ? -0.5f : 0.5f) * s_gu[i].size[1];
     if (top) q[3] = r[1] + (r[3] - r[1]) * h;
     else q[1] = r[3] - (r[3] - r[1]) * h;
+    spr_cp(spr, (s_gu[i].cp & 3u) | (top ? CP_TOP : CP_BOTTOM));
+    if (FIELD(float, spr, SPR_POSY) != y) FIELD(float, spr, SPR_POSY) = y, FIELD(uint32_t, spr, SPR_FLAGS) |= SPR_MOVED;
     spr_size(spr, size);
     ui_rect(win, a, obj, q);
-    if (FIELD(float, spr, SPR_POSY) != y) FIELD(float, spr, SPR_POSY) = y, FIELD(uint32_t, spr, SPR_FLAGS) |= SPR_MOVED;
     ui_colour(win, a, obj, colour);
     ui_show(win, a, obj, h > 0.0f);
 }
@@ -592,6 +601,7 @@ static void restore(uint8_t *win, uint32_t a, uint32_t obj, uint8_t *spr, int i)
     if (!s_gu[i].spr) return;
     if (s_gu[i].spr == spr) {
         icons_item_own(spr, 0);
+        spr_cp(spr, s_gu[i].cp);
         spr_size(spr, s_gu[i].size);
         FIELD(float, spr, SPR_POSY) = s_gu[i].y, FIELD(uint32_t, spr, SPR_FLAGS) |= SPR_MOVED;
         if (i & 1) ui_rect(win, a, obj, s_gu[i].rect), ui_colour(win, a, obj, s_gu[i].colour);

@@ -39,8 +39,11 @@ version = "3.2.0"          # 3.2.0: Black Diablos (uEm007_00 variant 2: variant 
                            #        S bar selectors and beside the selected entry, 4U's use effect, sounds and
                            #        60-units timers (wystone.c, wystone_ui.c); playtest 3 fixes: the stones'
                            #        display on GU's item window (cUIOFormItemWindow) as 4U's split glow / dim, the
-                           #        cross only while recharging (wystone.c wyb_window); an Apex's music from its
-                           #        first notice (frenzy.c frenzy_alert), music / speed diagnostics;
+                           #        cross only while recharging (wystone.c wyb_window); music / speed diagnostics;
+                           #        playtest 4 fixes: 4U's notice waits where 4U's jingle replaces GU's sting and 4U's
+                           #        spotted loop for frenzy / Apex monsters (frenzy.c frenzy_wait, frenzy_find_loop;
+                           #        bgm.c bgm_play), the Apex theme only once engaged as 4U; the stone icon's parts
+                           #        anchored at their edges (wystone.c part); real time and ground per 600 updates;
                            # 3.1.2: G-rank Crimson Fatalis' heat haze at full strength in its zone, half outside it
                            #        (em013_06_zone.c);
                            # 3.1.1: battle theme hooks at the selector's four calls, off the bytes the Forge

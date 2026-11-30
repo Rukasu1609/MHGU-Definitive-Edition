@@ -170,13 +170,19 @@ int bgm_stqr_c(uint32_t *regs)
 }
 
 /* 0x4e34a4(ctl, r1 channel, r2 kind, r3 STQR slot 0..4 = ctl+0x1a80+4*slot, sp0 sequence id, sp4 follow-up id,
- * sp8 force): sSoundControl "play stream request". Log only (while a registered monster's quest runs, or a frenzy /
- * Apex monster lives: playtest 3's silence at alert 2 on Battlequarters; bounded): shows which area / jingle / battle
- * sequences GU asks for (slot, id) and whether the slot holds an STQR at all. */
+ * sp8 force): sSoundControl "play stream request". GU's spotted loop (kind 2, com 0x15 bgm_Find_loop, sp4 = the unit
+ * key; 0x4e51c8 states 2 / 3 / 6, C) becomes 4U's for a frenzy / Apex monster (frenzy_find_loop; sp0 is the caller's
+ * stack word, so the request and the channel's playing id both carry ours, and GU's repeat finds it playing). Then log
+ * only (while a registered monster's quest runs, or a frenzy / Apex monster lives; bounded): which area / jingle /
+ * battle sequences GU asks for (slot, id) and whether the slot holds an STQR at all. */
 enum { SP0 = 8 };
+#define KIND_FIND 2
+#define GU_FIND_LOOP 0x15
 int bgm_play_c(uint32_t *regs)
 {
     static uint32_t s_frz_n, s_key;
+    uint32_t find = regs[R2] == KIND_FIND && regs[SP0] == GU_FIND_LOOP ? frenzy_find_loop(regs[SP0 + 1] & 0xffff) : 0;
+    if (find) regs[SP0] = find;
     const char *port = frenzy_monster() ? "frenzy" : 0;
     uint32_t *n = &s_frz_n, key = regs[R1] | regs[R2] << 4 | regs[R3] << 8 | regs[SP0] << 12;
     for (uint32_t i = 0; i < s_count; i++)

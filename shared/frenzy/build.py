@@ -28,7 +28,7 @@ def arcs():
 
 STEPS = [
     ('arcs', 'frenzy arcs emNNN_15.arc (29 species + AREA_ONLY)', arcs),
-    ('bgm', 'the frenzy / Apex music: 4U VirusFind_loop, Perfect, Perfect_loop -> mhgu_de\\bgm_frenzy STQR + opus',
+    ('bgm', 'the frenzy / Apex music: 4U VirusFind_loop, Perfect, Perfect_loop, Find_loop -> mhgu_de\\bgm_frenzy STQR + opus',
      lambda: [py(os.path.join(PKG, 'tools', 'bgm_frenzy.py'))]),
     ('quests', 'the frenzy quests (allocations.toml [[shared]])',
      lambda: [py(os.path.join(PKG, 'tools', 'build_frenzy_quest.py'))]),
