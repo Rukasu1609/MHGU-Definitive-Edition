@@ -1050,3 +1050,29 @@ Log kept locally: dump/playtest_logs/frenzy-apex-playtest6_2026-11-30.txt.
 - Candidates (none confirmed): (A) align the shadow with the sun as GU does: 4U's sun direction on PL01 too (no
   light added); (B) 4U's camera light through GU's own EM02 (same light count) with a camera-relative direction
   (uLight attr bit 0x10: vt10 turns mDir by the camera matrix, C; not traced further). Ask the maintainer before a build.
+
+### Playtest 6 research, round 2 (2026-11-30, the maintainer: "trace more first"; no code changed)
+- Shadow (C): uStableShadow_vt10 0x975758: with mTargetLightEnable +0x70 set and mpTargetLight +0x6c an infinite
+  light, mLightDir +0x160 = the target's mDir +0x3c0 every update (uLightSpaceShadow_vt10 0x9731b4 the same). Our
+  StableShadows target entry 1 = PL01, so the shadow comes from GU's hunter light while EM01 (ShadowGroup0 1.0) is
+  4U's sun: candidate A stands.
+- Direct-light cap (C): the gatherer's maximum is the model's mMaxLightNum (accessors 0x890814 / 0x890820: model
+  +0x108 bits 25..28), passed by every model draw (e.g. 0x8935c4 / 0x893bdc). One spawner sets it from a global
+  (0xa956a0: (*0x21268b4)+0x124 & 15); the monsters' value is not traced. Hemisphere lights do not use it (attr bit 1:
+  they go to the ambient SH in 0xbd0dac; an infinite light with attr bit 1 is left out of the direct list, vt10).
+  With playtest 6, a 3rd direct light for monsters is over the cap (S): candidate B must reuse EM02, not add a light.
+- 4U's camera light (C): uCameraLight is a uInfiniteLight (same vt10 0x362878); its vt9 0x2be700 sets mDir every
+  frame = normalize(eye +0x40 - target +0x60) of the current camera (*(0x105729c)+0x1c). Its balance is used by the
+  3DS shader (not traced; GU's mode 3 = wrap by balance is the nearest, G).
+- GU can do the same without a hook (C for the math): vt10 with mAttr bit 0x10 turns mDir by the current camera's
+  vt19 matrix (camera = (*0x2126504)+0x54, the camera most GU code reads, eye at +0x40); uQuestCamera_vt19 0x1c33c =
+  look-at 0x7c5e4c (eye +0x40, target +0x60, up +0x50), whose third column is normalize(eye - target), so mDir
+  (0, 0, 1) with mAttr 0x10 = 4U's camera-light direction. GU's filters already put mAttr tracks on infinite lights (25
+  objects, value 8), so the track is legal; the mAttr setter 0x92289c replaces +0x30's low byte (the class default is
+  not traced; vt10 needs bits 1 / 2 / 4 clear for any normal light, S: default 0).
+- Playtest 6's hook read 0x184d750 (a camera manager); the camera GU itself uses is (*0x2126504)+0x54 (S: why it never
+  logged). Not needed any more with mAttr 0x10.
+- Plan to propose (data only, no core code, no light added): A = PL01.mDir = 4U's sun (EM01's) so GU's shadow follows
+  it (GU's own rule in 113 / 120 filters); B = where 4U's area has a CameraLight, EM02 becomes it: 4U's colour 1.0 /
+  balance -0.8, mMode 3, mAttr 0x10, mDir (0, 0, 1), ShadowGroup0 0 (two direct lights as now; GU's ground fill from
+  below goes, which 4U never had).
