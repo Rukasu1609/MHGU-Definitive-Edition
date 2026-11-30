@@ -6,8 +6,7 @@ kind = "map"
 title = "Sunken Hollow"
 version = "0.4.3"          # bump on every published change of the map's files
                            # 0.4.3 (2026-11-29): 4U's stage battle theme bgm_stage_02 for monsters without a theme
-                           # of their own (the maintainer's rule; battle STQR in m31d.arc, core 3.2.0 module/bgm.c);
-                           # 4U's camera light on monsters (tools/stage4u2gu.py camera_light, core 3.2.0)
+                           # of their own (the maintainer's rule; battle STQR in m31d.arc, core 3.2.0 module/bgm.c)
                            # 0.4.2 (2026-11-29): into the Black Diablos / Blue Yian Kut-Ku PR on v3.1.1, the map and
                            # its 3 tours only (no Berserk Tetsucabra, no other quests: notes/sunken-hollow.md 24); its
                            # map files byte-equal to 0.4.1; requires core 3.2.0 (its stage hooks are in no shipped core)

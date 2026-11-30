@@ -1007,3 +1007,16 @@ Play, close the game; I read the log and ask only about looks.
    terrain looks as before (not brighter).
 4. Questions after: the sheen and the dark parts on Battlequarters; is any monster now too bright or too glossy on
    one of the four maps?
+
+## Playtest 6 (2026-11-30, build c7662c4): camera light REVERTED
+Log kept locally: dump/playtest_logs/frenzy-apex-playtest6_2026-11-30.txt.
+- The maintainer: Battlequarters not fixed, and Sunken Hollow became like it (black parts, no purple sheen);
+  Dalamadur's checkered skin came back (the symptom Speartip Crag showed on 2026-10-21 while EM02 was off). No `port: camera light` line in the log: stage_camlight never ran (vt10 0x923650 is not
+  what builds these lights' per-frame constants, or not for them), so CAM01 stayed a fixed light from (0, 1, 0).
+- Reading (S): adding a light took a monster's light slot from GU's own (EM02 / EM01): a model takes a bounded set of
+  lights from the collector 0xbd0dac. So the extra light itself is harmful, aimed or not; reverted (c7662c4's code and
+  map data; the packages back to their previous versions).
+- Open: Battlequarters' black parts / no sheen. The playtest-5 comparison stands (BQ: EM01 1.0, balance 0, no mMode;
+  SH: EM01 2.0, mMode 3 from its host; GU's own stages: EM01 1.5..1.8, mMode 3 in most), and Sunken Hollow (before
+  c7662c4) looked right with the same three lights. Next: trace the collector's slot limit and EM02's role first, then
+  compare BQ's three lights with SH's, before any change.
