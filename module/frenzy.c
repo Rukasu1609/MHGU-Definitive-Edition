@@ -1102,11 +1102,7 @@ int frenzy_frame_c(uint32_t *regs)
     typeof(s_walk[0]) *w = &s_walk[f - s_frz];
     d2 = (x - w->last[0]) * (x - w->last[0]) + (z - w->last[1]) * (z - w->last[1]);
     if (!f->frames) w->t0 = systick(0), w->dist = 0.0f;
-    else if (d2 < STEP_MAX * STEP_MAX) {
-        float d;
-        __asm__("vsqrt.f32 %0, %1" : "=t"(d) : "t"(d2));    /* no libm in the module */
-        w->dist += d;
-    }
+    else if (d2 < STEP_MAX * STEP_MAX) w->dist += vsqrtf(d2);
     w->last[0] = x, w->last[1] = z;
     if (++f->frames == 600) {   /* playtest 3's slow Apex on Battlequarters: frame pacing, speed factor, moves vs attacks */
         if (f->sum_n < 60 && ++f->sum_n)
