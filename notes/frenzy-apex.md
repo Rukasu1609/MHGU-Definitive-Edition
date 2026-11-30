@@ -1020,3 +1020,33 @@ Log kept locally: dump/playtest_logs/frenzy-apex-playtest6_2026-11-30.txt.
   SH: EM01 2.0, mMode 3 from its host; GU's own stages: EM01 1.5..1.8, mMode 3 in most), and Sunken Hollow (before
   c7662c4) looked right with the same three lights. Next: trace the collector's slot limit and EM02's role first, then
   compare BQ's three lights with SH's, before any change.
+
+### Playtest 6 research: Battlequarters' black parts / no sheen (2026-11-30; no code changed)
+- uInfiniteLight_vt10 0x923650 (C): mMode +0x44 picks the light's shader function (+0x360, MT hash = jamcrc(name)
+  top 20 bits): 0 / unset FInfiniteLight, 1 FInfiniteLightD, 2 FInfiniteLightS, 3 FInfiniteLightB. With the global
+  flag (*0x1838d64)+0x318 set, GU draws every mode with B: mode 0 = colour x 1, w 1 (plain Lambert, mBalance unused);
+  3 = colour x (1 - |b| / 2), w = b + 1. GU's own filters leave EM01 / EM02 at mode 0 in 96 of 196 (Fortress
+  included), so mode 0 is normal GU; for Battlequarters' balances (EM01 0, EM02 -0.3) modes 0 and 3 differ little (S).
+- uInfiniteLight properties (0x9234c4, C): ShadowGroup0 +0x3c, ShadowGroup1 +0x40 (constants +0x6c / +0x7c), mDir
+  +0x3c0; uLight: mGroup +0x34, mBalance +0x38, mMode +0x44. EM01's ShadowGroup0 1.0 = the sun is masked by the
+  shadow map.
+- 0xbd0dac is the per-model AMBIENT, not the direct lights (C): hemisphere lights -> spherical-harmonic ambient, the
+  first group-matching ambient light -> env cube / colour. The direct lights: 0xbd2adc -> gatherer 0xbd25bc (group,
+  view mask, Draw, technique set), capped by a 4-bit count the draw call passes (`ubfx r3, r1, #25, #4` at every
+  model caller), then sorted (shadow-casting lights first, then technique); the first gets the shadow pass. The cap's
+  source word is not the MOD mesh word (that byte is 0xFF on GU's and our meshes alike): not traced. So playtest 6's
+  "an added light takes a slot" stays S.
+- Shadow (C): StableShadow's mpTargetLight = entry 1 = PL01 (the hunters' key light) on Battlequarters and Sunken
+  Hollow. GU keeps EM01.mDir == PL01.mDir in 113 of its 120 filters (7 differ by 9..76 deg). Every ported map breaks it
+  (EM01 = 4U's sun, PL01 = the GU host's): Battlequarters 54 / 61 deg, Sunken Hollow 7..84, Heaven's Mount 53..93,
+  Speartip 44. So the monster's sun is masked by a shadow cast from another direction (S: the "parts, not always").
+- 4U (C, m02 / m19 filters): both maps light monsters with the same CameraLight (1.0, balance -0.8) and have no
+  StableShadow. Sunken Hollow's sun is 1.2..2.0 with a bright hemisphere bottom 0.28..0.54; Battlequarters' sun is
+  1.0 with a hemisphere bottom of 0.09. Without the camera light, Battlequarters loses the most fill and the most
+  specular facing the viewer (S: why only there: dark faces away from the sun, no Apex sheen).
+- 4U's mDir points at the sun, as GU's (m19 MhFilter mSunPos (-24000, 24000, 25000) = base01's mDir): no sign flip.
+- Playtest 6's aim hook: its two displaced instructions are safe (push, add r11); 0x184d750 is GU's camera MANAGER
+  (Gogmazios' stage_gimmick.c), not the uCamera whose +0x40 / +0x60 it read (S: why it never logged).
+- Candidates (none confirmed): (A) align the shadow with the sun as GU does: 4U's sun direction on PL01 too (no
+  light added); (B) 4U's camera light through GU's own EM02 (same light count) with a camera-relative direction
+  (uLight attr bit 0x10: vt10 turns mDir by the camera matrix, C; not traced further). Ask the maintainer before a build.
