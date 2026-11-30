@@ -87,6 +87,8 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define PICK_ROWS   5            /* the picker: No Wystone, Brace, Force, Element, Drive */
 #define BTN_LEFT    0x80080u     /* d-pad / stick left (the cursor table 0x162d0c0 rows 2 / 6) */
 #define BTN_RIGHT   0x20020u     /* d-pad / stick right */
+#define BTN_UPDOWN  0x50u        /* the cursor's mode 1: up / down (table 0x162d0c0 row 1) */
+#define CURSOR_COUNT 0x2c        /* cursor vt: the rows the move wraps at (0x54f2e8) */
 #define UI_MGR      0x1899458u   /* the UI manager (0x65e5e0's GOT 0x1838bd8) */
 #define HELP_OBJ    4            /* the help line's object (0x65e5f4) */
 #define HELP_TEXT   0x64         /* its text setter (0x642a54) */
@@ -425,9 +427,9 @@ int wui_grey_c(uint32_t *regs)
     return 1;
 }
 
-/* 0x5c20f8 (the menu's row loop 0..8 past a row's text, r4 row, r5 element, r6 the rows, r7 the greyed bytes, r8
- * menu, r9 the highlighted row, r10 the message slot, r11 the labels): our row 6, GU's rows 6..8 one lower, the tenth
- * row (past the loop's fixed 9), the help line on our row */
+/* 0x5c20f8 (the menu's row loop 0..8 past a row's text, r4 row, r5 element, r6 GU's 9 rows 0x16328f0, r7 the greyed
+ * bytes, r8 menu, r9 the highlighted row, r10 the message slot, r11 the labels): our row 6, GU's rows 6..8 one lower,
+ * the tenth row (past the loop's fixed 9), the help line on our row */
 HI_ENTRY(wui_row)
 {
     uint8_t *menu = (uint8_t *)hi[2];
@@ -437,7 +439,7 @@ HI_ENTRY(wui_row)
     if (row == OUR_ROW && row < s_count) set_text(menu, regs[R5], s_text[s_lang].entry);
     else if (row > OUR_ROW && row < s_count) msg_set(menu, regs[R5], 1, 1, hi[4], labels[row - 1]);
     if (row == 8 && s_count > 9) {
-        uint32_t e9 = ((const uint32_t *)hi[0])[9];
+        uint32_t e9 = s_gui_n - 2;      /* our row instance (wui_init); r6's table has 9 rows, its [9] is row 0's 3 */
         msg_set(menu, e9, 1, 1, hi[4], labels[8]);
         ui_colour(menu, e9, 1, row_colour(grey[9], hl == 9, 0, 0));
     }
@@ -559,9 +561,15 @@ int wui_sub_c(uint32_t *regs)
         s_lv[r] = (uint8_t)(3 - s_lv[r]);
         play_se(0, 6);
     } else {
-        cursor_move(box + 0x150, rep);
+        static uint32_t s_n;
+        uint8_t *cur = box + 0x150;
+        cursor_move(cur, rep);
         r = (box[0x15e] * FIELD(uint16_t, box, 0x160) + box[0x15d]) & 0xffff;
         FIELD(uint32_t, box, 0x84) = (uint32_t)r;
+        if (s_pick >= 0 && (rep & BTN_UPDOWN) && ++s_n <= 40)     /* playtest 2: the 5th row never reached */
+            logf("wystone ui: picker row %d: cursor rows %u, total %u, page %u of %u, count %u", r, cur[0xe],
+                 FIELD(uint16_t, cur, 0x14), FIELD(uint16_t, cur, 0x10), FIELD(uint16_t, cur, 0x12),
+                 ((uint32_t (*)(void *))(*(uint32_t **)cur)[CURSOR_COUNT / 4])(cur));
     }
     help(s_pick < 0 ? slot_text(r & 1, 1) : pick_text(r < PICK_ROWS ? r : 0, 1));
     return 0;

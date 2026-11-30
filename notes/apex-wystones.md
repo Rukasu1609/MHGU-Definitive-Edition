@@ -306,8 +306,17 @@ GU (C unless marked):
 - Timers (2026-11-30): no per-frame hook. The activation stores the quest time; active / recharging are computed when
   asked from the quest manager [0x188ad90]: seconds = (full - left) x limit x 60 / full, full = limit x
   (int)[[0x2126764]+56] x 60, limit +0xcc, left +0x1c (the intruder scheduler 0x3a0f64's own formula, C; that the
-  clock stands still in the pause menu: S). SE 425 every 2 s while active and SE 431 at a recharge end come from the
-  item bar's draw (wyb_icon), so they need the bar on screen (S: always in a quest).
+  clock stands still in the pause menu: S). 4U's timers count 60 units a second (0xb0709c subtracts the frame step;
+  the tables / 60 = the maintainer's seconds), so FPS_4U is 60 (it was 30: playtest 2's doubled durations).
+- Effect and sounds (2026-11-30, C): the activation ends in 0xb37294(pl, 0), and while a stone is active 4U's player
+  update calls 0xb37294(pl, 1) every 60 units (0xb362ac): SE 425 and 0xc088d8 group 1 file 118 of the flat EFL table
+  0xef895c = qe008_024 on the hunter, element mask 1 << the argument (0xb372d0: 0 the use, 1 the pulse). SE 431 (2D,
+  local hunter) at a recharge end (0xb18560); nothing at the active end (0xb184b8..0xb18524). Ours (stone_fx): SE 425
+  and PEL u list-2 record 2900 + element posted on the hunter (efx_on: its attach model vt+0x130) through a loaded
+  monster with a frenzy state (frenzy.c frenzy_monster; none loaded: no effect, logged); the records are in the frenzy
+  arcs and the Apex arcs built on them (tools/frenzy_arc.py WYSTONE_RECS: qe008_024 converted, follow tail, playing
+  once per post). The pulses, SE 425 and SE 431 come from the item bar's draw (bar_frame), so they need the bar on
+  screen (S: always in a quest). 424 / 426 are no longer played (no 4U request found).
 - Selection: module/wystone_ui.c's wystone_sel (a level per slot).
 Open: the HUD, Drive's attack +0x44 bit 0 condition and +0.05 branch, the overcome
 k = 0.5 cases (4U weapon / motion IDs), LDN sync of a remote hunter's stones beyond the marked action.
@@ -381,13 +390,21 @@ descriptions, our Chinese (lang/zh_*.toml itemData.6142..6157). GU's record gett
 unhooked. Bar slots: the virtual indices 50 / 51 (no pouch slot: never stolen, consumed or saved) hold {stone, 1},
 answered at the bar's own readers: wyb_slot 0x287fec (entry; the local player's slot by index, behind which GU calls
 0x19b670: the request handler 0x2eb424 and the bar's 0x2d9818 / 0x120fb14; 0x2eb424 itself cannot carry a hook, its
-next instruction is a branch), wyb_sel 0x650f04 (selector vt39), wyb_hud 0x60f34c (HUD), wyb_form 0x563290 (form
-window), each MID_EXIT past its 0x19b670 call. wyb_next 0x19bfcc puts the stones between GU's entries before 40 and
+next instruction is a branch), wyb_sel 0x650f04 and wyb_near 0x650fac (selector vt39: the selected entry, then its
+neighbours; the L / S selectors' vt39 branch to it), wyb_hud 0x60f34c (HUD), wyb_form 0x563290 and wyb_form_near
+0x563350 (form window), each MID_EXIT past its 0x19b670 call (GU reads the slot unchecked: never null). wyb_next 0x19bfcc puts the stones between GU's entries before 40 and
 40 (forward: after GU's last entry before 40, then 40's; back from 40's first entry: the stones), by cyclic distance in
-GU's order. wyb_icon 0x650d04 (the selector vt38's loop 0x650cc0 right after its 0x54e96c call, r4 the panel, r6 the
-entry's offset): a stone's sprite takes our atlas and 4U's rect (0x56eec8, as 0x54ea38 sets it) and grey (0x560d3c
-colour 10 -> 0x56e6fc, as 0x54ea5c / 0x54ea70) unless ready; another item's sprite its own texture again. The use:
-wyb_classify (above).
+GU's order. wyb_icon 0x650d04 / wyb_icon_l 0x651478 / wyb_icon_s 0x651b04 (vt38 of cUIOCPanelItemSelector and its L
+/ S classes, each its own copy of the loop, right after its 0x54e96c call; r4 the panel, r6 the entry's offset; the
+quest bar is L or S, C: playtest 2 drew no stone icon with the base hook only): a stone's sprite takes our atlas and
+4U's rect (0x56eec8, as 0x54ea38 sets it); another item's sprite its own texture again. The state (2026-11-30, 4U's bar
+icon 0xb9ed80, C): active = a glow overlay (255, 210, 0, alpha 80 + 50 (1 + cos(timer / 20))) over the part still to
+run and a black overlay (alpha 200) over the part used, split at timer / duration (0xb45014); recharging = the black
+overlay over the part of the recharge still to run (0xb480cc) and a "cannot use" object; ready: plain after a white
+flash (not ported). GU's entry has one icon sprite with one colour word (0x54700c; no partial overlay without a second
+sprite), so ours becomes that colour: the item colour (record +0x19 through 0x560d3c) mixed with the glow by its
+alpha and darkened by the black's share; GU's red cross (entry +0x18 through 0x56e530; 0x54eb44 shows it for an item
+not in the pouch) only while active or recharging. The use: wyb_classify (above).
 Icons (2026-11-29): 4U's stones use icons 104..107 (C), four shapes (a weapon piece and a swirled stone: Brace a
 shield, Element a blade with a ring, Force a cleaver, Drive a blade with a star; the Proto Drive Wystone 1725 = 107),
 grey art tinted by the record colour as GU's. 4U draws item icons from core_common.arc cmn_icon_GSM_NOMIP (256 x 512,
@@ -632,25 +649,34 @@ Recomp's positional map: confirm = B, back = A)
    lower, each opening its own screen; a greyed entry still greyed on its new row. Help line on ours: "Choose the
    Wystones you take on quests." Log (once per menu_left load): `wystone ui: menu_left patched: 32 -> 34 instances,
    1099 -> 1143 params, row 32 at y 324, line 33 at y 324, 29808 -> 30800 bytes` and `wystone ui: frenzy package
-   installed ...`.
+   installed ...`. The tenth row shows its label and row 0 its own (playtest 2: row 9's label went onto row 0).
 2. B on it: two slot rows with item names ("Wystone Lv1: Brace" ..) or "No Wystone"; the help line shows the slot's
    description. Log: `wystone ui: open (slots t0 / t1)`.
 3. B on a slot: five rows No Wystone, Brace, Force, Element, Drive; left / right on a stone row switches Lv1 / Lv2 in
    its name; the help line follows the cursor with the stone's description. B picks (log `wystone ui: slot k = type t
    level l`), picking the other slot's type plays GU's refusal sound and does nothing (log `... is the other slot's`), A returns to the slots, A
-   again to the top list.
+   again to the top list. Down from Element reaches Drive (playtest 2: it did not); each up / down press in the picker
+   logs `wystone ui: picker row r: cursor rows 5, total 5, page 0 of 1, count 5` (if Drive is still out of reach,
+   these lines say where).
 4. Quest: the stones sit after the last pouch item, before the quest's fixed items (where the bar starts), with 4U's
-   icons; log `wystone: hunter X: stones t0 Lvl0 / t1 Lvl1`.
-5. Use a stone (every weapon class, also bow / bowguns): the short Whetstone swipe, no Whetstone consumed. Log
-   `wystone: hunter X stone t Lvl (slot k) active N s at T s`; the icon greys; a second press while grey does nothing.
-6. After active + recharge (Brace 110 + 90 s, Element 80 + 90, Force 70 + 110, Drive 65 + 130): SE 431 and log
-   `wystone: stone t (slot k) ready`; the icon is coloured again.
+   icons on the selected entry and on its neighbours (playtest 2: an empty neighbour), no red cross while ready; log
+   `wystone: hunter X: stones t0 Lvl0 / t1 Lvl1` and once `wystone: the bar drawn by its L selector` (or its S /
+   cUIOCPanelItemSelector).
+5. Use a stone (every weapon class, also bow / bowguns) against a frenzied / Apex monster: the short Whetstone swipe,
+   no Whetstone consumed, 4U's Wystone effect on the hunter and SE 425 (no other new sound). Log `wystone: hunter X
+   stone t Lvl (slot k) active N s at T s` with N = 110 / 80 / 70 / 65 (Brace / Element / Force / Drive) and
+   `mhgu-de: efx post id 2900 on a unit -> <not 0>`; without such a monster `wystone: no monster with a frenzy state
+   loaded: no effect`. While active: the icon yellowish and pulsing (about every 2 s), darkening as the time runs out,
+   GU's red cross on it; every second SE 425 and the effect again (`efx post id 2901`); a second press does nothing.
+   Ask: the glow / darkening and the effect's look.
+6. After the active time the recharge (Brace 90 s, Element 90, Force 110, Drive 130): the icon dark, brightening back
+   to its colour, the cross shown; at the end SE 431, log `wystone: stone t (slot k) ready`, the icon plain, no cross.
 7. Against a frenzied / Apex monster: `wystone: hit kind ..: raw x120% ..` (Force), `Brace: damage
    taken ..`, the overcome counter as before.
 8. Without the frenzy package installed: GU's 9 rows, no entry (log `... missing: the Item Box entry hidden`, no
    `menu_left patched`). With another UI mod's menu layout: `menu_left has another layout ...`, GU's rows.
-9. LDN (two instances): the other hunter's stone use plays the short swipe on this machine and logs its activation
-   with its hunter address; nothing is consumed on either side.
+9. LDN (two instances): the other hunter's stone use plays the short swipe and 4U's effect on that hunter on this
+   machine and logs its activation with its hunter address; nothing is consumed on either side.
 
 ## Playtest 2 research (2026-11-30, build c1f0485; no code changed; C / S / G as above)
 1. The tenth row's text (C): wui_row (module/wystone_ui.c) takes the tenth row's element from `hi[0]` = r6, GU's fixed
@@ -677,13 +703,17 @@ Recomp's positional map: confirm = B, back = A)
      ent+0x18, show) (GU's own test 0x54eb44: ent+0x18 != [0x163e3d4]).
    - 4U's Wystone HUD (0xb8f58c) is a widget of three objects per slot: the stone icon while active (cell 66 + type -
      1), another object while recharging (no UV set), a fading flash when ready again (alpha from its +436 timer). It
-     reads no timer ratio: a state, not a countdown (C); whether the recharge object animates is unknown (G).
-4. Use effect (C): the activation ends in `b 0xb37294(pl, slot)`: effect 0xc088d8 group 1, file 118 of the table
-   0xef895c = effect\efl\qe\qe008\qe008_024 on the hunter, element mask 1 << slot (0xb372d0), + SE 425; 4U repeats it
-   every 60 units while active. Ours posts none.
+     reads no timer ratio (C). The progress is on 4U's bar icon itself, 0xb9ed80 (found while building: see "The item
+     bar").
+4. Use effect (C): the activation ends in `b 0xb37294(pl, 0)`: effect 0xc088d8 group 1, file 118 of the table
+   0xef895c = effect\efl\qe\qe008\qe008_024 on the hunter, element mask 1 << the argument (0xb372d0), + SE 425; the
+   player update repeats it as 0xb37294(pl, 1) every 60 units while active (0xb362ac). Ours posted none.
 5. Sounds: 4U plays SE 425 with the effect at the activation and every 60 units (1 s) while active, SE 431 (2D) when a
    stone is ready again, nothing at active -> recharge (0xb184b8..0xb18524) (C). All are in our bank (se4u.c). Ours
    play 426 / 424 at a use (no 4U request found for either, G) and AURA_SEC 2.0 (should be 1 s).
 6. Durations x 2 (C): FPS_4U 30 in wystone.c; 4U's timers subtract the frame delta (0xb0709c, [obj+20]) at 60 units per
    second (the nine table values / 60 are the maintainer's seconds; frenzy.c already uses 60). The active and
    recharge times both halve. The quest clock itself is right: GU's 0x3a0f64 computes elapsed minutes the same way.
+Built (2026-11-30): 1 (s_gui_n - 2), 2 (the diagnostic), 3 (the L / S icon hooks, the neighbour rows, the cross and the
+state colours), 4 (records 2900 / 2901 through frenzy_monster; tools/frenzy_arc.py WYSTONE_RECS), 5 (425 at the use
+and every second, 431, no 424 / 426), 6 (FPS_4U 60). See "Wystones in the module" and "The item bar".
