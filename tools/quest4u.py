@@ -351,6 +351,24 @@ def ref(t, name):
     return struct.pack('<I16s', t, n)
 
 
+def battlequarters_plus(d):
+    """the questPlus of a quest on the Battlequarters alias (stage 26: Gogmazios' --bq quests, the Apex quests on 4U
+    m19), from a template's plain one (rQuestPlus 0x26bec21c, 25 B: f32 1.0, u32 1, then cQuestPlus fields in
+    registration order 0x37ba10: u8 mIsRail @8, u8 mIsRailStart @9, u16 mRailOpenTime @10, mRailStartTime @12,
+    mRailReuseTime @14 (Rail* = stage 9 only, 0x504e64), u8 mIsGekiryu @16, u16 mGekiryuStartTime @17,
+    mGekiryuReuseTime @19 (seconds: GU 0x503c18 / 0x503fa8 multiply by 60 frames), u16 mFortHpS @21, mFortHpL @23).
+    Dragonator as 4U Battlequarters: usable at once, reuse after 600 s (4U 0x6b0ce0: fps * 10 * 60). Needs
+    monsters/gogmazios/module/stage_gimmick.c (alias Dragonator without siege)."""
+    b = bytearray(d)
+    assert len(b) == 25 and b[:8] == bytes.fromhex('0000803f01000000') and not any(b[8:]), b.hex()
+    b[16] = 1
+    struct.pack_into('<HH', b, 17, 0, 600)
+    # fortress HP: 0 = fortress already destroyed on stage 26 -> instant quest fail (in-game test 2026-10-18, also the
+    # first questPlus_0000 Fortress test); Lao's siege questPlus_0026 uses 600 / 600
+    struct.pack_into('<HH', b, 21, 600, 600)
+    return bytes(b)
+
+
 def quest_gmds(tpl, tpl_id, sid, t4):
     """questData_<sid>_<lang> GMDs from the 4U text (text4u), the template's unk word; checks first that the GMD writer
     reproduces the template's files byte for byte"""

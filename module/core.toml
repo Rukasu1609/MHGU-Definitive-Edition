@@ -27,6 +27,11 @@ version = "3.2.0"          # 3.2.0: Black Diablos (uEm007_00 variant 2: variant 
                            #        music and notice jingles (bgm.c, frenzy.c frenzy_bgm), 4U's first-Apex fake
                            #        sleep, 4U sounds in the core's own sound request (se4u.c), a monster entry's
                            #        quest on another map (allocations.toml quest_maps, port.c port_quest_stage);
+                           #        the Battlequarters gimmicks in every quest on that map (Gogmazios' stage.c
+                           #        stage_alias_active; the floor cannons with Gogmazios only, as 4U) and the map's
+                           #        own data file (its board name, no more "Fortress"); a data pool of 1 MB
+                           #        (alloc.py DATA_POOL), 1280 loaded hub quests (build.py QUEST_LOAD_MAX), the
+                           #        board pass log's fullest board (quest.c);
                            # 3.1.2: G-rank Crimson Fatalis' heat haze at full strength in its zone, half outside it
                            #        (em013_06_zone.c);
                            # 3.1.1: battle theme hooks at the selector's four calls, off the bytes the Forge

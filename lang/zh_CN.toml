@@ -605,6 +605,7 @@ sunken_hollow = { board = "地底洞窟", full = "地底洞窟" }
 "itemData.6163" = { text = "角龙长而卷曲的角。\r\n能保存得如此完好\r\n实属难得的珍品。", en = "f881dc50" }
 "questMessage.120" = { text = "天空山", en = "f1573e4f" }
 "questMessage.121" = { text = "地底洞窟", en = "d4985f38" }
+"questMessage.122" = { text = "战斗街", en = "000ce616" }   # this project's (4U has no Chinese): 4G's own name 戦闘街
 "skillData.656" = { text = "觉醒之刃", en = "a06174c2" }
 "skillData.657" = { text = "解放武器潜藏的属性，\r\n并强化属性攻击及状态异常攻击。", en = "546db951" }
 "skillTypeData.412" = { text = "觉醒", en = "d60d2102" }

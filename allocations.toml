@@ -1085,6 +1085,13 @@ append = {stage_name = 1}               # its own data file (maps/sunken_hollow/
 bgm_ids = [0x905]                       # its own battle theme, 4U bgm_stage_02, for monsters without a theme of their
                                         # own (the maintainer, 2026-11-29; module/bgm.c map_theme)
 
+[[map]]
+name = "battlequarters"                 # maps/battlequarters (4U m19), required by Gogmazios and the apex package
+append = {stage_name = 1}               # its own data file (maps/battlequarters/gen/battlequarters.bin, with the
+                                        # core's): the board name "Battlequarters" (TXTA) of every quest on it
+                                        # (playtest 2, 2026-11-30: they showed GU's "Fortress"); no Harvest Tours,
+                                        # so no quests / append_after
+
 # ---- shared packages (shared/<name>) that own quest IDs, never a registry index ------------------------------------
 # Their quests ([[quest]] in the package's package.toml) are appended to the quest list right after the quests (and
 # tours) of `append_after`, like a map's tours (module/quest.c, tools/alloc.py pkg_quests); the order never changes.
