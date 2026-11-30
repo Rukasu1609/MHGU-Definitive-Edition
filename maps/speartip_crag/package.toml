@@ -4,7 +4,8 @@
 name = "speartip_crag"
 kind = "map"
 title = "Speartip Crag"
-version = "1.0.2"          # bump on every published change of this map's files. 1.0.2:
+version = "1.0.3"          # bump on every published change of this map's files. 1.0.3: 4U's sun for the shadow and 4U's camera light on monsters (GU's EM02, camera-space: tools/stage4u2gu.py
+                           # sun_shadow / camera_light); 1.0.2:
                            # rebuilt on Arch: arcs recompressed, music re-encoded, same content;
                            # 1.0.1: supply rockets land on
                            # its floors (map_com landing points, issue #47)

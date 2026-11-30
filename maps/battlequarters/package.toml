@@ -6,7 +6,8 @@ kind = "map"
 title = "Battlequarters"
 version = "1.1.0"          # bump on every published change of this map's files. 1.1.0: its own data file
                            # (gen/battlequarters.bin, in the core zip): the board name "Battlequarters" for every
-                           # quest on it (they showed GU's "Fortress"); 1.0.2:
+                           # quest on it (they showed GU's "Fortress"); 4U's sun for the shadow and 4U's camera light on monsters (GU's EM02, camera-space: tools/stage4u2gu.py
+                           # sun_shadow / camera_light); 1.0.2:
                            # rebuilt on Arch: arcs recompressed, music re-encoded, same content;
                            # 1.0.1: supply rockets land on
                            # its floors (map_com landing points, issue #47); the arena bank has the Demolisher's

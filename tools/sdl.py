@@ -141,6 +141,24 @@ def add_string(s, raw):
     return o
 
 
+def insert_track(s, obj, template):
+    """give kind-2 object `obj` a copy of track entry `template` (same scheduler; its name, kind and keys) right after
+    the object's last track; later track parents and classref values are renumbered (objects' own parent field is not
+    an entry index: remove_objects). Returns the new track's entry."""
+    ents, cref = s['ents'], CREF_KIND[s['ver']]
+    pos = obj + 1
+    while pos < len(ents) and ents[pos]['kind'] not in (1, 2, 3, 4) and ents[pos]['parent'] == obj:
+        pos += 1
+    for e in ents:
+        if e['kind'] not in (1, 2, 3, 4) and e['parent'] >= pos: e['parent'] += 1
+        if e['kind'] == cref and e['values'] is not None:
+            w = struct.unpack_from('<%dI' % len(e['times']), e['values'])
+            e['values'] = struct.pack('<%dI' % len(w), *[v + 1 if v >= pos else v for v in w])
+    t = dict(template); t['parent'] = obj; t['times'] = list(template['times'])
+    ents.insert(pos, t)
+    return t
+
+
 def clone_object(s, src, name, model=None, pos=None):
     """append a copy of kind-2 object entry `src` and its direct tracks at the end of the entry list (valid for
     schedulers whose entries are objects only, e.g. the area set schedulers): new name, optional resource track
