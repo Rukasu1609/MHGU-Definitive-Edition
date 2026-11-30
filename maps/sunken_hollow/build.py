@@ -25,7 +25,7 @@ STEPS = [
     ('tours', 'Harvest Tours 744 10445 11137 (4U m704 m10403 m10808)',
      lambda: [py('tools/tour4u.py', 'sunken_hollow', flags=('-B',))]),
     ('stagename', 'board name "S. Hollow" (TXTA)',
-     lambda: [py(os.path.join(T, 'stage_name_sunken_hollow.py'), flags=('-B',))]),
+     lambda: [py('tools/stage_name_map.py', 'sunken_hollow', flags=('-B',))]),
     ('pack', 'gen/*.sec -> gen/sunken_hollow.bin', lambda: [py('tools/portdata.py', 'pack', 'sunken_hollow')]),
 ]
 

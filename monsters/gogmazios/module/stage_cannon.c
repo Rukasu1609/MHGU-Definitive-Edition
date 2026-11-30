@@ -58,6 +58,7 @@
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
 int stage_alias_active(void);        /* stage.c */
+int gog_quest_index(void);           /* stage.c */
 uint32_t stage_setup_serial(void);   /* stage.c */
 int stage_demolisher_ready(void *local);           /* stage_demolisher.c */
 int stage_demolisher_fire(void *player, int local);
@@ -261,9 +262,11 @@ void stage_cannon_tick(void *mgr)
     if (!s_c.inited) {
         if (r <= 0) return;
         s_c.inited = 1;
-        s_c.enabled = 1;                              /* 0x6aa550: em 89 in the quest */
+        s_c.enabled = gog_quest_index() != 0;         /* 0x6aa550: only with em 89 in the quest */
         for (int k = 0; k < 2; k++) { s_c.used[k] = 1; s_c.use_time[k] = r + f * 420; }
-        logf("gogport: stage cannon: enabled, both used until %u s of quest time (4U 0x6aa550)", 600u - 420u);
+        if (s_c.enabled) logf("gogport: stage cannon: enabled, both used until %u s of quest time (4U 0x6aa550)",
+                              600u - 420u);
+        else logf("gogport: stage cannon: off, no Gogmazios in the quest (4U 0x6aa550)");
     }
     if (!s_c.rec[0] && !s_c.rec[1] && *(void **)MAIN(INTER_MGR)) make_records();
     for (int i = 0; i < 4; i++)   /* a posted shot whose shell never initialised (90 quest frames: FPS-patch proof) */

@@ -516,7 +516,8 @@ def movw_imm(word, v):
 # in one heap block at L+0x34, u16 counts; board_put returns silently past 99: G★4 held 98 with our quests). Both
 # raised for the ports' quests, every site of a bound together (a partial patch overruns the heap); the counts and
 # the board list UI are u16 (S), nothing else sized by them.
-QUEST_LOAD_MAX = 1024           # GU 864; each loaded questData stays resident, so not more than needed (G)
+QUEST_LOAD_MAX = 1280           # GU 864; each loaded questData stays resident, so not more than needed (G); 1024 until
+                                # core 3.2.0 (the hub loaded 893 in playtest 2, 2026-11-30)
 BOARD_QUEST_MAX = 255           # GU 99 per star board
 BOARD_COUNT = 18                # boards in L+0x34's block (allocated in 0x3ba8fc)
 QUEST_LIMIT_SITES = [           # (site, GU word, GU value, our value, encoder)

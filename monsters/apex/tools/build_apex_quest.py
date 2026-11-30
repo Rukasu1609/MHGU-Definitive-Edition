@@ -114,8 +114,12 @@ class GUApex(F.GU):
         return self.nearest_record(gid, star)
 
 
+# 4U m19's areas a00 / a01 / a03 are the Battlequarters alias' 0 / 1 / 2 (maps/battlequarters/package.toml maprec; the
+# Gogmazios builder's BQ_AREA: 4U area byte 3 = alias area 2); the other stages keep 4U's numbers
+AREA_4U = {19: {3: 2}}
 _spawns = F.spawns_4u
-F.spawns_4u = lambda q: [(BASE_4U.get(s[0], s[0]),) + s[1:] for s in _spawns(q)]
+F.spawns_4u = lambda q: [(BASE_4U.get(s[0], s[0]), s[1], AREA_4U.get(q[0xC4], {}).get(s[2], s[2])) + s[3:]
+                         for s in _spawns(q)]
 _CUR = {}               # the quest being built: parent GU ID -> Apex ID (its Apex bosses and intruders)
 
 
@@ -138,7 +142,18 @@ class _Quest4u:
         return getattr(quest4u, name)
 
     def assemble(self, res, link, gmds, qd, sid):
-        return quest4u.assemble(res, link, gmds, apex_targets(qd), sid)
+        qd = apex_targets(qd)
+        if qd[0x14] == 26:
+            # the Battlequarters alias: the template's questPlus has fortress HP 0, which fails a stage-26 quest at once
+            # (playtest 2: 11392); Gogmazios' Battlequarters questPlus instead, under the quest's own name (no cache
+            # clash: no GU quest arc names questPlus_13NN, C)
+            name = '%04d' % (int(sid) % 10000)
+            plus = [(p, d) for p, t, d in res if t == quest4u.T_PLUS]
+            assert len(plus) == 1 and link[-20:] == quest4u.ref(quest4u.T_PLUS, plus[0][0].split('_')[-1]), sid
+            res = [(p, t, d) for p, t, d in res if t != quest4u.T_PLUS]
+            res.append(('quest\\plus\\questPlus_' + name, quest4u.T_PLUS, quest4u.battlequarters_plus(plus[0][1])))
+            link = link[:-20] + quest4u.ref(quest4u.T_PLUS, name)
+        return quest4u.assemble(res, link, gmds, qd, sid)
 
 
 F.quest4u = _Quest4u()

@@ -3,8 +3,9 @@ published).
 
   python3 maps/battlequarters/build.py [STEP ...]      default: every step, in order (--list: the steps)
 
-Outputs: maps/battlequarters/romfs/ (stage folder m28: area + stage arcs, map_com, area maps, area streams); work files
-in dump/converted/. Inputs: the 4U ROM (dump/base/*.3ds) and extracted dump/romfs + dump/exefs_v11, dump/m19_unpacked,
+Outputs: maps/battlequarters/romfs/ (stage folder m28: area + stage arcs, map_com, area maps, area streams) and its own
+data file maps/battlequarters/gen/battlequarters.bin (the board name, TXTA; it ships with the core's data files:
+allocations.toml [map.append]); work files in dump/converted/. Inputs: the 4U ROM (dump/base/*.3ds) and extracted dump/romfs + dump/exefs_v11, dump/m19_unpacked,
 dump/gu_stage and the GU dumps of tools/paths.py. Required by Gogmazios (monsters/gogmazios/package.toml requires).
 One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).
 """
@@ -18,6 +19,9 @@ STEPS = [
     ('snd_area', 'arena area sounds (dump/converted)', lambda: [py('tools/snd_area.py', 'convert')]),
     ('stage', 'alias arcs (m28)', lambda: [py('tools/stage4u2gu.py', 'alias', flags=('-I',), timeout=1800)]),
     ('mapui', "area + whole maps (reads stage's m28.arc)", lambda: [py('tools/mapui4u2gu.py', flags=('-I',), timeout=1200)]),
+    ('stagename', 'board name "Battlequarters" (TXTA)', lambda: [py('tools/stage_name_map.py', 'battlequarters',
+                                                                    flags=('-B',))]),
+    ('pack', 'gen/*.sec -> gen/battlequarters.bin', lambda: [py('tools/portdata.py', 'pack', 'battlequarters')]),
 ]
 
 if __name__ == '__main__':

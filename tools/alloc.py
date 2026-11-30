@@ -59,8 +59,9 @@ ICON_PAGE2 = 196            # UI index of our atlas' cell 0 = 4U's '?' (tools/ui
 ICON_OUTBREAK = ICON_PAGE2 + 48
 ICON_OUTBREAK_APEX = ICON_PAGE2 + 47
 BOARD_FIRST = 200           # quest board icon byte of that cell (module/icons.c BOARD_FIRST)
-DATA_POOL = 512 * 1024      # the module's memory for every monster's data file (module/port.c POOL_SIZE; checked by
-                            # module/build.py). 256 KB until Monoblos, which left 864 bytes of it free
+DATA_POOL = 1024 * 1024     # the module's memory for every monster's data file (module/port.c POOL_SIZE; checked by
+                            # module/build.py). 256 KB until Monoblos, which left 864 bytes of it free; 512 KB until core
+                            # 3.2.0 (98 % used with the frenzy and Apex packages)
 
 
 def board_byte(ui_index):
@@ -393,8 +394,8 @@ def check(reg=None, gu_main=paths.GU_MAIN):
 
 
 def check_maps(reg, seen):
-    """[[map]] entries: a map package each, quests from the pool that no other entry takes, append_after a monster,
-    and its package.toml [[tour]] tables naming exactly those quests, one each"""
+    """[[map]] entries: a map package each, quests from the pool that no other entry takes, append_after a monster
+    when it has quests, and its package.toml [[tour]] tables naming exactly those quests, one each"""
     errs, names = [], [m['name'] for m in monsters(reg)]
     pools = reg['pools']
     for mp in maps(reg):
@@ -416,7 +417,7 @@ def check_maps(reg, seen):
                  m.get('stage_alias', [0, 0])[1] == paths.package_toml(name).get('folder')]
         if mp.get('append') and named:
             errs.append('map %s: its board name is also %s\'s ([monster.append] stage_name)' % (name, named))
-        if mp.get('append_after') not in names:
+        if mp.get('quests') and mp.get('append_after') not in names:     # where its tours go in the quest list
             errs.append('map %s: append_after %r is no monster entry' % (name, mp.get('append_after')))
         for q in mp.get('quests', []):
             if q not in pools['quests']: errs.append('map %s: quest %d not in the pool' % (name, q))

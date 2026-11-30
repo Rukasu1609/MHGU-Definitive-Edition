@@ -25,14 +25,18 @@ int gog_quest_index(void)
     return m == GOGMAZIOS_PORT ? which + 1 : 0;
 }
 
+#define BQ_FOLDER 28   /* maps/battlequarters/package.toml folder */
+
 int stage_alias_active(void)
 {
 #ifdef TEST_STAGE_ALIAS
     return 1;
 #elif !defined(NO_GOG_STAGE_ALIAS)
-    /* on by default since 2026-10-21: the quests are built for the alias (build_gog_quest.py --bq, its default), so
-     * a build without it sent them to the plain Fortress (test 2026-10-21). GOG_STAGE_ALIAS is still accepted. */
-    return gog_quest_index() != 0;
+    /* every quest on the Battlequarters alias, Gogmazios' and the Apex quests on 4U m19 (playtest 2: GU's Fortress
+     * logic ran in 11392): 4U's m19 stage logic runs the Dragonator, doors, cart and Demolisher whatever the quest;
+     * a driver with a quest condition of its own checks it (the floor cannons: stage_cannon.c) */
+    const struct port_stage *s = port_running_alias();
+    return s && s->folder == BQ_FOLDER;
 #else
     /* NO_GOG_STAGE_ALIAS: for quests built with --legacy / --siege / --plain (Fortress data) */
     return 0;
