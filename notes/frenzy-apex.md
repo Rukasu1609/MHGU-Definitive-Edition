@@ -955,3 +955,27 @@ Play, close the game; I read the log and ask only about sound and looks.
 3. Wystones: use one, watch the icon while active and recharging: no flicker, the two parts still line up.
 4. Questions after: the spotted loop and the theme's start on both maps; the stone icon; on Battlequarters, did the
    Apex still feel slower, and did your hunter feel normal?
+
+## Playtest 5 (2026-11-30, build 4c8b19d): results
+Log kept locally: dump/playtest_logs/frenzy-apex-playtest5_2026-11-30.txt.
+- Music "fixed" (log: `notice wait 708 -> 4U's 195`, `bgm play ch 1 kind 2 slot 0 id 909` at the notice, `bgm
+  Perfect` at alert 1, both maps); Sunken Hollow "all good"; Wystones "all good" (no flicker). Slowness: "didn't notice
+  a slowness"; the log agrees: 600 updates in ~5000 ms on both maps (the same frame rate), ground per window in the
+  same range. Closed.
+- Not fixed (not touched): the Apex sheen on Battlequarters and the partly black monsters.
+
+### Sheen / black parts research (C for the data unless marked)
+- 4U lights monsters with a camera light in every area checked (m19a03d, m02a04d): uCameraLight "CameraLight" mGroup
+  0xF001 (bit 0 = the monsters' group 1), colour 1.0, balance -0.8 (a wrap: nearly every face the camera sees), plus
+  CameraLight-PL (0xF00, 0.2) for the hunters. GU has no camera-light class (stage4u2gu STAGE_LIGHTS notes), so every
+  ported map drops it; for the terrain its fill went into AmbientLight (issue 7), for monsters into nothing.
+- Battlequarters arena (m26a02d-f as built): EM01 = 4U base01 1.0, balance 0, no mMode track; EM02 GU's 0.4 from below;
+  EM03 = 4U hemisphere 0.6 top / 0.09 bottom; AmbientLight = the Fortress' (0.55, 0.73, 0.73, group 4: the terrain's).
+  GU's own Fortress gives monsters EM01 1.5 (balance -0.2) and EM03 0.15 / 0.05. Sunken Hollow (as built): EM01 = 4U
+  2.0, EM03 0.05 top / 0.455 bottom (a bright fill from below), and its GU host m13's mMode 3 on EM01 / EM02. So a
+  Battlequarters monster gets a half-strength sun and nearly no fill on the faces away from it (S: the "black parts,
+  not always": they follow the camera / sun angle), and no light near the view direction for the Lv2 specular colour
+  (S: 4U's highlights that show the Apex sheen come from the camera light).
+- GU uInfiniteLight_vt10 (0x923650, the light's shader constants): mMode at +0x44 picks the lighting technique (1, 2,
+  3 = wrap by mBalance +0x38: L x (1 - |b| / 2), w = b + 1; else the default), mDir +0x50, mColor +0x3c0. A light with
+  no mMode track keeps the class default (not traced, G).
