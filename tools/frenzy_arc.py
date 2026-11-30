@@ -12,19 +12,20 @@ kept (same order, names and contents) except the model, its MRL and its parts st
        AABB and cube side: C, asserted), 4U's group records for 50 / 51, one material per 'vir' material. GU's
        meshes, groups, materials, envelopes and buffers stay byte for byte; the overlay's vertices follow as their own
        stream (vertexStart 0, indices local to the mesh, as mod4u2gu's vertex-colour meshes). + 4U's other frenzy-only
-       meshes (frenzy_plan: eyes, add glows, Zinogre's light) in groups 50 / 51, on GU's own material where its
-       texture keeps 4U's layout under them (ON_GU_MATERIAL), else on a material and texture of their own (MRL, TEX).
+       meshes (frenzy_plan: eyes, add glows, Zinogre's light) in groups 50 / 51, each on a material of its own
+       (MRL, TEX).
   MRL  GU's MRL + the overlay material(s) on Capcom's constant-colour overlay preset (GU em076_00 mat 3 'add_const',
        Capcom's conversion of 4U's CBMaterialConstant overlays: monsters/desert_seltas) with 4U's blend, depth and
        raster states (the depth bias: 4U lifts the coplanar overlay with RSMeshBiasN, without it the overlay
-       z-fights with the body, Gogmazios' tar lesson), its type and its constant colour; + 4U's frenzy material
+       z-fights with the body, Gogmazios' tar lesson), its type and its constant colour; the frenzy eye on the unlit
+       preset with 4U's own constants (EYE_TEMPLATE); + 4U's frenzy material
        animations (Normal_to_VirusLv1, VirusLv1_to_Normal) on GU's materials of the same name (tools/mrl_anim.py
        gu_entries; GU's own entries kept first; specular tracks relative to GU's own colour and exponent,
        mrl_anim.specular_relative). Layout as GU's: header, textures, entries, parameter blocks,
        animation blocks, each in material order, parameter blocks 16-aligned (C: rebuilding an untouched GU MRL gives its bytes, asserted).
-  TEX  the overlay's texture where GU has none: 4U's own (a 64x64 vein texture on 15 species, Daimyo's 512x256
-       atlas whose layout GU's differs from: corr -0.08, C) as a GU BC3 texture before the MRL; the 5 species of
-       GU_ATLAS sample GU's own atlas, which keeps 4U's layout under the overlay (corr 0.95..0.99, C).
+  TEX  the overlay's and frenzy eye's textures: always 4U's own (a 64x64 vein texture on 15 species, the body atlas
+       on the others) as GU BC3 textures before the MRL, under an `_frenzy_BM` name where GU's arc has 4U's name:
+       GU repainted its atlases under several of them (EYE_TEMPLATE).
   XFS  GU's parts states with the overlay groups hidden in every state, so whatever state GU's class applies hides
        them (S: an unnamed group draws, the ports hide group 50 in their base states); the frenzy code shows them.
   PEL  the aura (module/frenzy.c frenzy_aura): 4U 0x919f38 re-posts the species' MEF code records 1013 / 1014 / 1015
@@ -118,19 +119,20 @@ def is_overlay(name):
 # (C, 4U data): the frenzy eye (a copy of the normal eye, same material, UVs moved by a constant offset onto the
 # eye's frenzy texels; 4U hides the normal eye under cond 10 mode 0 on 18 of them), add glows (Rathian, Rathalos,
 # Kecha Wacha, Seltas, Nerscylla, Gravios, Seregios, Diablos) and Zinogre's light_01 (his group 52). They join the
-# overlay in the groups module/frenzy.c shows: 50 / 51 as they are, Zinogre's 52 as 51 (his 4U 51 is the charge
-# light, state bit 128, not a frenzy mesh).
+# overlay in the groups module/frenzy.c shows: 50 / 51 as they are, Zinogre's 52 as 51.
 FRENZY_GROUP = {50: 50, 51: 51, 52: 51}
-# GU's eye material where GU renamed it: the 4U m01_eye of Gendrome / Velocidrome is GU's m00_eye (as Iodrome's)
-EYE_MAP = {'em015_00': {'XfB__m01_eye': 'XfB__m00_eye'}, 'em014_00': {'XfB__m01_eye': 'XfB__m00_eye'}}
-# species whose frenzy meshes draw with GU's own material of the same name (Capcom's conversion of that 4U material,
-# the one GU's normal eye uses): its texture keeps 4U's layout under them (texel correlation 4U / GU at the meshes'
-# own UVs over their triangles 0.73..0.95, C). The rest get a material of their own on 4U's texture: Rathian 0.36,
-# Rathalos 0.14, Kecha Wacha 0.24, Zamtrios 0.11, Zinogre 0.21, Diablos -0.10 (GU's atlas lost those texels) and the
-# add / light materials GU has none of (Rathian, Rathalos, Seregios, Diablos, Zinogre)
-ON_GU_MATERIAL = {'em008_00', 'em009_00', 'em015_00', 'em016_00', 'em014_00', 'em021_00', 'em023_00', 'em066_00',
-                  'em068_00', 'em076_00', 'em069_00', 'em070_00', 'em018_00', 'em004_00', 'em005_00', 'em063_00',
-                  'em061_00', 'em077_00', 'em017_00'}
+# Zinogre's other eye light: 4U em048 group 51, the same light_01 mesh mirrored onto his other eye, shown by look bit
+# 0x80 (cond 7 mode 1), which 0x859920 sets while frenzied or Apex with the head (part 0) unbroken (C); into GU group
+# 52, which module/frenzy.c shows on that rule (s_look head)
+HEAD_LIGHT = {'em057_00': (51, 52)}
+# The frenzy eye: 4U draws it self-lit (CBMaterialStd diffuse 0, emission 1; Seregios 2, Kecha Wacha 0.6; specular 1
+# on Kecha Wacha and the Seltas Queen: C, every species' 4U eye material). GU's eye materials carry GU's constants
+# for its own eye (Diablos' diffuse 0 / emission 1, Yian Kut-Ku's diffuse 1 / emission 0.5: C). So its own material
+# on mrl_build's unlit preset ('blend' for Gypceros' BSBlendAlpha eye) with 4U's constants, on 4U's own texture:
+# GU's atlas under the frenzy meshes is not 4U's on several species (playtest 2, texels at the meshes' UVs: Yian
+# Kut-Ku's eye beige where 4U's is red, Khezu's overlay near-white where 4U's is dark purple, Deviljho's black where
+# 4U's is dark red; a correlation over the triangles missed brightness and hue).
+EYE_TEMPLATE = {'BSSolid': 'unlit', 'BSBlendAlpha': 'blend'}
 
 
 def frenzy_plan(gid, e4, mg, m4):
@@ -138,20 +140,19 @@ def frenzy_plan(gid, e4, mg, m4):
     their new materials, numbered after the veins'"""
     rows = emdata4u.part_rows(emdata4u.load_4u('em%03d' % e4)['emd'])
     frz = {g for g, c, m, p, t in rows if c == 10 and m == 1}
+    head4, head_gu = HEAD_LIGHT.get(gid, (None, None))
+    if head4 is not None:
+        assert (head4, 7, 1, 128, 0) in rows, '%s: 4U group %d is not shown by look bit 0x80' % (gid, head4)
+        frz.add(head4)
     n4, ng = m4['material_names'], mg['material_names']
     base = mg['materials'] + sum(1 for n in n4 if is_overlay(n))
     extra, new = {}, []
     for k, x in enumerate(m4['mesh_list']):
         name = n4[x['material']]
         if x['group'] not in frz or is_overlay(name): continue
-        gname = EYE_MAP.get(gid, {}).get(name, name)
-        if gid in ON_GU_MATERIAL and gname in ng:
-            mi = ng.index(gname)
-        else:
-            own = name + '_frenzy' if name in ng else name
-            if (own, name) not in new: new.append((own, name))
-            mi = base + new.index((own, name))
-        extra[k] = (FRENZY_GROUP[x['group']], mi)
+        own = name + '_frenzy' if name in ng else name
+        if (own, name) not in new: new.append((own, name))
+        extra[k] = (head_gu if x['group'] == head4 else FRENZY_GROUP[x['group']], base + new.index((own, name)))
     return extra, new
 
 
@@ -335,11 +336,11 @@ def gu_mrl(d, r, textures=(), mats=(), anims=None):
 
 def overlay_material(rom, r4, name, tex_index, gu_name=None, template=OVERLAY_TEMPLATE):
     """(15 words, parameter block) of one overlay material on OVERLAY_TEMPLATE with 4U's states, type, depth-bias
-    nibble and constant colour (CBMaterialConstant -> $Globals.fConstantColor, mrl_anim.CONSTANT_MAP). Another
-    template (a frenzy eye's GU eye material) keeps its own constants, every texture slot on tex_index. gu_name: the
-    material's name in GU when it is not 4U's"""
+    nibble and constant colour (CBMaterialConstant -> $Globals.fConstantColor, mrl_anim.CONSTANT_MAP). A frenzy eye
+    (EYE_TEMPLATE) takes 4U's CBMaterialStd constants (mrl_anim.static_constants: emission, diffuse, specular), every
+    texture slot on tex_index. gu_name: the material's name in GU when it is not 4U's"""
     mm = [x for x in r4['mats'] if x['name'] == mrl.name_hash(name)][0]
-    states = [s for s in mm['states'] if s and s[:2] in ('BS', 'DS', 'RS')]
+    states = [mrl_build.RS_MAP.get(s, s) for s in mm['states'] if s and s[:2] in ('BS', 'DS', 'RS')]
     consts = {}
     if template == OVERLAY_TEMPLATE:
         cb = [v for n, t, v in mm['params'] if t == 1 and n == 'CBMaterialConstant']
@@ -347,26 +348,14 @@ def overlay_material(rom, r4, name, tex_index, gu_name=None, template=OVERLAY_TE
         fo, rows, cols = mrl.cb_layout(0x20, 'CBMaterialConstant')['fMaterialConstantBase']
         base = struct.unpack_from('<%df' % (rows * cols), mm['block'], cb[0] + 4 * fo)
         consts = {g: tuple(f(base, 1.0)) for g, f, _ in mrl_anim.CONSTANT_MAP[('CBMaterialConstant', 'fMaterialConstantBase')]}
+    else:
+        std = [v for n, t, v in mm['params'] if t == 1 and n == 'CBMaterialStd']
+        assert std, '%s: not a CBMaterialStd material' % name
+        consts = mrl_anim.static_constants(mm['block'][std[0]:], 1.0)
     extra = dict(mtype=int(re.search(r'_m(\d\d)_', name).group(1)), bias=(mm['words'][7] >> 16) & 0xF)
     b = mrl_build.build(rom, [(gu_name or name, template, {'tAlbedoMap': tex_index}, states, consts, extra)], [])
     w = struct.unpack_from('<15I', b, 0x1C)
     return w, b[w[13]:w[13] + w[2]], states
-
-
-def overlay_texture(gid, e4, r4, name, rg, arc_names, P):
-    """(GU MRL texture path, 4U texture path, whether the texture is 4U's own) of the overlay material's albedo"""
-    mm = [x for x in r4['mats'] if x['name'] == mrl.name_hash(name)][0]
-    src = r4['textures'][[v for n, t, v in mm['params'] if n == 'tAlbedoMap'][0] - 1][1]
-    stem = src.split('\\')[-1].replace('em%03d' % e4, gid)
-    if gid in GU_ATLAS:
-        # GU names its first atlas emNNN_00_BM where 4U says emNNN_01_BM
-        cands = [stem, stem.replace('_00_01_', '_00_')]
-        hit = [p for _, p in rg['textures'] if p.split('\\')[-1] in cands]
-        assert hit, '%s: GU has no texture %s' % (gid, cands)
-        return hit[0], src, False
-    path = P + stem
-    assert path not in arc_names, '%s: GU has a texture %s already' % (gid, path)
-    return path, src, True
 
 
 AURA_IDS = (1013, 1014, 1015)     # 4U 0x919f38: 0x3f5 / 0x3f6 / 0x3f7 (C)
@@ -380,6 +369,13 @@ START_IDS = (1016, 1018, 1019, 1026)
 OVERCOME_IDS = (1031,)
 AURA_PEL = 3000                   # PEL id = MEF id + 3000 (frenzy.c AURA_PEL): GU's own 1015 is the Seltas Queen's; no
                                   # GU PEL u list 2 of the 29 species uses 2000..9999 (C, scanned)
+# the Wystone effect (module/wystone.c WYSTONE_PEL): 4U 0xb37294(pl, element) posts group 1 file 118 of the flat EFL
+# table 0xef895c = qe008_024 on the hunter, element mask 1 << element: 0 at the use (0xb3cc3c), 1 every 60 units while
+# a stone is active (0xb362ac), each post playing once (4U posts again) and following the hunter. Frenzy arcs (and the
+# Apex arcs built on them) only: the stones act on frenzied / Apex monsters, and wystone.c posts through one of them
+WYSTONE_PEL = 2900
+WYSTONE_RECS = [('effect\\efl\\qe\\qe008\\qe008_024', dict(id=WYSTONE_PEL + k, joint=0, k=k, pos=(0.0, 0.0, 0.0),
+                 rot=(0.0, 0.0, 0.0), scl=(1.0, 1.0, 1.0), follow=True, once=True)) for k in (0, 1)]
 
 
 # 4U species whose effects live in another species' family (their arc carries that family's MEF _0 and EFLs; C):
@@ -395,10 +391,11 @@ def aura_path(r, e4, groups=()):
     return efl4u2gu.GROUP_EFL[13] % r['file']
 
 
-def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS + OVERCOME_IDS, need=AURA_IDS, groups=()):
+def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS + OVERCOME_IDS, need=AURA_IDS, groups=(), code=()):
     """[(path, type, bytes)] of the aura's EFLs and their resources, GU's PEL u path and its bytes with the aura records
     appended to list 2, notes. ids / need / groups: the MEF records taken / required and the EFL groups besides the
-    species' own (the Apex records 1027 / 1028 / 1030 of group = the 4U Apex em: monsters/apex/tools/build_apex_arc.py)"""
+    species' own (the Apex records 1027 / 1028 / 1030 of group = the 4U Apex em: monsters/apex/tools/build_apex_arc.py);
+    code: [(efl path, record)] our module posts, with their own ids (WYSTONE_RECS)"""
     E = efl4u2gu
     S = E.sources(p4, [])
     mef = 'effect\\mef\\em\\em%03d_0' % EFFECT_FAMILY.get(e4, e4)
@@ -413,7 +410,8 @@ def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS + OVERCOME_IDS, need=AURA_I
     for _ in range(n2):
         gu_ids.add(struct.unpack_from('<H', body2, i + 1 + body2[i] + 2 + 0x30)[0])
         i += 1 + body2[i] + 2 + 160
-    assert not gu_ids & {r['id'] + AURA_PEL for r in recs}, '%s: GU\'s PEL u list 2 has an aura id already' % gid
+    assert not gu_ids & ({r['id'] + AURA_PEL for r in recs} | {r['id'] for _, r in code}), \
+        '%s: GU\'s PEL u list 2 has an aura id already' % gid
     new, need, notes = {}, set(), []
     for r in recs:
         path = aura_path(r, e4, groups)
@@ -425,13 +423,21 @@ def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS + OVERCOME_IDS, need=AURA_I
         body2 += E.pel_record(path, dict(r, id=r['id'] + AURA_PEL), S, motion=True, mef_rotation=True)
         notes.append('aura: MEF %d -> PEL u list 2 record %d, %s element %d, joint %d, every %g f' % (
             r['id'], r['id'] + AURA_PEL, path.split('\\')[-1], r['k'], r['joint'], r['interval']))
+    for path, r in code:
+        if path not in new:
+            d4 = S[(path, E.T['EFL'])]
+            new[path] = (E.T['EFL'], E.convert_efl(d4, intensity=True))
+            assert not E.check_efl(new[path][1])[1], path
+            need |= set(E.efl_paths(d4))
+        body2 += E.pel_record(path, r, S)
+        notes.append('code: PEL u list 2 record %d, %s element %d' % (r['id'], path.split('\\')[-1], r['k']))
     conv, log = {'TEX': {}, 'EAN': {}, 'MRL': {}, 'MOD': {}}, []
     E.resources(S, need, conv, log, {})
     assert not [l for l in log if 'MISSING' in l or 'NOT converted' in l], (gid, log)
     notes += ['aura: ' + l for l in log if l.startswith('MODEL')]
     res = [(p, E.T[k], conv[k][p]) for k in ('TEX', 'EAN', 'MRL', 'MOD') for p in sorted(conv[k])]   # effect_set's load order
     out = gp[0][:8] + b''.join(struct.pack('<I', n) + b for n, b in lists[:2])
-    out += struct.pack('<I', n2 + len(recs)) + body2
+    out += struct.pack('<I', n2 + len(recs) + len(code)) + body2
     return res + [(p, t, d) for p, (t, d) in new.items()], pel, out, notes
 
 
@@ -552,47 +558,41 @@ def build(gid, lv2=False):
             notes.append('overlay: %d vertices more than %g units from GU\'s surface moved onto GU group %d' % (
                 moved, SNAP_MIN, SNAP[gid]))
         arc_names = {p for p, t, _ in ents}
-        for name, gi in gmats:
-            path, src, own = overlay_texture(gid, e4, r4, name, rg, arc_names, P)
-            if own:
-                new_tex.append((path, tex.encode_gu(tex.decode(F4[(src, T['TEX'])]), 'bc3')))
-                idx = len(rg['textures']) + len(new_tex)
-            else:
-                idx = [k for k, (_, p) in enumerate(rg['textures']) if p == path][0] + 1
-            w, block, states = overlay_material(rom, r4, name, idx)
-            new_mats.append((w, block))
-            notes.append('overlay material %s (GU material %d): %s, states %s, texture %s%s' % (
-                name, gi, OVERLAY_TEMPLATE, states, path.split('\\')[-1], ' (4U\'s, converted)' if own else ' (GU\'s)'))
-        for gu_name, name in fmats:
+
+        def texture_4u(name):
+            """(GU MRL texture index, path) of the 4U albedo of material `name`, converted once into the arc; under a
+            name of its own where GU's arc has that name (GU's own painting, EYE_TEMPLATE)"""
             mm = [m for m in r4['mats'] if m['name'] == mrl.name_hash(name)][0]
             src = r4['textures'][[v for n, t, v in mm['params'] if n == 'tAlbedoMap'][0] - 1][1]
             path = P + src.split('\\')[-1].replace('em%03d' % e4, gid)
-            gu_tex = [k for k, (_, p) in enumerate(rg['textures']) if p == path]
-            if gu_tex:      # GU kept 4U's texture under its name (Seregios' 02_BM: his frenzy eye correlates 0.93 on it)
-                idx = gu_tex[0] + 1
-            else:
-                assert path not in arc_names, '%s: GU has a texture %s already' % (gid, path)
-                if path not in [p for p, _ in new_tex]:
-                    new_tex.append((path, tex.encode_gu(tex.decode(F4[(src, T['TEX'])]), 'bc3')))
-                idx = len(rg['textures']) + 1 + [p for p, _ in new_tex].index(path)
+            if path in arc_names:
+                path = path[:-3] + '_frenzy_BM' if path.endswith('_BM') else path + '_frenzy'
+            assert path not in arc_names, '%s: GU has a texture %s already' % (gid, path)
+            if path not in [p for p, _ in new_tex]:
+                new_tex.append((path, tex.encode_gu(tex.decode(F4[(src, T['TEX'])]), 'bc3')))
+            return len(rg['textures']) + 1 + [p for p, _ in new_tex].index(path), path
+
+        for name, gi in gmats:
+            idx, path = texture_4u(name)
+            w, block, states = overlay_material(rom, r4, name, idx)
+            new_mats.append((w, block))
+            notes.append('overlay material %s (GU material %d): %s, states %s, texture %s (4U\'s, converted)' % (
+                name, gi, OVERLAY_TEMPLATE, states, path.split('\\')[-1]))
+        for gu_name, name in fmats:
+            mm = [m for m in r4['mats'] if m['name'] == mrl.name_hash(name)][0]
+            idx, path = texture_4u(name)
             if any(n == 'CBMaterialConstant' for n, t, v in mm['params'] if t == 1):
                 key = OVERLAY_TEMPLATE
-            else:                                    # an eye: GU's eye material of the species as the template
-                gname = EYE_MAP.get(gid, {}).get(name, name)
-                assert gname in mg['material_names'], '%s: no GU material %s for the frenzy mesh template' % (gid, gname)
-                key = 'frenzy_%s_%s' % (gid, gname)
-                mrl_build.TEMPLATES.setdefault(key, ('/nativeNX/arc/enemy/%s.arc' % gid, stem,
-                                                     [m['name'] for m in rg['mats']].index(mrl.name_hash(gname))))
+            else:
+                key = EYE_TEMPLATE[[x for x in mm['states'] if x and x.startswith('BS')][0]]
             w, block, states = overlay_material(rom, r4, name, idx, gu_name, key)
             new_mats.append((w, block))
-            notes.append('frenzy material %s (4U %s, GU material %d): %s, states %s, texture %s%s' % (
-                gu_name, name, mg['materials'] + len(new_mats) - 1, key, states, path.split('\\')[-1],
-                ' (GU\'s)' if gu_tex else ' (4U\'s, converted)'))
+            notes.append('frenzy material %s (4U %s, GU material %d): %s, states %s, texture %s (4U\'s, converted)' % (
+                gu_name, name, mg['materials'] + len(new_mats) - 1, key, states, path.split('\\')[-1]))
         for k, (g, mi) in sorted(extra.items()):
             x = m4['mesh_list'][k]
-            notes.append('frenzy mesh: 4U mesh %d (group %d, %s, %d vertices) -> GU group %d, material %d %s' % (
-                k, x['group'], m4['material_names'][x['material']], x['numVertices'], g, mi,
-                'GU\'s own' if mi < mg['materials'] else 'new'))
+            notes.append('frenzy mesh: 4U mesh %d (group %d, %s, %d vertices) -> GU group %d, material %d' % (
+                k, x['group'], m4['material_names'][x['material']], x['numVertices'], g, mi))
         r, states = emdata4u.parse_xfs_states(xfs)
         data, nobj = emdata4u.xfs_states(states)
         assert data == xfs[r:], 'XFS round trip differs: emdata4u.xfs_states no longer matches GU files'
@@ -604,7 +604,7 @@ def build(gid, lv2=False):
             modlib.parse(mod_out)['meshes'] - mg['meshes'], groups, len(states)))
     mrl_out = gu_mrl(rgb, rg, [p for p, _ in new_tex], new_mats, anims)
     area = heavens_mount(rom, gid, e4, ents, ents4, notes) if gid in HEAVENS_MOUNT else {}
-    aura_res, pel, pel_out, aura_notes = aura(gid, e4, p4, ents)
+    aura_res, pel, pel_out, aura_notes = aura(gid, e4, p4, ents, code=WYSTONE_RECS)
     notes += aura_notes
     assert not {(p, t) for p, t, _ in ents} & {(p, t) for p, t, _ in aura_res}, '%s: GU has an aura resource path already' % gid
     out = []

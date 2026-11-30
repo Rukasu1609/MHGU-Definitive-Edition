@@ -394,7 +394,7 @@
  ],
  "notes": [
   "look: GU material XfB_N__E_m01_body: + ['Normal_to_VirusLv1', 'Normal_to_VirusLv2', 'VirusLv1_to_Normal', 'VirusLv1_to_VirusLv2', 'VirusLv2_to_Normal', 'VirusLv2_to_VirusLv1']",
-  "look: overlay material XfB__m03_Virus (GU material 3): add_const, states ['BSAddAlpha', 'DSZTestWrite', 'RSMeshBias12'], texture em043_00_02_BM (GU's)",
+  "look: overlay material XfB__m03_Virus (GU material 3): add_const, states ['BSAddAlpha', 'DSZTestWrite', 'RSMeshBias12'], texture em043_00_02_frenzy_BM (4U's, converted)",
   "look: overlay: 2 meshes in groups [50], hidden in all 13 parts states",
   "look: aura: MEF 1013 -> PEL u list 2 record 4013, em042_010 element 0, joint 3, every 40 f",
   "look: aura: MEF 1014 -> PEL u list 2 record 4014, em042_010 element 1, joint 3, every 30 f",
@@ -403,6 +403,8 @@
   "look: aura: MEF 1019 -> PEL u list 2 record 4019, qe013_009 element -1, joint -1, every 0 f",
   "look: aura: MEF 1026 -> PEL u list 2 record 4026, qe013_009 element -1, joint -1, every 0 f",
   "look: aura: MEF 1031 -> PEL u list 2 record 4031, em042_102 element -1, joint -1, every 0 f",
+  "look: code: PEL u list 2 record 2900, qe008_024 element 0",
+  "look: code: PEL u list 2 record 2901, qe008_024 element 1",
   "look: aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
   "look: aura: MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
   "apex aura: MEF 1027 -> PEL u list 2 record 4027, em113_101 element -1, joint -1, every 0 f",
