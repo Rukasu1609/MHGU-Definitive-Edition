@@ -679,3 +679,30 @@ Two more static checks (2026-11-30, no change made):
   update), and the hook runs once per listed quest in it, about 1000..1500 times per call (quest.c's own note), each a
   range compare for a GU ID. So: one pass per town load, ~1500 trampoline calls, and the whole 0x3b85d8 in Recomp's
   interpreter for that pass (S). Not changed.
+
+## Playtest 2 (2026-11-30, build c1f0485): open issues (recorded, not worked on yet)
+The maintainer's report (items as numbered in the checklist message) with what the log adds. Logs kept locally in
+dump/playtest_logs/ (frenzy-apex-playtest1_2026-11-29.txt, frenzy-apex-playtest2_2026-11-30.txt).
+- Fixed: load times are back to normal ("seems to be gone"); 10342 (frenzy fake sleep, VirusFind_loop, normal theme
+  back, jingle 19, overcome MEF 1031): "all good"; the Apex sheen: "good".
+- Wystone menu: ten rows shown and ours 7th, but the tenth row's TEXT is not drawn (the row can be hovered and
+  confirmed; it is GU's last entry); log `menu_left patched: 32 -> 34 instances` each load, so the GUI patch runs.
+  The picker shows its 5 rows, but only the first 4 can be chosen (the cursor / pick never reaches Drive).
+- Wystones in quest (screenshot): a stone not selected on the bar draws no icon (empty slot); the stones always show
+  GU's red "cannot use" cross; no visual cooldown on the icon while active / recharging (4U: a cooldown display of the
+  duration); the use's effect is not drawn and the sounds are not 4U's. Log: the use works
+  (`stone 3 Lv1 (slot 1) active 140 s`, `stone 1 Lv1 (slot 0) active 220 s`) but the durations are DOUBLE (Force 70 s,
+  Brace 110 s): the quest clock unit read from the quest manager (+0x1c) is wrong by x2 (wystone.c, flagged as a guess).
+- 11392 (Apex Tigrex, Battlequarters): the quest fails at once after entering (log: spawn Apex state 9, groups
+  shown, then `320 gone` within a few lines, a quest photo requested); the quest shows "Fortress" instead of
+  Battlequarters (its stage alias / board name).
+- Apex aggro (11394 Apex Tigrex, "common to all Apex"): an Apex does not turn hostile on sight or when hit; it had to
+  be flinched first. Then the Apex comes back late after a weakening (log: `weakened 1, normal for 130 s`; 11394's
+  Apex due again at HP 7598 / 14819).
+- Eyes: still no red eye on any frenzied / Apex monster. The log now shows the groups ARE on and stay on through the
+  frame (`groups 50 / 51 shown ... now ffffffff`, `group 50 bit at the next update: 1 (kept through the frame)`; only
+  the first update after spawn reads 0), so the cause is in the draw itself (the mesh / material / group mapping or
+  occlusion), not in the visibility bits.
+- Apex look: an Apex must show its species' Apex markers, e.g. Seregios' scales always in their enraged (flared)
+  state; ours don't (4U: trace what the Apex state forces per class, likely the rage parts / material state).
+- 1065 not played (the maintainer didn't know which quest item 5 meant); LDN not played.
