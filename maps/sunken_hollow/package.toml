@@ -1,10 +1,26 @@
 # Sunken Hollow map package (maps/sunken_hollow, issue #14): 4U stage 2 (m02) as a stage alias of GU stage 13, the
-# Primal Forest, with its Harvest Tours. A map no monster brings yet: it comes with the installer's Harvest Tours card
-# (bundles/harvest_tours), and later with every monster whose 4U quests run on it (their package.toml requires).
+# Primal Forest, with its Harvest Tours. It comes with the installer's Harvest Tours card (bundles/harvest_tours) and
+# with the monsters whose 4U quests run on it (Red Khezu, Purple Gypceros: their package.toml requires).
 name = "sunken_hollow"
 kind = "map"
 title = "Sunken Hollow"
-version = "0.4.3"          # bump on every published change of the map's files
+version = "0.4.4"          # bump on every published change of the map's files
+                           # 0.4.4 (2026-11-30): Gypceros' area_patrol copy gets 4U's stage-2 walk points as map-13
+                           # records ([patrol], notes/sunken-hollow.md 26: Purple Gypceros' g1 s63 walks), and so does
+                           # Khezu's for areas 2 / 3 (section 27: Red Khezu's g1 s87, the way down from the ledges);
+                           # [port_routes]: Desert Seltas' em076_01 on em076_00's routes (core 3.3.0, Purple
+                           # Gypceros' 11142), Red Khezu's em003_01 and Purple Gypceros' em009_01 on em003_00's /
+                           # em009_00's (their own area_select files for GU's maps); every monster's area_select
+                           # copy read as GU reads it: Status 4 = 4U's first move after the spawn, no longer a step
+                           # toward the sleep area, and a 4U link walked over another of its areas goes on through it,
+                           # its end taking 4U's case for where the move began (notes/sunken-hollow.md 29); the other
+                           # map files byte-equal to 0.4.3; [stage] wall_bit26_4u (2026-12-01, core 3.3.0: 4U's
+                           # bit-26 wall rule for every monster here, notes/sunken-hollow.md 30; no map file changes);
+                           # [stage] climb_species = [3] (2026-12-01, core 3.3.0, the user's rule: only Khezu and Red
+                           # Khezu climb walls or cling to ceilings here, every area; notes/sunken-hollow.md 31; no
+                           # map file changes); [stage] walk_areas (2026-12-01, core 3.3.0, the user's rule: no
+                           # area move flies out of or into an area with a rock ceiling, 1..7 / 10;
+                           # notes/sunken-hollow.md 33; no map file changes)
                            # 0.4.3 (2026-11-29): 4U's stage battle theme bgm_stage_02 for monsters without a theme
                            # of their own (the maintainer's rule; battle STQR in m31d.arc, core 3.2.0 module/bgm.c);
                            # 4U's sun for the shadow and 4U's camera light on monsters (GU's EM02, camera-space: tools/stage4u2gu.py
@@ -18,7 +34,12 @@ version = "0.4.3"          # bump on every published change of the map's files
                            # routes and its three Harvest Tours (tools/tour4u.py); the other quests are not in it (#14)
                            # 0.3.1 and before: a [[stage]] entry with 48 quests in the core (the 1.9.0 test builds)
 requires_core = "3.2.0"    # map packages (2.0.0), tours (2.2.0), plus this map's routes, ceiling, area links, Khezu
-                           # sound and its own data file (module/port.c, module/stage_alias.c): first shipped in 3.2.0
+                           # sound and its own data file (module/port.c, module/stage_alias.c): first shipped in 3.2.0.
+                           # 0.4.4's [patrol] records serve only Red Khezu's / Purple Gypceros' 4U stage-2 cases and
+                           # [port_routes] is read by core 3.3.0's build (Desert Seltas): GU's own Gypceros and
+                           # Khezu behave as on 0.4.3 (notes 26 / 27), so the map still runs on 3.2.0 (a 3.2.0 core
+                           # ignores wall_bit26_4u, climb_species and walk_areas: GU's wall rule, every monster's
+                           # climbs and fly-outs, as before)
 gu_stage = 13              # the GU stage it is an alias of (the Primal Forest)
 folder = 31                # its own RomFS stage folder: m31
 stage_4u = 2               # 4U's m02: the installer shows 4U's own board name for it, per language
@@ -36,9 +57,56 @@ wholemap_k = 1.0           # whole map: GU dims[13] / 4U m02 W = 60000 / 60000 (
 links = [[1, 2], [1, 4], [1, 7], [1, 10], [2, 3], [2, 4], [2, 8], [3, 8], [4, 5], [4, 6], [4, 7], [5, 8], [6, 7],
          [6, 8], [8, 9]]   # the exits monsters use (4U m02 SIS exits made two-way; build_sunken_hollow.py area_graph,
                            # asserted): GU's "direct exit" test of the area moves (module/stage_alias.c stage_direct)
-ceiling_areas = [2, 3]     # GU mCeilingArea (a flyer walks out, stage_alias.c stage_ceiling): 4U's no-take-off areas
-                           # (emd word 16 on stage 2: Khezu 2 / 3, Gypceros 3; tools/routes4u.py, asserted)
-battle_sound_khezu = true  # Khezu's discovery jingle + battle music (GU: arena maps only; 4U: the stage theme, C)
+ceiling_areas = [2, 3]     # GU mCeilingArea (stage_alias.c stage_ceiling): an area move out of a listed area walks
+                           # instead of flying (move type 0 / 6 -> 1 / 5, C; that 0 / 6 fly and 1 / 5 walk: S); it
+                           # never touches climbing in battle.
+                           # Taken from the areas of 4U's no-take-off LEDGES: emd word 16 = (stage, area, floor)
+                           # triples, read by the ledge take-off test 0x92e218 (posture 0 / 3 / 4 on ground with
+                           # attribute bit 13, floor byte W+0x5f5), stage 2: Khezu (2, 2, 2) (2, 3, 3), Gypceros
+                           # (2, 3, 3); m02's only bit-13 floors are these two ledges (C; tools/routes4u.py, asserted).
+                           # How 4U picks flying or walking for area moves is not traced, and Capcom's own list for
+                           # the same cave geometry (GU m12) is 1..8 (notes 25). Kept for a 3.2.0 core: GU's walk (1 /
+                           # 5) still takes off at the exit's edge (the user's test: Purple Gypceros through area 3's
+                           # roof), so core 3.3.0 reads walk_areas below
+walk_areas = [1, 2, 3, 4, 5, 6, 7, 10]
+                           # the user, 2026-12-01: monsters fly out of an area only where no rock ceiling is over it
+                           # (core 3.3.0, stage_alias.c stage_walk; notes/sunken-hollow.md 33). An area move out of
+                           # OR into a listed area whose move type would fly (0 / 1 / 5 / 6 / 8 / 138 / 139) walks all
+                           # the way (type 2, GU's walkers': to the exit, the transfer, walking in; no take-off, no
+                           # landing), every monster, GU's and ported; a walk that cannot reach its exit flies after
+                           # 900 frames without progress (logged). Per area (C, scratch rk/flyout cover.py / vis.py:
+                           # vertical rays up to the fly-out height 10000 from the exits' edge points, the landing
+                           # points and the floor, through the converted collision and every non-sky 4U model of the
+                           # area): rock over the floor 1 86 %, 2 71 %, 3 87 %, 4 71 %, 5 88 %, 6 87 %, 7 76 %, 10
+                           # 100 %, and over the exit edges a monster takes off from (all of 2 / 3 / 5 / 6 / 10, most
+                           # of 1 / 4 / 7); 4U draws no sky in 2 / 3 / 7 / 8 / 9 / 10 at all. Left out: 8 and 9, the
+                           # tall shaft (rock over 12 % / 10 % of the floor below 10000, every exit edge and landing
+                           # point open; 4U's height limit there 28000), so only 8 <-> 9 is still flown
+battle_sound_khezu = true  # Khezu's discovery jingle + battle music (GU: arena maps only). 4U has the same Khezu rule
+                           # (em 36 / 37 only on its stages 11 / 12, C: notes/sunken-hollow.md 28): kept here for GU's
+                           # Khezu, the maintainer's call; core 3.3.0 leaves Red Khezu's quests to GU's rule
+wall_bit26_4u = true       # 4U's rule for walls whose attribute word has bit 26 (core 3.3.0, stage_alias.c
+                           # stage_bit26): no ledge / climbing wall in any monster's bit-27 / bit-10 wall search, as
+                           # 4U 0x943a18 for every large monster (emd flags bit 0, C); GU drops them only for Khezu's
+                           # class and one other (vt slot 184). m02's bit-26 walls: 1.3 % of area 3's w00 wall surface,
+                           # 0.4 % of area 7's, 0.2 % of area 9's (27 | 26 | 10 walls; notes/sunken-hollow.md 30)
+climb_species = [3, 70]    # the map's climb rule (the user, 2026-12-01: "only Khezu and Red Khezu may climb", every
+                           # area; core 3.3.0 stage_alias.c "climb rule", notes/sunken-hollow.md 31): GU em types that
+                           # walk on walls / cling to ceilings here, every variant (3 = Khezu's class: GU's Khezu and
+                           # Red Khezu). Every other monster, GU's and ported, today's and later ones, finds no
+                           # no_climb_walls wall in its wall searches and sees no hang / cling ceiling above it.
+                           # 70 = Nerscylla's class (Shrouded Nerscylla too), allowed because 4U proves it (the user:
+                           # only if provable, 2026-12-01): 4U uEm027's 3/8 (0x79a728) hangs her under a ceiling with
+                           # bit 3 (op 0x76 [8], AI g0 s2 -> s4 / s9 / s15, g0 s17's stage-2 cases for areas 4 / 6),
+                           # and m02's bit-3 web ceilings lie only in her areas 4 / 6 (C); she never takes posture 5
+                           # (no setPosture 5 in her class, C) and her areas have no bit-27 walls (notes 31)
+no_climb_walls = [27]      # the user, 2026-12-01 ("Allow low steps"): other species never take a wall whose word has
+                           # bit 27 (the tall cave walls, e.g. area 3's 27 | 10) in a climb search (bit 10 / 27), so
+                           # no wall climb or wall walk there; low steps (bit 10 without 27: the way up to the exits of
+                           # areas 1 / 8 and out of area 4's lower part) stay open, so no monster gets stuck. 16 (the drop
+                           # edges, the way down from an upper floor) is left open: the exits of areas 1 / 8 / 9 lie on
+                           # upper floors with such edges; with 16 listed Gypceros-class monsters would stay up there
+                           # (their way down is a short climb down the wall, notes 31)
 
 [routes]                   # GU monsters' area files rebuilt for the 4U area graph (tools/build_sunken_hollow.py
                            # routes(), module/port.c route_c): the host map's records describe the Primal Forest, or
@@ -58,8 +126,54 @@ em066_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]  
 em070_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Nerscylla
 em076_00 = ["area_link", "area_eat", "map_info", "area_select", "area_patrol"]   # Seltas (user 2026-11-02)
 
+[port_routes]              # ported monsters whose own area files (their manifest's fields of the [routes] kinds) take
+                           # a [routes] monster's copies here (module/build.py map_routes, module/port.c route_c): its
+                           # 4U data on 4U stage 2 is that monster's (asserted by tools/build_sunken_hollow.py), and
+                           # its own files hold that monster's GU records for map 13. Read by the core's build only:
+                           # no file of this map changes. Desert Seltas (4U em094, Purple Gypceros' 11142): his emd
+                           # words 14..17 and his EMC routing on stage 2 = Seltas' em025 (C, scratch seltas_s2.py),
+                           # both run by uEm025, whose slot 66 0x788c64 gives stage 2 sleep 7 / eat 4 for both (C: its
+                           # one species test, em 94, is on stage 1 at 0x788da8); his em076_01 area_link / area_eat /
+                           # area_select map-13 records and map_info block 13 = GU Seltas' (C, scratch seltas_map13.py;
+                           # his area_patrol is GU's file)
+em076_01 = { routes = "em076_00", monster_4u = "em094" }
+                           # Red Khezu (4U em037) and Purple Gypceros (em010): their own area_select files (manifest
+                           # field 43) hold 4U's routing for GU's Frozen Seaway / Primal Forest (their 842 / 10550 /
+                           # 11259 and 10451); here they take Khezu's / Gypceros' copies, as their 4U stage-2 data are
+                           # em036's / em009's (asserted, as their [patrol] same_4u points) and their classes' slot
+                           # 66 give the same sleep / eating areas (uEm036 0x7fd964 sleep 3 / eat 7, uEm009 0x703080
+                           # sleep 7 / eat 8, no species test there, C: their notes/plan.md "Stage reads of the
+                           # class"); their fields 40 / 41 / 42 / 44 are GU's files, served by the [routes] entries
+em003_01 = { routes = "em003_00", monster_4u = "em037" }
+em009_01 = { routes = "em009_00", monster_4u = "em010" }
+
+[patrol]                   # a [routes] monster's 4U stage-2 walk points as map-13 records of its area_patrol copy
+                           # (build_sunken_hollow.py patrol_records; notes/sunken-hollow.md 26): emd word 18 of its
+                           # [monsters_4u] class (tools/routes4u.py emd_points: position + radius per 4U point n),
+                           # every point of a listed area from `first` on, GU index = n - first. Without them GU's
+                           # point lookup 0xb3d5c gives his own position (the host's map-13 records are removed: GU
+                           # points on Primal Forest ground). Gypceros: GU's em009_00_cmdtbl numbers 4U's stage-2 walk
+                           # points (`01 00 05 08 n`, GU's 254 bodies of g1 s63) n - 1 in areas 1 / 7 / 8 and n - 2 in
+                           # area 6, and so does its class code's 254 branch (point pick d619b8: 6 / 7, 24.., 7 / 8 for
+                           # 4U 0x6ffa74's 7 / 8, 26.., 8 / 9; query d569b8: 0.. for 4U 0x701aa8's 1..), C; GU's own
+                           # conversion of these points (its file's map-12 records, 4U stage 2 + 10: positions = 4U's
+                           # at the same numbering, radius 100, read by no GU code) is asserted against them. Areas
+                           # 3 / 5 (4U points too) are left out: only g1 s59 walks there, a script no GU root reaches.
+                           # same_4u: 4U classes of the monsters sharing the copy, their stage-2 points asserted equal
+                           # (Purple Gypceros, em010: his manifest field 44 is em009_00's, so route_c serves him this
+                           # copy, module/port.c; his own field 43 takes the area_select copy through [port_routes])
+em009_00 = { first = [[1, 1], [6, 2], [7, 1], [8, 1]], same_4u = ["em010"] }
+                           # Khezu: 4U's g1 s87 (the way down from the area-2 floor-2 / area-3 floor-3 ledges) walks to
+                           # points 1 / 0 and 3 / 2 at 4U's numbering; GU's em003_00 area_patrol has no key-127 record
+                           # (C), and only Red Khezu's own AI table has the case (monsters/red_khezu/tools/
+                           # ai_em003_01.py; his field 44 is em003_00's, route_c serves him this copy). GU's
+                           # Khezu reaches no reader of these records here (notes/sunken-hollow.md 27). Every point of
+                           # areas 2 / 3 from 0 (13 / 16, as 4U); em036 = em037 asserted
+em003_00 = { first = [[2, 0], [3, 0]], same_4u = ["em037"] }
+
 [behaviour]                # where each monster sleeps / eats on Sunken Hollow (map_info word 2 = sleep, word 1 = eat;
-                           # area_select Status 4 leads to the sleep area). 4U code constants of each monster class
+                           # GU's weakened / hunger moves head there by area_link, no area_select row: notes 29;
+                           # until 0.4.4 area_select Status 4 led to the sleep area). 4U code constants of each class
                            # (vtable slot 66: 4U stage 2 -> the area passed to 0x93e0ac, the weakened move = sleep, C,
                            # and to 0x942358, the hunger move = eating, S; tools/routes4u.py doc), class by DTI name.
                            # Areas used, links, stay times and routes come from the 4U data itself ([monsters_4u]).
