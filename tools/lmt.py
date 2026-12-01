@@ -8,6 +8,7 @@ at load). Layout read off 4U em022 / em092 and GU em067_00 (tools/efl4u2gu.py lm
   event block 4 groups x 0x48 bytes: u16 remap[32], u32 count, u32 pointer to count x {u32 bits, u32 frames}
 
   splice(dst, src, [(src index, dst index)]) -> dst with those animations of src appended (dst slots must be empty)
+  grow(dst, n) -> dst rebuilt with n slots (the new ones empty), for a splice past its last slot
   with_tracks(dst, src, [(src index, dst index)]) -> dst rebuilt, those animations with src's tracks and dst's event block
 """
 import struct
@@ -98,6 +99,51 @@ def splice(dst, src, pairs):
         blocks(res, anims(res)[di])
     for i, o in enumerate(da):                 # the destination's own animations are untouched
         if o: assert _view(res, o) == _view(dst, o), i
+    return res
+
+
+def grow(dst, n):
+    """dst rebuilt with n animation slots (n >= its count; the new ones empty), every animation's parts copied in order:
+    a GU list that lacks a 4U list's last slots, before splice fills them (Red Khezu's bank 2: GU 76 slots, 4U 91)"""
+    da = anims(dst)
+    assert n >= len(da), (n, len(da))
+    out = bytearray(dst[:4] + struct.pack('<HH', 67, n) + bytes(4 * n))
+
+    def put(data):
+        out.extend(bytes(-len(out) % 16))
+        at = len(out)
+        out.extend(data)
+        return at
+
+    for i, o in enumerate(da):
+        if not o: continue
+        a = put(dst[o:o + ANIM])
+        struct.pack_into('<I', out, 8 + 4 * i, a)
+        tr, tc = struct.unpack_from('<II', dst, o)
+        if tc:
+            t0 = put(dst[tr:tr + TRACK * tc])
+            struct.pack_into('<I', out, a, t0)
+            for k in range(tc):
+                t = t0 + TRACK * k
+                size, buf = struct.unpack_from('<II', out, t + 8)
+                bnd = struct.unpack_from('<I', out, t + 0x20)[0]
+                if buf: struct.pack_into('<I', out, t + 0xc, put(dst[buf:buf + size]))
+                if bnd: struct.pack_into('<I', out, t + 0x20, put(dst[bnd:bnd + BOUNDS]))
+        ev = struct.unpack_from('<I', dst, o + 0x34)[0]
+        if ev:
+            e0 = put(dst[ev:ev + GROUP * GROUPS])
+            struct.pack_into('<I', out, a + 0x34, e0)
+            for g in range(GROUPS):
+                cnt, ptr = struct.unpack_from('<II', dst, ev + GROUP * g + 0x40)
+                if ptr and cnt: struct.pack_into('<I', out, e0 + GROUP * g + 0x44, put(dst[ptr:ptr + 8 * cnt]))
+    out.extend(bytes(-len(out) % 16))
+    res = bytes(out)
+    ra = anims(res)
+    assert len(ra) == n and not any(ra[len(da):])
+    for i, o in enumerate(da):                  # every animation reads back the same through its new pointers
+        if not o: continue
+        blocks(res, ra[i])
+        assert _view(res, ra[i]) == _view(dst, o), i
     return res
 
 

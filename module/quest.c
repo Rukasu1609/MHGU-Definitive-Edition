@@ -556,3 +556,63 @@ int intruder_came_c(uint32_t *regs)
     m[QM_INTR_MIN] = (uint8_t)minute;
     return 1;                                       /* GU's count stays 0: its own check brings the second */
 }
+
+/* A guest's intruder slot left out while its package is absent (allocations.toml guest_no_standin: Tidal Najarala in
+ * Red Khezu's 11259, whose stand-in, GU's Najarala, has no area data for the Frozen Seaway). C unless marked.
+ * GU's roll 0x3ab588(manager r0 -> r9, first minute, first chance), its one caller 0x3acab8 after the quest's chance
+ * (record +0xd6). The record [manager+0xa4] is GU's cQuestData object (0x39b848: an element of 0x110 bytes; set at
+ * 0x3adea4), not a byte copy of questData: its property list (registered at 0x371..0x37b, scratch rv5_props2.py) puts
+ * mEmType_1..5 (u16) at +0x64 + 14 k, mStrayRand / mStrayStartTime / mStrayStartRand at +0xd6..+0xd8 (questData
+ * +0xCC..+0xCE: the file packs each boss record into 13 bytes, the object pads it to 14), mStrayLimit_3..5 (s8) at
+ * +0xd9.. and mStrayRand_3..5 at +0xdc..; GU reads the five IDs there too (0x3bba54..0x3bbae4: +100, +114 .. +156).
+ * So for intruder slot i = 0..2 (boss record 2 + i): weight +0xdc + i, requirement byte +0xd9 + i, ID +0x80 + 14 i
+ * (u16, aligned). The roll lists {weight, slot} per slot whose weight is not 0 and whose requirement (u16 table
+ * 0x162a73c at its byte) is not above the hunter's value (+0x554 of 0x275a30's object); a weight past a total of 100
+ * is cut to the rest (0x3ab5d0..0x3ab740). Below 100 in total, the rest is shared out to the weights >= 1 in
+ * proportion, int(rest * w / sum), what is left over to the first of them (0x3ab744..0x3ab8f4); the pick,
+ * rand % 100, walks the list (0x3ab908..0x3ab980) into the manager's +0x165d. So a slot left out gives its share to
+ * the others: 11259's Tetsucabra 50 takes 100 of the quest's 30 % (its minute and chance stay the quest's). Hooks:
+ * - intruder_roll @0x3ab5d4 (`ldrb r1, [r3, #0xdc]; cmp r1, #0`, r3 = the record), run by every roll before any slot:
+ *   finds the slots to leave out; slot 0 itself reads its weight through r3, pointed at a zero record: GU's own
+ *   empty-slot branch (0x3ab624 sets r3 to 0 again).
+ * - intruder_roll1 @0x3ab680 (`add r5, r1, r5`) and intruder_roll2 @0x3ab6f8 (`uxtb r2, r3`, then `add r5, r1, r5`):
+ *   slots 1 / 2 read theirs through r6 / r7, out of a hook's reach, so past their requirement test their weight r1
+ *   becomes 0: the entry adds nothing to the sum, the share loop skips weights < 1 and the pick never lands on it,
+ *   the list's sums and picks are those without the entry (by the code above).
+ * Its stand-in's arc still loads with the quest (the loader requests every boss record's, S). Online every machine
+ * rolls with its own packages (G: the roll's random source 0x3f8344 is not traced); a mixed install is not supported
+ * for any guest. An upgrade_only slot (main.c port_upgrade_strip, run by the objective init before this roll) is out
+ * already, weight 0 in the record, and the quest's chance shrunk by its share: the weight test below leaves it alone,
+ * so no slot is taken out twice. The two rules differ on the chance (kept here, shrunk there): the maintainer's call. */
+static const uint8_t s_zero_rec[0xe0];     /* slot 0's record while it is left out: its weight +0xdc reads 0 */
+static uint8_t s_roll_out;                 /* bit i: intruder slot i left out of the running roll */
+
+int intruder_roll_c(uint32_t *regs)
+{
+    const uint8_t *rec = (const uint8_t *)(uintptr_t)regs[R3];
+    uint32_t q = port_quest_id();
+    s_roll_out = 0;
+    for (int m = 0; rec && q && m < PORT_N; m++) {
+        int k = port_guest_index(m, q);
+        if (k < 0 || !(port_monsters[m].guest_no_standin >> k & 1) || port_installed(m)) continue;
+        for (uint32_t i = 0; i < 3; i++)                           /* mStrayRand_(3 + i), mEmType_(3 + i) */
+            if (rec[0xdc + i] && FIELD(uint16_t, rec, 0x80 + 14 * i) == port_monsters[m].standin_id)
+                s_roll_out |= (uint8_t)(1u << i);
+        logf("mhgu-de: quest %u: %s not installed: intruder slot mask %x left out of GU's roll (its stand-in %x "
+             "cannot play the map)", q, port_monsters[m].name, s_roll_out, port_monsters[m].standin_id);
+    }
+    if (s_roll_out & 1) regs[R3] = (uint32_t)(uintptr_t)s_zero_rec;
+    return 0;
+}
+
+int intruder_roll1_c(uint32_t *regs)
+{
+    if (s_roll_out & 2) regs[R1] = 0;
+    return 0;
+}
+
+int intruder_roll2_c(uint32_t *regs)
+{
+    if (s_roll_out & 4) regs[R1] = 0;
+    return 0;
+}

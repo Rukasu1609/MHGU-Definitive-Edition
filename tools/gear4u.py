@@ -130,7 +130,11 @@ def armors(name, materials, specs, R=None, exe=None):
         r = bytearray(series[8 + 127 * tpl_ids[g]: 8 + 127 * (tpl_ids[g] + 1)])
         p = [armor_4u(exe, pt, k0 + g) for (_, pt), k0 in zip(PARTS, spec['parts'])]
         assert all(x['rare'] == p[0]['rare'] and x['price'] == p[0]['price'] and x['defense'] == p[0]['defense'] and
-                   x['colour'] == p[0]['colour'] for x in p), p
+                   (spec.get('colour_majority') or x['colour'] == p[0]['colour']) for x in p), p
+        colour = p[0]['colour']
+        if spec.get('colour_majority'):   # one 4U part's dye differs (Khezu U's Mail 46, the others 41): GU's series
+            colour = max((x['colour'] for x in p), key=lambda v: sum(y['colour'] == v for y in p))   # holds one: the
+            assert sum(x['colour'] == colour for x in p) >= 4, p   # other parts' (GU's own Khezu sets did so, C)
         res = p[0]['res']
         if spec.get('res_majority'):    # one 4U part's resists differ (Seltas Z's Faulds): the other parts' set, GU's series
             res = max((x['res'] for x in p), key=lambda v: sum(y['res'] == v for y in p))   # holds one (a listed deviation)
@@ -151,7 +155,7 @@ def armors(name, materials, specs, R=None, exe=None):
         r[103] = p[0]['rare'] - 1
         r[106] = spec['defense'][p[0]['defense']]
         if spec.get('colour', '4u') == '4u':        # default dye of both colour slots = 4U's tint (COLOUR notes)
-            r[116] = r[119] = p[0]['colour']
+            r[116] = r[119] = colour
         r[108:113] = bytes(x['slots'] for x in p)
         recs.append(bytes(r))
     tables.append(dict(path='table\\armorSeriesData', cls=CLS_ARMOR_SERIES, rec_bytes=127, base=first,

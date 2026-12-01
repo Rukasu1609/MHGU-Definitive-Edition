@@ -119,6 +119,8 @@ def entry_names(e):
     format-1 data file gives English for Chinese, as the game did"""
     hdr, secs = portdata.read(os.path.join(paths.gen(e), e + '.bin'))
     n = [portdata.decode(t, b, portdata.nlangs(hdr))['name'] for t, b in secs if t == 'NAME']
+    n += [[x[0] for x in a['text']] for t, b in secs if t == 'TXTA'    # an appended name (portdata.name_section)
+          for a in portdata.decode(t, b, portdata.nlangs(hdr)) if a['gmd'] == 'monsterName']
     if not n:
         return None
     n = n[0] + [n[0][0]] * (len(SHOWN) - len(n[0]))
@@ -441,6 +443,10 @@ def moved_ids():
             grown = k in ('quests', 'quest_slots') and isinstance(cur, list) and cur[:len(o.get(k, []))] == o.get(k, [])
             if n in now and o.get(k) != cur and not grown:      # a new quest after the shipped ones moves nothing
                 bad.append('allocations.toml: %s %s changed since %s (%s -> %s)' % (n, k, tag, o.get(k), now[n].get(k)))
+        # guest_in only grows: module/notes.c keys a guest's spawn bit in the save store by its index (core 3.3.0)
+        og, cg = o.get('guest_in', []), now[n].get('guest_in', []) if n in now else []
+        if n in now and cg[:len(og)] != og:
+            bad.append('allocations.toml: %s guest_in changed since %s (%s -> %s: append only)' % (n, tag, og, cg))
     old_sh = {e['name']: e for e in tomllib.loads(r.stdout).get('shared', [])}   # shared packages: quests, items
     now_sh = {e['name']: e for e in alloc.shared()}
     for n, o in old_sh.items():

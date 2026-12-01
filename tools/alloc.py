@@ -17,8 +17,12 @@ are new quest list entries after GU's, module/quest.c quest_group_append, instea
 still fails; entries from 128 have no save bit, module/notes.c), `save = "lease"` (no save_index: the monster borrows a free
 save slot for each quest and its hunts, captures and size records go to the mod's store, module/save.c; every
 save_index is taken since Black Gravios, and a monster that has one keeps it), `guest_in = [quest, ...]` (quests of
-another entry of the same package in which this monster is a further boss under its standin_id, e.g. Desert Seltas in
-the Queen's: module/port.c port_guest), `variant_alias = ID` (a variant of its parent ID's em that GU's class runs with
+another entry in which this monster is a further boss under its standin_id, e.g. Desert Seltas in the Queen's: module/port.c
+port_guest; an entry of another package too, e.g. Tidal Najarala as an intruder of Red Khezu's 11259: the core swaps it
+in only while it is installed, else the GU stand-in spawns as itself, module/main.c standin_swap; a guest of another
+package unlocks its Notes entry through such a quest only once it has spawned there, module/notes.c, which keys that
+bit in the save by the quest's index here: append only once shipped, tools/release.py checks),
+`variant_alias = ID` (a variant of its parent ID's em that GU's class runs with
 the parent's variant byte, as the Apex monsters: monsters/apex/module/apex_alias.c; it shows the parent's name, so its
 name_entry is the parent's, GU's registry index or the parent entry's name_entry, which it may share),
 `upgrade_in = [quest, ...]` (with variant_alias: quests of another package's entry whose boss or intruder of the alias
@@ -28,7 +32,14 @@ module/main.c standin_swap, table PORT_UPGRADES of the header), `upgrade_only = 
 GU-native parent: the quest's intruder slot of the parent ID is there for this entry alone; while it is not installed
 the core takes the slot out of the intruder roll, module/main.c port_upgrade_strip: Apex Seregios in Black Gravios'
 11430), `quest_maps = [[quest, map], ...]` (one of its quests on another map package than its stage_alias', a map its
-package requires: module/port.c port_quest_stage; Apex Tigrex's 11394 on Sunken Hollow).
+package requires: module/port.c port_quest_stage; Apex Tigrex's 11394 on Sunken Hollow),
+`stage_alias_quests = [quest, ...]` (with stage_alias: its quests that run on the alias, default all; module/port.h
+stage_mask. Leave out its quests on other GU maps, e.g. Red Khezu's on the Frozen Seaway, and one on the alias's GU host
+itself, e.g. Purple Gypceros' 10451 on the Primal Forest),
+`guest_no_standin = [quest, ...]` (guest_in quests of another package whose GU stand-in cannot play the quest's map,
+e.g. GU's Najarala on the Frozen Seaway of 11259: while the guest's package is absent, GU's intruder roll leaves the
+guest's intruder slot out and gives its share to the other slots, module/quest.c intruder_roll; an intruder slot only,
+2..4: a target keeps its stand-in. Elsewhere the stand-in is the fallback, e.g. GU's Seltas in 11142).
 [[map]] entries: a map package (maps/<name>) that owns quest IDs, never a registry index: its Harvest Tours (`quests`,
 described by the map's package.toml [[tour]] tables: tours()), appended to the quest list right after the quests of
 the monster `append_after` (module/quest.c).
@@ -214,6 +225,12 @@ NAME_DUMMY = ((105, 111), (221, 227))    # monsterName's entries 'dummy1'..'dumm
 # next monster takes 249 (a proposal to the maintainer, issue of Black Diablos / Blue Yian Kut-Ku; module/items.c
 # renames an empty entry as it does a dummy one)
 NAME_EMPTY = (249,)
+# Entries appended to monsterName (GU has 268 in every language, C): with no dummy or empty entry left (Blue Yian
+# Kut-Ku took 249), a monster's name is a TXTA append of monsterName (tools/portdata.py name_section), entries 268, 269
+# ... consecutive in [[monster]] order. GU reads the name entry as a u32 everywhere but on the Notes detail page, whose
+# three `ldrb` of the list record's +0 (0x5b21cc / 0x5b2298 / 0x5b230c, C) module/build.py turns into `ldr` (GU's own
+# records hold the entry in a u32 with bytes 1..3 zero, C). Red Khezu, 2026-11-30: a proposal to the maintainer.
+NAME_GU_COUNT = 268
 
 
 def item_count(reg=None):
@@ -280,7 +297,8 @@ def check(reg=None, gu_main=paths.GU_MAIN):
                 if key in ('quests', 'quest_slots') and v not in pools[key]:
                     errs.append('%s: %s %d not in the pool %s' % (m['name'], key, v, pools[key]))
                 elif lo is not None and not lo <= v <= hi and not (key == 'items' and m.get('append', {}).get('items')) \
-                        and not (key == 'name_entry' and 'variant_alias' in m):    # the parent's (checked below)
+                        and not (key == 'name_entry' and ('variant_alias' in m or v >= NAME_GU_COUNT)):   # the parent's /
+                        # appended names (checked below)
                     errs.append('%s: %s %#x outside the pool [%#x, %#x]' % (m['name'], key, v, lo, hi))   # appended
                     # items are past GU's table instead (checked below)
                 if (comp or 'variant_alias' in m) and key == 'name_entry': continue   # its owner's / parent's
@@ -335,16 +353,23 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             elif par and (ne != par[0].get('name_entry') or 'variant_alias' in par[0]):
                 errs.append('%s: variant_alias %#x: name_entry %d, its parent %s has %s (no alias of an alias)' % (
                     m['name'], va, ne, par[0]['name'], par[0].get('name_entry')))
-        elif not any(a <= ne <= b for a, b in NAME_DUMMY) and ne not in NAME_EMPTY:
-            errs.append('%s: name_entry %d is no dummy entry %s or empty entry %s' % (m['name'], ne, NAME_DUMMY,
-                                                                                       NAME_EMPTY))
+        elif ne >= NAME_GU_COUNT and not comp:          # appended to monsterName: consecutive in [[monster]] order
+            want = NAME_GU_COUNT + sum(o.get('name_entry', 0) >= NAME_GU_COUNT for o in ms[:k]
+                                       if 'companion_of' not in o and 'variant_alias' not in o)
+            if ne != want:
+                errs.append('%s: appended name_entry %d, expected %d (consecutive from %d in [[monster]] order)' % (
+                    m['name'], ne, want, NAME_GU_COUNT))
+        elif not any(a <= ne <= b for a, b in NAME_DUMMY) and ne not in NAME_EMPTY and not comp:
+            errs.append('%s: name_entry %d is no dummy entry %s, empty entry %s or appended entry (>= %d)' % (
+                m['name'], ne, NAME_DUMMY, NAME_EMPTY, NAME_GU_COUNT))
         n_app = m.get('append', {}).get('items', 0)     # appended items: IDs right after GU's and the earlier ones
         if n_app:
             first = GU_ITEMS + offset(m['name'], 'items', reg=reg)
             if m.get('items') != [first, first + n_app - 1]:
                 errs.append('%s: items %s, expected [%d, %d] (append items = %d)' % (m['name'], m.get('items'),
                                                                                     first, first + n_app - 1, n_app))
-    for m in ms:                                    # guest_in: quests of another entry of its own package
+    for m in ms:                                    # guest_in: quests of another entry (of its package, or of another
+                                                    # package: the core swaps it in only while it is installed)
         gq = m.get('guest_in', [])
         if gq and ('companion_of' in m or 'standin_id' not in m or m.get('save') != 'lease'):
             # save.c's slot_free keeps only the owner's and companions' fixed slots out of a quest's leases
@@ -353,8 +378,18 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             errs.append('%s: more than %d guest_in quests' % (m['name'], QUESTS_PER_ENTRY))
         for q in gq:
             owners = [o for o in ms if q in o.get('quests', [])]
-            if len(owners) != 1 or owners[0] is m or package(owners[0]) != package(m):
-                errs.append('%s: guest_in %d is no quest of another entry of its package' % (m['name'], q))
+            if len(owners) != 1 or owners[0] is m:
+                errs.append('%s: guest_in %d is no quest of another entry' % (m['name'], q))
+            elif owners[0].get('standin_id') == m.get('standin_id') or \
+                    q in owners[0].get('standin_alt', [0])[1:] and owners[0]['standin_alt'][0] == m.get('standin_id'):
+                errs.append('%s: guest_in %d names the quest owner\'s own stand-in' % (m['name'], q))
+        for q in m.get('guest_no_standin', []):     # another package's quests only: one package installs as a whole
+            owners = [o for o in ms if q in o.get('quests', [])]
+            if q not in gq or len(owners) != 1 or package(owners[0]) == package(m):
+                errs.append('%s: guest_no_standin %d is no guest_in quest of another package' % (m['name'], q))
+        if 'stage_alias_quests' in m and (not m.get('stage_alias') or            # module/port.h stage_mask
+                                          not set(m['stage_alias_quests']) <= set(m.get('quests', []))):
+            errs.append('%s: stage_alias_quests needs stage_alias and lists only its own quests' % m['name'])
     ported = {o.get('em_id') for o in ms}
     for m in ms:                                    # upgrade_in: quests of its alias parent's entry (GU parent: any)
         uq = m.get('upgrade_in', [])

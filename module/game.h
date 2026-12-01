@@ -279,6 +279,8 @@ typedef int (*think_blocked_t)(void *self);
 #define EN_RECORD   0x1428   /* enemy record pointer (HP at rec+0x370) */
 #define EN_WORK     0xcac0   /* monster work pointer = record + 96 (set by each monster ctor) */
 #define EN_ID       0xb5f0   /* set by setup 0x6fb14: id, +4 em number, +5 variant, +6 table index, +7 small */
+#define EN_STAGE    0x1053   /* u8 the quest's stage [[0x188ca48]+0x48]: read by vt slot 39 0x6bbdc, written by the
+                                spawn init 0x493f3c through slot 40 0x6bbe8 (module/stage_alias.c port_ai_stage) */
 
 /* ---- motion layer 1 (head aim, module/em089_aim.c; notes/port-checklist.md "Head aim") ----
  * Model layer k = this+0x4b0 + k * 0x140 [4U this+576 + k * 304]; layer count this+0x4a4 = 2 for every enemy (uEnemy

@@ -113,6 +113,9 @@ HOOKS = [
                                      # under its questData star (Black Diablos' 113NN on G4, quest.c)
     ('intruder_came', 0x3A1808), # scheduler state 6, an intruder slot spawned (r1 = the manager): MH4U's second
                                  # intruder armed on our tours (quest.c)
+    ('intruder_roll', 0x3AB5D4), ('intruder_roll1', 0x3AB680), ('intruder_roll2', 0x3AB6F8),  # GU's intruder roll
+                                 # 0x3ab588, slots 0 / 1 / 2: an absent guest's slot left out (allocations.toml
+                                 # guest_no_standin, quest.c)
     ('notes_unlock_check', 0x554DA4),  # Hunter's Notes unlock condition (talk action 6 / condition 44): log entry 123
     ('notes_list_visible', 0x5B0BD4), ('notes_list_new', 0x5B0A44),      # Notes list screen: an entry past the save map
     ('notes_new_clear', 0x5B0AD4), ('notes_em_unlocked', 0x524770),      # has no bit (notes.c; MID_EXIT below)
@@ -138,8 +141,21 @@ HOOKS = [
     ('stage_frame', 0x503C7C),  # stage_doors.c (+ stage_cannon.c tick)
     ('stage_kobj_bcast', 0x500D18),  # quest-start KowareObj command 0: held in the alias's areas (stage_alias.c)
     ('stage_ceiling', 0x8F3A4),     # area-move setup 0x8f004: the host's mCeilingArea -> the map's (stage_alias.c)
+    ('stage_walk', 0x8F40C),        # the same setup, the type after vt slot 227: a fly-out / fly-in of a [stage]
+                                    # walk_areas area walks (type 2, stage_alias.c)
+    ('stage_walk_watch', 0x9549C),  # the area move's per-frame time-out counter (entry): such a walk that cannot
+                                    # reach its exit flies after all (stage_alias.c)
     ('stage_direct', 0xB317C),      # (enemy, area, next) "no direct exit" by the host map's table -> the map's links
     ('stage_khezu_sound', 0x4E4880),  # sSoundControl, Khezu's case: no battle state off arena maps -> the default case
+    ('stage_ai_case', 0x857F8),     # EMC op 0x2a's stage: Red Khezu / Purple Gypceros read 4U 2's number on their alias
+    ('stage_bit26', 0xA6FBC),       # wall contact search a6d28, before its vt slot 184 call: 4U's bit-26 rule on a
+                                    # [stage] wall_bit26_4u map (MID_EXIT, stage_alias.c)
+    ('stage_noclimb_wall', 0xA6FA4),  # the same search, a contact that shares a bit with the search's: a map's climb
+                                      # rule drops no_climb_walls' walls for other species (MID_EXIT, stage_alias.c)
+    ('stage_noclimb_ceil', 0xBDFA4),  # ground probe bdf1c after 0x49ba8 wrote the surface above (rec+0x940..): no
+                                      # hang / cling ceiling for other species under a climb rule (stage_alias.c)
+    ('stage_noclimb_posture', 0xBC8B0),  # setPosture(this, p) entry: log only, a wall / ceiling posture of another
+                                         # species under a climb rule (stage_alias.c)
     ('stage_cannon_ready', 0x503B88), ('stage_dragonator_post', 0x503A5C), ('stage_cannon_shot', 0x46365C),
     ('stage_shell_dtor', 0x4A18B4), ('stage_kobj_extra', 0x4FDF7C), ('stage_cleanup', 0x4FF074),  # stage_cannon.c
     ('stage_demolisher_pose', 0x466618), ('stage_demolisher_efx', 0x466B9C),  # stage_demolisher.c (uShellPlcom_011)
@@ -212,6 +228,51 @@ HOOKS = [
     ('em008_01_eat_pre', 0xD4AB08), ('em008_01_eat_post', 0xD4AB14),
     ('em008_01_eat_pre2', 0xD4AC68), ('em008_01_eat_post2', 0xD4AC74),
     ('em008_01_act', 0xD52F50),    # uEm008_00 slot 125 action dispatcher: Blue Yian Kut-Ku's action / motion log only
+    # Red Khezu (uEm003_00 variant 1; monsters/red_khezu/module/em003_01.c): slot 86's shell preload (d236bc, em 3
+    # variant 0 only) at its else path d23724; his 4U eating costs around the 0x9cf7c(this, 1) calls of 1/11 (d13c20)
+    # and 3/82 (d182d8); his action / motion log at slot 125 d227d0
+    ('em003_01_preload', 0xD23724),
+    ('em003_01_eat_pre', 0xD13C18), ('em003_01_eat_post', 0xD13C24),
+    ('em003_01_eat_pre2', 0xD182D0), ('em003_01_eat_post2', 0xD182DC),
+    ('em003_01_act', 0xD227D0),
+    # his own shots, which GU's twins aim but never post (monsters/red_khezu/module/em003_01_shots.c): right after the
+    # aim 0xc1190 of d1d200 (7/47 7/54 7/75) and d1ef4c (7/83..85), `mov r0, r4; bl 0xb0a84` replayed
+    ('em003_01_ball_a', 0xD1D5AC), ('em003_01_ball_b', 0xD1F390),
+    # 7/76's 4U frame-85 ball (uShell001 80) in d17010's step 1, before its frame-96 test; 7/65 (d199b4 mode 1): mode 0
+    # on the pair before each of GU's three mode tests, the posts marked for his family-101 copy (module/shellswap.c);
+    # 7/86's 4U kind-106 post at the end of d1f3ec's step 1
+    ('em003_01_k76', 0xD17128),
+    ('em003_01_k65a', 0xD19AF4), ('em003_01_k65b', 0xD19BC8), ('em003_01_k65c', 0xD19CB0),
+    ('em003_01_k86', 0xD1F5E8),
+    # his AI condition 3's stage read (slot 133 d221ec, case 3: `ldr r0, [r4]; ldr r1, [r0, #0x9c]` before the vt slot
+    # 39 call): on his alias its 254 branch (MID_EXIT, module/stage_alias.c port_ai_stage)
+    ('em003_01_cond3', 0xD22294),
+    # his entry (slot 137 d1360c, the same `ldr r0, [r4]; ldr r1, [r0, #0x9c]` before its slot-39 call): GU's fixed
+    # stage-7 / 14 position left out for him, 4U's slot 54 reads no stage (MID_EXIT, em003_01.c)
+    ('em003_01_entry', 0xD1361C),
+    # Purple Gypceros (uEm009_00 variant 1; monsters/purple_gypceros/module/em009_01.c): his 4U eating cost around the
+    # 0x9cf7c(this, 1) calls of 1/18 (d576c0) and 1/21 (d57928); his action / motion log at slot 125 d6059c
+    ('em009_01_eat_pre', 0xD576B8), ('em009_01_eat_post', 0xD576C4),
+    ('em009_01_eat_pre2', 0xD57920), ('em009_01_eat_post2', 0xD5792C),
+    ('em009_01_act', 0xD6059C),
+    # his own 4U shots (monsters/purple_gypceros/module/em009_01_shots.c; the families swapped by module/shellswap.c):
+    # 7/23's variant skip of its shell-120 post (d5e384 mode 2, r1 = 0xb5f5 before the load at d5e4a8: a zero byte),
+    # the clouds' slope limit after GU's `vmov.f32 s4, #10.0` in the shell classes' 121 posts d62cc0 / d63ccc, and
+    # the 4U sloped-ground drift 700 in the new cloud's param reader d6451c (shell44's vt +0x14c) at its last store,
+    # and its 4U sloped element mask on the effect request of the cloud init 0x422e5c (its 0x4a1d34 call)
+    ('em009_01_shot23', 0xD5E4A0), ('em009_01_slope_a', 0xD62D9C), ('em009_01_slope_b', 0xD63DA8),
+    ('em009_01_drift', 0xD645B0), ('em009_01_cloudfx', 0x423138),
+    # his crest's 4U durability at G: the part HP init 0x99db8 (GU's twin of 4U 0x93e74c) at its entry (em009_01.c)
+    ('em009_01_crest', 0x99DB8),
+    # his AI condition 0 (slot 133 d569b8 past its frame setup, `mov r10, r0; ldr r0, [pc, #0x278]`): 4U's walk point
+    # pick and query (0x6ffa74 / 0x701aa8) answered by em009_01.c (MID_EXIT): stage 2 on his alias, stage 3 on GU's
+    # own Primal Forest
+    ('em009_01_cond0', 0xD569E0),
+    # his charged crest (em009_01.c section 6): slot 132 d61514 before its light countdown (MID_EXIT past it while
+    # charged), slot 129 d565f8's entry (the light set again at an action start), slot 130 d60680 at its charged
+    # tail (d613b4: the unit) and at its 12-frame reset (d61468: his 4U effect posted)
+    ('em009_01_light', 0xD61614), ('em009_01_lightset', 0xD565F8),
+    ('em009_01_fxself', 0xD613B4), ('em009_01_crestfx', 0xD61468),
     ('em068_01_act', 0xF8903C),    # uEm068_00 slot 125: Tidal Najarala (variant 1) log, 4U's 7/20 speed (monsters/tidal_najarala/module/em068_01.c)
     ('em068_01_start', 0xF7CED8),  # uEm068_00 slot 129 action start: her water scales GU dropped
     ('em068_01_fire', 0xF7D634),   # uEm068_00's scale request: her launches of 7/60 7/61 7/25
@@ -387,10 +448,16 @@ MID_EXIT = {
     'seltas_shot_e': 0xFD86F0, 'seltas_shot_q': 0xF987E0,
     'seltas_mark': 0x4E4B20,     # seltas.c: past sSoundControl's clear of the unit's announce mark (it stays set)
     'stage_khezu_sound': 0x4E4EB4,  # the em-type switch's default case (r4 = the battle state, kept)
+    'stage_bit26': 0xA6FD0,         # a6d28's slot-184 "1" path: the contact's attribute bit 26 decides (4U 0x943c50)
+    'stage_noclimb_wall': 0xA6FF4,  # a6d28's "no match" path (r9 = 1 from a6f90): the contact is not taken
     # em013_06_alias.c: variant 1's branch for variant 6
     'em013_06_preload': 0xD8E3FC,  # slot 86: rows 134..137 preloaded
     'em013_06_flags': 0xD8E108,    # slot 79: this+0x13f4 |= 0x38000
     'em013_06_shot_d': 0xD898F8,   # 0xd8775c: variant 1's post
+    'em003_01_cond3': 0xD223C8,    # em003_01.c: slot 133 d221ec's stage-254 branch (`mov r0, #2`: area 2's threshold)
+    'em003_01_entry': 0xD136D8,    # em003_01.c: slot 137 d1360c's path for any other stage (`movw r0, #0x1428`)
+    'em009_01_cond0': 0xD56C50,    # em009_01.c: slot 133 d569b8's return (`uxtb r0, r0`, frame pop) with 4U's answer
+    'em009_01_light': 0xD61628,    # em009_01.c: slot 132 past its countdown 0x72128 (`mov r0, r4`: GU's parts states)
     # bgm.c: the selector call skipped, the caller's next instruction kept
     'frenzy_act': 0xA5CC0,       # frenzy.c: past the slot-125 call, our action ran instead
     'frenzy_aura': 0xA440C,      # frenzy.c: 0xa4274's pop, GU's rage / tired posts skipped while frenzied
@@ -506,6 +573,15 @@ WORD_PATCHES = [
     # 0x20, so an Apex sees, hears and takes hits as any monster (GU never sets that bit: only frenzy.c's Apex)
     (0x7F29C, 0xE3A010FD, 0xE3A010DD),
 ]
+# monsterName entries appended past GU's 268 (tools/alloc.py NAME_GU_COUNT, portdata.name_section: a TXTA append): the
+# Notes detail page reads the list record's name entry (+0, a u32 GU fills with bytes 1..3 zero, C) as a byte, so an
+# appended entry would name another monster there. Its three reads (each right after 0x5b0cf4, the shown entry's
+# record) become word reads (bit 22 cleared: ldrb -> ldr, same registers and offset); GU's own records read the same.
+if any(m.get('name_entry', 0) >= alloc.NAME_GU_COUNT for m in alloc.monsters()):
+    WORD_PATCHES += [(s, w, w & ~(1 << 22)) for s, w in (   # each feeds 0x55bc4c(text, 3 = monsterName, entry)
+        (0x5B21CC, 0xE5D06000),    # ldrb r6, [r0] (used at 0x5b2258)
+        (0x5B2298, 0xE5D02000),    # ldrb r2, [r0]: the page's other two branches
+        (0x5B230C, 0xE5D02000))]   # ldrb r2, [r0]
 
 
 def arm_imm(word, v):
@@ -674,7 +750,7 @@ def monsters_c(stub=False):
     routes = {mp: [] if stub else map_routes(mp) for mp in stages}   # stub: no GU main to read the manifests from
     for k, mp in enumerate(stages):          # the map's routes (port.h port_route, port.c route_c)
         out.append('static const struct port_route routes_%d[] = {%s};' % (k, ' '.join(
-            '{0x%x, 0x%x, 0x%x}, /* %s */' % r for r in routes[mp]) or '{0, 0, 0}'))
+            '{0x%x, 0x%x, 0x%x, %d, %d}, /* %s */' % r for r in routes[mp]) or '{0, 0, 0, -1, 0}'))
     out.append('const struct port_stage port_stages[] = {')
     for k, mp in enumerate(stages):
         t = paths.package_toml(mp)
@@ -685,15 +761,17 @@ def monsters_c(stub=False):
             links[a] |= 1 << b; links[b] |= 1 << a
         bgm = next((e.get('bgm_ids', [0])[0] for e in alloc.maps() if e['name'] == mp), 0)   # its own battle theme
         bgm_hash = zlib.crc32(alloc.battle_stqr_path(t['folder']).encode('ascii')) ^ 0xFFFFFFFF if bgm else 0
+        climb = climb_rule(st)               # port.h climb_rule / climb_species / no_climb_walls (stage_alias.c)
         out.append('    {"%s", %d, %d, 0x%x, 0x%x, %d, {%s}, {%s}, {%s}, %sf, %d, 0x%x, %d, %d, {%s}, %d, routes_%d, %d, '
-                   '0x%x, 0x%x},'
+                   '0x%x, 0x%x, %d, %d, {0x%x, 0x%x, 0x%x, 0x%x}, 0x%x, 0x%x},'
                    % (mp, t['gu_stage'], t['folder'], sum(1 << a for a in st.get('hold_kobj_areas', [])),
                       sum(1 << (kk - 48) for kk in st.get('kinds', [])), len(st.get('maprec', [])),
                       ', '.join('%rf' % float(r[0]) for r in mr), ', '.join('%d' % r[1] for r in mr),
                       ', '.join('%d' % r[2] for r in mr), repr(float(st.get('wholemap_k', 0))), board.get(mp, 0),
                       sum(1 << a for a in st.get('ceiling_areas', [])), int(bool(st.get('links'))),
                       int(bool(st.get('battle_sound_khezu'))), ', '.join('0x%x' % v for v in links),
-                      len(routes[mp]), k, data_maps.index(mp) if mp in data_maps else -1, bgm, bgm_hash))
+                      len(routes[mp]), k, data_maps.index(mp) if mp in data_maps else -1, bgm, bgm_hash,
+                      int(bool(st.get('wall_bit26_4u'))), *climb, sum(1 << a for a in st.get('walk_areas', []))))
     out.append('    {0}' if not stages else '')
     out.append('};')
     out.append('const struct port_tour port_tours[] = {')
@@ -726,6 +804,7 @@ def monsters_c(stub=False):
     out.append('const char *const port_data_names[] = {%s};' % ', '.join('"%s"' % n for n in names))
     out.append('const uint8_t port_data_order[] = {%s};' % ', '.join('%d' % names.index(e['name']) for e in data))
     out.append('const struct port_monster port_monsters[] = {')
+    owner_pkg = {qid: alloc.package(o) for o in MONSTERS for qid in o.get('quests', [])}   # quest -> owner's package
     for m in MONSTERS:
         q, s = [(m.get(k, []) + [0] * QUESTS_PER_ENTRY)[:QUESTS_PER_ENTRY] for k in ('quests', 'quest_slots')]
         st = stage_alias(m)
@@ -740,14 +819,24 @@ def monsters_c(stub=False):
         assert sn in (0, 1) and (not sn or 'stage_alias' in m), (m['name'], sn)
         si = m.get('save_index', 0)             # 0: save = "lease" (module/save.c)
         gq = (m.get('guest_in', []) + [0] * QUESTS_PER_ENTRY)[:QUESTS_PER_ENTRY]   # port.h guest_in
+        sq = m.get('stage_alias_quests', m.get('quests', []))   # port.h stage_mask: its quests on the alias
+        assert set(sq) <= set(m.get('quests', [])) and (st or 'stage_alias_quests' not in m), (m['name'], sq)
+        stage_mask = sum(1 << k for k, qid in enumerate(m.get('quests', [])) if qid in sq) if st else 0
+        guest_other = sum(1 << k for k, qid in enumerate(m.get('guest_in', []))   # port.h guest_other
+                          if owner_pkg[qid] != alloc.package(m))
+        ns = m.get('guest_no_standin', [])      # port.h guest_no_standin (tools/alloc.py checks the list)
+        guest_no_standin = sum(1 << k for k, qid in enumerate(m.get('guest_in', [])) if qid in ns)
+        assert len(ns) == bin(guest_no_standin).count('1') and not guest_no_standin & ~guest_other, (m['name'], ns)
+        assert not guest_other or m['em_id'] < 0x1000, (m['name'], 'notes.c GUEST_KEY: 0xe000 | em ID')
         out.append('    {"%s", 0x%x, %d, %d, 0x%x, %d, 0x%x, %d, %d, {%s}, {%s}, %s, %d, '
-                   '%d, {%s}, %d, 0x%x, 0x%x, %d, {%s}},' % (
+                   '%d, {%s}, %d, 0x%x, 0x%x, %d, {%s}, 0x%x, 0x%x, 0x%x},' % (
             m['name'], m['em_id'], m['registry_index'], m['donor_index'], m.get('standin_id', 0), si,
             0x1064 + si - 105 if si else 0, m['name_entry'], m.get('notes_entry', 0),
             ', '.join('%d' % v for v in q), ', '.join('%d' % v for v in s),
             '%s_register_class' % package(m)['code'] if m in own else '0', port.get(m.get('companion_of'), -1),
             stage, ', '.join('%rf' % float(v) for v in sz), int(m.get('quest_append', False)), alt[0], alt_mask,
-            int(m.get('save') == 'lease'), ', '.join('%d' % v for v in gq)))
+            int(m.get('save') == 'lease'), ', '.join('%d' % v for v in gq), stage_mask, guest_other,
+            guest_no_standin))
     return '\n'.join(out + ['};']) + '\n'
 
 
@@ -758,7 +847,10 @@ FILES_TABLE, FILEID_TABLE = 0x1732A68, 0x15A0CE0   # registry index -> manifest 
 
 def stage_alias_of(mp):
     """[stage] of map package mp, checked (module/stage_alias.c port_stages): besides the alias, a map may give the GU
-    monsters' area moves on it (ceiling_areas, links = [[area, area]...] direct exits, battle_sound_khezu: port.h)"""
+    monsters' area moves on it (ceiling_areas, links = [[area, area]...] direct exits, battle_sound_khezu: port.h),
+    4U's bit-26 wall rule for its 4U collision (wall_bit26_4u: stage_alias.c stage_bit26_c), its climb rule
+    (climb_species, no_climb_walls: climb_rule below, stage_alias.c "climb rule") and its areas with a rock ceiling,
+    which no area move flies out of or into (walk_areas: stage_alias.c stage_walk_c)"""
     st = paths.package_toml(mp).get('stage')
     if not st or not st.get('kinds'):
         sys.exit('maps/%s/package.toml: [stage] needs kinds' % mp)
@@ -767,28 +859,64 @@ def stage_alias_of(mp):
     assert (55 in st['kinds']) == bool(st.get('wholemap_k')), st
     assert isinstance(paths.package_toml(mp).get('gu_stage'), int), (mp, 'no gu_stage')
     assert all(0 <= a < 16 for a in st.get('ceiling_areas', [])), st
+    assert all(isinstance(a, int) and 0 < a < 16 for a in st.get('walk_areas', [])), st
     assert all(0 <= a < PORT_STAGE_AREAS and 0 <= b < PORT_STAGE_AREAS for a, b in st.get('links', [])), st
+    climb_rule(st)
     return st
 
 
+CLIMB_WALLS = [27, 10]   # [stage] no_climb_walls default: the wall attribute bits of every climb search found in GU's
+                         # classes (bit 10 ledges / climbing walls, bit 27 tall walls; maps/sunken_hollow/notes/
+                         # sunken-hollow.md 31); bit 16 (drop edges, the way down from a ledge) only when listed
+
+
+def climb_rule(st):
+    """[stage] climb_species = [GU em type, ...] (the map's climb rule, stage_alias.c: only these species climb walls
+    or cling to ceilings while a quest on the alias runs; every variant of a type counts) and no_climb_walls = [wall
+    attribute bit, ...] -> (climb_rule, 4 words of species bits, wall bit mask) for port.h's port_stage"""
+    if 'climb_species' not in st:
+        assert 'no_climb_walls' not in st, ('[stage] no_climb_walls needs climb_species', st)
+        return (0, 0, 0, 0, 0, 0)
+    sp, walls = st['climb_species'], st.get('no_climb_walls', CLIMB_WALLS)
+    assert sp and all(isinstance(t, int) and 0 < t < 128 for t in sp), ('climb_species: GU em types 1..127', sp)
+    assert walls and all(isinstance(b, int) and 0 <= b < 32 for b in walls), ('no_climb_walls: bits 0..31', walls)
+    words = [sum(1 << (t & 31) for t in sp if t >> 5 == w) for w in range(4)]
+    return (1, *words, sum(1 << b for b in set(walls)))
+
+
 def map_routes(mp):
-    """[(GU file ID, path hash, type, what)] of map mp's routes (package.toml [routes] = {GU monster arc name: [area file
-    kinds]}, alloc.ROUTE_FIELDS): each a GU monster's area file of its registry manifest -> the map's own copy at
-    alloc.route_path, in its map_com arc (module/port.c route_c)"""
-    routes = paths.package_toml(mp).get('routes', {})
+    """[(GU file ID, path hash, type, port, field, what)] of map mp's routes (package.toml [routes] = {GU monster arc
+    name: [area file kinds]}, alloc.ROUTE_FIELDS): each a GU monster's area file of its registry manifest -> the map's
+    own copy at alloc.route_path, in its map_com arc (module/port.c route_c), port -1. Then [port_routes] = {ported arc
+    name: {routes = a [routes] arc, monster_4u}}: the port's own file of each of that arc's kinds (its manifest field,
+    known only from its data file: port.c reads it at run time, file ID 0 here) -> the same copy; its donor must be that
+    GU monster (its files hold the donor's records for the map, the ports' area-file rule)"""
+    toml = paths.package_toml(mp)
+    routes, ports = toml.get('routes', {}), toml.get('port_routes', {})
+    assert routes or not ports, (mp, '[port_routes] name [routes] copies: the map has none')
     if not routes: return []
     img = open(MAIN_IMG, 'rb').read()
     pairs = dict(struct.unpack_from('<II', img, alloc.GU_PAIRS + 8 * i) for i in range(alloc.GU_COUNT))   # id -> index
-    folder, out = paths.package_toml(mp)['folder'], []
+    folder, out = toml['folder'], []
+    em_id = lambda em: int(em[2:5]) | int(em[6:8]) << 8                 # 'em021_00' -> 0x15
     for em, kinds in sorted(routes.items()):        # 'em021_00' = [kind, ...]
         assert all(k in alloc.ROUTE_FIELDS for k in kinds), (mp, em, kinds)
-        index = pairs[int(em[2:5]) | int(em[6:8]) << 8]
+        index = pairs[em_id(em)]
         man = struct.unpack_from('<51I', img, struct.unpack_from('<I', img, FILES_TABLE + 4 * index)[0])
         for kind in kinds:
             fid = man[alloc.ROUTE_FIELDS[kind]]
             gtype = struct.unpack_from('<II', img, FILEID_TABLE + 8 * fid)[1]
             h = zlib.crc32(alloc.route_path(em, kind, folder).encode('ascii')) ^ 0xFFFFFFFF
-            out.append((fid, h, gtype, '%s %s' % (em, kind)))
+            out.append((fid, h, gtype, -1, 0, '%s %s' % (em, kind)))
+    port = {m['em_id']: k for k, m in enumerate(MONSTERS)}
+    for em, spec in sorted(ports.items()):          # after the GU routes: a manifest field still the donor's (data
+        gu = spec['routes']                         # file not read) matches the donor's own route first
+        assert em_id(em) in port and gu in routes and set(spec) == {'routes', 'monster_4u'}, (mp, em, spec)
+        m = MONSTERS[port[em_id(em)]]
+        assert m['donor_index'] == pairs[em_id(gu)], (mp, em, 'its donor is not', gu)
+        for kind in routes[gu]:
+            h, gtype = next((hh, t) for _, hh, t, p, _, w in out if p < 0 and w == '%s %s' % (gu, kind))
+            out.append((0, h, gtype, port[em_id(em)], alloc.ROUTE_FIELDS[kind], '%s %s -> %s' % (em, kind, gu)))
     return out
 
 

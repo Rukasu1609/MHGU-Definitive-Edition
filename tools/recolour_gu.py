@@ -97,8 +97,15 @@ def bary(q, t):
     return np.stack([1 - ab[0] - ab[1], ab[0], ab[1]], 1)
 
 
-def match(gu_tris, u4_tris, mat_4u, notes, tol=2e-4, near=48):
-    """per GU triangle: (4U albedo path, 4U uv (3, 2) in GU corner order); step 1 of the module docstring"""
+def match(gu_tris, u4_tris, mat_4u, notes, unmatched=(), tol=2e-4, near=48):
+    """per GU triangle: (4U albedo path, 4U uv (3, 2) in GU corner order); step 1 of the module docstring. GU materials
+    listed in `unmatched` (spec unmatched_gu) are left out (Red Khezu's blood: its map is recoloured as a whole,
+    recolour_em003_01.py); every other GU material must be in mat_4u"""
+    skipped = sorted({g for g, _, _ in gu_tris if g not in mat_4u})
+    assert set(skipped) <= set(unmatched), ('GU materials in neither mat_4u nor unmatched_gu',
+                                            sorted(set(skipped) - set(unmatched)))
+    if skipped: notes.append('recolour: GU materials not matched (no 4U triangles asked for): %s' % skipped)
+    gu_tris = [t for t in gu_tris if t[0] in mat_4u]
     by_set = {}
     for gname in {g for g, _, _ in gu_tris}:
         sel = [(tx, P, U) for name, tx, P, U in u4_tris if name in mat_4u[gname]]
@@ -215,7 +222,8 @@ def build(rom, spec, notes):
     """{GU texture file name: recoloured RGBA uint8 image}. spec: gu_arc (RomFS path), gu_dir (arc path prefix of its
     model, e.g. 'enemy\\\\em007\\\\em007_00\\\\mod\\\\'), gu_models (MOD names), gu_maps {GU albedo name: GU materials
     it serves}, u4_arc (file), u4_models (4U MOD paths of the subspecies), mat_4u {GU material: 4U materials},
-    skip_groups, u4_edit (optional {4U albedo path: function(image) -> image}, e.g. a fix of the 4U map)"""
+    skip_groups, u4_edit (optional {4U albedo path: function(image) -> image}, e.g. a fix of the 4U map), unmatched_gu
+    (optional: GU materials left out of the match, their maps made otherwise; every other one needs a mat_4u entry)"""
     G = {(p, t): d for p, t, d in arcpack.read(rom.read(spec['gu_arc']))[1]}
     S = {(p, t): d for p, t, d in arcpack.read(open(spec['u4_arc'], 'rb').read())[1]}
     u4, maps = [], {}
@@ -224,7 +232,9 @@ def build(rom, spec, notes):
         r = mrl.read(S[(path, T_MRL)])
         m = modlib.parse(d)
         albedo_of = {}
-        for name in m['material_names']:
+        wanted = {n for v in spec['mat_4u'].values() for n in v}   # only what a GU material reads (Red Khezu's
+        for name in m['material_names']:                           # blood meshes: a vertex format read_4u_vertices lacks)
+            if name not in wanted: continue
             mm = [x for x in r['mats'] if x['name'] == mrl.name_hash(name)]
             alb = [r['textures'][v - 1][1] for n, k, v in mm[0]['params'] if n == 'tAlbedoMap' and v] if mm else []
             if alb: albedo_of[name] = alb[0]
@@ -238,7 +248,7 @@ def build(rom, spec, notes):
     for name in spec['gu_models']:
         d = G[(spec['gu_dir'] + name, T_MOD)]
         gtris += gu_triangles(d, modlib.parse(d))
-    matched = match(gtris, u4, spec['mat_4u'], notes)
+    matched = match(gtris, u4, spec['mat_4u'], notes, spec.get('unmatched_gu', ()))
     out = {}
     for tname, gnames in spec['gu_maps'].items():
         img = tex.decode(G[(spec['gu_dir'] + tname, T_TEX)])

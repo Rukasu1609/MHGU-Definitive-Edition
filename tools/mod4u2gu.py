@@ -103,6 +103,20 @@ def read_4u_vertices(d, m, x):
         b = np.concatenate([v[:, 24:26], np.zeros((len(v), 2), np.uint8)], 1).astype(np.int64)
         w = np.concatenate([v[:, 26:28], np.zeros((len(v), 2), np.uint8)], 1).astype(np.float64) / 255.0
         tan = v[:, 28:32].view(np.int8)
+    elif x['fmt'] == 0xAE252019 and st == 44:                  # 5 weights, no tangent (4U Khezu Z female Gunner body
+        # 419, Red Khezu 2026-11-29; also f_body351 / 417, m_body015): bones +24 +25 +32 +33 +36, weights +26 +27 +34 +35
+        # +40, +28..+31 / +37..+39 / +41..+43 zero (C: every vertex of f_body419). GU's layout holds 4: the 4 heaviest
+        # are kept (encode_gu_vertices renormalises). The weight dropped, of every 4U armor mesh in this format (C,
+        # 2026-11-30, all of dump/gear_src's 4U arcs: f_body351 12 / 255 on 12 vertices, f_body417 / 419 27 on 100,
+        # m_body015 12 on 4), is at most 27 / 255: asserted, a heavier one is to be looked at first
+        b5 = np.stack([v[:, 24], v[:, 25], v[:, 32], v[:, 33], v[:, 36]], 1).astype(np.int64)
+        w5 = np.stack([v[:, 26], v[:, 27], v[:, 34], v[:, 35], v[:, 40]], 1).astype(np.float64) / 255.0
+        assert not v[:, 28:32].any() and not v[:, 37:40].any() and not v[:, 41:44].any(), '4U 0xAE252019 layout'
+        assert np.sort(w5, axis=1)[:, 0].max(initial=0) <= 27 / 255, ('4U 0xAE252019: a 5th weight of %d / 255 dropped'
+                                                                       % round(np.sort(w5, axis=1)[:, 0].max() * 255))
+        keep = np.argsort(-w5, axis=1, kind='stable')[:, :4]
+        b, w = np.take_along_axis(b5, keep, 1), np.take_along_axis(w5, keep, 1)
+        tan = np.zeros((len(v), 4), np.int8)
     elif x['fmt'] == RIGID_4U and st == 24:
         return pos, nrm, uv, None, None, np.zeros((len(v), 4), np.int8)
     elif x['fmt'] == RIGID_TAN_4U and st == 32:
@@ -377,6 +391,7 @@ def convert(d, push=None, valpha=(), edges=False, vcolour=False, rebind=None):
     ib_out = bytearray()
     assert not (edges and valpha), 'edge meshes and vertex-alpha splits are not combined'
     vb = bytearray()
+    streams = {}        # 4U streamOff -> GU stream base (bytes)
     recs = []           # [mesh record fields, envelopes, GU material index, 4U mesh]
     pend = []           # edge meshes to build: (normal record index, edge_geometry result, inputs)
     pend_col = []       # vertex-colour meshes: (record index, GU vertex rows), placed after the normal vertices
@@ -402,7 +417,11 @@ def convert(d, push=None, valpha=(), edges=False, vcolour=False, rebind=None):
             w = np.zeros_like(w); w[:, 0] = 1
         if x['material'] in push:
             pos = push_out(pos, nrm, push[x['material']] / L)
-        assert len(vb) == x['vertexStart'] * stride, 'meshes must be stored in vertex order'
+        # 4U keeps a mesh of another vertex stride in a stream of its own (streamOff; its vertexStart counts from 0
+        # there, C: Khezu Z f_body419's 44-byte mesh, then a third stream); GU's record has the same field, so each 4U
+        # stream gets a GU stream base (the first one 0: every model converted before has one stream, unchanged)
+        sbase = streams.setdefault(x['streamOff'], len(vb) - x['vertexStart'] * stride)
+        assert sbase >= 0 and len(vb) == sbase + x['vertexStart'] * stride, 'meshes must be stored in vertex order'
         if rigid:
             enc, nweights, fmt = encode_gu_rigid(pos, nrm, uv, tan), 0, RIGID_GU     # GU rigid meshes: 0
         else:
@@ -446,7 +465,7 @@ def convert(d, push=None, valpha=(), edges=False, vcolour=False, rebind=None):
             istart = len(ib_out) // 2
             ib_out += run + b'\xff\xff'
             d0 = x['group'] | (gi << 12) | (x['lod'] << 24)
-            recs.append(([gu_drawmode(x['drawMode']), x['numVertices'], d0, d1, x['vertexStart'], 0,
+            recs.append(([gu_drawmode(x['drawMode']), x['numVertices'], d0, d1, x['vertexStart'], sbase,
                           fmt, istart, icount, 0, 0, len(e), mi,
                           x['vertexStart'], x['vertexStart'] + x['numVertices'] - 1, 0], e, gi, x))
     for ri, enc in pend_col:

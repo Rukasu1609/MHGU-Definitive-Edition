@@ -11,6 +11,7 @@ struct shellswap {
                                        the requests shellswap_mark names) */
 };
 
-extern const struct shellswap em076_01_shellswap, em069_01_shellswap, em013_06_shellswap;
+extern const struct shellswap em076_01_shellswap, em069_01_shellswap, em013_06_shellswap, em009_01_shellswap,
+    em003_01_shellswap;
 
 void shellswap_mark(void *owner);   /* the owner's next shell request takes its copy (its class's own post sites) */

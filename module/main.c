@@ -72,9 +72,12 @@ static uint32_t swap_id(uint32_t id)
  * running quest [[0x188ad90]+0xe0]; the spawn loader's r4 is that object). Its companions (allocations.toml
  * companion_of, e.g. a tail half) are bosses of the same quests under stand-ins of their own. A quest listed in
  * standin_alt names the alternative stand-in instead (port_standin), and its standin_id boss stays a GU monster (e.g.
- * the Zinogre next to Stygian in 4U m10612). A guest (allocations.toml guest_in) is a monster of the same package with
- * quests of its own that is a further boss of another one's quests under its standin_id (Desert Seltas in the Desert
- * Seltas Queen's). An upgrade (allocations.toml upgrade_in) then turns the swapped ID into the upgrading entry's while
+ * the Zinogre next to Stygian in 4U m10612). A guest (allocations.toml guest_in) is a monster with quests of its own
+ * (of the same package or of another) that is a further boss of another entry's quests under its standin_id (Desert
+ * Seltas in the Desert Seltas Queen's, the same package; Tidal Najarala and Desert Seltas as intruders of Red Khezu's /
+ * Purple Gypceros' quests, another package: swapped only while installed, else the quest keeps the GU stand-in, the
+ * species it stands in for, or with allocations.toml guest_no_standin leaves its intruder slot out: quest.c
+ * intruder_roll). An upgrade (allocations.toml upgrade_in) then turns the swapped ID into the upgrading entry's while
  * that entry is installed (Tidal 0x144 -> Apex Tidal 0x344 in 11453), or a GU-native parent's ID named in the quest
  * (Rajang 0x17 -> Apex Rajang 0x317 in Desert Seltas' 11138). */
 static const uint32_t s_upgrades[PORT_UPGRADE_COUNT][4] = PORT_UPGRADES;   /* {quest, parent ID, upgraded ID, only} */
@@ -125,7 +128,9 @@ static uint32_t standin_swap(uint32_t id)
     int k = -1, q = port_running_quest(&k);
     uint32_t qid = q >= 0 ? port_quest_id() : 0, u;
     for (int m = 0; q >= 0 && m < PORT_N; m++) {
-        uint16_t s = PORT_OWNER(m) == q ? port_standin(m, k) : port_guest(m, qid) ? port_monsters[m].standin_id : 0;
+        uint16_t s = PORT_OWNER(m) == q ? port_standin(m, k)
+                   : port_guest(m, qid) && port_installed(m) ? port_monsters[m].standin_id : 0;   /* a guest of another
+                      package not installed: its GU stand-in spawns as itself (Desert Seltas -> Seltas in 11142) */
         if (s && (id & 0xffff) == s) return (u = upgrade(port_monsters[m].em_id, qid)) ? u : port_monsters[m].em_id;
     }
     return q >= 0 && (u = upgrade(id & 0xffff, qid)) ? u : id;   /* a GU-native parent named in a port's quest */
@@ -139,16 +144,29 @@ int em_create_c(uint32_t *regs)
 #endif
     regs[R0] = standin_swap(regs[R0]);
     int m = port_by_em(regs[R0] & 0xffff), t;
-    if (m >= 0)
+    if (m >= 0) {
         logf("mhgu-de: em_create %s id=%x serial=%x lr=%x", port_monsters[m].name, regs[R0], regs[R1],
              regs[LR] - MAIN_BASE);
-    else if (!(regs[R0] & 0x1000) && (t = port_tour_of(port_quest_id())) >= 0 && port_tours[t].tour) {
+        notes_guest_spawned(m);       /* a guest of another package met: its Notes entry may open (notes.c) */
+    } else if (!(regs[R0] & 0x1000) && (t = port_tour_of(port_quest_id())) >= 0 && port_tours[t].tour) {
         /* a Harvest Tour has no target: every large monster is an intruder (GU's roll, questData +0xCC..) */
         static uint32_t s_n;
         if (++s_n <= 40) logf("mhgu-de: tour %u: intruder id=%x serial=%x lr=%x", port_quest_id(), regs[R0],
                               regs[R1], regs[LR] - MAIN_BASE);
     }
     return 0;
+}
+
+/* port_quest_run (port.h): one count per quest load. The quest loader 0x3adbcc calls the spawn prep for its bosses in
+ * order, r5 = quest object + 0x1324 + 36 k for boss k (its loop: 0x3add68..0x3add78, C); a call whose k does not
+ * grow starts a new load. */
+#define LOADER_BOSSES 0x1324u
+#define LOADER_STEP   36u
+static uint32_t s_quest_run, s_load_k = ~0u;
+
+uint32_t port_quest_run(void)
+{
+    return s_quest_run;
 }
 
 /* 0x68a70(quest, id): spawn prep, requests the monster's arc */
@@ -159,6 +177,9 @@ int quest_prep_c(uint32_t *regs)
 #endif
     if (regs[LR] - MAIN_BASE == 0x3adcf8) {   /* the quest loader's call: r4 = quest object [0x188ad90] */
         static uint32_t s_n;
+        uint32_t k = (regs[R5] - regs[R4] - LOADER_BOSSES) / LOADER_STEP;
+        if (k <= s_load_k) s_quest_run++;
+        s_load_k = k;
         if (++s_n <= 20) logf("mhgu-de: quest_prep quest %u (obj %u) id=%x", port_quest_id(),
                               FIELD(uint32_t, regs[R4], 0xe0), regs[R1]);
     }

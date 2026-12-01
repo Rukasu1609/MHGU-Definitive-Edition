@@ -98,12 +98,46 @@ int notes_unlock_check_c(uint32_t *regs)
  *   readers (0x5565xx, 0x55686c) take fixed GU entries.
  * Unlocked = any quest of the monster cleared (the cleared map S+0x42c, written by GU for every quest), its guest_in
  * quests too (another monster's quests it is a boss of), as the entry would be after talking to the NPC; no NEW mark.
- * Nothing here writes. */
+ * A guest_in quest of another package (port.h guest_other: an intruder slot, Tidal Najarala in Red Khezu's 11259,
+ * Desert Seltas in Purple Gypceros' 11142) counts only once the guest has spawned in it: an intruder may never come,
+ * and without its package the slot brings GU's stand-in. The spawn (main.c em_create_c, the factory call 0x4ebcc
+ * after the stand-in swap: the guest's own ID; S: the factory runs when a monster enters the quest, an intruder's when
+ * GU's scheduler spawns its slot, 0x3a17ac in state 6, not traced down to the factory) sets bit k
+ * (its guest_in index) under GUEST_KEY in the mod's store (save.c save_bits_set, saved with the character); the
+ * entry then opens with the quest cleared, in any run, and stays open as one of its own quests' would. The same
+ * package's guests (Desert Seltas in his Queen's quests, always a target there) keep the plain rule of core 3.2.0.
+ * GU itself opens no entry by a meeting: its unlock records (0x162d1f8, kinds of 0x554da4: 0 a story flag bit, 1 a
+ * quest cleared, 2 an event quest cleared, 3 two quests / flags) name progress only, its intruders' too (Deviljho's
+ * entry 70: quest 601 cleared; C, scratch notes_kinds.py), so this rule is ours (a guest has no progress quest of its
+ * own in a quest of another package). Nothing else here writes. */
 #define NOTES_SAVE_BITS 128u
 #define NOTES_ZERO_WORD 79u                /* (S+0x36fc - S+0x35c0) / 4: a word of the reserved block's free part
                                             * (+0x3694..+0x36ff: past the save link record, modsave.h MS_LINK_N, and
                                             * before items.c's bits at +0x3700), never written (notes/save-store.md);
                                             * read as "no NEW mark" */
+
+/* the store key of a guest's spawn bits: no em ID (GU's reach 0x106a, the ports' 0x0fff, module/build.py asserts) and
+ * none of gear.c's 0xf001.. */
+#define GUEST_KEY(m) (0xe000u | port_monsters[m].em_id)
+int save_bits_get(uint32_t key, uint32_t bit);
+void save_bits_set(uint32_t key, uint32_t bit);
+
+static int guest_counts(int m, int k)      /* guest_in[k], cleared, opens m's entry */
+{
+    if (port_monsters[m].guest_other >> k & 1) return save_bits_get(GUEST_KEY(m), (uint32_t)k);   /* it spawned */
+    return 1;                              /* the same package's: a target there (core 3.2.0's rule, unchanged) */
+}
+
+/* main.c em_create_c: monster m spawned; in a quest of another package that it is a guest of, its bit is kept */
+void notes_guest_spawned(int m)
+{
+    uint32_t q = port_quest_id();
+    int k = port_guest_index(m, q);
+    if (k < 0 || !(port_monsters[m].guest_other >> k & 1) || save_bits_get(GUEST_KEY(m), (uint32_t)k)) return;
+    save_bits_set(GUEST_KEY(m), (uint32_t)k);
+    logf("mhgu-de: hunter's notes: %s spawned as a guest of quest %u (store key %x bit %d): the quest opens its entry",
+         port_monsters[m].name, q, GUEST_KEY(m), k);
+}
 
 static int notes_live(uint32_t e)
 {
@@ -113,7 +147,8 @@ static int notes_live(uint32_t e)
         if (port_monsters[m].notes_entry != e) continue;
         for (int k = 0; k < PORT_QUESTS; k++)
             if ((port_monsters[m].quests[k] && questCleared(save + 0x42c, port_monsters[m].quests[k])) ||
-                (port_monsters[m].guest_in[k] && questCleared(save + 0x42c, port_monsters[m].guest_in[k]))) return 1;
+                (port_monsters[m].guest_in[k] && questCleared(save + 0x42c, port_monsters[m].guest_in[k]) &&
+                 guest_counts(m, k))) return 1;
     }
     return 0;
 }

@@ -11,8 +11,10 @@
  * 10 monster slots before its ID is read (requests also come from hunters and stage objects).
  * Users: Desert Seltas / Queen (monsters/desert_seltas/module/seltas_shots.c, its copies by tools/shots_seltas.py),
  * G-rank Crimson Fatalis (monsters/g_crimson_fatalis/module/em013_06_alias.c: GU Crimson's fireball families with the
- * clods hidden). Multiplayer: every machine runs GU's handlers and posts its own shells; the swap is local and lasts
- * one call. Log: "mhgu-de: shell swap". */
+ * clods hidden), Purple Gypceros (monsters/purple_gypceros/module/em009_01_shots.c: every request of Gypceros' families
+ * 118..123 he owns, his shots' children included), Red Khezu (monsters/red_khezu/module/em003_01_shots.c: the
+ * family-101 posts of his 7/65 and 7/86 only). Multiplayer: every machine runs GU's handlers and posts its own shells;
+ * the swap is local and lasts one call. Log: "mhgu-de: shell swap". */
 #include <stdint.h>
 #include "game.h"
 #include "util.h"
@@ -21,7 +23,8 @@
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
-static const struct shellswap *const s_ports[] = { &em076_01_shellswap, &em069_01_shellswap, &em013_06_shellswap };
+static const struct shellswap *const s_ports[] = { &em076_01_shellswap, &em069_01_shellswap, &em013_06_shellswap,
+                                                   &em009_01_shellswap, &em003_01_shellswap };
 #define NPORTS (sizeof s_ports / sizeof s_ports[0])
 #define MAX_LOG 60u
 

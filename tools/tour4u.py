@@ -70,6 +70,27 @@ def intruders_4u(q):
     return out
 
 
+def boss_angles_4u(q):
+    """[16-bit angle] of a 4U quest's boss spawn records, in the order of the Desert Seltas' spawns_4u (the lists of
+    +0x28, up to 4, records of 0x28 B closed by em 0xffffffff). The record is the runtime spawn struct from its +8 on
+    (C: 4U's spawn setup 0x91e360 reads struct +1 = record +9 the area, +7 = +0xF the frenzy byte, +8.. = +0x10.. the
+    position, and copies three words from struct +0x14 = record +0x1C into the unit's W+0x1a8, its angle triple x /
+    yaw / z (module/game.h REC_ANGLES; the default spawn 0x955ee4 fills them with ints 0)): record +0x20 is the yaw,
+    as in the intruder and small-monster records (intruders_4u, the Desert Seltas' esl_4u), and +0x1C (read as a
+    float by spawns_4u's fourth value) is 0 in every list-0 boss record of quest00 / 01.arc (C, 488 records), asserted
+    here with +0x22..+0x27"""
+    tbl = struct.unpack_from('<I', q, 0x28)[0]
+    out = []
+    for li in range(4):
+        rec = struct.unpack_from('<I', q, tbl + 4 * li)[0]
+        if not rec or rec + 4 > len(q): continue
+        while struct.unpack_from('<I', q, rec)[0] != 0xFFFFFFFF:
+            assert q[rec + 0x1C:rec + 0x20] == bytes(4) and q[rec + 0x22:rec + 0x28] == bytes(6), (rec, 'spawn angle')
+            out.append(struct.unpack_from('<H', q, rec + 0x20)[0])
+            rec += 0x28
+    return out
+
+
 def build_map(name, out, only=None):
     R = RomFS(paths.GU_ROMFS)
     pk = paths.package_toml(name)
