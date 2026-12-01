@@ -47,7 +47,10 @@ GU's form of the arms (the closest faithful one; GU has no op for 4U's routes): 
 patrol body; the weak arm's sleep (R + 3/82) and the tired arm's rest (R + s53) -> GU's patrol body, whose start does
 GU's own sleep / rest walk to GU's spot and then g1 s102 (on the ceiling 3/27 + 3/82) / g1 s103 (3/27 + 3/76), the
 actions 4U's arms start; a weak / tired block whose else is P too becomes the patrol body alone, the one with s83
-(stage 2 area 3) keeps 4U's weak block. Every call (s46 / s80 / s82 / s83 and theirs) is GU's script, equal to 4U's
+(stage 2 area 3) keeps 4U's weak block; in the areas whose 4U route 0 is a ceiling crawl (s73 / s74: stage 2 areas
+2 / 7, stage 4 areas 5 / 6) P on the ceiling is s83 and GU's patrol body only off it (GU's patrol on the ceiling drops
+him on GU 14 and is no 4U crawl on the alias: CEIL_P below, 2026-12-01). Every call (s46 / s80 / s82 /
+s83 and theirs) is GU's script, equal to 4U's
 em-37 body (asserted); 4U's case names no area_patrol point (s82 / s83 aim with kind 5 sub-kinds 0..3, which read no
 record). This table: g0 s1 = STAGE {254: 4U's stage-2 case, 14: 4U's stage-4 case, else: GU's patrol body}.
 Asserted: the 4U cases as listed (shapes, routes, actions), GU's g0 s1 = P with GU's ops, the rebuilt table differs
@@ -76,10 +79,47 @@ SLEEP, REST = bytes([0, 3, 82]), bytes([OP_CALL, 53])    # 4U's 3/82 (the weak a
 TIRED_ARG = 20
 # g0 s1's arms in GU's form, by the signature below (P = GU's patrol body)
 S1_CASES = {
-    STAGE_4U2: {2: 'posture{ 6: P else: s46 } posture{ 0: P else: } s80', 3: 's80 weak{ P else: s83 }',
-                7: 'posture{ 6: P else: s46 } posture{ 0: P else: } s80', 8: 's46 P', 9: 's46 P', 'else': 's82'},
-    STAGE_4U4: {3: 's46 P', 4: 's46 P', 5: 's80 P', 6: 's80 P', 9: 's46 P', 'else': 's82'},
+    STAGE_4U2: {2: 'posture{ 6: s83 else: s46 } posture{ 0: P else: } s80', 3: 's80 weak{ P else: s83 }',
+                7: 'posture{ 6: tired{ P else: s83 } else: s46 } posture{ 0: P else: } s80', 8: 's46 P', 9: 's46 P',
+                'else': 's82'},
+    STAGE_4U4: {3: 's46 P', 4: 's46 P', 5: 's80 tired{ P else: posture{ 6: s83 else: P } }',
+                6: 's80 weak{ P else: posture{ 6: s83 else: P } }', 9: 's46 P', 'else': 's82'},
 }
+# 4U's P walks route 0 of the area (`36 00 00`: route index 0, 0x9399c8; emd word 7, steps (point, script A while the
+# XZ distance is >= 800, script B on arrival), 0x93d0d0). Where route 0 is a ceiling route (points at y 1500, A = g1
+# s73 = 3/27 + 3/83 / 3/95, B = g1 s74 = 3/25), 4U's P is a crawl along the ceiling. In GU's form
+# (GU 14 areas 5 / 6) GU's patrol cannot stand for it: GU's 0xb4e58 gives Khezu's kind 23 there (g1 s108 = 3/26, the
+# drop) when the patrol point lies more than 700 below him, so s80 + P looped up / down (test 2026-12-01, quest 11259).
+# On the Sunken Hollow (stage 13 on the alias) GU's patrol runs kind 1 (g1 s101: 3/27, then 3/95 / 3/28) and kind 0
+# (g1 s100: 1/4 / 1/9 / 1/0, no posture test; what those do on the ceiling is not traced, G): no loop, but not 4U's
+# crawl either. So in every area whose route 0 is a ceiling
+# route, P on the ceiling is g1 s83 (4U's own ceiling crawl: a random point near him, s73, s74; the route's scripts,
+# the points random) and GU's patrol body only off the ceiling (inside a posture-6 arm s83 alone). Asserted against
+# 4U's emd (route0_ceiling).
+CEIL_P = {(STAGE_4U2, 2), (STAGE_4U2, 7), (STAGE_4U4, 5), (STAGE_4U4, 6)}
+CEIL_ROUTE0 = {(2, 2), (2, 7), (4, 5), (4, 6)}       # 4U em037's areas whose route 0 is s73 / s74 (C, emd word 7)
+P_CEIL = [bytes([OP_POSTURE, 0]), bytes([OP_POSTURE, 1, 6]), bytes([OP_CALL, 83]), bytes([OP_POSTURE, 2])] + \
+    PATROL_GU + [bytes([OP_POSTURE, 0xff])]
+
+
+def route0_ceiling(em='em037'):
+    """{(stage, area)} whose 4U route 0 has script A s73 / B s74 at every step (emd word 7 -> [ptr]: {u8 stage, pad,
+    u32 areas} -> {u8 area, pad, u32 routes} -> 8-B {u8 n, pad, u32 steps}, 3-B steps; 4U 0x68d85c / 0x9399c8)"""
+    import struct
+    import emdata4u
+    d = emdata4u.load_4u(em)['emd']
+    U = lambda o: struct.unpack_from('<I', d, o)[0]
+
+    def entries(p):
+        while d[p] != 0xff:
+            yield d[p], U(p + 4); p += 8
+    out = set()
+    for st, o in entries(U(U(4 * 7))):
+        for area, ro in entries(o):
+            n, sp = d[ro], U(ro + 4)
+            steps = [d[sp + 3 * k: sp + 3 * k + 3] for k in range(n)]
+            if steps and all(s[1:] == bytes([73, 74]) for s in steps): out.add((st, area))
+    return out
 # 4U's route walks (stage, area, route a), sleep / rest arms: what GU's patrol body stands for
 S1_ROUTES = [(2, 2, 4), (2, 3, 4), (2, 3, 1), (2, 7, 1), (2, 7, 3), (4, 5, 3), (4, 6, 4), (4, 6, 3)]
 S1_SPOTS = [(2, 3, 'sleep'), (2, 7, 'rest'), (4, 5, 'rest'), (4, 6, 'sleep')]
@@ -147,13 +187,16 @@ def check_case_2(body, lens):
     return targets, calls
 
 
-def gu_form(toks, lens, where, seen):
-    """4U g0 s1 arm tokens -> GU's form (module docstring): P / R / the sleep and rest arms -> GU's patrol body"""
+def gu_form(toks, lens, where, seen, on_ceil=False):
+    """4U g0 s1 arm tokens -> GU's form (module docstring): P / R / the sleep and rest arms -> GU's patrol body; P
+    of a ceiling route 0 (CEIL_P) -> s83 on the ceiling (on_ceil: inside a posture-6 arm)"""
     out, i = [], 0
     while i < len(toks):
         t = toks[i]
         if toks[i:i + 5] == PATROL_4U:
-            out += PATROL_GU; i += 5; continue
+            if where in CEIL_P: out += [bytes([OP_CALL, 83])] if on_ceil else P_CEIL
+            else: out += PATROL_GU
+            i += 5; continue
         if t[0] == OP_ROUTE:
             assert len(t) == 3 and t[2] == 0, ('4U route op', t.hex())
             seen['routes'].append(where + (t[1],)); out += PATROL_GU; i += 1; continue
@@ -173,13 +216,13 @@ def gu_form(toks, lens, where, seen):
                         and body[1] == REST, ('4U tired arm', where)
                     seen['routes'].append(where + (body[0][1],))
                     seen['spots'].append(where + ('rest',))
-                other = gu_form(arms[1][1], lens, where, seen)
+                other = gu_form(arms[1][1], lens, where, seen, on_ceil)
                 out += PATROL_GU if other == PATROL_GU else [t] + PATROL_GU + [arms[1][0]] + other + [toks[end]]
             else:
                 assert t[0] == OP_POSTURE and not arms[0][1], ('4U g0 s1: unexpected block', where, t.hex())
                 out.append(t)
                 for a, b in arms[1:]:
-                    out.append(a); out += gu_form(b, lens, where, seen)
+                    out.append(a); out += gu_form(b, lens, where, seen, a == bytes([OP_POSTURE, 1, 6]))
                 out.append(toks[end])
             i = end + 1; continue
         assert t[0] == OP_CALL and t[1] in CALLED_S1, ('4U g0 s1: unexpected token', where, t.hex())
@@ -195,10 +238,11 @@ def sig(toks):
             out.append('P'); i += 5; continue
         t = toks[i]
         if t[0] == OP_CALL: out.append('s%d' % t[1])
-        elif t[0] in (OP_POSTURE, OP_WEAK) and t[1] == 0: out.append('posture{' if t[0] == OP_POSTURE else 'weak{')
+        elif t[0] in (OP_POSTURE, OP_WEAK, OP_TIRED) and t[1] == 0:
+            out.append({OP_POSTURE: 'posture{', OP_WEAK: 'weak{', OP_TIRED: 'tired{'}[t[0]])
         elif t[0] in (OP_POSTURE, OP_WEAK) and t[1] == 1: out.append('%d:' % t[2])
-        elif t[0] in (OP_POSTURE, OP_WEAK) and t[1] == 2: out.append('else:')
-        elif t[0] in (OP_POSTURE, OP_WEAK) and t[1] == 0xff: out.append('}')
+        elif t[0] in (OP_POSTURE, OP_WEAK, OP_TIRED) and t[1] == 2: out.append('else:')
+        elif t[0] in (OP_POSTURE, OP_WEAK, OP_TIRED) and t[1] == 0xff: out.append('}')
         else: out.append(t.hex())
         i += 1
     return ' '.join(out)
@@ -225,6 +269,8 @@ def think(g, g4, lens, one4, oneg):
     assert end == len(t4) - 2, '4U g0 s1: more after its stage switch'
     assert cases(stages[1:]) == [STAGE_4U2, STAGE_4U4, STAGE_4U13, 'else'] and not stages[0][1], cases(stages[1:])
     assert stages[-1][1] == [bytes([OP_CALL, 82])], '4U g0 s1: its else is no longer g1 s82'
+    ceil = route0_ceiling()
+    assert ceil == CEIL_ROUTE0 and CEIL_P <= ceil, ('4U ceiling routes 0', sorted(ceil))
     found = {'routes': [], 'spots': []}
     out = {}
     for st in (STAGE_4U2, STAGE_4U4):
@@ -282,7 +328,8 @@ def cmdtbl(gu, tbl_4u, lens, notes):
     notes.append('AI table em003_01_cmdtbl: GU em003_00_cmdtbl with g1 s87 = 4U em036_cmd s87\'s stage-2 case as 254 '
                  '(area 2 floor 2: points 1 / 0, area 3 floor 3: points 3 / 2; s68 + s52) + GU\'s stage-14 case; %d -> '
                  '%d bytes; g0 s1 = 4U g0 s1\'s stage-2 case as 254 and stage-4 case as 14 (posture / weak arms, s46 / '
-                 's80 / s82 / s83 as 4U; 4U\'s patrol, route walks, sleep and rest as GU\'s patrol body) + GU\'s body '
-                 'for every other stage; %d -> %d bytes; every other script GU\'s (tools/ai_em003_01.py)'
+                 's80 / s82 / s83 as 4U; 4U\'s patrol, route walks, sleep and rest as GU\'s patrol body, 4U\'s '
+                 'ceiling patrols (route 0 of 254 areas 2 / 7, 14 areas 5 / 6) as g1 s83 on the ceiling) + GU\'s '
+                 'body for every other stage; %d -> %d bytes; every other script GU\'s (tools/ai_em003_01.py)'
                  % (len(old), len(s87), len(old1), len(s1)))
     return out
