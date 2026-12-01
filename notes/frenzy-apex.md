@@ -1117,3 +1117,21 @@ Log kept locally: dump/playtest_logs/frenzy-apex-playtest7_2026-11-30.txt.
   +0x3c0 (direction, or the ambient light's cube) .
 - Checklist: 11392 (Battlequarters) and 11394 (Sunken Hollow), each ~20 s in the monster's area with the monster in
   view, then close the game. Nothing to look at.
+
+## Playtest 8 (2026-12-01, build f5a80b6, light diagnostic): results
+Log kept locally: dump/playtest_logs/frenzy-apex-playtest8_2026-12-01.txt.
+- The Apex Tigrex has light group mask 1 and mMaxLightNum 8 on both maps (C). Lights meeting its mask: Battlequarters
+  arena EM01 (1.0, 4U's sun, shadowed), EM02 = 4U's camera light (1.0, balance -0.8, mode 3, attr 0x10, mDir (0, 0, 1)),
+  EM03 hemisphere (0.6 top / 0.09-0.11 bottom); Sunken Hollow area 4: EM01 2.0, the same EM02, EM03 0.05 / 0.455.
+  The ambient light (list +0x40) is group 4 on both, so the monster takes GU's default ambient / cube on both (C).
+  The model's named draw attributes (+0x104 / +0x108 fields: light attr, cap, shadow receive, shader attributes) are
+  equal; only runtime bits of +0x104 differ. So the monster gets the same light set on both maps: the black parts and
+  the missing purple are not a missing light (C), and three light changes could not touch them.
+- 4U's balance (C, 4U uLight_vt10 0x9575b4 building the 3DS light registers): k = 1 - |b| / 2, specular0 = specular1 =
+  (1 - b) k / 2 x colour, diffuse = (1 + b) k / 2 x colour, ambient 0. 4U's camera light (b -0.8) = specular 0.54 /
+  diffuse 0.06: a highlight from the viewer. GU's mode 3 passes the same k and w = b + 1, its fallback draws mode 1 / 2
+  as w 2 / 0 with half colour: the same specular / diffuse split (S, shader not readable).
+- Still open, not lights: whether "the purple" is the Apex aura (PEL 4030 = 4U MEF 1030, whose emitters include
+  purple, line 639) or the skin's Lv2 specular, and whether the black parts are on the skin or particles over it.
+  Battlequarters keeps the Fortress' fog (type 5 exponential, density 0.4 x 5.5, colour 0.22 / 0.25 / 0.38), Sunken
+  Hollow a linear one; effects and monsters are fogged.
