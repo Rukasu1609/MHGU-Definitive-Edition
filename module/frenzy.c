@@ -695,8 +695,7 @@ static struct frz s_frz[FRZ_N];
 /* playtest 4: the speed numbers match Sunken Hollow's and the maintainer thinks only the monsters are slow on
  * Battlequarters: real time (the frame rate) and ground covered per summary, per s_frz entry, reset at its first update
  * (outside struct frz: its clear at frenzy_dtor stays inline) */
-static struct { uint32_t t0; float dist, last[2]; uint8_t lights; } s_walk[FRZ_N];
-static uint32_t s_light_mgr, s_gather[16], s_gather_n;   /* light diagnostic (frenzy_light_gather_c) */
+static struct { uint32_t t0; float dist, last[2]; } s_walk[FRZ_N];
 #define STEP_MAX 300.0f         /* a longer step in one update is an area change, not ground covered */
 static void bgm_load(void);     /* frenzy_bgm, below */
 static void bgm_diag(struct frz *f);
@@ -881,7 +880,6 @@ static struct frz *state_of(void *self)
             spawn(f);
             bgm_load();
             s_bgm_last = s_sting = 0;
-            s_walk[i].lights = 0, s_gather_n = 0;
             return f;
         }
         logf("frenzy: %x: no free entry", id);
@@ -1093,53 +1091,6 @@ int frenzy_speed_act_c(uint32_t *regs)
     return 0;
 }
 
-/* Playtest 7 diagnostic (Battlequarters: no Apex sheen, black parts, unchanged by three light changes): which lights
- * reach a monster. uModelSymmetry_vt26 0x94c3a0 draws the model with 0xbd2adc(manager, ctx, model +0x100 = its light
- * group mask, model +0x108 bits 25..28 = mMaxLightNum (accessors 0x890814 / 0x890820), ...) (C); the gatherer 0xbd25bc
- * takes manager list +0x30 / +0x34 (entries in the array +0x1c) whose mGroup +0x34 & mask, view mask +0xe and technique
- * +0x360 pass, up to the cap; 0xbd0dac takes the ambient / env-cube light from list +0x40 / +0x44 (C). Hook
- * frenzy_light_gather @0xbd2adc keeps the manager and logs each new (mask, cap) of the quest; frenzy_frame_c logs our
- * monster's mask / cap and every light of both lists (3 times per monster). Read only. */
-
-int frenzy_light_gather_c(uint32_t *regs)
-{
-    uint32_t key = regs[R2] << 4 | (regs[R3] & 15u);
-    s_light_mgr = regs[R0];
-    for (uint32_t i = 0; i < s_gather_n; i++) if (s_gather[i] == key) return 0;
-    if (s_gather_n < 16) {
-        s_gather[s_gather_n++] = key;
-        logf("frenzy diag: light gather mask %x cap %u (manager %x)", regs[R2], regs[R3], regs[R0]);
-    }
-    return 0;
-}
-
-static int milli(const uint8_t *p, uint32_t off) { return (int)(FIELD(float, p, off) * 1000.0f); }
-
-static void light_dump(struct frz *f, void *self)
-{
-    const uint8_t *m = (const uint8_t *)(uintptr_t)s_light_mgr;
-    uint32_t mask = FIELD(uint32_t, self, 0x100);
-    logf("frenzy diag: %x light group mask %x, cap %u, model attr +0x104 %x +0x108 %x, manager %x", f->id, mask,
-         FIELD(uint32_t, self, 0x108) >> 25 & 15u, FIELD(uint32_t, self, 0x104), FIELD(uint32_t, self, 0x108),
-         (uint32_t)(uintptr_t)m);
-    if (!m) return;
-    const uint32_t *all = FIELD(const uint32_t *, m, 0x1c);
-    static const uint16_t lists[2][2] = { { 0x30, 0x34 }, { 0x40, 0x44 } };    /* direct / hemisphere, ambient */
-    for (uint32_t l = 0; l < 2; l++) {
-        uint32_t start = FIELD(uint32_t, m, lists[l][0]), n = FIELD(uint32_t, m, lists[l][1]);
-        for (uint32_t i = 0; i < n && i < 12; i++) {
-            const uint8_t *L = (const uint8_t *)(uintptr_t)all[start + i];
-            logf("frenzy diag: list %u #%u %x vt main+%x unit flags %x group %x (%s) view %x attr %x tech %x shadow %d/%d "
-                 "balance %d mode %u colour %d %d %d word3c0 %x dir %d %d %d", l, i, (uint32_t)(uintptr_t)L,
-                 FIELD(uint32_t, L, 0) - MAIN_BASE, FIELD(uint32_t, L, 0xc), FIELD(uint32_t, L, 0x34),
-                 FIELD(uint32_t, L, 0x34) & mask ? "ours" : "not ours", FIELD(uint16_t, L, 0xe), FIELD(uint32_t, L, 0x30),
-                 FIELD(uint32_t, L, 0x360), milli(L, 0x3c), milli(L, 0x40), milli(L, 0x38), FIELD(uint32_t, L, 0x44),
-                 milli(L, 0x50), milli(L, 0x54), milli(L, 0x58), FIELD(uint32_t, L, 0x3c0), milli(L, 0x3c0),
-                 milli(L, 0x3c4), milli(L, 0x3c8));
-        }
-    }
-}
-
 int frenzy_frame_c(uint32_t *regs)
 {
     void *self = (void *)regs[R0];
@@ -1163,7 +1114,6 @@ int frenzy_frame_c(uint32_t *regs)
                  "attack %u other %u", f->id, (systick(0) - w->t0) / 19200u, (uint32_t)(f->dt_sum / 0.6f),
                  (uint32_t)(FIELD(float, REC(self), REC_SPEED) * 1000.0f), (uint32_t)w->dist, f->acts[0], f->acts[1],
                  f->acts[2]);
-        if (w->lights < 3 && ++w->lights) light_dump(f, self);
         f->frames = f->acts[0] = f->acts[1] = f->acts[2] = 0;
         f->dt_sum = 0.0f;
     }
