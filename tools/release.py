@@ -20,10 +20,13 @@ main).
                              is left alone
 
 Packages: core-<v>.zip = MHGU Definitive Edition/exefs/{subsdk1, <build id>.ips} + MHGU Definitive
-Edition/romfs/nativeNX/mhgu_de/<every monster>.bin (always installed together: gear IDs depend on all of them) + the
-icon atlases micon_sd/hd.tex and hudicon_sd/hd.tex; <monster>-<v>.zip = MHGU Definitive Edition/romfs/... (that
-monster's assets, optional); map-<map>-<v>.zip = a map package's RomFS (maps/<map>: a ported arena, installed with the
-monsters that require it). Every zip extracts into the game's mod directory ('<mods>/contents/<title>/' for Ryujinx,
+Edition/romfs/nativeNX/mhgu_de/<every monster>.bin and <every shared package appending items>.bin (tools/alloc.py
+data_entries; always installed together: gear and item IDs depend on all of them, whatever packages are installed) + the
+icon atlases micon_sd/hd.tex and hudicon_sd/hd.tex + the sounds se4u.* (tools/se4u.py); <monster>-<v>.zip =
+MHGU Definitive Edition/romfs/... (that monster's assets, optional); map-<map>-<v>.zip = a map package's RomFS
+(maps/<map>: a ported arena, installed with the monsters that require it); shared-<name>-<v>.zip = a shared
+package's RomFS (shared/<name>, kind "utility": installed
+with the packages that require it; shared/frenzy = the frenzy arcs). Every zip extracts into the game's mod directory ('<mods>/contents/<title>/' for Ryujinx,
 '<load>/<TITLE>/' for the yuzu family) and they merge into the one 'MHGU Definitive Edition' folder.
 MHGU-Definitive-Edition-<release>-all-in-one.zip = all of them merged (core, every monster, every map) for players who
 install by hand: one download, one extract (issue #34); not in manifest.json (the installer takes the packages), and
@@ -44,7 +47,7 @@ import glob, hashlib, io, json, os, re, struct, subprocess, sys, tomllib, zipfil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import alloc, paths, portdata, ui_icons
+import alloc, paths, portdata, se4u, ui_icons
 
 ROOT = paths.ROOT
 TITLE_ID = '0100770008DD8000'
@@ -70,6 +73,32 @@ def toml(path):
 SHOWN = (('en', 'eng'), ('fr', 'fre'), ('de', 'ger'), ('it', 'ita'), ('es', 'spa'), ('zh_TW', 'chT'), ('zh_CN', 'chS'))
 GU_CLASSES = range(253, 268)   # monsterName entries: GU's monster classes (package.toml class = the English one)
 _CLASSES = []
+
+
+_GU_HP = {}
+
+
+def gu_lowest_hp():
+    """{(village, star, rank class): GU's lowest boss HP row} over every boss slot of GU's listed board quests (IDs
+    below 20000), the floor every quest builder keeps (never below GU's own rows); questData +0x12 star, +0x13 class"""
+    if not _GU_HP:
+        sys.path.insert(0, paths.GU_PY)
+        from romfs import RomFS
+        from quest4u import arc_files
+        import modsave
+        rom = RomFS(paths.GU_ROMFS)
+        have = set(rom.files)
+        for qid in modsave.gu_quest_indexes():
+            p = '/nativeNX/loc/arc/quest/q%07d.arc' % qid
+            if qid >= 20000 or p not in have: continue          # event lists, DUMMY entries
+            d = arc_files(rom.read(p)).get('loc\\quest\\questData\\questData_%07d' % qid)
+            if not d: continue
+            d = d[1]
+            for k in range(5):
+                if struct.unpack_from('<H', d, 0x64 + 13 * k)[0]:
+                    key = (qid < 10000, d[0x12], d[0x13])
+                    _GU_HP[key] = min(_GU_HP.get(key, 255), d[0x64 + 13 * k + 5])
+    return _GU_HP
 
 
 def gu_classes():
@@ -110,12 +139,13 @@ def map_titles(p):
 
 def shown_names(p):
     """(titles, class, with) of a package for the manifest: its name, class (GU's) and the other named entries
-    (Shah Dalamadur), each {installer language: text}; a map has its quest-board names (map_titles); a bundle its
-    package.toml [titles], and [subtitles] as its class (the installer shows the class in its language as the card's
-    second line)"""
+    (Shah Dalamadur), each {installer language: text}; a map has its quest-board names (map_titles); a bundle or a
+    shared package its package.toml [titles], and [subtitles] as its class (the installer shows the class in its
+    language as the card's second line); so does a monster package with [titles] (the Apex package: its 8 entries show
+    their parents' names and span five classes)"""
     if p.get('kind') == 'map':
         return map_titles(p), {}, []
-    if p.get('kind') == 'bundle':
+    if p.get('kind') in ('bundle', 'utility') or 'titles' in p:
         return dict(p.get('titles', {'en': p['title']})), dict(p.get('subtitles', {})), []
     names = [n for n in (entry_names(m['name']) for m in shown_entries(p)) if n]
     return names[0], gu_classes()[p['class']], names[1:]
@@ -137,25 +167,34 @@ def core():
 
 def packages():
     """one dict per package: its package.toml + romfs = its RomFS folder + entries = its allocations.toml entries (one
-    data file each) + alloc = the first entry; monster packages in registry order, then the map packages
+    data file each) + alloc = the first entry + data = the entries whose data file it brings (a monster package's
+    entries; a shared package's own [[shared]] entry when it appends items, a map's own [[map]] entry when it has
+    [map.append]: alloc.data_entries; all ship in core); monster packages in registry order, then the map packages
     (maps/<name>: no entries, alloc None; tours = boards = its Harvest Tour quests, allocations.toml [[map]])"""
     out = []
     for p in alloc.packages():
         ents = [m for m in alloc.monsters() if alloc.package(m) == p]
         out.append(dict(toml(os.path.join(paths.monster(p), 'package.toml')), entries=ents, alloc=ents[0],
-                        romfs=paths.romfs(p)))
+                        romfs=paths.romfs(p), data=ents))
     for mp in paths.maps():
         ts = [t for t in alloc.tours() if t['map'] == mp]
         out.append(dict(toml(os.path.join(paths.map_dir(mp), 'package.toml')), entries=[], alloc=None,
+                        data=[e for e in alloc.map_data() if e['name'] == mp],   # its own data file (core zip)
                         romfs=paths.map_romfs(mp), tours=[t['quest'] for t in ts], boards=[t['quest'] for t in ts]))
     for b in paths.bundles():               # bundles/<name>: no files (an empty zip), `requires` only
-        out.append(dict(paths.package_toml(b), entries=[], alloc=None, romfs=None))
+        out.append(dict(paths.package_toml(b), entries=[], alloc=None, data=[], romfs=None))
+    for s in paths.shared():                # shared/<name>: installed with the packages requiring it, or ticked when its
+        qs = [t['quest'] for t in alloc.pkg_quests() if t['pkg'] == s]   # package.toml has card = true; its quests
+        out.append(dict(paths.package_toml(s), entries=[], alloc=None, romfs=os.path.join(paths.package_dir(s), 'romfs'),
+                        data=[e for e in alloc.data_entries() if e['name'] == s],
+                        tours=qs, boards=qs))   # (allocations.toml [[shared]]) are listed like a map's tours
     return out
 
 
 def zip_name(p):
-    """<monster>-<v>.zip, map-<map>-<v>.zip, bundle-<bundle>-<v>.zip (empty)"""
-    return ({'map': 'map-%s-%s.zip', 'bundle': 'bundle-%s-%s.zip'}.get(p.get('kind'), '%s-%s.zip')) % (
+    """<monster>-<v>.zip, map-<map>-<v>.zip, bundle-<bundle>-<v>.zip (empty), shared-<name>-<v>.zip"""
+    return ({'map': 'map-%s-%s.zip', 'bundle': 'bundle-%s-%s.zip', 'utility': 'shared-%s-%s.zip'}.get(
+        p.get('kind'), '%s-%s.zip')) % (
         p['name'], p['version'])
 
 
@@ -199,16 +238,16 @@ def check():
         name = p['name']
         if vtuple(p['requires_core']) > vtuple(c['version']):
             bad.append('%s requires core %s, core is %s' % (name, p['requires_core'], c['version']))
-        for e in (m['name'] for m in p['entries']):
+        for e in (m['name'] for m in p['data']):
             data = os.path.join(paths.gen(e), e + '.bin')
             if not os.path.exists(data):
                 bad.append('%s: no data file %s' % (e, data)); continue
             hdr, _ = portdata.read(data)
             if hdr['version'] != portdata.version(e)[1]:
                 bad.append('%s: data file version %x != package.toml %s' % (e, hdr['version'], p['version']))
-            if os.path.getmtime(data) < os.path.getmtime(os.path.join(paths.monster(e), 'package.toml')):
+            if os.path.getmtime(data) < os.path.getmtime(os.path.join(paths.package_dir(e), 'package.toml')):
                 bad.append('%s: data file older than package.toml (repack)' % e)
-        if p.get('kind') not in ('map', 'bundle') and all(os.path.exists(os.path.join(paths.gen(m['name']), m['name'] + '.bin'))
+        if p.get('kind') not in ('map', 'bundle', 'utility') and 'titles' not in p and all(os.path.exists(os.path.join(paths.gen(m['name']), m['name'] + '.bin'))
                                           for m in p['entries']):
             if p.get('class') not in gu_classes():
                 bad.append('%s: class %r is not one of GU\'s (%s)' % (name, p.get('class'), ', '.join(gu_classes())))
@@ -218,11 +257,12 @@ def check():
                     bad.append('%s: package.toml title %r, the game shows %r' % (name, p['title'], titles['en']))
                 if p.get('zh') and titles['zh_CN'] != p['zh'][shown_entries(p)[0]['name']][1]:
                     bad.append('%s: data file has no Chinese name (rebuild its name step)' % name)
-        if p.get('kind') == 'bundle':        # no files: its requires are checked by tools/alloc.py
+        if p.get('kind') in ('bundle', 'utility') or 'titles' in p:
             codes = {code for code, _ in SHOWN}
             for key in ('titles', 'subtitles'):
                 if set(p.get(key, {})) != codes:
                     bad.append('%s: package.toml [%s] needs %s' % (name, key, ', '.join(sorted(codes))))
+        if p.get('kind') == 'bundle':        # no files: its requires are checked by tools/alloc.py
             continue
         if p.get('kind') == 'map':
             zh = [z for z in ('chT', 'chS') if not os.path.isdir(os.path.join(p['romfs'], 'nativeNX', z, 'arc', 'stage'))]
@@ -237,29 +277,25 @@ def check():
                 bad.append('RomFS path %s shipped by %s and %s' % (rel, owner[rel], name))
             owner[rel] = name
             m = re.search(r'questData_(\d{7})\.ext$', rel)
-            if m:                    # boss record +5 = HP row: test builds use rows 0..9 (5 % HP); the first boss
-                qd = open(os.path.join(rf, rel), 'rb').read()   # used (a Harvest Tour's intruder sits in slot 2)
+            if m:                    # boss record +5 = HP row: test builds (--hp-table N) use rows 0..9 (5 % HP), below
+                qd = open(os.path.join(rf, rel), 'rb').read()   # GU's lowest at a hub board; the first boss used (a
+                                     # Harvest Tour's intruder sits in slot 2)
                 qid = int(m.group(1))
                 hp = next((qd[0x64 + 13 * k + 5] for k in range(5) if struct.unpack_from('<H', qd, 0x64 + 13 * k)[0]),
                           qd[0x69])
                 if qid not in [q for m in p['entries'] for q in m.get('quests', [])] + p.get('tours', []):
                     bad.append('%s: quest %d is not in its allocations' % (name, qid))
-                if hp < 10:
-                    bad.append('%s: quest %d has HP row %d (a test build?)' % (name, qid, hp))
-    for e in (mp['name'] for mp in alloc.map_data()):   # a map's own data file (its board name): in the core zip
-        data = os.path.join(paths.gen(e), e + '.bin')
-        if not os.path.exists(data):
-            bad.append('%s: no data file %s (maps/%s/build.py)' % (e, data, e)); continue
-        if portdata.read(data)[0]['version'] != portdata.version(e)[1]:
-            bad.append('%s: data file version != package.toml (maps/%s/build.py stagename pack)' % (e, e))
-        if os.path.getmtime(data) < os.path.getmtime(os.path.join(paths.map_dir(e), 'package.toml')):
-            bad.append('%s: data file older than package.toml (repack)' % e)
+                # GU's village Low Rank rows go down to 7 (★4), so no fixed bound; 10 on a board where GU has no boss
+                low = gu_lowest_hp().get((qid < 10000, qd[0x12], qd[0x13]), 10)
+                if hp < low:
+                    bad.append('%s: quest %d has HP row %d, below GU\'s lowest %d at its board (a test build?)' % (
+                        name, qid, hp, low))
     import translate
     for code, r in translate.check().items():
         if r['missing'] or r['stale']:
             bad.append('lang/%s.toml: %d missing, %d stale translations (tools/translate.py check %s)' % (
                 code, len(r['missing']), len(r['stale']), code))
-    for e in [m['name'] for p in packages() for m in p['entries']] + [mp['name'] for mp in alloc.map_data()]:
+    for e in (m['name'] for p in packages() for m in p['data']):
         data = os.path.join(paths.gen(e), e + '.bin')
         lt = max([os.path.getmtime(f) for f in glob.glob(os.path.join(translate.LANG_DIR, '*.toml'))] or [0])
         if os.path.exists(data) and os.path.getmtime(data) < lt:
@@ -402,8 +438,17 @@ def moved_ids():
             cur = now[n].get(k) if n in now else None
             if k == 'append' and cur is not None:
                 cur = {t: v for t, v in cur.items() if t in shipped_tables}
-            if n in now and o.get(k) != cur:
+            grown = k in ('quests', 'quest_slots') and isinstance(cur, list) and cur[:len(o.get(k, []))] == o.get(k, [])
+            if n in now and o.get(k) != cur and not grown:      # a new quest after the shipped ones moves nothing
                 bad.append('allocations.toml: %s %s changed since %s (%s -> %s)' % (n, k, tag, o.get(k), now[n].get(k)))
+    old_sh = {e['name']: e for e in tomllib.loads(r.stdout).get('shared', [])}   # shared packages: quests, items
+    now_sh = {e['name']: e for e in alloc.shared()}
+    for n, o in old_sh.items():
+        for k in ('quests', 'items', 'append', 'append_after'):
+            cur = now_sh.get(n, {}).get(k)
+            grown = k == 'quests' and isinstance(cur, list) and cur[:len(o.get(k, []))] == o.get(k, [])
+            if o.get(k) != cur and not grown:
+                bad.append('allocations.toml: shared %s %s changed since %s (%s -> %s)' % (n, k, tag, o.get(k), cur))
     steps = [s for s in migrations(core()['version']) if s['release'] == core()['version']]
     if bad and steps:
         print('allocations moved shipped IDs since %s, with migration step(s) %s: check that they cover:\n  %s' % (
@@ -434,8 +479,9 @@ def manifest(rel, pre, c, pk, out, icons):
         if cls: more.update({'class': cls, 'with': also})
         if p.get('kind') == 'map':
             more['folder'] = p['folder']
-        elif p.get('kind') == 'bundle':
+        elif p.get('kind') in ('bundle', 'utility'):
             more['subtitle'] = p.get('subtitles', {}).get('en', '')
+            if p.get('card'): more['card'] = True     # a utility the player ticks (the installer shows it as a card)
         else:
             more['entries'] = [m['name'] for m in p['entries']]
             if p['name'] in icons: more['icon'] = p['name'] + '.png'
@@ -443,7 +489,7 @@ def manifest(rel, pre, c, pk, out, icons):
     return dict(schema=MANIFEST_SCHEMA, release=rel, prerelease=bool(pre), installer_min=INSTALLER_MIN,
                 title_id=TITLE_ID, mod_folder=MOD_NAME, icons='icons-%s.zip' % rel, packages=ps,
                 migrations=migrations(rel), save_format=save_format(),
-                cleaning={p['name']: cleaning(p) for p in pk if p.get('kind') not in ('map', 'bundle')},
+                cleaning={p['name']: cleaning(p) for p in pk if p.get('kind') not in ('map', 'bundle', 'utility')},
                 warnings=[w if isinstance(w, str) else w['en'] for w in c.get('warnings', [])],
                 warnings_i18n=[{'en': w} if isinstance(w, str) else w for w in c.get('warnings', [])])
 
@@ -459,10 +505,9 @@ def package(out, pre=None):
     members = [('exefs/subsdk1', os.path.join(MODULE_OUT, 'subsdk1')),
                ('exefs/' + build_id(), os.path.join(MODULE_OUT, build_id()))]
     members += [('romfs/nativeNX/mhgu_de/%s.bin' % m['name'], os.path.join(paths.gen(m['name']), m['name'] + '.bin'))
-                for p in pk for m in p['entries']]
-    members += [('romfs/nativeNX/mhgu_de/%s.bin' % mp['name'], os.path.join(paths.gen(mp['name']), mp['name'] + '.bin'))
-                for mp in alloc.map_data()]          # a map's own data file, with the monsters' (allocations [map.append])
-    members += [('romfs/nativeNX/mhgu_de/' + name, os.path.join(MODULE_OUT, name)) for name in ui_icons.FILES]
+                for p in pk for m in p['data']]
+    members += [('romfs/nativeNX/mhgu_de/' + name, os.path.join(MODULE_OUT, name))
+                for name in ui_icons.FILES + se4u.FILES]
     core_zip = 'core-%s.zip' % c['version']
     every = [(MOD_NAME + '/' + a, s) for a, s in members]
     write_zip(os.path.join(out, core_zip), every)
@@ -507,8 +552,8 @@ def quests(p):
     sys.path.insert(0, paths.GU_PY)
     import gmd
     rf, out = p['romfs'], []
-    for m in shown_entries(p) + ([{'title': p['title'] + ' (Harvest Tours)', 'quests': p['boards']}] if p.get('boards')
-                             else []):
+    label = p['title'] + (' (Harvest Tours)' if p.get('kind') == 'map' else '')
+    for m in shown_entries(p) + ([{'title': label, 'quests': p['boards']}] if p.get('boards') else []):
         for q in m.get('quests', []):
             qd = open(os.path.join(rf, 'nativeNX/loc/quest/questData/questData_%07d.ext' % q), 'rb').read()
             star = qd[0x12]
@@ -529,7 +574,7 @@ def notes(c, pk, pre=None):
     by = {p['name']: p for p in pk}
     assert all(r in by for p in pk for r in p.get('requires', [])), 'requires a package that is not in the release'
     need = ', '.join('`%s` for %s' % (zip_name(mp), ', '.join(p['title'] for p in pk if mp['name'] in p.get('requires', [])))
-                     for mp in pk if mp.get('kind') == 'map')
+                     for mp in pk if mp.get('kind') in ('map', 'utility'))
     lines = (['> **Pre-release**: a test build that may contain bugs; use it at your own discretion (the installer '
               'offers it only when pre-releases are switched on in its Settings).', ''] if pre else []) + \
             ["## What's new"] + '\n'.join(news(v)).strip().split('\n')

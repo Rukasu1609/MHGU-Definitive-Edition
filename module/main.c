@@ -74,16 +74,61 @@ static uint32_t swap_id(uint32_t id)
  * standin_alt names the alternative stand-in instead (port_standin), and its standin_id boss stays a GU monster (e.g.
  * the Zinogre next to Stygian in 4U m10612). A guest (allocations.toml guest_in) is a monster of the same package with
  * quests of its own that is a further boss of another one's quests under its standin_id (Desert Seltas in the Desert
- * Seltas Queen's). */
+ * Seltas Queen's). An upgrade (allocations.toml upgrade_in) then turns the swapped ID into the upgrading entry's while
+ * that entry is installed (Tidal 0x144 -> Apex Tidal 0x344 in 11453), or a GU-native parent's ID named in the quest
+ * (Rajang 0x17 -> Apex Rajang 0x317 in Desert Seltas' 11138). */
+static const uint32_t s_upgrades[PORT_UPGRADE_COUNT][4] = PORT_UPGRADES;   /* {quest, parent ID, upgraded ID, only} */
+
+/* the upgraded ID of id in quest qid, installed; 0 = none */
+static uint32_t upgrade(uint32_t id, uint32_t qid)
+{
+    for (uint32_t u = 0; qid && u < PORT_UPGRADE_COUNT; u++) {
+        int m = port_by_em(s_upgrades[u][2]);
+        if (id == s_upgrades[u][1] && qid == s_upgrades[u][0] && m >= 0 && port_installed(m))
+            return s_upgrades[u][2];
+    }
+    return 0;
+}
+
+/* allocations.toml upgrade_only: the intruder slot of the parent ID in that quest is there for the upgrade alone. While
+ * the upgrading entry is not installed, the quest's record (quest manager +0xa4; its intruder fields at questData's
+ * offset + 0x0a) takes the slot out of the intruder roll: its weight (+0xdc + slot - 2) = 0 (GU's pick 0x3ab588 skips
+ * a weight 0, C) and the quest chance (+0xd6, rolled at 0x3acaa0 in the objective init 0x3abc00, C) shrinks by the
+ * kept weight share, rounded half up (the builder's kept-share rule: the quest as built without the slot, asserted by
+ * monsters/black_gravios/tools/build_em005_01_quest.py). Called from that objective init before the roll (frenzy.c
+ * frenzy_subq_init); a replay writes the same values again. The slot's record stays (a GU monster, its arc GU's). */
+#define QREC_CHANCE 0xd6u
+#define QREC_WEIGHT 0xdcu
+#define QREC_BOSS   0x64u       /* boss records, 14 B each (questData's 13 + a pad before the u16 size; C: 0x3aa104
+                                 * reads slot k's rows at +0x69 + 14 k, its size at +0x6e + 14 k) */
+void port_upgrade_strip(uint8_t *quest)
+{
+    uint8_t *rec = quest ? FIELD(uint8_t *, quest, 0xa4) : 0;
+    uint32_t qid = quest ? FIELD(uint32_t, quest, 0xe0) : 0;
+    for (uint32_t u = 0; rec && u < PORT_UPGRADE_COUNT; u++) {
+        int m = port_by_em(s_upgrades[u][2]);
+        if (!s_upgrades[u][3] || qid != s_upgrades[u][0] || (m >= 0 && port_installed(m))) continue;
+        for (uint32_t s = 2; s < 5; s++) {
+            uint32_t w = rec[QREC_WEIGHT + s - 2], all = rec[QREC_WEIGHT] + rec[QREC_WEIGHT + 1] + rec[QREC_WEIGHT + 2];
+            if (FIELD(uint16_t, rec, QREC_BOSS + 14 * s) != s_upgrades[u][1] || !w) continue;
+            uint32_t c = rec[QREC_CHANCE], kept = (c * (all - w) * 2 + all) / (2 * all);
+            rec[QREC_CHANCE] = (uint8_t)kept;
+            rec[QREC_WEIGHT + s - 2] = 0;
+            logf("mhgu-de: quest %u: intruder slot %u (%x) out: its upgrade %s is not installed, chance %u -> %u %%",
+                 qid, s, s_upgrades[u][1], m >= 0 ? port_monsters[m].name : "?", c, kept);
+        }
+    }
+}
+
 static uint32_t standin_swap(uint32_t id)
 {
     int k = -1, q = port_running_quest(&k);
-    uint32_t qid = q >= 0 ? port_quest_id() : 0;
+    uint32_t qid = q >= 0 ? port_quest_id() : 0, u;
     for (int m = 0; q >= 0 && m < PORT_N; m++) {
         uint16_t s = PORT_OWNER(m) == q ? port_standin(m, k) : port_guest(m, qid) ? port_monsters[m].standin_id : 0;
-        if (s && (id & 0xffff) == s) return port_monsters[m].em_id;
+        if (s && (id & 0xffff) == s) return (u = upgrade(port_monsters[m].em_id, qid)) ? u : port_monsters[m].em_id;
     }
-    return id;
+    return q >= 0 && (u = upgrade(id & 0xffff, qid)) ? u : id;   /* a GU-native parent named in a port's quest */
 }
 
 /* 0x4ebcc(id, serial, spawn data, r3): monster factory */
@@ -93,11 +138,11 @@ int em_create_c(uint32_t *regs)
     regs[R0] = swap_id(regs[R0] & 0xffff);
 #endif
     regs[R0] = standin_swap(regs[R0]);
-    int m = port_by_em(regs[R0] & 0xffff);
+    int m = port_by_em(regs[R0] & 0xffff), t;
     if (m >= 0)
         logf("mhgu-de: em_create %s id=%x serial=%x lr=%x", port_monsters[m].name, regs[R0], regs[R1],
              regs[LR] - MAIN_BASE);
-    else if (!(regs[R0] & 0x1000) && port_tour_of(port_quest_id()) >= 0) {
+    else if (!(regs[R0] & 0x1000) && (t = port_tour_of(port_quest_id())) >= 0 && port_tours[t].tour) {
         /* a Harvest Tour has no target: every large monster is an intruder (GU's roll, questData +0xCC..) */
         static uint32_t s_n;
         if (++s_n <= 40) logf("mhgu-de: tour %u: intruder id=%x serial=%x lr=%x", port_quest_id(), regs[R0],
@@ -123,25 +168,42 @@ int quest_prep_c(uint32_t *regs)
     return 0;
 }
 
-/* 0x15334c(mgr, id): requests nativeNX/arc/enemy/em%03d_%02d.arc (kind 48); the quest loader's path */
+/* 0x15334c(mgr, id): requests nativeNX/arc/enemy/em%03d_%02d.arc (kind 48). GU's callers (C, all direct): the quest
+ * start state machine 0x5d74 in its state 4 (0x62e4 -> preload list 0x3b512c on [0x188ad90]+0x1b68, 0x62ec -> 0x6a0988)
+ * and the running quest's boss loader 0x3a4694 (sQuest_vt7 0x39f8b8 -> 0x3a1c68 case 2, same list). State 4 is set
+ * only at 0x7618, right after state 3 ran the quest setup 0x3ade34 (0x75c0, writes [[0x188ad90]+0xe0]) and cleared the
+ * accepted quest (0x7608), so port_quest_id() is the running quest at every request (C; in game too: Gogmazios' 11491
+ * with Dalamadur installed requested only em089, issue5 / issue11 logs, though both stand in Kushala 0x18).
+ * With a stand-in, also request the arc of each installed monster it stands in for in this quest, so it is resident
+ * before the spawn-prep swap (without it the swapped ID's arc came only at spawn: dtbase null, crash at 0x71284); the
+ * call re-enters this hook with the monster's ID and passes through. No quest = no extra arc (Gogmazios' rule loaded
+ * every stand-in's arc then; no GU caller gets there, and a GU-native parent like an Apex one is in GU quests too). */
 int em_arc_request_c(uint32_t *regs)
 {
 #ifdef TEST_SWAP
     regs[R1] = swap_id(regs[R1] & 0xffff);
 #endif
-    uint32_t id = regs[R1] & 0xffff, q = port_quest_id();
+    uint32_t id = regs[R1] & 0xffff, q = port_quest_id(), lr = regs[LR] - MAIN_BASE;
     int m = port_by_em(id);
-    if (m >= 0) logf("mhgu-de: em_arc_request %s id=%x lr=%x", port_monsters[m].name, regs[R1], regs[LR] - MAIN_BASE);
-    /* the quest is not known here (preload list 0x3b512c): with a stand-in, also request the arc of each installed
-     * monster it stands in for, so it is resident before the spawn-prep swap (the call re-enters this hook with the
-     * monster's ID and passes through). Its other quests skip the arc, but only when the quest is KNOWN (0 = load) */
+    if (m >= 0) logf("mhgu-de: em_arc_request %s id=%x lr=%x", port_monsters[m].name, regs[R1], lr);
+#ifdef TEST_FRENZY
+    else logf("mhgu-de: em_arc_request quest %u id=%x lr=%x", q, regs[R1], lr);
+#endif
+    if (!q) {
+        static uint32_t s_n;
+        if (++s_n <= 8) logf("mhgu-de: em_arc_request id=%x lr=%x with no quest: no stand-in arcs", regs[R1], lr);
+        return 0;
+    }
     for (m = 0; m < PORT_N; m++) {
         const struct port_monster *p = &port_monsters[m];
         if (!((p->standin_id && id == p->standin_id) || (p->standin_alt && id == p->standin_alt)) ||
             !port_installed(m)) continue;
-        if (q && port_quest_owner(q, 0) != PORT_OWNER(m) && !port_guest(m, q)) continue;
+        if (port_quest_owner(q, 0) != PORT_OWNER(m) && !port_guest(m, q)) continue;
         FN(void (*)(uint32_t, uint32_t), 0x15334c)(regs[R0], p->em_id);
     }
+    /* and the arc of the monster that upgrades this one in the quest (the request of the stand-in's re-enters here) */
+    uint32_t u = upgrade(id, q);
+    if (u) FN(void (*)(uint32_t, uint32_t), 0x15334c)(regs[R0], u);
     return 0;
 }
 

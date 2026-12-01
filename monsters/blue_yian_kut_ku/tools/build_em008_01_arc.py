@@ -15,14 +15,18 @@ attacks to them (d53640). 4U runs Blue Yian Kut-Ku on Kut-Ku's class uEm007 and 
 70 of em007.arc's files byte for byte (motions 0..3, camera, Kut-Ku's effects, sounds, AI table), and em008's
 attackdata, hitsize, bodydata and visibility rows equal em007's. His own:
   own (model: GU Yian Kut-Ku's in his 4U colours, OWN_TEX / RECOLOUR / gu_model() below; the rest converted from MH4U em008.arc):
-      mod\\em008_01 MOD + MRL              GU em008_00's (4U em008's model = em007's, C), texture paths his
+      mod\\em008_01 MOD + MRL              GU em008_00's (4U em008's model = em007's, C), texture paths his, with 4U
+                                           em008's frenzy layer for the core frenzy engine (module/frenzy.c): tint
+                                           Normal_to_VirusLv1 / back and the frenzy meshes (frenzy_model())
       mod\\em008_01_BM                     his 4U colours on GU em008_00's albedo detail (tools/recolour_gu.py)
       mod\\em008_01_BM+A, _NM_MIRROR       GU em008_00's specular and normal maps under his paths
       mod\\em008_01 XFS                    GU em008_00's parts states (his 4U rows = em007's, C)
       mot\\em008_01_4                      4U em008_4 (LMT 67, his six motions 0x465..0x46a) in manifest field 8, which
                                            GU's Kut-Ku leaves empty although its class asks for 0x467 / 0x46a (C)
       effect\\pel\\em\\em008_01u + effect\\psl\\...\\em008_01_4   GU's PEL u + his 4U em008_1 records (3000..3002, the
-                                           only ones his bank-4 motions name, C), a bank-4 PSL, his converted EFLs
+                                           only ones his bank-4 motions name, C), a bank-4 PSL, his converted EFLs;
+                                           + the frenzy aura and start records in list 2 (4U MEF em007_0, shipped in
+                                           em008.arc: tools/frenzy_arc.py add_aura)
       dt_tune\\em008_01_dttune             GU em008_00's with 4U em008's values where 4U em007 and em008 differ (GU's
                                            retunes of 4U Kut-Ku sit at other bytes, C: Tigerstripe's rule), also in
                                            the blocks dt_convert leaves as GU's (his tired time, trap times, etd word
@@ -44,7 +48,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
-import alloc, arcpack, emdata4u, lmt, mod as modlib, mrl, portdata, tex
+import alloc, arcpack, emdata4u, frenzy_arc, lmt, mod as modlib, mrl, portdata, tex
 
 NAME = 'blue_yian_kut_ku'
 ALLOC = alloc.monster(NAME)
@@ -69,9 +73,9 @@ DT_DIR = os.path.join(ROOT, 'dump/converted/em008')            # build.py step d
 # 4U's UV layout at 4x the size (C: median UV error < 6e-4 on every textured mesh). So he is built as Capcom built him,
 # on GU's Kut-Ku: GU em008_00's MOD, MRL (lighting, normal and specular maps, GU's eye) and XFS under his paths, its
 # albedo map in his own 4U colours (his em008_01_BM with the torn-ear fix TORN_EAR, carried per triangle) with GU's
-# luminance detail (tools/recolour_gu.py, Black Diablos' method). Lost on the way (S): his 4U material animations (white
-# and a (0.63, 0.58, 0.82) tint, 4U Kut-Ku's too; GU's Kut-Ku MRL has none) and the frenzy look (groups 50 / 51,
-# hidden anyway). DEVIATION from his 4U textures by the user's wish; his colours and pattern stay 4U's.
+# luminance detail (tools/recolour_gu.py, Black Diablos' method). His 4U frenzy look comes back with frenzy_model()
+# (the tint, his group-50 frenzy eye and veins). DEVIATION from his 4U textures by the user's wish; his colours and
+# pattern stay 4U's.
 OWN_TEX = ('em008_00_BM', 'em008_00_NM_MIRROR', 'em008_00_BM+A')   # in GU em008_00's arc order
 RECOLOUR = dict(
     gu_arc=GU_ARC, gu_dir=P0 + 'mod' + chr(92), gu_models=('em008_00',),
@@ -162,18 +166,37 @@ def torn_ear(t, kutku):
     return t
 
 
-def gu_model(G, rom, notes):
+def frenzy_model(rom, notes):
+    """({(path, type): data} of GU em008_00's MOD / MRL with 4U em008's frenzy layer, {(path, type): data} of that
+    layer's own textures), under GU's paths. tools/frenzy_arc.py build (the frenzy package's code for GU Kut-Ku) run
+    on his 4U em instead of em007: the same tint entries (C), his eye and veins on his own 4U texture (frenzy_arc
+    always converts 4U's: GU's atlas is not 4U's under them); his MEF is em007_0 (shipped in em008.arc)"""
+    frenzy_arc.SPECIES['em008_00'], frenzy_arc.EFFECT_FAMILY[8] = 8, 7
+    data, fnotes = frenzy_arc.build('em008_00')
+    notes += ['frenzy model: ' + n for n in fnotes if not n.startswith('aura')]
+    stem = P0 + 'mod' + chr(92) + 'em008_00'
+    ents = arcpack.read(data)[1]
+    out = {(p, t): d for p, t, d in ents if (p, t) in ((stem, T['MOD']), (stem, T['MRL']))}
+    gu = {p for p, t, _ in arcpack.read(rom.read(GU_ARC))[1]}
+    tex4 = {(p, t): d for p, t, d in ents if t == T['TEX'] and p.startswith(P0) and p not in gu}
+    assert len(out) == 2
+    return out, tex4
+
+
+def gu_model(G, rom, notes, tex4):
     """GU em008_00's model files under his paths (P), in GU's arc order (textures before MRL and MOD: a model fetches
     them by path while it loads; Black Diablos 0.2.3 was drawn white without it), the albedo map in his 4U colours
-    (RECOLOUR above). The MRL names textures by path; ours swaps em008_00 for em008_01 (same length)."""
+    (RECOLOUR above). The MRL names textures by path; ours swaps em008_00 for em008_01 (same length). G: GU's files,
+    the MOD / MRL with the frenzy layer, tex4 that layer's own textures (frenzy_model), put before the MRL."""
     import recolour_gu
     k7 = [d for p, ty, d in arcpack.read(open(SRC_4U_KUTKU, 'rb').read())[1] if p.endswith('em007_01_BM') and ty == T['TEX']][0]
     spec = dict(RECOLOUR, u4_edit={P4 + 'mod' + chr(92) + 'em008_01_BM': lambda a: torn_ear(a, tex.decode(k7))})
     recoloured = recolour_gu.build(rom, spec, notes)
     old, new = (P0 + 'mod' + chr(92) + 'em008_00').encode('ascii'), (P + 'mod' + chr(92) + 'em008_01').encode('ascii')
     out = []
-    for p, t, d in arcpack.read(rom.read(GU_ARC))[1]:
+    for p, t, _ in arcpack.read(rom.read(GU_ARC))[1]:
         if not p.startswith(P0 + 'mod' + chr(92)) or t not in (T['TEX'], T['MRL'], T['MOD']): continue
+        d = G[(p, t)]
         name = p.split(chr(92))[-1]
         if t == T['TEX']:
             assert name in OWN_TEX, ('GU em008_00 has another model texture', name)
@@ -183,7 +206,9 @@ def gu_model(G, rom, notes):
                 assert tex.parse(d)['width'] == h['width'] and tex.parse(d)['mips'] == h['mips'], name
         elif t == T['MRL']:
             r = mrl.read(d)
-            assert {q.split(chr(92))[-1] for th, q in r['textures'] if q} <= set(OWN_TEX), r['textures']
+            assert {q.split(chr(92))[-1] for th, q in r['textures'] if q} <= set(OWN_TEX) | {
+                q.split(chr(92))[-1] for q, _ in tex4}, r['textures']
+            out += [(q.replace(P0, P).replace('em008_00', 'em008_01'), u, tex4[(q, u)]) for q, u in sorted(tex4)]
             d = d.replace(old, new)
             assert b'em008_00' not in d and [q for th, q in mrl.read(d)['textures']] == [
                 q.replace('em008_00', 'em008_01') for th, q in r['textures']]
@@ -191,7 +216,8 @@ def gu_model(G, rom, notes):
             assert b'em008_00' not in d, 'a GU MOD names a path'
         out.append((p.replace(P0, P).replace('em008_00', 'em008_01'), t, d))
     kinds = [t for _, t, _ in out]
-    assert len(out) == len(OWN_TEX) + 2 and kinds.index(T['MRL']) > max(i for i, t in enumerate(kinds) if t == T['TEX'])
+    assert len(out) == len(OWN_TEX) + len(tex4) + 2 and \
+        kinds.index(T['MRL']) > max(i for i, t in enumerate(kinds) if t == T['TEX'])
     notes.append('model: GU em008_00 MOD / MRL / textures under em008_01 paths (GU\'s entry order), albedo maps %s in '
                  'his 4U colours' % sorted(recoloured))
     return out
@@ -397,7 +423,9 @@ def main():
     # ---- our own files
     own, ents = {}, []
     sys.path.insert(0, HERE)
-    ents += gu_model(G, rom, notes)
+    fm, tex4 = frenzy_model(rom, notes)
+    G.update(fm)
+    ents += gu_model(G, rom, notes, tex4)
     own[0] = (P + 'mod' + chr(92) + 'em008_01', T['MOD'])
     m4 = modlib.parse(G[(P0 + 'mod' + chr(92) + 'em008_00', T['MOD'])])
     groups = sorted({x['group'] for x in m4['mesh_list']})
@@ -424,6 +452,10 @@ def main():
     files, fields = effects(gfile(17), notes)
     ents += files
     own.update(fields)
+    # the frenzy aura and start effects (module/frenzy.c) in his PEL u; GU em008_00's arc has none of their files (C:
+    # frenzy_arc.build asserts it for the frenzy package's em008_15)
+    ents, aura_notes = frenzy_arc.add_aura('em008_01', 7, SRC_4U, ents)
+    notes += aura_notes
     sys.path.insert(0, HERE)
     import hagi_em008_01                 # carves: 4U High tables in s2, G in s4, GU's filler in s0 / s1 / s3
     for k, data in hagi_em008_01.files().items():

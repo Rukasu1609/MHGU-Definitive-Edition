@@ -21,7 +21,7 @@ A release is one mod folder, `MHGU Definitive Edition/`, loaded by the emulator 
 |---|---|---|
 | `exefs/subsdk1` | `module/` (C) + each monster's `module/` | Code injected into GU: hooks and the ported monster classes |
 | `exefs/<build id>.ips` | `module/build.py` | Patch to GU's `main` that branches into the hooks (trampolines) |
-| `romfs/nativeNX/mhgu_de/<name>.bin` | `monsters/<name>/gen/` (`tools/portdata.py`) | Per-monster data file read by the code at run time |
+| `romfs/nativeNX/mhgu_de/<name>.bin` | `monsters/<name>/gen/`, `shared/<name>/gen/` (`tools/portdata.py`) | Per-monster data file read by the code at run time (also a shared package that appends items: the frenzy package) |
 | `romfs/nativeNX/...` (arcs, textures, sounds) | `monsters/<name>/romfs/`, `maps/<map>/romfs/` | Converted 4U assets (layeredFS) |
 
 Release = `core-<v>.zip` (exefs + data files) + one optional zip per monster (its assets) + one per map (a ported

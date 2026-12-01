@@ -56,7 +56,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
-import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, portdata, snd4u2gu, tex
+import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, frenzy_arc, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, portdata, snd4u2gu, tex
 
 FILES_TABLE = 0x1732A68          # registry index -> manifest (51 x s32 file IDs)
 FILEID_TABLE = 0x15A0CE0         # file ID -> (path hash, type hash), 8 B, entry = ID
@@ -93,11 +93,12 @@ assert mrl_build.TEMPLATES['add_const'] == ADD_CONST
 #   (0x8d). GU's extra entries are appended (GU's class picks group-1 scripts by number). Every other script is their 4U body: GU's own retunes of the
 #   species (g1 s46, g1 s81, g12 s0, g13 s0, the Queen's g2 / g18 calls of 1/26 GU took out ...) do not come, his own AI is 4U's.
 EMC_LEN_TABLE, EMC_LEN_COUNT = emc.LEN_TABLE, emc.LEN_COUNT
-EMC_4U_ONLY = {0x03, 0x05, 0x40, 0x46, 0x49, 0x4a, 0x7e, 0x8a, 0x8b, 0x8c, 0x8d, 0x87}
+# Op 0x87 is not 4U-only: a target-in-area test in both games (4U 0x953818, C); the frenzy test is op 0x80, which the
+# core frenzy engine answers (notes/frenzy-apex.md), so both blocks stay whole (up to 0.1.21 op 0x87 kept its else body).
+EMC_4U_ONLY = {0x03, 0x05, 0x40, 0x46, 0x49, 0x4a, 0x7e, 0x8a, 0x8b, 0x8c, 0x8d}
 # 4U stage -> GU stage in a kept `2a 01 NN` case: Anc. Steppe 1 -> 11, Primal Forest 3 -> 13, Frozen Seaway 4 -> 14, Arena 11 -> 9, Volcanic Hollow 15
 # -> 12, Dunes 17 / 18 -> 5; Sunken Hollow 2, Heaven's Mount 5 and 13 (a stage of lookups in both classes' slot 66, S: Everwood) have none here
 STAGE_CASE = {1: 11, 2: 0xFF, 3: 13, 4: 14, 5: 0xFF, 11: 9, 13: 0xFF, 15: 12, 17: 5, 18: 5}
-OP_FRENZY = 0x87
 
 ENTRIES = {
     'desert_seltas': dict(
@@ -306,21 +307,6 @@ def motion_bank(e, S, gfile, b, notes):
     return out
 
 
-def emc_else_only(s, lens, op):
-    """a script with its `op` blocks (IF t / ELSE f / END) reduced to the else body: the state op asks for does not exist here"""
-    out, frames = bytearray(), []
-    for t in emc.tokens(s, lens):
-        if t[0] == op:
-            if t[1] == 0x00: frames.append(False)
-            elif t[1] == 0x02: frames[-1] = True
-            elif t[1] == 0xff: frames.pop()
-            else: raise AssertionError(('a case in a frenzy block', t.hex()))
-            continue
-        if all(frames): out += t
-    assert not frames, 'unbalanced frenzy block'
-    return bytes(out)
-
-
 def stage_cases(s, lens):
     """4U `2a 01 NN` stage cases of a kept script -> GU's numbers"""
     out = []
@@ -345,7 +331,7 @@ def cmdtbl(e, d4, gu, img, notes):
     _, g = emc.parse(gu)
     assert len(u4) == 23 and len(g) == 21 and not u4[21] and not u4[22], 'EMC group layout changed'
     ops = lambda s: {t[0] for t in emc.tokens(s, lens)}
-    out, own, same, gu_taken, frenzy, dropped = [], [], [], [], [], []
+    out, own, same, gu_taken, dropped = [], [], [], [], []
     for gi in range(21):
         scripts = []
         for k in range(len(g[gi])):
@@ -355,9 +341,6 @@ def cmdtbl(e, d4, gu, img, notes):
                 if k < len(u4[gi]): gu_taken.append((gi, k))
                 continue
             mine = emc.em_only(u4[gi][k], e.c['em'], lens)
-            if OP_FRENZY in ops(mine):
-                frenzy.append((gi, k))
-                mine = emc_else_only(mine, lens, OP_FRENZY)
             mine = stage_cases(mine, lens)
             # an op of that list GU's own script holds too is GU's language there (the Queen's g18 s3 keeps 0x8c in both games)
             assert not ops(mine) & EMC_4U_ONLY - ops(gv), ('4U op left', e.name, gi, k, sorted(ops(mine) & EMC_4U_ONLY - ops(gv)))
@@ -366,9 +349,6 @@ def cmdtbl(e, d4, gu, img, notes):
             scripts.append(mine)
         for k in range(len(g[gi]), len(u4[gi])):        # 4U scripts past GU's count (the Queen's g14 s0): appended, 4U's body
             mine = emc.em_only(u4[gi][k], e.c['em'], lens)
-            if OP_FRENZY in ops(mine):
-                frenzy.append((gi, k))
-                mine = emc_else_only(mine, lens, OP_FRENZY)
             mine = stage_cases(mine, lens)
             assert not ops(mine) & EMC_4U_ONLY, ('4U op left', e.name, gi, k, sorted(ops(mine) & EMC_4U_ONLY))
             scripts.append(mine)
@@ -376,9 +356,9 @@ def cmdtbl(e, d4, gu, img, notes):
         out.append(scripts)
     assert [len(x) for x in out] == [max(len(x), len(y)) for x, y in zip(g, u4[:21])], 'our table must carry every GU entry number'
     notes.append('AI table: 4U %s for em %d; GU\'s variant-1 body in %s; GU extra entries appended (%s); GU\'s op-0x92 scripts whose variant-1 body equals '
-                 'the 4U one %s, differs %s; frenzy branches cut in %s; 4U scripts past GU\'s count appended %s' % (
+                 'the 4U one %s, differs %s; 4U scripts past GU\'s count appended %s' % (
                      e.c['cmd'].split('\\')[-1], e.c['em'], sorted(gu_taken), ['g%d s%d..s%d' % (gi, len(u4[gi]), len(g[gi]) - 1) for gi in range(21)
-                                                                              if len(g[gi]) > len(u4[gi])], same, own, frenzy, dropped))
+                                                                              if len(g[gi]) > len(u4[gi])], same, own, dropped))
     return emc.build(out, ver)
 
 
@@ -797,6 +777,10 @@ def build(name):
     ents.append(('enemy\\cmd_tbl\\%s_cmdtbl' % c['ours'], T['EMC'], cmdtbl(e, d4cmd, gu_cmd, img, notes)))
     own[37] = ('enemy\\cmd_tbl\\%s_cmdtbl' % c['ours'], T['EMC'])
     ents += effects(e, S, gfile(17), gfile(16), {b: gfile(18 + b) for b in c['banks']}, dunes_soil(notes), notes)
+    # the frenzy aura (module/frenzy.c): their MEF's MEF 1013..1015 as PEL u list-2 records 4013..4015 after GU's; its
+    # EFL (his em094_004, her em095_002) and the files it names are shipped by effects() already (the start burst's qe013 files added), in their conversion: kept
+    ents, aura_notes = frenzy_arc.add_aura(c['ours'], c['em'], e.src4u, ents)
+    notes += aura_notes
     own[17] = (e.pel_u, efl4u2gu.T['PEL'])
     for b in c['banks']:
         own[18 + b] = (e.psl % b, efl4u2gu.T['PSL'])

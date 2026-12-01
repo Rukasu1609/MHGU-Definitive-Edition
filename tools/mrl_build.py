@@ -59,6 +59,9 @@ TEMPLATES = {
 # test on BSSolid materials (GU 0x8d.. BSSolid + FTransparencyAlpha, 0x8c.. opaque; 4U tar / wing 0x85.., body
 # 0x84..); blended materials use other top bits (GU 0x91.., 4U add 0x88..), kept from the template.
 W7_REF_SHIFT, W7_BIAS_SHIFT, W7_ALPHATEST = 8, 16, 1 << 24
+# 4U raster states GU's shader package lacks: cull-none + depth bias 8 -> GU cull-none (the bias nibble still goes
+# into MRL w7, build's extra 'bias'; Dalamadur, Rajang's frenzy eye)
+RS_MAP = {'RSMeshCNBias8': 'RSMeshCN'}
 
 
 def name_hash(name):

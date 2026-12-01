@@ -7,7 +7,9 @@
  * questData_%07d.ext for Hub G-rank IDs, then 0x3bb318 sorts them onto the star boards. Nothing real is replaced.
  * A map's Harvest Tours (port_tours: allocations.toml [[map]], maps/<map>/package.toml [[tour]]) are appended too, right
  * after the quests of their append_after monster. A tour's intruders are GU's own (questData +0xCC.., tools/tour4u.py):
- * GU rolls them, online as in its own quests. */
+ * GU rolls them, online as in its own quests. A shared package's quests (the frenzy quests: allocations.toml [[shared]])
+ * are port_tours rows too (tour 0): listed the same way, but anchored on their boards and unlocked with them as the
+ * monsters' quests. */
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
@@ -282,12 +284,13 @@ static int gate_open(int m, uint32_t id)
  * MID_EXIT). Not at the entry: the Forge plugin Key Quest Markers checks its first 0x20 bytes (issue #10). A ported
  * quest follows its star board (star_board_open): answering 1 let the Hunt of the Day list ported quests of ranks
  * not reached yet, and the village take them (issue #46); a village quest with a QGAT record also waits for its GU
- * monsters (gate_open). Tours stay unlocked. */
+ * monsters (gate_open). Tours stay unlocked; a shared package's quest follows its board as a monster's. */
 int quest_unlocked_c(uint32_t *regs)
 {
     int m = port_quest_owner(regs[R2], 0), t = port_tour_of(regs[R2]);
     if (m >= 0 ? !port_installed(m) : !port_tour_present(t)) return 0;
-    *(uint8_t *)(uintptr_t)regs[R1] = (uint8_t)(m < 0 || (star_board_open(regs[R2]) && gate_open(m, regs[R2])));
+    *(uint8_t *)(uintptr_t)regs[R1] = (uint8_t)((m < 0 && port_tours[t].tour) ||
+                                                 (star_board_open(regs[R2]) && (m < 0 || gate_open(m, regs[R2]))));
     return 1;
 }
 
@@ -310,7 +313,7 @@ typedef void (*board_put_t)(void *boards, uint32_t id, uint32_t star, void *reco
 #define board_put FN(board_put_t, 0x3bb318)
 #define QD_TYPE_TOUR 3
 #define REGULAR_MAX 20000u                    /* board quest IDs: village < 10000, hub 10000..19999 */
-#define BOARD_MAX 64
+#define BOARD_MAX 128                         /* port_board_n: 49 monsters' quests + 28 frenzy quests (2026-11-29) */
 
 /* the quest list's entries (quest_group in memory): count, entry k's ID */
 static uint32_t qg_list(uint32_t *e)
@@ -324,14 +327,15 @@ static uint32_t qg_list(uint32_t *e)
 /* the ported quest b's board record in this pass (looked up once per pass: 0 = not on any board here, i.e. not
  * installed, not present or not loaded) */
 static uint8_t *s_brec[BOARD_MAX];
-static uint64_t s_bseen;
+static uint8_t s_bseen[BOARD_MAX];
 static uint8_t *board_rec(void *boards, int b)
 {
     const struct port_board *pb = &port_boards[b];
-    if (!(s_bseen >> b & 1)) {
-        s_bseen |= 1ull << b;
+    if (!s_bseen[b]) {
+        s_bseen[b] = 1;
         s_brec[b] = 0;
-        if (port_installed(pb->monster) && port_quest_present(pb->monster, pb->k)) {
+        if (pb->monster == PORT_BOARD_PKG ? port_tour_present(pb->k)
+                                          : port_installed(pb->monster) && port_quest_present(pb->monster, pb->k)) {
             void *res = qres_find(boards, pb->quest);
             uint8_t *r = res ? qres_record(res, 0) : 0;
             if (r && FIELD(uint32_t, r, 8) == pb->quest) s_brec[b] = r;
@@ -345,7 +349,7 @@ static void board_place_ported(void *boards, uint32_t id, uint32_t star)
     static uint32_t s_e, s_n, s_cur, s_last;  /* the list the anchors were found in; cursor; last call's index */
     static uint32_t s_aidx[BOARD_MAX];        /* each anchor's list index (0xffffffff = not listed) */
     static uint8_t s_order[BOARD_MAX];        /* port_boards rows by anchor index */
-    static uint64_t s_done, s_logged;
+    static uint8_t s_done[BOARD_MAX], s_logged[BOARD_MAX];
     static void *s_boards;
     uint32_t e, n = qg_list(&e), idx, k;
     int nb = port_board_n < BOARD_MAX ? port_board_n : BOARD_MAX;
@@ -371,29 +375,32 @@ static void board_place_ported(void *boards, uint32_t id, uint32_t star)
     if (k == n) return;                       /* not listed (an event board's quest) */
     idx = (s_cur + k) % n;
     s_cur = idx;
+    /* the raised caps (build.py QUEST_LIMIT_SITES): the fullest star board of a pass. board_put 0x3bb318 counts per
+     * board slot (u16 at L+0x38 + 2 * slot, slots 0..23, C) and the pass starts on cleared counts (playtest 2 logged
+     * 0 there), so the top is kept while the pass runs and logged when the next one starts */
+    static uint32_t s_top, s_top_slot;
     if (boards != s_boards || idx < s_last || s_last == 0xffffffffu) {      /* a new pass */
         static uint32_t s_n;
-        if (++s_n <= 8) {                     /* the raised caps (build.py QUEST_LIMIT_SITES): loaded quests, and the */
-            uint32_t full = 0, top = 0;       /* fullest of the 18 boards (u16 counts at L+0x38, C; list 14 through */
-            for (uint32_t k = 0; k < 18; k++) /* 0x3bc9f8 read 0 in test 2: its slot map is not the board index) */
-                if (FIELD(uint16_t, boards, 0x38 + 2 * k) > top) top = FIELD(uint16_t, boards, 0x38 + 2 * k), full = k;
-            logf("mhgu-de: board pass: %u quests loaded (list %u), fullest board %u: %u quests (previous pass)",
-                 FIELD(uint32_t, boards, 0x28), n, full, top);
-        }
-        s_done = s_bseen = 0;
+        if (++s_n <= 8)
+            logf("mhgu-de: board pass: %u quests loaded (list %u), previous pass's fullest board slot %u: %u quests",
+                 FIELD(uint32_t, boards, 0x28), n, s_top_slot, s_top);
+        s_top = s_top_slot = 0;
+        for (k = 0; k < BOARD_MAX; k++) s_done[k] = s_bseen[k] = 0;
     }
+    for (k = 0; k < 24; k++)
+        if (FIELD(uint16_t, boards, 0x38 + 2 * k) > s_top) s_top = FIELD(uint16_t, boards, 0x38 + 2 * k), s_top_slot = k;
     s_boards = boards, s_last = idx;
     for (int o = 0; o < nb; o++) {
         int b = s_order[o];
         if (s_aidx[b] >= idx) break;          /* anchors in order: the rest come later */
-        if (s_done >> b & 1 || (port_boards[b].quest < 10000u) != (id < 10000u)) continue;
+        if (s_done[b] || (port_boards[b].quest < 10000u) != (id < 10000u)) continue;
         uint8_t *r = board_rec(boards, b);
         if (r && (uint8_t)r[14] != (uint8_t)star) continue;             /* another board's turn: its next quest */
-        s_done |= 1ull << b;
+        s_done[b] = 1;
         if (!r) continue;
         board_put(boards, port_boards[b].quest, (uint16_t)(int16_t)(int8_t)r[14], r);
-        if (!(s_logged >> b & 1)) {
-            s_logged |= 1ull << b;
+        if (!s_logged[b]) {
+            s_logged[b] = 1;
             logf("mhgu-de: board: quest %u put after %u (list %u), before quest %u (list %u, star %u)",
                  port_boards[b].quest, port_boards[b].after, s_aidx[b], id, idx, star);
         }
@@ -412,7 +419,7 @@ int tour_board_c(uint32_t *regs)
     if (rec[0x0c] != QD_TYPE_TOUR)                                       /* GU's tours lead, then ours */
         for (int k = 0; k < PORT_TOUR_N; k++) {
             const struct port_tour *pt = &port_tours[k];
-            if ((pt->quest < 10000u) != (regs[R1] < 10000u) || !port_tour_present(k)) continue;
+            if (!pt->tour || (pt->quest < 10000u) != (regs[R1] < 10000u) || !port_tour_present(k)) continue;
             void *res = qres_find((void *)(uintptr_t)regs[R0], pt->quest);
             uint8_t *r = res ? qres_record(res, 0) : 0;
             if (!r || FIELD(uint32_t, r, 8) != pt->quest || (uint8_t)r[14] != (uint8_t)regs[R2]) continue;
@@ -493,7 +500,8 @@ int utf8_null_guard_c(uint32_t *regs)
  * minutes at +10 % (C, 4U 0x69e0cc / 0x6a6d2c). Online, the host's roll reaches the guests with two u16 the host draws
  * at quest start, +0x1550 / +0x1552 (0x3acb58, packet 0x3ad394 / 0x3ad71c): the second roll is a hash of them, so
  * every machine computes the same one. Hook 0x3a1808 (r1 = the manager), in the scheduler's state 6 after an
- * intruder slot's spawn, before GU counts it: our tours get the second intruder armed in GU's own fields (+0x165d
+ * intruder slot's spawn, before GU counts it: our tours and the shared packages' quests (the frenzy quests with 4U
+ * intruders, port_tours) get the second intruder armed in GU's own fields (+0x165d
  * the pick, +0x165f its minute, +0x165e left at 0); nonzero skips GU's count (build.py MID_EXIT -> 0x3a1814). */
 #define QM_SEED 0x1550u         /* 2 x u16, host random, synced */
 #define QM_INTR 0x165du         /* u8 intruder index 0..2 (boss slot 2..4), 0xff none */

@@ -12,11 +12,14 @@
  * is skipped, the caller's next instruction runs): a registered monster (the unit found by the key has one of its em
  * types, or the entry says one, or it says one of its stand-ins while one of its quests runs) -> *has = 1, *id = phase
  * 1 or 2 by its phase getter. Not at the selector itself: the Forge plugin FFXIVGenU hooks it, checks 0x4ec bytes of
- * it and copies its first two words unrelocated (issue #57); a plugin's hook there runs for every other monster. */
+ * it and copies its first two words unrelocated (issue #57); a plugin's hook there runs for every other monster.
+ * Before all of them: 4U's frenzy / Apex music (frenzy.c frenzy_bgm: by the monsters' pose byte, as 4U's scan), its
+ * sequences in the frenzy package's own STQR; GU's per-frame re-selection (0x4e51c8's tail) switches to it and back. */
 #include <stdint.h>
 #include "game.h"
 #include "util.h"
 #include "port.h"
+#include "frenzy.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
@@ -91,6 +94,13 @@ static int select_theme(uint32_t *regs)
 {
     const uint16_t *e = (const uint16_t *)regs[R1];
     if (!e || !regs[R2] || !regs[R3]) return 0;
+    void *fs;
+    uint32_t fid = frenzy_bgm(&fs);
+    if (fid) {                                  /* 4U's frenzy / Apex music wins over every theme (frenzy.c) */
+        *(uint8_t *)regs[R2] = 1;
+        *(uint32_t *)regs[R3] = fid;
+        return 1;
+    }
     uint32_t type = e[0] & 0xff;
     void *mgr = *(void **)MAIN(UNIT_MGR_PTR);
     void *mon = mgr ? unit_by_key(mgr, e[3]) : 0;
@@ -130,6 +140,11 @@ int bgm_select_d_c(uint32_t *regs) { return select_theme(regs); }   /* 0x4e5b00 
  * without this the id did not resolve in GU's bgm_bt (loaded from loc/arc/quest.arc) and the battle stayed silent. */
 int bgm_stqr_c(uint32_t *regs)
 {
+    void *fs = frenzy_bgm_stqr(regs[R1]);
+    if (fs) {
+        regs[R0] = (uint32_t)(uintptr_t)fs;
+        return 0;
+    }
     for (uint32_t i = 0; i < s_count; i++) {
         const struct port_bgm *b = s_bgm[i].b;
         if (regs[R1] != b->ids[0] && regs[R1] != b->ids[1]) continue;
@@ -155,20 +170,33 @@ int bgm_stqr_c(uint32_t *regs)
 }
 
 /* 0x4e34a4(ctl, r1 channel, r2 kind, r3 STQR slot 0..4 = ctl+0x1a80+4*slot, sp0 sequence id, sp4 follow-up id,
- * sp8 force): sSoundControl "play stream request". Log only (while a registered monster's quest runs, bounded):
- * shows which area / jingle / battle sequences GU asks for (slot, id) and whether the slot holds an STQR at all. */
+ * sp8 force): sSoundControl "play stream request". GU's spotted loop (kind 2, com 0x15 bgm_Find_loop, sp4 = the unit
+ * key; 0x4e51c8 states 2 / 3 / 6, C) becomes 4U's for a frenzy / Apex monster (frenzy_find_loop; sp0 is the caller's
+ * stack word, so the request and the channel's playing id both carry ours, and GU's repeat finds it playing). Then log
+ * only (while a registered monster's quest runs, or a frenzy / Apex monster lives; bounded): which area / jingle /
+ * battle sequences GU asks for (slot, id) and whether the slot holds an STQR at all. */
 enum { SP0 = 8 };
+#define KIND_FIND 2
+#define GU_FIND_LOOP 0x15
 int bgm_play_c(uint32_t *regs)
 {
-    for (uint32_t i = 0; i < s_count; i++) {
-        const struct port_bgm *b = s_bgm[i].b;
-        if (s_bgm[i].n_play >= 60 || !b->quest()) continue;
-        uint32_t slot = regs[R3];
-        void *stqr = slot <= 4 ? *(void **)(uintptr_t)(regs[R0] + 0x1a80 + 4 * slot) : 0;
-        s_bgm[i].n_play++;
-        logf("%s: bgm play ch %u kind %u slot %u id %x next %x force %u stqr %x", b->port, regs[R1], regs[R2], slot,
-             regs[SP0], regs[SP0 + 1] & 0xffff, regs[SP0 + 2], (uint32_t)(uintptr_t)stqr);
-        return 0;
-    }
+    static uint32_t s_frz_n, s_key;
+    uint32_t find = regs[R2] == KIND_FIND && regs[SP0] == GU_FIND_LOOP ? frenzy_find_loop(regs[SP0 + 1] & 0xffff) : 0;
+    if (find) regs[SP0] = find;
+    const char *port = frenzy_monster() ? "frenzy" : 0;
+    uint32_t *n = &s_frz_n, key = regs[R1] | regs[R2] << 4 | regs[R3] << 8 | regs[SP0] << 12;
+    for (uint32_t i = 0; i < s_count; i++)
+        if (s_bgm[i].n_play < 60 && s_bgm[i].b->quest()) {
+            port = s_bgm[i].b->port;
+            n = &s_bgm[i].n_play;
+            break;
+        }
+    if (!port || *n >= 60 || key == s_key) return 0;   /* GU repeats a request every frame while it waits */
+    s_key = key;
+    uint32_t slot = regs[R3];
+    void *stqr = slot <= 4 ? *(void **)(uintptr_t)(regs[R0] + 0x1a80 + 4 * slot) : 0;
+    ++*n;
+    logf("%s: bgm play ch %u kind %u slot %u id %x next %x force %u stqr %x", port, regs[R1], regs[R2], slot,
+         regs[SP0], regs[SP0 + 1] & 0xffff, regs[SP0 + 2], (uint32_t)(uintptr_t)stqr);
     return 0;
 }

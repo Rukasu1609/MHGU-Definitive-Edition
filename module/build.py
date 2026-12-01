@@ -1,7 +1,7 @@
 """build.py : build subsdk1 (core + every registered monster's code) + the main IPS patch.
 
   build.py            build into module/out/
-  build.py install    also install into the Ryujinx mod folder: exefs/, every monster's data file
+  build.py install    also install into the Ryujinx mod folder: exefs/, every data file (monsters', shared packages')
                       (romfs/nativeNX/mhgu_de/<name>.bin, always) and the monsters' assets (romfs/...); PORT_ASSETS =
                       comma-separated packages whose assets to install (default: all, "none" = none)
 
@@ -13,7 +13,7 @@ import glob, os, re, shutil, struct, subprocess, sys, tomllib, zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import actions, alloc, nso, paths, ui_icons
+import actions, alloc, frenzy4u, nso, paths, se4u, ui_icons
 
 MONSTERS = alloc.monsters()        # registry order (allocations.toml): registry indexes, append order
 QUESTS_PER_ENTRY = alloc.QUESTS_PER_ENTRY   # port.h PORT_QUESTS
@@ -129,7 +129,8 @@ HOOKS = [
     ('bgm_select_c', 0x4E567C), ('bgm_select_d', 0x4E5B00),  # 0x4e60d4(ctl, boss entry, u8 *has, u32 *id): its id ->
                                                              # a registered monster's (bgm.c; issue #57)
     ('bgm_stqr', 0xB6D72C),    # (stqr, id) -> sequence: its bgm_ids looked up in its own STQR (bgm.c)
-    ('bgm_play', 0x4E34A4),    # sSoundControl play stream request: log only while its quests run (bgm.c)
+    ('bgm_play', 0x4E34A4),    # sSoundControl play stream request: 4U's spotted loop for frenzy / Apex monsters, log
+                               # while their quests run (bgm.c)
     ('stage_spear_count', 0x502694), ('stage_siege_phase', 0x3A5EC4), ('stage_dragonator_fire', 0x503BB0),  # stage_gimmick.c
     ('stage_cart_request', 0x497040), ('stage_cart_avail', 0x495B40), ('stage_cart_tick', 0x495D0C),  # stage_cart.c
     ('stage_cart_place', 0x495D6C),  # stage_cart.c: riders carried with the pose the collision was just placed with
@@ -226,6 +227,11 @@ HOOKS = [
     ('em070_01_act', 0xFAE550),    # uEm070_00 slot 125: Shrouded Nerscylla (variant 1) log (monsters/shrouded_nerscylla/module/em070_01.c)
     ('em070_01_line', 0xF9F3EC),   # uEm070_00 slot 130's web line sound, GU's variant test: GU's variant-0 path for her (mid hooks, return 0)
     ('em070_01_line2', 0xF9F534),
+    # the Apex monsters (variant 3 of their parents): the parent's variant in the variant byte after GU's setup stores it
+    # (monsters/apex/module/apex_alias.c; mid hook, returns 0)
+    ('apex_alias_setup', 0x6FB48),
+    # Gravios' class picks its per-frame slots 123 / 124 by the full ID (5 / 4): Apex Gravios 0x305 takes Gravios' (MID_EXIT)
+    ('apex_gravios_s123', 0xD317C4), ('apex_gravios_s124', 0xD317F4),
     # G-rank Crimson Fatalis (uEm013_00 variant 6): variant 1's branch where GU switches on 0 / 1 / 2 only
     # (monsters/g_crimson_fatalis/module/em013_06_alias.c): slot 86's shell preload and slot 79's flags (MID_EXIT),
     # four shot posts (register rewrites, one MID_EXIT)
@@ -288,6 +294,73 @@ HOOKS = [
     ('tex_bind', 0xA4FB10),    # in sprite texture bind 0xa4faf0 (sprite, ID): our icon sprites keep our atlas
                                # (icons.c, MID_EXIT)
     ('tex_entry', 0xB80FD0),   # .gui texture entry by ID: our IDs -> their entry copies (icons.c)
+    # 4U's frenzy on GU monsters (frenzy.c; every one a no-op for a monster without a frenzy state)
+    ('frenzy_frame', 0xADB3C),     # uEnemy update entry: timers, arming, the overcome request, the material animations
+    ('frenzy_act', 0xA5CB0),       # 0xa5c40 before its slot-125 call: the frenzy start / overcome actions (MID_EXIT)
+    ('frenzy_pick', 0x85A10),      # the AI selector's setAction of an EMC pick: a pending frenzy starts (+ nextact.c)
+    ('frenzy_hit', 0x9D818),       # 0x9d6f8 after the hit's damage scaling: the overcome counter
+    # just before the five calls of 0x9d6f8: the hit's source (other, monster, hunter shot, Palico, hunter melee)
+    ('frenzy_hit_0', 0x171B68), ('frenzy_hit_1', 0x1733B0), ('frenzy_hit_2', 0x174200), ('frenzy_hit_3', 0x1752F8),
+    ('frenzy_hit_4', 0x177778),
+    ('frenzy_speed_act', 0x768F4),   # setAction 0x76154 past its slot-218 speed recomputes (0x7689c, 0x755b4): the speed factor
+    ('frenzy_attack', 0x7DC98),    # attackEx after its attack-record copy: infection and power class
+    ('frenzy_op80', 0xC9B58),      # EMC op 0x80 handler: the frenzy test
+    ('frenzy_rage', 0xC992C),      # the rage timer setter: 3600 f while frenzied
+    ('frenzy_stamina', 0xBCC04),   # the stamina use: x the species' factor while frenzied
+    ('frenzy_look', 0xAE41C),      # the parts frame 0xae3e8 after its class (slot 132) and engine (0x6f5a4) parts states:
+                                   # groups 50 / 51
+    ('frenzy_pack_begin', 0xCB330), ('frenzy_pack', 0xCB954),        # action message pack / unpack: class block
+    ('frenzy_unpack_begin', 0xCC154), ('frenzy_unpack', 0xCC830),    # byte 19 = the frenzy flags
+    ('frenzy_aura', 0xA42C0),      # GU 0xa4274 past its gates: 4U's frenzy aura instead of GU's rage / tired posts (MID_EXIT)
+    ('frenzy_dtor', 0xC9D98),      # uFestaEnemy dtor: the frenzy entry freed
+    ('frenzy_tally', 0x3A6108),    # the quest's kill / capture report (= 4U 0x6aaaa8): a frenzied monster's crystal entry
+    ('frenzy_crystal_group', 0x354484),  # break record group lookup (reward screen 0x3828e8): the crystal group
+    ('frenzy_subq_init', 0x3AC044),  # objective init 0x3abc00 at its subquest state load: our subquest type active
+    ('frenzy_notice', 0x4E4EF4),   # sSoundControl's scan 0x4e4224 at a unit's first notice (r6 unit, r1 = &sting flag):
+                                   # 4U's frenzy / Apex jingle 19 / 20 instead of GU's sting (frenzy.c)
+    ('frenzy_wait_find', 0x4E539C),   # sSoundControl's state machine 0x4e51c8 storing a notice's wait (r1, r4 = ctl):
+    ('frenzy_wait_fight', 0x4E5520),  # state 1 / 4, 4U's waits where 4U's jingle replaced GU's sting (frenzy.c)
+    # Apex (frenzy.c header: Apex)
+    ('frenzy_op91', 0x852BC),      # EMC dispatcher 0x82f80's op 0x91 case: 4U's Apex test for an Apex state (MID_EXIT)
+    ('frenzy_bounce_b', 0x17836C), # blade hit class (0x178030) after its +10 & 0x2000 load: Apex hardness (MID_EXIT)
+    ('frenzy_bounce_g', 0x174AE0), # gunner hit class (0x1748a8), the same (MID_EXIT)
+    # GU's variant-3 Apex gates: the full ID's variant (MID_EXIT into each variant-3 path)
+    ('frenzy_gate_1', 0xDE57DC), ('frenzy_gate_2', 0xDEFD1C), ('frenzy_gate_3', 0xE82200),
+    ('frenzy_gate_4', 0xF7CCF8), ('frenzy_gate_5', 0xF7DFC8), ('frenzy_gate_6', 0xF8AF48),
+    ('frenzy_gate_7', 0xFDDDF8), ('frenzy_gate_8', 0xFE1158), ('frenzy_gate_9', 0xFEBCCC),
+    ('frenzy_tigrex_look', 0xE2557C),  # GU Tigrex's variant-0 parts states after their rageOn: 4U's rage look while
+                                       # frenzied or Apex (frenzy.c)
+    # 4U's Wystones (wystone.c)
+    ('wystone_brace', 0x1793F8),   # hunter damage-taken calc 0x178b00 at its float -> int: Brace x0.75
+    ('wystone_whet_jump', 0x2D6700),  # Whetstone action 0x2d6634 step 1: a stone's use takes the frame-96 jump (MID_EXIT)
+    ('wystone_whet_use', 0x2D67A8),   # its frame 260 past the 0x3a5ed0 test: the stone activates (MID_EXIT)
+    ('wystone_whet_se', 0x2D68CC),    # its frame 274: no weapon sound for a stone (4U plays none there) (MID_EXIT)
+    ('wystone_dmg_m', 0x1774F8),   # hunter melee handler 0x176ad0 at raw + element: Force / Element / Drive, Apex rule
+    ('wystone_dmg_s', 0x173F9C),   # hunter shot handler 0x173a24, the same
+    ('wystone_status', 0x9D8C0),   # monster status add 0x9d8b4 (vt+0x40c): none on an Apex hit without Element (MID_EXIT)
+    # the Wystone selection in the Item Box menu (wystone_ui.c)
+    ('gui_patch', 0xB7F988),       # rGUI_vt16 (the .gui fixup) entry: menu_left's tenth row and line (raw file)
+    ('wui_init', 0x5C1D7C),        # cUIOLeftMenu init at its list descriptor: ten rows for a patched GUI
+    ('wui_menu_setup', 0x5C3FAC),  # cUIOLeftMenu setup (r1 type, r2 entries): our entry, GU's 8 lines, our tenth line
+    ('wui_count', 0x7145D4),       # the box's top cursor setup 0x714598 (r5 GU's entry count): one more entry
+    ('wui_entry', 0x714040),       # the box's cursor row -> +0x70: the entry (ours 9, GU's 6..8 on rows 7..9)
+    ('wui_restore_a', 0x713BE8),   # the box setup's row from +0x70: the entry's row (MID_EXIT)
+    ('wui_restore_b', 0x7145DC),   # 0x714598's row from +0x70, the same (MID_EXIT)
+    ('wui_grey', 0x713CAC),        # the box setup's greyed rows: GU's rows 6..8 one lower (MID_EXIT)
+    ('wui_row', 0x5C20F8),         # the menu's row loop past each row's text: our row, GU's lower rows, the tenth row
+    ('wui_subtext', 0x5C25CC),     # the menu's sub-list texts done: our two slot rows / the picker's five
+    ('wui_open', 0x71416C),        # the box's confirm (r5 the entry): ours opens its sub-list (MID_EXIT)
+    ('wui_sub', 0x7140FC),         # the box's state 3 before its case switch: our sub-list's update
+    # the chosen Wystones at the end of the item bar (wystone.c "The item bar")
+    ('wyb_classify', 0x2F80F8),    # item-use classifier vt+0x5b8 entry: a stone -> the Whetstone's action 90 when ready
+    ('wyb_slot', 0x287FEC),        # the local player's slot by index (entry): our indices 50 / 51 -> our slot
+    ('wyb_sel', 0x650F04),         # the bar selector vt39's slot call: our indices -> our slot (MID_EXIT)
+    ('wyb_hud', 0x60F34C),         # the HUD's slot call, the same (MID_EXIT)
+    ('wyb_form', 0x563290),        # cUIOFormItemWindow's slot call, the same (MID_EXIT)
+    ('wyb_next', 0x19BFCC),        # the bar's step (mgr, index, back): the stones between GU's entries before 40 and 40
+    ('wyb_window', 0x562F34),      # quest item window vt19 past its 0x54e96c calls: the stones' states, the bar's frame
+    ('wyb_near', 0x650FAC),        # vt39's neighbour slot call: our indices -> our slot (MID_EXIT; GU reads it unchecked)
+    ('wyb_form_near', 0x563350),   # cUIOFormItemWindow's neighbour slot call, the same (MID_EXIT)
 ]
 # weapon / sharpness table load exits (gear.c GEAR_HOOK wrappers, out/gear_hooks.inc), "name 0xSITE", written by
 # monsters/gogmazios/tools/gear_weapons_em089.py (gu_class finds and checks each class's site)
@@ -319,6 +392,25 @@ MID_EXIT = {
     'em013_06_flags': 0xD8E108,    # slot 79: this+0x13f4 |= 0x38000
     'em013_06_shot_d': 0xD898F8,   # 0xd8775c: variant 1's post
     # bgm.c: the selector call skipped, the caller's next instruction kept
+    'frenzy_act': 0xA5CC0,       # frenzy.c: past the slot-125 call, our action ran instead
+    'frenzy_aura': 0xA440C,      # frenzy.c: 0xa4274's pop, GU's rage / tired posts skipped while frenzied
+    'frenzy_op91': 0x855A0,      # frenzy.c: the dispatcher's advance (r0 = 0: the Apex block's body runs)
+    # wystone.c
+    'wystone_whet_jump': 0x2D674C, # the frame-96 -> 238 jump
+    'wystone_whet_use': 0x2D68B8,  # past the item use, sharpness and Protective Polish
+    'wystone_whet_se': 0x2D69B4,   # past the frame-274 sound: the motion end test
+    'wystone_status': 0x9DB10,     # 0x9d8b4's epilogue: no status added
+    'wui_open': 0x714298,          # wystone_ui.c: the frame's end past the cases (0x713db8's common tail)
+    'wui_restore_a': 0x713BF0, 'wui_restore_b': 0x7145E4,   # wystone_ui.c: past GU's two loads of +0x13a / +0x70
+    'wui_grey': 0x713CB4,          # wystone_ui.c: past GU's last two greyed-row stores (done in C)
+    'wyb_sel': 0x650F08, 'wyb_hud': 0x60F350, 'wyb_form': 0x563294,   # wystone.c: past the slot call, r0 = our slot
+    'wyb_near': 0x650FB0, 'wyb_form_near': 0x563354,
+    'frenzy_bounce_b': 0x178374, # frenzy.c: movne r10, r9 with the trampoline's NE flags: hit class 0 (bounce)
+    'frenzy_bounce_g': 0x174AE8, # frenzy.c: movne r0, #0, the same
+    'frenzy_gate_1': 0xDE577C, 'frenzy_gate_2': 0xDEFD28, 'frenzy_gate_3': 0xE8220C,   # frenzy.c: the gates'
+    'frenzy_gate_4': 0xF7CD04, 'frenzy_gate_5': 0xF7DFD4, 'frenzy_gate_6': 0xF8AF54,   # variant-3 paths
+    'frenzy_gate_7': 0xFDDE04, 'frenzy_gate_8': 0xFE1164, 'frenzy_gate_9': 0xFEBCD8,
+    'apex_gravios_s123': 0xD317E8, 'apex_gravios_s124': 0xD31818,   # apex_alias.c: Gravios' (ID 5) tail call
     'bgm_select_a': 0x4DE1C0, 'bgm_select_b': 0x4E4528, 'bgm_select_c': 0x4E5680, 'bgm_select_d': 0x4E5B04,
 }
 # GU code that third-party Forge plugins check against v1.4 before hooking it (each plugin's table of main address +
@@ -406,6 +498,13 @@ WORD_PATCHES = [
     (0x55FF3C, 0xE352007A, cmp_imm(0xE352007A, NOTES_PAIR_BOUND)),  # count by type (unrolled by two, see above)
     (0x55FF84, 0xE35E007B, cmp_imm(0xE35E007B, NOTES_COUNT)),  # n-th entry of a type
     (0x5B0CB8, 0xE355007B, cmp_imm(0xE355007B, NOTES_COUNT)),  # list screen: visible entries in display order
+    # sSoundControl's scan 0x4e4224: a 4U leftover stores entry state 6 instead of 5 at a notice when statusBit(0x20)
+    # (Apex) holds, and only state 5 picks a battle theme: `bl 0xa1fc8` -> `mov r0, #0`, so an Apex (frenzy.c, the only
+    # writer of that bit, S) gets its theme pick (frenzy_bgm)
+    (0x4E44F4, 0xEBEEF6B3, 0xE3A00000),
+    # GU's perception 0x7f0cc returns at once while statusBit(0xfd); 4U's (0x91f9f0) tests 0xdd, without the Apex bit
+    # 0x20, so an Apex sees, hears and takes hits as any monster (GU never sets that bit: only frenzy.c's Apex)
+    (0x7F29C, 0xE3A010FD, 0xE3A010DD),
 ]
 
 
@@ -428,7 +527,8 @@ def movw_imm(word, v):
 # in one heap block at L+0x34, u16 counts; board_put returns silently past 99: G★4 held 98 with our quests). Both
 # raised for the ports' quests, every site of a bound together (a partial patch overruns the heap); the counts and
 # the board list UI are u16 (S), nothing else sized by them.
-QUEST_LOAD_MAX = 1024           # GU 864; each loaded questData stays resident, so not more than needed (G)
+QUEST_LOAD_MAX = 1280           # GU 864; each loaded questData stays resident, so not more than needed (G); 1024 until
+                                # core 3.2.0 (the hub loaded 893 in playtest 2, 2026-11-30)
 BOARD_QUEST_MAX = 255           # GU 99 per star board
 BOARD_COUNT = 18                # boards in L+0x34's block (allocated in 0x3ba8fc)
 QUEST_LIMIT_SITES = [           # (site, GU word, GU value, our value, encoder)
@@ -473,8 +573,8 @@ if 'MOTION_GUARD' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: 
     MID_EXIT['motion_guard'] = 0x88F4D4  # add r7, r7, #1: the update loop's next material, this one not evaluated
 if 'TEST_QUEST_RANK' in os.environ.get('GOG_DEFINES', ''):   # test: Stygian's quests at that rank (em057_01_ai.c)
     HOOKS += [('em057_01_rank', 0x3A8D68)]                   # GU quest rank getter (4U 0x69ae70)
-if 'TEST_NEXT_ACTION' in os.environ.get('GOG_DEFINES', '').split():   # test: the AI's next pick from tools/nextact.py
-    HOOKS += [('nextact_pick', 0x85A10)]   # the AI selector's setAction(this, cat, num, 0) of an EMC pick (nextact.c)
+# test TEST_NEXT_ACTION (the AI's next pick from tools/nextact.py): its nextact_pick_c runs from frenzy_pick's hook on
+# the same site (0x85a10, frenzy.c)
 
 
 def movw_imm(word, imm):
@@ -571,7 +671,6 @@ def monsters_c(stub=False):
         if e['append'].get('stage_name'):
             assert e['name'] not in board, (e['name'], 'one stage_name per map')
             board[e['name']] = GU_QUEST_MESSAGE + alloc.offset(e['name'], 'stage_name')
-    out.append('const char *const port_map_data[] = {%s};' % (', '.join('"%s"' % n for n in data_maps) or '0'))
     routes = {mp: [] if stub else map_routes(mp) for mp in stages}   # stub: no GU main to read the manifests from
     for k, mp in enumerate(stages):          # the map's routes (port.h port_route, port.c route_c)
         out.append('static const struct port_route routes_%d[] = {%s};' % (k, ' '.join(
@@ -598,21 +697,34 @@ def monsters_c(stub=False):
     out.append('    {0}' if not stages else '')
     out.append('};')
     out.append('const struct port_tour port_tours[] = {')
-    for t in alloc.tours():                  # quest-list order (tools/alloc.py tours)
-        out.append('    {%d, %d, %d},   /* %s */' % (t['quest'], stages.index(t['map']) + 1, port[t['after']],
-                                                  t['map']))
-    out.append('    {0}' if not alloc.tours() else '')
+    pq = alloc.pkg_quests()
+    for t in pq:                             # quest-list order (tools/alloc.py pkg_quests): tours, shared packages'
+        assert t['map'] or not t['tour'], (t['quest'], 'a tour without its map')
+        out.append('    {%d, %d, %d, %d},   /* %s%s */' % (t['quest'], stages.index(t['map']) + 1 if t['map'] else 0,
+                                                       port[t['after']], int(t['tour']), t['pkg'],
+                                                       ' on %s' % t['map'] if t['map'] and not t['tour'] else ''))
+    out.append('    {0}' if not pq else '')
     out.append('};')
     import board_order                       # tools/board_order.py: each ported quest's anchor on its board (C10)
     rows = [] if stub else board_order.plan()[1]   # stub: no board rows, for a compile without GU's files (it reads
                                                    # GU's quest boards: tools/ci_compile.py)
     out.append('const struct port_board port_boards[] = {')
-    for m, q, a, why in rows:
-        out.append('    {%d, %d, %d, %d},   /* %s: %s */' % (q['qid'], a, port[m['name']], m['quests'].index(q['qid']),
-                                                          m['name'], why.replace('*/', '')))
+    pqi = [t['quest'] for t in alloc.pkg_quests()]
+    for m, q, a, why in rows:                # a shared package's quest: monster 255, k = its port_tours index
+        mk = (port[m['name']], m['quests'].index(q['qid'])) if m['name'] in port else (255, pqi.index(q['qid']))
+        out.append('    {%d, %d, %d, %d},   /* %s: %s */' % (q['qid'], a, mk[0], mk[1], m['name'], why.replace('*/', '')))
     out.append('    {0}' if not rows else '')
     out.append('};')
     out.append('const int port_board_n = %d;' % len(rows))
+    qm = [(q, stages.index(mp) + 1, m['name']) for m in MONSTERS for q, mp in m.get('quest_maps', [])]
+    out.append('const struct port_quest_map port_quest_maps[] = {%s};' % (' '.join(
+        '{%d, %d}, /* %s */' % r for r in qm) or '{0, 0}'))
+    out.append('const int port_quest_map_n = %d;' % len(qm))
+    data = alloc.data_entries()              # data slots: monsters (index = port index), maps (PORT_N + port_stages[].data),
+    names = [m['name'] for m in MONSTERS] + data_maps   # then the shared packages'
+    names += [e['name'] for e in data if e['name'] not in names]
+    out.append('const char *const port_data_names[] = {%s};' % ', '.join('"%s"' % n for n in names))
+    out.append('const uint8_t port_data_order[] = {%s};' % ', '.join('%d' % names.index(e['name']) for e in data))
     out.append('const struct port_monster port_monsters[] = {')
     for m in MONSTERS:
         q, s = [(m.get(k, []) + [0] * QUESTS_PER_ENTRY)[:QUESTS_PER_ENTRY] for k in ('quests', 'quest_slots')]
@@ -680,11 +792,6 @@ def map_routes(mp):
     return out
 
 
-def map_data_files():
-    """[(name, path)] of the maps' own data files (allocations.toml [map.append]: maps/<map>/gen/<map>.bin)"""
-    return [(e['name'], os.path.join(paths.gen(e['name']), e['name'] + '.bin')) for e in alloc.map_data()]
-
-
 def stage_alias(m):
     """[stage] of the map an entry with allocations.toml stage_alias requires (maps/<map>/package.toml, alloc.stage_map;
     module/stage_alias.c): kinds = arc path kinds
@@ -718,6 +825,23 @@ def run(*a):
     if r.stderr.strip():
         sys.stderr.write(r.stderr)   # warnings of a successful compile (were dropped before 2026-10-19)
     return r.stdout
+
+
+# NEON "3 registers, different lengths" ops (widening / narrowing / long multiply): MHGU Recomp's interpreter stops
+# on them ("unsupported neon 3diff", frenzy Test 1, 2026-11-29), and clang's auto-vectorizer emits them by itself
+NEON_3DIFF = re.compile(r'\tv(?:r?addhn|r?subhn|add[lw]|sub[lw]|abal|abdl|mlal|mlsl|mull|qdml[as]l|qdmull)\.')
+
+
+def neon_check(elf):
+    """fail the build when the module holds an instruction MHGU Recomp cannot run, naming the function"""
+    fn, bad = '?', []
+    for line in run('llvm-objdump', '-d', '--no-show-raw-insn', elf).splitlines():
+        m = re.match(r'[0-9a-f]+ <(.+)>:', line)
+        if m: fn = m.group(1)
+        elif NEON_3DIFF.search(line): bad.append('%s: %s' % (fn, line.strip()))
+    if bad:
+        sys.exit('NEON widening ops (MHGU Recomp cannot run them; `#pragma clang loop vectorize(disable)` on the loop '
+                 'or rewrite it):\n  ' + '\n  '.join(bad))
 
 
 def displaced_ok(w):
@@ -829,11 +953,12 @@ def modsave_quests_h(stub=False):
 
 
 def check_data_pool():
-    """every monster's data file must fit the module's pool (port.c load: each rounded up to 16 B). One that does not is refused
-    at run time with only a log line, and its monster then runs on its donor's manifest. A file not built yet counts 0:
-    tools/release.py and the install step ask for all of them"""
+    """every data file (monsters', shared packages': alloc.data_entries) must fit the module's pool (port.c load: each
+    rounded up to 16 B). One that does not is refused at run time with only a log line, and its monster then runs on its
+    donor's manifest. A file not built yet counts 0: tools/release.py and the install step ask for all of them"""
     used = 0
-    for p in [os.path.join(paths.gen(m['name']), m['name'] + '.bin') for m in MONSTERS] + [p for _, p in map_data_files()]:
+    for m in alloc.data_entries():
+        p = os.path.join(paths.gen(m['name']), m['name'] + '.bin')
         used += (os.path.getsize(p) + 15) & ~15 if os.path.exists(p) else 0
     if used > alloc.DATA_POOL:
         sys.exit('data files: %d bytes do not fit the module\'s pool of %d: raise tools/alloc.py DATA_POOL' % (used, alloc.DATA_POOL))
@@ -861,6 +986,7 @@ def main():
     if errs: sys.exit('actions.toml:\n  ' + '\n  '.join(errs))
     check_data_pool()
     open(os.path.join(OUT, 'alloc.h'), 'w').write(alloc.header())
+    open(os.path.join(OUT, 'frenzy_data.h'), 'w', encoding='utf-8').write(frenzy4u.header())   # 4U numbers, gitignored
     open(os.path.join(OUT, 'modsave_quests.h'), 'w').write(modsave_quests_h())
     open(os.path.join(OUT, 'port_monsters.c'), 'w').write(monsters_c())
     open(os.path.join(OUT, 'gear_hooks.inc'), 'w').write(           # gear.c: one wrapper per table class hook
@@ -872,7 +998,8 @@ def main():
     srcs = [os.path.join(HERE, f) for f in ('crt0.S', 'main.c', 'util.c', 'port.c', 'quest.c', 'items.c', 'gear.c',
                                             'notes.c', 'stage_alias.c', 'bgm.c', 'icons.c', 'save.c',
                                             'modsave.c', 'savefile.c', 'b0gate.c', 'shell.c', 'efx.c',
-                                            'shellswap.c', 'nextact.c')]
+                                            'shellswap.c', 'nextact.c', 'frenzy.c', 'wystone.c',
+                                            'wystone_ui.c', 'se4u.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]
@@ -915,6 +1042,7 @@ def main():
     for k in [n + '_tramp' for n, _ in HOOKS] + ['__hookwin']:
         if syms2[k] != syms[k]: sys.exit('hook entry window: %s moved between the two links' % k)
     syms = syms2
+    neon_check(elf)
     data = nso.elf2nso(open(elf, 'rb').read())
     open(os.path.join(OUT, 'subsdk1'), 'wb').write(data)
 
@@ -950,6 +1078,7 @@ def main():
             f.write('%08x %08x %s\n' % (MODULE_BASE + v, v, k))
     open(os.path.join(OUT, 'defines.txt'), 'w').write(' '.join(EXTRA_DEFINES) + '\n')   # tools/release.py: none
     ui_icons.build(OUT)                                # the icon atlases (romfs nativeNX/mhgu_de, icons.c)
+    se4u.build(OUT)                                    # 4U's sounds GU lacks (romfs nativeNX/mhgu_de, se4u.c)
     print('built', len(data), 'bytes; hooks', ', '.join('%s@%x' % h for h in HOOKS))
     for k in ('g_init_magic', 'g_hook_count'):
         if k in syms: print('  %s = 0x%x' % (k, MODULE_BASE + syms[k]))
@@ -959,7 +1088,8 @@ def main():
 
 
 def install():
-    """exefs + every monster's data file (always: gear IDs depend on all of them) + the selected monsters' assets"""
+    """exefs + every data file (monsters' and shared packages', always: gear and item IDs depend on all of them) + the
+    selected monsters' assets"""
     ex = os.path.join(MOD_DIR, 'exefs')
     os.makedirs(ex, exist_ok=True)
     for f in ('subsdk1', MAIN_BUILD_ID + '.ips'):
@@ -967,14 +1097,12 @@ def install():
     dst = os.path.join(MOD_DIR, 'romfs')
     shutil.rmtree(dst, ignore_errors=True)
     os.makedirs(os.path.join(dst, 'nativeNX', 'mhgu_de'))
-    for m in MONSTERS:
+    for m in alloc.data_entries():
         src = os.path.join(paths.gen(m['name']), m['name'] + '.bin')
-        if not os.path.exists(src): sys.exit('no data file %s: run monsters/%s/build.sh' % (src, alloc.package(m)))
+        if not os.path.exists(src): sys.exit('no data file %s: run %s' % (src, os.path.join(
+            paths.package_dir(alloc.package(m)), 'build.py')))
         shutil.copy(src, os.path.join(dst, 'nativeNX', 'mhgu_de'))
-    for name, src in map_data_files():                 # a map's own data file (its board name), with the monsters'
-        if not os.path.exists(src): sys.exit('no data file %s: run maps/%s/build.py' % (src, name))
-        shutil.copy(src, os.path.join(dst, 'nativeNX', 'mhgu_de'))
-    for name in ui_icons.FILES:
+    for name in ui_icons.FILES + se4u.FILES:
         shutil.copy(os.path.join(OUT, name), os.path.join(dst, 'nativeNX', 'mhgu_de'))
     sel = os.environ.get('PORT_ASSETS', 'all')          # package names (an entry name selects its package; a monster
     names = alloc.packages() if sel == 'all' else [] if sel == 'none' else \
@@ -982,7 +1110,7 @@ def install():
     names = list(dict.fromkeys(r for n in names for r in paths.requires(n) + [n]))
     owner = {}
     for name in names:                                 # packages never ship the same RomFS path
-        src = paths.map_romfs(name) if name in paths.maps() else paths.romfs(name)
+        src = os.path.join(paths.package_dir(name), 'romfs')
         for d, _, files in os.walk(src):
             for f in files:
                 rel = os.path.relpath(os.path.join(d, f), src)

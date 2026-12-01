@@ -1,10 +1,13 @@
-"""portdata.py : a monster's data file nativeNX/mhgu_de/<name>.bin, read by the core module (module/port.c).
+"""portdata.py : a monster's (or a shared package's) data file nativeNX/mhgu_de/<name>.bin, read by the core module
+(module/port.c).
 
   portdata.py pack NAME          monsters/NAME/gen/*.sec (one per section, written by the monster's tools through
-                                 write_section) + monsters/NAME/package.toml -> monsters/NAME/gen/NAME.bin
+                                 write_section) + monsters/NAME/package.toml -> monsters/NAME/gen/NAME.bin; a shared
+                                 package (allocations.toml [shared.append]): shared/NAME/gen, em_id 0
   portdata.py dump FILE.bin      print every section (checks)
 
-Every registered monster's data file always ships (allocations.toml order = append order, so gear IDs never move);
+Every registered monster's and appending shared package's data file always ships (alloc.data_entries order = append
+order, so gear and item IDs never move);
 whether a monster is installed is decided by its assets (module/port.c). Format 1, little endian, 4-aligned:
   header 32 B   char magic[4] "MH4P", u16 format, u16 sections, char name[16] (cut to 16 bytes, no NUL then: the
                 core compares those 16 bytes and em_id), u32 version (major << 16 | minor << 8 | patch, package.toml),
@@ -171,18 +174,14 @@ def write_section(name, sec, part=None):
 
 
 def version(name):
-    v = paths.package_toml(name)['version']          # a monster's package, or a map with a data file of its own
+    v = paths.package_toml(name)['version']          # the entry's package: a monster's, a map's or a shared one
     major, minor, patch = (int(x) for x in v.split('.'))
     return v, major << 16 | minor << 8 | patch
 
 
 def pack(name):
     import alloc
-    try:
-        em_id = alloc.monster(name)['em_id']
-    except KeyError:                       # a map's own data file (allocations.toml [map.append]): em_id 0 (module/port.c)
-        assert alloc.map_entry(name).get('append'), (name, 'no [map.append]: no data file of its own')
-        em_id = 0
+    m = alloc.data_entry(name)             # a monster, a shared package or a map with a data file: em_id 0 (module/port.c)
     d = sec_dir(name)
     secs = []
     missing = []
@@ -193,7 +192,7 @@ def pack(name):
     for x in missing[:10]: print('no translation (English shown):', x)
     if missing: print('%d strings without a translation (tools/translate.py check)' % len(missing))
     vs, v = version(name)
-    head = MAGIC + struct.pack('<HH16sII', FORMAT, len(secs), name.encode(), v, em_id)
+    head = MAGIC + struct.pack('<HH16sII', FORMAT, len(secs), name.encode(), v, m.get('em_id', 0))
     off = len(head) + 12 * len(secs)
     dir_, body = b'', b''
     for tag, b in secs:

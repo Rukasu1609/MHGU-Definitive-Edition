@@ -43,13 +43,7 @@ from build_em057_01_quest import quest_4u, zako_4u, esl_gu, objectives_4u   # no
 import gear4u                                       # noqa: E402
 from items4u import text_4u                         # noqa: E402
 
-INTRUDERS_4U = 0x30
-# GU's intruder fields (questData, S: MHGen's rQuestData names, svanheulen/mhxqe mhgen_editor.js, matched on GU's own
-# quests: every quest with intruders has them, weights summing to 100 over its occupied slots 2..4; GU's tours: 100 %,
-# minute 0, 100 %, slot 2 at 100): +0xCC chance (%), +0xCD first minute, +0xCE first check's chance (%), +0xCF..+0xD1
-# limits of slots 2..4 (0 on tours; G: meaning), +0xD2..+0xD4 weights of slots 2..4
-QD_INTRUDE = 0xCC
-INTRUDER_SLOTS = (2, 3, 4)
+from quest4u import INTRUDERS_4U, QD_INTRUDE, INTRUDER_SLOTS, intrude_4u, degrees   # noqa: E402
 NAME_4U = {43: 'Savage Deviljho'}                   # 4U emName names the variant like its base (both "Deviljho")
 
 
@@ -74,23 +68,6 @@ def intruders_4u(q):
         o += 0x2C
     assert sum(w for w, *_ in out) == 100, out
     return out
-
-
-def intrude_4u(q):
-    """(chance %, first minute, first check's chance %) of a 4U quest's intruders (C, 4U v1.1: 0x69b504 / 0x69c664
-    roll rand % 100 < quest + [quest] + 0x18; 0x6a6d2c checks from minute quest +0x80 at chance quest +0x82, a miss
-    retries 3 minutes later at +10 %; Felyne Gamechanger, food skill 52, makes it 100 % / 100 %)"""
-    sub = struct.unpack_from('<I', q, 0)[0]
-    chance, = struct.unpack_from('<I', q, sub + 0x18)
-    minute, start = struct.unpack_from('<HH', q, 0x80)
-    assert chance <= 100 and start <= 100 and minute < 256, (chance, minute, start)
-    return chance, minute, start
-
-
-def degrees(angle):
-    """a 4U 16-bit angle -> degrees in (-180, 180]"""
-    d = angle * 360.0 / 65536.0
-    return d - 360.0 if d > 180.0 else d
 
 
 def build_map(name, out, only=None):

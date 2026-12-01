@@ -83,22 +83,6 @@ def gu_names(R):
     return out
 
 
-def bq_plus(d):
-    """--bq questPlus (rQuestPlus 0x26bec21c, 25 B: f32 1.0, u32 1, then cQuestPlus fields in registration order
-    0x37ba10: u8 mIsRail @8, u8 mIsRailStart @9, u16 mRailOpenTime @10, mRailStartTime @12, mRailReuseTime @14 (Rail* =
-    stage 9 only, 0x504e64), u8 mIsGekiryu @16, u16 mGekiryuStartTime @17, mGekiryuReuseTime @19 (seconds: GU 0x503c18
-    / 0x503fa8 multiply by 60 frames), u16 mFortHpS @21, mFortHpL @23). Dragonator as 4U Battlequarters: usable at once,
-    reuse after 600 s (4U 0x6b0ce0: fps * 10 * 60). Needs module/stage_gimmick.c (alias Dragonator without siege)."""
-    b = bytearray(d)
-    assert len(b) == 25 and b[:8] == bytes.fromhex('0000803f01000000') and not any(b[8:]), b.hex()
-    b[16] = 1
-    struct.pack_into('<HH', b, 17, 0, 600)
-    # fortress HP: 0 = fortress already destroyed on stage 26 -> instant quest fail (in-game test 2026-10-18, also the
-    # first questPlus_0000 Fortress test); Lao's siege questPlus_0026 uses 600 / 600
-    struct.pack_into('<HH', b, 21, 600, 600)
-    return bytes(b)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--area', type=int, default=None, help='spawn area (default: template q0011319, area 1)')
@@ -218,7 +202,8 @@ def main():
     plus = 'questPlus_0026' if a.siege else 'questPlus_0000'
     plus_src = pos if a.siege else tpl
     plus_data = plus_src['quest\\plus\\' + plus][1]
-    if a.bq: plus, plus_data = 'questPlus_%04d' % (qid % 10000), bq_plus(plus_data)   # own name: no cache clash
+    if a.bq:                        # own name: no cache clash
+        plus, plus_data = 'questPlus_%04d' % (qid % 10000), quest4u.battlequarters_plus(plus_data)
     res = [('quest\\boss\\setEmMain\\' + setname, T_SET, bytes(se)),
            ('quest\\boss\\setEmMain\\b_m00em000_00', T_SET, tpl['quest\\boss\\setEmMain\\b_m00em000_00'][1]),
            ('quest\\zako\\emSetList\\z_m00d_000', T_ESL, tpl['quest\\zako\\emSetList\\z_m00d_000'][1])]

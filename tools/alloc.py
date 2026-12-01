@@ -18,10 +18,26 @@ still fails; entries from 128 have no save bit, module/notes.c), `save = "lease"
 save slot for each quest and its hunts, captures and size records go to the mod's store, module/save.c; every
 save_index is taken since Black Gravios, and a monster that has one keeps it), `guest_in = [quest, ...]` (quests of
 another entry of the same package in which this monster is a further boss under its standin_id, e.g. Desert Seltas in
-the Queen's: module/port.c port_guest).
+the Queen's: module/port.c port_guest), `variant_alias = ID` (a variant of its parent ID's em that GU's class runs with
+the parent's variant byte, as the Apex monsters: monsters/apex/module/apex_alias.c; it shows the parent's name, so its
+name_entry is the parent's, GU's registry index or the parent entry's name_entry, which it may share),
+`upgrade_in = [quest, ...]` (with variant_alias: quests of another package's entry whose boss or intruder of the alias
+ID becomes this entry while it is installed: the alias parent's own quests (Apex Tidal Najarala in Tidal's 11453), or,
+for a GU-native parent, any quest of another package's entry naming it (Apex Rajang in Desert Seltas' 11138):
+module/main.c standin_swap, table PORT_UPGRADES of the header), `upgrade_only = [quest, ...]` (a part of upgrade_in,
+GU-native parent: the quest's intruder slot of the parent ID is there for this entry alone; while it is not installed
+the core takes the slot out of the intruder roll, module/main.c port_upgrade_strip: Apex Seregios in Black Gravios'
+11430), `quest_maps = [[quest, map], ...]` (one of its quests on another map package than its stage_alias', a map its
+package requires: module/port.c port_quest_stage; Apex Tigrex's 11394 on Sunken Hollow).
 [[map]] entries: a map package (maps/<name>) that owns quest IDs, never a registry index: its Harvest Tours (`quests`,
 described by the map's package.toml [[tour]] tables: tours()), appended to the quest list right after the quests of
 the monster `append_after` (module/quest.c).
+[[shared]] entries: a shared package (shared/<name>) that owns quest IDs (the frenzy package's quests): `quests`,
+described by its package.toml [[quest]] tables {quest, from_4u, map: the map package whose stage alias it runs on,
+optional}, appended after the quests and tours of the monster `append_after`, like a map's tours (pkg_quests()). A
+shared package may append items too (`items` + `[shared.append] items`, as a monster): it then has a data file
+nativeNX/mhgu_de/<name>.bin (shared/<name>/gen, tools/portdata.py), which the core loads like a monster's (module/port.c
+data index PORT_N + k), and its records follow those of `append_after` in every appended table (data_entries()).
 """
 import os, struct, sys, tomllib
 
@@ -38,9 +54,14 @@ ORDERED = ('registry_index', 'notes_entry')             # consecutive in [[monst
 QUESTS_PER_ENTRY = 12                                   # module/port.h PORT_QUESTS
 QUEST_PLACEHOLDER = 1111010      # module/quest.c QG_PLACEHOLDER: an appended quest not installed (never renamed)
 ICON_PAGE2 = 196            # UI index of our atlas' cell 0 = 4U's '?' (tools/ui_icons.py, module/icons.c ICON_PAGE2)
+# fixed cells at the end of that atlas (monsters' ui_icon cells grow from its start): 4U's OUTBREAK board icons, which
+# 4U lists after the boss icons of a frenzy quest (4U board value 88, cmn_micon 88) and an Apex quest (123 = index 122 + 1)
+ICON_OUTBREAK = ICON_PAGE2 + 48
+ICON_OUTBREAK_APEX = ICON_PAGE2 + 47
 BOARD_FIRST = 200           # quest board icon byte of that cell (module/icons.c BOARD_FIRST)
-DATA_POOL = 512 * 1024      # the module's memory for every monster's data file (module/port.c POOL_SIZE; checked by
-                            # module/build.py). 256 KB until Monoblos, which left 864 bytes of it free
+DATA_POOL = 1024 * 1024     # the module's memory for every monster's data file (module/port.c POOL_SIZE; checked by
+                            # module/build.py). 256 KB until Monoblos, which left 864 bytes of it free; 512 KB until core
+                            # 3.2.0 (98 % used with the frenzy and Apex packages)
 
 
 def board_byte(ui_index):
@@ -77,8 +98,8 @@ def map_entry(name, reg=None):
 
 def map_data(reg=None):
     """the [[map]] entries with a data file of their own ([map.append]: a map no monster names, Sunken Hollow, carries
-    its board name), in allocations.toml order: data slots PORT_N + k (module/port.h PORT_D), their TXTA strings after
-    every monster's (module/gear.c, offset)"""
+    its board name), in allocations.toml order: data slots PORT_N + k (module/port.h, port_data_names), their records
+    after every monster's and shared package's (data_entries)"""
     return [mp for mp in maps(reg) if mp.get('append')]
 
 
@@ -102,6 +123,43 @@ def tours(reg=None):
     """every tour quest, in quest-list order: [dict(quest, map, after, spec)], from maps/<map>/package.toml [[tour]]"""
     return [dict(quest=t['quest'], map=mp['name'], after=mp.get('append_after'), spec=t)
             for mp in maps(reg) for t in paths.package_toml(mp['name']).get('tour', [])]
+
+
+def shared(reg=None):
+    """[[shared]] entries: shared packages that own quest IDs (the frenzy package's quests)"""
+    return (reg or load()).get('shared', [])
+
+
+def data_entries(reg=None):
+    """the entries with a data file, in append order (records appended to GU tables, item IDs, the core's TBLA / TXTA
+    order: module/port.c port_data_order): the monsters in registry order, each followed by the shared packages that
+    append records (a [shared.append] table) and name it as append_after, in [[shared]] order. So a later monster's
+    records come after a shared package's, which moves no shipped ID. The maps with a data file of their own
+    (map_data) come last. Data slots (port_data_names) are another order: monsters, maps, shared packages"""
+    reg = reg or load()
+    out = []
+    for m in monsters(reg):
+        out.append(m)
+        out += [e for e in shared(reg) if 'append' in e and e.get('append_after') == m['name']]
+    return out + map_data(reg)
+
+
+def data_entry(name, reg=None):
+    """the allocations of an entry with a data file: a monster or a shared package that appends records"""
+    for e in data_entries(reg):
+        if e['name'] == name: return e
+    raise KeyError('no entry %r with a data file in allocations.toml' % name)
+
+
+def pkg_quests(reg=None):
+    """every quest a map or shared package owns, in quest-list order: the tours (tours()), then the shared packages'
+    quests; dict(quest, pkg = the owning package, map = the map package of its stage alias or None, after, tour)"""
+    out = [dict(t, pkg=t['map'], tour=True) for t in tours(reg)]
+    for e in shared(reg):
+        for q in paths.package_toml(e['name']).get('quest', []):
+            out.append(dict(quest=q['quest'], pkg=e['name'], map=q.get('map'), after=e.get('append_after'), spec=q,
+                            tour=False))
+    return out
 
 
 def stages():
@@ -134,11 +192,15 @@ def stage_map(m):
     return mine[0]
 
 
+def quest_map_names(m):
+    """the map packages with a stage alias that entry m's package requires: the maps its quest_maps may name"""
+    return [r for r in paths.requires(m['name']) if r in paths.maps() and 'stage' in paths.package_toml(r)]
+
+
 def offset(name, table, sub=None, reg=None):
-    """records the monsters listed before `name` append to `table` (weapons: sub = 'w00'..); a map's own data file
-    (map_data) comes after every monster, then the earlier such maps"""
+    """records the entries before `name` in append order (data_entries) append to `table` (weapons: sub = 'w00'..)"""
     n = 0
-    for m in monsters(reg) + map_data(reg):
+    for m in data_entries(reg):
         if m['name'] == name: return n
         a = m.get('append', {}).get(table, 0)
         n += a.get(sub, 0) if isinstance(a, dict) else a
@@ -155,8 +217,8 @@ NAME_EMPTY = (249,)
 
 
 def item_count(reg=None):
-    """item records once every monster's appended items are in (allocations.toml [monster.append] items)"""
-    return GU_ITEMS + sum(m.get('append', {}).get('items', 0) for m in monsters(reg))
+    """item records once every appended item is in (allocations.toml [monster.append] / [shared.append] items)"""
+    return GU_ITEMS + sum(m.get('append', {}).get('items', 0) for m in data_entries(reg))
 
 
 def values(m, key):
@@ -190,6 +252,8 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             errs.append('%s: missing mapicon_class' % m.get('name', k))
         if ('ui_icon' in m) != ('icon_4u' in m):                        # a cell and its art (tools/ui_icons.py)
             errs.append('%s: ui_icon and icon_4u go together' % m.get('name', k))
+        if m.get('ui_icon', 0) >= ICON_OUTBREAK_APEX:
+            errs.append('%s: ui_icon %d reaches the OUTBREAK cells' % (m.get('name', k), m['ui_icon']))
         if comp:
             o = by_name.get(comp)
             if not o or 'companion_of' in o:
@@ -215,10 +279,12 @@ def check(reg=None, gu_main=paths.GU_MAIN):
                 lo, hi = (pools[key][0], pools[key][-1]) if key not in ('quests', 'quest_slots') else (None, None)
                 if key in ('quests', 'quest_slots') and v not in pools[key]:
                     errs.append('%s: %s %d not in the pool %s' % (m['name'], key, v, pools[key]))
-                elif lo is not None and not lo <= v <= hi and not (key == 'items' and m.get('append', {}).get('items')):
+                elif lo is not None and not lo <= v <= hi and not (key == 'items' and m.get('append', {}).get('items')) \
+                        and not (key == 'name_entry' and 'variant_alias' in m):    # the parent's (checked below)
                     errs.append('%s: %s %#x outside the pool [%#x, %#x]' % (m['name'], key, v, lo, hi))   # appended
                     # items are past GU's table instead (checked below)
-                if comp and key == 'name_entry': continue           # its owner's (checked above)
+                if (comp or 'variant_alias' in m) and key == 'name_entry': continue   # its owner's / parent's
+                                                                    # (checked above / below)
                 if (key, v) in seen and not (key == 'save_index' and comp and seen[key, v] in companions):
                     taken.setdefault(seen[key, v], []).append(v)   # companions may share one tally slot
                 seen[key, v] = m['name']
@@ -230,17 +296,22 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             errs.append('%s: em number %d is a GU monster (variant 0)' % (m['name'], em))
         for key, v in (('em_id', m.get('em_id')), ('stage folder', (m.get('stage_alias') or [0, None])[1])):
             if v is None: continue
-            # one stage alias may serve several entries of the same package (Dalamadur / Shah: Speartip Crag)
-            if key == 'stage folder' and (key, v) in seen and m.get('package') == seen.get(('stage folder pkg', v)) \
-                    and m['stage_alias'] == seen.get(('stage alias', v)):
+            # one stage alias serves every entry with the same one: the map package that holds it (stage_map; Dalamadur
+            # / Shah: Speartip Crag; the Apex package on Gogmazios' Battlequarters and Stygian's Heaven's Mount)
+            if key == 'stage folder' and (key, v) in seen and m['stage_alias'] == seen.get(('stage alias', v)):
                 continue
             if (key, v) in seen: errs.append('%s: %s %#x already taken by %s' % (m['name'], key, v, seen[key, v]))
             seen[key, v] = m['name']
             if key == 'stage folder':
-                seen[('stage folder pkg', v)], seen[('stage alias', v)] = m.get('package'), m['stage_alias']
+                seen[('stage alias', v)] = m['stage_alias']
         sa = m.get('stage_alias')
         if sa and not pools['stage_folder'][0] <= sa[1] <= pools['stage_folder'][1]:
             errs.append('%s: stage folder %d outside the pool' % (m['name'], sa[1]))
+        for qm in m.get('quest_maps', []):              # [quest, map]: one quest on another map (port.c port_quest_stage)
+            if not (isinstance(qm, list) and len(qm) == 2 and qm[0] in m.get('quests', [])):
+                errs.append('%s: quest_maps %r: [one of its quests, a map package]' % (m['name'], qm))
+            elif qm[1] not in quest_map_names(m):
+                errs.append('%s: quest_maps %r: no map with a [stage] in its package\'s requires' % (m['name'], qm))
         for key, models in (('armor model', m.get('armor_models', [])),
                             *(('w%s model' % c[1:], [v]) for c, v in m.get('weapon_models', {}).items())):
             for v in models:
@@ -256,7 +327,15 @@ def check(reg=None, gu_main=paths.GU_MAIN):
         if len(m.get('quests', [])) > QUESTS_PER_ENTRY:
             errs.append('%s: more than %d quests' % (m['name'], QUESTS_PER_ENTRY))
         ne = m.get('name_entry', 0)                     # one of monsterName's dummy entries, first or second list
-        if not any(a <= ne <= b for a, b in NAME_DUMMY) and ne not in NAME_EMPTY:
+        va = m.get('variant_alias')
+        if va is not None:                              # a variant alias: its parent's em, a variant of its own
+            par = [o for o in ms if o.get('em_id') == va]
+            if va & 0xff != m.get('em_id', 0) & 0xff or va >> 8 == m.get('em_id', 0) >> 8 or va >> 12:
+                errs.append('%s: variant_alias %#x is no other variant of em_id %#x\'s em' % (m['name'], va, m.get('em_id', 0)))
+            elif par and (ne != par[0].get('name_entry') or 'variant_alias' in par[0]):
+                errs.append('%s: variant_alias %#x: name_entry %d, its parent %s has %s (no alias of an alias)' % (
+                    m['name'], va, ne, par[0]['name'], par[0].get('name_entry')))
+        elif not any(a <= ne <= b for a, b in NAME_DUMMY) and ne not in NAME_EMPTY:
             errs.append('%s: name_entry %d is no dummy entry %s or empty entry %s' % (m['name'], ne, NAME_DUMMY,
                                                                                        NAME_EMPTY))
         n_app = m.get('append', {}).get('items', 0)     # appended items: IDs right after GU's and the earlier ones
@@ -276,14 +355,37 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             owners = [o for o in ms if q in o.get('quests', [])]
             if len(owners) != 1 or owners[0] is m or package(owners[0]) != package(m):
                 errs.append('%s: guest_in %d is no quest of another entry of its package' % (m['name'], q))
+    ported = {o.get('em_id') for o in ms}
+    for m in ms:                                    # upgrade_in: quests of its alias parent's entry (GU parent: any)
+        uq = m.get('upgrade_in', [])
+        if uq and ('variant_alias' not in m or m.get('save') != 'lease'):
+            errs.append('%s: upgrade_in takes a variant_alias entry with save = "lease"' % m['name'])
+        gu_parent = m.get('variant_alias') not in ported
+        for q in uq:
+            owners = [o for o in ms if q in o.get('quests', [])]
+            if len(owners) != 1 or package(owners[0]) == package(m) or (
+                    not gu_parent and owners[0].get('em_id') != m.get('variant_alias')):
+                errs.append('%s: upgrade_in %d is no quest of %s (another package)' % (
+                    m['name'], q, "another package's entry" if gu_parent else "its alias parent's entry"))
+        if not set(m.get('upgrade_only', [])) <= set(uq) or (m.get('upgrade_only') and not gu_parent):
+            errs.append('%s: upgrade_only takes upgrade_in quests of a GU-native alias parent' % m['name'])
     errs += check_maps(reg, seen)
+    errs += check_shared(reg, seen)
     errs += check_packages(reg)
     if gu_main and os.path.exists(gu_main):        # the em IDs must be free in GU's own registry
         img = open(gu_main, 'rb').read()
         gu_ids = {struct.unpack_from('<I', img, GU_PAIRS + 8 * i)[0] for i in range(GU_COUNT)}
         ported = {m.get('em_id') for m in ms}
+        gu_index = {struct.unpack_from('<I', img, GU_PAIRS + 8 * i)[0]: struct.unpack_from('<I', img, GU_PAIRS + 8 * i + 4)[0]
+                    for i in range(GU_COUNT)}
         for m in ms:
             if m.get('em_id') in gu_ids: errs.append('%s: em_id %#x is a GU monster' % (m['name'], m['em_id']))
+            va = m.get('variant_alias')
+            if va is not None and va not in gu_ids | ported:
+                errs.append('%s: variant_alias %#x is neither a GU monster nor a port' % (m['name'], va))
+            elif va in gu_ids and m.get('name_entry') != gu_index[va]:
+                errs.append('%s: name_entry %s, its GU parent %#x has entry %d (= its registry index)' % (
+                    m['name'], m.get('name_entry'), va, gu_index[va]))
             em = m.get('em_id', 0) & 0xff
             if m.get('em_id', 0) >> 8 and em not in gu_ids | ported:   # a variant: variant 0 must exist (GU or ours)
                 errs.append('%s: em_id %#x is a variant of em %d, which neither GU nor a port has' %
@@ -292,8 +394,8 @@ def check(reg=None, gu_main=paths.GU_MAIN):
 
 
 def check_maps(reg, seen):
-    """[[map]] entries: a map package each, quests from the pool that no other entry takes, append_after a monster,
-    and its package.toml [[tour]] tables naming exactly those quests, one each"""
+    """[[map]] entries: a map package each, quests from the pool that no other entry takes, append_after a monster
+    when it has quests, and its package.toml [[tour]] tables naming exactly those quests, one each"""
     errs, names = [], [m['name'] for m in monsters(reg)]
     pools = reg['pools']
     for mp in maps(reg):
@@ -315,7 +417,7 @@ def check_maps(reg, seen):
                  m.get('stage_alias', [0, 0])[1] == paths.package_toml(name).get('folder')]
         if mp.get('append') and named:
             errs.append('map %s: its board name is also %s\'s ([monster.append] stage_name)' % (name, named))
-        if mp.get('append_after') not in names:
+        if mp.get('quests') and mp.get('append_after') not in names:     # where its tours go in the quest list
             errs.append('map %s: append_after %r is no monster entry' % (name, mp.get('append_after')))
         for q in mp.get('quests', []):
             if q not in pools['quests']: errs.append('map %s: quest %d not in the pool' % (name, q))
@@ -335,15 +437,67 @@ def check_maps(reg, seen):
     return errs
 
 
+def check_shared(reg, seen):
+    """[[shared]] entries: a shared package each, quests from the pool that no other entry takes, append_after a
+    monster, its package.toml [[quest]] tables naming exactly those quests, and each `map` a map package with a stage
+    alias that the package requires"""
+    errs, names = [], [m['name'] for m in monsters(reg)]
+    for e in shared(reg):
+        name = e.get('name')
+        if name not in paths.shared():
+            errs.append('shared entry %r: no shared/%s/package.toml' % (name, name)); continue
+        extra = set(e) - {'name', 'quests', 'append_after', 'items', 'append', 'bgm_ids'}
+        if extra: errs.append('shared %s: unknown keys %s' % (name, sorted(extra)))
+        for v in e.get('bgm_ids', []):
+            if not reg['pools']['bgm_ids'][0] <= v <= reg['pools']['bgm_ids'][-1]:
+                errs.append('shared %s: bgm_id %#x outside the pool' % (name, v))
+            if ('bgm_ids', v) in seen: errs.append('shared %s: bgm_id %#x already taken by %s' % (name, v, seen['bgm_ids', v]))
+            seen['bgm_ids', v] = name
+        if set(e.get('append', {})) - {'items'}:        # only items so far: the core appends nothing else of theirs
+            errs.append('shared %s: [shared.append] takes items only' % name)
+        n_app = e.get('append', {}).get('items', 0)     # appended items: right after those of append_after
+        first = GU_ITEMS + offset(name, 'items', reg=reg) if n_app and e.get('append_after') in names else None
+        if (n_app or 'items' in e) and e.get('items') != [first, (first or 0) + n_app - 1]:
+            errs.append('shared %s: items %s, expected [%s, %s] (append items = %d)' % (
+                name, e.get('items'), first, first and first + n_app - 1, n_app))
+        for v in values(e, 'items'):
+            if ('items', v) in seen: errs.append('shared %s: item %d already taken by %s' % (name, v, seen['items', v]))
+            seen['items', v] = name
+        if e.get('append_after') not in names:
+            errs.append('shared %s: append_after %r is no monster entry' % (name, e.get('append_after')))
+        for q in e.get('quests', []):
+            if q not in reg['pools']['quests']: errs.append('shared %s: quest %d not in the pool' % (name, q))
+            if ('quests', q) in seen: errs.append('shared %s: quest %d already taken by %s' % (name, q, seen['quests', q]))
+            seen['quests', q] = name
+        pk = paths.package_toml(name)
+        qs = pk.get('quest', [])
+        if [q.get('quest') for q in qs] != e.get('quests', []):
+            errs.append('shared %s: quests %s, its package.toml [[quest]] tables name %s (same order)' % (
+                name, e.get('quests'), [q.get('quest') for q in qs]))
+        for q in qs:
+            extra = set(q) - {'quest', 'from_4u', 'map'}
+            if extra: errs.append('shared %s: quest %s: unknown keys %s' % (name, q.get('quest'), sorted(extra)))
+            if not isinstance(q.get('from_4u'), int): errs.append('shared %s: quest %s: no from_4u' % (name, q.get('quest')))
+            mp = q.get('map')
+            if mp is not None and (mp not in stages() or mp not in pk.get('requires', [])):
+                errs.append('shared %s: quest %s: map %r is no required map package with a [stage]' % (
+                    name, q.get('quest'), mp))
+    if len(shared(reg)) > len({e.get('name') for e in shared(reg)}):
+        errs.append('a shared package has two [[shared]] entries')
+    return errs
+
+
 def check_packages(reg=None):
-    """package dependencies: every `requires` names a map package (maps/<name>/package.toml, kind "map"), an entry with
-    stage_alias requires exactly one map whose folder is stage_alias[1], every map is required by a monster"""
+    """package dependencies: every `requires` names a map package (maps/<name>/package.toml, kind "map") or a shared
+    one (shared/<name>/package.toml, kind "utility"), an entry with stage_alias requires exactly one map whose folder
+    is stage_alias[1], every map is required by a monster"""
     errs, used = [], set()
     maps = paths.maps()
     for p in packages(reg):
         for r in paths.package_toml(p).get('requires', []):
-            if r not in maps or paths.package_toml(r).get('kind') != 'map':
-                errs.append('%s: requires %r, which is no map package (maps/<name>/package.toml)' % (p, r))
+            if not (r in maps and paths.package_toml(r).get('kind') == 'map' or
+                    r in paths.shared() and paths.package_toml(r).get('kind') == 'utility'):
+                errs.append('%s: requires %r, which is no map or shared package (maps/<name>, shared/<name>)' % (p, r))
             used.add(r)
     for m in monsters(reg):
         try:
@@ -361,6 +515,13 @@ def check_packages(reg=None):
             errs.append('maps/%s/package.toml: name = its folder, kind = "map" and a folder number' % mp)
         if mp not in used:
             errs.append('map %s is required by no monster and no bundle' % mp)
+    for s in paths.shared():
+        t = paths.package_toml(s)
+        if t.get('name') != s or t.get('kind') != 'utility':
+            errs.append('shared/%s/package.toml: name = its folder and kind = "utility"' % s)
+        for r in t.get('requires', []):     # the installer installs a utility's requires with it (maps only)
+            if r not in maps: errs.append('shared %s: requires %r, which is no map package' % (s, r))
+            used.add(r)
     toured = {e['name'] for e in globals()['maps'](reg) if e.get('quests')}
     brought = set()
     for b in paths.bundles():
@@ -382,11 +543,18 @@ def header(reg=None):
            '#define PORT_MONSTER_COUNT %du' % len(reg['monster']),
            '#define PORT_NOTES_COUNT %du' % sum('notes_entry' in m for m in reg['monster']),
            '#define PORT_ITEM_COUNT %du' % item_count(reg),
-           '#define PORT_TOUR_COUNT %du' % len(tours(reg)),
+           '#define PORT_DATA_COUNT %du' % len(data_entries(reg)),
+           '#define PORT_TOUR_COUNT %du' % len(pkg_quests(reg)),
            '#define PORT_STAGE_COUNT %du' % len(stages()),
-           '#define PORT_MAP_DATA_COUNT %du' % len(map_data(reg)),
            '#define PORT_FILE_ID_MIN 0x%xu' % reg['pools']['file_ids'][0],
            '#define PORT_DATA_POOL %du' % DATA_POOL]
+    for e in shared(reg):                           # a shared package's appended items (wystone.c)
+        if e.get('items'): out.append('#define SHARED_%s_ITEM_FIRST %du' % (e['name'].upper(), e['items'][0]))
+    ups = [(q, m['variant_alias'], m['em_id'], int(q in m.get('upgrade_only', [])))
+           for m in reg['monster'] for q in m.get('upgrade_in', [])]
+    if ups:                                         # {quest, alias parent ID, upgraded ID, only} (module/main.c)
+        out += ['#define PORT_UPGRADE_COUNT %du' % len(ups),
+                '#define PORT_UPGRADES {%s}' % ', '.join('{%du, 0x%xu, 0x%xu, %du}' % u for u in ups)]
     for k, m in enumerate(reg['monster']):
         p = m['name'].upper()
         d = [('PORT', '%d' % k), ('EM_ID', '0x%xu' % m['em_id']), ('INDEX', '%du' % m['registry_index'])]
@@ -394,6 +562,8 @@ def header(reg=None):
                        ('ui_icon', 'UI_ICON'), ('mapicon_class', 'MAPICON'), ('notes_entry', 'NOTES_ENTRY')):
             if key in m: d.append((c, '%du' % m[key]))
         if 'standin_id' in m: d.append(('STANDIN_ID', '0x%xu' % m['standin_id']))
+        if 'variant_alias' in m: d += [('ALIAS_ID', '0x%xu' % m['variant_alias']),
+                                       ('ALIAS_VARIANT', '%du' % (m['variant_alias'] >> 8))]
         if 'save_index' in m: d.append(('SAVE_ID', '0x%xu' % (0x1064 + m['save_index'] - 105)))
         if 'file_ids' in m: d += [('FILE_ID_FIRST', '0x%xu' % m['file_ids'][0]), ('FILE_ID_LAST', '0x%xu' % m['file_ids'][1])]
         for key, c in (('items', 'ITEM'), ('decorations', 'DECO')):
@@ -403,6 +573,8 @@ def header(reg=None):
         if 'stage_alias' in m: d += [('STAGE_FROM', '%du' % m['stage_alias'][0]), ('STAGE_FOLDER', '%du' % m['stage_alias'][1])]
         out.append('/* %s */' % m.get('title', m['name']))
         out += ['#define %s_%s %s' % (p, k, v) for k, v in d]
+    for e in shared(reg):                               # a shared package's own sequences (frenzy.c: FRENZY_BGM_ID0..)
+        out += ['#define %s_BGM_ID%d 0x%xu' % (e['name'].upper(), i, v) for i, v in enumerate(e.get('bgm_ids', []))]
     return '\n'.join(out) + '\n'
 
 

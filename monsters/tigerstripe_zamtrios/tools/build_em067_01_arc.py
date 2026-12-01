@@ -10,7 +10,8 @@ Layout = GU's own variant arcs (em001_02.arc): the variant's own files under ene
 shares with variant 0 under em067_00's paths and file IDs, so the arc works alone and shares those resources with an
 em067_00 in the same quest. GU's class uEm067_00 runs it (variant byte 1, notes/phase1-variant-map.md).
   own, converted from MH4U em092.arc:
-      mod\\em067_01 MOD + MRL       tools/mod4u2gu.py; MRL from GU templates (tools/mrl_build.py)
+      mod\\em067_01 MOD + MRL       tools/mod4u2gu.py; MRL from GU templates (tools/mrl_build.py) + 4U's frenzy tint
+                                    (Normal_to_VirusLv1 / back) for the core frenzy engine (module/frenzy.c)
       mod\\em067_01_NN_BM (+A)      albedo textures (BC3) + GU specular maps made from their alpha
       mod\\em067_01 XFS             GU em067_00's 33 parts states, kept for em092's mesh groups
       mot\\em067_01_0/2/3/4         4U motion lists (LMT 67, unchanged): GU's variant-1 code asks for em092's motions
@@ -19,7 +20,8 @@ em067_00 in the same quest. GU's class uEm067_00 runs it (variant byte 1, notes/
       effects                       tools/efl4u2gu.py effect_set: em092's EFLs (+ the qe families its MEF names) under
                                     their 4U paths, PEL u list 1 from its MEF (the 4U ids its motions' PSLs name), list
                                     2 = GU em067_00u's (GU's class posts GU ids), PSL per motion list from its LMTs;
-                                    area colour = the Dunes' (its 4U quests' stage 17)
+                                    area colour = the Dunes' (its 4U quests' stage 17); + the frenzy aura in list 2
+                                    (tools/frenzy_arc.py aura, main())
       body_data\\em067_01_bodydata   GU em067_00's minus the 2 records 4U em092 drops from em022's (bones 142, 131)
       dt_tune\\em067_01_dttune       GU em067_00's + the bytes where tools/dt_convert.py gives em092 != em022
       sound call / waves / bank / request   tools/snd4u2gu.py monster_entries (see sound())
@@ -40,7 +42,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
-import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, lcm4u2gu, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, \
+import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, frenzy_arc, lcm4u2gu, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, \
     mrl_build, portdata, snd4u2gu, tex
 
 NAME = 'tigerstripe_zamtrios'
@@ -71,6 +73,9 @@ MTYPE = {'XfB__E0__m00_fatbig': 1}
 # 4U group 50 (eye + m03_virs material; 4U row: shown only while condition 10 holds) is not in GU's model, so no GU
 # state names it: hidden in the base state, as GU Zamtrios never shows it.
 HIDDEN_GROUPS = (50,)
+# 4U's frenzy tint (body, fat body: albedo 0.7 -> violet in 15 frames), played by module/frenzy.c on material slot 3; no
+# other 4U material animation is taken, so outside a frenzy the materials draw as without them
+FRENZY_ANIMS = {mrl.name_hash(n) for n in frenzy_arc.LV1}
 
 
 def phash(path):
@@ -91,6 +96,7 @@ def model(S, rom, notes):
     src = P4 + 'mod\\em092'
     d4 = S[(src, T['MOD'])]
     m4, r4 = modlib.parse(d4), mrl.read(S[(src, T['MRL'])])
+    anims4 = mrl_anim.material_anims(S[(src, T['MRL'])])[1]
     out, gu_tex, tex_paths, tex_index, mats = [], {}, [], {}, []
     for mname in m4['material_names']:
         mm = [x for x in r4['mats'] if x['name'] == mrl_build.name_hash(mname)]
@@ -139,9 +145,13 @@ def model(S, rom, notes):
             consts[('$Globals', 'fSpecularColor')] = (0.5, 0.5, 0.5)
         mtype = MTYPE.get(mname, int(re.search(r'_m(\d\d)_', mname).group(1)))
         extra = dict(mtype=mtype, bias=(mm['words'][7] >> 16) & 0xF)
+        frenzy = [e for e in anims4.get(mm['name'], []) if e['name'] in FRENZY_ANIMS]
+        if frenzy:
+            extra['anim'] = mrl_anim.build(mrl_anim.gu_entries(frenzy, mrl_build.cb_words(rom, key)))
         mats.append((mname, key, slots, [s for s in states if s.startswith('RS')], consts, extra))
-        notes.append('material %s: template %s, type %d, %s%s' % (mname, key, mtype, src_tex.split('\\')[-1],
-                                                                ', sphere %s' % ext_tex.split('\\')[-1] if ext and key == 'solid_sphere' else ''))
+        notes.append('material %s: template %s, type %d, %s%s%s' % (mname, key, mtype, src_tex.split('\\')[-1],
+                                                                  ', sphere %s' % ext_tex.split('\\')[-1] if ext and key == 'solid_sphere' else '',
+                                                                  ', %d 4U frenzy animations' % len(frenzy) if frenzy else ''))
     mod_bytes = mod4u2gu.convert(d4)
     mrl_bytes = mrl_build.build(rom, mats, tex_paths)
     assert [m[0] for m in mats] == modlib.parse(mod_bytes)['material_names'], 'MOD / MRL material lists differ'
@@ -543,6 +553,10 @@ def main():
     gfile = lambda k: G[ghash[fileid_entry(img, gman[k])]]          # GU em067_00's file of manifest field k
     efx = effects(gfile(17), notes)
     ents += efx
+    # the frenzy aura (module/frenzy.c): the MEF's aura / start records (1013..1015, 1016, 1018, 1019, 1026) as PEL u list-2 records + 3000 after ours; its
+    # EFL em092_014 and the files it names are shipped by effects() already (the start burst's qe013 files added), in its conversion (Dunes soil): kept
+    ents, aura_notes = frenzy_arc.add_aura('em067_01', 92, SRC_4U, ents)
+    notes += aura_notes
     own[17] = (PEL_U, efl4u2gu.T['PEL'])
     for b in BANKS:
         own[18 + b] = (PSL % b, efl4u2gu.T['PSL'])

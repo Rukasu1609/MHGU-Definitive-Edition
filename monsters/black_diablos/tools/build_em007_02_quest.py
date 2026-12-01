@@ -59,7 +59,10 @@ Sources (C unless marked):
                the Dunes, 4500 / 450 / 120).
   Rewards      his own materials (items_em007_02.py, appended IDs) and the other 4U items as its OTHER_4U_GU, else by
                English name; a 4U item GU lacks is left out, logged. Reward slots 3 / 4 = GU's empty row rem_000000.
-  Frenzy       m11011's spawn byte +0xF (1, 1, 3): GU has no frenzy, left out (logged).
+  Frenzy       m11011's spawn byte +0xF (Seregios 1, Black Diablos 1, Rajang 3; C): the core frenzy engine's rows
+               (module/frenzy.c s_quests, by the spawned ID); Seregios and Rajang load the frenzy package's arcs
+               (package.toml requires "frenzy"). Board: 4U's OUTBREAK icon after the boss icons (quest4u.outbreak_icons,
+               4U's +0xE8 order). m10921's one frenzied monster is its Brute Tigrex intruder, left out with him.
   Small monsters 4U's first set per area (the Desert Seltas' esl_4u).
 """
 import argparse, collections, os, struct, sys
@@ -264,12 +267,11 @@ def build(R, ems, gu_item, zmap, out, spec, hp_table=None):
         qd[0xCC:0xD5] = bytes(9)
         flags &= ~INTRUDER_FLAG
     struct.pack_into('<H', qd, 0x16F, flags)
-    icons = []
-    for b in bosses:
-        if 'weight' in b:
-            if INTRUDER_ICON not in icons: icons.append(INTRUDER_ICON)
-        else:
-            icons.append(ICON if b['em'] == EM_4U else gu_icon(R, gu_of(b['em'], qid, ems)[1]))
+    main = [b for b in bosses if 'weight' not in b]                    # intruders come after the bosses (above)
+    icons = [ICON if b['em'] == EM_4U else gu_icon(R, gu_of(b['em'], qid, ems)[1]) for b in main]
+    if any(b['frenzy'] for b in main):
+        icons += quest4u.outbreak_icons(q4)
+    icons += [INTRUDER_ICON] * (len(main) < len(bosses))
     qd[0xD6:0xDB] = bytes((icons + [0] * 5)[:5])
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
@@ -330,7 +332,7 @@ def build(R, ems, gu_item, zmap, out, spec, hp_table=None):
               '; intruders +0xCC %s' % qd[0xCC:0xD5].hex(' ') if intr else '',
               '; 4U intruders with no GU monster LEFT OUT (deviation): %s' % [(w, NAME_4U.get(e, names4[e]))
                                                                              for w, e, *_ in dropped] if dropped else '',
-              '; 4U frenzy of %s DROPPED (deviation)' % ', '.join(frenzy) if frenzy else '', t4['eng'][0]))
+              '; 4U frenzy states %s (module/frenzy.c s_quests)' % ', '.join(frenzy) if frenzy else '', t4['eng'][0]))
 
 
 def main():

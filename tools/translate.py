@@ -70,7 +70,7 @@ def needed():
     """[(table, key, English)] of every string the data files and quests carry (their source sections and arcs)"""
     import alloc, portdata
     out = []
-    for m in alloc.monsters() + alloc.map_data():     # a map's own data file too (its board name: [map.append])
+    for m in alloc.data_entries():
         e = m['name']
         d = portdata.sec_dir(e)
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
@@ -106,13 +106,14 @@ def item_texts(body, lang):
 
 def quest_texts():
     """[('quests', '<ID>.<field>', English)] of every shipped quest arc's English questData GMD (the monsters' and the
-    maps' Harvest Tours)"""
+    maps' Harvest Tours, the shared packages' quests)"""
     sys.path.insert(0, paths.GU_PY)
     import gmd
     from arc import arc_entries, arc_read
     out = []
     for p in sorted(glob.glob(os.path.join(ROOT, 'monsters', '*', 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q*.arc')) +
-                    glob.glob(os.path.join(ROOT, 'maps', '*', 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q*.arc'))):
+                    glob.glob(os.path.join(ROOT, 'maps', '*', 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q*.arc')) +
+                    glob.glob(os.path.join(ROOT, 'shared', '*', 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q*.arc'))):
         d = open(p, 'rb').read()
         for e in arc_entries(d):
             if e[0].startswith('eng\\quest\\questData\\questData_'):
