@@ -3,14 +3,23 @@ name = "tigerstripe_zamtrios"
 kind = "monster"
 title = "Tigerstripe Zamtrios"
 class = "Amphibian"        # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "1.1.7"       # bump on every published change of this monster's files (data, assets or code); 1.1.7:
+version = "1.1.9"       # bump on every published change of this monster's files (data, assets or code); 1.1.9:
+                        # 4U's overcome effect in the arc (MEF 1031 -> PEL 4031, tools/frenzy_arc.py aura);
+                        # second quest 11376 = 4U m10830 "Advanced: Tiger-sharq" (frenzied at spawn, core 3.2.0's
+                        # frenzy engine; quest_slot 1111011), 11493's 4U random intruder GU has (Rajang, frenzied: 3 %,
+                        # 4U's 30 % x its weight share), 11376's own 4U subquest "suppress the frenzy 2x" (the
+                        # core's frenzy subquest type, was 11493's dorsal fin), 11376's 4U random intruders GU has
+                        # (Rathian and Rajang, frenzied: 15 %; Plum D.Hermitaur: not in GU) with GU's intruder board
+                        # icon after its OUTBREAK icon; 1.1.8:
+                        # the 4U frenzy look and aura in the arc (Normal_to_VirusLv1 / back, PEL u 4013..4015 from 4U
+                        # MEF 1013..1015) for the core frenzy engine; 1.1.7:
                         # rebuilt on Arch: arcs recompressed, same content; 1.1.6:
                         # 4U's fully random reward lists (flags 0x8003) as GU condition 2 (tools/quest4u.py rem_4u;
                         # was 1: their first item always drawn): 11493's row B; 1.1.5:
                         # its Chinese text (lang/zh_TW.toml, zh_CN.toml; core 2.1.0)
 requires_core = "1.6.0"    # oldest core module (exefs) that runs this version: its quest's board icon (byte 202)
                            # is the core's own atlas
-requires = []              # packages it needs besides the core (maps/<name>; later shared utilities)
+requires = ["frenzy"]      # packages it needs besides the core: 11493's frenzied Rajang intruder (em0NN_15 arcs)
 code = "em067_01"          # C prefix of its module code (hooks gated on GU variant 1)
 gu_class = "uEm067_00"     # GU's Zamtrios class runs it as variant 1 (module/build.py: registry DTI = donor's)
 

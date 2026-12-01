@@ -41,7 +41,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
-import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, portdata, snd4u2gu, tex
+import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, frenzy_arc, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, portdata, snd4u2gu, tex
 
 NAME = 'shrouded_nerscylla'
 ALLOC = alloc.monster(NAME)
@@ -223,30 +223,14 @@ def motion_bank(S, gfile, b, notes):
 
 # ---- AI table (notes/plan.md "AI table"). 4U em027_cmd serves em 27 and 96: their differences are EMC op 0x46 blocks, a switch on the em number (g0 s2 s3 s6, g1 s106). Our table serves her only, so each
 # block is reduced to her body. GU's table has no such switch (it dropped her). GU's language replaces 4U's where the engine needs it: EMC_GU = the area move g0 s0, patrol g0 s1, next areas g0 s12 (GU ops 0x94 0x95, area_select),
-# g0 s17 and g1 s83 s84 (GU's stage numbers; on stage 5 the same default as 4U's), g20 s0. Group 16 = GU's (empty; 4U's rest group, which GU never selects, Black Gravios' check). 4U's op 0x87 (W+0x53a, frenzy, G: GU has no
-# frenzy state) keeps its else body. 4U stage cases in kept scripts (g1 s44 s80 s81 s82 s94) get GU's numbers: 4U Dunes 17 / 18 -> GU 5 (STAGE_CASE). GU's extra entries are appended: g0 s24, g1 s107.. (GU's class picks group-1 scripts by
+# g0 s17 and g1 s83 s84 (GU's stage numbers; on stage 5 the same default as 4U's), g20 s0. Group 16 = GU's (empty; 4U's rest group, which GU never selects, Black Gravios' check). Op 0x87 (a target-in-area test in both
+# games, 4U 0x953818, C) and op 0x80 (the frenzy test the core frenzy engine answers) blocks stay whole. 4U stage cases in kept scripts (g1 s44 s80 s81 s82 s94) get GU's numbers: 4U Dunes 17 / 18 -> GU 5 (STAGE_CASE). GU's extra entries are appended: g0 s24, g1 s107.. (GU's class picks group-1 scripts by
 # number, area_act_tbl 107..114).
 EMC_LEN_TABLE, EMC_LEN_COUNT = emc.LEN_TABLE, emc.LEN_COUNT
 EMC_GU = {(0, 0), (0, 1), (0, 12), (0, 17), (1, 83), (1, 84), (20, 0)}
 EMC_GU_GROUPS = (16,)
-EMC_4U_ONLY = {0x03, 0x05, 0x40, 0x46, 0x49, 0x4a, 0x7e, 0x8a, 0x8b, 0x8c, 0x8d, 0x87}
+EMC_4U_ONLY = {0x03, 0x05, 0x40, 0x46, 0x49, 0x4a, 0x7e, 0x8a, 0x8b, 0x8c, 0x8d}
 STAGE_CASE = {2: 0xFF, 3: 13, 17: 5, 18: 5}        # 4U stage -> GU stage in a kept `2a 01 NN` case (4U Sunken Hollow: not a GU stage, so no case holds)
-OP_FRENZY = 0x87
-
-
-def emc_else_only(s, lens, op):
-    """a script with its `op` blocks (IF t / ELSE f / END) reduced to the else body: the state op asks for does not exist here"""
-    out, frames = bytearray(), []
-    for t in emc.tokens(s, lens):
-        if t[0] == op:
-            if t[1] == 0x00: frames.append(False)
-            elif t[1] == 0x02: frames[-1] = True
-            elif t[1] == 0xff: frames.pop()
-            else: raise AssertionError(('a case in a frenzy block', t.hex()))
-            continue
-        if all(frames): out += t
-    assert not frames, 'unbalanced frenzy block'
-    return bytes(out)
 
 
 def stage_cases(s, lens):
@@ -268,7 +252,7 @@ def cmdtbl(d4, gu, img, notes):
     assert len(u4) == 23 and len(g) == 21 and not u4[21] and not u4[22], 'EMC group layout changed'
     ops = lambda s: {t[0] for t in emc.tokens(s, lens)}
     assert not any(ops(x) & {0x92} for gr in g for x in gr), 'GU has a variant switch now'
-    out, own, same, frenzy = [], [], [], []
+    out, own, same = [], [], []
     for gi in range(21):
         if gi in EMC_GU_GROUPS:
             out.append(list(g[gi])); continue
@@ -278,9 +262,6 @@ def cmdtbl(d4, gu, img, notes):
             if (gi, k) in EMC_GU:
                 scripts.append(gv); continue
             mine = emc.em_only(s, 96, lens)
-            if OP_FRENZY in ops(mine):
-                frenzy.append((gi, k))
-                mine = emc_else_only(mine, lens, OP_FRENZY)
             mine = stage_cases(mine, lens)
             assert not ops(mine) & EMC_4U_ONLY, ('4U op left', gi, k, sorted(ops(mine) & EMC_4U_ONLY))
             (same if mine == gv else own).append((gi, k))
@@ -288,8 +269,8 @@ def cmdtbl(d4, gu, img, notes):
         assert len(scripts) <= len(g[gi]), gi
         out.append(scripts + list(g[gi][len(scripts):]))
     assert [len(x) for x in out] == [len(x) for x in g], 'our table must carry every GU entry number'
-    notes.append('AI table: 4U em027_cmd for em 96; GU\'s %s; GU\'s group %s; GU extra entries appended (%s); %d scripts equal to GU\'s, her own bodies in %s; frenzy branches cut in %s' % (
-        sorted(EMC_GU), list(EMC_GU_GROUPS), ['g%d s%d..s%d' % (gi, len(u4[gi]), len(g[gi]) - 1) for gi in range(21) if len(g[gi]) > len(u4[gi])], len(same), own, frenzy))
+    notes.append('AI table: 4U em027_cmd for em 96; GU\'s %s; GU\'s group %s; GU extra entries appended (%s); %d scripts equal to GU\'s, her own bodies in %s' % (
+        sorted(EMC_GU), list(EMC_GU_GROUPS), ['g%d s%d..s%d' % (gi, len(u4[gi]), len(g[gi]) - 1) for gi in range(21) if len(g[gi]) > len(u4[gi])], len(same), own))
     return emc.build(out, ver)
 
 
@@ -768,6 +749,10 @@ def main():
     gu_pel_c = [d for p, t, d in gents if t == efl4u2gu.T['PEL'] and p == 'effect\\pel\\em\\em070_00c']
     assert len(gu_pel_c) == 1, 'GU em070_00c'
     ents += effects(S, gfile(17), gu_pel_c[0], {b: gfile(18 + b) for b in BANKS}, notes)
+    # the frenzy aura (module/frenzy.c): the MEF's aura / start records (1013..1015, 1016, 1018, 1019, 1026) as PEL u list-2 records + 3000 after GU's; its
+    # EFL em096_028 and the files it names are shipped by effects() already (the start burst's qe013 files added), in her conversion: kept
+    ents, aura_notes = frenzy_arc.add_aura('em070_01', 96, SRC_4U, ents)
+    notes += aura_notes
     own[17] = (PEL_U, efl4u2gu.T['PEL'])
     for b in BANKS:
         own[18 + b] = (PSL % b, efl4u2gu.T['PSL'])

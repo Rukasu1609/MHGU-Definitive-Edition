@@ -1005,6 +1005,31 @@ def em089_set(log):
     return effect_set(em089_spec(), log)
 
 
+def resources(S, need, conv, log, spec):
+    """the textures, animations and effect models of `need` (paths an EFL names) into conv[kind][path]"""
+    for p in sorted(need):
+        found = [t for (q, t) in S if q == p]
+        if not found:
+            log.append('MISSING resource %s (named by an EFL)' % p); continue
+        for t in found:
+            if t == T['TEX']: conv['TEX'][p] = convert_tex(S[(p, t)])
+            elif t == T['EAN']: conv['EAN'][p] = convert_ean(S[(p, t)])
+            elif t == T['MOD']:
+                mrl4 = S.get((p, T['MRL']))
+                try:
+                    fill = spec.get('solid_fills', {}).get(p, spec.get('solid_fill', (255, 255, 255, 255)))
+                    gmod, gmrl, mtex = convert_model(p, S[(p, t)], mrl4, fill, spec.get('solid_templates', {}).get(p))
+                except (Exception, SystemExit) as e:
+                    log.append('MODEL %s NOT converted: %s' % (p, e)); continue
+                conv['MOD'][p], conv['MRL'][p] = gmod, gmrl
+                for tp in mtex:
+                    if tp not in conv['TEX'] and (tp, T['TEX']) in S:
+                        conv['TEX'][tp] = convert_tex(S[(tp, T['TEX'])])
+                    elif (tp, T['TEX']) not in S:
+                        log.append('MISSING texture %s (material of %s)' % (tp, p))
+                log.append('MODEL %s: %d materials' % (p, len(modlib.parse(gmod)['material_names'])))
+
+
 def effect_set(spec, log):
     """A 4U monster's effects in GU form: {(path, type): bytes} in arc load order (textures, animations, effect
     models, EFLs, PEL u, PSLs). spec: arc (its 4U arc), stage_unpacked (unpacked 4U stage arcs, lowest priority),
@@ -1059,27 +1084,7 @@ def effect_set(spec, log):
                    ('; ' + '; '.join(l)) if l else ''))
         need |= set(efl_paths(d4))
     need |= set(spec.get('models', []))      # effect models the module creates itself (no EFL names them)
-    for p in sorted(need):
-        found = [t for (q, t) in S if q == p]
-        if not found:
-            log.append('MISSING resource %s (named by an EFL)' % p); continue
-        for t in found:
-            if t == T['TEX']: conv['TEX'][p] = convert_tex(S[(p, t)])
-            elif t == T['EAN']: conv['EAN'][p] = convert_ean(S[(p, t)])
-            elif t == T['MOD']:
-                mrl4 = S.get((p, T['MRL']))
-                try:
-                    fill = spec.get('solid_fills', {}).get(p, spec.get('solid_fill', (255, 255, 255, 255)))
-                    gmod, gmrl, mtex = convert_model(p, S[(p, t)], mrl4, fill, spec.get('solid_templates', {}).get(p))
-                except (Exception, SystemExit) as e:
-                    log.append('MODEL %s NOT converted: %s' % (p, e)); continue
-                conv['MOD'][p], conv['MRL'][p] = gmod, gmrl
-                for tp in mtex:
-                    if tp not in conv['TEX'] and (tp, T['TEX']) in S:
-                        conv['TEX'][tp] = convert_tex(S[(tp, T['TEX'])])
-                    elif (tp, T['TEX']) not in S:
-                        log.append('MISSING texture %s (material of %s)' % (tp, p))
-                log.append('MODEL %s: %d materials' % (p, len(modlib.parse(gmod)['material_names'])))
+    resources(S, need, conv, log, spec)
     for p in spec.get('model_renderer', ()):
         import stage4u2gu
         gmod, mats = stage4u2gu.convert_models([(S[(p, T['MOD'])], '')])

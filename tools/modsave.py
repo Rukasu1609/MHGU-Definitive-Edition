@@ -162,7 +162,8 @@ def bit_ranges():
 def quest_bits(reg=None):
     """[(list index, quest ID)] of the quest list entries that are the mod's: the renamed GU slots (quest_slots, at
     their index in GU's quest_group) and the appended block from index 1509 (module/quest.c quest_group_append: every
-    quest_append monster's quests in registry order, each followed by the tours listed after it)"""
+    quest_append monster's quests in registry order, each followed by the map and shared packages' quests listed after
+    it, alloc.pkg_quests order)"""
     sys.path.insert(0, HERE)
     import alloc
     reg = reg or alloc.load()
@@ -172,7 +173,7 @@ def quest_bits(reg=None):
     for m in ms:
         for q, s in zip(m.get('quests', []), m.get('quest_slots', [])) if not m.get('quest_append') else ():
             if s in slots: out.append((slots[s], q))
-    tours = alloc.tours(reg)
+    tours = alloc.pkg_quests(reg)
     for mi, m in enumerate(ms):
         if not m.get('quest_append'): continue
         for q in m.get('quests', []):

@@ -16,7 +16,8 @@
  * HUD status icons (icons_hud_own): GU's 0x63487c sets the cell of its status sprites with 0x56e6a8 (kind 6) on
  * quest_eng.arc HD_hud_icon, never rebinding. A caller (em089_tarhunter.c: tar = GU's web, cell 22) points the
  * sprite at a copy of its entry whose rTexture is our HUD atlas (tools/ui_icons.py HUD_ATLASES: GU's size, our art
- * in GU's cells) and back with GU's bind 0xa4faf0 and the sprite's own ID. */
+ * in GU's cells) and back with GU's bind 0xa4faf0 and the sprite's own ID. Item icons (icons_item_own): the same for
+ * an item sprite of resident HD_cmn_icon and our item atlas (tools/ui_icons.py ITEM_ATLASES; wystone.c wyb_window). */
 #include <stdint.h>
 #include "game.h"
 #include "util.h"
@@ -38,15 +39,17 @@ typedef void *(*res_get_t)(void *mgr, void *dti, const char *path, uint32_t mode
 #define gui_tex_entry FN(uint8_t *(*)(void *, uint32_t), 0xb80fd0)   /* (sprite +0x78, id) -> 64-byte entry */
 #define gui_bind      FN(void (*)(void *, uint32_t), 0xa4faf0)       /* (sprite, id): GU's texture bind */
 
-enum { ATLAS_MICON, ATLAS_HUD };
-static const struct { uint32_t w, h; const char *path; } s_atlas[2][2] = {
+enum { ATLAS_MICON, ATLAS_HUD, ATLAS_ITEM, ATLAS_N };
+static const struct { uint32_t w, h; const char *path; } s_atlas[ATLAS_N][2] = {
     { { 512, 512, "mhgu_de\\micon_sd" },       /* GU's micon01 size */
       { 1024, 1024, "mhgu_de\\micon_hd" } },   /* HD UI v4's */
     { { 256, 256, "mhgu_de\\hudicon_sd" },     /* GU's HD_hud_icon size */
       { 1024, 1024, "mhgu_de\\hudicon_hd" } }, /* HD UI v4's */
+    { { 512, 1024, "mhgu_de\\itemicon_sd" },    /* GU's HD_cmn_icon size */
+      { 1024, 2048, "mhgu_de\\itemicon_hd" } }, /* HD UI v4's */
 };
-static void *s_tex[2][2];
-static uint8_t s_tried[2][2];
+static void *s_tex[ATLAS_N][2];
+static uint8_t s_tried[ATLAS_N][2];
 static uint8_t s_pool[POOL][64];            /* entry copies: kept for good, sprites point at them */
 static uint32_t s_pool_n;
 static uint8_t s_board;
@@ -68,20 +71,20 @@ static void *atlas(uint32_t set, const uint8_t *ref)
         uint8_t *t = s_tex[set][k];
         return t && FIELD(uint32_t, t, 0xdc) == w && FIELD(uint32_t, t, 0xe0) == h && FIELD(void *, t, 0xd0) ? t : 0;
     }
-    static uint8_t s_logged[2];
+    static uint8_t s_logged[ATLAS_N];
     if (!s_logged[set]++) logf("mhgu-de: no icon atlas (set %u) for a %ux%u texture", set, w, h);
     return 0;
 }
 
 /* a copy of entry e drawing texture t; one per entry layout (flags +4, rect +8..+0xe: what the draw path reads
- * besides +0x28), refreshed from the latest .gui so its other words stay current */
+ * besides +0x28) and texture, refreshed from the latest .gui so its other words stay current */
 static uint8_t *entry_copy(const uint8_t *e, void *t)
 {
     uint32_t k = 0;
     for (; k < s_pool_n; k++) {
         uint32_t i = 4;
         while (i < 16 && s_pool[k][i] == e[i]) i++;
-        if (i == 16) break;
+        if (i == 16 && FIELD(void *, s_pool[k], 0x28) == t) break;
     }
     if (k == POOL) return 0;
     if (k == s_pool_n) s_pool_n++;
@@ -196,25 +199,27 @@ int board_byte_c(uint32_t *regs)
     return 0;
 }
 
-void icons_hud_own(uint8_t *spr, int on)
+/* icons_hud_own / icons_item_own: sprite spr draws our atlas of set `set` in place of its own texture (on), or its
+ * own again (off). 1 = spr draws our atlas now */
+static int own(uint8_t *spr, uint32_t set, int on)
 {
     uint32_t id = FIELD(uint32_t, spr, 0x100);
     int o = own_find(spr);
     if (!on) {
-        if (o < 0 || !ours(id)) return;
+        if (o < 0 || !ours(id)) return 0;
         s_own[o].spr = 0;                    /* first: tex_bind_c would keep the bind off */
         gui_bind(spr, s_own[o].id[0]);
-        return;
+        return 0;
     }
-    if (o >= 0 && ours(id)) return;
+    if (o >= 0 && ours(id)) return 1;
     uint8_t *e = FIELD(void *, spr, 0x78) ? gui_tex_entry(FIELD(void *, spr, 0x78), id) : 0;
-    void *t = e && FIELD(void *, e, 0x28) ? atlas(ATLAS_HUD, FIELD(uint8_t *, e, 0x28)) : 0;
+    void *t = e && FIELD(void *, e, 0x28) ? atlas(set, FIELD(uint8_t *, e, 0x28)) : 0;
     uint8_t *c = t ? entry_copy(e, t) : 0;
     static uint32_t s_n;
     if (!c) {
-        if (++s_n <= 10) logf("mhgu-de: HUD icon sprite %x: no atlas (ID %x entry %x)", (uint32_t)(uintptr_t)spr,
-                              id, (uint32_t)(uintptr_t)e);
-        return;
+        if (++s_n <= 10) logf("mhgu-de: icon sprite %x (set %u): no atlas (ID %x entry %x)", (uint32_t)(uintptr_t)spr,
+                              set, id, (uint32_t)(uintptr_t)e);
+        return 0;
     }
     FIELD(uint32_t, spr, 0x100) = OUR_TEX_ID | (uint32_t)((c - s_pool[0]) / 64);
     FIELD(uint8_t *, spr, 0x104) = c;
@@ -224,5 +229,10 @@ void icons_hud_own(uint8_t *spr, int on)
     }
     s_own[o].tab = FIELD(void *, spr, 0x78);
     s_own[o].id[0] = s_own[o].id[1] = id;
-    if (++s_n <= 10) logf("mhgu-de: HUD icon sprite %x: our atlas (GU ID %x)", (uint32_t)(uintptr_t)spr, id);
+    if (++s_n <= 10) logf("mhgu-de: icon sprite %x (set %u): our atlas (GU ID %x)", (uint32_t)(uintptr_t)spr, set, id);
+    return 1;
 }
+
+void icons_hud_own(uint8_t *spr, int on) { own(spr, ATLAS_HUD, on); }
+
+int icons_item_own(uint8_t *spr, int on) { return own(spr, ATLAS_ITEM, on); }

@@ -3,7 +3,10 @@ name = "monoblos"
 kind = "monster"
 title = "Monoblos"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "1.0.3"       # bump on every published change of this monster's files (data, assets or code); 1.0.3:
+version = "1.0.4"       # bump on every published change of this monster's files (data, assets or code); 1.0.4:
+                        # 4U's overcome effect in the arc (MEF 1031 -> PEL 4031, tools/frenzy_arc.py aura);
+                        # the 4U frenzy aura in the arc (PEL u 4013..4015 from 4U MEF 1013..1015) for the core frenzy
+                        # engine; 1.0.3:
                         # rebuilt on Arch: arcs recompressed, same content; 1.0.2:
                         # 4U's fully random reward lists (flags 0x8003) as GU condition 2 (tools/quest4u.py rem_4u;
                         # was 1: their first item always drawn): rows B of 1057, 1058, 10784, 10785; 1.0.1:

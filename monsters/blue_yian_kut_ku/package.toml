@@ -3,7 +3,11 @@ name = "blue_yian_kut_ku"
 kind = "monster"
 title = "Blue Yian Kut-Ku"
 class = "Bird Wyvern"      # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.2.5"       # bump on every published change of this monster's files (data, assets or code); 0.2.5: his
+version = "0.2.6"       # bump on every published change of this monster's files (data, assets or code); 0.2.6:
+                        # 4U's overcome effect in the arc (MEF 1031 -> PEL 4031, tools/frenzy_arc.py aura); his
+                        # frenzy eye self-lit, eye and veins on his own 4U em008 texture (em008_01_01_BM);
+                        # the 4U frenzy layer for the core frenzy engine (his em008 tint, frenzy eye and veins in
+                        # group 50, the aura and start records in his PEL u; no 4U fixed quest frenzies him); 0.2.5: his
                         # bank-4 sounds (own sound call = GU's + 4U's bank-4 records) and the grey rock chunks of
                         # em008_000 hidden (issue #6 rule; GU drew them white); 0.2.4: file
                         # IDs 0x10d00.. (off the maintainer's draft #58's claims); 0.2.3: GU

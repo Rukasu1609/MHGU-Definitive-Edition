@@ -1,0 +1,49 @@
+# Apex package: 4U's 8 Apex monsters as variant 3 of their parents (allocations.toml, the 8 apex_* entries), their full
+# arcs (monsters/apex/tools/build_apex_arc.py), the 15 Apex quests and the Wystones
+# (notes/apex-wystones.md, the maintainer's Phase 5 decisions of 2026-11-29); its 15 quests: tools/build_apex_quest.py.
+name = "apex"
+kind = "monster"
+title = "Apex"
+version = "0.0.2"          # bump on every published change of its files
+                           # 0.0.2 (2026-11-30): + 11394 (4U m11018, Apex Tigrex on Sunken Hollow), requires
+                           # sunken_hollow; items moved to 3079..3081 (the frenzy package's Wystones took
+                           #        3071..3078; unreleased); the arcs: 4U's Lv2 specular relative to GU's material,
+                           #        4U's overcome effect (MEF 1031 -> PEL 4031); playtest 2: 11383 / 11385 / 11392
+                           #        with the Battlequarters questPlus (they failed at once) and the arena area 2,
+                           #        the arcs' frenzy eyes self-lit on 4U's textures and constants, Apex Zinogre's
+                           #        second eye light, the Wystones' use effect (PEL 2900 / 2901)
+                           # 0.0.1: IDs claimed, arcs built, untested
+requires_core = "3.2.0"    # PLACEHOLDER: the core with the frenzy engine; the Apex engine (state, alias hooks) bumps it
+requires = ["frenzy", "heavens_mount", "battlequarters", "sunken_hollow"]   # an Apex is frenzied too (the frenzy
+                           # engine) and 11037 has frenzied GU-native bosses (their frenzy arcs); 11391 runs on
+                           # Heaven's Mount, 11392 / 11383 / 11385 on Battlequarters, 11394 on Sunken Hollow
+                           # (allocations.toml stage_alias)
+code = "apex"              # C prefix of its module code (monsters/apex/module)
+
+[titles]                   # the installer card's title per installer language, as a bundle's (tools/release.py
+en = "Apex"                # shown_names: no class, since the 8 span five, and no NAME, since they show their parents'
+fr = "Apex"                # names); 4U's own word in its five languages (4U Menu text 825, C); Chinese: no official
+de = "Apex"                # word (4U had no Chinese release), the community's 極限個體 (G: the maintainer to confirm)
+it = "Apex"
+es = "Apex"
+zh_TW = "極限個體"
+zh_CN = "极限个体"
+
+[subtitles]                # the card's second line per installer language
+en = "MH4U's Apex monsters"
+fr = "Les monstres Apex de MH4U"
+de = "Die Apex-Monster aus MH4U"
+it = "I mostri Apex di MH4U"
+es = "Los monstruos Apex de MH4U"
+zh_TW = "MH4U的極限個體怪物"
+zh_CN = "MH4U的极限个体怪物"
+
+[gu_classes]               # each entry runs on its parent's GU class (module/build.py: registry DTI = donor's)
+apex_rajang = "uEm023_00"
+apex_deviljho = "uEm043_00"
+apex_zinogre = "uEm057_00"
+apex_gravios = "uEm004_00"       # GU's Basarios / Gravios class (as Black Gravios)
+apex_diablos = "uEm007_00"
+apex_tidal_najarala = "uEm068_00"
+apex_tigrex = "uEm032_00"
+apex_seregios = "uEm077_00"

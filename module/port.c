@@ -8,6 +8,7 @@
 #include "util.h"
 #include "game.h"
 #include "port.h"
+#include "frenzy.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
@@ -30,14 +31,14 @@ typedef void (*fs_close_t)(fs_file f);
 #define FORMAT 2u          /* 2: every text in the 7 languages of items.c LANGS (core 2.1.0) */
 static uint8_t s_pool[POOL_SIZE] __attribute__((aligned(16)));
 static uint32_t s_pool_used;
-static const uint8_t *s_data[PORT_D];
-static uint32_t s_state[PORT_D];        /* 0 not tried, 1 loading, 2 loaded, 3 missing / invalid */
+static const uint8_t *s_data[PORT_DATA_N];
+static uint32_t s_state[PORT_DATA_N];   /* 0 not tried, 1 loading, 2 loaded, 3 missing / invalid */
 static uint32_t s_installed[PORT_N];    /* 0 not checked, 1 yes, 2 no */
 uint32_t port_manifests[PORT_N][51] __attribute__((aligned(4)));
 
 static char *put(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 
-/* the header's char name[16] = the monster's name, cut to 16 bytes (NUL-padded when shorter: tools/portdata.py) */
+/* the header's char name[16] = the entry's name, cut to 16 bytes (NUL-padded when shorter: tools/portdata.py) */
 static int header_name_eq(const char *h, const char *name)
 {
     for (int i = 0; i < 16; i++) {
@@ -53,18 +54,12 @@ static void sleep_ns(uint32_t ns)          /* svcSleepThread */
     __asm__ volatile("svc #0x0b" : "+r"(r0), "+r"(r1) : : "memory");
 }
 
-/* data slot m: port_monsters[m], or a map's own data file (port_map_data[m - PORT_N]: em_id 0 in its header) */
-static const char *data_name(int m)
-{
-    return m < PORT_N ? port_monsters[m].name : port_map_data[m - PORT_N];
-}
-
 /* header 32 B {"MH4P", u16 format, u16 sections, char name[16], u32 version, u32 em_id}, sections 12 B each
  * {tag, offset, size} (tools/portdata.py) */
 static int valid(int m, const uint8_t *d, uint32_t size)
 {
-    const char *name = data_name(m);
-    uint32_t n = size >= 32 ? FIELD(uint16_t, d, 6) : 0, em = m < PORT_N ? port_monsters[m].em_id : 0;
+    const char *name = port_data_names[m];
+    uint32_t n = size >= 32 ? FIELD(uint16_t, d, 6) : 0, em = m < PORT_N ? port_monsters[m].em_id : 0;  /* map, shared: 0 */
     if (size < 32 || FIELD(uint32_t, d, 0) != 0x5034484du || FIELD(uint16_t, d, 4) != FORMAT ||
         !header_name_eq((const char *)d + 8, name) || FIELD(uint32_t, d, 28) != em || 32 + 12 * n > size) {
         logf("mhgu-de: %s data: bad header (format %u, em %x), not used", name, size >= 32 ? d[4] : 0,
@@ -95,7 +90,7 @@ static const uint8_t *section_of(const uint8_t *d, const char *tag, int nth, uin
 
 static int load(int m)
 {
-    const char *name = data_name(m);
+    const char *name = port_data_names[m];
     char path[80];
     fs_file f;
     int64_t size = 0;
@@ -122,7 +117,8 @@ static int load(int m)
     uint32_t v = FIELD(uint32_t, s_data[m], 24);
     logf("mhgu-de: %s data %u.%u.%u loaded (%u bytes, %u sections)", name, v >> 16, (v >> 8) & 0xff, v & 0xff,
          (uint32_t)size, FIELD(uint16_t, s_data[m], 6));
-    /* the registry manifest of its index (reg_files[index] = port_manifests[m]); a map's data file has none */
+    /* the registry manifest of its index (reg_files[index] = port_manifests[m]); a map's or shared package's data
+     * file has none */
     uint32_t fsz;
     const uint8_t *fs = m < PORT_N ? section_of(s_data[m], "FILE", 0, &fsz) : 0;
     if (fs && fsz >= 8 + 51 * 4) {
@@ -149,7 +145,7 @@ int port_data(int m)
 
 void port_load_all(void)
 {
-    for (int m = 0; m < PORT_D; m++) port_data(m);
+    for (int m = 0; m < PORT_DATA_N; m++) port_data(m);
 }
 
 const uint8_t *port_section(int m, const char *tag, int nth, uint32_t *size)
@@ -211,22 +207,24 @@ int port_tour_of(uint32_t quest_id)
     return -1;
 }
 
-/* a tour ships in its map's package: its questData file and the map's stage arc */
+/* a tour ships in its map's package: its questData file and the map's stage arc; a shared package's quest: its
+ * questData file (the package's own files come with it), and its map's stage arc when it runs on one */
 int port_tour_present(int t)
 {
     static uint8_t s_present[PORT_TOUR_N + 1];       /* 0 not checked, 1 yes, 2 no */
     if (t < 0 || t >= PORT_TOUR_N) return 0;
     if (!s_present[t]) {
         const struct port_tour *pt = &port_tours[t];
-        s_present[t] = questdata_present(pt->quest) && pt->stage && port_stage_installed(&port_stages[pt->stage - 1])
-                       ? 1 : 2;
-        logf("mhgu-de: tour %u (%s) %s", pt->quest, port_stages[pt->stage ? pt->stage - 1 : 0].name,
-             s_present[t] == 1 ? "present" : "NOT present");
+        s_present[t] = questdata_present(pt->quest) && (pt->stage ? port_stage_installed(&port_stages[pt->stage - 1])
+                                                                  : !pt->tour) ? 1 : 2;
+        logf("mhgu-de: %s %u (%s) %s", pt->tour ? "tour" : "package quest", pt->quest,
+             pt->stage ? port_stages[pt->stage - 1].name : "GU stage", s_present[t] == 1 ? "present" : "NOT present");
     }
     return s_present[t] == 1;
 }
 
-/* present = nativeNX/loc/quest/questData/questData_%07d.ext exists */
+/* present = nativeNX/loc/quest/questData/questData_%07d.ext exists, a quest on a map of its own (quest_maps) has that
+ * map, and, when it has a frenzied GU-native boss, its frenzy arc (the frenzy package it requires) */
 int port_quest_present(int m, int k)
 {
     static uint8_t s_present[PORT_N][PORT_QUESTS];   /* 0 not checked, 1 yes, 2 no */
@@ -237,7 +235,16 @@ int port_quest_present(int m, int k)
     put(p, ".ext");
     uint32_t r = fs_entry_type(&type, path);
     s_present[m][k] = !r && type == 1 ? 1 : 2;
+    int s = port_quest_stage(m, id);
     if (s_present[m][k] != 1) logf("mhgu-de: %s quest %u NOT present (%s)", port_monsters[m].name, id, path);
+    else if (s && s != port_monsters[m].stage && !port_stage_installed(&port_stages[s - 1])) {   /* quest_maps */
+        s_present[m][k] = 2;
+        logf("mhgu-de: %s quest %u NOT present (its map %s is missing)", port_monsters[m].name, id, port_stages[s - 1].name);
+    }
+    else if (!frenzy_quest_ready(id)) {             /* a frenzied GU-native boss without its arc (frenzy.c) */
+        s_present[m][k] = 2;
+        logf("mhgu-de: %s quest %u NOT present (its frenzy arcs are missing)", port_monsters[m].name, id);
+    }
     return s_present[m][k] == 1;
 }
 
@@ -306,13 +313,20 @@ int port_running_quest(int *which)
     return m >= 0 && port_installed(m) ? m : -1;
 }
 
+int port_quest_stage(int m, uint32_t id)
+{
+    for (int i = 0; i < port_quest_map_n; i++)
+        if (port_quest_maps[i].quest == id) return port_quest_maps[i].stage;
+    return port_monsters[m].stage;
+}
+
 const struct port_stage *port_running_stage(void)
 {
     uint32_t id = port_quest_id();
-    int m = port_quest_owner(id, 0), t;
-    if (m >= 0) return port_monsters[m].stage && port_installed(m) ? &port_stages[port_monsters[m].stage - 1] : 0;
+    int m = port_quest_owner(id, 0), t, s = m >= 0 ? port_quest_stage(m, id) : 0;
+    if (m >= 0) return s && port_installed(m) ? &port_stages[s - 1] : 0;
     t = port_tour_of(id);
-    return t >= 0 && port_tour_present(t) ? &port_stages[port_tours[t].stage - 1] : 0;
+    return t >= 0 && port_tours[t].stage && port_tour_present(t) ? &port_stages[port_tours[t].stage - 1] : 0;
 }
 
 /* port_running_stage, only while the running quest's stage is the map's GU stage: a monster with a map can have quests

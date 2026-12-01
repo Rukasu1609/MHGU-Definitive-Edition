@@ -44,9 +44,11 @@
  *
  * Fixes: cmdtbl() merges g0 s3's 0x80 block and its 0x91 else (R twice, the same bytes) into one 0x80 block: if
  * (W+0x53a || bit 32) R. The two hooks below answer 4U's tests for Stygian; every other monster and id keeps GU's code.
- * The rest flags have no GU field and their 4U setters and clears are not ported (em057_01_start.c logs the 1/39 1/41
- * 1/43 stores; 1/36 is a KEEP row; 0x93f6e4, 0x937664, 0x924b18 have no port), so sz_rest_w4u() answers 0 for now (a
- * logged gap) and the hooks give GU's values until the rest state is ported: id 11 -> 0, op 0x80 -> rec+0x5e08 & 32.
+ * These "rest flags" are 4U's frenzy / Apex state (notes/frenzy-apex.md), which the core frenzy engine now keeps:
+ * sz_rest_w4u() reads it (frenzy_flag). Neither hook is wired: id 11 is read only by g16 s0, the frenzy start selector,
+ * which GU's AI never requests (the engine swaps the pick for its own start action and picks 4U's first / later chain
+ * from the same W+0x544, module/frenzy.c), and op 0x80 is answered for every monster by frenzy_op80 (0xc9b58); this
+ * hook's extra bit-32 (Apex) test waits for Apex (Phase 5).
  * Multiplayer: conditions and ops run where the AI runs (the controlling machine, this+0x7420); nothing changes for
  * the others.
  *
@@ -58,6 +60,7 @@
  * and 2, his G quests 5); GU's HR quests are 3. Test builds with TEST_QUEST_RANK give his quests that rank (below). */
 #include "em057_01.h"
 #include "alloc.h"
+#include "frenzy.h"
 #ifdef TEST_QUEST_RANK
 #include "port.h"
 #endif
@@ -99,13 +102,13 @@ int em057_01_rank_c(uint32_t *regs)
 }
 #endif
 
-/* 4U rest flags with no GU field (W+0x53a, W+0x544, W+0x545): read as 0 until their setters and clears are ported
- * (file header); site = the 4U read */
+/* 4U's frenzy fields (W+0x53a frenzied, W+0x544 frenzied once, W+0x545 Apex once) as the core frenzy engine keeps
+ * them (module/frenzy.c frenzy_flag: 0 without a frenzy state, 0x545 stays 0 until Apex); site = the 4U read */
 uint32_t sz_rest_w4u(void *self, uint32_t field, uint32_t site)
 {
-    (void)self;
-    if (ai_line(site)) logf("szport: AI reads 4U W+0x%x as 0: rest state not ported, no GU field (4U %x)", field, site);
-    return 0;
+    uint32_t v = frenzy_flag(self, field);
+    if (ai_line(site)) logf("szport: AI reads 4U W+0x%x = %u from the frenzy engine (4U %x)", field, v, site);
+    return v;
 }
 
 /* GU uEm057_00 slot 133 0xef2fd0(self, id) entry: id 11 answers 4U 0x857b48 for Stygian; other ids are the same in

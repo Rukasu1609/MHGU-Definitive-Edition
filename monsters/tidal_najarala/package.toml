@@ -2,7 +2,14 @@
 name = "tidal_najarala"
 title = "Tidal Najarala"
 class = "Snake Wyvern"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.2.14"      # bump on every published change of this monster's files (data, assets or code); 0.2.14:
+version = "0.2.15"      # bump on every published change of this monster's files (data, assets or code); 0.2.15:
+                        # 4U's overcome effect in the arc (MEF 1031 -> PEL 4031, tools/frenzy_arc.py aura);
+                        # the 4U frenzy aura in the arc (PEL u 4013..4015 from 4U MEF 1013..1015) for the core frenzy
+                        # engine; 11368 gets 4U m10822's frenzied intruders Lagombi and Rajang (GU's intruder
+                        # system, tools/quest4u.py intruders_gu; Red Khezu: not in GU) and GU's intruder board icon,
+                        # so it requires the frenzy package; her module code (em068_01.c, em068_01_fx.c) also runs
+                        # for Apex Tidal Najarala 0x344 (monsters/apex), 11453's boss while the apex package is
+                        # installed (allocations.toml upgrade_in, module/main.c standin_swap); 0.2.14:
                         # rebuilt on Arch: arcs recompressed, same content; 0.2.13:
                         # her Azure Blast HBGs' 4U crouching fire, internal ammo, recoil, reload and deviation
                         # (tools/weapons4u.py, issue #51; data only, core 3.1.0); 0.2.12:
@@ -28,6 +35,7 @@ version = "0.2.14"      # bump on every published change of this monster's files
                         # Najarala (notes/plan.md)
 requires_core = "2.0.0"    # oldest core module (exefs) that runs this version: the first with her hooks and the
                            # weapons' own sharpness (KIRX, module/gear.c)
+requires = ["frenzy"]      # packages it needs besides the core: 11368's frenzied intruders (em0NN_15 arcs)
 code = "em068_01"          # C prefix of its module code (hooks gated on GU variant 1)
 gu_class = "uEm068_00"     # GU's Najarala class runs it as variant 1 (module/build.py: registry DTI = donor's)
 

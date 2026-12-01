@@ -23,6 +23,7 @@
 #include "util.h"
 #include "game.h"
 #include "port.h"
+#include "frenzy.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR, SP0 };   /* SP0 = first stack argument (p2) */
 
@@ -33,6 +34,7 @@ int stage_path_c(uint32_t *regs)
 {
     uint32_t kind = regs[R2];
     const struct port_stage *s = port_running_stage();
+    frenzy_arc_path(regs);                       /* the same builder serves the enemy arcs (frenzy.c) */
     if (!s || regs[R3] != s->from || kind < 48 || kind >= 80 || !(s->kinds >> (kind - 48) & 1)) return 0;
     regs[R3] = s->folder;
     logf("port: %s stage path kind %u area %u -> m%u (quest %u)", s->name, kind, regs[SP0], regs[R3], port_quest_id());
@@ -109,10 +111,10 @@ int stage_khezu_sound_c(uint32_t *regs)
  * stage (file +20). S for the record layout, C for the reads. */
 static const struct port_stage *quest_stage(uint32_t id)  /* a listed quest's stage while its owner is installed */
 {
-    int m = port_quest_owner(id, 0), t;
-    if (m >= 0) return port_monsters[m].stage && port_installed(m) ? &port_stages[port_monsters[m].stage - 1] : 0;
+    int m = port_quest_owner(id, 0), t, s = m >= 0 ? port_quest_stage(m, id) : 0;
+    if (m >= 0) return s && port_installed(m) ? &port_stages[s - 1] : 0;
     t = port_tour_of(id);
-    return t >= 0 && port_tour_present(t) ? &port_stages[port_tours[t].stage - 1] : 0;
+    return t >= 0 && port_tours[t].stage && port_tour_present(t) ? &port_stages[port_tours[t].stage - 1] : 0;
 }
 
 static void stage_name_swap(uint32_t *regs, uint32_t rec, const char *site)

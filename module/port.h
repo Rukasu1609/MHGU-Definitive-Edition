@@ -3,17 +3,21 @@
  * symbol prefix), in registry order. Every registered monster's data file nativeNX/mhgu_de/<name>.bin always ships
  * (tables + text, tools/portdata.py); the monster counts as INSTALLED when its assets are present (its monster arc).
  * Gear / items / Notes / name come from the data file whatever is installed (IDs never move); quests, spawning and
- * quest-time hooks need the monster installed. */
+ * quest-time hooks need the monster installed. A map with no monster of its own (its board name) and a shared package
+ * that appends items (the frenzy package's Pure Frenzy Crystal) have a data file too, shipped and loaded the same way
+ * (data slots after the monsters', port_data_names). */
 #pragma once
 #include <stdint.h>
 #include "alloc.h"
 
 #define PORT_N ((int)PORT_MONSTER_COUNT)
+/* data file slots: the monsters' (0 .. PORT_N - 1), then the maps' own (allocations.toml [[map]] with [map.append]:
+ * a map with no monster of its own carries its board name, Sunken Hollow: slot PORT_N + port_stages[].data), then the
+ * shared packages' that append records ([shared.append]); their append order is port_data_order (tools/alloc.py
+ * data_entries) */
+#define PORT_DATA_N ((int)PORT_DATA_COUNT)
 #define PORT_TOUR_N ((int)PORT_TOUR_COUNT)
 #define PORT_STAGE_N ((int)PORT_STAGE_COUNT)
-/* data file slots: the monsters' (0 .. PORT_N - 1), then the maps' own (allocations.toml [[map]] with [map.append]:
- * a map with no monster of its own carries its board name, Sunken Hollow), slot PORT_N + port_stages[].data */
-#define PORT_D (PORT_N + (int)PORT_MAP_DATA_COUNT)
 #define PORT_STAGE_AREAS 13       /* area map records per alias: GU's table holds 14 pointers per stage (stage_alias.c) */
 
 /* A map's routes (package.toml [routes]): a GU monster's area file (its registry manifest's file ID) -> the alias's own
@@ -54,23 +58,40 @@ struct port_stage {
 };
 extern const struct port_stage port_stages[];       /* out/port_monsters.c */
 
-/* A map's Harvest Tour quest (allocations.toml [[map]] quests, maps/<map>/package.toml [[tour]]), in quest-list order.
- * Its intruders are GU's own (questData +0xCC.., tools/tour4u.py). */
+/* A quest a map or shared package owns, in quest-list order (tools/alloc.py pkg_quests): a map's Harvest Tour
+ * (allocations.toml [[map]] quests, maps/<map>/package.toml [[tour]]; its intruders are GU's own, questData +0xCC..,
+ * tools/tour4u.py), then a shared package's quests (allocations.toml [[shared]], shared/<name>/package.toml [[quest]]:
+ * the frenzy quests). */
 struct port_tour {
     uint32_t quest;
-    uint8_t stage;                        /* 1 + its map's port_stages index */
+    uint8_t stage;                        /* 1 + its map's port_stages index; 0 = GU's own stage (no alias) */
     int8_t after;                         /* allocations.toml append_after: listed right after this monster's quests */
+    uint8_t tour;                         /* 1 = a Harvest Tour (leads its board, always unlocked); 0 = a shared
+                                             package's quest (anchored on its board, port_boards; unlocked with it) */
 };
 extern const struct port_tour port_tours[];         /* out/port_monsters.c */
 
 /* A ported quest's place on its star board (module/quest.c tour_board_c): it follows the GU quest `after`, chosen by
- * tools/board_order.py from GU's own block order (NEWSAVE_MAPREWORK.md C10), in registry then quest order. */
+ * tools/board_order.py from GU's own block order (NEWSAVE_MAPREWORK.md C10), in registry then quest order, then the
+ * shared packages' quests. */
 struct port_board {
     uint32_t quest, after;
-    uint8_t monster, k;                   /* port_monsters index, its quests[] index */
+    uint8_t monster, k;                   /* port_monsters index, its quests[] index; PORT_BOARD_PKG = a shared
+                                             package's quest, k = its port_tours index */
 };
+#define PORT_BOARD_PKG 255
 extern const struct port_board port_boards[];       /* out/port_monsters.c */
 extern const int port_board_n;
+
+/* A monster entry's quest on another map than its stage_alias' (allocations.toml quest_maps) */
+struct port_quest_map {
+    uint32_t quest;
+    uint8_t stage;                        /* 1 + the map's port_stages index */
+};
+extern const struct port_quest_map port_quest_maps[];   /* out/port_monsters.c */
+extern const int port_quest_map_n;
+/* 1 + the port_stages index entry m's quest id runs on (its quest_maps row, else the entry's own); 0 = a GU stage */
+int port_quest_stage(int m, uint32_t id);
 #define PORT_LANGS 5          /* eng fre ger ita spa: text order in every data section */
 #define PORT_QUESTS 12        /* quests per entry (module/build.py QUESTS_PER_ENTRY) */
 
@@ -103,10 +124,10 @@ struct port_monster {
 extern const struct port_monster port_monsters[];   /* out/port_monsters.c */
 extern uint32_t port_manifests[][51];               /* registry file manifests (reg_files[index] points here) */
 
-/* data file of slot m (a monster, or PORT_N + k: a map's own, port_map_data[k]): 1 = loaded and valid (loads on the
- * first call, from any thread) */
+extern const char *const port_data_names[];        /* out/port_monsters.c: data slot -> file name <name>.bin */
+extern const uint8_t port_data_order[];            /* data slots in append order (TBLA / TXTA: their bases chain) */
+/* data file of slot m (< PORT_DATA_N): 1 = loaded and valid (loads on the first call, from any thread) */
 int port_data(int m);
-extern const char *const port_map_data[];          /* out/port_monsters.c: the maps with a data file, in slot order */
 void port_load_all(void);
 /* the nth section with this tag (several may share one), 0 if none; *size = its size */
 const uint8_t *port_section(int m, const char *tag, int nth, uint32_t *size);
@@ -123,7 +144,8 @@ int port_by_index(uint32_t index);
 uint32_t port_quest_id(void);
 int port_quest_owner(uint32_t quest_id, int *which);
 int port_running_quest(int *which);       /* owner of the current quest if installed, else -1 */
-/* tours: the port_tours index of a quest (-1 = none); 1 = its questData file and its map's stage arc are present */
+/* tours and shared packages' quests: the port_tours index of a quest (-1 = none); 1 = its questData file and its map's
+ * stage arc (when it has one) are present */
 int port_tour_of(uint32_t quest_id);
 int port_tour_present(int t);
 /* the stage of the accepted / running quest (a monster's or a tour's) while its owner is installed, else 0 */
@@ -143,6 +165,7 @@ void notes_data_loaded(int m);            /* notes.c: the monster's Notes entry,
 /* save.c: the mod's save store and per-quest leases of the save slots 105..111 (notes/save-store.md) */
 int port_lease(int m);                    /* 1 = no fixed save slot (save = "lease", or the TEST_LEASE build's) */
 uint32_t save_slot_tally(int m, uint8_t *quest);   /* the slot index monster m's quest tally counts in */
+void port_upgrade_strip(uint8_t *quest);           /* main.c: upgrade_only slots out while not installed */
 int save_slot_user(uint32_t id);          /* the monster a slot ID (0x1064..0x106a) stands for, -1 = none */
 int save_lessee_of_index(uint32_t idx);   /* the lessee slot index idx stands for, -1 = none */
 void size_slot_dress(uint32_t slot, int m);   /* main.c: the slot's size record shows m's (-1 = as built) */

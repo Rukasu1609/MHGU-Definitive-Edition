@@ -89,11 +89,14 @@ URGENT = 0x1                        # questData +0x16F bit 0 = an urgent (key) q
 #             monster sets are used instead of the template's (one on the quest's own stage)
 #   supp_tpl  the GU hub quest whose supply box and delivery groups replace the 4U quest's
 #   gu_bosses the template is GU's version of the quest: its boss records and setEmMain files stay (Najarala = stand-in)
+#   intruders {4U em: (GU ID, GU quest, boss slot)}: 4U's intruders GU has and the GU intruder record of the same rank
+#             whose rows they take (quest4u.intruders_gu)
 # Only the quests 4U has, where 4U has them (the user, 2026-11-08): all three are guild quests -> hub only. 0.2.7's village
 # copies of m10822 / m11022 (1060 / 1061) are gone; Monoblos' village / hub pairs were the exception (4U has no multiplayer quest of his).
 QUESTS = [
     # --- 4U guild quests: hub G3 / G4
-    dict(k=0, num=10822, tpl=11330, base=(11339, 0x44), supp_tpl=11330, sub=1),
+    dict(k=0, num=10822, tpl=11330, base=(11339, 0x44), supp_tpl=11330, sub=1,
+         intruders={47: (0x3d, 11312, 4), 19: (0x17, 11303, 3)}),
     dict(k=1, num=11022, tpl=11433, base=(11433, 0x2a), supp_tpl=11433, sub=4, advanced=True),
     # m11016 (Arena, 11497 until 0.2.8) is out: no Arena quests (the user, 2026-11-08). Its row was
     # dict(num=11016, tpl=11480, base=(11480, 0x44), supp_tpl=11480, sub=None, gu_bosses=True); gu_bosses / PARTNER_GU serve only it.
@@ -298,6 +301,7 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
         if supp_later:
             qd[0x58:0x60] = supp_later   # the delivery groups (quest4u.supp_4u)
         supp = map_only_start(supp, names['Map'][0], m4)
+    intr, intr_info, intr_out = [], [], []
 
     # boss records: hers = the stand-in. gu_bosses: GU's own four, in 4U's spawn order (checked); else the computed rows
     b = boss_record(base_qd, spec['base'][1])
@@ -341,7 +345,17 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
         assert _SETS.setdefault(n, bytes(se)) == bytes(se), ('setEmMain %s differs between quests' % n)
         res += [('quest\\boss\\setEmMain\\' + n, T_SET, bytes(se)),
                 ('quest\\boss\\setEmMain\\b_m00em000_00', T_SET, tpl['quest\\boss\\setEmMain\\b_m00em000_00'][1])]
-        set_refs = ref(T_SET, n) + ref(T_SET, 'b_m00em000_00') * 4
+        if spec.get('intruders'):    # the other quests keep their template's +0xCC fields
+            intr, intr_info, intr_out = quest4u.intruders_gu(
+                R, qd, q4, spec['intruders'], tpl['quest\\boss\\setEmMain\\' + tnames[0]][1],
+                lambda gid, slot: 'b_m%02dem%03d_%02d' % (stage, gid & 0xff, 70 + slot))
+            quest4u.board_icons(qd, [ICON], q4)
+        refs = [n] + ['b_m00em000_00'] * 4
+        for slot, nm, data in intr:
+            assert _SETS.setdefault(nm, data) == data, ('setEmMain %s differs between quests' % nm)
+            res.append(('quest\\boss\\setEmMain\\' + nm, T_SET, data))
+            refs[slot] = nm
+        set_refs = b''.join(ref(T_SET, r) for r in refs)
     esl_src, esl_names = tpl, tnames
     if spec.get('esl_tpl'):              # small monsters of a GU quest on the quest's own stage
         esl_src = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % spec['esl_tpl']))
@@ -382,7 +396,9 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
           '(r HP %.3f atk %.3f, target %.2f / %.2f -> %.2f / %.2f); spawns %s%s' % (
               qid, m4, tpl_id, qd[0x12], qd[0x13], stage, qd[0x16], qd[0x1F:0x24].hex(' '), qd[0x29:0x2E].hex(' '), BOSS_ID,
               (hp, atk, other) if not spec.get('gu_bosses') else tuple(boss_record(qd, BOSS_ID)[4:7]), size, *trace,
-              [s[1] for s in sp], '; 4U Apex state (em 120, +0xF %s) DROPPED (deviation)' % apex if apex else ''))
+              [s[1] for s in sp], '; 4U Apex state (em 120, +0xF %s) DROPPED (deviation)' % apex if apex else '')
+          + ('; intruders %s, %d %% from minute %d at %d %%' % (intr_info, *qd[0xCC:0xCF]) if intr_info else '')
+          + ('; 4U intruders not added (4U em): %s' % intr_out if intr_out else ''))
 
 
 def main():

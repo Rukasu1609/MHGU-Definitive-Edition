@@ -79,6 +79,11 @@ REM_EMPTY = struct.pack('<fI', 1.0, 1) + bytes(176)     # GU's rem_000000 (184 B
 #                             when it has one, else his rows (4U gives them his in every such quest of his)
 #   sub   ('break', GU target, GU code) or ('deliver',): GU type 5 {GU item, count} of the 4U delivery subquest
 #   alt   the quest names Black Gravios by ALT_ID (a real Gravios is in it)
+#   intruders {4U em: (GU ID, GU quest, boss slot)}: 4U's intruders GU has and the GU intruder record of the same rank
+#             whose rows they take (quest4u.intruders_gu)
+#   upgrade_only {4U em}: intruders there only while their upgrade is installed (allocations.toml upgrade_only: the
+#             core takes the slot out of the roll otherwise, module/main.c port_upgrade_strip); asserted: the core's
+#             chance without them = the kept-share chance of the quest built without them (its 1.0.4 bytes)
 #   waves     bosses from every 4U spawn list, in list order (Stygian's; GU spawns them in record order)
 #   hunt_all  GU objective type 3 "hunt all large monsters", rule 0 (4U names the last wave's boss)
 #   tpl_stage the template sits on another stage (its stage byte is replaced); esl_tpl = the GU quest whose small
@@ -93,12 +98,16 @@ REM_EMPTY = struct.pack('<fI', 1.0, 1) + bytes(176)     # GU's rem_000000 (184 B
 # m10923 Hollow Promise (4U Hub G2, stage 15, single hunt, C): placed on GU Hub G4 as Stygian's G quests
 # (notes/quests.md there); template q11443 (GU G4 single hunt on stage 12, the one Stygian's single G quests use);
 # ratio over 4U m10904 (G2 Gravios single hunt on stage 15: rows 61 / 102 / 82 vs Black Gravios' 61 / 104 / 82);
-# base GU q11438 (G4 Gravios single hunt). Subquest: 4U 0x204 {em 41, part 4} "Wound the chest" -> GU code 3 (S: GU
+# base GU q11438 (G4 Gravios single hunt). Intruders (4U: Iodrome 50, Azure Rathalos 30, Apex Seregios 20 at 30 %): the
+# Iodrome (q11407's G4 intruder rows) and, while the apex package is installed, the Apex Seregios (state 20, the parent
+# 0x4d named, swapped at spawn: allocations.toml apex_seregios upgrade_in / upgrade_only; GU's G4 intruder Seregios
+# q11464 slot 2 rows); 4U's Azure Rathalos left out (GU lacks it). Subquest: 4U 0x204 {em 41, part 4} "Wound the chest" -> GU code 3 (S: GU
 # Gravios' break group 3 = cond 40, the item mix of 4U break group 4, items_em005_01.py; GU code k = group k as its
 # head code 1 = cond 20, q919 / q11309)
 QUESTS = [
     dict(k=0, num=10611, tpl=10707, grav=0, base=(10767, 0x5), sub=('break', EM_ID, 7), alt=True),
-    dict(k=1, num=10923, tpl=11443, ref=(10904, 0), base=(11438, 0x5), sub=('break', EM_ID, 3)),
+    dict(k=1, num=10923, tpl=11443, ref=(10904, 0), base=(11438, 0x5), sub=('break', EM_ID, 3),
+         intruders={14: (0x10, 11407, 3), 122: (0x4d, 11464, 2)}, upgrade_only={122}),
     dict(k=2, num=10601, tpl=10739, ref=(10524, 0), ref_stars='4U has no HR6 single Gravios', base=(10767, 0x5),
          sub=('break', EM_ID, 2)),
     dict(k=3, num=911, tpl=1035, ref=(903, 1), base=(1035, 0x5), sub=('deliver',)),
@@ -326,8 +335,7 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
         recs += struct.pack('<HBBBBBBBHBB', gid, 0, 0, r[3][3], r[0], r[1], r[2], r[3][7], size, r[3][9], r[3][10])
         info.append('%#x rows %d/%d/%d size %d' % (gid, r[0], r[1], r[2], size))
     qd[0x64:0x64 + 65] = recs + bytes(65 - len(recs))
-    icons = [ICON if e == EM_4U else partner_icon(R, PARTNER_GU[e]) for e in ems]
-    qd[0xD6:0xDB] = bytes(icons + [0] * (5 - len(icons)))
+    icons = [ICON if e == EM_4U else partner_icon(R, PARTNER_GU[e]) for e in ems]   # +0xD6 once the intruders are in
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 
@@ -374,7 +382,24 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
     res.append(('quest\\supp\\supp_' + sid, T_SUPP, supp))
     plus = tnames[14]
     res.append(('quest\\plus\\questPlus_' + plus, T_PLUS, tpl['quest\\plus\\questPlus_' + plus][1]))
-    link = tlink[:8] + b''.join(ref(T_SET, n) for n in setnames) + ref(T_SET, 'b_m00em000_00') * (5 - len(setnames))
+    setnames += ['b_m00em000_00'] * (5 - len(setnames))
+    intr, intr_info, intr_out = [], [], []
+    if spec.get('intruders'):    # the other quests keep their template's +0xCC fields
+        intr, intr_info, intr_out = quest4u.intruders_gu(
+            R, qd, q4, spec['intruders'], se0,
+            lambda gid, slot: 'b_m%02dem%03d_%02d' % (stage, gid & 0xff, 70 + slot))
+        if spec.get('upgrade_only'):   # module/main.c port_upgrade_strip's chance (rounded half up) = the quest without
+            ents = quest4u.intruders_4u(q4)
+            kept = [e['weight'] for e in ents if e['em'] in spec['intruders']]
+            w = sum(e['weight'] for e in ents if e['em'] in spec['intruders'] and e['em'] not in spec['upgrade_only'])
+            assert (qd[0xCC] * w * 2 + sum(kept)) // (2 * sum(kept)) == round(quest4u.intrude_4u(q4)[0] * w / sum(
+                e['weight'] for e in ents)), (m4, 'the core\'s chance without the upgrade_only intruders')
+    quest4u.board_icons(qd, icons, q4)
+    for slot, nm, data in intr:
+        assert _SETS.setdefault(nm, data) == data, ('setEmMain %s differs between quests' % nm)
+        res.append(('quest\\boss\\setEmMain\\' + nm, T_SET, data))
+        setnames[slot] = nm
+    link = tlink[:8] + b''.join(ref(T_SET, n) for n in setnames)
     link += b''.join(ref(T_ESL, n) for n in esl)
     link += b''.join(ref(T_REM, r) for r in rem) + ref(T_SUPP, 'supp_' + sid) + ref(T_PLUS, plus)
     assert len(link) == 308
@@ -392,7 +417,9 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
           'Gravios r HP %.3f atk %.3f, target %.2f / %.2f -> %.2f / %.2f); spawns %s%s; "%s"' % (
               qid, m4, tpl_id, qd[0x12], qd[0x13], stage, qd[0x16], qd[0x1F:0x29].hex(' '), qd[0x29:0x2E].hex(' '),
               info, *trace, [(s[1], tuple(round(v) for v in s[2])) for s in sp],
-              '; 4U spawn byte +0xF %s DROPPED (deviation)' % frenzy if frenzy else '', t4['eng'][0]))
+              ('; 4U spawn byte +0xF %s DROPPED (deviation)' % frenzy if frenzy else '')
+              + ('; intruders %s, %d %% from minute %d at %d %%' % (intr_info, *qd[0xCC:0xCF]) if intr_info else '')
+              + ('; 4U intruders not added (4U em): %s' % intr_out if intr_out else ''), t4['eng'][0]))
 
 
 def main():

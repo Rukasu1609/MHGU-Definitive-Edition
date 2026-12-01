@@ -12,7 +12,10 @@ runs it (variant byte 2, notes/plan.md). 4U runs Black Diablos on Diablos' class
 em100.arc ships 84 of em099.arc's 96 files byte for byte (motions, camera, effects, sounds, sound call), and em100's
 attackdata, hitsize and bodydata equal em099's. Only his model, AI table and tuning are his own (Black Gravios' case).
   own (model: GU Diablos' recoloured, MODELS / OWN_TEX below; the rest converted from MH4U em100.arc):
-      mod\\em007_02 (+ _tail) MOD + MRL    GU em007_00's (4U em100's model = em099's, C), texture paths his
+      mod\\em007_02 (+ _tail) MOD + MRL    GU em007_00's (4U em100's model = em099's, C), texture paths his; the body
+                                           with 4U em100's frenzy layer for the core frenzy engine (module/frenzy.c):
+                                           tint Normal_to_VirusLv1 / back and the frenzy meshes (frenzy_model())
+      mod\\em007_02_01_BM, _04_BM        4U em100's textures of those meshes (his frenzy eye, his rage glow)
       mod\\em007_02_BM, _wing_BM          his 4U colours on GU em007_00's albedo detail (recolour_em007_02.py)
       mod\\em007_02_BM+A, _NM_MIRROR ...  GU em007_00's specular and normal maps under his paths
       mod\\em007_02 XFS                    GU em007_00's parts states (his 4U rows = em099's, C)
@@ -22,9 +25,11 @@ attackdata, hitsize and bodydata equal em099's. Only his model, AI table and tun
                                            equal)
       cmd_tbl\\em007_02_cmdtbl             his 4U em100_cmd in GU's language (cmdtbl())
       hagi\\hagi_s0..s4_em007_02           carves: 4U G tables in s4, GU's filler in s0..s3 (tools/hagi_em007_02.py)
+      effect\\pel\\em\\em007_02u           GU em007_00u + the frenzy aura and start records in list 2 (4U MEF em099_0,
+                                           shipped in em100.arc: tools/frenzy_arc.py add_aura)
       area_link / map_info / area_select   his 4U area behaviour on the Dunes (= 4U Diablos' and Monoblos' on stage 17,
                                            C: monsters/monoblos/tools/routes_em007_01.py run on his em100 data)
-  shared, GU em007_00 (original paths + file IDs): motions, camera, sounds, PEL c / u, PSLs, shells, attack / hit / body /
+  shared, GU em007_00 (original paths + file IDs): motions, camera, sounds, PEL c, PSLs, shells, attack / hit / body /
       cambody data, dtbase, dtbparts, dou mou ka, area_eat, area_patrol.
 Inputs besides the arcs: dump/converted/em100/dt_*/ (build.py step dt).
 """
@@ -38,7 +43,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
-import alloc, arcpack, emc, emdata4u, mod as modlib, mrl, portdata, tex
+import alloc, arcpack, emc, emdata4u, frenzy_arc, mod as modlib, mrl, portdata, tex
 
 NAME = 'black_diablos'
 ALLOC = alloc.monster(NAME)
@@ -56,7 +61,7 @@ P4 = 'enemy\\em100\\'            # 4U Black Diablos' own paths
 P0 = 'enemy\\em007\\em007_00\\'  # GU variant 0
 P = 'enemy\\em007\\em007_02\\'   # ours
 # manifest fields with our own file: IDs are given in this order (append only: IDs never move once shipped)
-OWN_ORDER = [0, 1, 3, 33, 37, 40, 42, 43, 46, 47, 48, 49, 50]
+OWN_ORDER = [0, 1, 3, 33, 37, 40, 42, 43, 46, 47, 48, 49, 50, 17]
 AREA_FIELDS = {40: 'area_link', 42: 'map_info', 43: 'area_select'}     # his 4U area behaviour (routes, see above)
 DT_DIR = os.path.join(ROOT, 'dump/converted/em100')            # build.py step dt
 MODELS = (('em007_00', 'em007_02', 0), ('em007_00_tail', 'em007_02_tail', 1))  # GU Diablos' model, ours, field
@@ -70,9 +75,11 @@ MODELS = (('em007_00', 'em007_02', 0), ('em007_00_tail', 'em007_02_tail', 1))  #
 # textures (resolution, GU's painted detail, GU's gloss) by the user's wish; his colours stay 4U's.
 # His 4U visibility rows (emd +0x88, tools/emdata4u.py part_rows) are 4U em099's (C, asserted in parts_xfs): horn 102 / 2
 # (part 6 rank 1) and 103 / 3 (rank 2), back 104 / 6 (part 0 rank 1), eyelid 1, tail 101 / 4, eye 5, frenzy look 50 / 51.
-# GU em007_00's states name the same group numbers on GU's model, which has no 50 / 51 (GU has no frenzy). GU's slot 132
+# GU em007_00's states name the same group numbers on GU's model, which has no 50 / 51 (GU has no frenzy; his body
+# gains em100's two group-50 frenzy meshes, frenzy_model()). GU's slot 132
 # switches the states for variants 0 / 4 only: the module gives variant 2 variant 0's branch (module/em007_02_alias.c).
 HIDDEN_GROUPS = (50, 51)
+PEL_U = 'effect\\pel\\em\\em007_02u'    # his own PEL u (field 17): GU em007_00u + the frenzy aura records
 OWN_TEX = ('em007_00_BM', 'em007_00_BM+A', 'em007_00_NM_MIRROR', 'em007_00_wing_BM', 'em007_00_wing_NM_MIRROR',
            'em007_00_wing_NM_MIRROR+A')    # GU em007_00's model textures: each under his path (P), the BMs recoloured
 
@@ -107,9 +114,23 @@ def shared_4u(S, notes):
                  'attackdata / hitsize / bodydata / cambodydata = em099\'s' % (len(shared), own))
 
 
-def gu_model(G, rom, notes):
+def frenzy_model(rom, notes):
+    """{(path, type): data}: GU em007_00's body MOD / MRL with 4U em100's frenzy layer and the textures it adds, under
+    GU's paths. tools/frenzy_arc.py build (the frenzy package's code for GU Diablos) run on his 4U em instead of em099:
+    em100's frenzy tint entries and frenzy mesh textures are his own colours (C: they differ from em099's), his MEF
+    is em099_0 (shipped in em100.arc)"""
+    frenzy_arc.SPECIES['em007_00'], frenzy_arc.EFFECT_FAMILY[100] = 100, 99
+    data, fnotes = frenzy_arc.build('em007_00')
+    notes += ['frenzy model: ' + n for n in fnotes if not n.startswith('aura')]
+    stem, gu = P0 + 'mod\\em007_00', {(p, t) for p, t, _ in arcpack.read(rom.read(GU_ARC))[1]}
+    return {(p, t): d for p, t, d in arcpack.read(data)[1]
+            if (p, t) in ((stem, T['MOD']), (stem, T['MRL'])) or (t == T['TEX'] and p.startswith(P0) and (p, t) not in gu)}
+
+
+def gu_model(G, rom, notes, frenzy_tex=()):
     """GU em007_00's model files under his paths (P): MOD and MRL of the body and tail, their textures, the albedo maps
-    recoloured (OWN_TEX above). The MRLs name textures by path; ours swap em007_00 for em007_02 (same length)."""
+    recoloured (OWN_TEX above), plus frenzy_tex (frenzy_model's textures). The MRLs name textures by path; ours swap
+    em007_00 for em007_02 (same length)."""
     import recolour_em007_02 as rec
     out = []
     for src_name, dst_name, field in MODELS:
@@ -117,7 +138,7 @@ def gu_model(G, rom, notes):
             d = G[(P0 + 'mod\\' + src_name, T[ty])]
             if ty == 'MRL':
                 r = mrl.read(d)
-                assert {p.split('\\')[-1] for th, p in r['textures'] if p} <= set(OWN_TEX), \
+                assert {p.split('\\')[-1] for th, p in r['textures'] if p} <= set(OWN_TEX + frenzy_tex), \
                     ('GU em007_00 %s names other textures' % src_name, r['textures'])
                 d = d.replace((P0 + 'mod\\em007_00_').encode('ascii'), (P + 'mod\\em007_02_').encode('ascii'))
                 assert b'em007_00' not in d, src_name
@@ -127,7 +148,7 @@ def gu_model(G, rom, notes):
                 assert b'em007_00' not in d, (src_name, 'a GU MOD names a path')
             out.append((P + 'mod\\' + dst_name, T[ty], d))
     recoloured = rec.build(rom, notes)
-    for name in OWN_TEX:
+    for name in OWN_TEX + frenzy_tex:
         d = G[(P0 + 'mod\\' + name, T['TEX'])]
         if name in recoloured:
             h = tex.parse(d)
@@ -136,8 +157,9 @@ def gu_model(G, rom, notes):
         out.append((P + 'mod\\' + name.replace('em007_00', 'em007_02'), T['TEX'], d))
     # GU's arc order, TEX -> MRL -> MOD (a model fetches its MRL and textures by path while it loads): textures placed
     # after the MRL left him white in game (the user's screenshot 2026-11-29, 0.2.3); keep em007_00's own entry order
-    order = [p.replace(P0, P).replace('em007_00', 'em007_02') + '|%x' % t for p, t, _ in
-             arcpack.read(rom.read(GU_ARC))[1] if p.startswith(P0 + 'mod\\') and t in (T['TEX'], T['MRL'], T['MOD'])]
+    order = [P + 'mod\\' + n.replace('em007_00', 'em007_02') + '|%x' % T['TEX'] for n in frenzy_tex]
+    order += [p.replace(P0, P).replace('em007_00', 'em007_02') + '|%x' % t for p, t, _ in
+              arcpack.read(rom.read(GU_ARC))[1] if p.startswith(P0 + 'mod\\') and t in (T['TEX'], T['MRL'], T['MOD'])]
     out.sort(key=lambda e: order.index(e[0] + '|%x' % e[1]))
     kinds = [t for _, t, _ in out]
     assert kinds.index(T['MRL']) > max(i for i, t in enumerate(kinds) if t == T['TEX']), 'textures must come first'
@@ -387,7 +409,9 @@ def main():
     # ---- our own files
     own, ents = {}, []
     sys.path.insert(0, HERE)
-    ents += gu_model(G, rom, notes)
+    fz = frenzy_model(rom, notes)
+    G.update(fz)
+    ents += gu_model(G, rom, notes, tuple(sorted(p.split('\\')[-1] for p, t in fz if t == T['TEX'])))
     for src_name, dst_name, field in MODELS:
         own[field] = (P + 'mod\\' + dst_name, T['MOD'])
     m4 = modlib.parse(G[(P0 + 'mod\\em007_00', T['MOD'])])
@@ -424,6 +448,10 @@ def main():
         ents.append((path, typ, data))
         own[k] = (path, typ)
     notes.append('carves: 4U em100 G tables in hagi s4 (tools/hagi_em007_02.py)')
+    typ = ghash[fileid_entry(img, gman[17])][1]
+    assert ghash[fileid_entry(img, gman[17])][0] == 'effect\\pel\\em\\em007_00u', 'GU em007_00 field 17 is not its PEL u'
+    ents.append((PEL_U, typ, gfile(17)))         # the aura goes in below (add_aura)
+    own[17] = (PEL_U, typ)
 
     # ---- the shared GU em007_00 files: everything but what ours replace and em007_00's model (MOD, MRL, textures)
     replaced = {ghash[fileid_entry(img, gman[k])] for k in own if gman[k] != -1}
@@ -438,6 +466,10 @@ def main():
         drop -= named
     ents += kept
     notes.append('shared from em007_00: %d files kept, %d dropped (replaced or its model)' % (len(kept), len(drop)))
+    # the frenzy aura and start effects (module/frenzy.c) in his own PEL u, after the shared files: add_aura ships only
+    # the aura files the arc lacks
+    ents, aura_notes = frenzy_arc.add_aura('em007_02', 99, SRC_4U, ents)
+    notes += aura_notes
 
     # ---- manifest: own fields -> our IDs (field order: IDs only ever grow), the rest = em007_00's IDs
     new_files, manifest, src_of = [], list(gman), {}
@@ -448,7 +480,8 @@ def main():
         new_files.append((fid,) + own[k])
         manifest[k] = fid
         src_of[k] = 'GU em007_00 model, albedo in his 4U colours' if k in (0, 1) else \
-                    'GU em007_00 parts states' if k == 3 else 'converted (4U em100)'
+                    'GU em007_00 parts states' if k == 3 else \
+                    'GU em007_00u + the 4U frenzy aura records' if k == 17 else 'converted (4U em100)'
     for k in range(51):
         if k not in own and manifest[k] != -1: src_of[k] = 'shared (GU em007_00, its file ID)'
 

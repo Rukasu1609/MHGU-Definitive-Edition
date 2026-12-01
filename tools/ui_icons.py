@@ -1,6 +1,6 @@
 """ui_icons.py : the ported monsters' icon atlas, a third page after GU's HD_cmn_micon00 / 01 (module/icons.c).
 
-  ui_icons.py OUT_DIR     write micon_sd.tex and micon_hd.tex into OUT_DIR (module/build.py does)
+  ui_icons.py OUT_DIR     write FILES (the micon, HUD and item icon atlases) into OUT_DIR (module/build.py does)
 
 package_icons(): each monster package's icon (its package.toml `icon` picture, else its `main` entry's or first entry's
 with a ui_icon) as 72 x 72 RGBA, the 4U 36-pixel art at 2x: the installer's list icons (tools/release.py
@@ -34,12 +34,20 @@ CELLS = 49                       # rows 0..6 (7 * 72 = 504 pixels of 512)
 HUD_ATLASES = (('hudicon_sd.tex', 256, 2), ('hudicon_hd.tex', 1024, 8))
 HUD_TAR_4U = (7, 1)
 HUD_WEB_CELL = 22
-FILES = [n for n, _, _ in ATLASES + HUD_ATLASES]
+# Item icon atlas (icons.c icons_item_own, wystone.c wyb_icon): the size of GU's resident HD_cmn_icon (256 x 512 units
+# at 2x: 512 x 1024) / HD UI v4's (4x: 1024 x 2048), so the sprite keeps its entry's UVs, transparent except 4U's
+# Wystone icons (4U items 1237..1240 / 1813..1816 = icons 104..107, Brace / Element / Force / Drive: four shapes,
+# grey art tinted by the record colour as GU's). 4U cmn_icon_GSM_NOMIP (256 x 512 units 1:1, 4 bit grey + 4 bit
+# alpha per byte) has them at 16 units (row y 144, x 96.., the 0x560918 kind 0 size) and 24 units (4U 0xc117d8:
+# x = icon % 10 * 24, y = 208 + icon // 10 * 24, the kind 1 size); our atlas keeps those spots (wystone.c ITEM_SPOT)
+ITEM_ATLASES = (('itemicon_sd.tex', 2, 'rgba8'), ('itemicon_hd.tex', 4, 'bc3'))   # 4x: one block per 4U pixel
+ITEM_SPOTS = ((16, [(96 + 16 * k, 144) for k in range(4)]), (24, [(96 + 24 * k, 448) for k in range(4)]))
+FILES = [n for n, _, _ in ATLASES + HUD_ATLASES + ITEM_ATLASES]
 
 
 def cells():
-    """{cell: 4U icon index}: cell 0 = '?', then the monsters' (ui_icon - ICON_PAGE2)"""
-    out = {0: 0}
+    """{cell: 4U icon index}: cell 0 = '?', then the monsters' (ui_icon - ICON_PAGE2), the OUTBREAK icons at the end"""
+    out = {0: 0, alloc.ICON_OUTBREAK - alloc.ICON_PAGE2: 88, alloc.ICON_OUTBREAK_APEX - alloc.ICON_PAGE2: 122}
     for m in alloc.monsters():
         if 'ui_icon' not in m: continue
         k = m['ui_icon'] - alloc.ICON_PAGE2
@@ -75,6 +83,15 @@ def build(out_dir):
         img[y:y + 16 * s, x:x + 12 * s] = art.repeat(s, 0).repeat(s, 1)
         with open(os.path.join(out_dir, name), 'wb') as f:
             f.write(tex.encode_gu(img, 'bc3', mips=1))
+    v = tex.decode([d for p, _, d in e if p.endswith('cmn_icon_GSM_NOMIP')][0])[..., 0]   # tex.py reads it as L8
+    la = np.stack([(v >> 4) * 17] * 3 + [(v & 15) * 17], -1).astype(np.uint8)
+    for name, s, fmt in ITEM_ATLASES:
+        img = np.zeros((512 * s, 256 * s, 4), np.uint8)
+        for c, spots in ITEM_SPOTS:
+            for x, y in spots:
+                img[y * s:(y + c) * s, x * s:(x + c) * s] = la[y:y + c, x:x + c].repeat(s, 0).repeat(s, 1)
+        with open(os.path.join(out_dir, name), 'wb') as f:
+            f.write(tex.encode_gu(img, fmt, mips=1))
     return FILES
 
 

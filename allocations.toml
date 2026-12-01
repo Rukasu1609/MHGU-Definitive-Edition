@@ -26,7 +26,11 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
           10775, 10776, 10777, 10778, 10779, 11426, 11427, 11428, 11429, 1023, 1024, 10780, 11430, 10781, 1025,
           1056, 10782, 10783, 11451, 1057, 1058, 1059, 10784, 10785, 11452, 11368, 11453,
           1062, 11370, 11371, 841, 10547, 11372, 1068, 11138, 11139, 11140, 11374, 11373, 11498, 11499, 11497,
-          11378, 11379, 11380, 737, 744, 10445, 11137, 10450, 11255]
+          11378, 11379, 11380, 737, 744, 10445, 11137, 10450, 11255,
+          431, 642, 643, 644, 430, 647, 645, 646, 1060, 1061, 1063, 1064, 10235, 10342, 10343,
+          10793, 10672, 10673, 10674, 10794, 11257, 10344, 10548, 10795, 11375, 11258, 11377, 11376,
+          1065, 11391, 11392, 11393, 11381, 11382, 11383, 11384, 11385, 11386, 11387, 11388, 11389, 11390,
+          525, 11315, 11394]
                                         # entry; v1.0 RomFS); 107NN = Hub HR 7, 114NN = Hub G4 (the ID's digits decide
                                         # which hub loads it, the questData bytes the rank: plan.md Dalamadur 6.),
                                         # 10NN = village ★10 (Stygian Zinogre, 2026-10-28); 10780 / 11430 / 10781 /
@@ -67,7 +71,27 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
                                         # unshipped Sunken Hollow / Berserk Tetsucabra work). Exceptions to the "only
                                         # the quests 4U has" rule, the user's: Monoblos' hub copies, Blue Yian Kut-Ku's
                                         # hub copy 10450 and his G2 addition 11255 (marked as additions everywhere)
-quest_slots =[1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 1110114, 1110115]
+                                        # 431 .. 11377 (the frenzy quests, shared/frenzy, 2026-11-29; its 12 caravan
+                                        # quests on the village since the same day, single player as 4U's caravan) and
+                                        # 11376 (Tigerstripe's 4U m10830): no q%07d.arc in the v1.4 RomFS, no quest_group
+                                        # entry, not in the catalog 0x1595e98, C; 4NN / 6NN / 10NN = village ★4 / 6 / 10
+                                        # (GU's loader filter 0x3b8090 passes village ★1..10 in a village scene, C,
+                                        # notes/porting-guide.md; village ★6 holds rank classes 0 and 3, ★10 3 and 5:
+                                        # the class comes from questData +0x13), 102NN / 103NN / 105NN / 106NN / 107NN = Hub
+                                        # 2 / 3 / 5 / 6 / 7 stars, 112NN / 113NN = G2 / G3; 11377 is a G4 quest under a
+                                        # 113NN ID (GU's board comes from questData +0x12, the loader only wants NN 1..99:
+                                        # 11493 is the other way round). 1065 / 11381 .. 11393 (the Apex quests,
+                                        # monsters/apex, 2026-11-29: the same check; 1065 = village 10-star G class,
+                                        # 113NN = G4 questData under 113NN IDs as 11377). Rebased on #60 (2026-11-30):
+                                        # the Apex 11378..11380 became 11391..11393 (Black Diablos' since #60), the
+                                        # frenzy 11251 / 11252 became 11257 / 11258 (11251..11254: the unshipped Sunken
+                                        # Hollow / Berserk Tetsucabra work above); the same check (no q%07d.arc, no
+                                        # questData, not in the catalog 0x1595e98, C). 525 / 11315 / 11394 (the Sunken
+                                        # Hollow frenzy quests 4U m00609 / m10837 and Apex m11018, 2026-11-30, once #60
+                                        # brought the map: the same check, and none is an ID maps/sunken_hollow/notes/
+                                        # sunken-hollow.md plans for its own quests; 525 = village 5, 11315 = G3, 11394
+                                        # = G4 questData under a 113NN ID)
+quest_slots = [1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 1110114, 1110115, 1111011]
                                         # quest_group group-127 entries renamed in memory. 1010007 / 1010177 / 1110009 /
                                         # 1110114 / 1110115 (indexes 1307 / 1329 / 1314 / 1393 / 1394, 2026-10-21):
                                         # absent from the catalog, like 1011048 /
@@ -75,7 +99,8 @@ quest_slots =[1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 111
                                         # catalog 0x1595e98 (205 x {u32 quest, u32 serial}), so no save can hold them
                                         # (their RomFS files exist, unused by our own IDs). 1011009 / 1011003 ARE in
                                         # that catalog (to verify: a downloaded event quest of that ID would share
-                                        # the slot)
+                                        # the slot). 1111011 (index 1461, group 127, 2026-11-29: Tigerstripe's second
+                                        # quest; not in the catalog, C; 1111010 is the appended quests' placeholder)
 items = [2977, 2990]                    # DUMMY materials (more needs ~24 code patches)
 decorations = [2889, 2899]              # DUMMY decorations (type 3)
 bgm_ids = [0x900, 0x9ff]                # stream sequence IDs absent from GU's bgm_bt (bgm_stqr hook)
@@ -160,8 +185,8 @@ icon_4u = 101                           # its quest's board icon (4U m10821 +0xE
 notes_entry = 124
 items = [2986, 2990]                    # 4U 1357..1361 (T.Zamtrios Shard, Piel, Grandfin, Sawtooth+, Tailbrand)
 standin_id = 0x43                       # its quests name Zamtrios (loader-visible), swapped to 0x143 at spawn
-quests = [11493]                        # 4U m10821 (m10830 dropped: its frenzied spawn needs 4U's frenzy system)
-quest_slots = [1011048]
+quests = [11493, 11376]                 # 4U m10821, m10830 (its frenzied spawn: the core's frenzy engine, 2026-11-29)
+quest_slots = [1011048, 1111011]
 armor_models = [436, 437]               # 4U Zamtrios Z Blademaster / Gunner (unused in GU)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's; unused in GU)
@@ -347,6 +372,8 @@ quests = [10775, 10776, 10777, 10778, 10779, 11426, 11427, 11428, 11429, 1023, 1
                                         # 4U m10603 m10607 m10608 m10612 m10616 (Hub HR 7), m10925 m10930 m11010
                                         # m60205 (Hub G4), m00907 m01029 (village ★10); quests[0] unlocks the Notes
                                         # entry (monsters/stygian_zinogre/notes/quests.md)
+board_after = [[1023, 1042], [1024, 1042]]   # shipped places kept: High Rank quests after the G quest 1042 (from
+                                        # before board_order.py kept to the rank class; by the rule now: after 1050)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 standin_alt = [0x439, 10778]            # 4U m10612 has a real Zinogre next to him: that quest names him by Thunderlord
                                         # (em057_04, the same class), swapped like standin_id (module/port.c port_standin)
@@ -480,6 +507,8 @@ quests = [1057, 1058, 1059, 10784, 10785, 11452]
                                         # m01018 (caravan ★10 G) -> GU village ★10 HR / HR / G (single player; in the
                                         # checked free run 1056..1099 of stygian_zinogre/notes/quests.md 3.), and the
                                         # same three as hub quests HR7 / HR7 / G4 (multiplayer, the user 2026-11-05)
+board_after = [[1057, 1042], [1058, 1042]]   # shipped places kept: High Rank quests after the G quest 1042 (from
+                                        # before board_order.py kept to the rank class; by the rule now: after 1050)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 items = [3041, 3047]                    # appended after Black Gravios': his 7 materials, 4U 1545..1551
                                         # (monsters/monoblos/tools/items_em007_01.py)
@@ -771,8 +800,8 @@ title = "Black Diablos"
 em_id = 0x207                           # Diablos (em 7) variant 2: GU's own class uEm007_00 runs it (package.toml gu_class);
                                         # GU ships 0 and 4 (Bloodbath), Monoblos is 1; the class tests no other variant (C:
                                         # tools/variants_gu.py uEm007_00, every read compares with 0 or 4)
-registry_index = 151                    # consecutive in [[monster]] order (alloc.py): 159 if the maintainer's
-                                        # draft #58 (8 Apex entries 151..158) is merged first; so are items / notes
+registry_index = 151                    # consecutive in [[monster]] order (alloc.py); #58's 8 Apex entries follow
+                                        # (153..160)
 donor_index = 114                       # Diablos em007_00 (GU pair 0x7 -> 114)
 standin_id = 0x7                        # its quests name Diablos (loader-visible), swapped to 0x207 at spawn; 4U m10926
                                         # holds a real Diablos next to it (the Stygian rule for the name)
@@ -829,7 +858,7 @@ title = "Blue Yian Kut-Ku"
 em_id = 0x108                           # Yian Kut-Ku (em 8) variant 1: GU's own class uEm008_00 runs it (package.toml
                                         # gu_class); GU ships em008_00 only and its class tests no variant (C:
                                         # tools/variants_gu.py uEm008_00, one read without a test)
-registry_index = 152                    # 160 after #58 (see Black Diablos)
+registry_index = 152
 donor_index = 7                         # Yian Kut-Ku em008_00 (GU pair 0x8 -> 7)
 standin_id = 0x8                        # its quest names Yian Kut-Ku (loader-visible), swapped to 0x108 at spawn
 file_ids = [0x10d00, 0x10d3f]           # after #58's Apex file IDs and Black Diablos'
@@ -876,6 +905,161 @@ w06 = 3
 w10 = 4
 w11 = 1
 
+
+# ---- the 8 Apex monsters (monsters/apex, 2026-11-29; notes/apex-wystones.md, the maintainer's Phase 5 decisions):
+# each is variant 3 of its parent (the variant GU's leftover Apex gates test, C), run by the parent's GU class with the
+# parent's variant in rec+0xb5f5 (variant_alias: the parent's ID; the alias code monsters/apex/module/apex_alias.c),
+# shown under the parent's name (4U names every Apex like its base, C: name_entry = the parent's), no Hunter's Notes
+# entry. One package owns all 8 (shared packages own no registry index). Its 14 quests (2026-11-29): each in the quests
+# of its first Apex boss' entry, a second Apex boss / Apex intruder as guest_in, all under the parent's ID (standin_id).
+
+[[monster]]
+name = "apex_rajang"                     # Apex Rajang
+package = "apex"
+title = "Apex Rajang"
+em_id = 0x317                       # variant 3 of 0x17
+variant_alias = 0x17                # its parent: GU's class reads that ID's variant (0)
+registry_index = 153
+donor_index = 21                    # Rajang em023_00 (GU pair 0x17 -> 21); 4U em112 on uEm019
+file_ids = [0x10ac0, 0x10aff]
+save = "lease"
+name_entry = 21                     # the parent's (GU's entry = its registry index)
+notes = false
+standin_id = 0x17                   # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [11384, 11385, 11388]      # 4U m11031 m11032 m60244 (monsters/apex/tools/build_apex_quest.py)
+upgrade_in = [11138]                # Desert Seltas' 11138 (4U m10805: an Apex Rajang intruder, state 20): its GU Rajang
+                                    # 0x17 intruder becomes 0x317 while the apex package is installed (the maintainer)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
+stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
+items = [3079, 3081]                # appended after the frenzy package's: 4U 1646 / 1647 Zenith Wyvern Gem / Gem L, the
+                                    # 8 Apex' break group 1, and 4U 1538 Twisted Stouthorn, Apex Diablos' horn break
+                                    # (2026-11-29; moved from 3071..3073 after the frenzy package's Wystones, 2026-11-30,
+                                    # unreleased; nothing appended after them; monsters/apex/tools/
+                                    # items_apex.py); in the first Apex entry's data file, as the package's first entry
+                                    # (all 8 data files ship in core)
+
+[monster.append]
+items = 3
+
+[[monster]]
+name = "apex_deviljho"                   # Apex Deviljho
+package = "apex"
+title = "Apex Deviljho"
+em_id = 0x32b                       # variant 3 of 0x2b
+variant_alias = 0x2b                # its parent: GU's class reads that ID's variant (0)
+registry_index = 154
+donor_index = 34                    # Deviljho em043_00 (GU pair 0x2b -> 34); 4U em113 on uEm042
+file_ids = [0x10b00, 0x10b3f]
+save = "lease"
+name_entry = 34                     # the parent's (GU's entry = its registry index)
+notes = false
+standin_id = 0x2b                   # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [11390]                    # 4U m60247 (monsters/apex/tools/build_apex_quest.py)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
+guest_in = [1065]                   # 4U m01028's intruder (apex_diablos' quest)
+
+[[monster]]
+name = "apex_zinogre"                    # Apex Zinogre
+package = "apex"
+title = "Apex Zinogre"
+em_id = 0x339                       # variant 3 of 0x39
+variant_alias = 0x39                # its parent: GU's class reads that ID's variant (0)
+registry_index = 155
+donor_index = 44                    # Zinogre em057_00 (GU pair 0x39 -> 44); 4U em114 on uEm048
+file_ids = [0x10b40, 0x10b7f]
+save = "lease"
+name_entry = 44                     # the parent's (GU's entry = its registry index)
+notes = false
+standin_id = 0x39                   # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [11391]                    # 4U m11017 (monsters/apex/tools/build_apex_quest.py)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
+stage_alias = [24, 30]              # Heaven's Mount (maps/heavens_mount), as Stygian Zinogre's
+
+[[monster]]
+name = "apex_gravios"                    # Apex Gravios
+package = "apex"
+title = "Apex Gravios"
+em_id = 0x305                       # variant 3 of 0x5
+variant_alias = 0x5                 # its parent: GU's class reads that ID's variant (0)
+registry_index = 156
+donor_index = 113                   # Gravios em005_00 (GU pair 0x5 -> 113); 4U em115 on uEm038
+file_ids = [0x10b80, 0x10bbf]
+save = "lease"
+name_entry = 113                    # the parent's (GU's entry = its registry index)
+notes = false
+standin_id = 0x5                    # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [11381, 11387]             # 4U m11021 m60225 (monsters/apex/tools/build_apex_quest.py)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
+
+[[monster]]
+name = "apex_diablos"                    # Apex Diablos
+package = "apex"
+title = "Apex Diablos"
+em_id = 0x307                       # variant 3 of 0x7
+variant_alias = 0x7                 # its parent: GU's class reads that ID's variant (0)
+registry_index = 157
+donor_index = 114                   # Diablos em007_00 (GU pair 0x7 -> 114); 4U em119 on uEm099
+file_ids = [0x10bc0, 0x10bff]
+save = "lease"
+name_entry = 114                    # the parent's (GU's entry = its registry index)
+notes = false
+standin_id = 0x7                    # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [1065, 11393, 11389]       # 4U m01028 m11020 m60246 (monsters/apex/tools/build_apex_quest.py)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
+
+[[monster]]
+name = "apex_tidal_najarala"             # Apex Tidal Najarala
+package = "apex"
+title = "Apex Tidal Najarala"
+em_id = 0x344                       # variant 3 of 0x144
+variant_alias = 0x144               # its parent: GU's class reads that ID's variant (1)
+registry_index = 158
+donor_index = 57                    # Najarala em068_00 (GU pair 0x44 -> 57), as Tidal Najarala's; 4U em120 on uEm023
+file_ids = [0x10c00, 0x10c3f]
+save = "lease"
+name_entry = 227                    # the parent's (Tidal Najarala's)
+notes = false
+upgrade_in = [11453]                # Tidal's 11453 (4U m11022, whose boss is Apex Tidal em120): her 0x144 boss
+                                    # becomes 0x344 while the apex package is installed (the maintainer's decision)
+
+[[monster]]
+name = "apex_tigrex"                     # Apex Tigrex
+package = "apex"
+title = "Apex Tigrex"
+em_id = 0x320                       # variant 3 of 0x20
+variant_alias = 0x20                # its parent: GU's class reads that ID's variant (0)
+registry_index = 159
+donor_index = 27                    # Tigrex em032_00 (GU pair 0x20 -> 27); 4U em121 on uEm011
+file_ids = [0x10c40, 0x10c7f]
+save = "lease"
+name_entry = 27                     # the parent's (GU's entry = its registry index)
+notes = false
+standin_id = 0x20                   # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [11392, 11394]             # 4U m11019 m11018 (monsters/apex/tools/build_apex_quest.py)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
+stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
+quest_maps = [[11394, "sunken_hollow"]]   # a quest on another map than stage_alias' (module/port.c port_quest_stage;
+                                    # the maintainer, 2026-11-30): 4U m11018 on Sunken Hollow
+
+[[monster]]
+name = "apex_seregios"                   # Apex Seregios
+package = "apex"
+title = "Apex Seregios"
+em_id = 0x34d                       # variant 3 of 0x4d
+variant_alias = 0x4d                # its parent: GU's class reads that ID's variant (0)
+registry_index = 160
+donor_index = 62                    # Seregios em077_00 (GU pair 0x4d -> 62); 4U em122 on uEm088
+file_ids = [0x10c80, 0x10cbf]
+save = "lease"
+name_entry = 62                     # the parent's (GU's entry = its registry index)
+notes = false
+standin_id = 0x4d                   # its quests name the parent (loader-visible), swapped to its ID at spawn
+quests = [11382, 11383, 11386]      # 4U m11027 m11028 m11037 (monsters/apex/tools/build_apex_quest.py)
+quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
+guest_in = [1065]                   # 4U m01028's second boss (apex_diablos' quest)
+upgrade_in = [11430]                # Black Gravios' 11430 (4U m10923: an Apex Seregios intruder, state 20): its 0x4d
+upgrade_only = [11430]              # intruder (slot 3) is 0x34d while the apex package is installed, else out of the roll
+stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
 # ---- maps (maps/<name>): the IDs a map package owns, never a registry index ---------------------------------------
 # A map's Harvest Tours (maps/<map>/package.toml [[tour]]) ship in its package: a monster requiring the map brings them,
 # and so does the Harvest Tours bundle (bundles/harvest_tours). Appended to the quest list (module/quest.c) right after
@@ -900,3 +1084,38 @@ append = {stage_name = 1}               # its own data file (maps/sunken_hollow/
                                         # the board name "S. Hollow" (TXTA), as no monster of it names the stage yet
 bgm_ids = [0x905]                       # its own battle theme, 4U bgm_stage_02, for monsters without a theme of their
                                         # own (the maintainer, 2026-11-29; module/bgm.c map_theme)
+
+[[map]]
+name = "battlequarters"                 # maps/battlequarters (4U m19), required by Gogmazios and the apex package
+append = {stage_name = 1}               # its own data file (maps/battlequarters/gen/battlequarters.bin, with the
+                                        # core's): the board name "Battlequarters" (TXTA) of every quest on it
+                                        # (playtest 2, 2026-11-30: they showed GU's "Fortress"); no Harvest Tours,
+                                        # so no quests / append_after
+
+# ---- shared packages (shared/<name>) that own quest IDs, never a registry index ------------------------------------
+# Their quests ([[quest]] in the package's package.toml) are appended to the quest list right after the quests (and
+# tours) of `append_after`, like a map's tours (module/quest.c, tools/alloc.py pkg_quests); the order never changes.
+# One with [shared.append] items has a data file of its own (nativeNX/mhgu_de/<name>.bin, shipped in core like a
+# monster's): its items come right after those of `append_after` (tools/alloc.py data_entries).
+
+[[shared]]
+name = "frenzy"                         # shared/frenzy: 4U's frenzy quests of GU-native monsters (notes/frenzy-apex.md
+                                        # "Frenzy quests"), in 4U number order: 513 517 603 606 615 616 620 622 908 909 910
+                                        # 2628 10319 10322 10323 10522 10528 10529 10530 10618 10827 60001 60121 60142
+                                        # 60242 62201 62203, then the Sunken Hollow ones (2026-11-30, map
+                                        # sunken_hollow): 609 10837
+quests = [431, 642, 643, 644, 430, 647, 645, 646, 1060, 1061, 1063, 1064, 10235, 10342, 10343,
+          10793, 10672, 10673, 10674, 10794, 11257, 10344, 10548, 10795, 11375, 11258, 11377, 525, 11315]
+append_after = "blue_yian_kut_ku"       # after the last monster entry and the Sunken Hollow tours: no earlier quest's
+                                        # list index moves
+items = [3070, 3078]                    # appended: 4U 1645 Pure Frenzy Crystal, the frenzy engine's G-rank crystal
+                                        # (module/frenzy.c, tools/frenzy4u.py CRYSTAL_GU), then 4U's 8 Wystones 3071..3078
+                                        # (Lv1 1237..1240, Lv2 1813..1816: Brace, Element, Force, Drive; module/wystone.c),
+                                        # in the package's own data file frenzy.bin (shared/frenzy/tools/items_frenzy.py;
+                                        # 2026-11-29, the stones 2026-11-30: the Apex items moved after them, unreleased)
+bgm_ids = [0x906, 0x907, 0x908, 0x909]   # its own STQR (shared/frenzy/tools/bgm_frenzy.py, module/frenzy.c frenzy_bgm):
+                                        # 4U com 14 bgm_VirusFind_loop, bat 38 bgm_Perfect, com 21 bgm_Perfect_loop,
+                                        # com 10 bgm_Find_loop (the spotted loop, frenzy.c frenzy_find_loop)
+
+[shared.append]
+items = 9                               # Pure Frenzy Crystal, the 8 Wystones (items above)

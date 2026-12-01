@@ -141,6 +141,49 @@ def add_string(s, raw):
     return o
 
 
+def insert_track(s, obj, template):
+    """give kind-2 object `obj` a copy of track entry `template` (same scheduler; its name, kind and keys) right after
+    the object's last track; later track parents and classref values are renumbered (objects' own parent field is not
+    an entry index: remove_objects). Returns the new track's entry."""
+    ents, cref = s['ents'], CREF_KIND[s['ver']]
+    pos = obj + 1
+    while pos < len(ents) and ents[pos]['kind'] not in (1, 2, 3, 4) and ents[pos]['parent'] == obj:
+        pos += 1
+    for e in ents:
+        if e['kind'] not in (1, 2, 3, 4) and e['parent'] >= pos: e['parent'] += 1
+        if e['kind'] == cref and e['values'] is not None:
+            w = struct.unpack_from('<%dI' % len(e['times']), e['values'])
+            e['values'] = struct.pack('<%dI' % len(w), *[v + 1 if v >= pos else v for v in w])
+    t = dict(template); t['parent'] = obj; t['times'] = list(template['times'])
+    ents.insert(pos, t)
+    return t
+
+
+def copy_object(dst, src, obj):
+    """append kind-2 object entry `obj` of parsed scheduler `src` (same version) and its direct tracks to `dst`: names
+    and resource references re-added to dst's string table; the object takes the parent field of dst's first object
+    (not an entry index: remove_objects). Returns the new object's index."""
+    assert dst['ver'] == src['ver']
+    ents, res = dst['ents'], RES_KIND[dst['ver']]
+    new = len(ents)
+    o = dict(src['ents'][obj])
+    o['parent'] = [e for e in ents if e['kind'] == 2][0]['parent']
+    o['name_off'] = add_string(dst, o['name'].encode('latin1') + b'\0')
+    ents.append(o)
+    for e in src['ents'][obj + 1:]:
+        if e['kind'] in (1, 2, 3, 4, 5) or e['parent'] != obj: break
+        t = dict(e); t['parent'] = new; t['name_off'] = add_string(dst, e['name'].encode('latin1') + b'\0')
+        if t['times'] is not None:
+            t['times'] = list(e['times'])
+            if e['kind'] == res:
+                offs = struct.unpack_from('<%dI' % len(e['times']), e['values'])
+                refs = [add_string(dst, src['strings'][x:src['strings'].index(b'\0', x + 4) + 1]) if x else 0
+                        for x in offs]
+                t['values'] = struct.pack('<%dI' % len(refs), *refs)
+        ents.append(t)
+    return new
+
+
 def clone_object(s, src, name, model=None, pos=None):
     """append a copy of kind-2 object entry `src` and its direct tracks at the end of the entry list (valid for
     schedulers whose entries are objects only, e.g. the area set schedulers): new name, optional resource track

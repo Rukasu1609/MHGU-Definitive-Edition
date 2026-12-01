@@ -40,6 +40,12 @@ T_SET, T_ESL, T_REM, T_SUPP, T_PLUS, T_LINK, T_GMD, T_QD = (
     0x2553701d, 0x32ca92f8, 0x5b3c302d, 0x54539aee, 0x26bec21c, 0x00e0bb1c, 0x242bb29a, 0x1bbfd18e)
 REWARD_ROWS_4U = (0x1C, 0x20)
 SUB_ROW_4U = 0x24
+# 4U subquest flag words (quest +0xDC {u32 flags, u16 em, u16 count}) -> GU subquest types (questData +0x29): GU's type
+# byte indexes a table of the same flag words (0x162a760: 8 = 0x204 wound / sever, 9 = 0x2004 topple while mounted, C);
+# 4U's 0x4004 "suppress the frenzy N times" has none: our type 14 (table word 0, no GU quest uses it), target = the GU
+# ID, code = 4U's count, counted by module/frenzy.c (subq_overcome)
+SUBQ_MOUNT = 9
+SUBQ_FRENZY = 14
 STATS_4U = 0x34
 NANDO_4U = 0xf3a330                # 4U em_nando_tbl, 32-B rows {HP, attack, other: defense + 5 status} (f32)
 # GU's boss spawn types (C, GU main 0x162a680, read by the quest start 0x3adbcc): 9 rows x 5 waves, each the number of
@@ -214,6 +220,120 @@ def supp_4u(q, names4u, gu_ids, log=print):
     return struct.pack('<fI', 1.0, 1) + b''.join(struct.pack('<HBB', *s) for s in slots), groups
 
 
+
+# Intruders. 4U header +0x30 -> entries {u32 weight %, 0x28-byte spawn record: u32 em, u32 count, u8, u8 area, ..,
+# u8 state @0xF, f32 x, y, z @0x10, u16 angle @0x20} closed by em 0xffffffff (C). 4U's roll (C, NEWSAVE_MAPREWORK.md
+# C6b): the quest's chance (sub-header +0x18) activates them, then r = rand % 100 walks the weights (weight 0 never
+# comes); the checks start at minute +0x80 at chance +0x82. Entry i's stats are 4U stat block 2 + i (S: m10822 /
+# m10923 give their Rajang / Seregios the strong rows in block 4, the others the weak ones in blocks 2 / 3; m10805's
+# one intruder block 2, C). GU has the same system (S: MHGen's rQuestData names, matched on GU's quests):
+# +0xCC chance %, +0xCD first minute, +0xCE first check's chance %, +0xCF..+0xD1 per slot 2..4 an index into a u16
+# table compared with a hunter value at the quest start 0x3ab588 (C; G: an HR gate, 0 on GU's tours, 0x0a on many of
+# GU's Rajang / Deviljho slots), +0xD2..+0xD4 the weights of boss slots 2..4, +0x16F bit 3 set on exactly the GU
+# quests with intruders (C). GU's pick 0x3ab588 (C) spreads what the eligible weights leave below 100 over them in
+# proportion, so an entry left out (a 4U monster GU lacks) makes the others come more often, never "none".
+INTRUDERS_4U = 0x30
+QD_INTRUDE = 0xCC
+INTRUDER_SLOTS = (2, 3, 4)
+INTRUDER_FLAG = 0x8
+INTRUDER_ICON = 106             # GU's board icon of an intruder (board_icons)
+
+
+def intrude_4u(q):
+    """(chance %, first minute, first check's chance %) of a 4U quest's intruders (C, 4U v1.1: 0x69b504 / 0x69c664
+    roll rand % 100 < quest + [quest] + 0x18; 0x6a6d2c checks from minute quest +0x80 at chance quest +0x82, a miss
+    retries 3 minutes later at +10 %; Felyne Gamechanger, food skill 52, makes it 100 % / 100 %)"""
+    sub = struct.unpack_from('<I', q, 0)[0]
+    chance, = struct.unpack_from('<I', q, sub + 0x18)
+    minute, start = struct.unpack_from('<HH', q, 0x80)
+    assert chance <= 100 and start <= 100 and minute < 256, (chance, minute, start)
+    return chance, minute, start
+
+
+def outbreak_icons(q4):
+    """board icon bytes of 4U's OUTBREAK icons in a 4U quest's +0xE8 list, in its order (4U lists them after the boss
+    icons: 88 frenzy, 123 Apex; C over all 620 quests): our atlas' cells (tools/alloc.py ICON_OUTBREAK*). DANGER (84)
+    is not taken: GU has its own (the maintainer, 2026-11-29)"""
+    import alloc
+    cell = {88: alloc.ICON_OUTBREAK, 123: alloc.ICON_OUTBREAK_APEX}
+    return [alloc.board_byte(cell[v]) for v in struct.unpack_from('<5H', q4, 0xE8) if v in cell]
+
+
+def board_icons(qd, icons, q4):
+    """questData +0xD6 (5 bytes): the boss icons, 4U's OUTBREAK icons (outbreak_icons), then GU's intruder icon 106
+    when qd has intruders (+0x16F bit 3 and a monster in a slot of INTRUDER_SLOTS, so call it after the intruders are
+    set; a template's flag kept without intruder records gets no icon): GU lists 106 once, after the boss icons, on
+    415 of its 417 quest files with intruders (C, v1.4 RomFS; q713 / q906 lack it), and 4U lists DANGER 84 after its
+    OUTBREAK icon (m10830: 102, 88, 84), so 106 takes DANGER's place"""
+    has = struct.unpack_from('<H', qd, 0x16F)[0] & INTRUDER_FLAG and \
+        any(struct.unpack_from('<H', qd, 0x64 + 13 * s)[0] for s in INTRUDER_SLOTS)
+    qd[0xD6:0xDB] = bytes((list(icons) + outbreak_icons(q4) + [INTRUDER_ICON] * bool(has) + [0] * 5)[:5])
+
+
+def degrees(angle):
+    """a 4U 16-bit angle -> degrees in (-180, 180]"""
+    d = angle * 360.0 / 65536.0
+    return d - 360.0 if d > 180.0 else d
+
+
+def intruders_4u(q):
+    """a 4U quest's intruder list: [dict(weight, em, area, pos=(x, y, z), angle, state, block)], entries of weight 0
+    left out (4U never picks them)"""
+    o, out, i = struct.unpack_from('<I', q, INTRUDERS_4U)[0], [], 0
+    while o and struct.unpack_from('<I', q, o + 4)[0] != 0xFFFFFFFF:
+        w, em = struct.unpack_from('<II', q, o)
+        r = o + 4
+        if w:
+            out.append(dict(weight=w, em=em, area=q[r + 9], pos=struct.unpack_from('<3f', q, r + 0x10),
+                            angle=struct.unpack_from('<H', q, r + 0x20)[0], state=q[r + 0xF], block=2 + i))
+        o += 0x2C
+        i += 1
+    assert i <= 3, ('more 4U intruders than stat blocks 2..4', i)
+    return out
+
+
+def intruders_gu(R, qd, q4, keep, base_set, set_name):
+    """4U's intruders GU has -> GU's intruder system in qd (bytearray questData): boss slots 2.. in 4U's order, the
+    weights, 4U's chance and timing, +0x16F bit 3. keep = {4U em: (GU ID, GU quest, its boss slot)}: that GU record
+    (an intruder of the same rank: the species' own where GU has one, else another of GU's lesser intruders of the
+    rank, which all share their rows) gives restore count, rows, difficulty, size table and stamina; the size is 4U's
+    stat block's (0 -> 100, G as the bosses'). base_set = the setEmMain the quest's bosses are built from: each
+    intruder's has round 0 (GU's intruders, q11124), 4U's area, x / y / z and angle in degrees (tools/tour4u.py,
+    S). set_name(GU ID, slot) -> its name. Returns ([(slot, name, setEmMain)], info, [4U em left out])."""
+    ents = intruders_4u(q4)
+    kept = [e for e in ents if e['em'] in keep]
+    assert len(kept) <= len(INTRUDER_SLOTS) and not any(qd[0x64 + 13 * s:0x64 + 13 * (s + 1)] != bytes(13)
+                                                        for s in INTRUDER_SLOTS[:len(kept)]), 'intruder slots taken'
+    sets, info = [], []
+    for slot, e in zip(INTRUDER_SLOTS, kept):
+        gid, gq, gs = keep[e['em']]
+        d = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % gq))['loc\\quest\\questData\\questData_%07d' % gq][1]
+        b = struct.unpack_from('<HBBBBBBBHBB', d, 0x64 + 13 * gs)
+        assert gs in INTRUDER_SLOTS and b[0] and struct.unpack_from('<H', d, 0x16F)[0] & INTRUDER_FLAG and \
+            (d[0x12], d[0x13]) == (qd[0x12], qd[0x13]), ('not a GU intruder of this rank', gq, gs, hex(gid))
+        size = struct.unpack_from('<H', q4, STATS_4U + 8 * e['block'])[0] or 100
+        struct.pack_into('<HBBBBBBBHBB', qd, 0x64 + 13 * slot, gid, 0, 0, b[3], b[4], b[5], b[6], b[7], size, b[9],
+                         b[10])
+        se = bytearray(base_set)
+        struct.pack_into('<I', se, 8, 0)
+        struct.pack_into('<I4f', se, 0x0C, e['area'], degrees(e['angle']), *e['pos'])
+        sets.append((slot, set_name(gid, slot), bytes(se)))
+        info.append('slot %d %#x weight %d state %d area %d rows %d/%d/%d size %d (GU q%d slot %d%s)' % (
+            slot, gid, e['weight'], e['state'], e['area'], b[4], b[5], b[6], size, gq, gs,
+            '' if b[0] == gid else ': %#x' % b[0]))
+    chance, minute, start = intrude_4u(q4)
+    w = [e['weight'] for e in kept]
+    # GU's pick (0x3ab588, C) hands a left-out monster's weight to the kept ones, where 4U's brought no intruder: the
+    # quest chance shrinks by that share, so each kept monster comes as often as in 4U (the maintainer, 2026-11-29)
+    if kept and len(kept) < len(ents):
+        chance = round(chance * sum(w) / sum(e['weight'] for e in ents))
+        info.append('quest chance %d %% (4U %d %% x kept weight share)' % (chance, intrude_4u(q4)[0]))
+    qd[QD_INTRUDE:QD_INTRUDE + 9] = bytes([chance, minute, start, 0, 0, 0] + w + [0] * (3 - len(w))) if kept \
+        else bytes(9)
+    flags = struct.unpack_from('<H', qd, 0x16F)[0]
+    struct.pack_into('<H', qd, 0x16F, flags | INTRUDER_FLAG if kept else flags & ~INTRUDER_FLAG)
+    return sets, info, [e['em'] for e in ents if e['em'] not in keep]
+
 def gmd(name, strings, unk):
     body = b''.join(s.encode('utf-8') + b'\0' for s in strings)
     n = name.encode('ascii')
@@ -229,6 +349,24 @@ def gmd_unpack(d):
 def ref(t, name):
     n = name.encode('ascii'); assert len(n) < 16, name
     return struct.pack('<I16s', t, n)
+
+
+def battlequarters_plus(d):
+    """the questPlus of a quest on the Battlequarters alias (stage 26: Gogmazios' --bq quests, the Apex quests on 4U
+    m19), from a template's plain one (rQuestPlus 0x26bec21c, 25 B: f32 1.0, u32 1, then cQuestPlus fields in
+    registration order 0x37ba10: u8 mIsRail @8, u8 mIsRailStart @9, u16 mRailOpenTime @10, mRailStartTime @12,
+    mRailReuseTime @14 (Rail* = stage 9 only, 0x504e64), u8 mIsGekiryu @16, u16 mGekiryuStartTime @17,
+    mGekiryuReuseTime @19 (seconds: GU 0x503c18 / 0x503fa8 multiply by 60 frames), u16 mFortHpS @21, mFortHpL @23).
+    Dragonator as 4U Battlequarters: usable at once, reuse after 600 s (4U 0x6b0ce0: fps * 10 * 60). Needs
+    monsters/gogmazios/module/stage_gimmick.c (alias Dragonator without siege)."""
+    b = bytearray(d)
+    assert len(b) == 25 and b[:8] == bytes.fromhex('0000803f01000000') and not any(b[8:]), b.hex()
+    b[16] = 1
+    struct.pack_into('<HH', b, 17, 0, 600)
+    # fortress HP: 0 = fortress already destroyed on stage 26 -> instant quest fail (in-game test 2026-10-18, also the
+    # first questPlus_0000 Fortress test); Lao's siege questPlus_0026 uses 600 / 600
+    struct.pack_into('<HH', b, 21, 600, 600)
+    return bytes(b)
 
 
 def quest_gmds(tpl, tpl_id, sid, t4):

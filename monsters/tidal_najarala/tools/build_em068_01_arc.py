@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
-import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, portdata, snd4u2gu, tex
+import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, frenzy_arc, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, portdata, snd4u2gu, tex
 
 NAME = 'tidal_najarala'
 ALLOC = alloc.monster(NAME)
@@ -852,6 +852,10 @@ def main():
     gu_pel_c = [d for p, t, d in gents if t == efl4u2gu.T['PEL'] and p == 'effect\\pel\\em\\em068_00c']
     assert len(gu_pel_c) == 1, 'GU em068_00c'
     ents += effects(S, gfile(17), gu_pel_c[0], {b: gfile(18 + b) for b in (0, 2, 3)}, notes)
+    # the frenzy aura (module/frenzy.c): the MEF's aura / start records (1013..1015, 1016, 1018, 1019, 1026) as PEL u list-2 records + 3000 after GU's and hers; its
+    # EFL em093_013 and the files it names are shipped by effects() already (the start burst's qe013 files added), in her conversion: kept
+    ents, aura_notes = frenzy_arc.add_aura('em068_01', 93, SRC_4U, ents)
+    notes += aura_notes
     own[17] = (PEL_U, efl4u2gu.T['PEL'])
     for b in BANKS:
         own[18 + b] = (PSL % b, efl4u2gu.T['PSL'])

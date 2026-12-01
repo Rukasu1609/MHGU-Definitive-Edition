@@ -54,9 +54,6 @@ DONOR, DONOR_INDEX = 'em024_00', 23                 # Kushala Daora (G: as Gogma
 DT_DIR = os.path.join(ROOT, 'dump/converted/dalamadur')   # dt_<em>/{dtbase,dttune}.bin (tools/dt_convert.py)
 BANKS = (0, 2, 3)                # 4U motion lists em024_0 / 2 / 3: manifest field 4 + bank, PSL field 18 + bank
 P4M = 'enemy\\em024\\'           # 4U model / motion paths (em083 carries em024's), Shah: enemy\\em110\\
-# 4U raster states GU's shader package lacks: cull-none + depth bias 8 -> GU cull-none (the bias nibble still goes
-# into MRL w7, mrl_build extra 'bias')
-RS_MAP = {'RSMeshCNBias8': 'RSMeshCN'}
 # 4U 'E1' bodies with an extend map (iMaterialStdSpecularColorType 1, sphere_lit): Capcom's own conversion of that
 # preset, GU Kushala em024_00_tail mat 0 'XfB__E_m00_body' (4U Kushala em031's body has the same CBMaterialStd ints
 # as Dalamadur's, C): tAlbedo = tSpecular = the BM, tSphereMap = the 4U extend texture, no normal map, no animation
@@ -350,7 +347,7 @@ def model(S, rom, em4, p, gu, notes):
                     anote = ', %d animations NOT converted (%s)' % (len(ents4), e)
             else:
                 anote = ''
-            rs = [RS_MAP.get(s, s) for s in states if s.startswith('RS')]
+            rs = [mrl_build.RS_MAP.get(s, s) for s in states if s.startswith('RS')]
             mats.append((mname, key, slots, rs, consts, extra))
             notes.append('%s material %s: template %s%s%s%s' % (dst, mname, key, ', sphere %s' % ext.split('\\')[-1]
                                                                 if key in ('solid_sphere', 'solid_e1') else '', anote,

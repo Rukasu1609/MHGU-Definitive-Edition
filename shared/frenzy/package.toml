@@ -1,0 +1,173 @@
+# Frenzy package: the frenzy arcs of the 29 GU-native species 4U can frenzy (tools/frenzy_arc.py SPECIES; + AREA_ONLY: Gore Magala with 4U Heaven's Mount area data), each GU's
+# own arc + 4U's frenzy layer as enemy\emNNN_15.arc (variant 15), loaded instead of GU's arc by the core while a
+# frenzy quest names that boss (module/frenzy.c frenzy_arc_path), and 4U's frenzy quests of GU-native monsters
+# (allocations.toml [[shared]], the [[quest]] tables below; shared/frenzy/tools/build_frenzy_quest.py). GU's own arcs and quests stay
+# untouched. Installed when the player ticks it (card) or with a package that requires it (notes/frenzy-apex.md
+# Shipping).
+name = "frenzy"
+kind = "utility"           # a shared package (shared/<name>): the installer's Utility kind, installed like a map
+card = true                # ... and ticked like a monster: its own installer card (release.py writes `card` into the
+                           # manifest; an installer that does not read it installs the package only when required)
+title = "Frenzy"
+version = "0.1.1"          # bump on every published change of its arcs or quests
+                           # 0.1.1 (2026-11-30): + 525 / 11315 (4U m00609 / m10837) on Sunken Hollow, requires
+                           # sunken_hollow; the 8 Wystones as items 3071..3078 after the Pure Frenzy Crystal (4U's
+                           #        names, descriptions, rarity and colours); 4U's frenzy / Apex music (bgm_frenzy.stqr:
+                           #        bgm_VirusFind_loop, bgm_Perfect, bgm_Perfect_loop; bgm_ids 0x906..0x908); the arcs:
+                           #        4U's Lv1 / Lv2 specular relative to GU's material (tools/mrl_anim.py), 4U's overcome
+                           #        effect (MEF 1031 -> PEL 4031); playtest 2: the frenzy eyes self-lit with
+                           #        4U's own constants and every frenzy mesh on 4U's own texture (Yian Kut-Ku's eye
+                           #        red, Khezu's and Deviljho's veins as 4U's), Zinogre's second eye light, the
+                           #        Wystones' use effect (4U qe008_024, PEL 2900 / 2901); playtest 4: 4U's spotted
+                           #        loop bgm_Find_loop (com 10) as bgm_id 0x909 in bgm_frenzy.stqr
+requires_core = "3.2.0"    # the core with the frenzy engine (module/frenzy.c: arc swap, aura, look) and the shared
+                           # packages' quests (module/quest.c)
+requires = ["heavens_mount", "sunken_hollow"]   # 8 of its quests run on Heaven's Mount, 2 on Sunken Hollow (the
+                           # [[quest]] tables' map)
+
+[titles]                   # per installer language: GU's own word (its Frenzy Shard / Crystal item names, Chinese too)
+en = "Frenzy"
+fr = "Furie"
+de = "Raserei"
+it = "Frenesia"
+es = "Cólera"
+zh_TW = "狂龍"
+zh_CN = "狂龙"
+
+[subtitles]                # the second line per installer language
+en = "MH4U's frenzied monsters, for the frenzy quests"
+fr = "Les monstres en furie de MH4U, pour les quêtes de furie"
+de = "Die Monster in Raserei aus MH4U, für die Raserei-Quests"
+it = "I mostri frenetici di MH4U, per le missioni della frenesia"
+es = "Los monstruos con cólera de MH4U, para las misiones de cólera"
+zh_TW = "MH4U的狂龍怪物，用於狂龍任務"
+zh_CN = "MH4U的狂龙怪物，用于狂龙任务"
+
+# The frenzy quests (allocations.toml [[shared]] quests, same order): GU quest ID, 4U quest, the map package whose stage
+# alias it runs on (none: a GU stage). Placement, templates and rows: shared/frenzy/tools/build_frenzy_quest.py QUESTS.
+
+[[quest]]
+quest = 431
+from_4u = 513
+
+[[quest]]
+quest = 642
+from_4u = 517
+
+[[quest]]
+quest = 643
+from_4u = 603
+
+[[quest]]
+quest = 644
+from_4u = 606
+
+[[quest]]
+quest = 430
+from_4u = 615
+
+[[quest]]
+quest = 647
+from_4u = 616
+
+[[quest]]
+quest = 645
+from_4u = 620
+map = "heavens_mount"
+
+[[quest]]
+quest = 646
+from_4u = 622
+map = "heavens_mount"
+
+[[quest]]
+quest = 1060
+from_4u = 908
+
+[[quest]]
+quest = 1061
+from_4u = 909
+
+[[quest]]
+quest = 1063
+from_4u = 910
+
+[[quest]]
+quest = 1064
+from_4u = 2628
+
+[[quest]]
+quest = 10235
+from_4u = 10319
+
+[[quest]]
+quest = 10342
+from_4u = 10322
+
+[[quest]]
+quest = 10343
+from_4u = 10323
+map = "heavens_mount"
+
+[[quest]]
+quest = 10793
+from_4u = 10522
+
+[[quest]]
+quest = 10672
+from_4u = 10528
+map = "heavens_mount"
+
+[[quest]]
+quest = 10673
+from_4u = 10529
+map = "heavens_mount"
+
+[[quest]]
+quest = 10674
+from_4u = 10530
+map = "heavens_mount"
+
+[[quest]]
+quest = 10794
+from_4u = 10618
+
+[[quest]]
+quest = 11257
+from_4u = 10827
+
+[[quest]]
+quest = 10344
+from_4u = 60001
+map = "heavens_mount"
+
+[[quest]]
+quest = 10548
+from_4u = 60121
+
+[[quest]]
+quest = 10795
+from_4u = 60142
+map = "heavens_mount"
+
+[[quest]]
+quest = 11375
+from_4u = 60242
+
+[[quest]]
+quest = 11258
+from_4u = 62201
+
+[[quest]]
+quest = 11377
+from_4u = 62203
+
+[[quest]]
+quest = 525
+from_4u = 609
+map = "sunken_hollow"
+
+[[quest]]
+quest = 11315
+from_4u = 10837
+map = "sunken_hollow"
