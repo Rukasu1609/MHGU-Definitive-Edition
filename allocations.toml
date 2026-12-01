@@ -8,7 +8,9 @@
 # PEL record ids are not listed: they are local to the monster's own PEL file.
 
 [pools]                                 # what is free in MHGU 1.4, and where that was checked
-registry_index = [137, 160]             # GU uses 0..136; the relocated registry tables grow by one per monster
+registry_index = [137, 162]             # GU uses 0..136; the relocated registry tables grow by one per monster
+                                        # (160 until Red Khezu / Purple Gypceros, core 3.3.0: no code limit below 256,
+                                        # module/build.py REG_COUNT counts the entries, its cmp_imm needs 8 bits)
 em_number = [89, 255]                   # GU large monsters are ems 1..88 (registry pairs 0x1597ea4); a new variant
                                         # of a GU em is fine too when that (variant << 8 | em) ID is free
 file_ids = [0x10700, 0x1ffff]           # past the game's file-ID table (IDs up to 0x106d0, file_id hook 0x152960)
@@ -16,8 +18,10 @@ save_index = [105, 111]                 # unused registry slots dummy1..7 (IDs 0
                                         # all taken: a new monster takes save = "lease" instead (module/save.c)
 name_entry = [105, 249]                 # monsterName GMD entries 'dummy1'..'dummy7': 105..111, then the same names in the
                                         # GMD's second list, 221..227, and the empty entry 249 (tools/alloc.py checks:
-                                        # nothing else between). Not past 255: the Notes detail page reads the entry as
-                                        # a byte (0x5b2298, C)
+                                        # nothing else between). Past them (core 3.3.0): entries appended from GU's 268
+                                        # on (tools/alloc.py NAME_GU_COUNT, portdata.name_section); the Notes detail
+                                        # page's three byte reads of the entry (0x5b21cc / 0x5b2298 / 0x5b230c, C)
+                                        # become word reads (module/build.py WORD_PATCHES; a proposal to the maintainer)
 ui_icon = [197, 244]                    # cells 1..48 of our own atlas (UI index 196 + cell, tools/ui_icons.py; cell
                                         # 0 = 4U's '?'): GU's micon00 / 01 end at 195, both full in HD UI v4
 notes_entry = [123, 159]                # Hunter's Notes: 123..127 = free bits of the save map S+0x35b0; 128.. have no
@@ -30,7 +34,8 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
           431, 642, 643, 644, 430, 647, 645, 646, 1060, 1061, 1063, 1064, 10235, 10342, 10343,
           10793, 10672, 10673, 10674, 10794, 11257, 10344, 10548, 10795, 11375, 11258, 11377, 11376,
           1065, 11391, 11392, 11393, 11381, 11382, 11383, 11384, 11385, 11386, 11387, 11388, 11389, 11390,
-          525, 11315, 11394]
+          525, 11315, 11394,
+          842, 10549, 10550, 11256, 11259, 738, 10451, 11142]
                                         # entry; v1.0 RomFS); 107NN = Hub HR 7, 114NN = Hub G4 (the ID's digits decide
                                         # which hub loads it, the questData bytes the rank: plan.md Dalamadur 6.),
                                         # 10NN = village ★10 (Stygian Zinogre, 2026-10-28); 10780 / 11430 / 10781 /
@@ -90,7 +95,19 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
                                         # Hollow frenzy quests 4U m00609 / m10837 and Apex m11018, 2026-11-30, once #60
                                         # brought the map: the same check, and none is an ID maps/sunken_hollow/notes/
                                         # sunken-hollow.md plans for its own quests; 525 = village 5, 11315 = G3, 11394
-                                        # = G4 questData under a 113NN ID)
+                                        # = G4 questData under a 113NN ID).
+                                        # 842 / 10549 / 10550 / 11256 / 11259 (Red Khezu's) and 738 / 10451 / 11142
+                                        # (Purple Gypceros', 2026-11-30): no q%07d.arc, no loose questData, no
+                                        # quest_group entry, not in the catalog 0x1595e98 (C, scratch rk/main/qfree.py),
+                                        # clear of every quest of the maintainer's #58 (merged 2026-12-01: its frenzy
+                                        # quests 430 .. 11377 with 11257 / 11258, 525 / 11315, the Apex 1065 /
+                                        # 11381 .. 11394, Tigerstripe's 11376), of the unshipped Berserk Tetsucabra
+                                        # work (11141, 11254) and of the 10435..10449 of the Sunken Hollow's local
+                                        # builds (10451: the next free hub 4 ID after Blue Yian Kut-Ku's 10450, in no
+                                        # worktree's allocations; it replaced 10675 the same day, the placement check
+                                        # of his quest builder: monsters/purple_gypceros/notes/quests.md). 11259
+                                        # replaced Red Khezu's 11257 on 2026-11-30, when #58 took 11257 for a frenzy
+                                        # quest: the next G2 ID past #58's 11258, the same check, in no worktree
 quest_slots = [1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 1110114, 1110115, 1111011]
                                         # quest_group group-127 entries renamed in memory. 1010007 / 1010177 / 1110009 /
                                         # 1110114 / 1110115 (indexes 1307 / 1329 / 1314 / 1393 / 1394, 2026-10-21):
@@ -554,6 +571,12 @@ ui_icon = 206
 icon_4u = 102                           # her quests' board icon: 4U m10822 / m11016 / m22002 +0xE8 list 103 = index + 1
                                         # (right block; cell 102 = Tidal Najarala, C by its art, allocations Tigerstripe)
 notes_entry = 130                       # past the save map: no save bit (module/notes.c)
+guest_in = [11259]                      # an intruder of Red Khezu's 4U m10836 (another package: swapped in only while
+                                        # installed, module/main.c standin_swap)
+guest_no_standin = [11259]              # ... but GU's Najarala has no area data for the Frozen Seaway (no GU quest
+                                        # holds it on stage 14; her package's map-14 records are hers): without her
+                                        # package GU's intruder roll leaves her slot out (module/quest.c
+                                        # intruder_roll), its share goes to the Tetsucabra
 quests = [11368, 11453]                 # 4U m10822 / m11022: guild quests only, so hub only; no Arena quest (m11016 out) (the user, 2026-11-08)
                                         # 4U m10822 (hub G1) -> GU hub G3 11368, m11022 (hub G3, Apex there) -> hub G4 11453
                                         # (11368 = the next free G3 ID; both: no q%07d.arc in the v1.4 RomFS, no quest_group
@@ -670,13 +693,18 @@ quests = [1068, 11138, 11139, 11140]    # 4U m01030 caravan -> village; m10805 /
                                         # contributor, 2026-11-08): m01030 (caravan ★10 G, Dunes) -> village ★10 G 1068;
                                         # m10805 (G1, Anc. Steppe), m10815 (G1, Dunes: slay 30 Bnahabra, he comes at
                                         # 100 %), m10818 (G1, Anc. Steppe, with a Seltas) -> hub G1 11138 / 11139 /
-                                        # 11140, the rank of GU's Seltas hunt q11103. Not ported: m10812 (Purple
-                                        # Gypceros on the Sunken Hollow, he is its 50 % intruder; GU has neither)
+                                        # 11140, the rank of GU's Seltas hunt q11103. Not his: m10812 (Purple
+                                        # Gypceros on the Sunken Hollow, he is its 50 % intruder) = Purple Gypceros'
+                                        # 11142, he its guest (guest_in below)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 standin_alt = [0x45, 11140]             # m10818 has a real Seltas next to him: that quest names him by Seltas Queen
                                         # (none in it), swapped like standin_id (module/port.c port_standin)
-guest_in = [11374, 11373]               # the Queen's quests, where he is the second boss under his standin_id
-                                        # (module/port.c port_guest; same package: installed with her)
+guest_in = [11374, 11373, 11142]        # the Queen's quests, where he is the second boss under his standin_id
+                                        # (module/port.c port_guest; same package: installed with her); 11142: an
+                                        # intruder of Purple Gypceros' 4U m10812 (another package: swapped in only
+                                        # while installed, else GU's Seltas comes, module/main.c standin_swap: GU's
+                                        # Seltas has the Sunken Hollow's routes, maps/sunken_hollow [routes], so no
+                                        # guest_no_standin)
 items = [3055, 3057]                    # appended after Shrouded Nerscylla's: his 3 materials, 4U 1388..1390
                                         # (monsters/desert_seltas/tools/items_seltas.py)
 
@@ -1060,6 +1088,140 @@ guest_in = [1065]                   # 4U m01028's second boss (apex_diablos' que
 upgrade_in = [11430]                # Black Gravios' 11430 (4U m10923: an Apex Seregios intruder, state 20): its 0x4d
 upgrade_only = [11430]              # intruder (slot 3) is 0x34d while the apex package is installed, else out of the roll
 stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
+
+[[monster]]
+name = "red_khezu"                      # 4U em037, run by 4U's Khezu class with Khezu (monsters/red_khezu/notes/plan.md)
+title = "Red Khezu"
+em_id = 0x103                           # Khezu (em 3) variant 1: GU's own Khezu class runs it (package.toml gu_class); GU
+                                        # ships em003_00 only (C: registry pairs 0x1597ea4, the RomFS)
+registry_index = 161                    # consecutive in [[monster]] order (alloc.py): after #58's 8 Apex entries
+                                        # 153..160 (153 until #58 was merged, 2026-12-01; never shipped)
+donor_index = 6                         # Khezu em003_00 (GU pair 0x3 -> 6)
+standin_id = 0x3                        # its quests name Khezu (loader-visible), swapped to 0x103 at spawn
+file_ids = [0x10d40, 0x10d7f]           # after Blue Yian Kut-Ku's
+save = "lease"                          # no free save slot: it borrows one per quest (module/save.c)
+name_entry = 268                        # monsterName has no dummy or empty entry left (Blue Yian Kut-Ku took 249): an
+                                        # entry appended to the GMD (268 = its count), read in full on the Notes page
+                                        # through the core's word patches (module/build.py WORD_PATCHES; a proposal to
+                                        # the maintainer, tools/alloc.py NAME_GU_COUNT)
+ui_icon = 212
+icon_4u = 39                            # 4U cmn_micon index 39 (m10511 / m10516 / m10836 +0xE8: 39; Khezu is 38)
+notes_entry = 136                       # past the save map: no save bit (module/notes.c)
+quests = [842, 10549, 10550, 11256, 11259]   # 4U m00810 (caravan 8, Frozen Seaway, with Lagombi) -> village 8, where
+                                        # GU's High Rank Khezu quests sit (4U Khezu's own caravan 8 quest m00802 is the
+                                        # same level); m10511 (Sunken Hollow) / m10516 (Frozen Seaway, with Khezu) guild
+                                        # 5 -> hub 5, GU's lowest High Rank hub Khezu quests (his hunt q10515; q10504 is a
+                                        # Harvest Tour he intrudes; 4U Khezu's lowest High Rank guild hunt is m10516, guild
+                                        # 5, and m10504 a guild 5 Harvest Tour he intrudes, C: 4U quest01.arc); m10823
+                                        # (Sunken Hollow, with Rathian) / m10836 (Frozen Seaway) guild
+                                        # 8 = G1 -> hub G2, GU's lowest G Khezu quests (4U Khezu's G1 is m10835). Left
+                                        # out: m10512 (its partner Pink Rathian is no GU monster), the Arena and event
+                                        # quests (monsters/red_khezu/notes/quests.md). m10836 was 11257 until #58 took
+                                        # that ID (2026-11-30, never shipped)
+quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
+standin_alt = [0x0e, 10550]             # 4U m10516 has a real Khezu next to him, and GU has no second ID of the Khezu
+                                        # class (C: registry pairs): that quest names him by Velocidrome (em014_00, another
+                                        # class, as Dalamadur's tails stand on Gendrome and Gogmazios on Kushala), swapped
+                                        # like standin_id (module/port.c port_standin). The smallest GU boss arc no port
+                                        # names and none of his quests holds; the ID only reaches the loader's arc request
+                                        # (its arc loads besides his), the spawn swap and the break rewards (module/main.c,
+                                        # items.c), while the battle theme goes by the spawned unit's own ID (C: 0x4e4a0c
+                                        # copies unit +0xb5f0 into the sound entry 0x4e60d4 switches on; notes/quests.md)
+stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/sunken_hollow, 4U
+                                        # m02) for his Sunken Hollow quests 10549 / 11256; his Frozen Seaway quests never
+                                        # ask for stage 13 (module/stage_alias.c)
+stage_alias_quests = [10549, 11256]     # ... and only they carry the map's data (module/port.h stage_mask; the
+                                        # quest-start KowareObj hold, stage_alias.c stage_kobj_bcast_c, tests no stage:
+                                        # with all five it would reach area 3 of GU's Frozen Seaway in 842 / 10550 /
+                                        # 11259)
+items = [3082, 3085]                    # appended after Apex Rajang's (#58: the frenzy package's 3070..3078 after Blue
+                                        # Yian Kut-Ku's, then the Apex 3079..3081): his 4 materials, 4U 485 / 486 (High
+                                        # Rank) and 1459 / 1460 (G rank); 3070..3073 until #58 was merged (2026-12-01)
+armor_models = [189, 190, 418, 419]     # 4U Khezu U / Khezu Z, Blademaster / Gunner (unused in GU, C)
+
+[monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
+w00 = 107                               # tools/gear_weapons_em003_01.py: GS Blood Sword, SnS Thor Indora, Hammer
+w01 = 13                                # Bleeding Bopper, LBG Blood Injection, GL Red Generator, Bow Bloodcurdler,
+w02 = 31                                # HH Blood Horn; GS 107 / LBG 58 borrow GU's sound sets 44 / 2)
+w06 = 58
+w09 = 19
+w10 = 44
+w12 = 24
+
+[monster.append]
+items = 4
+armor_series = 4
+armor_create = 2
+armor_process = 17
+notes_text = 1                          # description only (4U emExp[37]; tools/notes_em003_01.py)
+rapidshot = 1                           # Blood Injection's 4U rapid-fire row GU lacks (tools/weapons4u.py, module/gear.c)
+
+[monster.append.weapons]                # BaseData / MsgData / LevelData rows per class: one line each
+w00 = 2                                 # (tools/gear_weapons_em003_01.py)
+w01 = 2
+w02 = 4
+w06 = 1
+w09 = 4
+w10 = 3
+w12 = 4
+
+[[monster]]
+name = "purple_gypceros"                # 4U em010, run by 4U's Gypceros class with Gypceros (monsters/purple_gypceros/notes/plan.md)
+title = "Purple Gypceros"
+em_id = 0x109                           # Gypceros (em 9) variant 1: GU's own class uEm009_00 runs it (package.toml
+                                        # gu_class); GU ships em009_00 only (C)
+registry_index = 162                    # consecutive in [[monster]] order (alloc.py): after Red Khezu's (154 until #58
+                                        # was merged, 2026-12-01; never shipped)
+donor_index = 8                         # Gypceros em009_00 (GU pair 0x9 -> 8)
+standin_id = 0x9                        # its quests name Gypceros (loader-visible), swapped to 0x109 at spawn
+file_ids = [0x10d80, 0x10dbf]           # after Red Khezu's
+save = "lease"                          # no free save slot: it borrows one per quest (module/save.c)
+name_entry = 269                        # appended to monsterName after Red Khezu's 268 (see there)
+ui_icon = 213
+icon_4u = 10                            # 4U cmn_micon index 10 (m00708 / m10408 / m10812 +0xE8: 10; Gypceros is 9)
+notes_entry = 137                       # past the save map: no save bit (module/notes.c)
+quests = [738, 10451, 11142]            # 4U m00708 (caravan 7, Sunken Hollow) -> village 7, where GU's High Rank
+                                        # Gypceros hunt q709 sits (4U Gypceros' caravan 7 m00709 is the same level);
+                                        # m10408 (Primal Forest) guild 4 -> hub 4, GU's lowest High Rank Gypceros hunt
+                                        # q10415 (4U Gypceros' lowest High Rank guild quests m10419 / m10421 are guild 4,
+                                        # C); until 2026-11-30 this was 10675 on hub 6 after q10644, which is GU's Hyper
+                                        # Gypceros hunt (record aura 1, C), never built; m10812 (Sunken Hollow) guild 8 =
+                                        # G1 -> hub G1 (GU's G1 Gypceros hunts q11109 / q11124; 4U Gypceros' lowest G
+                                        # quest is the G1 Harvest Tour m10808). monsters/purple_gypceros/notes/quests.md
+quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
+standin_alt = [0x10, 10451]             # 4U m10408 has a real Gypceros intruder (68 %), and GU has no second ID of the
+                                        # Gypceros class (C: registry pairs): that quest names him by Iodrome (em016_00,
+                                        # another class, as Red Khezu's 10550 stands on Velocidrome), swapped like
+                                        # standin_id (module/port.c port_standin). By Red Khezu's rule the smallest GU boss
+                                        # arc that no port names and none of his quests holds (Gendrome: Dalamadur's tails,
+                                        # Velocidrome: Red Khezu); the ID only reaches the loader's arc request (its arc
+                                        # loads besides his), the spawn swap and the break rewards (module/main.c, items.c)
+stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/sunken_hollow, 4U m02)
+stage_alias_quests = [738, 11142]       # ... for his Sunken Hollow quests only: 10451 (4U m10408) is on the Primal Forest
+                                        # itself, the alias's own host (module/port.h stage_mask)
+items = [3086, 3089]                    # appended after Red Khezu's: his 4 materials, 4U 381 / 382 (High Rank) and
+                                        # 1299 / 1300 (G rank); 3074..3077 until #58 was merged (2026-12-01)
+armor_models = [145, 146, 414, 415]     # 4U Gypceros U / Gypceros Z, Blademaster / Gunner (unused in GU, C)
+
+[monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
+w01 = 32                                # tools/gear_weapons_em009_01.py: SnS Upper Battleaxe, Hammer Purple Mace,
+w02 = 40                                # GL Big Slugger (4U), DB Terminal Toxin)
+w09 = 29
+w11 = 50
+
+[monster.append]
+items = 4
+armor_series = 4
+armor_create = 2
+armor_process = 17
+notes_text = 1                          # description only (4U emExp[10]; tools/notes_em009_01.py)
+
+[monster.append.weapons]                # BaseData / MsgData / LevelData rows per class: one line each
+w01 = 4                                 # (tools/gear_weapons_em009_01.py)
+w02 = 4
+w09 = 3
+w11 = 2
+
 # ---- maps (maps/<name>): the IDs a map package owns, never a registry index ---------------------------------------
 # A map's Harvest Tours (maps/<map>/package.toml [[tour]]) ship in its package: a monster requiring the map brings them,
 # and so does the Harvest Tours bundle (bundles/harvest_tours). Appended to the quest list (module/quest.c) right after
