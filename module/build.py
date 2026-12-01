@@ -320,7 +320,6 @@ HOOKS = [
                                    # 4U's frenzy / Apex jingle 19 / 20 instead of GU's sting (frenzy.c)
     ('frenzy_wait_find', 0x4E539C),   # sSoundControl's state machine 0x4e51c8 storing a notice's wait (r1, r4 = ctl):
     ('frenzy_wait_fight', 0x4E5520),  # state 1 / 4, 4U's waits where 4U's jingle replaced GU's sting (frenzy.c)
-    ('frenzy_light_gather', 0xBD2ADC),  # model light gather 0xbd2adc: the light manager, (mask, cap) per quest (diagnostic)
     # Apex (frenzy.c header: Apex)
     ('frenzy_op91', 0x852BC),      # EMC dispatcher 0x82f80's op 0x91 case: 4U's Apex test for an Apex state (MID_EXIT)
     ('frenzy_bounce_b', 0x17836C), # blade hit class (0x178030) after its +10 & 0x2000 load: Apex hardness (MID_EXIT)

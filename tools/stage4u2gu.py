@@ -417,13 +417,10 @@ def u4(arc, path, typ):
 # GU model path (Fortress name, inside the GU arc) <- 4U models merged into it [(arc, path)]
 ALIAS_MODELS = {
     'a00': ('stage\\m26d\\m26a00d\\m26a00d', [('m19a00', 'stage\\m19d\\m19a00d\\m19a00d')]),
-    'a01': ('stage\\m26d\\m26a01d\\m26a01d', [('m19a01', 'stage\\m19d\\m19a01d\\m19a01d'),
-                                              ('m19a01', 'stage\\m19d\\m19a01d\\m19a01d-sky00')]),
-    # c00..c03 are drawn by the converted 4U set scheduler m19a03d-a02 (ALIAS_SETS); sky00 by 4U's filter scheduler
-    # m19a03d-f, whose structure is not converted (GU's Fortress "-f" is kept) -> merged here, at mPos 0 as in 4U.
-    # c04 (also in 4U's -f) is a camera-checked uStageSet -> FILTER_SETS, not merged.
-    'a02': ('stage\\m26d\\m26a02d\\m26a02d', [('m19a03', 'stage\\m19d\\m19a03d\\m19a03d'),
-                                              ('m19a03', 'stage\\m19d\\m19a03d\\m19a03d-sky00')]),
+    'a01': ('stage\\m26d\\m26a01d\\m26a01d', [('m19a01', 'stage\\m19d\\m19a01d\\m19a01d')]),
+    # c00..c03 are drawn by the converted 4U set scheduler m19a03d-a02 (ALIAS_SETS); c04 (in 4U's -f) is a
+    # camera-checked uStageSet -> FILTER_SETS; the sky domes -> SKY_MODELS (not merged: SKY_MODELS' note).
+    'a02': ('stage\\m26d\\m26a02d\\m26a02d', [('m19a03', 'stage\\m19d\\m19a03d\\m19a03d')]),
 }
 
 # GU area set scheduler "-a00" (draws the area's props) <- the 4U scheduler drawing the same area's props, converted
@@ -442,6 +439,16 @@ USTAGESET = 0x2516a76b
 # 0x51b21c: the camera check fades the set out, 0x51b4d0 = inside test). Merged into the main model (always drawn)
 # until test 5: the black triangles in the arena sky.
 FILTER_SETS = {'a02': ['c04']}
+# 4U's sky domes (uBaseModel, class 0x45a468ee, mDrawMode 1, mLightGroup 0: 4U draws m19a03d-sky00 from its -f, area 1's
+# from its own -sky scheduler, C) -> the same object with its 4U tracks in the area set scheduler, as Sunken Hollow /
+# Heaven's Mount / Speartip ship theirs. Merged into the main stage model until playtest 8 (2026-12-01), the dome (a
+# closed 50-triangle box, +-35000 x 13644 high, C) was stage geometry that casts into GU's StableShadow: every ray from
+# the arena to the sun hit it (offline ray cast, C), so EM01 (ShadowGroup0 1.0) never lit a monster there: dark parts,
+# no Apex sheen, whatever the lights. Sunken Hollow's closed backdrop spheres as uBaseModels (mDrawMode 1) leave its
+# monsters lit (playtests 7 / 8, the maintainer: "fine"). (4U scheduler, object name) per area.
+UBASEMODEL = 0x45a468ee
+SKY_MODELS = {'a01': ('stage\\m19d\\m19a01d\\sdl\\m19a01d-sky', 'm19a01d-sky'),
+              'a02': ('stage\\m19d\\m19a03d\\sdl\\m19a03d-f', 'sky00')}
 # GU camera-checked sets / kowareModels all carry mDrawMode 13 (m26a02d-a00 c00, m26a01d-k01..k03, m26a02d-k01/k02);
 # 4U's carry 5 (or 1) -> 5 becomes 13 (bit 3 added) on camera-checked uStageSets.
 DRAWMODE_CAMCHECK = {5: 13}
@@ -684,6 +691,13 @@ def build_area(area, report):
                     sdl.set_values(ns, ktr[name], sdl.values(fs, e), times=e['times'])
                 added.append(n)
             assert added == FILTER_SETS[area], added
+        if area in SKY_MODELS:
+            spath, sname = SKY_MODELS[area]
+            ss = sdl.parse(sdl.convert_4u(u4_find(spath, T_SDL), drop_ctrl=sdl_drop_ctrl))
+            sky = [i for i, n, c, tr in sdl.objects(ss) if n == sname and c == UBASEMODEL]
+            assert len(sky) == 1, (spath, sname)
+            sdl.copy_object(ns, ss, sky[0])
+            added.append(sname)
         for i, n, c, tr in sdl.objects(ns):
             if c == USTAGESET and 'mCameraCheck' in tr and 'mDrawMode' in tr and sdl.values(ns, tr['mCameraCheck'])[0]:
                 sdl.set_values(ns, tr['mDrawMode'], [DRAWMODE_CAMCHECK.get(v, v) for v in sdl.values(ns, tr['mDrawMode'])])

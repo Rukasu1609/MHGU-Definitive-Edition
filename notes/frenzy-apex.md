@@ -1135,3 +1135,29 @@ Log kept locally: dump/playtest_logs/frenzy-apex-playtest8_2026-12-01.txt.
   purple, line 639) or the skin's Lv2 specular, and whether the black parts are on the skin or particles over it.
   Battlequarters keeps the Fortress' fog (type 5 exponential, density 0.4 x 5.5, colour 0.22 / 0.25 / 0.38), Sunken
   Hollow a linear one; effects and monsters are fogged.
+- The maintainer (2026-12-01): on Sunken Hollow the purple is both the aura particles and a shine on the skin; on
+  Battlequarters the aura is there but the skin shine is gone, and the black parts are the skin itself (unlit).
+
+### Cause (C) and fix (2026-12-01)
+- The skin shine and the lit skin both come from EM01 (sun diffuse + specular), which is masked by the shadow map
+  (ShadowGroup0 1.0). tools/stage4u2gu.py ALIAS_MODELS merged 4U's sky dome m19a03d-sky00 (area 1: m19a01d-sky00)
+  into Battlequarters' main stage model: a closed 50-triangle box, +-35000 wide, 13644 high (C). Stage geometry casts
+  into GU's StableShadow (mDClipEnable 0: casters outside the depth range still count, S). An offline ray cast through
+  4U's meshes (from four arena points, toward 4U's sun, the Fortress' PL01 and straight up) hits the dome every time
+  at 13300..21700 units, area 1 likewise; c04 (the open scenery ring) and the arena mesh do not close it (C). So the
+  monsters on Battlequarters were always in shadow: no sun diffuse (dark parts), no sun specular (no shine), and
+  no light change could reach them (playtests 5..8). 4U draws the dome as a uBaseModel (class 0x45a468ee, mDrawMode
+  1, from m19a03d-f / m19a01d-sky; C); the other ported maps ship their skies and Sunken Hollow's closed backdrop
+  spheres that way, and their monsters are lit (playtests 7 / 8).
+- Fix: SKY_MODELS (tools/stage4u2gu.py): the dome is no longer merged; 4U's own sky object, with its 4U tracks, is
+  copied into the area set scheduler (tools/sdl.py copy_object), its model shipped as a set prop. The arena's main
+  model now ends at y 6327. The light diagnostic is removed (module back to f4a25da's). Battlequarters 1.1.0
+  (unreleased) extended.
+
+## Playtest 9 checklist (one build; Xbox letters, confirm = B, back = A)
+Play, close the game; I read the log and ask only about looks.
+1. 11392 Apex Tigrex (Battlequarters): the purple / red shine on the skin as on Sunken Hollow, no black body parts;
+   walk around it in the sun.
+2. The arena's sky looks as before (the dome still drawn), the ground shadows fall from the sun's side.
+3. Any quest in Battlequarters' area 1 if convenient: its sky as before.
+4. Questions after: the shine and the dark parts; the sky; Heaven's Mount if you play it (monsters normal?).
