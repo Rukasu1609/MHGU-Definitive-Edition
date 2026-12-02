@@ -47,6 +47,10 @@ stage_4u = 2               # 4U's m02: the installer shows 4U's own board name f
 [stage]                    # Sunken Hollow as an alias of the Primal Forest (module/stage_alias.c;
                            # tools/build_sunken_hollow.py, notes/sunken-hollow.md)
 kinds = [49, 54, 55, 56, 58]   # arc paths -> m31: mapUI, map_com, language map_com, stage, area
+ai_stage = 254             # GU's number for 4U stage 2 in GU's AI tables (op 0x2a cases, class stage reads; C in
+                           # em001_00 / em003_00 / em009_00_cmdtbl): what the entries listing this map in allocations.toml
+                           # ai_stage_maps see on the alias (core 3.4.0, module/stage_alias.c port_ai_stage; read by the
+                           # core's build only, no map file changes; core 3.3.0 had 254 in its code)
 hold_kobj_areas = [3]      # area 3: the four hit-breakable rocks k01..k04 (4U state table A {3, 1..4, bits 0..3});
                            # GU's quest-start command 0 would break them
 maprec = [[4.0, -8, -4], [1.1, -14, 0], [1.3, 4, 4], [1.8, 4, -4], [1.6, -9, 15], [1.9, 2, -2], [1.8, 0, 0],
@@ -143,6 +147,11 @@ em076_01 = { routes = "em076_00", monster_4u = "em094" }
                            # fields 40 / 41 / 42 / 44 are GU's files, served by the [routes] entries
 em003_01 = { routes = "em003_00", monster_4u = "em037" }
 em009_01 = { routes = "em009_00", monster_4u = "em010" }
+                           # Pink Rathian (4U em003, 2026-12-01): her own area files (manifest fields 40..43) hold 4U's
+                           # Heaven's Mount routing for map 24 (monsters/pink_rathian/tools/build_em001_01_arc.py);
+                           # here she takes Rathian's copies: her 4U stage-2 data = em001's (asserted) and uEm001's slot
+                           # 66 0x6ec464 has no species test (sleep 7 / eat 4, C)
+em001_01 = { routes = "em001_00", monster_4u = "em003" }
 
 [patrol]                   # a [routes] monster's 4U stage-2 walk points as map-13 records of its area_patrol copy
                            # (build_sunken_hollow.py patrol_records): emd word 18 of its

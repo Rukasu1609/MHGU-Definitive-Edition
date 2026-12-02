@@ -73,6 +73,9 @@ HEAVENS_MOUNT = {
     'em076_00': ([3], [6]),        # uEm025 0x788c64 (with a Queen in another area he goes to hers first: GU's own
                                    # pair code does that, routes_seltas notes)
     'em077_00': ([8], [6]),        # uEm088 0x8b53fc
+    'em032_00': ([3], [6]),        # uEm011 0x716548 (vtable 0xe66000 slot 66, paired with the uEm011 DTI 0x10b6140 at
+                                   # 0xd00fd8; stage 5: sleep 3, eat 6, no species test; C, 2026-12-01): Tigrex, a
+                                   # target of Azure Rathalos' 11396 (4U m10905); GU's Tigrex has no map-24 records
 }
 # species 4U cannot frenzy that Stygian Zinogre's Heaven's Mount quests carry (11428, 4U m11010): GU id -> its 4U em,
 # area data only (AREA_ONLY above). Gore Magala: GU em071_00 = ID 0x47; 4U em097 is built by the factory case of ems
