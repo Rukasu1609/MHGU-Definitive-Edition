@@ -443,7 +443,9 @@ int stage_walk_watch_c(uint32_t *regs)
     return 0;
 }
 
-/* Two ports' 4U stage cases on their map's alias. C unless marked.
+/* The ports' 4U stage cases on their maps' aliases (monsters/red_khezu/notes/plan.md and
+ * monsters/purple_gypceros/notes/plan.md, "Sunken Hollow AI stage cases"; monsters/pink_rathian/notes/plan.md "Stage
+ * cases"). C unless marked.
  * EMC op 0x2a switches on the stage: GU's interpreter (op table 0x837ac: op 42 -> 0x840bc, its opening token ->
  * 0x857dc) reads it through vt slot 39 (0x6bbdc: byte enemy+0x1053) and has 0x8e144 scan the `2a 01 N` cases with
  * kind 17 (0x49224 -> 0x695d4: stage == N), as 4U does (op 42 -> 0x951198: W+0x14b, kind 17). enemy+0x1053 is the
@@ -472,30 +474,32 @@ int stage_walk_watch_c(uint32_t *regs)
  * displace the `blx`: a MID_EXIT before it; monsters/red_khezu/module/em003_01.c), or answers in its place when GU's
  * 254 branch is not 4U's (Purple Gypceros' condition 0: GU's 0-based point numbers against 4U's case numbers; his
  * em009_01.c answers 4U's pick and query, with the map's 4U stage-2 points, maps/sunken_hollow package.toml
- * [patrol]). Their other stage reads hold no 4U stage-2 case (sweep 2026-11-30): 4U's two classes read W+0x14b only in
- * 0x6ffa74 / 0x701aa8 / 0x703080 (uEm009) and 0x7fcda0 / 0x7fd964 (uEm036; the other hits 0x7ee1a8 / 0x7ee1d0 /
- * 0x6f6b00 / 0x6f6cd8 / 0x7fedbc are uEm034's, uEm007's and uEm038's by the DTI vtables), GU's add their own stage 1 /
- * 7 / 14 cases (d12b1c, d12b8c, d12bf0, d1360c, d565a0; Red Khezu's d1360c entry: his module); the area-behaviour reads
- * (4U 0x7fd964 / 0x703080) are the map's (package.toml [behaviour]), and uEm038's 0x7fedbc hands (stage, area) to
- * 0xc0b4c8, a table of 6 callers (stage 2 areas 4 / 5 / 6 -> 1): the MEF ground condition bits of enemy+0xca8,
- * not AI. */
-#define STAGE_4U2_GU 254u          /* GU's number for 4U stage 2 (the Sunken Hollow) in both ports' AI tables */
-static const struct { int port; uint32_t value; } s_ai_cases[] = {
-    { RED_KHEZU_PORT, STAGE_4U2_GU },        /* em003_01_cmdtbl: g0 s1, g0 s16 (his selector), g1 s7, g1 s87; cond. 3 */
-    { PURPLE_GYPCEROS_PORT, STAGE_4U2_GU },  /* em009_01_cmdtbl: g0 s1, g0 s8, g1 s63 */
-};
-#define AI_CASES_N (sizeof s_ai_cases / sizeof s_ai_cases[0])
-
-static int ai_case(const void *self, uint32_t stage, const struct port_stage **ps)  /* s_ai_cases index, -1 = none */
+ * [patrol]). Their other stage reads hold no 4U stage-2 case (sweep 2026-11-30, monsters/red_khezu/notes/plan.md
+ * "Stage reads of the class"): 4U's two classes read W+0x14b only in 0x6ffa74 / 0x701aa8 / 0x703080 (uEm009) and
+ * 0x7fcda0 / 0x7fd964 (uEm036; the other hits 0x7ee1a8 / 0x7ee1d0 / 0x6f6b00 / 0x6f6cd8 / 0x7fedbc are
+ * uEm034's, uEm007's and uEm038's by the DTI vtables), GU's add their own stage 1 / 7 / 14 cases (d12b1c, d12b8c,
+ * d12bf0, d1360c, d565a0; Red Khezu's d1360c entry: his module); the area-behaviour reads (4U 0x7fd964 / 0x703080)
+ * are the map's (package.toml [behaviour]), and uEm038's 0x7fedbc hands (stage, area) to 0xc0b4c8, a table of 6
+ * callers (stage 2 areas 4 / 5 / 6 -> 1): the MEF ground condition bits of enemy+0xca8
+ * (maps/sunken_hollow/notes/sunken-hollow.md 23, CORRECTION), not AI. */
+/* Which entry on which map (2026-12-01, core 3.4.0): allocations.toml ai_stage_maps lists the maps per entry and the
+ * map's [stage] ai_stage gives the number (Sunken Hollow 254, Heaven's Mount 182: GU's numbers for 4U stages 2 / 5;
+ * 254 C in em003_00 / em009_00 / em001_00_cmdtbl, 182 C in em001_00_cmdtbl, whose op-0x2a case lists align 4U 1 ->
+ * 11, 2 -> 254, 3 -> 13, 5 -> 182, 13 -> 250, 15 -> 12, 17 -> 5, 18 -> 248; S that every GU table numbers them so;
+ * a later port checks its own table), generated as port_ai_cases
+ * (module/build.py). Until core 3.3.0 a table here named Red Khezu and Purple Gypceros with 254 on their own map's
+ * alias only; both now list the Sunken Hollow, the same rows. Pink Rathian (GU's shared em001_00_cmdtbl, her
+ * variant-1 bodies = 4U em-3 bodies: g1 s14 / s15 / s57 / s74 / s138 hold 254 / 182 cases, GU kept no stage-24 case)
+ * lists both of her maps. */
+static int ai_case(const void *self, uint32_t stage, const struct port_stage **ps)  /* port_ai_cases index, -1 = none */
 {
     const struct port_stage *s = port_running_alias();
     int m;
     if (!s || !self || stage != s->from || (m = port_by_em(FIELD(uint16_t, self, EN_ID))) < 0) return -1;
-    if (!port_monsters[m].stage || &port_stages[port_monsters[m].stage - 1] != s) return -1;   /* his own map only */
-    for (uint32_t i = 0; i < AI_CASES_N; i++)
-        if (s_ai_cases[i].port == m) {
+    for (int i = 0; i < port_ai_case_n; i++)       /* its own rows only, on the map now running */
+        if (port_ai_cases[i].monster == m && &port_stages[port_ai_cases[i].stage - 1] == s) {
             if (ps) *ps = s;
-            return (int)i;
+            return i;
         }
     return -1;
 }
@@ -503,7 +507,7 @@ static int ai_case(const void *self, uint32_t stage, const struct port_stage **p
 uint32_t port_ai_stage(const void *self, uint32_t stage)
 {
     int i = ai_case(self, stage, 0);
-    return i < 0 ? stage : s_ai_cases[i].value;
+    return i < 0 ? stage : port_ai_cases[i].value;
 }
 
 int stage_ai_case_c(uint32_t *regs)
@@ -519,9 +523,9 @@ int stage_ai_case_c(uint32_t *regs)
         s_n = 0;
     }
     if (++s_n <= 4) logf("port: %s AI stage cases of %s %x: stage %u -> %u (quest %u)", s->name,
-                         port_monsters[s_ai_cases[i].port].name, (uint32_t)(uintptr_t)self, regs[SP0],
-                         s_ai_cases[i].value, s_quest);
-    regs[SP0] = s_ai_cases[i].value;
+                         port_monsters[port_ai_cases[i].monster].name, (uint32_t)(uintptr_t)self, regs[SP0],
+                         port_ai_cases[i].value, s_quest);
+    regs[SP0] = port_ai_cases[i].value;
     return 0;
 }
 

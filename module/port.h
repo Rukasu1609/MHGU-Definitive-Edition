@@ -101,6 +101,15 @@ struct port_quest_map {
 };
 extern const struct port_quest_map port_quest_maps[];   /* out/port_monsters.c */
 extern const int port_quest_map_n;
+/* An entry's 4U stage cases on a map's alias (allocations.toml ai_stage_maps; module/stage_alias.c port_ai_stage):
+ * while a quest on that map's alias plays on its GU host, the stage the entry's AI table and class-code hooks see */
+struct port_ai_case {
+    uint8_t monster;                      /* port_monsters index */
+    uint8_t stage;                        /* 1 + the map's port_stages index */
+    uint8_t value;                        /* the map's [stage] ai_stage: GU's AI-table number for its 4U stage */
+};
+extern const struct port_ai_case port_ai_cases[];       /* out/port_monsters.c */
+extern const int port_ai_case_n;
 /* 1 + the port_stages index entry m's quest id runs on (its quest_maps row, else the entry's own when the quest's
  * port_monster stage_mask bit is set); 0 = a GU stage */
 int port_quest_stage(int m, uint32_t id);
@@ -178,8 +187,9 @@ const struct port_stage *port_running_stage(void);
 const struct port_stage *port_running_alias(void);  /* port_running_stage while the quest plays on its GU stage */
 /* a loaded resource by path hash (crc32 ^ ~0) and type, 0 if not loaded (the resource manager's own search) */
 void *port_resource(uint32_t hash, uint32_t type);
-/* the stage an enemy's 4U stage cases see (module/stage_alias.c s_ai_cases): its 4U stage's GU number while a listed
- * port is on its own map's alias and `stage` is the host's number, else `stage` (a port's class-code hooks ask it) */
+/* the stage an enemy's 4U stage cases see (module/stage_alias.c, port_ai_cases): the map's 4U stage's GU number while
+ * a quest on one of its ai_stage_maps' aliases runs and `stage` is the host's number, else `stage` (a port's
+ * class-code hooks ask it) */
 uint32_t port_ai_stage(const void *self, uint32_t stage);
 /* 1 = the map's stage arc nativeNX/arc/stage/m<folder>d/m<folder>d.arc is present */
 int port_stage_installed(const struct port_stage *s);
@@ -198,6 +208,7 @@ int port_lease(int m);                    /* 1 = no fixed save slot (save = "lea
 uint32_t save_slot_tally(int m, uint8_t *quest);   /* the slot index monster m's quest tally counts in */
 void port_intruder_strip(uint8_t *quest);          /* main.c: upgrade_only / guest_no_standin slots out while not
                                                       * installed */
+void port_guest_add(uint8_t *quest);               /* quest.c: a guest's intruder slot added while installed */
 int save_slot_user(uint32_t id);          /* the monster a slot ID (0x1064..0x106a) stands for, -1 = none */
 int save_lessee_of_index(uint32_t idx);   /* the lessee slot index idx stands for, -1 = none */
 void size_slot_dress(uint32_t slot, int m);   /* main.c: the slot's size record shows m's (-1 = as built) */

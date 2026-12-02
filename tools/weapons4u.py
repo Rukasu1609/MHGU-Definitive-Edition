@@ -49,7 +49,9 @@ Sources:
     Bow arc shot: not in the 40-B record (searched; G: another table).
 Rules (notes section 8; port choices made for Gogmazios, kept for every monster):
   - IDs: a monster's weapons follow GU's and the earlier monsters' (allocations.toml [monster.append.weapons]); each
-    line is its own tree: the first weapon from its create recipe, each next one an upgrade of the previous one.
+    line is its own tree: the first weapon from its create recipe, each next one an upgrade of the previous one. A
+    class may hold several lines (one class spec each, in order; allocations.toml [monster.append.weapon_lines]
+    wNN = their count, default 1): they follow each other in every table, one create row per line.
   - One level per weapon (mMaxLv 1, mMaxLvForLimit 0, one LevelData row); a weapon with a child derives at level 1.
   - Every record is a copy of the stand-in's with fields set; the stand-in's final level row for LevelData; a
     stand-in without a create recipe lends the table's first plain one.
@@ -386,6 +388,35 @@ def gu_class(name, version):
     return dict(load=load, alloc=alloc_, free=free, ctor=ctor, parse=parse, size=sz[0], site=load + 0x3c)
 
 
+def weapon_lines(m, wkey):
+    """create rows (lines) an allocations.toml entry appends to class wkey: [monster.append.weapon_lines] for a class
+    with several lines, else 1 for a class it has weapons of"""
+    a = m.get('append', {})
+    if not a.get('weapons', {}).get(wkey):
+        return 0
+    return a.get('weapon_lines', {}).get(wkey, 1)
+
+
+def merge_lines(entries):
+    """the tables / texts of a class's second and later lines joined to its first line's entry (one appended block per
+    table and monster): an entry with the path of an earlier one continues it (asserted: its base is that one's end)"""
+    out, at = [], {}
+    for e in entries:
+        if e[0] not in at:
+            at[e[0]] = len(out)
+            out.append(e)
+            continue
+        k = at[e[0]]
+        p = out[k]
+        if len(e) == 5:                     # table: (path, class, record bytes, base, records)
+            assert p[1:3] == e[1:3] and e[3] == p[3] + len(p[4]), ('lines not consecutive', e[0], p[3], len(p[4]), e[3])
+            out[k] = p[:4] + (p[4] + e[4],)
+        else:                               # text: (GMD, first string, [strings per language])
+            assert e[1] == p[1] + len(p[2][0]), ('lines not consecutive', e[0])
+            out[k] = (p[0], p[1], [a + b for a, b in zip(p[2], e[2])])
+    return out
+
+
 def build(spec, exact=None):
     """exact = a list: each weapon whose 4U entry has a kire_near row gets (class, weapon ID, level, that GU row,
     the 4U entry's 7 mSlash) appended, its own sharpness for sections(..., exact)"""
@@ -437,7 +468,8 @@ def build(spec, exact=None):
     assert m_alloc['append'].get('kireaji', 0) == len(kire_4u), 'allocations.toml kireaji != the spec\'s entries'
     def cls(name, version, hook):
         c = gu_class(name, version)
-        hooks.append((hook, c['site'], name))
+        if (hook, c['site'], name) not in hooks:        # a second line of a class: its hooks once
+            hooks.append((hook, c['site'], name))
         return c
 
     rd = res['table\\rapidshotData']
@@ -447,13 +479,19 @@ def build(spec, exact=None):
     squat_gu = table(res['table\\squatshotData'], SQUAT)[1]
     carry_4u = lambda item: exe[ITEM_TABLE_4U - EXE_BASE + 20 * item + 3]
 
+    # rows of this monster's earlier lines of the same class (a class may hold several lines: one class spec each, in
+    # order; allocations.toml [monster.append.weapons] counts all their weapons, [monster.append.weapon_lines] the
+    # lines of a class with more than one, default 1)
+    done, done_lines = {}, {}
     for cs in classes:
         nn, ids4u, sid = cs['nn'], cs['ids4u'], cs['standin']
         short, txt, ptab, ctype = CLASS_INFO[nn]
         wkey = 'w%02d' % nn
-        assert m_alloc['append']['weapons'].get(wkey) == len(ids4u), 'allocations.toml weapons.%s' % wkey
-        off = alloc.offset(name, 'weapons', wkey)                  # rows of the earlier monsters' weapons
-        lines = sum(1 for m in prior if m.get('append', {}).get('weapons', {}).get(wkey))   # one create row each
+        own = done.get(nn, 0)                                      # this monster's earlier weapons of the class
+        own_lines = done_lines.get(nn, 0)
+        done[nn], done_lines[nn] = own + len(ids4u), own_lines + 1
+        off = alloc.offset(name, 'weapons', wkey) + own            # rows of the earlier monsters' and lines' weapons
+        lines = sum(weapon_lines(m, wkey) for m in prior) + own_lines   # one create row per line
         w4 = [weapon_4u(exe, nn, ptab, i) for i in ids4u]
         rec4 = recipes_4u(exe, t4['eng'], ctype, ids4u, nn, cs.get('first_upgrade', False))
         for k, (r, plan) in enumerate(zip(rec4, cs.get('recipes', ()))):     # optional cross-check
@@ -664,6 +702,11 @@ def build(spec, exact=None):
         tables.append(('table\\weaponProcessW%02d' % nn, None, PROCESS.size, pn + off, pout))
     if misses:
         sys.exit('item names not in GU itemData_eng: %s' % ', '.join(sorted(set(misses))))
+    for nn in done:
+        wkey = 'w%02d' % nn
+        assert m_alloc['append']['weapons'].get(wkey) == done[nn], 'allocations.toml weapons.%s' % wkey
+        assert weapon_lines(m_alloc, wkey) == done_lines[nn], 'allocations.toml weapon_lines.%s' % wkey
+    tables, texts = merge_lines(tables), merge_lines(texts)
     # the create / process classes (one each, 14 files) and kireajiData
     cc = cls('rWeaponCreateData', bs['table\\weaponCreateW00'][:4], 'gear_w_create')
     pc = cls('rWeaponProcessData', bs['table\\weaponProcessW00'][:4], 'gear_w_process')

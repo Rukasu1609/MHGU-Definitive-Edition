@@ -84,6 +84,9 @@ SPECIES = {
     # Black Diablos (Diablos variant 2) on uEm099 0x8d324c, Blue Yian Kut-Ku (Kut-Ku variant 1) on uEm007 0x6f4cbc: the
     # 10/217 case takes no em test, the same script as Diablos' / Kut-Ku's (C, disp4u.py with W+0x1c0 = 100 / 8)
     0x207: (100, 0xff8708), 0x108: (8, 0xfd3010),
+    # Pink Rathian (Rathian variant 1), Azure Rathalos (Rathalos variant 1) on uEm001 0x6e9118: its 10/217 case
+    # (0x6e96d0) takes no em test, Rathian's / Rathalos' script (C, 2026-12-01)
+    0x101: (3, 0xfd1de8), 0x102: (4, 0xfd1de8),
 }
 
 

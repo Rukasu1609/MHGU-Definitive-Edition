@@ -33,6 +33,10 @@ GU-native parent: the quest's intruder slot of the parent ID is there for this e
 the core takes the slot out of the intruder roll, module/main.c port_intruder_strip: Apex Seregios in Black Gravios'
 11430), `quest_maps = [[quest, map], ...]` (one of its quests on another map package than its stage_alias', a map its
 package requires: module/port.c port_quest_stage; Apex Tigrex's 11394 on Sunken Hollow),
+`ai_stage_maps = [map, ...]` (maps its package requires whose alias makes its 4U stage cases run: while a quest on one
+of them plays on its GU host, the stage the entry's AI table (EMC op 0x2a) and its class-code hooks see is the map's
+[stage] ai_stage, GU's number for that 4U stage in GU's AI tables, instead of the host's; module/stage_alias.c
+port_ai_stage. Red Khezu / Purple Gypceros: the Sunken Hollow; Pink Rathian: the Sunken Hollow and Heaven's Mount),
 `stage_alias_quests = [quest, ...]` (with stage_alias: its quests that run on the alias, default all; module/port.h
 stage_mask. Leave out its quests on other GU maps, e.g. Red Khezu's on the Frozen Seaway, and one on the alias's GU host
 itself, e.g. Purple Gypceros' 10451 on the Primal Forest),
@@ -330,12 +334,26 @@ def check(reg=None, gu_main=paths.GU_MAIN):
                 errs.append('%s: quest_maps %r: [one of its quests, a map package]' % (m['name'], qm))
             elif qm[1] not in quest_map_names(m):
                 errs.append('%s: quest_maps %r: no map with a [stage] in its package\'s requires' % (m['name'], qm))
+        ai = m.get('ai_stage_maps', [])                 # its 4U stage cases on these maps' aliases (stage_alias.c)
+        if not (isinstance(ai, list) and len(set(ai)) == len(ai)):
+            errs.append('%s: ai_stage_maps %r: a list of map packages, each once' % (m['name'], ai))
+        for mp in ai if isinstance(ai, list) else []:
+            if mp not in quest_map_names(m):
+                errs.append('%s: ai_stage_maps %r: no map with a [stage] in its package\'s requires' % (m['name'], mp))
+            elif not 27 < paths.package_toml(mp)['stage'].get('ai_stage', 0) < 256:
+                errs.append('%s: ai_stage_maps %r: the map gives no [stage] ai_stage (GU\'s AI-table number for its '
+                            '4U stage, no GU stage: 28..255)' % (m['name'], mp))
         for key, models in (('armor model', m.get('armor_models', [])),
                             *(('w%s model' % c[1:], [v]) for c, v in m.get('weapon_models', {}).items())):
             for v in models:
                 if (key, v) in seen and seen[key, v] != m['name']:
                     errs.append('%s: %s %d already taken by %s' % (m['name'], key, v, seen[key, v]))
                 seen[key, v] = m['name']
+        wl = m.get('append', {}).get('weapon_lines', {})   # create rows of a class with several lines (weapons4u)
+        for c, v in wl.items():
+            if not (isinstance(v, int) and 2 <= v <= m['append'].get('weapons', {}).get(c, 0)):
+                errs.append('%s: weapon_lines.%s %r: 2 .. its weapons.%s (a class with one line needs none)' % (
+                    m['name'], c, v, c))
         if m.get('quest_append', False) not in (True, False):
             errs.append('%s: quest_append is true or false' % m['name'])
         elif m.get('quest_append'):                     # appended (module/quest.c): nothing renamed
