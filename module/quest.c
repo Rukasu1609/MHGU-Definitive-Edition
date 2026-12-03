@@ -559,3 +559,78 @@ int intruder_came_c(uint32_t *regs)
     m[QM_INTR_MIN] = (uint8_t)minute;
     return 1;                                       /* GU's count stays 0: its own check brings the second */
 }
+
+/* A guest added to another package's quest (allocations.toml guest_add, a guest_in quest; the quest file stays as
+ * shipped): a 4U intruder that quest's builder left out because GU lacked it (Azure Rathalos in Black Gravios' 11430 =
+ * 4U m10923, Pink Rathian in Tigerstripe Zamtrios' 11493 = m10821). While the guest's package is installed, the
+ * objective init (frenzy.c frenzy_subq_init, before port_intruder_strip and GU's roll) fills an empty intruder slot as
+ * the quest's builder would have (tools/quest4u.py intruders_gu; the guest's quest builder asserts the row,
+ * guest_add_check): the record (cQuestData, main.c port_intruder_strip's layout: mEmType_(slot + 1) +0x64 + 14 slot =
+ * the guest's standin_id, swapped at spawn as any guest, main.c standin_swap; restore / vital / attack / other /
+ * difficulty at +4..+8, size u16 +0xa, size table +0xc, stamina +0xd = a GU intruder record of the quest's rank, 4U's
+ * size), its weight (+0xdc + slot - 2: 4U's), its hunter requirement (+0xd9 + slot - 2: 0) and the quest chance grown
+ * by the added weight's share (+0xd6: c (all + w) / all, half up: the builder's kept-share rule backwards, so the quest
+ * has 4U's chance with the guest; port_intruder_strip keeps it when it takes an absent upgrade's slot out). Its spawn:
+ * GU's fill 0x3aadcc (called at 0x3ac814, after this hook, C) builds each boss slot's spawn record (quest + 0x1324 + 36
+ * slot) from the record and the slot's set object (quest + 0x13dc + 4 slot, set by the quest setup 0x3ade34 from
+ * questLink: 0x39d45c = element 0 of the rSetEmMain, 28 B: +4 round, +8 area, +0xc yaw in degrees (x 182.044 -> u16,
+ * the fill's constant 0x3aaf5c), +0x10 x / y / z; an area of 0 skips the slot, which is why the shipped empty slot's
+ * b_m00em000_00 adds nothing, C); the slot's pointer is set to the row's own set (4U's intruder area, yaw and
+ * position, round 0 as quest4u.intruders_gu). Other readers of the pointer: +4 only (0x3a1f98, 0x3aa0dc, C);
+ * 0x39e190 / 0x39f280 clear the array. The intruder's arc comes as any guest's (main.c em_arc_request: the stand-in's
+ * request brings the guest's): GU's quest-start requests take boss slots 0 / 1 only (0x3adbcc, 0x3b50dc, C), an
+ * intruder's comes from its spawn record when it arrives (S). A slot that is not empty (the owner's file changed) is
+ * left alone and logged. The quest's texts and board icons stay the owner's: 4U names no intruder there either
+ * (m10923 / m10821: +0xE8 icons 43 / 102 and DANGER 84, the "other monsters" line small monsters only, C). */
+struct guest_add {
+    uint16_t quest, id;                     /* the guest's em_id */
+    uint8_t slot, weight;                   /* boss slot 2..4, 4U's weight */
+    uint8_t restore, vital, attack, other, diff;
+    uint16_t size;
+    uint8_t size_tbl, stamina, area;
+    float yaw, x, y, z;                     /* 4U's u16 angle in degrees (quest4u.degrees) */
+};
+static const struct guest_add s_guest_adds[PORT_GUEST_ADD_COUNT] = PORT_GUEST_ADDS;   /* alloc.h (tools/alloc.py) */
+#define GUEST_ADDS PORT_GUEST_ADD_COUNT
+static uint32_t s_guest_sets[GUEST_ADDS][7];   /* the rows' set objects: {0, round, area, yaw, x, y, z} */
+
+#define QA_BOSS   0x64u
+#define QA_CHANCE 0xd6u
+#define QA_LIMIT  0xd9u
+#define QA_WEIGHT 0xdcu
+#define QA_SETS   0x13dcu
+
+void port_guest_add(uint8_t *quest)
+{
+    uint8_t *rec = quest ? FIELD(uint8_t *, quest, 0xa4) : 0;
+    uint32_t qid = quest ? FIELD(uint32_t, quest, 0xe0) : 0;
+    for (uint32_t i = 0; rec && i < GUEST_ADDS; i++) {
+        const struct guest_add *g = &s_guest_adds[i];
+        int m = port_by_em(g->id);
+        if (g->quest != qid || m < 0 || !port_installed(m) || port_guest_index(m, qid) < 0) continue;
+        uint8_t *b = rec + QA_BOSS + 14 * g->slot, *w = rec + QA_WEIGHT + g->slot - 2;
+        uint32_t *set = s_guest_sets[i], **ps = (uint32_t **)(quest + QA_SETS + 4 * g->slot);
+        uint32_t all = rec[QA_WEIGHT] + rec[QA_WEIGHT + 1] + rec[QA_WEIGHT + 2], c = rec[QA_CHANCE];
+        if (FIELD(uint16_t, b, 0) == port_monsters[m].standin_id && *w == g->weight && *ps == set)
+            continue;   /* replay */
+        if (FIELD(uint16_t, b, 0) || *w || !all || (*ps && (*ps)[2])) {
+            logf("mhgu-de: quest %u: %s not added: intruder slot %u is not empty (%x, weight %u) or the quest has no "
+                 "intruders", qid, port_monsters[m].name, g->slot, FIELD(uint16_t, b, 0), *w);
+            continue;
+        }
+        FIELD(uint16_t, b, 0) = port_monsters[m].standin_id;
+        b[2] = 0; b[3] = 0; b[4] = g->restore; b[5] = g->vital; b[6] = g->attack; b[7] = g->other; b[8] = g->diff;
+        b[9] = 0;
+        FIELD(uint16_t, b, 0xa) = g->size;
+        b[0xc] = g->size_tbl; b[0xd] = g->stamina;
+        rec[QA_LIMIT + g->slot - 2] = 0;
+        *w = g->weight;
+        rec[QA_CHANCE] = (uint8_t)((c * (all + g->weight) * 2 + all) / (2 * all));
+        set[0] = 0; set[1] = 0; set[2] = g->area;
+        FIELD(float, set, 0xc) = g->yaw; FIELD(float, set, 0x10) = g->x; FIELD(float, set, 0x14) = g->y;
+        FIELD(float, set, 0x18) = g->z;
+        *ps = set;
+        logf("mhgu-de: quest %u: %s added as intruder slot %u (stand-in %x, weight %u, area %u), chance %u -> %u %%",
+             qid, port_monsters[m].name, g->slot, port_monsters[m].standin_id, g->weight, g->area, c, rec[QA_CHANCE]);
+    }
+}

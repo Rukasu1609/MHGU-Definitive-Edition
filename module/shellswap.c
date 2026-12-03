@@ -13,8 +13,12 @@
  * G-rank Crimson Fatalis (monsters/g_crimson_fatalis/module/em013_06_alias.c: GU Crimson's fireball families with the
  * clods hidden), Purple Gypceros (monsters/purple_gypceros/module/em009_01_shots.c: every request of Gypceros' families
  * 118..123 he owns, his shots' children included), Red Khezu (monsters/red_khezu/module/em003_01_shots.c: the
- * family-101 posts of his 7/65 and 7/86 only). Multiplayer: every machine runs GU's handlers and posts its own shells;
- * the swap is local and lasts one call. Log: "mhgu-de: shell swap". */
+ * family-101 posts of his 7/65 and 7/86 only), Azure Rathalos (monsters/azure_rathalos/module/em002_01.c: every
+ * request of Rathalos' families 87 / 93 he owns, his copies with the kinds GU posts for variant 1), Pink Rathian
+ * (monsters/pink_rathian/module/em001_01.c: every request of Rathian's family 90 she owns, her copy with Gold's kinds
+ * 3..5 / 38..40). Multiplayer: every
+ * machine runs GU's handlers and posts its own shells; the swap is local and lasts one call. Log: "mhgu-de: shell
+ * swap". */
 #include <stdint.h>
 #include "game.h"
 #include "util.h"
@@ -24,7 +28,8 @@
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
 static const struct shellswap *const s_ports[] = { &em076_01_shellswap, &em069_01_shellswap, &em013_06_shellswap,
-                                                   &em009_01_shellswap, &em003_01_shellswap };
+                                                   &em009_01_shellswap, &em003_01_shellswap, &em002_01_shellswap,
+                                                   &em001_01_shellswap };
 #define NPORTS (sizeof s_ports / sizeof s_ports[0])
 #define MAX_LOG 60u
 

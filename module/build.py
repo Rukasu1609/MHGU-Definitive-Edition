@@ -269,6 +269,20 @@ HOOKS = [
     # tail (d613b4: the unit) and at its 12-frame reset (d61468: his 4U effect posted)
     ('em009_01_light', 0xD61614), ('em009_01_lightset', 0xD565F8),
     ('em009_01_fxself', 0xD613B4), ('em009_01_crestfx', 0xD61468),
+    # Pink Rathian (uEm001_00 variant 1 of em 1; monsters/pink_rathian/module/em001_01.c), one handler each for her and
+    # Azure Rathalos (variant 1 of em 2, monsters/azure_rathalos: his own shell families are a module/shellswap.c
+    # user, no hook of his own): slot 86's shell preload (d0ca90, variants 0 / 2 / 4 only) at its tail d0cbc0; slot
+    # 129's partner calls (cf0658: GU's default Rathalos for every ID it does not know) at the `mov r0, r4; bl` pair of
+    # each of its seven 0xbe5ec / 0xbe9e8 calls (4U's partner map, Pink <-> Azure); their action / motion log at slot
+    # 125 cf1550
+    ('em001_01_preload', 0xD0CBC0),
+    ('em001_01_partner_a', 0xCF0D34), ('em001_01_partner_b', 0xCF0F2C), ('em001_01_partner_c', 0xCF0FDC),
+    ('em001_01_partner_d', 0xCF1030), ('em001_01_partner_e', 0xCF10A4), ('em001_01_partner_f', 0xCF1118),
+    ('em001_01_partner_g', 0xCF1150),
+    ('em001_01_act', 0xCF1550),
+    # their AI condition 2's stage (slot 133 cf48d8, case 2: `mov r6, #0; cmp r0, #0` right after its vt slot 39 call):
+    # the core's port_ai_stage in r0, so 4U's stage-5 case (GU's 182) runs on the Heaven's Mount alias (em001_01.c)
+    ('em001_01_cond2', 0xCF48E8),
     ('em068_01_act', 0xF8903C),    # uEm068_00 slot 125: Tidal Najarala (variant 1) log, 4U's 7/20 speed (monsters/tidal_najarala/module/em068_01.c)
     ('em068_01_start', 0xF7CED8),  # uEm068_00 slot 129 action start: her water scales GU dropped
     ('em068_01_fire', 0xF7D634),   # uEm068_00's scale request: her launches of 7/60 7/61 7/25
@@ -793,6 +807,14 @@ def monsters_c(stub=False):
     out.append('const struct port_quest_map port_quest_maps[] = {%s};' % (' '.join(
         '{%d, %d}, /* %s */' % r for r in qm) or '{0, 0}'))
     out.append('const int port_quest_map_n = %d;' % len(qm))
+    # the entries' 4U stage cases on their maps' aliases (allocations.toml ai_stage_maps, the map's [stage] ai_stage;
+    # port.h port_ai_case, module/stage_alias.c port_ai_stage)
+    ac = [(port[m['name']], stages.index(mp) + 1, paths.package_toml(mp)['stage']['ai_stage'], m['name'], mp)
+          for m in MONSTERS for mp in m.get('ai_stage_maps', [])]
+    assert all(27 < v < 256 for _, _, v, _, _ in ac), ac
+    out.append('const struct port_ai_case port_ai_cases[] = {%s};' % (' '.join(
+        '{%d, %d, %d}, /* %s on %s */' % r for r in ac) or '{0, 0, 0}'))
+    out.append('const int port_ai_case_n = %d;' % len(ac))
     data = alloc.data_entries()              # data slots: monsters (index = port index), maps (PORT_N + port_stages[].data),
     names = [m['name'] for m in MONSTERS] + data_maps   # then the shared packages'
     names += [e['name'] for e in data if e['name'] not in names]

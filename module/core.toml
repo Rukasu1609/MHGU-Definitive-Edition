@@ -3,7 +3,31 @@
 # version (tools/release.py). Bump on every published change of the module or of any data file.
 name = "core"
 title = "MHGU Definitive Edition core"
-version = "3.3.0"          # 3.3.0: Red Khezu (uEm003_00 variant 1) and Purple Gypceros (uEm009_00 variant 1),
+version = "3.4.0"          # 3.4.0: Pink Rathian (uEm001_00 variant 1 of em 1): her shell preload
+                           #        (slot 86 d0ca90 at its tail), 4U's partner map at slot 129's seven partner calls
+                           #        (Pink <-> Azure Rathalos, GU's default Rathalos otherwise) and her action log (slot
+                           #        125), each one handler for her and Azure Rathalos (variant 1 of em 2), em001_01.c;
+                           #        Azure Rathalos (uEm001_00 variant 1 of em 2): his own copies of
+                           #        Rathalos' shell families 87 / 93 (with the kinds GU posts for variant 1: 7/112's
+                           #        37, the G 7/17's 41..43) for every request of them he owns, a module/shellswap.c
+                           #        user (em002_01.c); registry indexes up to 164 (allocations.toml pool);
+                           #        a port's 4U stage cases on several maps (allocations.toml ai_stage_maps, each
+                           #        map's [stage] ai_stage, port.h port_ai_cases; stage_alias.c's own table of 3.3.0
+                           #        is gone, Red Khezu / Purple Gypceros keep the same rows): Pink Rathian's on the
+                           #        Sunken Hollow (254) and Heaven's Mount (182), also her AI condition 2's stage
+                           #        read (slot 133 cf48e8, em001_01.c); her five quests (appended; 10553 with Red
+                           #        Khezu and 10552 with Purple Gypceros as guests of another package; 11395's
+                           #        Zinogre on the frenzy package's em057_15 arc for its Heaven's Mount routes,
+                           #        frenzy.c FRENZY_ARC_ONLY); her area files on the Sunken Hollow ([port_routes]);
+                           #        a guest added to another package's quest while installed (allocations.toml
+                           #        guest_add, quest.c port_guest_add in the objective init before
+                           #        port_intruder_strip and GU's roll: a 4U intruder its builder left out, in an
+                           #        empty intruder slot with its own set object; the quest file stays as
+                           #        shipped): Azure Rathalos in
+                           #        Black Gravios' 11430, Pink Rathian in Tigerstripe Zamtrios' 11493, both
+                           #        frenzied as 4U (frenzy.c rows); Azure Rathalos also swapped in for GU's
+                           #        Rathalos in Stygian Zinogre's 10776 (guest_in);
+                           # 3.3.0: Red Khezu (uEm003_00 variant 1) and Purple Gypceros (uEm009_00 variant 1),
                            #        their quests (appended); monsterName entries appended past GU's 268 for
                            #        names with no dummy or empty entry left (TXTA, alloc.py NAME_GU_COUNT,
                            #        portdata.name_section) and the Notes detail page's three name reads as words

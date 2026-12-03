@@ -33,13 +33,24 @@ GU-native parent: the quest's intruder slot of the parent ID is there for this e
 the core takes the slot out of the intruder roll, module/main.c port_intruder_strip: Apex Seregios in Black Gravios'
 11430), `quest_maps = [[quest, map], ...]` (one of its quests on another map package than its stage_alias', a map its
 package requires: module/port.c port_quest_stage; Apex Tigrex's 11394 on Sunken Hollow),
+`ai_stage_maps = [map, ...]` (maps its package requires whose alias makes its 4U stage cases run: while a quest on one
+of them plays on its GU host, the stage the entry's AI table (EMC op 0x2a) and its class-code hooks see is the map's
+[stage] ai_stage, GU's number for that 4U stage in GU's AI tables, instead of the host's; module/stage_alias.c
+port_ai_stage. Red Khezu / Purple Gypceros: the Sunken Hollow; Pink Rathian: the Sunken Hollow and Heaven's Mount),
 `stage_alias_quests = [quest, ...]` (with stage_alias: its quests that run on the alias, default all; module/port.h
 stage_mask. Leave out its quests on other GU maps, e.g. Red Khezu's on the Frozen Seaway, and one on the alias's GU host
 itself, e.g. Purple Gypceros' 10451 on the Primal Forest),
 `guest_no_standin = [quest, ...]` (guest_in quests of another package whose GU stand-in cannot play the quest's map,
 e.g. GU's Najarala on the Frozen Seaway of 11259: while the guest's package is absent, GU's intruder roll leaves the
 guest's intruder slot out and gives its share to the other slots, module/main.c port_intruder_strip; an intruder slot
-only, 2..4: a target keeps its stand-in. Elsewhere the stand-in is the fallback, e.g. GU's Seltas in 11142).
+only, 2..4: a target keeps its stand-in. Elsewhere the stand-in is the fallback, e.g. GU's Seltas in 11142),
+`[[monster.guest_add]]` tables (a guest_in quest of another package whose builder left the entry's 4U intruder entry out
+because GU lacked it: while the entry is installed the core puts it in an empty intruder slot, module/quest.c
+port_guest_add, table PORT_GUEST_ADDS of the header; `quest`, `slot` (GU boss slot 2..4), `weight` (4U's), `record`
+(restore, vital, attack, other, difficulty of a GU intruder record of the species and the quest's rank), `size`,
+`size_table`, `stamina`, `area`, `angle` (degrees), `pos` (x, y, z: 4U's); the entry's quest builder asserts the row
+against 4U's file and the owner's built quest, tools/quest4u.py guest_add_check. Azure Rathalos in Black Gravios'
+11430).
 [[map]] entries: a map package (maps/<name>) that owns quest IDs, never a registry index: its Harvest Tours (`quests`,
 described by the map's package.toml [[tour]] tables: tours()), appended to the quest list right after the quests of
 the monster `append_after` (module/quest.c).
@@ -330,12 +341,26 @@ def check(reg=None, gu_main=paths.GU_MAIN):
                 errs.append('%s: quest_maps %r: [one of its quests, a map package]' % (m['name'], qm))
             elif qm[1] not in quest_map_names(m):
                 errs.append('%s: quest_maps %r: no map with a [stage] in its package\'s requires' % (m['name'], qm))
+        ai = m.get('ai_stage_maps', [])                 # its 4U stage cases on these maps' aliases (stage_alias.c)
+        if not (isinstance(ai, list) and len(set(ai)) == len(ai)):
+            errs.append('%s: ai_stage_maps %r: a list of map packages, each once' % (m['name'], ai))
+        for mp in ai if isinstance(ai, list) else []:
+            if mp not in quest_map_names(m):
+                errs.append('%s: ai_stage_maps %r: no map with a [stage] in its package\'s requires' % (m['name'], mp))
+            elif not 27 < paths.package_toml(mp)['stage'].get('ai_stage', 0) < 256:
+                errs.append('%s: ai_stage_maps %r: the map gives no [stage] ai_stage (GU\'s AI-table number for its '
+                            '4U stage, no GU stage: 28..255)' % (m['name'], mp))
         for key, models in (('armor model', m.get('armor_models', [])),
                             *(('w%s model' % c[1:], [v]) for c, v in m.get('weapon_models', {}).items())):
             for v in models:
                 if (key, v) in seen and seen[key, v] != m['name']:
                     errs.append('%s: %s %d already taken by %s' % (m['name'], key, v, seen[key, v]))
                 seen[key, v] = m['name']
+        wl = m.get('append', {}).get('weapon_lines', {})   # create rows of a class with several lines (weapons4u)
+        for c, v in wl.items():
+            if not (isinstance(v, int) and 2 <= v <= m['append'].get('weapons', {}).get(c, 0)):
+                errs.append('%s: weapon_lines.%s %r: 2 .. its weapons.%s (a class with one line needs none)' % (
+                    m['name'], c, v, c))
         if m.get('quest_append', False) not in (True, False):
             errs.append('%s: quest_append is true or false' % m['name'])
         elif m.get('quest_append'):                     # appended (module/quest.c): nothing renamed
@@ -387,6 +412,19 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             owners = [o for o in ms if q in o.get('quests', [])]
             if q not in gq or len(owners) != 1 or package(owners[0]) == package(m):
                 errs.append('%s: guest_no_standin %d is no guest_in quest of another package' % (m['name'], q))
+        for g in m.get('guest_add', []):            # module/quest.c port_guest_add (header PORT_GUEST_ADDS)
+            q = g.get('quest')
+            owners = [o for o in ms if q in o.get('quests', [])]
+            num = lambda v: isinstance(v, (int, float))
+            if not (q in gq and len(owners) == 1 and package(owners[0]) != package(m) and g.get('slot') in (2, 3, 4)
+                    and 1 <= g.get('weight', 0) <= 100 and len(g.get('record', [])) == 5
+                    and all(0 <= v < 256 for v in g['record'] + [g.get('size_table', -1), g.get('stamina', -1)])
+                    and 0 < g.get('size', 0) < 65536 and 0 < g.get('area', 0) < 256 and num(g.get('angle'))
+                    and len(g.get('pos', [])) == 3 and all(map(num, g['pos']))):
+                errs.append('%s: guest_add %r: a guest_in quest of another package, slot 2..4, weight 1..100, record '
+                            '(5 bytes), size, size_table, stamina, area, angle, pos [x, y, z]' % (m['name'], q))
+        if len({g.get('quest') for g in m.get('guest_add', [])}) != len(m.get('guest_add', [])):
+            errs.append('%s: guest_add: one row per quest' % m['name'])
         if 'stage_alias_quests' in m and (not m.get('stage_alias') or            # module/port.h stage_mask
                                           not set(m['stage_alias_quests']) <= set(m.get('quests', []))):
             errs.append('%s: stage_alias_quests needs stage_alias and lists only its own quests' % m['name'])
@@ -590,6 +628,14 @@ def header(reg=None):
     if ups:                                         # {quest, alias parent ID, upgraded ID, only} (module/main.c)
         out += ['#define PORT_UPGRADE_COUNT %du' % len(ups),
                 '#define PORT_UPGRADES {%s}' % ', '.join('{%du, 0x%xu, 0x%xu, %du}' % u for u in ups)]
+    f32 = lambda v: '%rf' % struct.unpack('<f', struct.pack('<f', v))[0]   # the float32 value, exact
+    adds = [(g['quest'], m['em_id'], g['slot'], g['weight'], *g['record'], g['size'], g['size_table'], g['stamina'],
+             g['area'], *map(f32, [g['angle'], *g['pos']])) for m in reg['monster'] for g in m.get('guest_add', [])]
+    if adds:                                        # module/quest.c struct guest_add
+        out += ['#define PORT_GUEST_ADD_COUNT %du' % len(adds),
+                '#define PORT_GUEST_ADDS {%s}' % ', '.join(
+                    '{%du, 0x%xu, %du, %du, %du, %du, %du, %du, %du, %du, %du, %du, %du, %s, %s, %s, %s}' % a
+                    for a in adds)]
     for k, m in enumerate(reg['monster']):
         p = m['name'].upper()
         d = [('PORT', '%d' % k), ('EM_ID', '0x%xu' % m['em_id']), ('INDEX', '%du' % m['registry_index'])]

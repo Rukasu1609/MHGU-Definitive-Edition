@@ -8,8 +8,9 @@
 # PEL record ids are not listed: they are local to the monster's own PEL file.
 
 [pools]                                 # what is free in MHGU 1.4, and where that was checked
-registry_index = [137, 162]             # GU uses 0..136; the relocated registry tables grow by one per monster
-                                        # (160 until Red Khezu / Purple Gypceros, core 3.3.0: no code limit below 256,
+registry_index = [137, 164]             # GU uses 0..136; the relocated registry tables grow by one per monster
+                                        # (160 until Red Khezu / Purple Gypceros, core 3.3.0; 164 with Pink Rathian /
+                                        # Azure Rathalos, core 3.4.0: no code limit below 256,
                                         # module/build.py REG_COUNT counts the entries, its cmp_imm needs 8 bits)
 em_number = [89, 255]                   # GU large monsters are ems 1..88 (registry pairs 0x1597ea4); a new variant
                                         # of a GU em is fine too when that (variant << 8 | em) ID is free
@@ -35,7 +36,8 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
           10793, 10672, 10673, 10674, 10794, 11257, 10344, 10548, 10795, 11375, 11258, 11377, 11376,
           1065, 11391, 11392, 11393, 11381, 11382, 11383, 11384, 11385, 11386, 11387, 11388, 11389, 11390,
           525, 11315, 11394,
-          842, 10549, 10550, 11256, 11259, 738, 10451, 11142]
+          842, 10549, 10550, 11256, 11259, 738, 10451, 11142, 843, 10552, 10553, 11260, 11395,
+          1069, 1070, 10796, 10797, 10798, 10799, 11396, 11397, 11398]
                                         # entry; v1.0 RomFS); 107NN = Hub HR 7, 114NN = Hub G4 (the ID's digits decide
                                         # which hub loads it, the questData bytes the rank: plan.md Dalamadur 6.),
                                         # 10NN = village ★10 (Stygian Zinogre, 2026-10-28); 10780 / 11430 / 10781 /
@@ -108,6 +110,17 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
                                         # of his quest builder). 11259
                                         # replaced Red Khezu's 11257 on 2026-11-30, when #58 took 11257 for a frenzy
                                         # quest: the next G2 ID past #58's 11258, the same check, in no worktree
+                                        # 843 / 10552 / 10553 / 11260 / 11395 (Pink Rathian's, 2026-12-01): no
+                                        # q%07d.arc, no loose questData, no quest_group entry in the v1.4 RomFS, in no
+                                        # worktree's allocations.toml (#58's and PR #64's included; 10551 is unshipped
+                                        # Berserk Tetsucabra work, skipped), C; the catalog 0x1595e98 pairs event IDs
+                                        # 10NNNNN with list indexes, and 843 shows up there only among the index values
+                                        # 811..951, as 841 / 842 do (S). 843 = village 8, 105NN = hub 5, 112NN = G2,
+                                        # 113NN = G3. 1069 / 1070 / 10796..10799 / 11396..11398 (Azure Rathalos',
+                                        # 2026-12-01): the same check (over 1050..1099,
+                                        # 10770..10799, 11380..11399: the highest free IDs of village 10, hub 7, G3;
+                                        # 10787 / 10788 stay free), C. 1069 / 1070 = village 10, 107NN = hub 7,
+                                        # 11396 / 11397 = G3, 11398 = a 113NN ID on the G4 board (star byte 14)
 quest_slots = [1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 1110114, 1110115, 1111011]
                                         # quest_group group-127 entries renamed in memory. 1010007 / 1010177 / 1110009 /
                                         # 1110114 / 1110115 (indexes 1307 / 1329 / 1314 / 1393 / 1394, 2026-10-21):
@@ -1130,10 +1143,17 @@ standin_alt = [0x0e, 10550]             # 4U m10516 has a real Khezu next to him
 stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/sunken_hollow, 4U
                                         # m02) for his Sunken Hollow quests 10549 / 11256; his Frozen Seaway quests never
                                         # ask for stage 13 (module/stage_alias.c)
+ai_stage_maps = ["sunken_hollow"]      # his 4U stage-2 cases (GU's 254) on the alias (module/stage_alias.c
+                                        # port_ai_stage; a table in that file until core 3.4.0, the same row)
 stage_alias_quests = [10549, 11256]     # ... and only they carry the map's data (module/port.h stage_mask; the
                                         # quest-start KowareObj hold, stage_alias.c stage_kobj_bcast_c, tests no stage:
                                         # with all five it would reach area 3 of GU's Frozen Seaway in 842 / 10550 /
                                         # 11259)
+guest_in = [10553]                      # Pink Rathian's 4U m10512 (guild 5, Sunken Hollow), his first-round partner
+                                        # (another package: swapped in only while installed, else GU's Khezu comes,
+                                        # module/main.c standin_swap; GU's Khezu has the Sunken Hollow's routes,
+                                        # maps/sunken_hollow [routes] em003_00, so no guest_no_standin). The quest hunts
+                                        # all large monsters (the two), so either Khezu clears it
 items = [3082, 3085]                    # appended after Apex Rajang's (#58: the frenzy package's 3070..3078 after Blue
                                         # Yian Kut-Ku's, then the Apex 3079..3081): his 4 materials, 4U 485 / 486 (High
                                         # Rank) and 1459 / 1460 (G rank); 3070..3073 until #58 was merged (2026-12-01)
@@ -1197,8 +1217,12 @@ standin_alt = [0x10, 10451]             # 4U m10408 has a real Gypceros intruder
                                         # Velocidrome: Red Khezu); the ID only reaches the loader's arc request (its arc
                                         # loads besides his), the spawn swap and the break rewards (module/main.c, items.c)
 stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/sunken_hollow, 4U m02)
+ai_stage_maps = ["sunken_hollow"]      # his 4U stage-2 cases (GU's 254) on the alias (as Red Khezu's)
 stage_alias_quests = [738, 11142]       # ... for his Sunken Hollow quests only: 10451 (4U m10408) is on the Primal Forest
                                         # itself, the alias's own host (module/port.h stage_mask)
+guest_in = [10552]                      # an intruder of Pink Rathian's 4U m10501 (70 %; another package: swapped in
+                                        # only while installed, else GU's Gypceros comes, which has the Sunken
+                                        # Hollow's routes)
 items = [3086, 3089]                    # appended after Red Khezu's: his 4 materials, 4U 381 / 382 (High Rank) and
                                         # 1299 / 1300 (G rank); 3074..3077 until #58 was merged (2026-12-01)
 armor_models = [145, 146, 414, 415]     # 4U Gypceros U / Gypceros Z, Blademaster / Gunner (unused in GU, C)
@@ -1221,6 +1245,183 @@ w01 = 4                                 # (tools/gear_weapons_em009_01.py)
 w02 = 4
 w09 = 3
 w11 = 2
+
+[[monster]]
+name = "pink_rathian"                   # 4U em003, run by 4U's Rath class uEm001
+title = "Pink Rathian"
+em_id = 0x101                           # Rathian (em 1) variant 1: GU's own class uEm001_00 runs it (package.toml
+                                        # gu_class); GU ships variants 0 / 2 / 4 of em 1 (Rathian, Gold, Dreadqueen);
+                                        # 0x101 is in no registry pair, no RomFS arc, no GU quest, no claim of #58 (C)
+registry_index = 163                    # consecutive in [[monster]] order (alloc.py): after Purple Gypceros' (155 until
+                                        # #58 was merged, 2026-12-01; never shipped)
+donor_index = 0                         # Rathian em001_00 (GU pair 0x1 -> 0)
+standin_id = 0x1                        # her quests (next phase) name Rathian (loader-visible), swapped to 0x101 at
+                                        # spawn
+file_ids = [0x10dc0, 0x10dff]           # after Purple Gypceros'
+save = "lease"                          # no free save slot: she borrows one per quest (module/save.c)
+name_entry = 270                        # appended to monsterName after Purple Gypceros' 269 (see Red Khezu); #40's 109
+                                        # ('dummy5') is the save slot of the Dalamadur tails, refused in PR #17
+ui_icon = 214
+icon_4u = 2                             # 4U cmn_micon index 2 (m00812 / m10501 / m10833 +0xE8: 2; Rathian 1, Gold
+                                        # Rathian 3, Azure Rathalos 5; the left block has no "+1")
+notes_entry = 138                       # past the save map: no save bit (module/notes.c)
+items = [3090, 3093]                    # appended after Purple Gypceros': her 4 materials, 4U 496 / 497 (High Rank) and
+                                        # 1269 / 1270 (G rank); 3078..3081 until #58 was merged (2026-12-01)
+quests = [843, 10552, 10553, 11260, 11395]   # 4U m00812 (caravan 8, Dunes at night) -> village 8, where GU's High Rank
+                                        # village Rathian hunts sit (q807; 4U Rathian's High Rank caravan quests are
+                                        # caravan 8 too); m10501 / m10512 (guild 5, Sunken Hollow) -> hub 5, GU's lowest
+                                        # High Rank hub Rathian quests (q10507 / q10508; 4U Rathian's lowest High Rank
+                                        # guild quests m10510 / m10517 are guild 5); m10833 (G1, Dunes) -> hub G2, GU's
+                                        # lowest G Rathian quests (hub 12: q11202 ..); m10915 (G2, Heaven's Mount, with
+                                        # Zinogre) -> hub G3, the next GU level (S). Left out: m10609 (Heaven's Mount,
+                                        # with Azure Rathalos: his package's quests, next), m10723 (Tower Summit: no
+                                        # map), m21005 (Arena).
+quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
+stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/sunken_hollow)
+stage_alias_quests = [10552, 10553]     # ... for her Sunken Hollow quests; 843 / 11260 run on GU's Dunes (5)
+quest_maps = [[11395, "heavens_mount"]]  # 4U m10915 on Heaven's Mount (the Ruined Pinnacle 24 -> folder m30)
+ai_stage_maps = ["sunken_hollow", "heavens_mount"]   # her 4U stage-2 / stage-5 cases (GU's 254 / 182) on both
+                                        # aliases (module/stage_alias.c port_ai_stage, her em001_01.c condition 2)
+guest_in = [10797, 11493]               # 10797: Azure Rathalos' 4U m10609 (guild 6, Heaven's Mount), his partner
+                                        # there (another package: swapped in only while installed, else GU's Rathian
+                                        # comes, which loads
+                                        # the frenzy package's em001_15.arc for its 4U Heaven's Mount area data,
+                                        # module/frenzy.c FRENZY_ARC_ONLY row). The quest hunts all large monsters (the
+                                        # two), so either Rathian clears it. 11493: Tigerstripe Zamtrios' 4U m10821
+                                        # (G1 -> hub G3, the Dunes), her 4U intruder entry (weight 40, state 1) that its
+                                        # builder left out: added while she is installed ([[monster.guest_add]] below,
+                                        # intruder slot 3; the quest file stays as shipped), else the quest is as built
+armor_models = [175, 176, 382, 383]    # 4U Rath Heart / Rath Heart Z, Blademaster / Gunner (unused in GU, C)
+
+[[monster.guest_add]]                   # her 4U intruder entry in Tigerstripe Zamtrios' 11493 = 4U m10821 (G1 -> G3;
+quest = 11493                           # module/quest.c port_guest_add, asserted by tools/build_em001_01_quest.py)
+slot = 3                                # the first empty intruder slot after the owner's Rajang (slot 2)
+weight = 40                             # 4U: Plum D.Hermitaur 50 (not in GU), her 40, Rajang 10
+record = [1, 59, 92, 86, 2]             # GU's G3 Rathian intruder record q11308 slot 2
+size = 100                              # 4U's stat block 3 (0 -> 100)
+size_table = 5
+stamina = 3
+area = 2                                # 4U's area, angle and position
+angle = 0.0
+pos = [0.0, 0.0, 0.0]
+
+[monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
+w00 = 49                                # tools/gear_weapons_em001_01.py: GS Titania .. Blushing Dame+, gNN = a second
+g00 = 110                               # model of the line (GS Brünnhilde), SnS Queen's Rose, HBG Empress's Blossom,
+w01 = 36                                # LS Wyvern Blade "Blaze", Bow Heartshot Bow, CB Dear Hecatel)
+w04 = 57
+w07 = 40
+w10 = 40
+w14 = 3
+
+[monster.append]
+items = 4
+armor_series = 4                        # Rath Heart, Rath Heart Z (Blademaster + Gunner each)
+armor_create = 2
+armor_process = 17
+notes_text = 1                          # description only (4U emExp[3]; tools/notes_em001_01.py)
+
+[monster.append.weapons]                # BaseData / MsgData / LevelData rows per class: one line each
+w00 = 4                                 # (tools/gear_weapons_em001_01.py)
+w01 = 4
+w04 = 2
+w07 = 2
+w10 = 2
+w14 = 1
+
+[[monster]]
+name = "azure_rathalos"                 # 4U em004, run by 4U's Rath class uEm001 (monsters/azure_rathalos/notes/
+                                        # plan.md)
+title = "Azure Rathalos"
+em_id = 0x102                           # Rathalos (em 2) variant 1: GU's own class uEm001_00 runs it (package.toml
+                                        # gu_class); GU ships variants 0 / 2 / 4 of em 2 (Rathalos, Silver, Dreadking);
+                                        # 0x102 is in no registry pair, no RomFS arc, no GU quest, no claim of #58 (C)
+registry_index = 164                    # consecutive in [[monster]] order (alloc.py): after Pink Rathian's (156 until
+                                        # #58 was merged, 2026-12-01; never shipped)
+donor_index = 3                         # Rathalos em002_00 (GU pair 0x2 -> 3)
+standin_id = 0x2                        # his quests (next phase) name Rathalos (loader-visible), swapped to 0x102 at
+                                        # spawn
+file_ids = [0x10e00, 0x10e3f]           # after Pink Rathian's
+save = "lease"                          # no free save slot: he borrows one per quest (module/save.c)
+name_entry = 271                        # appended to monsterName after Pink Rathian's 270 (see Red Khezu)
+ui_icon = 215
+icon_4u = 5                             # 4U cmn_micon index 5 (m00904 / m10602 / m10917 +0xE8: 5; Rathalos 4, Silver
+                                        # Rathalos 6; the left block has no "+1")
+notes_entry = 139                       # past the save map: no save bit (module/notes.c)
+items = [3094, 3100]                    # appended after Pink Rathian's: his 7 materials, 4U 510..513 (High Rank) and
+                                        # 1280..1282 (G rank); 3082..3088 until #58 was merged (2026-12-01)
+quests = [1069, 1070, 10796, 10797, 10798, 10799, 11396, 11397, 11398]
+                                        # 4U m00904 / m00912 (caravan 9, Volcanic Hollow) -> village 10: 4U Rathalos'
+                                        # lowest High Rank caravan hunt is caravan 8 (m00824), GU's lowest High Rank
+                                        # village Rathalos hunts village 9 (q903 / q917), one level up (Stygian's /
+                                        # Black Gravios' caravan 9 -> village 10); m10602 / m10609 (Heaven's Mount, with
+                                        # Pink Rathian) / m10613 (with Rathalos) / m10617 (capture) guild 6 -> hub 7:
+                                        # 4U Rathalos' lowest High Rank guild quests guild 5 (m10523 / m10526 /
+                                        # m10529), GU's hub 6 (q10601 / q10603); m10905 (Heaven's Mount, with Tigrex) /
+                                        # m10917 G2 -> hub G3, the level of 4U Rathalos' lowest G quests (m10910 /
+                                        # m10913 / m10916 G2) and of GU's (q11306 / q11357 G3); m11012 (with a frenzied
+                                        # Brachydios) G3 -> the G4 board (a 113NN ID with questData star 14, Black
+                                        # Diablos' way: no 114NN ID is free). Left out: m10607 / m10923 (shipped in
+                                        # Stygian Zinogre / Black Gravios), m10724 (Tower Summit: no map), m21005
+                                        # (Arena). IDs: no q%07d.arc, no loose questData, no quest_group entry, not in
+                                        # the event catalog 0x1595e98, in no worktree's allocations.toml
+                                        # (2026-12-01, C).
+quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
+standin_alt = [0x402, 10798]            # 4U m10613 has a real Rathalos next to him: that quest names him by Dreadking
+                                        # Rathalos (em002_04, the same GU class uEm001_00, none in it), swapped like
+                                        # standin_id (module/port.c port_standin; Stygian's / Black Diablos' rule)
+stage_alias = [24, 30]                  # the Ruined Pinnacle (24) loads m30 = Heaven's Mount (maps/heavens_mount)
+stage_alias_quests = [10796, 10797, 11396]   # ... for his Heaven's Mount quests; the others run on GU's Volcanic
+                                        # Hollow (12)
+ai_stage_maps = ["heavens_mount"]       # his 4U stage-5 cases (GU's 182) on the alias (module/stage_alias.c
+                                        # port_ai_stage, the Rath class' condition-2 hook em001_01_cond2)
+guest_in = [10776, 11430]               # quests of other packages with him in 4U (monsters/azure_rathalos/notes/
+                                        # quests.md "In other packages' quests"): Stygian Zinogre's 10776 (4U m10607,
+                                        # wave 2: GU's Rathalos 0x2 stands there, swapped to him while installed, else
+                                        # GU's Rathalos as shipped) and Black Gravios' 11430 (4U m10923: his intruder
+                                        # entry, weight 30, state 1, that its builder left out: added while he is
+                                        # installed, [[monster.guest_add]] below, intruder slot 4; the quest file stays
+                                        # as shipped)
+armor_models = [173, 174, 388, 389]    # 4U Rath Soul / Rath Soul Z, Blademaster / Gunner (unused in GU, C)
+
+[[monster.guest_add]]                   # his 4U intruder entry in Black Gravios' 11430 = 4U m10923 (G2 -> hub G4;
+quest = 11430                           # module/quest.c port_guest_add, asserted by tools/build_em002_01_quest.py)
+slot = 4                                # the first empty intruder slot after the owner's Iodrome / Seregios (2 / 3)
+weight = 30                             # 4U: Iodrome 50, him 30, Seregios 20
+record = [1, 62, 97, 87, 2]             # GU's G4 Volcanic Hollow Rathalos intruder record q11463 slot 3
+size = 100                              # 4U's stat block 3 (0 -> 100)
+size_table = 5
+stamina = 3
+area = 8                                # 4U's area, angle and position
+angle = 174.9957275
+pos = [-2373.0, 1485.0, 2095.0]
+
+[monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
+w00 = 46                                # tools/gear_weapons_em002_01.py: GS Auberon, Hammer Huracan Blueblaze, Lance
+g00 = 48                                # Blue Prominence, LBG Azurathling Skysear, SA Azure Rose, CB Azure Swallow;
+w02 = 43                                # g00 = his second GS line, Rathalos Glinsword)
+w03 = 44
+w06 = 27
+w08 = 39
+w14 = 38
+
+[monster.append]
+items = 7
+armor_series = 4                        # Rath Soul, Rath Soul Z (Blademaster + Gunner each)
+armor_create = 2
+armor_process = 14                      # the level rows of GU's Rathalos S / X templates (tools/gear_em002_01.py)
+notes_text = 1                          # description only (4U emExp[4]; tools/notes_em002_01.py)
+
+[monster.append.weapons]                # BaseData / MsgData / LevelData rows per class: one line each
+w00 = 6                                 # (tools/gear_weapons_em002_01.py; GS: two lines, Auberon .. Pale Kaiser and
+w02 = 2                                 # Rathalos Glinsword .. Rathflame Glinsword)
+w03 = 2
+w06 = 4
+w08 = 2
+w14 = 2
+
+[monster.append.weapon_lines]           # create rows of a class with more than one line (tools/weapons4u.py; default 1)
+w00 = 2
 
 # ---- maps (maps/<name>): the IDs a map package owns, never a registry index ---------------------------------------
 # A map's Harvest Tours (maps/<map>/package.toml [[tour]]) ship in its package: a monster requiring the map brings them,

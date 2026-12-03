@@ -418,3 +418,137 @@ def write(out_romfs, files):
         p = os.path.join(out, rel); os.makedirs(os.path.dirname(p), exist_ok=True)
         open(p, 'wb').write(data)
         print('%6d %s' % (len(data), p))
+
+
+FRENZY_C = os.path.join(os.path.dirname(HERE), 'module', 'frenzy.c')     # s_quests
+SET_EMPTY = 'b_m00em000_00'
+
+
+def _f32(v):
+    return struct.unpack('<f', struct.pack('<f', v))[0]
+
+
+def port_items(pkg, mod):
+    """{4U item: GU item} of another port's own materials (its items tool's ITEMS_4U on its allocations.toml items),
+    for a partner's rewards: they ship with the core whether that package is installed or not"""
+    import alloc, importlib
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'monsters', pkg, 'tools'))
+    items = importlib.import_module(mod).ITEMS_4U
+    first, last = alloc.monster(pkg)['items']
+    assert last - first + 1 == len(items), (pkg, 'allocations.toml items', first, last, len(items))
+    return {k: first + i for i, k in enumerate(items)}
+
+
+def guest_add_rows():
+    """allocations.toml [[monster.guest_add]] (module/quest.c port_guest_add): [(quest, id, slot, weight, restore,
+    vital, attack, other, diff, size, size_tbl, stamina, area, yaw, x, y, z)] (floats as float32)"""
+    import alloc
+    return [(g['quest'], m['em_id'], g['slot'], g['weight'], *g['record'], g['size'], g['size_table'], g['stamina'],
+             g['area'], _f32(g['angle']), *map(_f32, g['pos'])) for m in alloc.load()['monster']
+            for g in m.get('guest_add', [])]
+
+
+def frenzy_quest_rows():
+    """{(quest, GU ID, slot): state} of module/frenzy.c s_quests (FRENZY_ARC_ONLY = 0xff)"""
+    import re
+    src = open(FRENZY_C, encoding='utf-8').read()
+    return {(int(q), int(g, 16), int(sl)): 0xff if st == 'FRENZY_ARC_ONLY' else int(st)
+            for q, g, st, sl in re.findall(r'\{ *(\d+), *(0x[0-9a-f]+), *(\w+), *(\d+) *\}', src)}
+
+
+def owner_quest(path_arc, qid):
+    """(questData, [5 setEmMain names], {set name: data}) of a built quest arc"""
+    f = arc_files(open(path_arc, 'rb').read())
+    qd = f['loc\\quest\\questData\\questData_%07d' % qid][1]
+    tl = f['loc\\quest\\questLink\\questLink_%07d' % qid][1]
+    names = [tl[8 + 20 * i + 4:8 + 20 * (i + 1)].split(b'\0')[0].decode() for i in range(5)]
+    sets = {n.split('\\')[-1]: d for n, (t, d) in f.items() if t == T_SET}
+    return qd, names, sets
+
+
+def guest_add_check(R, guest, owner_arc, qid, q4, em4u, gu_ref, log=print):
+    """A 4U intruder that another package's quest builder left out, added by the core while the guest is installed
+    (module/quest.c port_guest_add): the allocations.toml guest_add row this quest and guest need, as intruders_gu would
+    have built it into the owner's quest (the first empty intruder slot after the owner's, 4U's weight, area, angle,
+    position and size, the GU record gu_ref = (GU quest, slot) of an intruder of the guest's species and the quest's
+    rank), asserted against module/quest.c, module/frenzy.c (4U's state +0xF on the slot), allocations.toml guest_in and
+    the owner's built file (slot empty, its chance = 4U's kept share without the guest). Returns the row."""
+    import alloc
+    g = alloc.monster(guest)
+    assert qid in g.get('guest_in', []), (guest, qid, 'not in its guest_in')
+    qd, names, sets = owner_quest(owner_arc, qid)
+    ents = intruders_4u(q4)
+    e = [x for x in ents if x['em'] == em4u]
+    assert len(e) == 1, (qid, em4u, 'not one 4U intruder entry')
+    e = e[0]
+    kept = [s for s in INTRUDER_SLOTS if struct.unpack_from('<H', qd, 0x64 + 13 * s)[0]]
+    free = [s for s in INTRUDER_SLOTS if s not in kept and names[s] == SET_EMPTY and not qd[QD_INTRUDE + 6 + s - 2]]
+    assert kept and free and free[0] > max(kept), (qid, 'owner intruder slots', kept, free)
+    slot = free[0]
+    w_kept = [qd[QD_INTRUDE + 6 + s - 2] for s in kept]
+    # the core grows the owner's chance by the guest's weight share, c (all + w) / all half up: it must be 4U's chance
+    # times the kept share with the guest (intruders_gu's rule), so the quest is the one built with him
+    chance4, minute, start = intrude_4u(q4)
+    all4 = sum(x['weight'] for x in ents)
+    c, all_ = qd[QD_INTRUDE], sum(w_kept)
+    assert c == round(chance4 * all_ / all4), (qid, 'owner chance', c, chance4, all_, all4)
+    core = (c * (all_ + e['weight']) * 2 + all_) // (2 * all_)
+    assert core == round(chance4 * (all_ + e['weight']) / all4), (qid, 'chance', c, core, chance4)
+    assert (qd[QD_INTRUDE + 1], qd[QD_INTRUDE + 2]) == (minute, start), (qid, 'timing')
+    assert struct.unpack_from('<H', qd, 0x16F)[0] & INTRUDER_FLAG, (qid, 'owner quest without the intruder flag')
+    d = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % gu_ref[0]))[
+        'loc\\quest\\questData\\questData_%07d' % gu_ref[0]][1]
+    b = struct.unpack_from('<HBBBBBBBHBB', d, 0x64 + 13 * gu_ref[1])
+    assert gu_ref[1] in INTRUDER_SLOTS and b[0] == g['standin_id'] and \
+        struct.unpack_from('<H', d, 0x16F)[0] & INTRUDER_FLAG and (d[0x12], d[0x13]) == (qd[0x12], qd[0x13]), \
+        ('not a GU intruder of the guest species and this rank', gu_ref, hex(b[0]))
+    size = struct.unpack_from('<H', q4, STATS_4U + 8 * e['block'])[0] or 100
+    want = (qid, g['em_id'], slot, e['weight'], b[3], b[4], b[5], b[6], b[7], size, b[9], b[10], e['area'],
+            _f32(degrees(e['angle'])), *[_f32(v) for v in e['pos']])
+    rows = [r for r in guest_add_rows() if r[:2] == (qid, g['em_id'])]
+    assert rows == [want], ('allocations.toml guest_add row', rows, want)
+    fz = frenzy_quest_rows()
+    st = {k: v for k, v in fz.items() if k[0] == qid and k[1] == g['em_id']}
+    assert st == ({(qid, g['em_id'], slot + 1): e['state']} if e['state'] else {}), ('module/frenzy.c row', st, e)
+    log('guest add %d (%s): slot %d %#x (stand-in %#x) weight %d of 4U %s, rows %d/%d/%d (GU q%d slot %d), size %d, '
+        'area %d, yaw %.2f, pos %s, state %d; chance %d %% -> %d %% (4U %d %%)' % (
+            qid, guest, slot, g['em_id'], g['standin_id'], e['weight'], [x['weight'] for x in ents], b[4], b[5], b[6],
+            gu_ref[0], gu_ref[1], size, e['area'], degrees(e['angle']), e['pos'], e['state'], c, core, chance4))
+    return want
+
+
+def guest_swap_check(guest, owner_arc, qid, em4u, spawn, log=print):
+    """A guest that replaces a GU stand-in already in another package's quest (allocations.toml guest_in, the core's
+    stand-in swap while installed): the owner's boss records name the guest's standin_id once, its setEmMain holds
+    4U's area, position and angle, and no module/frenzy.c row names the guest there (4U state 0). spawn = (area, (x, y,
+    z), u16 angle, state) of 4U's spawn record."""
+    import alloc
+    g = alloc.monster(guest)
+    assert qid in g.get('guest_in', []), (guest, qid, 'not in its guest_in')
+    qd, names, sets = owner_quest(owner_arc, qid)
+    slots = [s for s in range(5) if struct.unpack_from('<H', qd, 0x64 + 13 * s)[0] == g['standin_id']]
+    assert len(slots) == 1, (qid, 'stand-in records', slots)
+    se = sets[names[slots[0]]]
+    area, ang = struct.unpack_from('<If', se, 0x0C)
+    pos = struct.unpack_from('<3f', se, 0x14)
+    assert (area, pos, ang) == (spawn[0], tuple(_f32(v) for v in spawn[1]), _f32(degrees(spawn[2]))), (
+        qid, 'set', area, pos, ang, spawn)
+    fz = frenzy_quest_rows()
+    assert not spawn[3] and not any(k[0] == qid and k[1] == g['em_id'] for k in fz), (qid, '4U state', spawn[3])
+    log('guest swap %d (%s): slot %d %#x -> %#x, area %d, pos %s, yaw %.2f (4U em %d, state 0)' % (
+        qid, guest, slots[0], g['standin_id'], g['em_id'], area, pos, ang, em4u))
+    return slots[0]
+
+
+def spawn_4u_of(q, em):
+    """(area, (x, y, z), u16 angle, state +0xF) of a 4U quest's one boss spawn record of em (every spawn list)"""
+    tbl, out = struct.unpack_from('<I', q, 0x28)[0], []
+    for li in range(4):
+        rec = struct.unpack_from('<I', q, tbl + 4 * li)[0]
+        while rec and rec + 4 <= len(q) and struct.unpack_from('<I', q, rec)[0] != 0xFFFFFFFF:
+            if struct.unpack_from('<I', q, rec)[0] == em:
+                out.append((q[rec + 9], struct.unpack_from('<3f', q, rec + 0x10),
+                            struct.unpack_from('<H', q, rec + 0x20)[0], q[rec + 0xF]))
+            rec += 0x28
+    assert len(out) == 1, ('not one 4U spawn record of em', em, out)
+    return out[0]

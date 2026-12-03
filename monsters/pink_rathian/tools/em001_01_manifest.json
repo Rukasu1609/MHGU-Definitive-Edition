@@ -1,0 +1,519 @@
+{
+ "monster": "em001_01 (Pink Rathian)",
+ "id": "0x101",
+ "registry_index": 163,
+ "file_id_base": "0x10dc0",
+ "file_count": 21,
+ "manifest": [
+  {
+   "field": 0,
+   "file_id": "0x10dc0",
+   "path": "enemy\\em001\\em001_01\\mod\\em001_01",
+   "type": "0x58a15856",
+   "source": "GU em001_00 model, albedo in her 4U colours, 4U shine"
+  },
+  {
+   "field": 1,
+   "file_id": "0x10dc1",
+   "path": "enemy\\em001\\em001_01\\mod\\em001_01_tail",
+   "type": "0x58a15856",
+   "source": "GU em001_00 model, albedo in her 4U colours, 4U shine"
+  },
+  {
+   "field": 2,
+   "file_id": -1
+  },
+  {
+   "field": 3,
+   "file_id": "0x10dc2",
+   "path": "enemy\\em001\\em001_01\\mod\\em001_01",
+   "type": "0x7cd0e77e",
+   "source": "GU em001_00 parts states"
+  },
+  {
+   "field": 4,
+   "file_id": "0x77cc",
+   "path": "enemy\\em001\\em001_00\\mot\\em001_00_0",
+   "type": "0x76820d81",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 5,
+   "file_id": "0x77cd",
+   "path": "enemy\\em001\\em001_00\\mot\\em001_00_1",
+   "type": "0x76820d81",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 6,
+   "file_id": "0x77ce",
+   "path": "enemy\\em001\\em001_00\\mot\\em001_00_2",
+   "type": "0x76820d81",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 7,
+   "file_id": "0x77cf",
+   "path": "enemy\\em001\\em001_00\\mot\\em001_00_3",
+   "type": "0x76820d81",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 8,
+   "file_id": "0x10dc7",
+   "path": "enemy\\em001\\em001_01\\mot\\em001_01_4",
+   "type": "0x76820d81",
+   "source": "GU em001_00_4 + 4U animations (GU em001_02_4 tracks)"
+  },
+  {
+   "field": 9,
+   "file_id": -1
+  },
+  {
+   "field": 10,
+   "file_id": -1
+  },
+  {
+   "field": 11,
+   "file_id": "0x77d1",
+   "path": "enemy\\em001\\em001_00\\mot\\em001_00_cam",
+   "type": "0x39c52040",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 12,
+   "file_id": "0x77d2",
+   "path": "sound\\call\\em\\em001",
+   "type": "0x10ebe843",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 13,
+   "file_id": "0x77d3",
+   "path": "sound\\se\\em\\em001_00\\snd_em001_00",
+   "type": "0x1bcc4966",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 14,
+   "file_id": "0x77db",
+   "path": "sound\\pts\\em\\em001_00c",
+   "type": "0x4541367c",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 15,
+   "file_id": "0x77dc",
+   "path": "sound\\pts\\em\\em001_00u",
+   "type": "0x4541367c",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 16,
+   "file_id": "0x77d4",
+   "path": "effect\\pel\\em\\em001_00c",
+   "type": "0x5a525c16",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 17,
+   "file_id": "0x10dd3",
+   "path": "effect\\pel\\em\\em001_01u",
+   "type": "0x5a525c16",
+   "source": "GU em001_00u + the frenzy aura records (tools/frenzy_arc.py add_aura)"
+  },
+  {
+   "field": 18,
+   "file_id": "0x77d6",
+   "path": "effect\\psl\\enemy\\em001\\em001_00\\mot\\em001_00_0",
+   "type": "0x254309c9",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 19,
+   "file_id": "0x77d7",
+   "path": "effect\\psl\\enemy\\em001\\em001_00\\mot\\em001_00_1",
+   "type": "0x254309c9",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 20,
+   "file_id": "0x77d8",
+   "path": "effect\\psl\\enemy\\em001\\em001_00\\mot\\em001_00_2",
+   "type": "0x254309c9",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 21,
+   "file_id": "0x77d9",
+   "path": "effect\\psl\\enemy\\em001\\em001_00\\mot\\em001_00_3",
+   "type": "0x254309c9",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 22,
+   "file_id": "0x10dc8",
+   "path": "effect\\psl\\enemy\\em001\\em001_01\\mot\\em001_01_4",
+   "type": "0x254309c9",
+   "source": "GU em001_00 PSL 4 + her animations' 4U events"
+  },
+  {
+   "field": 23,
+   "file_id": -1
+  },
+  {
+   "field": 24,
+   "file_id": -1
+  },
+  {
+   "field": 25,
+   "file_id": "0x77dd",
+   "path": "arc\\shell\\em\\em001_00_shell",
+   "type": "0x73850d05",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 26,
+   "file_id": "0x77de",
+   "path": "enemy\\hit_data\\em001_00_attackdata",
+   "type": "0x70bb64ba",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 27,
+   "file_id": -1
+  },
+  {
+   "field": 28,
+   "file_id": "0x77df",
+   "path": "enemy\\hit_data\\em001_00_hitsize",
+   "type": "0x5653c1b0",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 29,
+   "file_id": -1
+  },
+  {
+   "field": 30,
+   "file_id": "0x10dc6",
+   "path": "enemy\\body_data\\em001_01_bodydata",
+   "type": "0x1ac7b52d",
+   "source": "GU em001_00 + her 4U hitzone row of record 4"
+  },
+  {
+   "field": 31,
+   "file_id": "0x77e1",
+   "path": "enemy\\cam_body_data\\em001_00_cambodydata",
+   "type": "0x1ac7b52d",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 32,
+   "file_id": "0x10dc4",
+   "path": "enemy\\dt_base\\em001_01_dtbase",
+   "type": "0x59d9c3da",
+   "source": "converted (4U em003)"
+  },
+  {
+   "field": 33,
+   "file_id": "0x10dc3",
+   "path": "enemy\\dt_tune\\em001_01_dttune",
+   "type": "0x48e8ac29",
+   "source": "converted (4U em003)"
+  },
+  {
+   "field": 34,
+   "file_id": "0x10dc5",
+   "path": "enemy\\dt_base\\em001_01_dtbparts",
+   "type": "0x1bbc291e",
+   "source": "GU em001_00 + her 4U eating cost"
+  },
+  {
+   "field": 35,
+   "file_id": -1
+  },
+  {
+   "field": 36,
+   "file_id": -1
+  },
+  {
+   "field": 37,
+   "file_id": "0x10dd2",
+   "path": "enemy\\cmd_tbl\\em001_01_cmdtbl",
+   "type": "0x3aabba02",
+   "source": "GU em001_00_cmdtbl + 4U g0 s1 stage cases (tools/ai_em001_01.py)"
+  },
+  {
+   "field": 38,
+   "file_id": "0x77e6",
+   "path": "enemy\\dou_mou_ka\\em001_00_doumouka",
+   "type": "0x1f149aec",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 39,
+   "file_id": "0x77e7",
+   "path": "enemy\\dou_mou_ka\\em001_00_doumouka_G",
+   "type": "0x1f149aec",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 40,
+   "file_id": "0x10dce",
+   "path": "enemy\\area_link\\em001_01",
+   "type": "0x4bf84f6f",
+   "source": "converted (4U em003)"
+  },
+  {
+   "field": 41,
+   "file_id": "0x10dcf",
+   "path": "enemy\\area_eat\\em001_01",
+   "type": "0x56d892d0",
+   "source": "converted (4U em003)"
+  },
+  {
+   "field": 42,
+   "file_id": "0x10dd0",
+   "path": "enemy\\map_info\\em001_01",
+   "type": "0x197e4d7a",
+   "source": "converted (4U em003)"
+  },
+  {
+   "field": 43,
+   "file_id": "0x10dd1",
+   "path": "enemy\\area_select\\em001_01",
+   "type": "0x15e98d21",
+   "source": "converted (4U em003)"
+  },
+  {
+   "field": 44,
+   "file_id": "0x77ec",
+   "path": "enemy\\area_patrol\\em001_00",
+   "type": "0x0947f3c8",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 45,
+   "file_id": "0x77ed",
+   "path": "enemy\\em_option\\mot\\em001_00_option",
+   "type": "0x76820d81",
+   "source": "shared (GU em001_00, its file ID)"
+  },
+  {
+   "field": 46,
+   "file_id": "0x10dc9",
+   "path": "enemy\\hagi\\hagi_s0_em001_01",
+   "type": "0x33a84e14",
+   "source": "converted (4U em003)"
+  },
+  {
+   "field": 47,
+   "file_id": "0x10dca",
+   "path": "enemy\\hagi\\hagi_s1_em001_01",
+   "type": "0x33a84e14",
+   "source": "converted (4U em003)"
+  },
+  {
+   "field": 48,
+   "file_id": "0x10dcb",
+   "path": "enemy\\hagi\\hagi_s2_em001_01",
+   "type": "0x33a84e14",
+   "source": "converted (4U em003)"
+  },
+  {
+   "field": 49,
+   "file_id": "0x10dcc",
+   "path": "enemy\\hagi\\hagi_s3_em001_01",
+   "type": "0x33a84e14",
+   "source": "converted (4U em003)"
+  },
+  {
+   "field": 50,
+   "file_id": "0x10dcd",
+   "path": "enemy\\hagi\\hagi_s4_em001_01",
+   "type": "0x33a84e14",
+   "source": "converted (4U em003)"
+  }
+ ],
+ "files": [
+  {
+   "file_id": "0x10dc0",
+   "path": "enemy\\em001\\em001_01\\mod\\em001_01",
+   "type": "0x58a15856",
+   "path_hash": "0xc9c7fa79"
+  },
+  {
+   "file_id": "0x10dc1",
+   "path": "enemy\\em001\\em001_01\\mod\\em001_01_tail",
+   "type": "0x58a15856",
+   "path_hash": "0x74f1abe4"
+  },
+  {
+   "file_id": "0x10dc2",
+   "path": "enemy\\em001\\em001_01\\mod\\em001_01",
+   "type": "0x7cd0e77e",
+   "path_hash": "0xc9c7fa79"
+  },
+  {
+   "file_id": "0x10dc3",
+   "path": "enemy\\dt_tune\\em001_01_dttune",
+   "type": "0x48e8ac29",
+   "path_hash": "0xfe11036c"
+  },
+  {
+   "file_id": "0x10dc4",
+   "path": "enemy\\dt_base\\em001_01_dtbase",
+   "type": "0x59d9c3da",
+   "path_hash": "0x2ce7ff74"
+  },
+  {
+   "file_id": "0x10dc5",
+   "path": "enemy\\dt_base\\em001_01_dtbparts",
+   "type": "0x1bbc291e",
+   "path_hash": "0x5af7773f"
+  },
+  {
+   "file_id": "0x10dc6",
+   "path": "enemy\\body_data\\em001_01_bodydata",
+   "type": "0x1ac7b52d",
+   "path_hash": "0xf52848da"
+  },
+  {
+   "file_id": "0x10dc7",
+   "path": "enemy\\em001\\em001_01\\mot\\em001_01_4",
+   "type": "0x76820d81",
+   "path_hash": "0xb31a48a8"
+  },
+  {
+   "file_id": "0x10dc8",
+   "path": "effect\\psl\\enemy\\em001\\em001_01\\mot\\em001_01_4",
+   "type": "0x254309c9",
+   "path_hash": "0xd73aebda"
+  },
+  {
+   "file_id": "0x10dc9",
+   "path": "enemy\\hagi\\hagi_s0_em001_01",
+   "type": "0x33a84e14",
+   "path_hash": "0xdfe2aaea"
+  },
+  {
+   "file_id": "0x10dca",
+   "path": "enemy\\hagi\\hagi_s1_em001_01",
+   "type": "0x33a84e14",
+   "path_hash": "0x3020c1d4"
+  },
+  {
+   "file_id": "0x10dcb",
+   "path": "enemy\\hagi\\hagi_s2_em001_01",
+   "type": "0x33a84e14",
+   "path_hash": "0xdb177ad7"
+  },
+  {
+   "file_id": "0x10dcc",
+   "path": "enemy\\hagi\\hagi_s3_em001_01",
+   "type": "0x33a84e14",
+   "path_hash": "0x34d511e9"
+  },
+  {
+   "file_id": "0x10dcd",
+   "path": "enemy\\hagi\\hagi_s4_em001_01",
+   "type": "0x33a84e14",
+   "path_hash": "0xd6090a90"
+  },
+  {
+   "file_id": "0x10dce",
+   "path": "enemy\\area_link\\em001_01",
+   "type": "0x4bf84f6f",
+   "path_hash": "0x54ea97e9"
+  },
+  {
+   "file_id": "0x10dcf",
+   "path": "enemy\\area_eat\\em001_01",
+   "type": "0x56d892d0",
+   "path_hash": "0x1f9c7c80"
+  },
+  {
+   "file_id": "0x10dd0",
+   "path": "enemy\\map_info\\em001_01",
+   "type": "0x197e4d7a",
+   "path_hash": "0x72b8572d"
+  },
+  {
+   "file_id": "0x10dd1",
+   "path": "enemy\\area_select\\em001_01",
+   "type": "0x15e98d21",
+   "path_hash": "0xe386c1f5"
+  },
+  {
+   "file_id": "0x10dd2",
+   "path": "enemy\\cmd_tbl\\em001_01_cmdtbl",
+   "type": "0x3aabba02",
+   "path_hash": "0x7b909655"
+  },
+  {
+   "file_id": "0x10dd3",
+   "path": "effect\\pel\\em\\em001_01u",
+   "type": "0x5a525c16",
+   "path_hash": "0x4adbac0d"
+  },
+  {
+   "file_id": "0x10dd4",
+   "path": "shell\\em\\em001_01_shell01\\em001_01_01",
+   "type": "0x4aa69872",
+   "path_hash": "0xb54dc544"
+  }
+ ],
+ "notes": [
+  "4U em003.arc: 91 files = em001.arc's (motions, camera, Rathian's effects, sounds, AI table), own: ['enemy\\\\em003\\\\mod\\\\em003', 'enemy\\\\em003\\\\mod\\\\em003_01_BM', 'enemy\\\\em003\\\\mod\\\\em003_01_NM_MIRROR', 'enemy\\\\em003\\\\mod\\\\em003_02_BM', 'enemy\\\\em003\\\\mod\\\\em003_02_NM_MIRROR', 'enemy\\\\em003\\\\mod\\\\em003_tail']; attackdata / hitsize / cambodydata / visibility rows = em001's",
+  "frenzy model: GU material XfBN__E1__m00_body: + ['Normal_to_VirusLv1', 'VirusLv1_to_Normal']",
+  "frenzy model: GU material XfBAN__E0__m50_wing_l: + ['Normal_to_VirusLv1', 'VirusLv1_to_Normal']",
+  "frenzy model: GU material XfBAN__E0__m51_wing_r: + ['Normal_to_VirusLv1', 'VirusLv1_to_Normal']",
+  "frenzy model: frenzy material XfB__m02_add (4U XfB__m02_add, GU material 4): add_const, states ['BSAddAlpha', 'DSZTestWrite', 'RSMeshBias5'], texture em001_00_01_BM (4U's, converted)",
+  "frenzy model: frenzy material XfB__m01_eye_frenzy (4U XfB__m01_eye, GU material 5): unlit, states ['BSSolid', 'DSZTestWrite', 'RSMesh'], texture em001_00_02_BM (4U's, converted)",
+  "frenzy model: frenzy mesh: 4U mesh 26 (group 51, XfB__m02_add, 56 vertices) -> GU group 51, material 4",
+  "frenzy model: frenzy mesh: 4U mesh 27 (group 50, XfB__m01_eye, 28 vertices) -> GU group 50, material 5",
+  "frenzy model: overlay: 2 meshes in groups [50, 51], hidden in all 13 parts states",
+  "recolour: 5874 GU triangles matched to their 4U twin (corners within 2e-04), 902 to the nearest whole 4U triangle; 54 with twins on different UV places",
+  "recolour: em001_00_BM (1024, 1024), 73.9 % of the texels inside a triangle, detail scale 4.0",
+  "shine em001_00: fSpecularColor x 1.40 [((0.2, 0.2, 0.2), (0.28, 0.28, 0.28)), ((0.2, 0.2, 0.2), (0.28, 0.28, 0.28)), ((0.4, 0.4, 0.4), (0.56, 0.56, 0.56))]",
+  "shine em001_00_tail: fSpecularColor x 1.40 [((0.4, 0.4, 0.4), (0.56, 0.56, 0.56))]",
+  "model: GU em001_00 MOD / MRL / textures under em001_01 paths (GU's entry order), albedo map ['em001_00_BM'] in her 4U colours",
+  "parts states: 13 (GU em001_00's, its model's groups [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 50, 51, 100, 101, 102, 120])",
+  "dt_tune: GU em001_00 + 95 bytes of 4U em001 -> em003 differences ['0x38', '0x39', '0x3c', '0x46', '0x4e', '0x50', '0x58', '0x5a', '0x5b', '0x64', '0x65', '0x6e', '0x78', '0x82', '0x88', '0x89', '0x8e', '0x8f', '0x90', '0x92', '0x93', '0x94', '0x95', '0x98', '0x99', '0x9a', '0x9c', '0x9d', '0x9e', '0x9f', '0xa2', '0xa3', '0xa4', '0xa5', '0xa6', '0xa7', '0xa8', '0xa9', '0xac', '0xad']; GU's retunes of 4U Rathian kept (13 bytes)",
+  "dt_tune: tired time (etd word 16) at 0x22a 4800 -> 3300; etd word 24 at 0x3b4 = [150, 0, 14, 18, 14, 18, 11, 15, 10, 12, 10, 12] (8 values Pink's, 2 scaled from GU's retune); etd word 33 values {'0x3b2': (800, 1000), '0x3d2': (1500, 1500), '0x3d4': (1080, 1500), '0x3d6': (1080, 1500), '0x3d8': (1800, 2100)}",
+  "dt_base: GU em001_00 + 1 bytes of 4U em001 -> em003 differences ['0x1a']; GU's retunes of 4U Rathian kept (2 bytes)",
+  "dtbparts: GU em001_00's, eating cost at 0x40 30 -> 20 (4U 0x6defe4, em 3)",
+  "bodydata: GU em001_00 + 1 bytes of 4U em001 -> em003 differences ['0xc6']; GU's retunes of 4U Rathian kept (65 bytes)",
+  "sound: GU's em001 sound call has records [4049, 4050, 4051, 4052, 4062, 4063] (Capcom's), their request ids all in GU em001_00's request",
+  "motions bank 4: GU em001_00_4 + 4U's animations ['0x431', '0x432', '0x433', '0x434', '0x43e', '0x43f'] (4U events) with GU em001_02_4's tracks; PSL: GU's 66 entries grown to 66 with hers",
+  "effects: motion 0x432: PSL [(0, 6), (1, 6)] (4U [4011, 4505])",
+  "effects: motion 0x434: PSL [(0, 6), (1, 6)] (4U [4010, 4505])",
+  "effects: motion 0x43e: PSL [(0, 2), (1, 3)] (4U [500, 501])",
+  "effects: motion 0x43f: PSL [(0, 2), (1, 3)] (4U [500, 501])",
+  "effects: motion 0x431: GU Gold's PSL entry [6], runs [(0, 114), (1, 1), (0, 5)] (GU's dust, the environment rule)",
+  "effects: motion 0x433: GU Gold's PSL entry [6], runs [(0, 114), (1, 1), (0, 5)] (GU's dust, the environment rule)",
+  "carves: 4U em003 High / G tables in hagi s2 / s4 (tools/hagi_em001_01.py)",
+  "Heaven's Mount (map 24) from 4U em003 stage 5: areas [1, 2, 3, 5, 6, 8], links {1: [2, 3, 5], 2: [1, 6], 3: [1, 5, 8], 5: [1, 3, 6], 6: [2, 5], 8: [3]}, 4U hops without an alias exit (walked over the links) [(2, 5), (5, 2), (5, 8), (8, 5)], routing g0 s24, sleep [8], eat [6]",
+  "area_link map 24 (its own, kinds [1, 2, 4]): its 4U hops over the links {1: [2, 3, 5], 2: [1, 6], 3: [1, 5, 8], 5: [1, 3, 6], 6: [2, 5], 8: [3]}; the weak way to area 8: {1: [1, 3, 8], 2: [2, 1, 3, 8], 3: [3, 8], 5: [5, 3, 8], 6: [6, 5, 3, 8], 8: [8]}",
+  "area_eat map 24: GU's record of the species kept",
+  "map_info block 24 (GU's species: masks 01e6 0082 0100): areas [1, 2, 3, 5, 6, 8], eat [6], sleep [8], stay timers its 4U (s) {1: (120, 60, 120), 2: (180, 60, 240), 3: (120, 30, 210), 5: (120, 30, 210), 6: (120, 60, 180), 8: (120, 300, 300)}",
+  "area_select map 24 (its own) from its 4U routing (g0 s24), sleep [8]: {1: [(2, 2, [(2, 100)]), (2, 3, [(2, 100)]), (2, 5, [(2, 100)]), (4, 255, [(3, 100)]), (0, 255, [(2, 100)])], 2: [(2, 1, [(1, 100)]), (2, 5, [(1, 100)]), (2, 6, [(1, 100)]), (4, 255, [(1, 100)]), (0, 255, [(1, 100)])], 3: [(2, 1, [(5, 100)]), (2, 5, [(5, 100)]), (2, 8, [(5, 100)]), (4, 255, [(8, 100)]), (0, 255, [(5, 100)])], 5: [(2, 1, [(1, 100)]), (2, 2, [(1, 100)]), (2, 3, [(1, 100)]), (2, 6, [(1, 100)]), (2, 8, [(1, 100)]), (4, 255, [(3, 100)]), (0, 255, [(1, 100)])], 6: [(2, 2, [(2, 100)]), (2, 5, [(2, 100)]), (4, 255, [(5, 100)]), (0, 255, [(2, 100)])], 8: [(2, 3, [(3, 100)]), (2, 5, [(3, 100)]), (0, 255, [(3, 100)])]}",
+  "AI table enemy\\cmd_tbl\\em001_01_cmdtbl: GU em001_00_cmdtbl with g0 s1 = 4U em001_cmd g0 s1's stage cases of the ports' quest stages (condition 9 case 0: 4U 2 / 5 / 17 as 254 / 182 / 5; else: 4U 5 / 15 as 182 / 12) in GU's form (patrol, sleep and eating walks as GU's patrol body; the flag block 3/57 and g0 s28 as 4U), GU's patrol body for every other stage; 14 -> 644 bytes; every other script GU's (tools/ai_em001_01.py)",
+  "kept effect\\pel\\em\\em001_00u although replaced: named by ['shell\\\\em\\\\em001_00_shell00\\\\em001_00_00', 'shell\\\\em\\\\em001_00_shell01\\\\em001_00_01']",
+  "shared from em001_00: 525 files kept, 24 dropped (replaced or its model)",
+  "aura: MEF 1013 -> PEL u list 2 record 4013, em001_017 element 0, joint 3, every 40 f",
+  "aura: MEF 1014 -> PEL u list 2 record 4014, em001_017 element 1, joint 3, every 20 f",
+  "aura: MEF 1015 -> PEL u list 2 record 4015, em001_017 element 2, joint 3, every 30 f",
+  "aura: MEF 1016 -> PEL u list 2 record 4016, qe013_007 element -1, joint 3, every 0 f",
+  "aura: MEF 1018 -> PEL u list 2 record 4018, em001_018 element -1, joint 3, every 40 f",
+  "aura: MEF 1019 -> PEL u list 2 record 4019, qe013_009 element -1, joint -1, every 0 f",
+  "aura: MEF 1026 -> PEL u list 2 record 4026, qe013_009 element -1, joint -1, every 0 f",
+  "aura: MEF 1031 -> PEL u list 2 record 4031, em001_102 element -1, joint -1, every 0 f",
+  "aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
+  "aura: MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
+  "aura: 14 files added (['cm000', 'cm000_000', 'cm000_000', 'cm000_GSM_HQ_NOMIP', 'em001_017', 'em001_018', 'em001_102', 'qe001', 'qe001_000', 'qe001_000', 'qe001_001_BM_NOMIP', 'qe001_BM_NOMIP', 'qe013_007', 'qe013_009']), 0 shipped by the port already",
+  "shell\\em\\em001_01_shell01\\em001_01_01: slots [3, 4, 5, 38, 39, 40] = GU Gold Rathian's (4U uShell003 85 / 86 / 201 / 202 by their HDS entries 9 / 10 / 16 / 17, equal in Rathian's hit data; ef PEL u records [60, 61, 62] of GU Rathian's em001_00u)",
+  "shell family shell\\em\\em001_01_shell01\\em001_01_01: 83 files from GU shell\\em\\em001_00_shell01\\em001_00_01 (+24 from Gold), def 7740 -> 9024 bytes"
+ ]
+}

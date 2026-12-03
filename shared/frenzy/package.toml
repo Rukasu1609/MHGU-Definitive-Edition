@@ -9,7 +9,10 @@ kind = "utility"           # a shared package (shared/<name>): the installer's U
 card = true                # ... and ticked like a monster: its own installer card (release.py writes `card` into the
                            # manifest; an installer that does not read it installs the package only when required)
 title = "Frenzy"
-version = "0.1.1"          # bump on every published change of its arcs or quests
+version = "0.1.2"          # bump on every published change of its arcs or quests
+                           # 0.1.2 (2026-12-01): em032_15.arc (Tigrex) gets 4U Heaven's Mount area data
+                           #        (tools/frenzy_arc.py HEAVENS_MOUNT; its other 526 files unchanged) for Azure
+                           #        Rathalos' 11396 (4U m10905), core row FRENZY_ARC_ONLY
                            # 0.1.1 (2026-11-30): + 525 / 11315 (4U m00609 / m10837) on Sunken Hollow, requires
                            # sunken_hollow; the 8 Wystones as items 3071..3078 after the Pure Frenzy Crystal (4U's
                            #        names, descriptions, rarity and colours); 4U's frenzy / Apex music (bgm_frenzy.stqr:

@@ -22,6 +22,10 @@ stage_4u = 5               # 4U stage m05: its quest-board name per language is 
 [stage]                    # Heaven's Mount (4U m05) as an alias of the Ruined Pinnacle (allocations.toml stage_alias,
                            # module/stage_alias.c; tools/build_heavens_mount.py)
 kinds = [49, 54, 55, 56, 58]   # arc paths -> m30: mapUI, map_com, language map_com, stage, area
+ai_stage = 182             # GU's number for 4U stage 5 in GU's AI tables (em001_00_cmdtbl's op 0x2a cases, slot 133
+                           # cf48dc of the Rath class, C): what the entries listing this map in allocations.toml
+                           # ai_stage_maps see on the alias (core 3.4.0, module/stage_alias.c port_ai_stage; read by the
+                           # core's build only: no map file changes, the version stays)
 hold_kobj_areas = [6]      # area 6: the four hit-breakable rocks (GU's quest-start command 0 would break them);
                            # area 8's s00 scheduler has no action 0 (ids 3..14), and the core's mask holds areas 0..7
 maprec = [[2.8, 0, 0], [1.6, 4, -12], [1.8, 0, 10], [1.3, -4, 16]]   # area maps 0..3: 4U m05 records {k, x, y}
