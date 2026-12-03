@@ -268,10 +268,10 @@ static const struct frenzy_quest s_quests[] = {
     { 11396, 0x20, FRENZY_ARC_ONLY, 0 },   /* m10905: Tigrex, em032_15's Heaven's Mount routes (frenzy package 0.1.2) */
     { 11397, 0x42, 1, 3 }, { 11397, 0x17, 1, 5 },   /* m10917 intruders: (Berserk) Tetsucabra slot 2, Rajang slot 4 */
     { 11398, 0x3f, 1, 0 },                                                   /* m11012: Brachydios */
-    /* the two guests added to another package's quest (quest.c s_guest_adds, asserted by their quest builders):
+    /* the two guests added to another package's quest (allocations.toml guest_add, asserted by their quest builders):
      * 4U's intruder state +0xF 1, both on their arc's frenzy layer */
-    { 11430, 0x102, 1, 5 },   /* Black Gravios' m10923: Azure Rathalos, GU boss slot 4 (quest.c s_guest_adds) */
-    { 11493, 0x101, 1, 4 },   /* Tigerstripe's m10821: Pink Rathian, GU boss slot 3 (quest.c s_guest_adds) */
+    { 11430, 0x102, 1, 5 },   /* Black Gravios' m10923: Azure Rathalos, GU boss slot 4 (guest_add) */
+    { 11493, 0x101, 1, 4 },   /* Tigerstripe's m10821: Pink Rathian, GU boss slot 3 (guest_add) */
     /* the frenzy package's quests (shared/frenzy/tools/build_frenzy_quest.py QUESTS): GU slot k holds 4U's k-th boss
      * spawn, intruders from slot 2 */
     { 431, 0x03, 1, 1 }, { 431, 0x03, 2, 2 },                                /* 4U 513 */

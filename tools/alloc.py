@@ -43,7 +43,13 @@ itself, e.g. Purple Gypceros' 10451 on the Primal Forest),
 `guest_no_standin = [quest, ...]` (guest_in quests of another package whose GU stand-in cannot play the quest's map,
 e.g. GU's Najarala on the Frozen Seaway of 11259: while the guest's package is absent, GU's intruder roll leaves the
 guest's intruder slot out and gives its share to the other slots, module/main.c port_intruder_strip; an intruder slot
-only, 2..4: a target keeps its stand-in. Elsewhere the stand-in is the fallback, e.g. GU's Seltas in 11142).
+only, 2..4: a target keeps its stand-in. Elsewhere the stand-in is the fallback, e.g. GU's Seltas in 11142),
+`[[monster.guest_add]]` tables (a guest_in quest of another package whose builder left the entry's 4U intruder entry out
+because GU lacked it: while the entry is installed the core puts it in an empty intruder slot, module/quest.c
+port_guest_add, table PORT_GUEST_ADDS of the header; `quest`, `slot` (GU boss slot 2..4), `weight` (4U's), `record`
+(restore, vital, attack, other, difficulty of a GU intruder record of the species and the quest's rank), `size`,
+`size_table`, `stamina`, `area`, `angle` (degrees), `pos` (x, y, z: 4U's); the entry's quest builder asserts the row
+against 4U's file and the owner's built quest, tools/quest4u.py guest_add_check. Azure Rathalos in Black Gravios' 11430).
 [[map]] entries: a map package (maps/<name>) that owns quest IDs, never a registry index: its Harvest Tours (`quests`,
 described by the map's package.toml [[tour]] tables: tours()), appended to the quest list right after the quests of
 the monster `append_after` (module/quest.c).
@@ -405,6 +411,19 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             owners = [o for o in ms if q in o.get('quests', [])]
             if q not in gq or len(owners) != 1 or package(owners[0]) == package(m):
                 errs.append('%s: guest_no_standin %d is no guest_in quest of another package' % (m['name'], q))
+        for g in m.get('guest_add', []):            # module/quest.c port_guest_add (header PORT_GUEST_ADDS)
+            q = g.get('quest')
+            owners = [o for o in ms if q in o.get('quests', [])]
+            num = lambda v: isinstance(v, (int, float))
+            if not (q in gq and len(owners) == 1 and package(owners[0]) != package(m) and g.get('slot') in (2, 3, 4)
+                    and 1 <= g.get('weight', 0) <= 100 and len(g.get('record', [])) == 5
+                    and all(0 <= v < 256 for v in g['record'] + [g.get('size_table', -1), g.get('stamina', -1)])
+                    and 0 < g.get('size', 0) < 65536 and 0 < g.get('area', 0) < 256 and num(g.get('angle'))
+                    and len(g.get('pos', [])) == 3 and all(map(num, g['pos']))):
+                errs.append('%s: guest_add %r: a guest_in quest of another package, slot 2..4, weight 1..100, record '
+                            '(5 bytes), size, size_table, stamina, area, angle, pos [x, y, z]' % (m['name'], q))
+        if len({g.get('quest') for g in m.get('guest_add', [])}) != len(m.get('guest_add', [])):
+            errs.append('%s: guest_add: one row per quest' % m['name'])
         if 'stage_alias_quests' in m and (not m.get('stage_alias') or            # module/port.h stage_mask
                                           not set(m['stage_alias_quests']) <= set(m.get('quests', []))):
             errs.append('%s: stage_alias_quests needs stage_alias and lists only its own quests' % m['name'])
@@ -608,6 +627,14 @@ def header(reg=None):
     if ups:                                         # {quest, alias parent ID, upgraded ID, only} (module/main.c)
         out += ['#define PORT_UPGRADE_COUNT %du' % len(ups),
                 '#define PORT_UPGRADES {%s}' % ', '.join('{%du, 0x%xu, 0x%xu, %du}' % u for u in ups)]
+    f32 = lambda v: '%rf' % struct.unpack('<f', struct.pack('<f', v))[0]   # the float32 value, exact
+    adds = [(g['quest'], m['em_id'], g['slot'], g['weight'], *g['record'], g['size'], g['size_table'], g['stamina'],
+             g['area'], *map(f32, [g['angle'], *g['pos']])) for m in reg['monster'] for g in m.get('guest_add', [])]
+    if adds:                                        # module/quest.c struct guest_add
+        out += ['#define PORT_GUEST_ADD_COUNT %du' % len(adds),
+                '#define PORT_GUEST_ADDS {%s}' % ', '.join(
+                    '{%du, 0x%xu, %du, %du, %du, %du, %du, %du, %du, %du, %du, %du, %du, %s, %s, %s, %s}' % a
+                    for a in adds)]
     for k, m in enumerate(reg['monster']):
         p = m['name'].upper()
         d = [('PORT', '%d' % k), ('EM_ID', '0x%xu' % m['em_id']), ('INDEX', '%du' % m['registry_index'])]

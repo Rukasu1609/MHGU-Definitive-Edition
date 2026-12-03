@@ -1288,9 +1288,21 @@ guest_in = [10797, 11493]               # 10797: Azure Rathalos' 4U m10609 (guil
                                         # module/frenzy.c FRENZY_ARC_ONLY row). The quest hunts all large monsters (the
                                         # two), so either Rathian clears it. 11493: Tigerstripe Zamtrios' 4U m10821
                                         # (G1 -> hub G3, the Dunes), her 4U intruder entry (weight 40, state 1) that its
-                                        # builder left out: added while she is installed (module/quest.c s_guest_adds,
+                                        # builder left out: added while she is installed ([[monster.guest_add]] below,
                                         # intruder slot 3; the quest file stays as shipped), else the quest is as built
 armor_models = [175, 176, 382, 383]    # 4U Rath Heart / Rath Heart Z, Blademaster / Gunner (unused in GU, C)
+
+[[monster.guest_add]]                   # her 4U intruder entry in Tigerstripe Zamtrios' 11493 = 4U m10821 (G1 -> hub G3;
+quest = 11493                           # module/quest.c port_guest_add, asserted by tools/build_em001_01_quest.py)
+slot = 3                                # the first empty intruder slot after the owner's Rajang (slot 2)
+weight = 40                             # 4U: Plum D.Hermitaur 50 (not in GU), her 40, Rajang 10
+record = [1, 59, 92, 86, 2]             # GU's G3 Rathian intruder record q11308 slot 2
+size = 100                              # 4U's stat block 3 (0 -> 100)
+size_table = 5
+stamina = 3
+area = 2                                # 4U's area, angle and position
+angle = 0.0
+pos = [0.0, 0.0, 0.0]
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
 w00 = 49                                # tools/gear_weapons_em001_01.py: GS Titania .. Blushing Dame+, gNN = a second
@@ -1367,9 +1379,21 @@ guest_in = [10776, 11430]               # quests of other packages with him in 4
                                         # wave 2: GU's Rathalos 0x2 stands there, swapped to him while installed, else
                                         # GU's Rathalos as shipped) and Black Gravios' 11430 (4U m10923: his intruder
                                         # entry, weight 30, state 1, that its builder left out: added while he is
-                                        # installed, module/quest.c s_guest_adds, intruder slot 4; the quest file stays
+                                        # installed, [[monster.guest_add]] below, intruder slot 4; the quest file stays
                                         # as shipped)
 armor_models = [173, 174, 388, 389]    # 4U Rath Soul / Rath Soul Z, Blademaster / Gunner (unused in GU, C)
+
+[[monster.guest_add]]                   # his 4U intruder entry in Black Gravios' 11430 = 4U m10923 (G2 -> hub G4;
+quest = 11430                           # module/quest.c port_guest_add, asserted by tools/build_em002_01_quest.py)
+slot = 4                                # the first empty intruder slot after the owner's Iodrome / Seregios (2 / 3)
+weight = 30                             # 4U: Iodrome 50, him 30, Seregios 20
+record = [1, 62, 97, 87, 2]             # GU's G4 Volcanic Hollow Rathalos intruder record q11463 slot 3
+size = 100                              # 4U's stat block 3 (0 -> 100)
+size_table = 5
+stamina = 3
+area = 8                                # 4U's area, angle and position
+angle = 174.9957275
+pos = [-2373.0, 1485.0, 2095.0]
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
 w00 = 46                                # tools/gear_weapons_em002_01.py: GS Auberon, Hammer Huracan Blueblaze, Lance

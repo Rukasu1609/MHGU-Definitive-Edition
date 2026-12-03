@@ -420,7 +420,6 @@ def write(out_romfs, files):
         print('%6d %s' % (len(data), p))
 
 
-GUEST_ADD_C = os.path.join(os.path.dirname(HERE), 'module', 'quest.c')   # s_guest_adds (module/quest.c)
 FRENZY_C = os.path.join(os.path.dirname(HERE), 'module', 'frenzy.c')     # s_quests
 SET_EMPTY = 'b_m00em000_00'
 
@@ -430,18 +429,12 @@ def _f32(v):
 
 
 def guest_add_rows():
-    """module/quest.c s_guest_adds: [(quest, id, slot, weight, restore, vital, attack, other, diff, size, size_tbl,
-    stamina, area, yaw, x, y, z)] (floats as float32)"""
-    import re
-    src = open(GUEST_ADD_C, encoding='utf-8').read()
-    body = src[src.index('s_guest_adds[] = {'):]
-    body = body[:body.index('};')]
-    rows = []
-    for m in re.finditer(r'\{ *(\d+), *(0x[0-9a-f]+),((?: *-?\d+,){11}) *((?:-?[\d.]+f, *){3}-?[\d.]+f) *\}', body):
-        ints = [int(v) for v in m.group(3).split(',') if v.strip()]
-        fl = [_f32(float(v.strip().rstrip('f'))) for v in m.group(4).split(',')]
-        rows.append(tuple([int(m.group(1)), int(m.group(2), 16)] + ints + fl))
-    return rows
+    """allocations.toml [[monster.guest_add]] (module/quest.c port_guest_add): [(quest, id, slot, weight, restore,
+    vital, attack, other, diff, size, size_tbl, stamina, area, yaw, x, y, z)] (floats as float32)"""
+    import alloc
+    return [(g['quest'], m['em_id'], g['slot'], g['weight'], *g['record'], g['size'], g['size_table'], g['stamina'],
+             g['area'], _f32(g['angle']), *map(_f32, g['pos'])) for m in alloc.load()['monster']
+            for g in m.get('guest_add', [])]
 
 
 def frenzy_quest_rows():
@@ -464,7 +457,7 @@ def owner_quest(path_arc, qid):
 
 def guest_add_check(R, guest, owner_arc, qid, q4, em4u, gu_ref, log=print):
     """A 4U intruder that another package's quest builder left out, added by the core while the guest is installed
-    (module/quest.c port_guest_add): the row of s_guest_adds this quest and guest need, computed as intruders_gu would
+    (module/quest.c port_guest_add): the allocations.toml guest_add row this quest and guest need, as intruders_gu would
     have built it into the owner's quest (the first empty intruder slot after the owner's, 4U's weight, area, angle,
     position and size, the GU record gu_ref = (GU quest, slot) of an intruder of the guest's species and the quest's
     rank), asserted against module/quest.c, module/frenzy.c (4U's state +0xF on the slot), allocations.toml guest_in and
@@ -502,7 +495,7 @@ def guest_add_check(R, guest, owner_arc, qid, q4, em4u, gu_ref, log=print):
     want = (qid, g['em_id'], slot, e['weight'], b[3], b[4], b[5], b[6], b[7], size, b[9], b[10], e['area'],
             _f32(degrees(e['angle'])), *[_f32(v) for v in e['pos']])
     rows = [r for r in guest_add_rows() if r[:2] == (qid, g['em_id'])]
-    assert rows == [want], ('module/quest.c s_guest_adds row', rows, want)
+    assert rows == [want], ('allocations.toml guest_add row', rows, want)
     fz = frenzy_quest_rows()
     st = {k: v for k, v in fz.items() if k[0] == qid and k[1] == g['em_id']}
     assert st == ({(qid, g['em_id'], slot + 1): e['state']} if e['state'] else {}), ('module/frenzy.c row', st, e)

@@ -19,10 +19,11 @@ version = "3.4.0"          # 3.4.0: Pink Rathian (uEm001_00 variant 1 of em 1): 
                            #        Khezu and 10552 with Purple Gypceros as guests of another package; 11395's
                            #        Zinogre on the frenzy package's em057_15 arc for its Heaven's Mount routes,
                            #        frenzy.c FRENZY_ARC_ONLY); her area files on the Sunken Hollow ([port_routes]);
-                           #        a guest added to another package's quest while installed (quest.c
-                           #        s_guest_adds, port_guest_add in the objective init before port_upgrade_strip
-                           #        and GU's roll: a 4U intruder its builder left out, in an empty intruder slot
-                           #        with its own set object; the quest file stays as shipped): Azure Rathalos in
+                           #        a guest added to another package's quest while installed (allocations.toml
+                           #        guest_add, quest.c port_guest_add in the objective init before
+                           #        port_intruder_strip and GU's roll: a 4U intruder its builder left out, in an
+                           #        empty intruder slot with its own set object; the quest file stays as
+                           #        shipped): Azure Rathalos in
                            #        Black Gravios' 11430, Pink Rathian in Tigerstripe Zamtrios' 11493, both
                            #        frenzied as 4U (frenzy.c rows); Azure Rathalos also swapped in for GU's
                            #        Rathalos in Stygian Zinogre's 10776 (guest_in);

@@ -560,25 +560,28 @@ int intruder_came_c(uint32_t *regs)
     return 1;                                       /* GU's count stays 0: its own check brings the second */
 }
 
-/* A guest added to another package's quest (allocations.toml guest_in; the row's quest file stays as shipped): a 4U
- * intruder that quest's builder left out because GU lacked it (Azure Rathalos in Black Gravios' 11430 = 4U m10923, Pink
- * Rathian in Tigerstripe Zamtrios' 11493 = m10821). While the guest's package is installed, the objective init (frenzy.c
- * frenzy_subq_init, before port_upgrade_strip and GU's roll) fills an empty intruder slot as the quest's builder would
- * have (tools/quest4u.py intruders_gu, the rows asserted by the guest's quest builder, guest_add_check): the record
- * (cQuestData, quest.c intruder_roll's layout: mEmType_(slot + 1) +0x64 + 14 slot = the guest's standin_id, swapped at
- * spawn as any guest, main.c standin_swap; restore / vital / attack / other / difficulty at +4..+8, size u16 +0xa, size
- * table +0xc, stamina +0xd = a GU intruder record of the quest's rank, 4U's size), its weight (+0xdc + slot - 2: 4U's),
- * its hunter requirement (+0xd9 + slot - 2: 0) and the quest chance grown by the added weight's share (+0xd6: c (all +
- * w) / all, half up: the builder's kept-share rule, so the quest is the one built with the guest; port_upgrade_strip
- * then shrinks it for an absent upgrade as before). Its spawn: GU's fill 0x3aadcc (called at 0x3ac814, after this hook,
- * C) builds each boss slot's spawn record (quest + 0x1324 + 36 slot) from the record and the slot's set object (quest +
- * 0x13dc + 4 slot, set by the quest setup 0x3ade34 from questLink: 0x39d45c = element 0 of the rSetEmMain, 28 B: +4
- * round, +8 area, +0xc yaw in degrees (x 182.044 -> u16, the fill's constant 0x3aaf5c), +0x10 x / y / z; an area of 0
- * skips the slot, which is why the shipped empty slot's b_m00em000_00 adds nothing, C); the slot's pointer is set to
- * the row's own set (4U's intruder area, yaw and position, round 0 as quest4u.intruders_gu). Other readers of the
- * pointer: +4 only (0x3a1f98, 0x3aa0dc, C); 0x39e190 / 0x39f280 clear the array. The intruder's arc comes as any
- * guest's (main.c em_arc_request: the stand-in's request brings the guest's). A slot that is not empty (the owner's
- * file changed) is left alone and logged. The quest's texts and board icons stay the owner's (they do not name him). */
+/* A guest added to another package's quest (allocations.toml guest_add, a guest_in quest; the quest file stays as
+ * shipped): a 4U intruder that quest's builder left out because GU lacked it (Azure Rathalos in Black Gravios' 11430 =
+ * 4U m10923, Pink Rathian in Tigerstripe Zamtrios' 11493 = m10821). While the guest's package is installed, the
+ * objective init (frenzy.c frenzy_subq_init, before port_intruder_strip and GU's roll) fills an empty intruder slot as
+ * the quest's builder would have (tools/quest4u.py intruders_gu; the guest's quest builder asserts the row,
+ * guest_add_check): the record (cQuestData, main.c port_intruder_strip's layout: mEmType_(slot + 1) +0x64 + 14 slot =
+ * the guest's standin_id, swapped at spawn as any guest, main.c standin_swap; restore / vital / attack / other /
+ * difficulty at +4..+8, size u16 +0xa, size table +0xc, stamina +0xd = a GU intruder record of the quest's rank, 4U's
+ * size), its weight (+0xdc + slot - 2: 4U's), its hunter requirement (+0xd9 + slot - 2: 0) and the quest chance grown
+ * by the added weight's share (+0xd6: c (all + w) / all, half up: the builder's kept-share rule backwards, so the quest
+ * has 4U's chance with the guest; port_intruder_strip keeps it when it takes an absent upgrade's slot out). Its spawn:
+ * GU's fill 0x3aadcc (called at 0x3ac814, after this hook, C) builds each boss slot's spawn record (quest + 0x1324 + 36
+ * slot) from the record and the slot's set object (quest + 0x13dc + 4 slot, set by the quest setup 0x3ade34 from
+ * questLink: 0x39d45c = element 0 of the rSetEmMain, 28 B: +4 round, +8 area, +0xc yaw in degrees (x 182.044 -> u16,
+ * the fill's constant 0x3aaf5c), +0x10 x / y / z; an area of 0 skips the slot, which is why the shipped empty slot's
+ * b_m00em000_00 adds nothing, C); the slot's pointer is set to the row's own set (4U's intruder area, yaw and
+ * position, round 0 as quest4u.intruders_gu). Other readers of the pointer: +4 only (0x3a1f98, 0x3aa0dc, C);
+ * 0x39e190 / 0x39f280 clear the array. The intruder's arc comes as any guest's (main.c em_arc_request: the stand-in's
+ * request brings the guest's): GU's quest-start requests take boss slots 0 / 1 only (0x3adbcc, 0x3b50dc, C), an
+ * intruder's comes from its spawn record when it arrives (S). A slot that is not empty (the owner's file changed) is
+ * left alone and logged. The quest's texts and board icons stay the owner's: 4U names no intruder there either
+ * (m10923 / m10821: +0xE8 icons 43 / 102 and DANGER 84, the "other monsters" line small monsters only, C). */
 struct guest_add {
     uint16_t quest, id;                     /* the guest's em_id */
     uint8_t slot, weight;                   /* boss slot 2..4, 4U's weight */
@@ -587,15 +590,8 @@ struct guest_add {
     uint8_t size_tbl, stamina, area;
     float yaw, x, y, z;                     /* 4U's u16 angle in degrees (quest4u.degrees) */
 };
-static const struct guest_add s_guest_adds[] = {
-    /* Black Gravios' 11430 = 4U m10923 (G2 -> hub G4): Azure Rathalos 30 of Iodrome 50 / Seregios 20, 4U block 3,
-     * area 8; GU's G4 Rathalos intruder record q11463 slot 3 (Volcanic Hollow) */
-    { 11430, 0x102, 4, 30, 1, 62, 97, 87, 2, 100, 5, 3, 8, 174.9957275f, -2373.0f, 1485.0f, 2095.0f },
-    /* Tigerstripe Zamtrios' 11493 = 4U m10821 (G1 -> hub G3): Pink Rathian 40 of Plum D.Hermitaur 50 (not in GU) /
-     * Rajang 10, 4U block 3, area 2 at 4U's (0, 0, 0); GU's G3 Rathian intruder record q11308 slot 2 */
-    { 11493, 0x101, 3, 40, 1, 59, 92, 86, 2, 100, 5, 3, 2, 0.0f, 0.0f, 0.0f, 0.0f },
-};
-#define GUEST_ADDS (sizeof(s_guest_adds) / sizeof(s_guest_adds[0]))
+static const struct guest_add s_guest_adds[PORT_GUEST_ADD_COUNT] = PORT_GUEST_ADDS;   /* alloc.h (tools/alloc.py) */
+#define GUEST_ADDS PORT_GUEST_ADD_COUNT
 static uint32_t s_guest_sets[GUEST_ADDS][7];   /* the rows' set objects: {0, round, area, yaw, x, y, z} */
 
 #define QA_BOSS   0x64u

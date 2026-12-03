@@ -176,9 +176,9 @@ QUESTS = [
 ]
 # 4U quests of other packages with her (allocations.toml guest_in; nothing is built here, the owners' files stay as
 # shipped): 10797 = Azure Rathalos' m10609 (his builder names her by her stand-in Rathian 0x1); 11493 = Tigerstripe
-# Zamtrios' m10821, whose builder left her intruder entry out (the core adds it while she is installed: module/quest.c
-# s_guest_adds, rows from GU's G3 Rathian intruder q11308 slot 2, as Tigerstripe's m10830 Rathian). Checked by
-# guest_checks (tools/quest4u.py guest_add_check).
+# Zamtrios' m10821, whose builder left her intruder entry out (the core adds it while she is installed: allocations.toml
+# guest_add, module/quest.c port_guest_add; rows from GU's G3 Rathian intruder q11308 slot 2, as Tigerstripe's m10830
+# Rathian). Checked by guest_checks (tools/quest4u.py guest_add_check).
 GUEST_ADD = [(11493, 'tigerstripe_zamtrios', 10821, (11308, 2))]
 GUEST_OTHER = [10797]                # checked by its owner's builder (Azure Rathalos' build_em002_01_quest.py gu_of)
 _SETS = {}           # setEmMain name -> data over every quest built: one content per name, as GU's

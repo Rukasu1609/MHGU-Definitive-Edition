@@ -178,8 +178,9 @@ QUESTS = [
 # 4U quests of other packages with him (allocations.toml guest_in; nothing is built here, the owners' files stay as
 # shipped): 10776 = Stygian Zinogre's m10607, whose wave-2 record names GU's Rathalos (his stand-in: swapped while he is
 # installed, main.c standin_swap); 11430 = Black Gravios' m10923, whose builder left his intruder entry out (the core
-# adds it while he is installed: module/quest.c s_guest_adds, rows from GU's G4 Volcanic Hollow Rathalos intruder
-# q11463 slot 3). Checked by guest_checks (tools/quest4u.py guest_swap_check / guest_add_check).
+# adds it while he is installed: allocations.toml guest_add, module/quest.c port_guest_add; rows from GU's G4 Volcanic
+# Hollow Rathalos intruder q11463 slot 3). Checked by guest_checks (tools/quest4u.py guest_swap_check /
+# guest_add_check).
 GUEST_SWAP = [(10776, 'stygian_zinogre', 10607)]
 GUEST_ADD = [(11430, 'black_gravios', 10923, (11463, 3))]
 _SETS = {}
