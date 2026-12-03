@@ -3,7 +3,7 @@
  "id": "0x320",
  "registry_index": 159,
  "file_id_base": "0x10c40",
- "file_count": 10,
+ "file_count": 14,
  "manifest": [
   {
    "field": 0,
@@ -257,31 +257,31 @@
   },
   {
    "field": 40,
-   "file_id": "0x7aec",
-   "path": "enemy\\area_link\\em032_00",
+   "file_id": "0x10c45",
+   "path": "enemy\\area_link\\em032_03",
    "type": "0x4bf84f6f",
-   "source": "shared (em032_00, its file ID)"
+   "source": "Apex (own)"
   },
   {
    "field": 41,
-   "file_id": "0x7aed",
-   "path": "enemy\\area_eat\\em032_00",
+   "file_id": "0x10c46",
+   "path": "enemy\\area_eat\\em032_03",
    "type": "0x56d892d0",
-   "source": "shared (em032_00, its file ID)"
+   "source": "Apex (own)"
   },
   {
    "field": 42,
-   "file_id": "0x7aee",
-   "path": "enemy\\map_info\\em032_00",
+   "file_id": "0x10c47",
+   "path": "enemy\\map_info\\em032_03",
    "type": "0x197e4d7a",
-   "source": "shared (em032_00, its file ID)"
+   "source": "Apex (own)"
   },
   {
    "field": 43,
-   "file_id": "0x7aef",
-   "path": "enemy\\area_select\\em032_00",
+   "file_id": "0x10c48",
+   "path": "enemy\\area_select\\em032_03",
    "type": "0x15e98d21",
-   "source": "shared (em032_00, its file ID)"
+   "source": "Apex (own)"
   },
   {
    "field": 44,
@@ -299,35 +299,35 @@
   },
   {
    "field": 46,
-   "file_id": "0x10c45",
+   "file_id": "0x10c49",
    "path": "enemy\\hagi\\hagi_s0_em032_03",
    "type": "0x33a84e14",
    "source": "Apex (own)"
   },
   {
    "field": 47,
-   "file_id": "0x10c46",
+   "file_id": "0x10c4a",
    "path": "enemy\\hagi\\hagi_s1_em032_03",
    "type": "0x33a84e14",
    "source": "Apex (own)"
   },
   {
    "field": 48,
-   "file_id": "0x10c47",
+   "file_id": "0x10c4b",
    "path": "enemy\\hagi\\hagi_s2_em032_03",
    "type": "0x33a84e14",
    "source": "Apex (own)"
   },
   {
    "field": 49,
-   "file_id": "0x10c48",
+   "file_id": "0x10c4c",
    "path": "enemy\\hagi\\hagi_s3_em032_03",
    "type": "0x33a84e14",
    "source": "Apex (own)"
   },
   {
    "field": 50,
-   "file_id": "0x10c49",
+   "file_id": "0x10c4d",
    "path": "enemy\\hagi\\hagi_s4_em032_03",
    "type": "0x33a84e14",
    "source": "Apex (own)"
@@ -366,30 +366,54 @@
   },
   {
    "file_id": "0x10c45",
+   "path": "enemy\\area_link\\em032_03",
+   "type": "0x4bf84f6f",
+   "path_hash": "0xeff123fb"
+  },
+  {
+   "file_id": "0x10c46",
+   "path": "enemy\\area_eat\\em032_03",
+   "type": "0x56d892d0",
+   "path_hash": "0xa487c892"
+  },
+  {
+   "file_id": "0x10c47",
+   "path": "enemy\\map_info\\em032_03",
+   "type": "0x197e4d7a",
+   "path_hash": "0xc9a3e33f"
+  },
+  {
+   "file_id": "0x10c48",
+   "path": "enemy\\area_select\\em032_03",
+   "type": "0x15e98d21",
+   "path_hash": "0x589d75e7"
+  },
+  {
+   "file_id": "0x10c49",
    "path": "enemy\\hagi\\hagi_s0_em032_03",
    "type": "0x33a84e14",
    "path_hash": "0x64f91ef8"
   },
   {
-   "file_id": "0x10c46",
+   "file_id": "0x10c4a",
    "path": "enemy\\hagi\\hagi_s1_em032_03",
    "type": "0x33a84e14",
    "path_hash": "0x8b3b75c6"
   },
   {
-   "file_id": "0x10c47",
+   "file_id": "0x10c4b",
    "path": "enemy\\hagi\\hagi_s2_em032_03",
    "type": "0x33a84e14",
    "path_hash": "0x600ccec5"
   },
   {
-   "file_id": "0x10c48",
+   "file_id": "0x10c4c",
    "path": "enemy\\hagi\\hagi_s3_em032_03",
    "type": "0x33a84e14",
    "path_hash": "0x8fcea5fb"
   },
   {
-   "file_id": "0x10c49",
+   "file_id": "0x10c4d",
    "path": "enemy\\hagi\\hagi_s4_em032_03",
    "type": "0x33a84e14",
    "path_hash": "0x6d12be82"
@@ -400,6 +424,11 @@
   "look: GU material XfBAN__E1__m50_wing: + ['Normal_to_VirusLv2', 'Normal_to_VirusLv1', 'VirusLv1_to_Normal', 'VirusLv1_to_VirusLv2', 'VirusLv2_to_Normal', 'VirusLv2_to_VirusLv1']",
   "look: overlay material XfB__m05_Virus (GU material 4): add_const, states ['BSAddAlpha', 'DSZTestWrite', 'RSMeshBias12'], texture em032_00_03_BM (4U's, converted)",
   "look: overlay: 1 meshes in groups [50], hidden in all 13 parts states",
+  "look: Heaven's Mount (map 24) from 4U em011 stage 5: areas [1, 2, 3, 5, 6], links {1: [2, 3, 5], 2: [1, 6], 3: [1, 5], 5: [1, 3, 6], 6: [2, 5]}, 4U hops without an alias exit (walked over the links) none, routing g0 s21, sleep [3], eat [6]",
+  "look: area_link map 24 (GU Rathalos' shapes, kinds [1, 2, 4]): its 4U hops over the links {1: [2, 3, 5], 2: [1, 6], 3: [1, 5], 5: [1, 3, 6], 6: [2, 5]}; the weak way to area 3: {1: [1, 3], 2: [2, 1, 3], 3: [3], 5: [5, 3], 6: [6, 5, 3]}",
+  "look: area_eat map 24: GU's species' eating row (of 8) in GU Rathalos' record shape",
+  "look: map_info block 24 (GU's species: none): areas [1, 2, 3, 5, 6], eat [6], sleep [3], stay timers its 4U (s) {1: (120, 60, 240), 2: (120, 120, 300), 3: (90, 120, 300), 5: (90, 60, 240), 6: (90, 120, 240)}",
+  "look: area_select map 24 (GU Rathalos' shapes) from its 4U routing (g0 s21), sleep [3]: {1: [(2, 2, [(5, 100)]), (2, 3, [(2, 100)]), (2, 5, [(2, 100)]), (4, 255, [(3, 100)]), (0, 255, [(2, 100)])], 2: [(2, 1, [(6, 100)]), (2, 6, [(1, 100)]), (4, 255, [(1, 100)]), (0, 255, [(1, 100)])], 3: [(2, 1, [(5, 100)]), (2, 5, [(1, 100)]), (0, 255, [(1, 100)])], 5: [(2, 1, [(6, 100)]), (2, 3, [(6, 100)]), (2, 6, [(1, 100)]), (4, 255, [(3, 100)]), (0, 255, [(6, 100)])], 6: [(2, 2, [(5, 100)]), (2, 5, [(2, 100)]), (4, 255, [(5, 100)]), (0, 255, [(2, 100)])]}",
   "look: aura: MEF 1013 -> PEL u list 2 record 4013, em011_017 element 0, joint 3, every 40 f",
   "look: aura: MEF 1014 -> PEL u list 2 record 4014, em011_017 element 1, joint 3, every 20 f",
   "look: aura: MEF 1015 -> PEL u list 2 record 4015, em011_017 element 2, joint 3, every 30 f",
