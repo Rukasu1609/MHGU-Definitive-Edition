@@ -3,9 +3,10 @@ tools/build_assets.py takes the output as 4th argument: names, icons, rarity of 
 
   editor_export.py RELEASE [OUT]   RELEASE like 3.1.1; OUT default dump/editor/mhgu-de-<RELEASE>.json
 
-Only what players have: manifest.json and the core zip are downloaded from the release v<RELEASE> of PACKAGES_REPO
-(a draft's assets can't be downloaded without signing in), the zip and each data file checked against that
-manifest's sha256. Nothing of this tree is read, so local builds and unreleased packages never get in.
+Only what players have: manifest.json (schema 3, 4.0.0 and later) of the release v<RELEASE> of release.REPO, and
+core's data files read in place from the release's zip(s) by HTTP ranges (a draft's assets can't be downloaded
+without signing in), each checked against that manifest's sha256. Nothing of this tree is read, so local builds and
+unreleased packages never get in.
 The output holds game text (4U names): it stays in dump/, never commit it.
 
 Output (JSON):
@@ -31,13 +32,47 @@ TABLES = re.compile(r'table\\(itemData|armorSeriesData|decoData|weapon\d\d(BaseD
 TEXTS = re.compile(r'itemData|armorSeriesData|weapon\d\dMsgData')
 
 
-def fetch(rel, name):
-    url = 'https://github.com/%s/releases/download/v%s/%s' % (release.PACKAGES_REPO, rel, name)
+def url(rel, name):
+    return 'https://github.com/%s/releases/download/v%s/%s' % (release.REPO, rel, name)
+
+
+def fetch(u, rng=None):
     try:
-        with urllib.request.urlopen(url, timeout=60) as r:
-            return r.read()
+        with urllib.request.urlopen(urllib.request.Request(u, headers={'Range': 'bytes=%d-%d' % rng} if rng else {}),
+                                    timeout=60) as r:
+            d = r.read()
     except OSError as e:
-        sys.exit('%s: %s (is v%s published?)' % (url, e, rel))
+        sys.exit('%s: %s (is the release published?)' % (u, e))
+    if rng and (r.status != 206 or len(d) != rng[1] - rng[0] + 1):
+        sys.exit('%s: no byte range %d-%d (HTTP %d, %d bytes)' % (u, *rng, r.status, len(d)))
+    return d
+
+
+class Remote(io.RawIOBase):
+    """a release zip read in place by HTTP ranges: the export needs well under 1 MB of a zip of over 1 GB"""
+    def __init__(self, u, size):
+        self.u, self.size, self.pos = u, size, 0
+
+    def readable(self):
+        return True
+
+    def seekable(self):
+        return True
+
+    def tell(self):
+        return self.pos
+
+    def seek(self, off, whence=0):
+        self.pos = (off, self.pos + off, self.size + off)[whence]
+        return self.pos
+
+    def readinto(self, b):
+        n = min(len(b), self.size - self.pos)
+        if n <= 0:
+            return 0
+        b[:n] = fetch(self.u, (self.pos, self.pos + n - 1))
+        self.pos += n
+        return n
 
 
 def sha(b):
@@ -54,20 +89,20 @@ def blocks(found, what):
 
 
 def main(rel, out):
-    m = json.loads(fetch(rel, 'manifest.json'))
+    m = json.loads(fetch(url(rel, 'manifest.json')))
+    if m.get('schema') != 3:
+        sys.exit('manifest.json of v%s: schema %s, not 3 (release 4.0.0 and later)' % (rel, m.get('schema')))
     if m.get('release') != rel:
         sys.exit('manifest.json of v%s is release %s' % (rel, m.get('release')))
     fmt = m.get('save_format') or {}
     if fmt.get('version') != 1:
         sys.exit('v%s: save_format %s, not 1 (core 3.0.0 and later)' % (rel, fmt.get('version')))
     core = next(p for p in m['packages'] if p['kind'] == 'core')
-    z = fetch(rel, core['zip'])
-    if sha(z) != core['sha256']:
-        sys.exit('%s: sha256 differs from the manifest' % core['zip'])
-    zf = zipfile.ZipFile(io.BytesIO(z))
+    zips = [zipfile.ZipFile(io.BufferedReader(Remote(url(rel, z['name']), z['size']), 1 << 16)) for z in m['zips']]
     items, tables, texts = [], {}, {}
     for f in (f for f in core['files'] if f['path'].startswith(DATA) and f['path'].endswith('.bin')):
-        d = zf.read(release.MOD_NAME + '/' + f['path'])
+        name = release.MOD_NAME + '/' + f['path']
+        d = next(z for z in zips if name in z.NameToInfo).read(name)
         if sha(d) != f['sha256']:
             sys.exit('%s: sha256 differs from the manifest' % f['path'])
         # portdata reads a path: the release's data files are kept beside the output
