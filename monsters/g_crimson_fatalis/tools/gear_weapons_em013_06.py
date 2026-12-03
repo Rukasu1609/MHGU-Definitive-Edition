@@ -21,8 +21,8 @@ Stand-ins (records copied, then every 4U field set): GU's own Crimson Fatalis we
 use its materials, GU 1658..1662): GS 120 Fatalis Fireblade, Hammer 114 Fatalis Smasher, LBG 94 Ruiner Recurve, LS
 111 Fatalis Scythe, GL 98 Ruiner Gunlance, Bow 91 Bow of Ire & Anguish, HH 97 Fatalis Firelied, IG 69 Ruiner Glaive.
 Kinsect (C): the 4U extra -> GU mInsectType as Tidal's (12 Mauldrone for Impact, 1 Culldrone for Cutting).
-Recipe items: its renamed materials (items_em013_06.RENAMED) by GU's names; GU lacks B.Gravios Pallium (Menace Soul):
-Gravios Pallium, a PACKAGE-SPLIT substitute (gear_em013_06.py: the real item once all packages ship as one).
+Recipe items: its renamed materials (items_em013_06.RENAMED) by GU's names; B.Gravios Pallium (Menace Soul) = Black
+Gravios' own (gear_em013_06.py OTHER_PORTS).
 Models (C): 4U's numbers (allocations.toml weapon_models, free in GU), arcs tools/weapon4u2gu.py (build.py weapons).
 Sounds (C): each 4U arc's own set (sound_set_4u, checked): GU's arc of that number when GU ships it, else the 4U
 arc's converted.
@@ -132,7 +132,8 @@ def spec(R):
         if nn == 13: c.update(insect=IG_INSECT[w['extra']], insect_4u=w['extra'])
         classes.append(c)
         if 'sharp' in w and w['sharp'] not in kire: kire.append(w['sharp'])
-    return dict(name=NAME, materials=items_em013_06.materials(R), classes=classes, status=STATUS, kire_4u=kire,
+    return dict(name=NAME, materials=[items_em013_06.materials(R)] + gear_em013_06.other_materials(R, exe),
+                classes=classes, status=STATUS, kire_4u=kire,
                 kire_reuse=True, kire_near=KIRE_NEAR, pwl_fix=PWL_FIX, substitutes=subs)
 
 

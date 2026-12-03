@@ -18,13 +18,12 @@ Choices (the earlier ports' rules, listed for review):
   - Skills by GU tree name (Wroth's 4U trees all have GU trees of the same name).
   - Level rows: the template's, unchanged: its monster materials are GU's Crimson Fatalis ones = its own (C:
     items_em013_06.RENAMED), so nothing is swapped (TEMPLATE_WORD None, as Shrouded Nerscylla's).
-  - Recipe items: its renamed materials (items_em013_06.RENAMED) by GU's names; items GU lacks -> SUBSTITUTES (the
-    maintainer, 2026-11-22: GU stand-ins of the same rarity tier). B.Gravios Pallium is a PACKAGE-SPLIT substitute:
-    our Black Gravios package appends the real item, but packages install separately today; when all packages ship
-    as one, use the real item.
+  - Recipe items: its renamed materials (items_em013_06.RENAMED) by GU's names; B.Gravios Pallium = Black Gravios'
+    own (OTHER_PORTS: the mod ships as one since 4.0.0; a Gravios Pallium stand-in before); the items neither GU nor
+    a port has -> SUBSTITUTES (the maintainer, 2026-11-22: GU stand-ins of the same rarity tier).
   - Default dye = 4U's colour index.
 """
-import os, sys
+import importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 MON = os.path.dirname(HERE)                         # monsters/g_crimson_fatalis
 ROOT = os.path.dirname(os.path.dirname(MON))
@@ -39,9 +38,18 @@ PAIRS = [('Wroth', [698, 702, 686, 686, 694], (1074, 1075), (410, 411))]
 ANCHOR_NAMES = [('Kushala Glare X', 'Kushala Snarl X'), ('Akantor Mask X', 'Akantor Fangs X'),
                 ('Ukanlos Mask X', 'Ukanlos Fangs X')]
 TEMPLATE_WORD = None                     # the templates' materials are its own (see above)
-SUBSTITUTES = {'B.Gravios Pallium': 'Gravios Pallium',          # package-split (see above; Shrouded Nerscylla's rule)
-               'Earth Dragonsphire': 'Heavenly Dragonsphire',   # Dah'ren Mohran's (not in GU)
+SUBSTITUTES = {'Earth Dragonsphire': 'Heavenly Dragonsphire',   # Dah'ren Mohran's (not in GU)
                'Skyblade Drgnsphire': 'Azure Dragonsphire'}
+OTHER_PORTS = (('black_gravios', 'items_em005_01'),)          # B.Gravios Pallium
+
+
+def other_materials(R, exe):
+    """the OTHER_PORTS' Materials (their items tools, by path; Red Khezu's)"""
+    out = []
+    for pkg, mod in OTHER_PORTS:
+        sys.path.append(os.path.join(ROOT, 'monsters', pkg, 'tools'))
+        out.append(importlib.import_module(mod).materials(R, exe))
+    return out
 
 
 def anchors(t4, gn):
@@ -92,7 +100,7 @@ def main():
     specs = armor_specs(R, exe)
     for (pair, *_), s in zip(PAIRS, specs):
         print('%-18s defense %s' % (pair, s['defense']))
-    tables, texts = gear4u.armors(NAME, [mats], specs, R, exe)
+    tables, texts = gear4u.armors(NAME, [mats] + other_materials(R, exe), specs, R, exe)
     secs = [portdata.tbla(tables), portdata.txta(texts)]
     if sys.argv[1:] == ['show']:
         for s in secs: print(s.tag, portdata.decode(s.tag, s.bytes()))
