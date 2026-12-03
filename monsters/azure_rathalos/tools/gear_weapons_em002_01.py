@@ -8,8 +8,7 @@ strong, G = guess.
   gear_weapons_em002_01.py show     print the per-weapon summary, the tables and the hooks; write nothing
 
 Lines (C, 4U v1.1 exe, 2026-12-01: the 4U weapons whose create or upgrade recipes use A.Rathalos Scale+ / Carapace /
-Tail / Wing / Shard / Cortex / Lash, along the upgrade table's child IDs; scratch ap/p2/az/lines2.py, wcand.py,
-wrec.py).
+Tail / Wing / Shard / Cortex / Lash, along the upgrade table's child IDs).
 Each branches off another weapon in 4U (the parent below); standalone lines, no GU weapon record touched, the first
 weapon forged from its 4U create recipe where it has one, else from the materials of its 4U upgrade recipe (the parent
 left out), every later one an upgrade:
@@ -38,9 +37,9 @@ Thunderclap, Frost General, Parahazard Call, Volcanic Gig and Conflagrig, CB Bar
 Other ports' materials (OTHER_PORTS): Pink Rathian's P.Rathian items (Azure Rose, Azure Rosebloom, Azure Swallow,
 Azure Skylark) and Black Gravios' B.Gravios Pallium (Searulean Firebath). Their items exist with the core whether
 those packages are installed or not (every registered data file ships with it), so the recipes stand as in 4U (the
-user, 2026-11-29: the ported monsters count).
+project's rule, 2026-11-29: the ported monsters count).
 Data: affinity, defense, slots, rarity, price, bowgun ammo, phials = the 4U records'. Raw and element = the 4U records'
-on GU's balance (weapons4u.gu_scale, prompt point 37). Sharpness: entries GU holds take its row, the others keep their
+on GU's balance (weapons4u.gu_scale). Sharpness: entries GU holds take its row, the others keep their
 4U row in KIRX with the nearest GU row as the fallback (the Desert Seltas' rule).
 Stand-ins (records copied, then every 4U field set): GU's weapon of each 4U parent's model (C), up the line where the
 parent is a port's: GS 36 Valkyrie Blade (model 12 = 4U Sieglinde, Titania's parent: Pink Rathian's stand-in), GS 27
@@ -70,7 +69,7 @@ STATUS = {1: 6}                          # 4U status -> GU mElement: Poison (Bla
 # (GU's top regular G ore: the rule of Gogmazios, Stygian Zinogre, Dalamadur and Red Khezu)
 SUBSTITUTES = {'Cosmicite Ore': 'Meldspar Ore'}
 # the other ports whose appended materials 4U's recipes name (their data files ship with the core, installed or not;
-# the user, 2026-11-29: the ported monsters count)
+# the project's rule, 2026-11-29: the ported monsters count)
 OTHER_PORTS = (('pink_rathian', 'items_em001_01'), ('black_gravios', 'items_em005_01'))
 # GU NN, GU stand-in ID, 4U parent (checked: its children include the line's first weapon), 4U IDs (first weapon, then
 # each upgrade of the previous one), first weapon forged from its 4U upgrade recipe (no create recipe)
@@ -144,7 +143,7 @@ def check_pwl(R, exe):
 
 def check_names(R, exe):
     """no 4U name of his weapons is a GU weapon name of the same class (any of its three level names, MsgData 6 i + 0 /
-    2 / 4), in any language, unless LABEL_4U labels it; no labelled name is one either (prompt point 38)"""
+    2 / 4), in any language, unless LABEL_4U labels it; no labelled name is one either"""
     for lang in LANGS_GU:
         lres = gu_arc(R.read('/nativeNX/%s/arc/resident_%s.arc' % (lang, lang)))
         t4 = gear4u.text4u(lang)

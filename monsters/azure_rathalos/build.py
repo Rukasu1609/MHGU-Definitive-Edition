@@ -16,8 +16,8 @@ from steps import DUMP, py, armor, weapon, weapon_sound, main
 
 T = os.path.join(MON, 'tools')
 ROMFS = os.path.join(MON, 'romfs')
-# Rath Soul 173 / 174, Rath Soul Z 388 / 389 (tools/gear_em002_01.py); --opaque-tint: the 4U dye reaches every piece
-# (prompt point 40); --alpha-test-4u: a material without an exact Capcom pair keeps 4U's alpha test (Red Khezu's test 1,
+# Rath Soul 173 / 174, Rath Soul Z 388 / 389 (tools/gear_em002_01.py); --opaque-tint: the 4U dye reaches every piece;
+# --alpha-test-4u: a material without an exact Capcom pair keeps 4U's alpha test (Red Khezu's test 1,
 # tools/armor4u2gu.py gu_w7 notes). Helm XFS (hair and face shown per hairstyle; no 4U source, porting guide): each from
 # its template's GU model (Rathalos S 41 / 42, Rathalos X 386 / 387), as Pink Rathian's
 ARMOR = (173, 174, 388, 389)
@@ -29,7 +29,8 @@ def armors():
         yield from armor(ROMFS, (n,), '--opaque-tint', '--xfs-from', XFS_FROM[n], '--alpha-test-4u')
 # class, 4U arc prefix, models, sound sets (tools/gear_weapons_em002_01.py): every model arc of the line, each with its
 # own sound set but CB 038, whose 4U arc holds set 002 (SRQR_MODEL: GU's w14/snd/002.arc, nothing converted)
-WEAPONS = (('00', 'two', ('046', '048'), ('046', '048')),('02', 'ham', ('043',), ('043',)), ('03', 'lan', ('044',), ('044',)),
+WEAPONS = (('00', 'two', ('046', '048'), ('046', '048')), ('02', 'ham', ('043',), ('043',)),
+           ('03', 'lan', ('044',), ('044',)),
            ('06', 'lbg', ('027',), ('027',)), ('08', 'axe', ('039',), ('039',)), ('14', 'gaxe', ('038',), ()))
 
 

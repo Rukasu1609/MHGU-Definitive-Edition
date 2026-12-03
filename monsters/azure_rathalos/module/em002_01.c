@@ -1,5 +1,5 @@
-/* em002_01.c: Azure Rathalos (GU Rathalos variant 1, ID 0x102): his own shell families (notes/plan.md "Shell
- * families"). C = confirmed in code, S = strong, G = guess. 4U = MH4U v1.1, GU = MHGU 1.4.
+/* em002_01.c: Azure Rathalos (GU Rathalos variant 1, ID 0x102): his own shell families.
+ * C = confirmed in code, S = strong, G = guess. 4U = MH4U v1.1, GU = MHGU 1.4.
  *
  * GU runs him in the Rath class uEm001_00 with Rathian, Rathalos and Pink Rathian. The hooks he shares with Pink
  * Rathian are one handler each in monsters/pink_rathian/module/em001_01.c (the porting guide: a hook site's second user

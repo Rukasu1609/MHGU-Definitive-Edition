@@ -9,8 +9,8 @@ Record as GU's Rathalos entry 82 (C: type 11 flying wyvern, capturable, size rec
 lists every variant next to its base: Rathalos 82, Dreadking 83, Silver Rathalos 84). Threat 6 (G: one step above GU's
 Rathalos 5, as Pink Rathian 5 above Rathian 4; GU's Silver Rathalos and Dreadking have 6; 4U's own value not located).
 His entry 139 is past the save map: module/notes.c shows it as soon as one of his quests is cleared and writes nothing.
-His quests come in the next phase (notes/quests.md): until then allocations.toml lists none and the unlock record names
-quest 0 (module/notes.c takes the first of allocations.toml's quests anyway). His name entry 271 is an appended one
+The unlock record names his first quest in allocations.toml (module/notes.c takes the first of
+allocations.toml's quests anyway). His name entry 271 is an appended one
 (tools/alloc.py NAME_GU_COUNT): the record holds it as a u32, as GU's do (notes4u.sections).
 """
 import os, sys

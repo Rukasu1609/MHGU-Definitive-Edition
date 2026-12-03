@@ -1,6 +1,5 @@
 """tune_em001_01.py : Pink Rathian's 4U values in the dttune blocks tools/dt_convert.py does not convert (it leaves GU's
-there), for build_em001_01_arc.py (Blue Yian Kut-Ku's unconverted_blocks rule; the phase-1 study 2026-12-01,
-notes/plan.md "Tuning").
+there), for build_em001_01_arc.py (Blue Yian Kut-Ku's unconverted_blocks rule; the phase-1 study 2026-12-01).
 
 4U em003's etd differs from em001's (Rathian) in words 4 / 5 / 7 / 10 / 14 / 16 / 20 / 24 / 33 (C); dt_convert carries
 4 / 5 / 7 / 10 / 14 / 20 (the arc step's dt_merge), these here are the rest. GU keeps each per variant in its own dttune
@@ -8,7 +7,7 @@ notes/plan.md "Tuning").
   etd word 16, its first u32 (the tired time: 4800 Rathian, 3300 Pink, 3000 Gold) -> u16 at 0x22a (Gold's 0x27a);
   etd word 24 (u16 150 + 5 pairs of u8, role G; Black Gravios' UNCONV_AT) -> 0x3b4 (Gold's 0x404). GU retuned
     Rathian's third pair (4U 14/18, GU 16/22): a value GU kept from 4U Rathian takes Pink's, a retuned one is scaled
-    by Pink / Rathian (rounded), the user's "MHGU level" rule (Red Khezu's tune_em003_01.py);
+    by Pink / Rathian (rounded), the project's "MHGU level" rule (Red Khezu's tune_em003_01.py);
   etd word 33 past its two focus records (dt_convert's FOCUS), u16 +172 (800 Rathian, 1000 Pink and Gold) -> 0x3b2,
     and +408 / +412 / +414 / +416 (1500, 1080, 1080, 1800 Rathian; 1500, 1500, 1500, 2100 Pink and Gold) -> the u16s
     at 0x3d2..0x3d8 (Gold's 0x402 / 0x422..); their role is not known (S that they are these words: the GU values equal

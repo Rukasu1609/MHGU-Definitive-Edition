@@ -1,6 +1,6 @@
 """tune_em002_01.py : Azure Rathalos' 4U values in the dttune blocks tools/dt_convert.py does not convert (it leaves
 GU's there), for build_em002_01_arc.py (Blue Yian Kut-Ku's unconverted_blocks rule; Pink Rathian's tune_em001_01.py;
-the phase-1 study 2026-12-01, notes/plan.md "Tuning").
+the phase-1 study 2026-12-01).
 
 4U em004's etd differs from em002's (Rathalos) in words 4 / 5 / 7 / 10 / 14 / 16 / 20 / 22 / 24 / 33 (C, 98 bytes);
 dt_convert carries the others (the arc step's dt_merge), these here are the rest. GU keeps each per variant in its own
@@ -8,7 +8,8 @@ dttune, and em002_00's has em001_00's layout (C: both 1594 bytes, the same offse
   etd word 16, its first u32 (the tired time: 4800 Rathalos, 3000 Azure) -> u16 at 0x22a;
   etd word 24 (u16 150 + 5 pairs of u8, the trap times, role G; Black Gravios' UNCONV_AT) -> 0x3b4. GU retuned
     Rathalos' last three pairs (4U 12/15 x3, GU 16/21, 13/17, 13/17): a value GU kept from 4U Rathalos takes Azure's,
-    a retuned one is scaled by Azure / Rathalos (rounded), the user's "MHGU level" rule (Red Khezu's tune_em003_01.py);
+    a retuned one is scaled by Azure / Rathalos (rounded), the project's "MHGU level" rule (Red Khezu's
+    tune_em003_01.py);
   etd word 33 past its two focus records (dt_convert's FOCUS), u16 +172 (800 Rathalos, 1000 Azure) -> 0x3b2, and
     +408 / +412 / +414 / +416 (1500, 1080, 1080, 1800 Rathalos; 1500, 1500, 1500, 2100 Azure, = Silver's) -> the u16s
     at 0x3d2..0x3d8; their role is not known (S that they are these words: the GU values equal 4U's per variant).

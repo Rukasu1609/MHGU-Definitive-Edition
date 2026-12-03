@@ -1,9 +1,9 @@
 """items_em001_01.py : Pink Rathian materials and break rewards for module/items.c and module/gear.c -> data file
-sections TBLA + TXTA (her 4 items APPENDED after Purple Gypceros', notes/items-append.md) and BUI2 / BUI4
+sections TBLA + TXTA (her 4 items APPENDED after Purple Gypceros') and BUI2 / BUI4
 (tools/portdata.py, tools/items4u.py).
   items_em001_01.py          write the sections
   items_em001_01.py show     print them only
-Materials (C, 2026-12-01: 4U item names and her carve / shiny / break tables, notes/plan.md): the 4U items named for
+Materials (C, 2026-12-01: 4U item names and her carve / shiny / break tables): the 4U items named for
 Pink Rathian, in 4U ID order -> GU 3090..3093 (allocations.toml pink_rathian items): P.Rathian Scale+ and Carapace
 (High Rank), P.Rathian Shard and Cortex (G rank); GU has none of them (no Pink Rathian). GU category: the most common
 category of the GU items with the same icon.

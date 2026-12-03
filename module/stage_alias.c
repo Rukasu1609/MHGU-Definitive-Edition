@@ -443,9 +443,7 @@ int stage_walk_watch_c(uint32_t *regs)
     return 0;
 }
 
-/* The ports' 4U stage cases on their maps' aliases (monsters/red_khezu/notes/plan.md and
- * monsters/purple_gypceros/notes/plan.md, "Sunken Hollow AI stage cases"; monsters/pink_rathian/notes/plan.md "Stage
- * cases"). C unless marked.
+/* The ports' 4U stage cases on their maps' aliases. C unless marked.
  * EMC op 0x2a switches on the stage: GU's interpreter (op table 0x837ac: op 42 -> 0x840bc, its opening token ->
  * 0x857dc) reads it through vt slot 39 (0x6bbdc: byte enemy+0x1053) and has 0x8e144 scan the `2a 01 N` cases with
  * kind 17 (0x49224 -> 0x695d4: stage == N), as 4U does (op 42 -> 0x951198: W+0x14b, kind 17). enemy+0x1053 is the
@@ -474,14 +472,13 @@ int stage_walk_watch_c(uint32_t *regs)
  * displace the `blx`: a MID_EXIT before it; monsters/red_khezu/module/em003_01.c), or answers in its place when GU's
  * 254 branch is not 4U's (Purple Gypceros' condition 0: GU's 0-based point numbers against 4U's case numbers; his
  * em009_01.c answers 4U's pick and query, with the map's 4U stage-2 points, maps/sunken_hollow package.toml
- * [patrol]). Their other stage reads hold no 4U stage-2 case (sweep 2026-11-30, monsters/red_khezu/notes/plan.md
- * "Stage reads of the class"): 4U's two classes read W+0x14b only in 0x6ffa74 / 0x701aa8 / 0x703080 (uEm009) and
- * 0x7fcda0 / 0x7fd964 (uEm036; the other hits 0x7ee1a8 / 0x7ee1d0 / 0x6f6b00 / 0x6f6cd8 / 0x7fedbc are
- * uEm034's, uEm007's and uEm038's by the DTI vtables), GU's add their own stage 1 / 7 / 14 cases (d12b1c, d12b8c,
- * d12bf0, d1360c, d565a0; Red Khezu's d1360c entry: his module); the area-behaviour reads (4U 0x7fd964 / 0x703080)
- * are the map's (package.toml [behaviour]), and uEm038's 0x7fedbc hands (stage, area) to 0xc0b4c8, a table of 6
- * callers (stage 2 areas 4 / 5 / 6 -> 1): the MEF ground condition bits of enemy+0xca8
- * (maps/sunken_hollow/notes/sunken-hollow.md 23, CORRECTION), not AI. */
+ * [patrol]). Their other stage reads hold no 4U stage-2 case (sweep 2026-11-30): 4U's two classes read W+0x14b only in
+ * 0x6ffa74 / 0x701aa8 / 0x703080 (uEm009) and 0x7fcda0 / 0x7fd964 (uEm036; the other hits 0x7ee1a8 / 0x7ee1d0 /
+ * 0x6f6b00 / 0x6f6cd8 / 0x7fedbc are uEm034's, uEm007's and uEm038's by the DTI vtables), GU's add their own stage 1 /
+ * 7 / 14 cases (d12b1c, d12b8c, d12bf0, d1360c, d565a0; Red Khezu's d1360c entry: his module); the area-behaviour reads
+ * (4U 0x7fd964 / 0x703080) are the map's (package.toml [behaviour]), and uEm038's 0x7fedbc hands (stage, area) to
+ * 0xc0b4c8, a table of 6 callers (stage 2 areas 4 / 5 / 6 -> 1): the MEF ground condition bits of enemy+0xca8,
+ * not AI. */
 /* Which entry on which map (2026-12-01, core 3.4.0): allocations.toml ai_stage_maps lists the maps per entry and the
  * map's [stage] ai_stage gives the number (Sunken Hollow 254, Heaven's Mount 182: GU's numbers for 4U stages 2 / 5;
  * 254 C in em003_00 / em009_00 / em001_00_cmdtbl, 182 C in em001_00_cmdtbl, whose op-0x2a case lists align 4U 1 ->

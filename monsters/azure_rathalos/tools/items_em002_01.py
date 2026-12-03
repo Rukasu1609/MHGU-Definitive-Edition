@@ -1,15 +1,15 @@
 """items_em002_01.py : Azure Rathalos materials and break rewards for module/items.c and module/gear.c -> data file
-sections TBLA + TXTA (his 7 items APPENDED after Pink Rathian's, notes/items-append.md) and BUI2 / BUI4
+sections TBLA + TXTA (his 7 items APPENDED after Pink Rathian's) and BUI2 / BUI4
 (tools/portdata.py, tools/items4u.py).
   items_em002_01.py          write the sections
   items_em002_01.py show     print them only
-Materials (C, 2026-12-01: 4U item names and his carve / shiny / break tables, notes/plan.md): the 4U items named for
+Materials (C, 2026-12-01: 4U item names and his carve / shiny / break tables): the 4U items named for
 Azure Rathalos, in 4U ID order -> GU 3094..3100 (allocations.toml azure_rathalos items): A.Rathalos Scale+ / Carapace
 / Tail / Wing (High Rank), A.Rathalos Shard / Cortex / Lash (G rank); GU has none of them (no Azure Rathalos). GU
 category: the most common category of the GU items with the same icon.
 Break rewards (C): 4U lookup items4u.breaks_em of em 4, groups 0 / 2 / 3 / 4, mapped to GU Rathalos' own break record
 (result.arc bui_s2 / bui_s4 em 0x2: cond 10 / 20 / 30 / 40 = the item mixes of 4U em002's groups 0 / 2 / 3 / 4, C: the
-same items, scratch rk/bui.py; GU retuned some chances and counts), his 4U chances. 4U group 1 (Frenzy crystals) has
+same items; GU retuned some chances and counts), his 4U chances. 4U group 1 (Frenzy crystals) has
 no GU part: left out; groups 5..7 are Gold Rathian's rows of the Rath family table (as Pink Rathian's 5..7 are his).
 High (4U rank 2) -> BUI2, G (rank 3) -> BUI4.
 """

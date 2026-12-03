@@ -49,7 +49,8 @@ because GU lacked it: while the entry is installed the core puts it in an empty 
 port_guest_add, table PORT_GUEST_ADDS of the header; `quest`, `slot` (GU boss slot 2..4), `weight` (4U's), `record`
 (restore, vital, attack, other, difficulty of a GU intruder record of the species and the quest's rank), `size`,
 `size_table`, `stamina`, `area`, `angle` (degrees), `pos` (x, y, z: 4U's); the entry's quest builder asserts the row
-against 4U's file and the owner's built quest, tools/quest4u.py guest_add_check. Azure Rathalos in Black Gravios' 11430).
+against 4U's file and the owner's built quest, tools/quest4u.py guest_add_check. Azure Rathalos in Black Gravios'
+11430).
 [[map]] entries: a map package (maps/<name>) that owns quest IDs, never a registry index: its Harvest Tours (`quests`,
 described by the map's package.toml [[tour]] tables: tours()), appended to the quest list right after the quests of
 the monster `append_after` (module/quest.c).

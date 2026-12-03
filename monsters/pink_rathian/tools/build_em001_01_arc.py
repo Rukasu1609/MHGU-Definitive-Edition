@@ -7,8 +7,8 @@ data file section FILE.
       gen/FILE.sec                         (data file section FILE: manifest + file table, tools/portdata.py)
 
 Layout = GU's own variant arcs (em001_02, Gold Rathian): the variant's own files under enemy\\em001\\em001_01\\..., the
-files it shares with variant 0 under em001_00's paths and file IDs. GU's class uEm001_00 runs it (variant byte 1,
-notes/plan.md). 4U runs Pink Rathian on the Rath class uEm001 with Rathian's files (C, 2026-12-01): em003.arc ships 91
+files it shares with variant 0 under em001_00's paths and file IDs. GU's class uEm001_00 runs it (variant byte 1).
+4U runs Pink Rathian on the Rath class uEm001 with Rathian's files (C, 2026-12-01): em003.arc ships 91
 of its 99 files byte for byte from em001.arc (motions, camera, MEFs, every effect, sounds, AI table em001_cmd), and
 em003's attackdata, hitsize, cambodydata and visibility rows equal em001's. Her own:
   own (model: GU Rathian's in her 4U colours, gu_model() below; the rest converted from MH4U em003.arc / em_data.arc):
@@ -37,8 +37,8 @@ em003's attackdata, hitsize, cambodydata and visibility rows equal em001's. Her 
       mod (frenzy layer)                   4U em003's frenzy meshes (groups 50 / 51), textures and material entries on
                                            GU's model (frenzy_model, tools/frenzy_arc.py build), hidden in every state
       effect\\pel\\em\\em001_01u            GU em001_00u + the frenzy aura records (tools/frenzy_arc.py add_aura)
-      shell\\em\\em001_01_shell01           GU Rathian's family 90 + GU Gold's kinds 3..5 / 38..40 (tools/shots_em001_01.py,
-                                           swapped in by module/em001_01.c section 6)
+      shell\\em\\em001_01_shell01           GU Rathian's family 90 + GU Gold's kinds 3..5 / 38..40
+                                           (tools/shots_em001_01.py, swapped in by module/em001_01.c section 6)
   shared, GU em001_00 (original paths + file IDs): motion banks 0..3, camera, sounds, PEL c (and u for the shells),
       PSLs 0..3, shells, attack / hit / cambody data, dou mou ka, area_patrol.
 Inputs besides the arcs: dump/converted/em003/dt_*/ (build.py step dt).
@@ -77,11 +77,12 @@ OWN_ORDER = [0, 1, 3, 33, 32, 34, 30, 8, 22, 46, 47, 48, 49, 50,   # 1 = the tai
              17]                                                     # her PEL u with the frenzy aura (phase 3)
 EXTRA_ORDER = ['shell01']        # own files without a manifest field, IDs after the fields' (append only): her shell
                                  # family copy's def (module/em001_01.c PR_SHELL01_FILE; tools/shots_em001_01.py)
-# Her area files (fields 40 area_link, 41 area_eat, 42 map_info, 43 area_select): GU em001_00's with map 24 (the Heaven's
-# Mount alias, maps/heavens_mount) from 4U em003's stage-5 data (tools/routes_hm.py, Stygian Zinogre's way; the frenzy
-# arc em001_15 does the same for GU's Rathian from em001's). GU's map-24 records of em001_00 are the Ruined Pinnacle's.
-# Sleep 8 / eat 6 = uEm001 slot 66 0x6ec464 on stage 5, no species test (C, tools/frenzy_arc.py HEAVENS_MOUNT). Every other
-# map's records stay GU Rathian's; on the Sunken Hollow the map's em001_00 copies serve her ([port_routes] em001_01).
+# Her area files (fields 40 area_link, 41 area_eat, 42 map_info, 43 area_select): GU em001_00's with map 24 (the
+# Heaven's Mount alias, maps/heavens_mount) from 4U em003's stage-5 data (tools/routes_hm.py, Stygian Zinogre's way; the
+# frenzy arc em001_15 does the same for GU's Rathian from em001's). GU's map-24 records of em001_00 are the Ruined
+# Pinnacle's. Sleep 8 / eat 6 = uEm001 slot 66 0x6ec464 on stage 5, no species test (C, tools/frenzy_arc.py
+# HEAVENS_MOUNT). Every other map's records stay GU Rathian's; on the Sunken Hollow the map's em001_00 copies serve her
+# ([port_routes] em001_01).
 AREA_FIELDS = {40: 'area_link', 41: 'area_eat', 42: 'map_info', 43: 'area_select'}
 HM_SLEEP, HM_EAT = [8], [6]
 EM_4U = 3
@@ -159,8 +160,8 @@ def shine(d, factor, mats):
 
 def frenzy_model(notes):
     """{(path, type): data}: GU em001_00's body MOD / MRL / XFS with 4U em003's frenzy layer (4U groups 50 / 51: the
-    frenzy add glow and the frenzy eye) and the textures it adds, under GU's paths: tools/frenzy_arc.py build (the frenzy
-    package's code for GU's Rathian, its em001_15.arc) run on her 4U em instead of em001, as Black Diablos'
+    frenzy add glow and the frenzy eye) and the textures it adds, under GU's paths: tools/frenzy_arc.py build (the
+    frenzy package's code for GU's Rathian, its em001_15.arc) run on her 4U em instead of em001, as Black Diablos'
     frenzy_model (C: 4U em003's overlay mesh and its two textures differ from em001's, the frenzy material
     animations are equal; her MEF family is em001_0, shipped in em003.arc). Phase 3, 2026-12-01: 4U frenzies
     her in m10915 (state 1)."""
@@ -228,7 +229,8 @@ def gu_model(rom, S4, S1, notes, fz=None):
             assert b'em001_00' not in d, 'a GU MOD names a path'
         out.append((p.replace(P0, P).replace('em001_00', 'em001_01'), t, d))
     kinds = [t for _, t, _ in out]
-    assert len(out) == len(OWN_TEX) + len(ftex) + 4 and kinds.index(T['MRL']) > max(i for i, t in enumerate(kinds) if t == T['TEX'])
+    assert len(out) == len(OWN_TEX) + len(ftex) + 4 and kinds.index(T['MRL']) > max(
+        i for i, t in enumerate(kinds) if t == T['TEX'])
     assert set(recoloured) == {'em001_00_BM'}, sorted(recoloured)
     notes.append('model: GU em001_00 MOD / MRL / textures under em001_01 paths (GU\'s entry order), albedo map %s in '
                  'her 4U colours' % sorted(recoloured))
@@ -361,7 +363,8 @@ def main():
         gfile(37), cmd[0], img[emc.LEN_TABLE:emc.LEN_TABLE + emc.LEN_COUNT], notes, path)))
     own[37] = (path, ai_em001_01.EMC_TYPE)
     typ = ghash[fileid_entry(img, gman[17])][1]
-    assert ghash[fileid_entry(img, gman[17])][0] == 'effect\\pel\\em\\em001_00u', 'GU em001_00 field 17 is not its PEL u'
+    assert ghash[fileid_entry(img, gman[17])][0] == 'effect\\pel\\em\\em001_00u', (
+        'GU em001_00 field 17 is not its PEL u')
     ents.append(('effect\\pel\\em\\em001_01u', typ, gfile(17)))     # the aura goes in below (add_aura)
     own[17] = ('effect\\pel\\em\\em001_01u', typ)
 

@@ -1,14 +1,14 @@
 """shots_em002_01.py : Azure Rathalos' own shell families em002_01_shell00 / shell01 (copies of GU Rathalos' families
 87 / 93 with the kinds GU's class posts for variant 1 and Rathalos' families lack) for build_em002_01_arc.py; swapped
 in for his posts by the core (module/shellswap.c, monsters/azure_rathalos/module/em002_01.c). C = read in code / data,
-S = strong, G = guess. notes/plan.md "Shell families" has how it was found.
+S = strong, G = guess.
 
 GU (C): uEm001_00's slot 86 (d0ca90) gives variant 1 no family (Pink Rathian's em001_01_preload gives him Rathalos'
 87 / 93 / none, variant 0's branch). GU caches one def per shell id for every monster (0x48c388), so Rathalos' 87 / 93
 must stay GU's (a GU Rathalos can share his quests: 4U m10613). Every shell request of his class (owner = the unit) goes
 through 0x48c4f0 with id [this+0xcac4] / [this+0xcac8] and a kind (the def's ShellInfoList slot). Of the actions he can
 start (GU's em001_00_cmdtbl species-2 variant-1 bodies from g0 s0, groups 2.., area_act_tbl 186..197; categories
-10..13; the code chains 7/111 -> 7/112, 7/17 -> 7/78: scratchpad ap/p2/az/reach.py), only two post kinds Rathalos'
+10..13; the code chains 7/111 -> 7/112, 7/17 -> 7/78), only two post kinds Rathalos'
 families lack; every other kind he reaches is one GU's Rathalos (variant 0) posts through the same code, or sits behind
 a variant-4 test (the verify agent's scan of all 99 #0xb5f5 reads):
   - 7/112 (d061b4 -> d0e97c, a G move): family 00 kind 37 for every variant, aimed at [this+0xcac0]+24 for variant 1

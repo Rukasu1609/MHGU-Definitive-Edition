@@ -48,9 +48,10 @@ stage_4u = 2               # 4U's m02: the installer shows 4U's own board name f
                            # tools/build_sunken_hollow.py, notes/sunken-hollow.md)
 kinds = [49, 54, 55, 56, 58]   # arc paths -> m31: mapUI, map_com, language map_com, stage, area
 ai_stage = 254             # GU's number for 4U stage 2 in GU's AI tables (op 0x2a cases, class stage reads; C in
-                           # em001_00 / em003_00 / em009_00_cmdtbl): what the entries listing this map in allocations.toml
-                           # ai_stage_maps see on the alias (core 3.4.0, module/stage_alias.c port_ai_stage; read by the
-                           # core's build only, no map file changes; core 3.3.0 had 254 in its code)
+                           # em001_00 / em003_00 / em009_00_cmdtbl): what the entries listing this map in
+                           # allocations.toml ai_stage_maps see on the alias (core 3.4.0, module/stage_alias.c
+                           # port_ai_stage; read by the core's build only, no map file changes; core 3.3.0 had 254 in
+                           # its code)
 hold_kobj_areas = [3]      # area 3: the four hit-breakable rocks k01..k04 (4U state table A {3, 1..4, bits 0..3});
                            # GU's quest-start command 0 would break them
 maprec = [[4.0, -8, -4], [1.1, -14, 0], [1.3, 4, 4], [1.8, 4, -4], [1.6, -9, 15], [1.9, 2, -2], [1.8, 0, 0],

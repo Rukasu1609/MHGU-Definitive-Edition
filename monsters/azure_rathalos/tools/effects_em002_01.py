@@ -1,6 +1,5 @@
 """effects_em002_01.py : Azure Rathalos' motion bank 4 (manifest field 8) = GU em002_00_4 + the one 4U animation GU's
-Rathalos lacks that his actions ask for, for build_em002_01_arc.py (Pink Rathian's effects_em001_01.py way; scratchpad
-ap/p2/az/mot.py, m407.py).
+Rathalos lacks that his actions ask for, for build_em002_01_arc.py (Pink Rathian's effects_em001_01.py way).
 
 Why (C): GU em002_00's bank 4 holds 69 slots against 4U em002_4's 100 (em004.arc ships em002.arc's banks byte for
 byte), and lacks 0x407, 0x40c..0x40f, 0x426, 0x427, 0x445 and 0x463 of 4U's (banks 0..3, em001_00's, lack nothing).
@@ -11,14 +10,14 @@ cfa110) and 4/22 (cff4dc: 0x407 at cff51c), with no species or variant test; wit
 0x41f..0x422 for species 2 (0x40c..0x40f are Rathian's), 7/112 (d061b4) 0x444 / 0x416 for variant 1 (0x445 / 0x426
 are Silver's and Dreadking's): all in GU's bank.
 Tracks: GU's Silver Rathalos (em002_02_4) holds 0x407 with 4U's frames, loop and track keys (asserted by
-lmt.with_tracks): Capcom's GU conversion, finer than 4U's (prompt point 12). So his 0x407 = 4U's animation (its 4U event
+lmt.with_tracks): Capcom's GU conversion, finer than 4U's. So his 0x407 = 4U's animation (its 4U event
 block) spliced into GU Rathalos' bank (lmt.splice), then GU Silver's tracks.
 Effects: 4U's event block of 0x407 names no MEF record (C: one run of 139 frames, mask 0), so 4U shows nothing there.
 GU's Silver and Dreadking post GU's ground dust cm202_021 (PEL c list-1 record 31, shared em002_00c) at frame 33 of
-0x407 (C). The user's rules (phase 3, 2026-12-01): dust, sand and stones are environment effects and come from GU, and
-where GU has the same animation GU's effects are used; so his PSL (field 22, his own) = GU Rathalos' PSL 4 + Silver's
-slot-7 entry byte for byte (asserted: it names only PEL c list-1 records of the em002_00c his arc shares, which is
-byte-equal in Silver's arc).
+0x407 (C). The project's rules (phase 3, 2026-12-01): dust, sand and stones are environment effects and come from GU,
+and where GU has the same animation GU's effects are used; so his PSL (field 22, his own) = GU Rathalos' PSL 4 +
+Silver's slot-7 entry byte for byte (asserted: it names only PEL c list-1 records of the em002_00c his arc shares, which
+is byte-equal in Silver's arc).
 Sound (C): the sound call record 4007 (bank * 1000 + slot, tools/snd4u2gu.py) is in GU's shared call sound\\call\\em\\
 em002 (field 12, Rathalos', Silver's and Dreadking's), and every request id it names is in GU em002_00's request
 (field 13): it plays.
@@ -50,7 +49,7 @@ PSL_SILVER = BS.join(['effect', 'psl', 'enemy', 'em002', 'em002_02', 'mot', 'em0
 PEL_C = BS.join(['effect', 'pel', 'em', 'em002_00c'])
 GU_RATHALOS = '/nativeNX/arc/enemy/em002_00.arc'
 T_LMT, T_PSL, T_PEL = 0x76820D81, 0x254309C9, 0x5A525C16
-KIND_C1 = 3                                                    # PSL kind: PEL c list 1 (Pink Rathian's effects_em001_01)
+KIND_C1 = 3                                                    # PSL kind: PEL c list 1 (as Pink Rathian's)
 
 
 def call_events(r):

@@ -27,11 +27,11 @@ start (0x8a7fc) does GU's own sleep / eating walk to the map_info spot (this+0x1
 area_act_tbl kinds 2 / 3; GU's Rath class sleeps and eats only that way (its AI starts neither 1/6 nor s15 / s74).
 GU's form (Red Khezu's rules): P -> GU's patrol body; W's body and T's s15 (4U's sleep and eating walks, which GU does
 in its patrol start) -> GU's patrol body; a W / T / op-0x67 block whose arms are then all the patrol body -> the patrol
-body alone; F and s28 stay 4U's (GU runs both ops and the actions, the same scripts). 4U stage -> GU stage number in this
-table: as GU's own translation of the class's other stage cases (phase 1, C): 2 -> 254 (the Sunken Hollow alias, core
-ai_stage_maps), 5 -> 182 (the Heaven's Mount alias), 17 -> 5 (Dunes), 15 -> 12 (Volcanic Hollow). Only the stages of the
-two ports' quests are taken (Pink: 2, 5, 17, her 843 on 4U's night Dunes 18 runs on GU 5 = 17's case; Azure: 5, 15);
-every other stage keeps GU's patrol body. The result per stage / area is asserted against SIG below.
+body alone; F and s28 stay 4U's (GU runs both ops and the actions, the same scripts). 4U stage -> GU stage number in
+this table: as GU's own translation of the class's other stage cases (phase 1, C): 2 -> 254 (the Sunken Hollow alias,
+core ai_stage_maps), 5 -> 182 (the Heaven's Mount alias), 17 -> 5 (Dunes), 15 -> 12 (Volcanic Hollow). Only the stages
+of the two ports' quests are taken (Pink: 2, 5, 17, her 843 on 4U's night Dunes 18 runs on GU 5 = 17's case; Azure: 5,
+15); every other stage keeps GU's patrol body. The result per stage / area is asserted against SIG below.
 """
 import emc
 
@@ -83,7 +83,8 @@ def key(t):
 
 
 def sleep_walk(body, lens):
-    """4U's weak arm: walk targets (op 0x63 of `01 00 05 08 n`) / route walks, then s64 + 2/7, then 6b + 1/6 (asserted)"""
+    """4U's weak arm: walk targets (op 0x63 of `01 00 05 08 n`) / route walks, then s64 + 2/7, then 6b + 1/6
+    (asserted)"""
     flat = bytes(b''.join(body))
     assert flat.endswith(bytes.fromhex('6b000106')) or bytes.fromhex('6b000106') in flat, ('weak arm', flat.hex())
     for t in body:
@@ -193,7 +194,8 @@ def cmdtbl(gu, tbl_4u, lens, notes, path):
     diff = [(gi, si) for gi in range(len(g0)) for si in range(len(g0[gi])) if back[gi][si] != g0[gi][si]]
     assert diff == [(0, S1)] and [len(x) for x in back] == [len(x) for x in g0], diff
     notes.append('AI table %s: GU em001_00_cmdtbl with g0 s1 = 4U em001_cmd g0 s1\'s stage cases of the ports\' quest '
-                 'stages (condition 9 case 0: 4U 2 / 5 / 17 as 254 / 182 / 5; else: 4U 5 / 15 as 182 / 12) in GU\'s form '
+                 'stages (condition 9 case 0: 4U 2 / 5 / 17 as 254 / 182 / 5; else: 4U 5 / 15 as 182 / 12) '
+                 'in GU\'s form '
                  '(patrol, sleep and eating walks as GU\'s patrol body; the flag block 3/57 and g0 s28 as 4U), GU\'s '
                  'patrol body for every other stage; %d -> %d bytes; every other script GU\'s (tools/ai_em001_01.py)'
                  % (path, len(old), len(s1)))

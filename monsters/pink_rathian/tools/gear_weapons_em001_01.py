@@ -8,7 +8,7 @@ G = guess.
   gear_weapons_em001_01.py show     print the per-weapon summary, the tables and the hooks; write nothing
 
 Lines (C, 4U v1.1 exe, 2026-12-01: the 4U weapons whose create or upgrade recipes use P.Rathian Scale+ / Carapace /
-Shard / Cortex, along the upgrade table's child IDs; scratch rk/lines.py). Each branches off a Rathian weapon in 4U (the
+Shard / Cortex, along the upgrade table's child IDs). Each branches off a Rathian weapon in 4U (the
 parent below); standalone lines, no GU weapon record touched, the first weapon forged from the materials of its 4U
 upgrade recipe (the parent left out), every later one an upgrade:
   GS     Titania -> Blushing Dame -> Blushing Dame+ -> Brünnhilde    (50 51 173 174; parent 49 Sieglinde)
@@ -29,11 +29,11 @@ Poster, which GU lacks); and three records past their class's upgrade table (GS 
 the smithy never lists, the Red Khezu file's Sonic Glass).
 Other ports' materials (OTHER_PORTS): 4U's Heartshot Bow II names Black Gravios' B.Gravios Carapace, and her lines
 name Azure Rathalos' A.Rathalos Scale+ / Carapace / Tail / Shard / Lash. The items exist with the core whether those
-packages are installed or not (every registered data file ships with it), so the recipes stand as in 4U (the user,
-2026-11-29: the ported monsters count). Azure Rathalos' package landed in the same PR (phase 3, 2026-12-01): his
+packages are installed or not (every registered data file ships with it), so the recipes stand as in 4U (the project's
+rule, 2026-11-29: the ported monsters count). Azure Rathalos' package landed in the same PR (phase 3, 2026-12-01): his
 materials are OTHER_PORTS now, no longer GU Rathalos' stand-ins.
 Data: affinity, defense, slots, rarity, price, bowgun ammo, phials = the 4U records'. Raw and element = the 4U records'
-on GU's balance (weapons4u.gu_scale, prompt point 37). Sharpness: entries GU holds take its row, the others keep their
+on GU's balance (weapons4u.gu_scale). Sharpness: entries GU holds take its row, the others keep their
 4U row in KIRX with the nearest GU row as the fallback (the Desert Seltas' rule).
 Stand-ins (records copied, then every 4U field set): GU's weapon of each 4U parent's model (C): GS 36 Valkyrie Blade
 (model 12 = 4U Sieglinde), SnS 20 Princess Rapier (model 24 = 4U Queen Rapier), HBG 2 Queen's Longfire (model 8 = 4U
@@ -63,8 +63,8 @@ STATUS = {1: 6}                          # 4U status -> GU mElement: Poison (Bla
 # choice for its Seltas Queen)
 SUBSTITUTES = {'M.Tigrex Cortex': 'Tigrex Cortex', 'S.Queen Concentrate': 'D.S.QueenConcentrate'}
 # the other ports whose appended materials 4U's recipes name (their data files ship with the core, installed or not;
-# the user, 2026-11-29: the ported monsters count): Black Gravios (Heartshot Bow II: B.Gravios Carapace), Azure Rathalos
-# (A.Rathalos Scale+ / Carapace / Tail / Shard / Lash, phase 3)
+# the project's rule, 2026-11-29: the ported monsters count): Black Gravios (Heartshot Bow II: B.Gravios Carapace),
+# Azure Rathalos (A.Rathalos Scale+ / Carapace / Tail / Shard / Lash, phase 3)
 OTHER_PORTS = (('black_gravios', 'items_em005_01'), ('azure_rathalos', 'items_em002_01'))
 # GU NN, GU stand-in ID, 4U parent (checked: its children include the line's first weapon), 4U IDs (first weapon, then
 # each upgrade of the previous one), first weapon forged from its 4U upgrade recipe
@@ -84,7 +84,7 @@ OTHER_CHILDREN = {(0, 50): (52,),        # Auberon (Azure Rathalos' GS line)
 SRQR_MODEL = {}                          # every 4U arc holds its own model's sound set (checked)
 LABEL_4U = {}                            # (GU class, 4U ID) -> label after its names (check_names: no clash)
 GU_MODELS = {}                           # every model is free in GU (check_pwl)
-# models whose 4U sound set GU already ships under the same number with no weapon of its own (C, scratch ap/p2/snd57.py:
+# models whose 4U sound set GU already ships under the same number with no weapon of its own (C:
 # GU w04/snd/057.arc = 4U pl_hbg057's 8 waves converted plus one, w14/snd/003.arc = pl_gaxe003's 8): GU's arc is used,
 # nothing converted (build.py WEAPONS lists no sound for them; a converted copy would ship GU's path)
 GU_SOUNDS = {(4, 57), (14, 3)}
@@ -144,7 +144,7 @@ def check_pwl(R, exe):
 
 def check_names(R, exe):
     """no 4U name of her weapons is a GU weapon name of the same class (any of its three level names, MsgData 6 i + 0 /
-    2 / 4), in any language, unless LABEL_4U labels it; no labelled name is one either (prompt point 38)"""
+    2 / 4), in any language, unless LABEL_4U labels it; no labelled name is one either"""
     for lang in LANGS_GU:
         lres = gu_arc(R.read('/nativeNX/%s/arc/resident_%s.arc' % (lang, lang)))
         t4 = gear4u.text4u(lang)

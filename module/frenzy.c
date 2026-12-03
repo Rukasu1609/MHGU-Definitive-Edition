@@ -257,13 +257,13 @@ static const struct frenzy_quest s_quests[] = {
     { 10776, 0x02, FRENZY_ARC_ONLY, 0 }, { 10776, 0x45, FRENZY_ARC_ONLY, 0 },   /* Stygian m10607: Rathalos, */
     { 10776, 0x4c, FRENZY_ARC_ONLY, 0 },                                        /* Seltas Queen, Seltas */
     { 11428, 0x47, FRENZY_ARC_ONLY, 0 },   /* Stygian m11010: Gore Magala, 4U Heaven's Mount routes (em071_15, area only) */
-    { 11395, 0x39, FRENZY_ARC_ONLY, 0 },   /* Pink Rathian m10915: Zinogre (4U state 0, C), em057_15's Heaven's Mount routes */
+    { 11395, 0x39, FRENZY_ARC_ONLY, 0 },   /* m10915: Zinogre (4U state 0, C), em057_15's Heaven's Mount routes */
     { 11395, 0x101, 1, 0 },                /* m10915: Pink Rathian herself (+0xF 1), her arc's frenzy layer (phase 3) */
     /* Azure Rathalos' quests (monsters/azure_rathalos/tools/build_em002_01_quest.py FRENZY / ARC_ONLY, asserted there);
      * his own frenzy (m10613 / m10617 state 2, m11012 state 1) on his arc's frenzy layer (phase 3, 2026-12-01) */
     { 10798, 0x102, 2, 0 }, { 10799, 0x102, 2, 0 }, { 11398, 0x102, 1, 0 },  /* m10613 / m10617 / m11012: Azure */
     { 10796, 0x4c, FRENZY_ARC_ONLY, 0 },   /* m10602: the Seltas intruder, em076_15's Heaven's Mount routes */
-    { 10797, 0x01, FRENZY_ARC_ONLY, 0 },   /* m10609: GU's Rathian when Pink Rathian (the guest) is absent, em001_15's */
+    { 10797, 0x01, FRENZY_ARC_ONLY, 0 },   /* m10609: GU's Rathian when Pink Rathian is absent, em001_15's */
     { 10798, 0x02, 2, 0 },                                                   /* m10613: Rathalos (+0xF 2) */
     { 11396, 0x20, FRENZY_ARC_ONLY, 0 },   /* m10905: Tigrex, em032_15's Heaven's Mount routes (frenzy package 0.1.2) */
     { 11397, 0x42, 1, 3 }, { 11397, 0x17, 1, 5 },   /* m10917 intruders: (Berserk) Tetsucabra slot 2, Rajang slot 4 */
@@ -588,8 +588,8 @@ static const struct start_row s_start[] = {
      * 16 (em100_cmd's = em099_cmd's, em008.arc ships em007_cmd: C) and their motion banks are GU's (C); no em test in
      * those actions (S: none in uEm007's 1/x dispatcher or in uEm099's three start actions) */
     START_ROW(0x207, em099), START_ROW(0x108, em007),
-    /* Pink Rathian, Azure Rathalos: 4U runs them on the Rath class uEm001 with em001_cmd (em003.arc / em004.arc ship it,
-     * C) and Rathian's / Rathalos' motion banks 0..3 (GU's, C); the frenzy start actions take no em test (S, as
+    /* Pink Rathian, Azure Rathalos: 4U runs them on the Rath class uEm001 with em001_cmd (em003.arc / em004.arc ship
+     * it, C) and Rathian's / Rathalos' motion banks 0..3 (GU's, C); the frenzy start actions take no em test (S, as
      * Rathian's 10/217 case 0x6e96d0: no em read on that path, C) */
     START_ROW(0x101, em001), START_ROW(0x102, em001),
 };
@@ -1474,7 +1474,7 @@ static const struct look_row s_look[] = {
     { 0x07, 0, 5 },                             /* Diablos */
     { 0x107, 0, 2 },                            /* Monoblos: the amber eye */
     { 0x207, 0, 5 }, { 0x108, 0, 4 },           /* Black Diablos, Blue Yian Kut-Ku (4U em100 / em008 = em099 / em007) */
-    { 0x101, 0, 9 }, { 0x102, 0, 9 },           /* Pink Rathian, Azure Rathalos: GU Rathian's / Rathalos' model, eye 9 */
+    { 0x101, 0, 9 }, { 0x102, 0, 9 },           /* Pink Rathian, Azure Rathalos: Rathian's / Rathalos' model, eye 9 */
     { 0x11, 0, 1 },                             /* Cephadrome */
 };
 static const struct { uint16_t gu_id; uint8_t group; } s_head_light[] = { { 0x39, 52 }, { 0x139, 51 } };

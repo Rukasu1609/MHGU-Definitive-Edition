@@ -11,15 +11,14 @@ stage_alias + quest_maps), the small-monster subquest as Purple Gypceros' (4U 0x
 Writes (default DIR = monsters/pink_rathian/romfs), per quest: the quest arc, loose questData / questLink and the 7 GMDs
 (tools/quest4u.py assemble / write); and gen/QGAT-quest.sec (the village quest's gate).
 
-Quests (C, every 4U quest of quest00 / 01.arc with em 3 among its spawns, intruders or objectives: the phase-1 study,
-scratch ap/p1_pr.json, checked in ap/p1_prv.json): caravan -> village, guild -> hub (the user, 2026-11-08), no Arena
-or event quests:
+Quests (C, every 4U quest of quest00 / 01.arc with em 3 among its spawns, intruders or objectives: the phase-1 study):
+caravan -> village, guild -> hub (the project's rule, 2026-11-08), no Arena or event quests:
   843    m00812 caravan 8 (High Rank) "In the Pink", Dunes at night (4U 18): hunt a Pink Rathian (area 2); intruders
          Cephadrome 50, Daimyo Hermitaur 50, 30 % from minute 5, the first check 10 %; subquest wound her head
   10552  m10501 guild 5 "Rathian's Wrath", Sunken Hollow: hunt a Pink Rathian (area 9); intruders Deviljho 30, Purple
          Gypceros 70, 30 % from minute 10, the first check 30 %; subquest wound her wing
-  10553  m10512 guild 5 "Trader in Trouble", Sunken Hollow: hunt a Red Khezu (area 8) and a Pink Rathian (area 9), both at
-         the start; subquest sever her tail; no intruders
+  10553  m10512 guild 5 "Trader in Trouble", Sunken Hollow: hunt a Red Khezu (area 8) and a Pink Rathian (area 9), both
+         at the start; subquest sever her tail; no intruders
   11260  m10833 guild 8 = G1 "Pink Problems", Dunes (4U 17): hunt two Pink Rathians (the second in round 1, area 10);
          subquest slay 4 Apceros; no intruders
   11395  m10915 guild G2 "Advanced: Bolt of Pink", Heaven's Mount: hunt a Zinogre (area 6) and a Pink Rathian (area 8),
@@ -27,9 +26,9 @@ or event quests:
   Not built here: m10609 (Heaven's Mount, with Azure Rathalos: his package's 10797, she its guest) and m10821
   (Tigerstripe Zamtrios' 11493: her intruder entry added by the core while installed, GUEST_ADD, checked only, its
   file stays as shipped). Left out: m10723 (Tower Summit: no map), m21005 (Arena). She intrudes 4U quests of GU
-  monsters (m00815, m00820, m10834, the tour m10908): GU's own quests cover those species (notes/quests.md).
+  monsters (m00815, m00820, m10834, the tour m10908): GU's own quests cover those species.
 Placement (README: each quest sits where its monster's MH4U rank falls among MHGU's quests of the same species; GU's
-Rathian quests by star, C, scratch ap/p2b/gq.py): 4U Rathian's High Rank caravan quests are caravan 8 like m00812, and
+Rathian quests by star, C): 4U Rathian's High Rank caravan quests are caravan 8 like m00812, and
 GU's High Rank village Rathian hunts (q807, q801, q828, q836) village 8 -> 843 on village 8. 4U Rathian's lowest High
 Rank guild quests (m10510 / m10517) are guild 5 like m10501 / m10512, and GU's lowest High Rank hub Rathian quests
 (q10507 / q10508 / q10528 / q10534) hub 5 -> 10552 / 10553 on hub 5. 4U Rathian's lowest G quest is G1 like m10833,
@@ -37,16 +36,16 @@ and GU's lowest G Rathian quests (q11202 / q11203 / q11226 ..) hub 12 = G2 -> 11
 rule). m10915 is 4U G2, one level up -> hub G3 (GU's Rathian G3 quests q11306 / q11308 / q11357; S: the next level).
 
 Sources (C unless marked):
-  Template     per quest (QUESTS tpl): a GU quest of the same board family, star and kind, board 10, not urgent, no Hyper
-               record (stars / rank bytes, entry level +0x1A, start area, flags, money, small-monster rows, questPlus,
-               GMD unk word); re-staged where GU has none on the stage (tpl_stage):
-                 843    q812 (village 8 one-target hunt with two intruder slots and a wound subquest; fee 600 = m00812's;
-                        GU has no such village 8 hunt on the Dunes), re-staged 24 -> 5
+  Template     per quest (QUESTS tpl): a GU quest of the same board family, star and kind, board 10, not urgent, no
+               Hyper record (stars / rank bytes, entry level +0x1A, start area, flags, money, small-monster rows,
+               questPlus, GMD unk word); re-staged where GU has none on the stage (tpl_stage):
+                 843    q812 (village 8 one-target hunt with two intruder slots and a wound subquest; fee 600 =
+                        m00812's; GU has no such village 8 hunt on the Dunes), re-staged 24 -> 5
                  10552  q10511 (hub 5 hunt on stage 13 with three intruder slots, wound subquest; fee 900 = m10501's,
                         Red Khezu's 10549 the same)
-                 10553  q10541 (hub 5, board 10, type 5 "hunt all large monsters", its bosses all at the start; fee 1700,
-                        4U 1300 above m10501's 900: the order kept), re-staged 15 -> 13, its boss spawn type +0xB2 4U's
-                        (quest4u.spawn_type of 4U's waves: both bosses at the start). Objective: DEVIATION, GU's
+                 10553  q10541 (hub 5, board 10, type 5 "hunt all large monsters", its bosses all at the start; fee
+                        1700, 4U 1300 above m10501's 900: the order kept), re-staged 15 -> 13, its boss spawn type +0xB2
+                        4U's (quest4u.spawn_type of 4U's waves: both bosses at the start). Objective: DEVIATION, GU's
                         hunt-all for 4U's two hunts (the same two monsters, no intruders): the quest's Red Khezu is a
                         guest of another package (allocations.toml red_khezu guest_in), GU's Khezu when that is not
                         installed, and an objective naming one ID would never clear with the other (a hunt objective
@@ -77,31 +76,31 @@ Sources (C unless marked):
   Names        Pink Rathian = the stand-in Rathian (allocations.toml standin_id 0x1), swapped to 0x101 at spawn
                (module/main.c); none of her quests holds a real Rathian. Red Khezu (4U em 37) and Purple Gypceros (4U em
                10), ported: guests (allocations.toml guest_in of red_khezu / purple_gypceros) named by their stand-ins
-               Khezu 0x3 / Gypceros 0x9, swapped while their package is installed, else GU's Khezu / Gypceros come, whose
-               area files the Sunken Hollow rebuilds (maps/sunken_hollow [routes] em003_00 / em009_00): the user's rule
-               2026-11-29 (ported monsters as intruders, GU stand-in as the fallback). Every other partner is GU's own
-               monster by English name (tour4u.gu_ems). Zinogre on Heaven's Mount loads the frenzy package's
-               em057_15.arc for its 4U stage-5 area data (module/frenzy.c row FRENZY_ARC_ONLY, as Stygian Zinogre's
-               partners; package.toml requires frenzy).
+               Khezu 0x3 / Gypceros 0x9, swapped while their package is installed, else GU's Khezu / Gypceros come,
+               whose area files the Sunken Hollow rebuilds (maps/sunken_hollow [routes] em003_00 / em009_00): the
+               project's rule 2026-11-29 (ported monsters as intruders, GU stand-in as the fallback). Every other
+               partner is GU's own monster by English name (tour4u.gu_ems). Zinogre on Heaven's Mount loads the frenzy
+               package's em057_15.arc for its 4U stage-5 area data (module/frenzy.c row FRENZY_ARC_ONLY, as Stygian
+               Zinogre's partners; package.toml requires frenzy).
   Intruders    4U's list (+0x30, tour4u.intruders_4u): weight per entry, slots 2..4 in 4U's order; 4U's chance / first
                minute / first check (tour4u.intrude_4u) -> +0xCC / +0xCD / +0xCE, weights +0xD2..; +0x16F bit 3 set
                exactly with them; +0xCF..+0xD1 0 (Red Khezu's notes).
-  Subquest     4U 0x204 {em, part} -> GU type 8 {spawn ID, code}: the Rath class's codes by GU's own texts (C, scratch
-               ap/p2b/subtxt.py): 1 head (Gold Rathian q10751), 2 wings (Rathalos q917, Rathian q10646 "wing & tail" =
+  Subquest     4U 0x204 {em, part} -> GU type 8 {spawn ID, code}: the Rath class's codes by GU's own texts (C):
+               1 head (Gold Rathian q10751), 2 wings (Rathalos q917, Rathian q10646 "wing & tail" =
                27), 3 back (q11248), 7 tail (q405 "Sever Rathian's tail"); 4U's texts: m00812 part 2 "head", m10501
                part 3 "wing", m10512 part 7 "Sever ... tail". Zinogre's tail = code 7 (q10609 "Sever Zinogre's tail"),
                4U m10915 part 7 "Sever the Zinogre's tail". 4U 0x101 {em 118 Apceros, 4} -> GU type 1 {Apceros
                0x1002, 4} (GU's Apceros by English name, C; GU's type-1 subquests name the small monster's ID, e.g.
                q11231's 0x100c; no GU quest slays Apceros, S that the type takes it like any other small monster; its
-               Apceros are in the quest's own 4U set, asserted). Sub money (+0x3D, +0x49, +0x51): the template's where its subquest
-               is of the same kind (843, 10552), else (sub_money) GU's quest of the star with that kind: 10553 q10508
-               (hub 5 "Sever Rathian's tail"), 11260 q11231 (G2 slay), 11395 q11357 (G3 sever tail).
+               Apceros are in the quest's own 4U set, asserted). Sub money (+0x3D, +0x49, +0x51): the template's where
+               its subquest is of the same kind (843, 10552), else (sub_money) GU's quest of the star with that kind:
+               10553 q10508 (hub 5 "Sever Rathian's tail"), 11260 q11231 (G2 slay), 11395 q11357 (G3 sever tail).
   Supply box   village: the 4U quest's (quest4u.supp_4u) with one Map at the start. Hub: a GU hub box of the same star
                and stage (supp_tpl) with its delivery groups (+0x58): 10552 / 10553 q10511, 11260 q11231 (G2, the
                Dunes), 11395 q11308 (G3 Zinogre hunt on stage 24).
   Rewards      her own materials (items_em001_01.py, appended IDs) and the other 4U items as its OTHER_4U_GU, else by
                English name; a 4U item GU lacks is left out, logged. Reward slots 3 / 4 = GU's empty row rem_000000.
-  Gate         843 (village): its GU monsters met once (tools/quest_gates.py). Hub quests none (the user's rule,
+  Gate         843 (village): its GU monsters met once (tools/quest_gates.py). Hub quests none (the project's rule,
                2026-11-10).
   Frenzy       m10915's Pink Rathian has spawn byte +0xF 1 (frenzied, C): kept (phase 3, 2026-12-01). Her arc carries
                4U em003's frenzy layer (build_em001_01_arc.py frenzy_model, her PEL u with the aura) and
@@ -130,9 +129,10 @@ import alloc, portdata, quest4u, quest_gates, tour4u   # noqa: E402
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, 'monsters', 'desert_seltas', 'tools'))
 import items_em001_01               # noqa: E402
-import build_seltas_quest as DS     # noqa: E402  the Desert Seltas' readers (4U quest files, GU records, small monsters)
+import build_seltas_quest as DS     # noqa: E402  the Desert Seltas' readers (4U quests, GU records, small monsters)
 from items4u import msg4u, text_4u  # noqa: E402
-from quest4u import arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS, REWARD_ROWS_4U, SUB_ROW_4U  # noqa: E402
+from quest4u import (arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS, REWARD_ROWS_4U,  # noqa: E402
+                     SUB_ROW_4U)
 from romfs import RomFS             # noqa: E402
 
 NAME = 'pink_rathian'
@@ -238,7 +238,8 @@ def guest_checks(R):
     for qid, owner, num, ref_ in GUEST_ADD:
         arc = os.path.join(ROOT, 'monsters', owner, 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q%07d.arc' % qid)
         quest4u.guest_add_check(R, NAME, arc, qid, DS.quest_4u(num), EM_4U, ref_)
-    assert sorted([q for q, *_ in GUEST_ADD] + GUEST_OTHER) == sorted(ALLOC.get('guest_in', [])),         ('allocations.toml guest_in', ALLOC.get('guest_in'))
+    assert sorted([q for q, *_ in GUEST_ADD] + GUEST_OTHER) == sorted(ALLOC.get('guest_in', [])), (
+        'allocations.toml guest_in', ALLOC.get('guest_in'))
 
 
 def boss_icon(R, em, qid, ems):
@@ -278,7 +279,8 @@ def build(R, ems, gu_item, names, zmap, others, out, spec, hp_table=None):
     qid = ALLOC['quests'][k]
     sid, m4 = '%07d' % qid, 'm%05d' % num
     village = qid < 10000
-    assert village == bool(spec['gate']) == ('supp_tpl' not in spec), (qid, 'the village quest has the gate and the 4U box')
+    assert village == bool(spec['gate']) == ('supp_tpl' not in spec), (
+        qid, 'the village quest has the gate and the 4U box')
     q4 = DS.quest_4u(num)
     sp = DS.spawns_4u(q4)
     names4 = msg4u('eng')['emName']
@@ -295,7 +297,8 @@ def build(R, ems, gu_item, names, zmap, others, out, spec, hp_table=None):
     for em, st in kept.items():
         assert em == EM_4U and fz.get((qid, ALLOC['em_id'])) == (st, 0), (m4, 'module/frenzy.c row', em, st)
     frenzy = frenzy_4u(q4, [b for b in bosses if b['em'] not in kept])     # the dropped ones (logged)
-    assert all(b['em'] in spec.get('frenzy_dropped', ()) or b['em'] in kept for b in bosses if b['frenzy']), (m4, frenzy)
+    assert all(b['em'] in spec.get('frenzy_dropped', ()) or b['em'] in kept for b in bosses if b['frenzy']), (
+        m4, frenzy)
     # intruders (tools/tour4u.py readers): weights, 4U's chance / minute / first check; entry i of 4U's list has stat
     # block 2 + i (Red Khezu's builder)
     intr = []
@@ -393,7 +396,8 @@ def build(R, ems, gu_item, names, zmap, others, out, spec, hp_table=None):
         f9, f10 = species_bytes(R, RATHIAN if b['em'] == EM_4U else spawn, not village, spec['tier'])
         hp = hp_table if (hp_table is not None and b['em'] == EM_4U) else role[4]
         size = DS.stats_block(q4, b['block'])[0] or 100
-        recs[b['slot']] = struct.pack('<HBBBBBBBHBB', named, 0, 0, role[3], hp, role[5], role[6], role[7], size, f9, f10)
+        recs[b['slot']] = struct.pack('<HBBBBBBBHBB', named, 0, 0, role[3], hp, role[5], role[6], role[7], size,
+                                      f9, f10)
         info.append('slot %d %#x %d/%d/%d (q%d slot %d) size %d bytes 9 / 10 %d / %d round %d%s' % (
             b['slot'], named, hp, role[5], role[6], rq, rs, size, f9, f10, b['round'],
             ' weight %d' % b['weight'] if 'weight' in b else ''))
@@ -416,12 +420,13 @@ def build(R, ems, gu_item, names, zmap, others, out, spec, hp_table=None):
         else:
             icons.append(boss_icon(R, b['em'], qid, ems))
     qd[0xD6:0xDB] = bytes((icons + [0] * 5)[:5])
-    if kept:                               # a kept frenzy: 4U's OUTBREAK icon after the boss icons (Azure Rathalos' way)
+    if kept:                               # a kept frenzy: 4U's OUTBREAK icon after the boss icons (as Azure Rathalos')
         quest4u.board_icons(qd, [i for i in icons if i != INTRUDER_ICON], q4)
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 
-    # --- questLink + resources: 15 refs = 5 setEmMain, 3 emSetList, 5 rem (A, B, slot 3, slot 4, subquest), supp, questPlus
+    # --- questLink + resources: 15 refs = 5 setEmMain, 3 emSetList, 5 rem (A, B, slot 3, slot 4, subquest), supp,
+    # questPlus
     tlink, tnames = DS.link_names(tpl, tpl_id)
     assert tnames[0] != 'b_m00em000_00', tpl_id
     base_set = tpl['quest\\boss\\setEmMain\\' + tnames[0]][1]

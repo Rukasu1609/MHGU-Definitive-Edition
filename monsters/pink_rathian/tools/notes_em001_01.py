@@ -8,10 +8,9 @@ Description = 4U emExp[3]. No tips page: GU Rathian's page is GU's own text abou
 Record as GU's Rathian entry 79 (C: type 11 flying wyvern, capturable, size records shown), listed right after it (GU
 lists every variant next to its base: Rathian 79, Dreadqueen 80, Gold Rathian 81). Threat 5 (G: one step above GU's
 Rathian 4, as Red Khezu 5 above Khezu 4; GU's Gold Rathian has 6; 4U's own value not located). Her entry 138 is past the
-save map: module/notes.c shows it as soon as one of her quests is cleared and writes nothing. Her quests come in the
-next phase (notes/quests.md): until then allocations.toml lists none and the unlock record names quest 0 (module/
-notes.c takes the first of allocations.toml's quests anyway). Her name entry 270 is an appended one (tools/alloc.py
-NAME_GU_COUNT): the record holds it as a u32, as GU's do (notes4u.sections).
+save map: module/notes.c shows it as soon as one of her quests is cleared and writes nothing. The unlock record names
+her first quest in allocations.toml (module/notes.c takes the first of allocations.toml's quests anyway). Her name entry
+270 is an appended one (tools/alloc.py NAME_GU_COUNT): the record holds it as a u32, as GU's do (notes4u.sections).
 """
 import os, sys
 

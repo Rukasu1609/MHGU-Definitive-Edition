@@ -5,7 +5,7 @@ gear_weapons_em002_01.py. Models: build.py step armor (tools/armor4u2gu.py --opa
 pl_{m,f}_<part>{173,174,388,389}).
   gear_em002_01.py          write the sections
   gear_em002_01.py show     print them only
-4U data (C, 2026-12-01, scratch ap/Pink_Rathian/p_armor.py Soul): Rath Soul, the pieces whose 4U create recipes use his
+4U data (C, 2026-12-01): Rath Soul, the pieces whose 4U create recipes use his
 High Rank materials (Blademaster IDs head 62, body 63, arms 62, waist 63, legs 63; Gunner = ID + 1, the same recipes),
 rarity 6, dye 32, models 173 / 174; Rath Soul Z (G rank: head 588, body 592, arms 576, waist 576, legs 584), rarity 9,
 dye 41, models 388 / 389, from his G materials. Left out: 4U's records of the same names without a recipe (rarity 7,

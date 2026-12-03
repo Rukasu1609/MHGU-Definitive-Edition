@@ -9,7 +9,7 @@ em001_00_BM (body, wings, eye; the tail model's body too). So:
   em001_00_BM: her 4U em003_01_BM / em003_02_BM carried per triangle into GU's layout x GU's luminance detail
                (recolour_gu.build);
   normal and specular maps (em001_00_NM_MIRROR, em001_00_BM+A): GU Rathian's under her paths.
-Lost on the way (S, notes/plan.md "Look"): her 4U normal maps' slight edits (GU's material reads GU's own maps) and the
+Lost on the way (S): her 4U normal maps' slight edits (GU's material reads GU's own maps) and the
 frenzy look (4U groups 50 / 51, not on GU's model). Her 4U shine (fMaterialStdSpecular.w 0.7 where Rathian has 0.5) is
 carried in build_em001_01_arc.py shine().
 

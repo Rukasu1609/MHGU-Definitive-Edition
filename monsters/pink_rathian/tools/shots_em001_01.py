@@ -1,13 +1,13 @@
 """shots_em001_01.py : Pink Rathian's own shell family em001_01_shell01 (a copy of GU Rathian's family 90 with the kinds
 GU's class posts for variant 1 and Rathian's family lacks) for build_em001_01_arc.py; swapped in for her posts by the
 core (module/shellswap.c, monsters/pink_rathian/module/em001_01.c section 6). C = read in code / data, S = strong, G =
-guess. notes/plan.md "Shell families" has how it was found.
+guess.
 
 GU (C): her preload (em001_01.c section 1) gives her Rathian's families 84 / 90 / 96 (variant 0's branch of slot 86).
 GU caches one def per shell id for every monster (0x48c388), so Rathian's 90 must stay GU's (a GU Rathian can share her
 quests). Two of her actions post family-01 kinds that family 90 (em001_00_shell01: kinds 0..2, 6..9, 13..15, 20,
 44..46) lacks, through d0ccfc on [this+0xcac8]: 7/77 (d008e8 mode 1 -> d0d1ec) kinds 3 / 4 / 5, above rank 4 38 / 39 /
-40, and 7/117 (d06cd8 mode 1 -> d0eba4) the same (review 2026-12-01, scratch ap/p2/rv_posts.py). GU holds them only in
+40, and 7/117 (d06cd8 mode 1 -> d0eba4) the same (review 2026-12-01). GU holds them only in
 Gold's family 91 (em001_02_shell01) and Dreadqueen's 92. 4U posts her uShell003 records 85 / 86 there, 201 / 202 at G
 rank (the records she shares with Gold, phase 1, C). Gold's kinds name HDS entries 9 / 10 / 16 / 17 of Gold's family
 hit data, which are hds_rule(4U uShell003 85 / 86 / 201 / 202) byte for byte (asserted below), and Rathian's family-90
@@ -105,8 +105,8 @@ def families(rom, gents, notes):
             assert ids and set(ids) <= set(PEL_IDS) <= have, ('Gold ef%03d' % k, ids)
             for s, T in (('ef', T_EF), ('snd', T_FUP), ('hit', T_FUP), ('sh', T_FUP)):
                 extra.append(('_%s%03d' % (s, k), T, S[(GOLD01 + '_%s%03d' % (s, k), T)]))
-        notes.append('%s: slots %s = GU Gold Rathian\'s (4U uShell003 85 / 86 / 201 / 202 by their HDS entries 9 / 10 / '
-                     '16 / 17, equal in Rathian\'s hit data; ef PEL u records %s of GU Rathian\'s em001_00u)' % (
+        notes.append('%s: slots %s = GU Gold Rathian\'s (4U uShell003 85 / 86 / 201 / 202 by their HDS entries 9 / '
+                     '10 / 16 / 17, equal in Rathian\'s hit data; ef PEL u records %s of GU Rathian\'s em001_00u)' % (
                          dst, list(KINDS), list(PEL_IDS)))
         d = ar.def_with(defs, slots).replace(src.encode(), dst.encode())
         left = set(re.findall(rb'[ -~]*em001_0[0-9][ -~]*', d)) - set(re.findall(rb'[ -~]*em001_01[ -~]*', d))

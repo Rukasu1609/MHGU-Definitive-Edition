@@ -611,7 +611,8 @@ void port_guest_add(uint8_t *quest)
         uint8_t *b = rec + QA_BOSS + 14 * g->slot, *w = rec + QA_WEIGHT + g->slot - 2;
         uint32_t *set = s_guest_sets[i], **ps = (uint32_t **)(quest + QA_SETS + 4 * g->slot);
         uint32_t all = rec[QA_WEIGHT] + rec[QA_WEIGHT + 1] + rec[QA_WEIGHT + 2], c = rec[QA_CHANCE];
-        if (FIELD(uint16_t, b, 0) == port_monsters[m].standin_id && *w == g->weight && *ps == set) continue;  /* replay */
+        if (FIELD(uint16_t, b, 0) == port_monsters[m].standin_id && *w == g->weight && *ps == set)
+            continue;   /* replay */
         if (FIELD(uint16_t, b, 0) || *w || !all || (*ps && (*ps)[2])) {
             logf("mhgu-de: quest %u: %s not added: intruder slot %u is not empty (%x, weight %u) or the quest has no "
                  "intruders", qid, port_monsters[m].name, g->slot, FIELD(uint16_t, b, 0), *w);
@@ -629,7 +630,7 @@ void port_guest_add(uint8_t *quest)
         FIELD(float, set, 0xc) = g->yaw; FIELD(float, set, 0x10) = g->x; FIELD(float, set, 0x14) = g->y;
         FIELD(float, set, 0x18) = g->z;
         *ps = set;
-        logf("mhgu-de: quest %u: %s added as intruder slot %u (stand-in %x, weight %u, area %u), chance %u -> %u %%", qid,
-             port_monsters[m].name, g->slot, port_monsters[m].standin_id, g->weight, g->area, c, rec[QA_CHANCE]);
+        logf("mhgu-de: quest %u: %s added as intruder slot %u (stand-in %x, weight %u, area %u), chance %u -> %u %%",
+             qid, port_monsters[m].name, g->slot, port_monsters[m].standin_id, g->weight, g->area, c, rec[QA_CHANCE]);
     }
 }

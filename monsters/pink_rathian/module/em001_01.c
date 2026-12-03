@@ -1,10 +1,10 @@
 /* em001_01.c: Pink Rathian (GU Rathian variant 1, ID 0x101): what her 4U code does differently from GU's Rath class
- * uEm001_00, and her log (prefix "prport:"). notes/plan.md "Phase 1"; C = confirmed in code, S = strong, G = guess.
+ * uEm001_00, and her log (prefix "prport:"). C = confirmed in code, S = strong, G = guess.
  *
  * 4U runs her in the Rath class uEm001 (em 1..6: Rathian, Rathalos, Pink, Azure, Gold, Silver; no uEm002..006 DTI, C).
  * GU's uEm001_00 (ctor 0xcefe98, vtable 0x179acf8) runs Rathian and Rathalos as variants 0 / 2 / 4 and still holds 4U's
  * variant-1 branches (her action swaps in slot 127, 4/24's frame check, reaction 10/148's table, the AI table's
- * variant-1 bodies = 4U em003's): nothing to do there (notes/plan.md). Azure Rathalos (em 4 in 4U, GU Rathalos
+ * variant-1 bodies = 4U em003's): nothing to do there. Azure Rathalos (em 4 in 4U, GU Rathalos
  * variant 1, ID 0x102: monsters/azure_rathalos) shares this class, so every hook below that he needs too is ONE
  * handler for both IDs (the porting guide: a hook site's second user turns its handler into a shared dispatcher); his
  * own lines name him ("arport:").
@@ -13,10 +13,10 @@
  *    100); variant 1 keeps the ctor's 0x19d and gets none, so every shot (fireballs, the 7/0 family's uShell003 hits of
  *    family 90) would be refused (the G-rank Crimson Fatalis lesson). Hook em001_01_preload at d0cbc0, the tail every
  *    path reaches (`movw r0, #0xcac4; movw r5, #0x19d`, r4 = this), before the three preload checks: her variant 0's
- *    families. Review 2026-12-01 (C), solved in section 6: two of her actions post family-01 kinds that Rathian's family 90
- *    (em001_00_shell01: kinds 0..2, 6..9, 13..15, 20, 44..46) lacks, through d0ccfc on [this+0xcac8]: 7/77 (d008e8
- *    mode 1 -> d0d1ec) kinds 3 / 4 / 5 (above rank 4: 38 / 39 / 40) and 7/117 (d06cd8 mode 1 -> d0eba4) the same;
- *    only Gold's family 91 and Dreadqueen's 92 hold them (4U posts her uShell003 85 / 86, G 201 / 202 there, the
+ *    families. Review 2026-12-01 (C), solved in section 6: two of her actions post family-01 kinds that Rathian's
+ *    family 90 (em001_00_shell01: kinds 0..2, 6..9, 13..15, 20, 44..46) lacks, through d0ccfc on [this+0xcac8]: 7/77
+ *    (d008e8 mode 1 -> d0d1ec) kinds 3 / 4 / 5 (above rank 4: 38 / 39 / 40) and 7/117 (d06cd8 mode 1 -> d0eba4) the
+ *    same; only Gold's family 91 and Dreadqueen's 92 hold them (4U posts her uShell003 85 / 86, G 201 / 202 there, the
  *    records she shares with Gold). Her own copy of family 90 with Gold's kinds takes those requests (section 6).
  *    Azure Rathalos takes Rathalos'
  *    variant-0 families 87 / 93 here, and every request of them he owns takes his own copies (the core's
@@ -34,9 +34,9 @@
  * 4. The log (no change to the game): the first Pink Rathian of each quest, each new action with the AI script that
  *    started it, and each new motion, from slot 125 cf1550 (hook em001_01_act at its entry, `movw r1, #0x73e0; ldrb r1,
  *    [r0, r1]`: r0 = this). Her actions come from GU's em001_00 AI table, whose variant-1 bodies are 4U em001_cmd's
- *    em-3 scripts (notes/plan.md "AI table"). Also each start of the six actions whose motions GU's Rathian bank lacked
+ *    em-3 scripts. Also each start of the six actions whose motions GU's Rathian bank lacked
  *    (7/80, 7/83, 7/88, 7/89, 7/113, 7/114: her own bank 4, effects_em001_01.py) is in that log, with its motion.
- * 5. Her 4U stage cases on her two maps' aliases (notes/plan.md "Stage cases"). The AI table's op 0x2a cases are the
+ * 5. Her 4U stage cases on her two maps' aliases. The AI table's op 0x2a cases are the
  *    core's (module/stage_alias.c stage_ai_case, allocations.toml ai_stage_maps: Sunken Hollow 254, Heaven's Mount
  *    182). The class code reads the stage itself once where 4U had a stage-5 case: AI condition 2 (slot 133 cf48d8,
  *    the twin of 4U slot 51 case 2 0x6ec080: 4U stage 0 -> 0, stage 1 area 5 -> 2, stage 5 area 8 -> 2; GU stage 0
@@ -188,8 +188,8 @@ int em001_01_cond2_c(uint32_t *regs)
     return 0;
 }
 
-/* ---- 6. her own shell family (core module/shellswap.c, struct shellswap; tools/shots_em001_01.py, notes/plan.md
- * "Shell families"). Her 7/77 and 7/117 post family-01 kinds 3 / 4 / 5 (above rank 4: 38 / 39 / 40) through d0ccfc on
+/* ---- 6. her own shell family (core module/shellswap.c, struct shellswap; tools/shots_em001_01.py).
+ * Her 7/77 and 7/117 post family-01 kinds 3 / 4 / 5 (above rank 4: 38 / 39 / 40) through d0ccfc on
  * [this+0xcac8] = 90 (section 1), which Rathian's em001_00_shell01 lacks; GU holds them only in Gold's 91 /
  * Dreadqueen's 92 (C). GU caches one def per shell id for every monster (0x48c388) and a GU Rathian can share her
  * quests, so family 90 stays GU's: every request of 90 she owns (her class's posts and their shells' children) takes

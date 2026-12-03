@@ -8,7 +8,7 @@ its data file section FILE.
 
 Layout = GU's own variant arcs (em002_02, Silver Rathalos): the variant's own files under enemy\\em002\\em002_01\\...,
 the files it shares with variant 0 under em002_00's paths and file IDs. GU's class uEm001_00 runs it (species byte 2,
-variant byte 1, notes/plan.md). 4U runs Azure Rathalos on the Rath class uEm001 with Rathalos' files (C, the phase-1
+variant byte 1). 4U runs Azure Rathalos on the Rath class uEm001 with Rathalos' files (C, the phase-1
 study 2026-12-01): em004.arc ships 97 of its 103 files byte for byte from em002.arc (motions, camera, MEFs, every
 effect, sounds, AI table em001_cmd), and em004's attackdata, hitsize, cambodydata and visibility rows equal em002's.
 His own:
@@ -41,7 +41,8 @@ His own:
   phase 3 (2026-12-01; IDs after the area files, AREA_ORDER):
       cmd_tbl\\em002_01_cmdtbl             GU em001_00_cmdtbl with 4U's no-target think (g0 s1) of the Rath ports' quest
                                            stages (monsters/pink_rathian/tools/ai_em001_01.py)
-      PSL of bank 4                        GU em002_00's + GU Silver's 0x407 entry (GU's ground dust; effects_em002_01.py)
+      PSL of bank 4                        GU em002_00's + GU Silver's 0x407 entry (GU's ground dust;
+                                           effects_em002_01.py)
       effect\\pel\\em\\em002_01u            GU em002_00u + the frenzy aura records (tools/frenzy_arc.py add_aura)
       mod (frenzy layer)                   4U em004's frenzy meshes (groups 50 / 51), textures and material entries on
                                            GU's model (frenzy_model, tools/frenzy_arc.py build), hidden in every state
@@ -83,8 +84,8 @@ EXTRA_ORDER = ['shell00', 'shell01']   # own files without a manifest field, IDs
 # His area files (fields 40 area_link, 41 area_eat, 42 map_info, 43 area_select): GU em002_00's with map 24 (the
 # Heaven's Mount alias, maps/heavens_mount) from 4U em004's stage-5 data (tools/routes_hm.py, Pink Rathian's way); GU's
 # map-24 records of em002_00 are the Ruined Pinnacle's. Sleep 8 / eat 6 = uEm001 slot 66 0x6ec464 on stage 5, no
-# species test (C, tools/frenzy_arc.py HEAVENS_MOUNT); the four files equal the same build from 4U em002 (C, scratch
-# ap/p2c/hmeq_ar.py). Every other map's records stay GU Rathalos' (the Volcanic Hollow's: notes/quests.md). Their IDs
+# species test (C, tools/frenzy_arc.py HEAVENS_MOUNT); the four files equal the same build from 4U em002 (C).
+# Every other map's records stay GU Rathalos' (the Volcanic Hollow's). Their IDs
 # come after the shell families' (AREA_ORDER), so AR_SHELL00_FILE / AR_SHELL01_FILE keep theirs
 AREA_FIELDS = {40: 'area_link', 41: 'area_eat', 42: 'map_info', 43: 'area_select'}
 AREA_ORDER = [40, 41, 42, 43,
@@ -166,8 +167,8 @@ def shine(d, factor, mats):
 
 def frenzy_model(notes):
     """{(path, type): data}: GU em002_00's body MOD / MRL / XFS with 4U em004's frenzy layer (4U groups 50 / 51: the
-    frenzy add glow and the frenzy eye) and the textures it adds, under GU's paths: tools/frenzy_arc.py build (the frenzy
-    package's code for GU's Rathalos, its em002_15.arc) run on his 4U em instead of em002, as Black Diablos'
+    frenzy add glow and the frenzy eye) and the textures it adds, under GU's paths: tools/frenzy_arc.py build (the
+    frenzy package's code for GU's Rathalos, its em002_15.arc) run on his 4U em instead of em002, as Black Diablos'
     frenzy_model (C: 4U em004's overlay mesh and its two textures differ from em002's, the frenzy material
     animations are equal; his MEF family is em001_0, shipped in em004.arc). Phase 3, 2026-12-01: 4U frenzies
     him in m10613 / m10617 (state 2) and m11012 (state 1)."""
@@ -233,7 +234,8 @@ def gu_model(rom, S4, S2, notes, fz=None):
             assert b'em002_00' not in d, 'a GU MOD names a path'
         out.append((p.replace(P0, P).replace('em002_00', 'em002_01'), t, d))
     kinds = [t for _, t, _ in out]
-    assert len(out) == len(OWN_TEX) + len(ftex) + 4 and kinds.index(T['MRL']) > max(i for i, t in enumerate(kinds) if t == T['TEX'])
+    assert len(out) == len(OWN_TEX) + len(ftex) + 4 and kinds.index(T['MRL']) > max(
+        i for i, t in enumerate(kinds) if t == T['TEX'])
     assert set(recoloured) == {'em002_00_BM'}, sorted(recoloured)
     notes.append('model: GU em002_00 MOD / MRL / textures under em002_01 paths (GU\'s entry order), albedo map %s in '
                  'his 4U colours; 4U shine em004 / em002 = %s on every shiny material%s' % (
@@ -381,9 +383,9 @@ def main():
     assert len(cmd) == 1, '4U em004.arc: %d AI tables' % len(cmd)
     area = routes_hm.area_files(rom, EM_4U, cmd[0], {kind: gfile(k) for k, kind in AREA_FIELDS.items()},
                                 HM_SLEEP, HM_EAT, notes)
-    # his AI table: GU's with 4U's no-target think (g0 s1) of the two Rath ports' quest stages (Pink Rathian's tool: 4U's
-    # em001_cmd is one table for em 1..6 and GU's em001_00_cmdtbl one for every Rath arc, so both variants' tables are
-    # built alike; AI condition 9 = the species picks his Rathalos cases)
+    # his AI table: GU's with 4U's no-target think (g0 s1) of the two Rath ports' quest stages (Pink Rathian's tool:
+    # 4U's em001_cmd is one table for em 1..6 and GU's em001_00_cmdtbl one for every Rath arc, so both variants' tables
+    # are built alike; AI condition 9 = the species picks his Rathalos cases)
     sys.path.insert(0, os.path.join(ROOT, 'monsters', 'pink_rathian', 'tools'))
     import emc, ai_em001_01
     path = 'enemy\\cmd_tbl\\em002_01_cmdtbl'
@@ -392,7 +394,8 @@ def main():
         gfile(37), cmd[0], img[emc.LEN_TABLE:emc.LEN_TABLE + emc.LEN_COUNT], notes, path)))
     own[37] = (path, ai_em001_01.EMC_TYPE)
     typ = ghash[fileid_entry(img, gman[17])][1]
-    assert ghash[fileid_entry(img, gman[17])][0] == 'effect\\pel\\em\\em002_00u', 'GU em002_00 field 17 is not its PEL u'
+    assert ghash[fileid_entry(img, gman[17])][0] == 'effect\\pel\\em\\em002_00u', (
+        'GU em002_00 field 17 is not its PEL u')
     ents.append(('effect\\pel\\em\\em002_01u', typ, gfile(17)))     # the aura goes in below (add_aura)
     own[17] = ('effect\\pel\\em\\em002_01u', typ)
     for k, kind in AREA_FIELDS.items():

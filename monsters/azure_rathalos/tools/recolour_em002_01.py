@@ -10,7 +10,7 @@ So:
   em002_00_BM: his 4U em004_01_BM / em004_02_BM carried per triangle into GU's layout x GU's luminance detail
                (recolour_gu.build);
   normal and specular maps (em002_00_NM_MIRROR, em002_00_BM+A): GU Rathalos' under his paths (4U's are Rathalos').
-Lost on the way (S, notes/plan.md "Look"): the frenzy look (4U groups 50 / 51, not on GU's model). His 4U shine
+Lost on the way (S): the frenzy look (4U groups 50 / 51, not on GU's model). His 4U shine
 (fMaterialStdSpecular.w) is compared with Rathalos' in build_em002_01_arc.py shine().
 
   recolour_em002_01.py PREVIEW_DIR     write the recoloured map as PNG without building

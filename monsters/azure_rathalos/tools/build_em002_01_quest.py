@@ -11,18 +11,18 @@ Writes (default DIR = monsters/azure_rathalos/romfs), per quest: the quest arc, 
 GMDs (tools/quest4u.py assemble / write); and gen/QGAT-quest.sec (the village quests' gate).
 
 Quests (C, every 4U quest of quest00 / 01.arc with em 4 among its spawns, intruders or objectives: the phase-1 study,
-scratch ap/p1_ar.json, rechecked 2026-12-01 over all 508 quests by ap/p2c/q4all.py: 13): caravan -> village, guild ->
-hub (the user, 2026-11-08), no Arena or event quests:
-  1069   m00904 caravan 9 "An Omen in the Skies", Volcanic Hollow: hunt an Azure Rathalos (area 8); a Seregios in round 1
-         (area 8, no target: it comes only after the round-0 boss is gone, so a cleared hunt ends first, as 4U's data);
-         subquest deliver 1 Large Wyvern Tear
+rechecked 2026-12-01 over all 508 quests: 13): caravan -> village, guild -> hub (the project's rule,
+2026-11-08), no Arena or event quests:
+  1069   m00904 caravan 9 "An Omen in the Skies", Volcanic Hollow: hunt an Azure Rathalos (area 8); a Seregios in round
+         1 (area 8, no target: it comes only after the round-0 boss is gone, so a cleared hunt ends first, as 4U's
+         data); subquest deliver 1 Large Wyvern Tear
   1070   m00912 caravan 9, the same title: hunt an Azure Rathalos; intruder Seregios 100, 100 % from minute 5, the first
          check 30 %; subquest deliver 1 Large Wyvern Tear
-  10796  m10602 guild 6 "Bring Down the Sky King", Heaven's Mount: hunt (area 8); intruders Seltas 70, Deviljho 25, Savage
-         Deviljho 5, 30 % from minute 5, the first check 10 %; subquest wound his wing
-  10797  m10609 guild 6 "Advanced: Heaven and Earth", Heaven's Mount: hunt him (area 8) and a Pink Rathian (area 6), both at
-         the start; subquest deliver 1 Large Wyvern Tear. Pink Rathian = guest_in of her package (Rathian 0x1 stand-in,
-         GU's Rathian when absent); objective GU's hunt-all (Pink's 10553 rule)
+  10796  m10602 guild 6 "Bring Down the Sky King", Heaven's Mount: hunt (area 8); intruders Seltas 70, Deviljho 25,
+         Savage Deviljho 5, 30 % from minute 5, the first check 10 %; subquest wound his wing
+  10797  m10609 guild 6 "Advanced: Heaven and Earth", Heaven's Mount: hunt him (area 8) and a Pink Rathian (area 6),
+         both at the start; subquest deliver 1 Large Wyvern Tear. Pink Rathian = guest_in of her package (Rathian 0x1
+         stand-in, GU's Rathian when absent); objective GU's hunt-all (Pink's 10553 rule)
   10798  m10613 guild 6 "Advanced: Pair of Kings", Volcanic Hollow: hunt a Rathalos (area 8) and him (area 6, round 1);
          both +0xF 2 (frenzy state 2); subquest sever his tail. He is named by Dreadking Rathalos 0x402 there
          (allocations.toml standin_alt)
@@ -30,15 +30,15 @@ hub (the user, 2026-11-08), no Arena or event quests:
          Deviljho 40, Savage Deviljho 5, 30 % from minute 5, 10 %; subquest wound his wing
   11396  m10905 G2 "The Azure King and the Tyrant", Heaven's Mount: hunt him (area 8) and a Tigrex (area 5), both at the
          start; subquest deliver 1 Large Wyvern Tear
-  11397  m10917 G2 "Azure Arrival", Volcanic Hollow: hunt him (area 8); intruders Berserk Tetsucabra 50 (+0xF 1), Gravios
-         30, Rajang 20 (+0xF 1), 30 % from minute 10, 10 %; subquest wound his head
+  11397  m10917 G2 "Azure Arrival", Volcanic Hollow: hunt him (area 8); intruders Berserk Tetsucabra 50 (+0xF 1),
+         Gravios 30, Rajang 20 (+0xF 1), 30 % from minute 10, 10 %; subquest wound his head
   11398  m11012 G3 "Advanced: Lab Partners", Volcanic Hollow: hunt a Brachydios (area 2) and him (area 8), both +0xF 1;
          subquest suppress the Brachydios' frenzy once
   Not built here: m10607 (Stygian Zinogre's 10776, GU's Rathalos swapped to him while installed) and m10923 (Black
   Gravios' 11430, his intruder entry added by the core while installed): GUEST_SWAP / GUEST_ADD, checked only, the
   owners' files stay as shipped. Left out: m10724 (Tower Summit: no map); m21005 (Arena).
 Placement (README: each quest sits where its monster's MH4U rank falls among MHGU's quests of the same species; 4U's
-base species against GU's, Red Khezu's rule; scratch ap/p2c/q4all.py + ap/p2b/gq.py): 4U Rathalos' lowest High Rank
+base species against GU's, Red Khezu's rule): 4U Rathalos' lowest High Rank
 caravan hunt is caravan 8 (m00824), GU's lowest High Rank village Rathalos hunts village 9 (q903 / q917): m00904 /
 m00912 (caravan 9, one up) -> village 10 (S; Stygian's / Black Gravios' caravan 9 -> village 10). 4U Rathalos' lowest
 High Rank guild quests guild 5 (m10523 / m10526 / m10529), GU's lowest High Rank hub Rathalos quests hub 6 (q10601 /
@@ -47,8 +47,8 @@ GU's hub G3 (q11306 / q11357 / q11359): m10905 / m10917 (G2) -> hub G3, m11012 (
 (questData star 14, the core's quest_award_star: Black Diablos' way, no 114NN ID free).
 
 Sources (C unless marked):
-  Template     per quest (QUESTS tpl): a GU quest of the same board family, star and kind, board 10, not urgent, no Hyper
-               record; re-staged where GU has none on the stage (tpl_stage):
+  Template     per quest (QUESTS tpl): a GU quest of the same board family, star and kind, board 10, not urgent, no
+               Hyper record; re-staged where GU has none on the stage (tpl_stage):
                  1069 / 1070  q1003 (village 10 one-target hunt on stage 12, fee 900 = m00904's / m00912's)
                  10796  q10705 (hub 7 one-target hunt with intruder slots, fee 1300 = m10602's), re-staged 12 -> 24
                  10797  q10717 (hub 7, type 5 "hunt all large monsters", fee 2200; 4U 1500), re-staged 9 -> 24
@@ -76,7 +76,7 @@ Sources (C unless marked):
                10798 Dreadking 0x402 (standin_alt), as a real Rathalos is there. Pink Rathian (4U em 3, ported): a guest
                (pink_rathian guest_in) named by her stand-in Rathian 0x1. Berserk Tetsucabra (4U em 91, ported in the
                unmerged worktree MH4U-sh-berserk, stand-in Tetsucabra 0x42): GU's Tetsucabra here (NAME_4U); its
-               package's guest_in [11397] goes in once it is in this tree (the user's rule 2026-11-29). 4U em 43 =
+               package's guest_in [11397] goes in once it is in this tree (the project's rule 2026-11-29). 4U em 43 =
                Savage Deviljho (tour4u.NAME_4U). Every other partner is GU's own monster by English name.
   Heaven's Mount  his own area files (tools/build_em002_01_arc.py AREA_FIELDS); the GU partners there load the frenzy
                package's em0NN_15 arcs for their 4U stage-5 area data (module/frenzy.c FRENZY_ARC_ONLY rows: 10796's
@@ -100,8 +100,8 @@ Sources (C unless marked):
   Supply box   village: the 4U quest's with one Map at the start. Hub: a GU hub box of the same star (supp_tpl) with its
                delivery groups: Volcanic Hollow q10705 (hub 7), q11309 (G3), q11463 (G4); Heaven's Mount q11308 (G3);
                hub 7 has no box on stage 24: q10703's (Primal Forest, no drinks; supp_any_stage, DEVIATION logged).
-  Rewards      his own materials (items_em002_01.py) and the other 4U items as its OTHER_4U_GU, else by English name; a 4U
-               item GU lacks is left out, logged.
+  Rewards      his own materials (items_em002_01.py) and the other 4U items as its OTHER_4U_GU, else by English name; a
+               4U item GU lacks is left out, logged.
   Gate         village quests: their GU monsters met once (tools/quest_gates.py; Seregios). Hub quests none.
   Small monsters 4U's first set per area (the Desert Seltas' esl_4u).
   Spawns       each boss's setEmMain (+0x0C area, +0x10 yaw, +0x14 x / y / z) = its 4U spawn record's; rounds: GU's
@@ -123,7 +123,8 @@ sys.path.insert(0, os.path.join(ROOT, 'monsters', 'desert_seltas', 'tools'))
 import items_em002_01               # noqa: E402
 import build_seltas_quest as DS     # noqa: E402
 from items4u import msg4u, text_4u  # noqa: E402
-from quest4u import arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS, REWARD_ROWS_4U, SUB_ROW_4U  # noqa: E402
+from quest4u import (arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS, REWARD_ROWS_4U,  # noqa: E402
+                     SUB_ROW_4U)
 from romfs import RomFS             # noqa: E402
 
 NAME = 'azure_rathalos'
@@ -423,7 +424,8 @@ def build(R, ems, gu_item, names, zmap, others, fz, out, spec, hp_table=None):
                                 not village, spec['tier'])
         hp = hp_table if (hp_table is not None and b['em'] == EM_4U) else role[4]
         size = DS.stats_block(q4, b['block'])[0] or 100
-        recs[b['slot']] = struct.pack('<HBBBBBBBHBB', named, 0, 0, role[3], hp, role[5], role[6], role[7], size, f9, f10)
+        recs[b['slot']] = struct.pack('<HBBBBBBBHBB', named, 0, 0, role[3], hp, role[5], role[6], role[7], size,
+                                      f9, f10)
         info.append('slot %d %#x %d/%d/%d (q%d slot %d) size %d bytes 9 / 10 %d / %d round %d%s' % (
             b['slot'], named, hp, role[5], role[6], rq, rs, size, f9, f10, b['round'],
             ' weight %d' % b['weight'] if 'weight' in b else ''))

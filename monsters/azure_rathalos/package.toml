@@ -10,7 +10,7 @@ version = "0.1.0"       # bump on every published change of this monster's files
                         # variant 1: 7/112's 37, the G 7/17's 41..43), materials, carves, Rath Soul / Rath Soul Z, 7
                         # weapon lines, Notes 139; core 3.4.0: his shell families swapped in for his posts, and Pink
                         # Rathian's shared hooks (shell preload, partner map, log) serving his ID); his nine 4U
-                        # quests (1069, 1070, 10796..10799, 11396..11398; notes/quests.md), his Heaven's Mount area
+                        # quests (1069, 1070, 10796..10799, 11396..11398), his Heaven's Mount area
                         # files, core 3.4.0's stage cases there (2026-12-01, not played); his places in other
                         # packages' quests (core 3.4.0: 10776 swapped in, 11430's intruder added while installed;
                         # 2026-12-02, not played)

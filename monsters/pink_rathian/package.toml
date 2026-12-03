@@ -8,7 +8,7 @@ version = "0.1.0"       # bump on every published change of this monster's files
                         # with her own dt / bodydata / dtbparts (eating cost 20), six 4U animations GU's Rathian bank
                         # lacks (GU Gold's tracks, 4U's events), her shell families, materials, carves, Rath Heart /
                         # Rath Heart Z, 6 weapon lines, Notes 138; core 3.4.0: her shell preload, 4U's partner map,
-                        # her log); her five 4U quests (843, 10552, 10553, 11260, 11395; notes/quests.md), her
+                        # her log); her five 4U quests (843, 10552, 10553, 11260, 11395), her
                         # Heaven's Mount area files, core 3.4.0's stage cases on both her maps (2026-12-01, not played);
                         # her intruder entry in Tigerstripe Zamtrios' 11493, added by core 3.4.0 while installed
                         # (2026-12-02, not played)

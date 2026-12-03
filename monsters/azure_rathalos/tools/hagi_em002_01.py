@@ -3,7 +3,7 @@ enemy\\hagi\\hagi_s0..s4_em002_01, tools/build_em002_01_arc.py). Format and 4U t
 
   hagi_em002_01.py       print the tables
 
-4U em 4 is High and G rank (low null, C, 2026-12-01, scratch ap/p2/az/hagi.py): carve point 0 = body, point 1 = tail,
+4U em 4 is High and G rank (low null, C, 2026-12-01): carve point 0 = body, point 1 = tail,
 shiny drop set 0 (the records Pink Rathian's em 3 lists as its points 2 / 3 and shiny set 1). Layout as GU em002_00's
 own s2 / s4 (GU Rathalos: body = table 0, tail set 1 at header byte 8, shiny set 1 at byte 14, one set each, C),
 written as Black Diablos' (tables body, tail, shiny). His carve points 2 / 3 and shiny set 1 are the next family

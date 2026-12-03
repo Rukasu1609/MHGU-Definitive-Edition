@@ -15,8 +15,8 @@ from steps import DUMP, py, armor, weapon, weapon_sound, main
 
 T = os.path.join(MON, 'tools')
 ROMFS = os.path.join(MON, 'romfs')
-# Rath Heart 175 / 176, Rath Heart Z 382 / 383 (tools/gear_em001_01.py); --opaque-tint: the 4U dye reaches every piece
-# (prompt point 40); --alpha-test-4u: a material without an exact Capcom pair keeps 4U's alpha test (Red Khezu's test 1,
+# Rath Heart 175 / 176, Rath Heart Z 382 / 383 (tools/gear_em001_01.py); --opaque-tint: the 4U dye reaches every piece;
+# --alpha-test-4u: a material without an exact Capcom pair keeps 4U's alpha test (Red Khezu's test 1,
 # tools/armor4u2gu.py gu_w7 notes). Helm XFS (hair and face shown per hairstyle; no 4U source, porting guide): each from
 # its template's GU model (Rathian S 35 / 36, Rathian X 380 / 381), as Red Khezu's
 ARMOR = (175, 176, 382, 383)
@@ -44,7 +44,7 @@ def weapons():
 def dt():     # dtbase / dttune of 4U em003 and em001 on GU em001_00: the arc step takes GU's file with em003's value
     # where the two 4U conversions differ (Tigerstripe's rule). The AI distance ranges are converted too (no
     # --keep-ranges): GU keeps them per variant as 4U's (C: GU em001_00 = 4U em001's rows and em001_02 = 4U em005's,
-    # the same table em001_00_cmdtbl reading them), and 4U em003's rows differ from em001's (notes/plan.md "Tuning")
+    # the same table em001_00_cmdtbl reading them), and 4U em003's rows differ from em001's
     return [py('tools/dt_convert.py', 'build', em, 'em001_00', os.path.join(DUMP, 'converted', 'em003', 'dt_' + em),
                venv=True)
             for em in ('em003', 'em001')]
