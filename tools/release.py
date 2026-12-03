@@ -341,11 +341,13 @@ def member_files(members):
             for arc, src in sorted(members)]
 
 
-def first_shipped():
+def first_shipped(out_dir):
     """{package: the first release that shipped it}, from the packaged releases' manifests in dump/release (2.0.0 on:
-    v1.x manifests have no release; pre-releases left out)"""
+    v1.x manifests have no release; pre-releases and out_dir, the release being packaged, left out)"""
     out = {}
     for mf in glob.glob(os.path.join(ROOT, 'dump', 'release', 'v*', 'manifest.json')):
+        if os.path.samefile(os.path.dirname(mf), out_dir):
+            continue
         m = json.load(open(mf, encoding='utf-8'))
         if 'release' not in m or m.get('prerelease'):
             continue
@@ -467,7 +469,7 @@ def save_format():
 
 def manifest(rel, pre, c, pk, out, icons, files):
     """manifest.json of the release in out (its zip written): what the installer reads; files = {package: its files}"""
-    since = first_shipped()
+    since = first_shipped(out)
 
     def pkg(name, kind, title, version, **more):
         return dict(name=name, kind=kind, title=title, version=version, since=since.get(name, rel), **more,
@@ -525,8 +527,9 @@ def package(out, pre=None):
     write_all_in_one(out, rel, [m for ms in by.values() for m in ms])
     icons = write_icons(os.path.join(out, 'icons-%s.zip' % rel))
     files = {n: member_files(ms) for n, ms in by.items()}
+    m = manifest(rel, pre, c, pk, out, icons, files)
     with open(os.path.join(out, 'manifest.json'), 'w', encoding='utf-8') as f:
-        json.dump(manifest(rel, pre, c, pk, out, icons, files), f, indent=1, ensure_ascii=False)
+        json.dump(m, f, indent=1, ensure_ascii=False)
         f.write('\n')
     with open(os.path.join(out, 'NOTES.md'), 'w', encoding='utf-8') as f:
         f.write(notes(c, pk, rel, pre))
