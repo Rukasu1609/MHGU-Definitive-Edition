@@ -19,16 +19,23 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// The plan of one place for `wanted`, with its state; a recorded package whose files are missing or changed size
-/// is planned as an update to the same version (a repair).
-pub fn plan_for(place: &Place, m: &Manifest, wanted: &BTreeSet<String>, remove_all: bool) -> (State, PlacePlan) {
+/// The plan of one place for `wanted`, with its state; a recorded package whose files are missing or changed size,
+/// or that `damaged` names (verify), is planned as an update to the same version (a repair).
+pub fn plan_for(
+    place: &Place,
+    m: &Manifest,
+    wanted: &BTreeSet<String>,
+    remove_all: bool,
+    damaged: &BTreeSet<String>,
+) -> (State, PlacePlan) {
     let mut state = record::read(place, &m.mod_folder);
     if let State::Recorded(r) = &mut state {
-        for i in r.packages.values_mut() {
-            let ok = i.files.iter().all(|f| {
-                std::fs::metadata(place.target(&m.mod_folder, &f.path))
-                    .is_ok_and(|md| md.is_file() && md.len() == f.size)
-            });
+        for (n, i) in r.packages.iter_mut() {
+            let ok = !damaged.contains(n)
+                && i.files.iter().all(|f| {
+                    std::fs::metadata(place.target(&m.mod_folder, &f.path))
+                        .is_ok_and(|md| md.is_file() && md.len() == f.size)
+                });
             if !ok {
                 i.files.clear();
             }
@@ -37,6 +44,33 @@ pub fn plan_for(place: &Place, m: &Manifest, wanted: &BTreeSet<String>, remove_a
     let mut p = plan(m, wanted, &state, remove_all);
     p.legacy = place.legacy(&m.mod_folder);
     (state, p)
+}
+
+/// Every file of a place's install record checked against it (size, sha256), with `progress(bytes done, total)`:
+/// the packages with a file missing or changed, and how many such files each has. Needs no release: works offline.
+pub fn verify(
+    place: &Place,
+    mod_folder: &str,
+    r: &record::Record,
+    progress: &dyn Fn(u64, u64),
+    cancel: &AtomicBool,
+) -> Result<std::collections::BTreeMap<String, usize>, String> {
+    let total: u64 = r.packages.values().flat_map(|i| &i.files).map(|f| f.size).sum();
+    let (mut done, mut bad) = (0, std::collections::BTreeMap::new());
+    for (n, i) in &r.packages {
+        for f in &i.files {
+            cancelled(cancel)?;
+            let p = place.target(mod_folder, &f.path);
+            let same = std::fs::metadata(&p).is_ok_and(|md| md.is_file() && md.len() == f.size)
+                && sha256_file(&p).is_ok_and(|h| h == f.sha256);
+            if !same {
+                *bad.entry(n.clone()).or_insert(0) += 1;
+            }
+            done += f.size;
+            progress(done, total);
+        }
+    }
+    Ok(bad)
 }
 
 fn cancelled(cancel: &AtomicBool) -> Result<(), String> {
@@ -359,8 +393,12 @@ mod tests {
         n.iter().map(|s| s.to_string()).collect()
     }
 
+    fn actions_of(p: &PlacePlan) -> Vec<String> {
+        p.changes.iter().map(|c| c.package.clone()).collect()
+    }
+
     fn run(place: &Place, m: &Manifest, zips: &Path, wanted: &[&str], all: bool) -> PlacePlan {
-        let (state, p) = plan_for(place, m, &set(wanted), all);
+        let (state, p) = plan_for(place, m, &set(wanted), all, &BTreeSet::new());
         let z: HashMap<String, PathBuf> = m.packages.iter().map(|p| (p.name.clone(), zips.join(&p.zip))).collect();
         install(place, m, &state, &p, &z, &|_, _, _| {}, &AtomicBool::new(false)).unwrap();
         p
@@ -386,7 +424,13 @@ mod tests {
     fn a_folder_place_installs_updates_and_removes() {
         let d = tmp("folder");
         let m = fake(&d.join("zips"));
-        let place = Place { kind: PlaceKind::Folder, name: String::new(), root: d.join("mods"), custom: true };
+        let place = Place {
+            kind: PlaceKind::Folder,
+            name: String::new(),
+            chip: String::new(),
+            root: d.join("mods"),
+            custom: true,
+        };
         run(&place, &m, &d.join("zips"), &["gogmazios"], false);
         let got = files(&d.join("mods/MHGU Definitive Edition"));
         assert!(got.contains(&"romfs/nativeNX/arc/stage/m28d/m28d.arc".to_string()), "the map came along");
@@ -403,7 +447,19 @@ mod tests {
         let p = run(&place, &m, &d.join("zips"), &["monoblos"], false);
         assert_eq!(p.changes[0].action, Action::Update { from: "1.0.0".into() });
         assert!(d.join("mods/MHGU Definitive Edition/romfs/nativeNX/arc/enemy/em007_01.arc").is_file());
-        assert!(plan_for(&place, &m, &set(&["monoblos"]), false).1.is_empty());
+        assert!(plan_for(&place, &m, &set(&["monoblos"]), false, &BTreeSet::new()).1.is_empty());
+        // a file changed in place (same size): verify finds it, the plan repairs its package
+        let r = record::read(&place, &m.mod_folder).record().unwrap().clone();
+        let never = AtomicBool::new(false);
+        assert!(verify(&place, &m.mod_folder, &r, &|_, _| {}, &never).unwrap().is_empty());
+        let f = d.join("mods/MHGU Definitive Edition/romfs/nativeNX/arc/enemy/em007_01.arc");
+        let mut b = std::fs::read(&f).unwrap();
+        b[0] ^= 1;
+        std::fs::write(&f, b).unwrap();
+        let bad = verify(&place, &m.mod_folder, &r, &|_, _| {}, &never).unwrap();
+        assert_eq!(bad.into_iter().collect::<Vec<_>>(), [("monoblos".to_string(), 1)]);
+        let (_, p) = plan_for(&place, &m, &set(&["monoblos"]), false, &set(&["monoblos"]));
+        assert_eq!(actions_of(&p), ["monoblos"]);
         run(&place, &m, &d.join("zips"), &[], true);
         assert!(!d.join("mods/MHGU Definitive Edition").exists());
         std::fs::remove_dir_all(&d).unwrap();
@@ -413,7 +469,13 @@ mod tests {
     fn a_hand_install_is_replaced_whole() {
         let d = tmp("hand");
         let m = fake(&d.join("zips"));
-        let place = Place { kind: PlaceKind::Folder, name: String::new(), root: d.join("mods"), custom: true };
+        let place = Place {
+            kind: PlaceKind::Folder,
+            name: String::new(),
+            chip: String::new(),
+            root: d.join("mods"),
+            custom: true,
+        };
         std::fs::create_dir_all(d.join("mods/MHGU Definitive Edition/romfs/old")).unwrap();
         std::fs::write(d.join("mods/MHGU Definitive Edition/romfs/old/leftover.arc"), "x").unwrap();
         let p = run(&place, &m, &d.join("zips"), &["monoblos"], false);
@@ -427,22 +489,34 @@ mod tests {
     fn the_folder_of_a_release_before_the_rename_goes() {
         let d = tmp("legacy");
         let m = fake(&d.join("zips"));
-        let place = Place { kind: PlaceKind::Folder, name: String::new(), root: d.join("mods"), custom: true };
+        let place = Place {
+            kind: PlaceKind::Folder,
+            name: String::new(),
+            chip: String::new(),
+            root: d.join("mods"),
+            custom: true,
+        };
         std::fs::create_dir_all(d.join("mods/MH4U Port/exefs")).unwrap();
         std::fs::write(d.join("mods/MH4U Port/exefs/subsdk1"), "v1.9.0").unwrap();
         let p = run(&place, &m, &d.join("zips"), &["monoblos"], false);
         assert!(p.replace_hand_install && p.legacy == [d.join("mods/MH4U Port")]);
         assert!(!d.join("mods/MH4U Port").exists(), "the old folder is gone");
         assert!(matches!(record::read(&place, "MHGU Definitive Edition"), State::Recorded(_)));
-        assert!(plan_for(&place, &m, &set(&["monoblos"]), false).1.is_empty());
+        assert!(plan_for(&place, &m, &set(&["monoblos"]), false, &BTreeSet::new()).1.is_empty());
         // one extracted by hand again later, beside a recorded install: the next install removes it
         std::fs::create_dir_all(d.join("mods/MH4U Port/exefs")).unwrap();
-        let (_, p) = plan_for(&place, &m, &set(&["monoblos"]), false);
+        let (_, p) = plan_for(&place, &m, &set(&["monoblos"]), false, &BTreeSet::new());
         assert!(!p.is_empty() && p.changes.is_empty() && !p.replace_hand_install);
         run(&place, &m, &d.join("zips"), &["monoblos"], false);
         assert!(!d.join("mods/MH4U Port").exists());
         // an SD card: the old data and IPS folders go, the exefs files are replaced
-        let sd = Place { kind: PlaceKind::SdCard, name: String::new(), root: d.join("sd"), custom: true };
+        let sd = Place {
+            kind: PlaceKind::SdCard,
+            name: String::new(),
+            chip: String::new(),
+            root: d.join("sd"),
+            custom: true,
+        };
         let a = d.join("sd/atmosphere");
         for f in ["contents/0100770008DD8000/romfs/nativeNX/mh4uport/monoblos.bin", "exefs_patches/MH4U Port/FB08.ips"]
         {
@@ -460,7 +534,13 @@ mod tests {
     fn an_sd_card_keeps_other_mods() {
         let d = tmp("sd");
         let m = fake(&d.join("zips"));
-        let place = Place { kind: PlaceKind::SdCard, name: String::new(), root: d.join("sd"), custom: true };
+        let place = Place {
+            kind: PlaceKind::SdCard,
+            name: String::new(),
+            chip: String::new(),
+            root: d.join("sd"),
+            custom: true,
+        };
         let other = d.join("sd/atmosphere/contents/0100770008DD8000/romfs/other_mod/file.bin");
         std::fs::create_dir_all(other.parent().unwrap()).unwrap();
         std::fs::write(&other, "theirs").unwrap();
@@ -480,14 +560,20 @@ mod tests {
     fn a_zip_that_does_not_match_its_manifest_is_refused() {
         let d = tmp("bad");
         let m = fake(&d.join("zips"));
-        let place = Place { kind: PlaceKind::Folder, name: String::new(), root: d.join("mods"), custom: true };
+        let place = Place {
+            kind: PlaceKind::Folder,
+            name: String::new(),
+            chip: String::new(),
+            root: d.join("mods"),
+            custom: true,
+        };
         // a member the manifest does not list (a path that would escape is never listed: manifest.rs safe_path)
         let z = zipread::write(&[
             ("MHGU Definitive Edition/romfs/x.arc", b"x"),
             ("MHGU Definitive Edition/../../escape", b"x"),
         ]);
         std::fs::write(d.join("zips/monoblos-1.0.0.zip"), z).unwrap();
-        let (state, p) = plan_for(&place, &m, &set(&["monoblos"]), false);
+        let (state, p) = plan_for(&place, &m, &set(&["monoblos"]), false, &BTreeSet::new());
         let zips: HashMap<String, PathBuf> =
             m.packages.iter().map(|p| (p.name.clone(), d.join("zips").join(&p.zip))).collect();
         let e = install(&place, &m, &state, &p, &zips, &|_, _, _| {}, &AtomicBool::new(false)).unwrap_err();

@@ -67,6 +67,9 @@ pub struct Package {
     /// Its picture in the release's icons zip.
     #[serde(default)]
     pub icon: Option<String>,
+    /// A shared package the player sees like a monster (the frenzy package): shown with the monsters.
+    #[serde(default)]
+    pub card: bool,
     pub files: Vec<FileEntry>,
 }
 
@@ -217,7 +220,7 @@ impl Manifest {
         self.monsters().chain(self.packages.iter().filter(|p| p.kind == Kind::Bundle))
     }
 
-    /// Every package that `wanted` (monster names) needs, the core first, then the dependencies before what needs
+    /// Every package that `wanted` (package names) needs, the core first, then the dependencies before what needs
     /// them; unknown names are left out.
     pub fn closure(&self, wanted: &BTreeSet<String>) -> Vec<String> {
         fn add(m: &Manifest, n: &str, out: &mut Vec<String>) {
@@ -231,7 +234,8 @@ impl Manifest {
             out.push(n.to_string());
         }
         let mut out = vec![self.core().name.clone()];
-        for p in self.tickable().filter(|p| wanted.contains(&p.name)) {
+        let rest = self.packages.iter().filter(|p| !matches!(p.kind, Kind::Monster | Kind::Bundle));
+        for p in self.tickable().chain(rest).filter(|p| wanted.contains(&p.name)) {
             add(self, &p.name, &mut out);
         }
         out
@@ -269,6 +273,7 @@ pub(crate) mod tests {
             folder: None,
             entries: vec![],
             icon: None,
+            card: false,
             files: files.iter().map(|f| file(f)).collect(),
         }
     }

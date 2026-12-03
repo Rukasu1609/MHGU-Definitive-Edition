@@ -138,7 +138,8 @@ mod tests {
         let d = tmp("rt");
         let m = crate::manifest::tests::sample();
         let r = of(&m, &["core".into(), "gogmazios".into(), "battlequarters".into()]);
-        let place = Place { kind: PlaceKind::Folder, name: String::new(), root: d.clone(), custom: true };
+        let place =
+            Place { kind: PlaceKind::Folder, name: String::new(), chip: String::new(), root: d.clone(), custom: true };
         assert_eq!(read(&place, "MHGU Definitive Edition"), State::Empty);
         write(&place.record_path("MHGU Definitive Edition"), &r).unwrap();
         assert_eq!(read(&place, "MHGU Definitive Edition"), State::Recorded(r.clone()));
@@ -151,10 +152,17 @@ mod tests {
     #[test]
     fn mod_files_without_a_record_are_a_hand_install() {
         let d = tmp("hand");
-        let place = Place { kind: PlaceKind::Folder, name: String::new(), root: d.clone(), custom: true };
+        let place =
+            Place { kind: PlaceKind::Folder, name: String::new(), chip: String::new(), root: d.clone(), custom: true };
         std::fs::create_dir_all(d.join("MHGU Definitive Edition/romfs")).unwrap();
         assert_eq!(read(&place, "MHGU Definitive Edition"), State::HandInstalled);
-        let sd = Place { kind: PlaceKind::SdCard, name: String::new(), root: d.join("sd"), custom: true };
+        let sd = Place {
+            kind: PlaceKind::SdCard,
+            name: String::new(),
+            chip: String::new(),
+            root: d.join("sd"),
+            custom: true,
+        };
         std::fs::create_dir_all(d.join("sd/atmosphere/contents/0100770008DD8000/romfs/nativeNX/other")).unwrap();
         assert_eq!(read(&sd, "MHGU Definitive Edition"), State::Empty, "another mod's files are not ours");
         std::fs::create_dir_all(d.join("sd/atmosphere/contents/0100770008DD8000/romfs/nativeNX/mhgu_de")).unwrap();
@@ -165,12 +173,19 @@ mod tests {
     #[test]
     fn a_release_before_the_rename_is_a_hand_install() {
         let d = tmp("legacy");
-        let place = Place { kind: PlaceKind::Folder, name: String::new(), root: d.clone(), custom: true };
+        let place =
+            Place { kind: PlaceKind::Folder, name: String::new(), chip: String::new(), root: d.clone(), custom: true };
         std::fs::create_dir_all(d.join("MH4U Port/exefs")).unwrap();
         assert_eq!(read(&place, "MHGU Definitive Edition"), State::HandInstalled);
         assert_eq!(place.legacy("MHGU Definitive Edition"), [d.join("MH4U Port")]);
         assert!(place.legacy("MH4U Port").is_empty(), "a release that still uses the old name has no old folder");
-        let sd = Place { kind: PlaceKind::SdCard, name: String::new(), root: d.join("sd"), custom: true };
+        let sd = Place {
+            kind: PlaceKind::SdCard,
+            name: String::new(),
+            chip: String::new(),
+            root: d.join("sd"),
+            custom: true,
+        };
         std::fs::create_dir_all(d.join("sd/atmosphere/exefs_patches/MH4U Port")).unwrap();
         assert_eq!(read(&sd, "MHGU Definitive Edition"), State::HandInstalled);
         assert_eq!(sd.legacy("MHGU Definitive Edition"), [d.join("sd/atmosphere/exefs_patches/MH4U Port")]);

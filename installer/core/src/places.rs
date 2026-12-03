@@ -1,13 +1,15 @@
-//! Install places: Ryujinx, the yuzu family (yuzu, suyu, sudachi, citron, eden, torzu), MHGU PC Recomp (untested),
-//! Atmosphère SD cards and any folder. Each knows where the mod goes and where its install record is kept.
+//! Install places: Ryujinx, the yuzu family (yuzu, suyu, sudachi, citron, eden, torzu), MHGU PC Recomp, Atmosphère SD
+//! cards and any folder. Each knows where the mod goes and where its install record is kept.
 //!
 //! - Ryujinx: `<data>/mods/contents/0100770008dd8000/MHGU Definitive Edition`, data = `<config>/Ryujinx` (Linux
-//!   ~/.config, Windows %APPDATA%), its Flatpaks, or a folder picked by the player (portable Ryujinx).
+//!   ~/.config, Windows %APPDATA%), its Flatpaks, or a folder picked by the player (a portable Ryujinx: its
+//!   `portable/` folder).
 //! - yuzu family: `<load>/0100770008DD8000/MHGU Definitive Edition`, load = `<data>/load` (Linux ~/.local/share/<name>,
-//!   Windows %APPDATA%\<name>, Flatpaks `~/.var/app/*/data/<name>`) unless qt-config.ini names another load folder.
-//! - MHGU PC Recomp: `<folder of mhgurecomp>/mods/MHGU Definitive Edition` (or $MHGU_MODS_DIR); a new mod folder loads,
-//!   enabled, unless mods/load_order.txt marks it `# off:` (morerokk/MHGURecomp runtime/mods.c, via DeepWiki: strong,
-//!   not confirmed; the port never ran there).
+//!   Windows %APPDATA%\<name>, Flatpaks `~/.var/app/*/data/<name>`, a portable one's `user/` folder) unless
+//!   qt-config.ini names another load folder.
+//! - MHGU PC Recomp: `<folder>/mods/MHGU Definitive Edition` (or $MHGU_MODS_DIR), folder = its player folder on Linux
+//!   (~/.local/share/MHGURecomp: mods, saves, log.txt), else the folder of mhgurecomp picked by the player; a new mod
+//!   folder loads, enabled, unless mods/load_order.txt marks it `# off:` (morerokk/MHGURecomp runtime/mods.c).
 //! - Atmosphère SD card: `atmosphere/contents/0100770008DD8000/{exefs,romfs}`, the IPS in
 //!   `atmosphere/exefs_patches/MHGU Definitive Edition/` (other mods share contents/<title>: only our files are
 //!   touched).
@@ -64,8 +66,10 @@ pub struct Custom {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Place {
     pub kind: Kind,
-    /// Shown: "Ryujinx", "Eden (Flatpak)", "SD card E:\"…
+    /// Shown: "Ryujinx", "Eden", "SD card (E:\)"…
     pub name: String,
+    /// What tells it from a place of the same name: "Flatpak", "Portable", "Folder" ("" for none).
+    pub chip: String,
     /// Ryujinx / yuzu: the emulator's data folder; recomp: the folder of mhgurecomp; SD card: the card's root;
     /// folder: the folder that receives `MHGU Definitive Edition`.
     pub root: PathBuf,
@@ -91,8 +95,44 @@ impl Place {
         self.root.is_dir()
     }
 
-    pub fn untested(&self) -> bool {
-        self.kind == Kind::Recomp
+    /// Its name with its chip, "Ryujinx (Flatpak)": where a line names it alone (save labels, reports).
+    pub fn full_name(&self) -> String {
+        if self.chip.is_empty() { self.name.clone() } else { format!("{} ({})", self.name, self.chip) }
+    }
+
+    /// Whether one of `running` (running_emulators) is this place's emulator; an SD card's or a folder's game does not
+    /// run here.
+    pub fn is_running(&self, running: &[String]) -> bool {
+        let keys: Vec<&str> = match self.kind {
+            Kind::Ryujinx => vec!["ryujinx", "ryubing"],
+            Kind::Yuzu => {
+                let fork: Vec<&str> =
+                    YUZU_FORKS.iter().filter(|(_, n)| n.eq_ignore_ascii_case(&self.name)).map(|(k, _)| *k).collect();
+                if fork.is_empty() { YUZU_FORKS.iter().map(|(k, _)| *k).collect() } else { fork }
+            }
+            Kind::Recomp => vec!["mhgurecomp"],
+            Kind::SdCard | Kind::Folder => vec![],
+        };
+        running.iter().any(|r| keys.iter().any(|k| r.to_lowercase().starts_with(k)))
+    }
+
+    /// The emulator's newest log: Ryujinx `Logs/*.log`, the yuzu family's `log/*.txt`, the recomp's `log.txt`.
+    pub fn newest_log(&self) -> Option<PathBuf> {
+        let newest = |dir: PathBuf, ext: &str| {
+            std::fs::read_dir(dir)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_file() && p.extension().is_some_and(|x| x == ext))
+                .max_by_key(|p| p.metadata().and_then(|m| m.modified()).ok())
+        };
+        match self.kind {
+            Kind::Ryujinx => newest(self.root.join("Logs"), "log"),
+            Kind::Yuzu => newest(self.root.join("log"), "txt"),
+            Kind::Recomp => Some(self.root.join("log.txt")).filter(|p| p.is_file()),
+            Kind::SdCard | Kind::Folder => None,
+        }
     }
 
     pub fn layout(&self, mod_folder: &str) -> Layout {
@@ -185,6 +225,8 @@ pub fn is_recomp_folder(p: &Path) -> bool {
     p.join("mhgurecomp.exe").is_file() || p.join("mhgurecomp").is_file()
 }
 
+pub const RECOMP: &str = "MHGU PC Recomp";
+
 /// The yuzu family: data folder name, name shown.
 pub const YUZU_FORKS: [(&str, &str); 6] = [
     ("yuzu", "yuzu"),
@@ -225,69 +267,96 @@ pub fn detect(custom: &[Custom]) -> Vec<Place> {
         }
     }
     let mut out: Vec<Place> = vec![];
+    let found =
+        |kind, name: &str, chip: &str, root| Place { kind, name: name.into(), chip: chip.into(), root, custom: false };
     if let Some(c) = dirs::config_dir() {
-        push(&mut out, Place { kind: Kind::Ryujinx, name: "Ryujinx".into(), root: c.join("Ryujinx"), custom: false });
+        push(&mut out, found(Kind::Ryujinx, "Ryujinx", "", c.join("Ryujinx")));
     }
     let home = dirs::home_dir();
     if let Some(h) = &home {
         for id in ["io.github.ryubing.Ryujinx", "org.ryujinx.Ryujinx"] {
-            let root = h.join(".var/app").join(id).join("config/Ryujinx");
             push(
                 &mut out,
-                Place { kind: Kind::Ryujinx, name: trf("{} (Flatpak)", &[&"Ryujinx"]), root, custom: false },
+                found(Kind::Ryujinx, "Ryujinx", "Flatpak", h.join(".var/app").join(id).join("config/Ryujinx")),
             );
         }
     }
     if let Some(d) = dirs::data_dir() {
         for (n, shown) in YUZU_FORKS {
-            push(&mut out, Place { kind: Kind::Yuzu, name: shown.into(), root: d.join(n), custom: false });
+            push(&mut out, found(Kind::Yuzu, shown, "", d.join(n)));
+        }
+        // on Windows the recomp keeps its mods beside its .exe, wherever that is: the player adds that folder
+        if !cfg!(windows) {
+            push(&mut out, found(Kind::Recomp, RECOMP, "", d.join("MHGURecomp")));
         }
     }
     if let Some(h) = &home {
         for app in sorted_dirs(&h.join(".var/app")) {
             for (n, shown) in YUZU_FORKS {
-                let root = app.join("data").join(n);
-                push(&mut out, Place { kind: Kind::Yuzu, name: trf("{} (Flatpak)", &[&shown]), root, custom: false });
+                push(&mut out, found(Kind::Yuzu, shown, "Flatpak", app.join("data").join(n)));
             }
         }
     }
     for d in drive_roots().into_iter().filter(|d| d.join("atmosphere").is_dir()) {
         let label = d.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| d.display().to_string());
-        push(&mut out, Place { kind: Kind::SdCard, name: trf("SD card ({})", &[&label]), root: d, custom: false });
+        push(&mut out, found(Kind::SdCard, &trf("SD card ({})", &[&label]), "", d));
     }
-    // only what exists, except the main Ryujinx (shown as "not found")
-    out.retain(|p| p.found() || (p.kind == Kind::Ryujinx && p.name == "Ryujinx"));
+    out.retain(Place::found);
     for c in custom {
-        let name = match c.kind {
-            Kind::Ryujinx => tr("Ryujinx (portable)"),
-            Kind::Yuzu => tr("yuzu family (folder)"),
-            Kind::Recomp => "MHGU PC Recomp".to_string(),
-            Kind::SdCard => trf("SD card ({})", &[&c.path.display()]),
-            Kind::Folder => c
-                .path
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_else(|| c.path.display().to_string()),
+        let base = c.path.file_name().map(|n| n.to_string_lossy().into_owned());
+        let portable =
+            if matches!(base.as_deref(), Some("portable" | "user")) { tr("Portable") } else { String::new() };
+        let (name, chip) = match c.kind {
+            Kind::Ryujinx => ("Ryujinx".to_string(), portable),
+            Kind::Yuzu => (yuzu_name(&c.path), portable),
+            Kind::Recomp => (RECOMP.to_string(), String::new()),
+            Kind::SdCard => (trf("SD card ({})", &[&c.path.display()]), String::new()),
+            Kind::Folder => (base.unwrap_or_else(|| c.path.display().to_string()), tr("Folder")),
         };
-        push(&mut out, Place { kind: c.kind, name, root: c.path.clone(), custom: true });
+        push(&mut out, Place { kind: c.kind, name, chip, root: c.path.clone(), custom: true });
     }
     out
 }
 
-/// The kind of place a picked folder is: a Ryujinx data folder (`mods/` + `bis/` or `Config.json`), a yuzu-family
-/// data folder (`nand/` or `load/`), the recomp's folder, an SD card (`atmosphere/`), else a plain folder.
-pub fn kind_of_folder(p: &Path) -> Kind {
-    if p.join("atmosphere").is_dir() {
-        Kind::SdCard
-    } else if is_recomp_folder(p) {
-        Kind::Recomp
-    } else if p.join("Config.json").is_file() || (p.join("bis").is_dir() && p.join("mods").is_dir()) {
-        Kind::Ryujinx
-    } else if p.join("nand").is_dir() || p.join("load").is_dir() {
-        Kind::Yuzu
-    } else {
-        Kind::Folder
+/// The emulator of a yuzu-family folder the player added: the fork named by the folder, or for a portable one (its
+/// `user/` folder) by the folder above it or a file there (its executable), else "yuzu".
+fn yuzu_name(root: &Path) -> String {
+    let lower = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let mut names = vec![lower(root)];
+    if let Some(up) = root.parent().filter(|_| names[0] == "user") {
+        names.push(lower(up));
+        names.extend(std::fs::read_dir(up).into_iter().flatten().flatten().map(|e| lower(&e.path())));
     }
+    YUZU_FORKS
+        .iter()
+        .find(|(k, _)| names.iter().any(|n| n.starts_with(k)))
+        .map_or("yuzu", |(_, shown)| shown)
+        .to_string()
+}
+
+/// The place a folder picked by the player is: an SD card (`atmosphere/`), the recomp's folder, a Ryujinx data folder
+/// (`Config.json`, or `bis/` + `mods/`) or a portable Ryujinx (its `portable/` folder), a yuzu-family data folder
+/// (`nand/` or `load/`) or a portable one (its `user/` folder holding them), else a plain folder.
+pub fn folder_place(p: &Path) -> Custom {
+    let ryujinx = |d: &Path| d.join("Config.json").is_file() || (d.join("bis").is_dir() && d.join("mods").is_dir());
+    let yuzu = |d: &Path| d.join("nand").is_dir() || d.join("load").is_dir();
+    let (kind, path) = if p.join("atmosphere").is_dir() {
+        (Kind::SdCard, p.to_path_buf())
+    } else if is_recomp_folder(p) {
+        (Kind::Recomp, p.to_path_buf())
+    } else if ryujinx(p) {
+        (Kind::Ryujinx, p.to_path_buf())
+    } else if p.join("portable").is_dir() {
+        // Ryujinx runs portable when that folder is beside it, empty until its first start
+        (Kind::Ryujinx, p.join("portable"))
+    } else if yuzu(p) {
+        (Kind::Yuzu, p.to_path_buf())
+    } else if yuzu(&p.join("user")) {
+        (Kind::Yuzu, p.join("user"))
+    } else {
+        (Kind::Folder, p.to_path_buf())
+    };
+    Custom { kind, path }
 }
 
 /// Process names of the Switch emulators and the recomp (lower case prefixes).
@@ -314,7 +383,7 @@ mod tests {
     use super::*;
 
     fn place(kind: Kind, root: &str) -> Place {
-        Place { kind, name: String::new(), root: PathBuf::from(root), custom: true }
+        Place { kind, name: String::new(), chip: String::new(), root: PathBuf::from(root), custom: true }
     }
 
     #[test]
@@ -370,15 +439,34 @@ mod tests {
     #[test]
     fn a_picked_folder_is_recognised() {
         let d = std::env::temp_dir().join(format!("mhgu-de-kind-{}", std::process::id()));
-        for (sub, kind) in [("atmosphere", Kind::SdCard), ("nand", Kind::Yuzu), ("bis", Kind::Folder)] {
-            let f = d.join(sub.to_string() + "-case");
+        for (sub, kind, root) in [
+            ("atmosphere", Kind::SdCard, ""),
+            ("nand", Kind::Yuzu, ""),
+            ("bis", Kind::Folder, ""),
+            ("portable", Kind::Ryujinx, "portable"),
+            ("user/nand", Kind::Yuzu, "user"),
+        ] {
+            let f = d.join(sub.replace('/', "-") + "-case");
             std::fs::create_dir_all(f.join(sub)).unwrap();
-            assert_eq!(kind_of_folder(&f), kind, "{sub}");
+            assert_eq!(folder_place(&f), Custom { kind, path: f.join(root) }, "{sub}");
         }
+        std::fs::write(d.join("user-nand-case/suyu.exe"), "").unwrap();
+        assert_eq!(yuzu_name(&d.join("user-nand-case/user")), "suyu");
         let f = d.join("recomp");
         std::fs::create_dir_all(&f).unwrap();
         std::fs::write(f.join("mhgurecomp"), "").unwrap();
-        assert_eq!(kind_of_folder(&f), Kind::Recomp);
+        assert_eq!(folder_place(&f).kind, Kind::Recomp);
         std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn a_running_emulator_is_its_places() {
+        let mut eden = place(Kind::Yuzu, "/e");
+        eden.name = "Eden".into();
+        let running = ["eden.exe".to_string()];
+        assert!(eden.is_running(&running) && !place(Kind::Ryujinx, "/r").is_running(&running));
+        eden.name = "suyu".into();
+        assert!(!eden.is_running(&running));
+        assert!(place(Kind::Ryujinx, "/r").is_running(&["Ryujinx".into()]));
     }
 }

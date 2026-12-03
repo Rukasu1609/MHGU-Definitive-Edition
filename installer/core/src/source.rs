@@ -36,6 +36,9 @@ pub struct Release {
     pub prerelease: bool,
     #[serde(default)]
     pub assets: Vec<Asset>,
+    /// Its text on GitHub (tools/release.py NOTES.md); GitHub sends null for an empty one.
+    #[serde(default)]
+    pub body: Option<String>,
 }
 
 impl Release {
@@ -51,6 +54,75 @@ impl Release {
     pub fn day(&self) -> &str {
         self.date.get(..10).unwrap_or_default()
     }
+
+    /// The "What's new" part of its text.
+    pub fn notes(&self) -> Vec<Notes> {
+        whats_new(self.body.as_deref().unwrap_or_default())
+    }
+}
+
+/// One group of a release's notes: its title ("New", "Fixed") and its items.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Notes {
+    pub title: String,
+    pub items: Vec<String>,
+}
+
+/// The `## What's new` section of a release's text (tools/release.py NOTES.md): its groups (a `**New**` line) and
+/// their items (a `- ` line and the lines that continue it), the inline markdown left out (bold, italics, code, links).
+pub fn whats_new(body: &str) -> Vec<Notes> {
+    let mut out: Vec<Notes> = vec![];
+    let mut inside = false;
+    for line in body.lines() {
+        let s = line.trim();
+        if let Some(h) = s.strip_prefix("## ") {
+            inside = h.trim().replace('\u{2019}', "'").eq_ignore_ascii_case("what's new");
+            continue;
+        }
+        if !inside || s.is_empty() {
+            continue;
+        }
+        if s.len() > 4 && s.starts_with("**") && s.ends_with("**") {
+            out.push(Notes { title: plain(&s[2..s.len() - 2]), items: vec![] });
+        } else if let Some(item) = s.strip_prefix("- ").or_else(|| s.strip_prefix("* ")) {
+            if out.is_empty() {
+                out.push(Notes { title: String::new(), items: vec![] });
+            }
+            out.last_mut().expect("one group").items.push(item.to_string());
+        } else if let Some(last) = out.last_mut().and_then(|g| g.items.last_mut()) {
+            last.push(' ');
+            last.push_str(s);
+        }
+    }
+    for g in &mut out {
+        for i in &mut g.items {
+            *i = plain(i);
+        }
+    }
+    out.retain(|g| !g.items.is_empty());
+    out
+}
+
+/// Markdown text as plain text: a link's text without its address, no `*` or `` ` ``, single spaces.
+fn plain(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = rest.find('[') {
+        out.push_str(&rest[..i]);
+        let after = &rest[i + 1..];
+        match after.find("](").and_then(|j| after[j + 2..].find(')').map(|k| (j, j + 2 + k))) {
+            Some((j, end)) => {
+                out.push_str(&after[..j]);
+                rest = &after[end + 1..];
+            }
+            None => {
+                out.push('[');
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out.replace(['*', '`'], "").split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 #[derive(Clone, Debug)]
@@ -209,6 +281,13 @@ impl Source {
     }
 }
 
+/// A small file at `url` (https), whole: the issue template the report form follows.
+pub fn get(url: &str) -> Result<Vec<u8>, String> {
+    let mut out = vec![];
+    http(url)?.take(1 << 20).read_to_end(&mut out).map_err(|e| trf("Download failed ({})", &[&e]))?;
+    Ok(out)
+}
+
 pub fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
@@ -239,6 +318,7 @@ mod tests {
             draft: false,
             prerelease: pre,
             assets: assets.iter().map(|n| Asset { name: n.to_string(), url: n.to_string(), size: 1 }).collect(),
+            body: None,
         }
     }
 
@@ -253,6 +333,18 @@ mod tests {
         assert_eq!(tags(mod_releases(&packages, false)), ["v2.0.0"], "1.10.0 is older than the first release");
         assert_eq!(tags(mod_releases(&packages, true)), ["v2.1.0-pre.1", "v2.0.0"]);
         assert_eq!(packages[0].day(), "2026-11-09");
+    }
+
+    #[test]
+    fn the_notes_are_the_whats_new_section() {
+        let body = "## What's new\r\n**New**\r\n- Crimson Fatalis, as *Crimson Fatalis (4U)*, with `mhgu_de_1.bin`\r\n  and [the\r\n  installer](https://x/y).\r\n\r\n**Fixed**\r\n- Faster towns.\r\n\r\n## Install\r\n- Download.\r\n";
+        let n = whats_new(body);
+        assert_eq!(n.len(), 2);
+        assert_eq!(n[0].title, "New");
+        assert_eq!(n[0].items, ["Crimson Fatalis, as Crimson Fatalis (4U), with mhgu_de_1.bin and the installer."]);
+        assert_eq!((n[1].title.as_str(), n[1].items.len()), ("Fixed", 1), "the Install section left out");
+        let r: Release = serde_json::from_str(r#"{"tag_name":"v1.0.0","body":null}"#).unwrap();
+        assert!(r.notes().is_empty());
     }
 
     #[test]

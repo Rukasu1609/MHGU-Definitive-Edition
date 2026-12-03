@@ -78,8 +78,7 @@ pub fn read(z: &[u8], e: &Entry) -> Result<Vec<u8>, String> {
     Ok(data)
 }
 
-/// A zip of `files` (deflate), for the tests' fake releases.
-#[cfg(test)]
+/// A zip of `files` (deflate): a problem report's log, the tests' fake releases.
 pub fn write(files: &[(&str, &[u8])]) -> Vec<u8> {
     fn crc32(d: &[u8]) -> u32 {
         let mut c = !0u32;

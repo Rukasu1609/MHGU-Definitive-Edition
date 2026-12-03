@@ -53,7 +53,7 @@ fn main() {
     match args.first().map(String::as_str) {
         Some("places") => {
             for p in places::detect(&[]) {
-                println!("{}\t{}\t{}", p.kind.key(), p.name, p.root.display());
+                println!("{}\t{}\t{}", p.kind.key(), p.full_name(), p.root.display());
             }
         }
         Some("releases") => {
@@ -68,7 +68,7 @@ fn main() {
                 .map(|s| {
                     let (k, p) = s.split_once(':').unwrap_or_else(|| usage());
                     let kind = Kind::from_key(k).unwrap_or_else(|| usage());
-                    Place { kind, name: p.to_string(), root: PathBuf::from(p), custom: true }
+                    Place { kind, name: p.to_string(), chip: String::new(), root: PathBuf::from(p), custom: true }
                 })
                 .collect();
             if places.is_empty() {
@@ -91,7 +91,8 @@ fn main() {
                 fail(format!("{bad} is no monster of release {}", m.release));
             }
             let remove_all = cmd == "remove";
-            let plans: Vec<_> = places.iter().map(|p| apply::plan_for(p, &m, &wanted, remove_all)).collect();
+            let plans: Vec<_> =
+                places.iter().map(|p| apply::plan_for(p, &m, &wanted, remove_all, &BTreeSet::new())).collect();
             println!("release {}", m.release);
             for (p, (state, plan)) in places.iter().zip(&plans) {
                 println!("{} ({}): {}", p.name, p.root.display(), if plan.is_empty() { "up to date" } else { "" });

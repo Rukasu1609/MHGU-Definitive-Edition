@@ -1,6 +1,7 @@
-//! MHGU Definitive Edition Installer: the window. The state lives on the UI thread (STATE); downloads, installs and
-//! the release lists run on worker threads that hand their results back through `slint::invoke_from_event_loop`.
-//! Everything that decides what goes where is in mhgu-de-core.
+//! MHGU Definitive Edition Installer: the window. The mod installs whole (every package of the release) into the
+//! places the player ticks; the window says per place what that does, and the one button does it. The state lives on
+//! the UI thread (STATE); downloads, installs, checks and the release lists run on worker threads that hand their
+//! results back through `slint::invoke_from_event_loop`. Everything that decides what goes where is in mhgu-de-core.
 // Windows: a window app, no console
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
@@ -8,41 +9,147 @@ mod desktop;
 mod fit;
 mod fonts;
 mod i18n;
+mod report;
 
 use mhgu_de_core::apply;
 use mhgu_de_core::i18n::{tr, trf, trn};
 use mhgu_de_core::manifest::{Kind, Manifest};
-use mhgu_de_core::places::{self, Custom, Place};
-use mhgu_de_core::plan::{Action, PlacePlan, initial_wanted};
-use mhgu_de_core::record::{self, State};
-use mhgu_de_core::saves::{self, Clean, Found, Need, Owned};
+use mhgu_de_core::places::{self, Place};
+use mhgu_de_core::plan::{Action, PlacePlan};
+use mhgu_de_core::record::{self, Record, State};
+use mhgu_de_core::saves::{self, Found, Need};
 use mhgu_de_core::selfupdate::{self, Update};
 use mhgu_de_core::settings::{self, Settings};
 use mhgu_de_core::source::{Release, Source, mod_releases};
+use mhgu_de_core::version::{Version, older};
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel};
 use std::cell::RefCell;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::time::Instant;
 
 slint::include_modules!();
 
-/// What the confirm dialog confirms.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Pending {
+const MOD_FOLDER: &str = "MHGU Definitive Edition";
+/// The UI scales offered, in percent (settings.ui_scale): 100 is the system's alone.
+const SCALES: [u32; 5] = [90, 100, 110, 125, 150];
+
+/// What the release does to a place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Act {
+    /// up to date
     None,
+    /// nothing of the mod there
     Install,
-    RemoveAll,
-    Prereleases,
+    /// a copy extracted by hand: replaced by a clean one
+    Replace,
+    /// an older release, or only some of the monsters
+    Update,
+    /// files missing or damaged, or the folder of the mod's old name left
+    Repair,
+    /// a newer release than the one offered (a pre-release, with pre-releases off): left alone
+    Newer,
+    /// a record this installer cannot read: left alone
+    Unreadable,
 }
 
-/// The progress of the running install, per package.
-#[derive(Default)]
-struct Progress {
-    package: String,
-    done: u64,
+impl Act {
+    fn acts(self) -> bool {
+        matches!(self, Act::Install | Act::Replace | Act::Update | Act::Repair)
+    }
+}
+
+#[derive(Clone)]
+struct Planned {
+    plan: PlacePlan,
+    act: Act,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Job {
+    Install,
+    Remove,
+    Verify,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Stage {
+    Download,
+    Install,
+    Saves,
+}
+
+/// The running job.
+struct Busy {
+    job: Job,
+    /// its places (indices into App.places), in order
+    places: Vec<usize>,
+    /// the place being done
+    k: usize,
+    stage: Stage,
+    /// the share of the place being done
+    frac: f32,
+    bytes: u64,
     total: u64,
+    started: Instant,
+    skip_download: bool,
+    /// the save being updated: (index, count, "place · save")
+    save: (usize, usize, String),
+    /// verify: the damaged files of each place done
+    bad: HashMap<usize, usize>,
+    /// a place had nothing of the mod: "Ready to hunt!" at the end
+    first: bool,
+}
+
+/// What the dialog's main button does.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Dlg {
+    Close,
+    Confirm,
+    Remove(usize),
+    Pre,
+}
+
+/// What a button in an InfoBar or a dialog's link opens.
+#[derive(Clone)]
+enum Do {
+    Repair,
+    Backups,
+    Show(PathBuf),
+}
+
+#[derive(Clone)]
+struct Info {
+    tone: i32,
+    title: String,
     text: String,
+    action: Option<(String, Do)>,
+}
+
+enum Load {
+    Loading,
+    Shown,
+    /// GitHub did not answer (last_error says why)
+    Offline,
+    /// no release this installer can install
+    None,
+    /// the release's manifest is unreadable: why
+    Broken(String),
+}
+
+#[derive(Default)]
+struct ReportState {
+    game: bool,
+    /// the place played in: an index into report_places()
+    place: usize,
+    log_on: bool,
+    form: Option<report::Form>,
+    values: Vec<String>,
+    indices: Vec<i32>,
+    /// the versions field as the window filled it: refilled while the player has not changed it
+    prefilled: String,
 }
 
 struct App {
@@ -52,25 +159,39 @@ struct App {
     installer_source: Source,
     places: Vec<Place>,
     states: Vec<State>,
+    /// the saves of each place, with what each needs
+    saves: Vec<Vec<(Found, Need)>>,
+    planned: Vec<Option<Planned>>,
+    /// the release each place held when the window first saw it (None: none, or one copied by hand), by place id:
+    /// "new" counts from the newest of the ticked places', so the dots and notes stay after the install
+    start: HashMap<String, Option<String>>,
+    /// what Verify found, by place id: the damaged packages, and how many files
+    damaged: HashMap<String, (BTreeSet<String>, usize)>,
+    running: Vec<String>,
     installer_releases: Vec<Release>,
+    /// the mod's releases this installer can install, newest first
+    releases: Vec<Release>,
     release: Option<Release>,
     manifest: Option<Manifest>,
+    /// the package names of the releases from the oldest start version to the latest, oldest first
+    history: Vec<(Version, BTreeSet<String>)>,
     icons: HashMap<String, Image>,
-    wanted: BTreeSet<String>,
-    /// the plans of the ticked places, (place index, state, plan)
-    plans: Vec<(usize, State, PlacePlan)>,
+    load: Load,
     update: Option<Update>,
-    pending: Pending,
-    /// the review's choice for the gear of leaving monsters: 0 unequip, 1 remove the worn pieces, 2 remove all, 3 none
-    clean_index: i32,
-    /// saves that cannot be migrated, already warned about (the second pass installs without them)
-    warned_blocked: BTreeSet<String>,
-    review_remove_all: bool,
-    busy: bool,
-    done_places: Vec<String>,
-    progress: Progress,
+    /// the installer's update downloading: its share done
+    updating: Option<f32>,
+    update_dismissed: bool,
+    notice_dismissed: bool,
+    info: Option<Info>,
+    dlg: Dlg,
+    dlg_links: Vec<Option<Do>>,
+    warned_blocked: bool,
+    busy: Option<Busy>,
     cancel: Arc<AtomicBool>,
     quit_when_done: bool,
+    looking: bool,
+    last_error: String,
+    report: ReportState,
 }
 
 thread_local! {
@@ -103,6 +224,15 @@ fn human(n: u64) -> String {
     }
 }
 
+/// "A, B and C".
+fn names(l: &[String]) -> String {
+    match l {
+        [] => String::new(),
+        [a] => a.clone(),
+        [rest @ .., last] => trf("{} and {}", &[&rest.join(", "), last]),
+    }
+}
+
 fn open_url(url: &str) {
     if url.is_empty() {
         return;
@@ -112,6 +242,20 @@ fn open_url(url: &str) {
     #[cfg(not(windows))]
     let r = std::process::Command::new("xdg-open").arg(url).spawn();
     let _ = r;
+}
+
+/// The file manager on `file`, selected where the system allows it.
+fn show_file(file: &Path) {
+    #[cfg(windows)]
+    let _ = std::process::Command::new("explorer").arg(format!("/select,{}", file.display())).spawn();
+    #[cfg(not(windows))]
+    open_url(&file.parent().unwrap_or(file).display().to_string());
+}
+
+fn open_backups() {
+    let d = saves::backup_dir();
+    let _ = std::fs::create_dir_all(&d);
+    open_url(&d.display().to_string());
 }
 
 fn monogram(title: &str) -> String {
@@ -124,18 +268,16 @@ fn monogram(title: &str) -> String {
     s.to_uppercase()
 }
 
-/// A package's name on screen: the core's is the window's own translated word, the others are names (monsters, maps:
-/// the manifest's, in the window's language).
-fn shown_title(kind: &Kind, title: &str) -> String {
-    if matches!(kind, Kind::Core) { tr("Core") } else { title.to_string() }
-}
-
-fn line(text: impl Into<SharedString>, tone: i32, head: bool) -> Line {
-    Line { text: text.into(), tone, head }
-}
-
 fn model<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(v))
+}
+
+fn strings(v: Vec<String>) -> ModelRc<SharedString> {
+    model(v.into_iter().map(SharedString::from).collect())
+}
+
+fn sec(icon: i32, tone: i32, title: String, lines: Vec<String>, link: String) -> Sec {
+    Sec { icon, tone, title: title.into(), lines: strings(lines), link: link.into() }
 }
 
 // ------------------------------------------------------------------------------------------ loading
@@ -143,27 +285,35 @@ fn model<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
 /// What the loader thread brings back.
 struct Loaded {
     installer_releases: Vec<Release>,
-    picked: Result<Option<(Release, Manifest)>, String>,
+    releases: Result<Vec<Release>, String>,
+    manifest: Option<Result<Manifest, String>>,
+    history: Vec<(Version, BTreeSet<String>)>,
     icons: Vec<(String, u32, u32, Vec<u8>)>,
 }
 
-fn load(src: Source, installer_src: Source, prereleases: bool) -> Loaded {
+/// The release this installer installs, its manifest and icons, and the package names of the releases since the
+/// oldest of `bases` (the places' releases) or the one before it, for what is new.
+fn load(src: Source, installer_src: Source, prereleases: bool, bases: Vec<String>) -> Loaded {
     // the installer's releases only offer an update: without them the mod still installs
     let installer_releases = installer_src.releases().unwrap_or_default();
+    let mut out = Loaded { installer_releases, releases: Ok(vec![]), manifest: None, history: vec![], icons: vec![] };
     let releases = match src.releases() {
-        Ok(r) => r,
-        Err(e) => return Loaded { installer_releases, picked: Err(e), icons: vec![] },
+        Ok(r) => mod_releases(&r, prereleases),
+        Err(e) => {
+            out.releases = Err(e);
+            return out;
+        }
     };
-    let Some(rel) = mod_releases(&releases, prereleases).into_iter().next() else {
-        return Loaded { installer_releases, picked: Ok(None), icons: vec![] };
+    let Some(rel) = releases.first().cloned() else {
+        out.releases = Ok(releases);
+        return out;
     };
-    let picked = rel
+    let manifest = rel
         .asset("manifest.json")
         .ok_or_else(|| tr("The release has no manifest.json"))
         .and_then(|a| src.bytes(a))
         .and_then(|b| Manifest::parse(&b));
-    let mut icons = vec![];
-    if let Ok(m) = &picked
+    if let Ok(m) = &manifest
         && let Some(a) = m.icons.as_ref().and_then(|n| rel.asset(n))
         && let Ok(z) = src.bytes(a)
         && let Ok(entries) = mhgu_de_core::zipread::entries(&z)
@@ -173,22 +323,46 @@ fn load(src: Source, installer_src: Source, prereleases: bool) -> Loaded {
             let Ok(png) = mhgu_de_core::zipread::read(&z, &e) else { continue };
             if let Ok(img) = image::load_from_memory_with_format(&png, image::ImageFormat::Png) {
                 let rgba = img.to_rgba8();
-                icons.push((name.to_string(), rgba.width(), rgba.height(), rgba.into_raw()));
+                out.icons.push((name.to_string(), rgba.width(), rgba.height(), rgba.into_raw()));
             }
         }
     }
-    Loaded { installer_releases, picked: picked.map(|m| Some((rel, m))), icons }
+    // the releases between: their package names only (a manifest a newer schema would refuse still names them)
+    let latest = rel.version();
+    let prev = releases.iter().find(|r| !r.prerelease && r.version() < latest).and_then(Release::version);
+    let bases: Vec<Version> = bases.iter().filter_map(|b| Version::parse(b)).chain(prev).collect();
+    if let Some(floor) = bases.iter().min() {
+        for r in releases.iter().skip(1) {
+            let Some(v) = r.version() else { continue };
+            if v < *floor || (r.prerelease && !bases.contains(&v)) {
+                continue;
+            }
+            let Some(a) = r.asset("manifest.json") else { continue };
+            let Ok(b) = src.bytes(a) else { continue };
+            let Ok(j) = serde_json::from_slice::<serde_json::Value>(&b) else { continue };
+            let pkgs = j["packages"]
+                .as_array()
+                .map(|ps| ps.iter().filter_map(|p| p["name"].as_str().map(str::to_string)).collect::<BTreeSet<_>>());
+            if let Some(p) = pkgs {
+                out.history.push((v, p));
+            }
+        }
+    }
+    out.releases = Ok(releases);
+    out.manifest = Some(manifest);
+    out
 }
 
 fn start_loading(app: &mut App, ui: &AppWindow) {
+    app.load = Load::Loading;
     app.manifest = None;
     app.release = None;
-    ui.set_status(tr("Looking for the latest release…").into());
-    ui.set_status_error(false);
-    refresh(app, ui);
+    replan(app);
+    refresh_all(app, ui);
     let (src, installer_src, pre) = (app.source.clone(), app.installer_source.clone(), app.settings.prereleases);
+    let bases: Vec<String> = app.start.values().flatten().cloned().collect();
     std::thread::spawn(move || {
-        let l = load(src, installer_src, pre);
+        let l = load(src, installer_src, pre, bases);
         later(move |app, ui| loaded(app, ui, l));
     });
 }
@@ -199,774 +373,1446 @@ fn loaded(app: &mut App, ui: &AppWindow, l: Loaded) {
         let buf = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&px, w, h);
         app.icons.insert(name, Image::from_rgba8(buf));
     }
-    match l.picked {
-        Ok(Some((rel, m))) => {
-            if mhgu_de_core::version::older(mhgu_de_core::VERSION, &m.installer_min) {
-                ui.set_status(
-                    trf(
-                        "Release {} needs installer {} or newer: update the installer first.",
-                        &[&m.release, &m.installer_min],
-                    )
-                    .into(),
-                );
-                ui.set_status_error(true);
-            } else {
-                ui.set_status("".into());
-                app.release = Some(rel);
-                app.manifest = Some(m);
+    match l.releases {
+        Err(e) => {
+            app.last_error = trf("Reading the releases: {}", &[&e]);
+            app.load = Load::Offline;
+        }
+        Ok(r) => {
+            app.releases = r;
+            match l.manifest {
+                None => app.load = Load::None,
+                Some(Err(e)) => {
+                    app.last_error = trf("Reading the release: {}", &[&e]);
+                    app.load = Load::Broken(e);
+                }
+                Some(Ok(m)) => {
+                    app.history = l.history;
+                    if let Some(v) = Version::parse(&m.release) {
+                        app.history.push((v, m.packages.iter().map(|p| p.name.clone()).collect()));
+                    }
+                    app.history.sort_by_key(|a| a.0);
+                    app.release = app.releases.first().cloned();
+                    app.manifest = Some(m);
+                    app.load = Load::Shown;
+                }
             }
         }
-        Ok(None) => {
-            ui.set_status(tr("No release of the mod can be installed by this installer yet.").into());
-            ui.set_status_error(false);
-        }
-        Err(e) => {
-            ui.set_status(trf("Could not read the releases: {}", &[&e]).into());
-            ui.set_status_error(true);
-        }
     }
-    if app.settings.check_updates {
+    if app.settings.check_updates || too_new(app) {
         app.update = selfupdate::available(&app.installer_releases, mhgu_de_core::VERSION);
     }
     reread_places(app);
-    if let Some(m) = &app.manifest {
-        let ticked: Vec<&State> = app
-            .places
-            .iter()
-            .zip(&app.states)
-            .filter(|(p, _)| app.settings.ticked.contains(&p.id()))
-            .map(|(_, s)| s)
-            .collect();
-        app.wanted = initial_wanted(m, ticked.into_iter().filter_map(State::record));
-    }
-    refresh(app, ui);
-    // snapshots (MHGU_DE_SNAPSHOT): open a dialog first
+    refresh_all(app, ui);
+    // snapshots (MHGU_DE_SNAPSHOT): open a dialog or a tab first
     match std::env::var("MHGU_DE_SNAPSHOT_OPEN").as_deref() {
-        Ok("review") => review(app, ui, false),
-        Ok("settings") => ui.set_dialog(3),
-        Ok("about") => ui.set_dialog(4),
+        Ok("settings") => open_settings(app, ui),
+        Ok("report") => open_report(app, ui, None, false),
+        Ok("confirm") => confirm(app, ui),
+        Ok("notes") => ui.set_tab(2),
+        Ok("maps") => ui.set_tab(1),
         _ => {}
     }
 }
 
+fn too_new(app: &App) -> bool {
+    app.manifest.as_ref().is_some_and(|m| older(mhgu_de_core::VERSION, &m.installer_min))
+}
+
+type Scan = (Vec<Place>, Vec<State>, Vec<Vec<(Found, Need)>>);
+
+/// The places, what they hold and their saves, read from disk.
+fn scan(custom: &[places::Custom], m: Option<&Manifest>) -> Scan {
+    let places = places::detect(custom);
+    let mod_folder = m.map_or(MOD_FOLDER, |m| &m.mod_folder);
+    let states = places.iter().map(|p| record::read(p, mod_folder)).collect();
+    let saves = places
+        .iter()
+        .map(|p| match m {
+            Some(m) if p.found() => {
+                let steps = saves::steps(m).unwrap_or_default();
+                let fmt = saves::format(m);
+                saves::find(p)
+                    .into_iter()
+                    .map(|f| {
+                        let n = saves::need(&f.file, &steps, fmt.as_deref());
+                        (f, n)
+                    })
+                    .collect()
+            }
+            _ => vec![],
+        })
+        .collect();
+    (places, states, saves)
+}
+
 fn reread_places(app: &mut App) {
-    app.places = places::detect(&app.settings.custom);
-    let mod_folder = app.manifest.as_ref().map_or("MHGU Definitive Edition".to_string(), |m| m.mod_folder.clone());
-    app.states = app.places.iter().map(|p| record::read(p, &mod_folder)).collect();
-    // a ticked place that is gone from the list stays ticked in the settings (an SD card taken out)
+    let s = scan(&app.settings.custom, app.manifest.as_ref());
+    take_scan(app, s);
 }
 
-// ------------------------------------------------------------------------------------------ the models
+fn take_scan(app: &mut App, (places, states, saves): Scan) {
+    for (p, s) in places.iter().zip(&states).filter(|(p, _)| p.found()) {
+        app.start.entry(p.id()).or_insert_with(|| s.record().map(|r| r.release.clone()));
+    }
+    app.places = places;
+    app.states = states;
+    app.saves = saves;
+    replan(app);
+}
 
-fn place_sub(p: &Place, s: &State) -> (String, bool) {
-    let untested = if p.untested() { tr("Untested") + " · " } else { String::new() };
-    let (t, warn) = match s {
-        _ if !p.found() => (tr("Not found"), false),
-        State::Empty => (tr("Found · nothing installed"), false),
-        State::HandInstalled => (tr("Extracted by hand: replaced when you install"), true),
-        State::Unreadable(_) => (tr("Its install record is unreadable"), true),
-        State::Recorded(r) => {
-            let n = r.monsters().count();
-            (trf("Release {} · {}", &[&r.release, &trn("{} monster", "{} monsters", n)]), false)
-        }
+fn replan(app: &mut App) {
+    let Some(m) = &app.manifest else {
+        app.planned = vec![None; app.places.len()];
+        return;
     };
-    (untested + &t, warn || p.untested())
+    let wanted: BTreeSet<String> = m.packages.iter().map(|p| p.name.clone()).collect();
+    app.planned = app
+        .places
+        .iter()
+        .map(|p| {
+            if !p.found() {
+                return None;
+            }
+            let damaged = app.damaged.get(&p.id()).map(|d| d.0.clone()).unwrap_or_default();
+            let (state, plan) = apply::plan_for(p, m, &wanted, false, &damaged);
+            let act = act_of(m, &state, &plan);
+            Some(Planned { plan, act })
+        })
+        .collect();
 }
 
-fn ticked(app: &App) -> Vec<usize> {
-    (0..app.places.len())
-        .filter(|&i| app.settings.ticked.contains(&app.places[i].id()) && app.places[i].found())
+fn act_of(m: &Manifest, s: &State, p: &PlacePlan) -> Act {
+    match s {
+        State::Unreadable(_) => Act::Unreadable,
+        State::HandInstalled => Act::Replace,
+        State::Empty if p.is_empty() => Act::None,
+        State::Empty => Act::Install,
+        State::Recorded(r) if older(&m.release, &r.release) => Act::Newer,
+        State::Recorded(_) if p.is_empty() => Act::None,
+        State::Recorded(r) => {
+            let grows = p.changes.iter().any(|c| match &c.action {
+                Action::Add => true,
+                Action::Update { from } => *from != c.version,
+                Action::Remove { .. } => false,
+            });
+            if grows || older(&r.release, &m.release) { Act::Update } else { Act::Repair }
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------ what the places get
+
+fn ticked(app: &App, i: usize) -> bool {
+    app.places[i].found() && app.settings.ticked.contains(&app.places[i].id())
+}
+
+fn act(app: &App, i: usize) -> Act {
+    app.planned.get(i).and_then(|p| p.as_ref()).map_or(Act::None, |p| p.act)
+}
+
+/// The ticked places the button acts on.
+fn acting(app: &App) -> Vec<usize> {
+    if too_new(app) {
+        return vec![];
+    }
+    (0..app.places.len()).filter(|&i| ticked(app, i) && act(app, i).acts()).collect()
+}
+
+fn running(app: &App, i: usize) -> bool {
+    app.places[i].is_running(&app.running)
+}
+
+fn record_of(app: &App, i: usize) -> Option<&Record> {
+    app.states.get(i).and_then(State::record)
+}
+
+fn verifiable(app: &App, i: usize) -> bool {
+    app.places[i].found() && record_of(app, i).is_some()
+}
+
+fn has_legacy(app: &App, i: usize) -> bool {
+    app.planned.get(i).and_then(|p| p.as_ref()).is_some_and(|p| !p.plan.legacy.is_empty())
+}
+
+/// The saves of `list` that the install updates: (place, save).
+fn save_jobs(app: &App, list: &[usize]) -> Vec<(usize, Found)> {
+    list.iter()
+        .flat_map(|&i| app.saves[i].iter().filter(|(_, n)| n.steps() || n.split()).map(move |(f, _)| (i, f.clone())))
         .collect()
 }
 
-/// The row texts of one package from the plans of the ticked places: (version, tone, removal?).
-fn status(app: &App, name: &str, version: &str) -> (String, i32, bool) {
-    let (mut add, mut upd, mut rem, mut repair) = (false, None, None, false);
-    for (_, _, plan) in &app.plans {
-        for c in plan.changes.iter().filter(|c| c.package == name) {
-            match &c.action {
-                Action::Add => add = true,
-                Action::Update { from } if *from == c.version => repair = true,
-                Action::Update { from } => upd = Some(from.clone()),
-                Action::Remove { version } => rem = Some(version.clone()),
+/// The saves of `list` that cannot be updated: (place, save label, why).
+fn blocked_saves(app: &App, list: &[usize]) -> Vec<(usize, String, String)> {
+    list.iter()
+        .flat_map(|&i| {
+            app.saves[i].iter().filter_map(move |(f, n)| match n {
+                Need::Blocked(why) => Some((i, f.label.clone(), why.clone())),
+                _ => None,
+            })
+        })
+        .collect()
+}
+
+fn verb(app: &App, list: &[usize]) -> String {
+    let acts: Vec<Act> = list.iter().map(|&i| act(app, i)).collect();
+    let anyway = app.warned_blocked && !blocked_saves(app, list).is_empty();
+    if acts.iter().any(|a| matches!(a, Act::Install | Act::Replace)) {
+        if anyway { tr("Install anyway") } else { tr("Install") }
+    } else if acts.contains(&Act::Update) {
+        if anyway { tr("Update anyway") } else { tr("Update") }
+    } else if anyway {
+        tr("Repair anyway")
+    } else {
+        tr("Repair")
+    }
+}
+
+fn full_names(app: &App, list: &[usize]) -> Vec<String> {
+    list.iter().map(|&i| app.places[i].full_name()).collect()
+}
+
+/// Whether every package of `names` is in the download cache already.
+fn in_cache(m: &Manifest, names: &[String]) -> bool {
+    let dir = settings::cache_dir().join(&m.release);
+    names
+        .iter()
+        .filter_map(|n| m.package(n))
+        .all(|p| std::fs::metadata(dir.join(&p.zip)).is_ok_and(|md| md.len() == p.size))
+}
+
+/// The packages `list` downloads, once each.
+fn to_fetch(app: &App, list: &[usize]) -> Vec<String> {
+    let set: BTreeSet<String> =
+        list.iter().filter_map(|&i| app.planned[i].as_ref()).flat_map(|p| p.plan.to_extract()).collect();
+    set.into_iter().collect()
+}
+
+fn download_size(app: &App, list: &[usize]) -> u64 {
+    let Some(m) = &app.manifest else { return 0 };
+    let need = to_fetch(app, list);
+    if in_cache(m, &need) { 0 } else { need.iter().filter_map(|n| m.package(n)).map(|p| p.size).sum() }
+}
+
+/// The newest release among the ticked places when the window first saw them: what "new" counts from.
+fn since(app: &App) -> Option<String> {
+    (0..app.places.len())
+        .filter(|&i| ticked(app, i))
+        .filter_map(|i| app.start.get(&app.places[i].id())?.as_ref())
+        .max_by_key(|v| Version::parse(v))
+        .cloned()
+}
+
+/// What "new" counts from: since(), else the release before the latest.
+fn base(app: &App) -> Option<Version> {
+    if let Some(s) = since(app) {
+        return Version::parse(&s);
+    }
+    let latest = app.release.as_ref()?.version();
+    app.releases.iter().find(|r| !r.prerelease && r.version() < latest).and_then(Release::version)
+}
+
+/// The release that brought package `name`, when it is new since base().
+fn new_in(app: &App, name: &str) -> Option<String> {
+    let latest = Version::parse(&app.manifest.as_ref()?.release)?;
+    match base(app) {
+        // the first release: all of it is new
+        None => Some(latest.to_string()),
+        Some(b) => {
+            let (_, had) = app.history.iter().find(|(v, _)| *v == b)?;
+            if had.contains(name) {
+                return None;
             }
+            app.history.iter().find(|(v, set)| *v > b && *v <= latest && set.contains(name)).map(|(v, _)| v.to_string())
         }
     }
-    let held = app
-        .plans
+}
+
+/// The releases since base(), newest first: the latest's pre-release, never older ones.
+fn news(app: &App) -> Vec<Release> {
+    let Some(latest) = app.release.as_ref().and_then(Release::version) else { return vec![] };
+    let b = base(app);
+    app.releases
         .iter()
-        .any(|(_, s, p)| p.keep.iter().any(|k| k == name) && s.record().is_some_and(|r| r.packages.contains_key(name)));
-    if let Some(from) = upd {
-        (format!("{from} → {version}"), 1, false)
-    } else if add {
-        (trf("new · {}", &[&version]), 1, false)
-    } else if repair {
-        (trf("repair · {}", &[&version]), 1, false)
-    } else if let Some(v) = rem {
-        (trf("{} → none", &[&v]), 2, true)
+        .filter(|r| r.version().is_some_and(|v| v <= latest && b.as_ref().is_none_or(|b| v > *b)))
+        .filter(|r| !r.prerelease || r.version().as_ref() == Some(&latest))
+        .cloned()
+        .collect()
+}
+
+// ------------------------------------------------------------------------------------------ the left panel
+
+fn refresh_release(app: &App, ui: &AppWindow) {
+    match &app.load {
+        Load::Loading => ui.set_rel_state(0),
+        Load::Shown => ui.set_rel_state(1),
+        Load::Offline => {
+            ui.set_rel_state(2);
+            ui.set_rel_none(tr("Release unknown while offline").into());
+        }
+        Load::None => {
+            ui.set_rel_state(2);
+            ui.set_rel_none(tr("No release this installer can install yet").into());
+        }
+        Load::Broken(_) => {
+            ui.set_rel_state(2);
+            ui.set_rel_none(tr("The release can't be read").into());
+        }
+    }
+    let (Some(m), Some(rel)) = (&app.manifest, &app.release) else { return };
+    ui.set_rel_version(m.release.clone().into());
+    ui.set_rel_pre(m.prerelease);
+    let size: u64 = m.packages.iter().map(|p| p.size).sum();
+    ui.set_rel_meta(format!("{} · {}", rel.day(), human(size)).into());
+    let item = |p: &mhgu_de_core::manifest::Package, map: bool, rows: Vec<(String, String)>| {
+        let new = new_in(app, &p.name);
+        let icon = p.icon.as_ref().and_then(|_| app.icons.get(&p.name)).cloned();
+        RosterItem {
+            title: p.shown_title().into(),
+            sub: p.shown_subtitle().into(),
+            monogram: monogram(&p.title).into(),
+            has_icon: icon.is_some(),
+            icon: icon.unwrap_or_default(),
+            is_new: new.is_some(),
+            new_in: new.map_or_else(String::new, |v| trf("New in {}", &[&v])).into(),
+            map,
+            rows: model(rows.into_iter().map(|(k, v)| Pair { key: k.into(), value: v.into() }).collect()),
+        }
+    };
+    let monsters: Vec<RosterItem> = m
+        .packages
+        .iter()
+        .filter(|p| p.kind == Kind::Monster || p.card)
+        .map(|p| {
+            let maps: Vec<String> = p
+                .requires
+                .iter()
+                .filter_map(|r| m.package(r).filter(|q| q.kind == Kind::Map))
+                .map(|q| q.shown_title())
+                .collect();
+            let rows = if maps.is_empty() { vec![] } else { vec![(tr("Fought in"), maps.join(", "))] };
+            item(p, false, rows)
+        })
+        .collect();
+    let maps: Vec<RosterItem> = m
+        .packages
+        .iter()
+        .filter(|p| p.kind == Kind::Map)
+        .map(|p| {
+            let mut rows = vec![];
+            let who: Vec<String> =
+                m.needed_by(&p.name).iter().filter(|q| q.kind == Kind::Monster).map(|q| q.shown_title()).collect();
+            if !who.is_empty() {
+                rows.push((tr("Fought here"), who.join(", ")));
+            }
+            for b in m.packages.iter().filter(|b| b.kind == Kind::Bundle && b.requires.contains(&p.name)) {
+                rows.push((b.shown_title(), tr("Its tours come with the map")));
+            }
+            item(p, true, rows)
+        })
+        .collect();
+    let dot_hint = match since(app) {
+        Some(s) => trf(" A dot: new since {}, the newest release in your ticked places.", &[&s]),
+        None => trf(" A dot: new in {}.", &[&m.release]),
+    };
+    let hint = |base: String, l: &[RosterItem]| if l.iter().any(|x| x.is_new) { base + &dot_hint } else { base };
+    ui.set_monsters_hint(hint(tr("Click a monster to see where it is fought."), &monsters).into());
+    ui.set_maps_hint(hint(tr("Click a map to see who is fought there."), &maps).into());
+    ui.set_monsters(model(monsters));
+    ui.set_maps(model(maps));
+    // what is new
+    let n = news(app);
+    let installed = n.is_empty();
+    let shown = if installed { vec![rel.clone()] } else { n.clone() };
+    let lead = if installed {
+        trf("You have {} in every ticked place. Its notes:", &[&m.release])
+    } else if let Some(s) = since(app) {
+        trf("Everything since {}, the newest release in your ticked places.", &[&s])
     } else {
-        (version.to_string(), if held { 3 } else { 0 }, false)
+        trf("New in {}.", &[&m.release])
+    };
+    ui.set_notes_lead(lead.into());
+    let notes: Vec<NoteRelease> = shown
+        .iter()
+        .map(|r| NoteRelease {
+            version: r.version().map_or_else(|| r.tag.clone(), |v| v.to_string()).into(),
+            date: r.day().into(),
+            badge: if r.tag != rel.tag {
+                0
+            } else if r.prerelease {
+                2
+            } else {
+                1
+            },
+            installed,
+            groups: model(
+                r.notes().into_iter().map(|g| NoteGroup { title: g.title.into(), items: strings(g.items) }).collect(),
+            ),
+        })
+        .collect();
+    ui.set_notes(model(notes));
+    ui.set_notes_count(n.len() as i32);
+    ui.set_notes_dot(!installed);
+    ui.set_notes_page(!rel.page.is_empty());
+}
+
+// ------------------------------------------------------------------------------------------ the right panel
+
+/// A place's status: (first line, second line, tone, icon, bar).
+fn row_status(app: &App, i: usize) -> (String, String, i32, i32, f32) {
+    let p = &app.places[i];
+    let v = app.manifest.as_ref().map_or_else(String::new, |m| m.release.clone());
+    if !p.found() {
+        let why = if p.kind == places::Kind::SdCard {
+            tr("Insert the card, then look again")
+        } else {
+            tr("The folder is gone")
+        };
+        return (tr("Not found"), why, 0, 0, -1.0);
+    }
+    if let Some(b) = &app.busy
+        && let Some(k) = b.places.iter().position(|&x| x == i)
+    {
+        let pct = |f: f32| format!("{:.0}", f * 100.0);
+        if b.job == Job::Verify {
+            if k > b.k {
+                return (tr("Waiting"), tr("To verify"), 0, 0, -1.0);
+            }
+            if !b.bad.contains_key(&i) {
+                return (trf("Verifying… {} %", &[&pct(b.frac)]), tr("Each file against its checksum"), 1, 0, b.frac);
+            }
+            let files = record_of(app, i).map_or(0, |r| r.packages.values().map(|x| x.files.len()).sum());
+            return match b.bad[&i] {
+                0 => (tr("Intact"), trn("{} file checked", "{} files checked", files), 3, 2, -1.0),
+                n => (trn("{} file damaged", "{} files damaged", n), tr("Repair puts them back"), 2, 0, -1.0),
+            };
+        }
+        if b.stage == Stage::Download || k > b.k {
+            let after = if b.job == Job::Remove { String::new() } else { tr("After the download") };
+            return (tr("Waiting"), after, 0, 0, -1.0);
+        }
+        if b.stage == Stage::Install && k == b.k {
+            let a = if b.job == Job::Remove { tr("Removing…") } else { trf("Installing… {} %", &[&pct(b.frac)]) };
+            return (a, String::new(), 1, 0, b.frac);
+        }
+        if b.job == Job::Remove {
+            return (tr("Removed"), String::new(), 0, 0, -1.0);
+        }
+        return (v, tr("Installed"), 3, 1, -1.0);
+    }
+    let state = &app.states[i];
+    let Some(pl) = app.planned.get(i).and_then(|p| p.as_ref()) else {
+        // no release known
+        return match state {
+            State::Recorded(r) => (trf("{} installed", &[&r.release]), tr("Release unknown"), 0, 0, -1.0),
+            State::HandInstalled => (tr("Copied by hand"), tr("Release unknown"), 0, 0, -1.0),
+            _ => (tr("Not installed"), String::new(), 0, 0, -1.0),
+        };
+    };
+    if !ticked(app, i) {
+        return match state {
+            State::HandInstalled => (tr("Copied by hand"), tr("Not ticked: left as it is"), 0, 0, -1.0),
+            State::Recorded(r) if older(&r.release, &v) => {
+                (trf("{} installed", &[&r.release]), tr("Not ticked: left as it is"), 0, 0, -1.0)
+            }
+            State::Recorded(r) => (r.release.clone(), tr("Not ticked"), 0, 1, -1.0),
+            State::Unreadable(_) => (tr("Unreadable install record"), tr("Not ticked: left as it is"), 0, 0, -1.0),
+            State::Empty => (tr("Not installed"), tr("Tick it to install here"), 0, 0, -1.0),
+        };
+    }
+    if running(app, i) && pl.act.acts() {
+        return (trf("{} is running", &[&p.name]), tr("Close it to go on"), 2, 0, -1.0);
+    }
+    let m = app.manifest.as_ref().expect("planned with a manifest");
+    match (pl.act, state) {
+        (Act::Install, _) => (trf("Will install {}", &[&v]), tr("New install"), 1, 0, -1.0),
+        (Act::Replace, _) => (tr("Copied by hand"), trf("Replaced by a clean {}", &[&v]), 2, 0, -1.0),
+        (Act::Update, State::Recorded(r)) => {
+            let a = if r.release == v { v.clone() } else { format!("{} → {v}", r.release) };
+            let n = r.monsters().count();
+            let b = if n < m.monsters().count() {
+                trn("{} monster → all of them", "{} monsters → all of them", n)
+            } else {
+                tr("Update")
+            };
+            (a, b, 1, 0, -1.0)
+        }
+        (Act::Repair, _) => {
+            let files = app.damaged.get(&p.id()).map_or(0, |d| d.1);
+            let missing =
+                pl.plan.changes.iter().any(|c| matches!(&c.action, Action::Update { from } if *from == c.version));
+            let a = if files > 0 {
+                trn("{} file damaged", "{} files damaged", files)
+            } else if !missing && !pl.plan.legacy.is_empty() {
+                tr("Old folder left")
+            } else {
+                tr("Files missing")
+            };
+            (a, trf("Repaired with {}", &[&v]), 2, 0, -1.0)
+        }
+        (Act::Newer, State::Recorded(r)) => (r.release.clone(), trf("Newer than {}", &[&v]), 0, 0, -1.0),
+        (Act::Unreadable, _) => (tr("Unreadable install record"), tr("Left as it is"), 2, 0, -1.0),
+        _ => (v, tr("Up to date"), 3, 1, -1.0),
     }
 }
 
-fn row_progress(app: &App, name: &str) -> f32 {
-    if app.busy && app.progress.package == name && app.progress.total > 0 {
-        app.progress.done as f32 / app.progress.total as f32
-    } else {
-        -1.0
-    }
-}
-
-fn refresh(app: &mut App, ui: &AppWindow) {
-    // places
-    let rows: Vec<PlaceRow> = app
-        .places
-        .iter()
-        .zip(&app.states)
-        .map(|(p, s)| {
-            let (sub, warn) = place_sub(p, s);
-            PlaceRow {
-                id: p.id().into(),
+fn place_items(app: &App) -> Vec<PlaceItem> {
+    (0..app.places.len())
+        .map(|i| {
+            let p = &app.places[i];
+            let (status, status_sub, tone, status_icon, progress) = row_status(app, i);
+            let mut chips: Vec<String> = vec![];
+            if !p.chip.is_empty() {
+                chips.push(p.chip.clone());
+            }
+            if p.custom {
+                chips.push(tr("Added"));
+            }
+            let mut notes = vec![];
+            if has_legacy(app, i) && app.busy.as_ref().is_none_or(|b| !b.places.contains(&i)) {
+                notes.push(tr("Old “MH4U Port” folder: removed by the next install"));
+            }
+            if let State::Unreadable(why) = &app.states[i] {
+                notes.push(why.clone());
+            }
+            for (_, label, why) in blocked_saves(app, &[i]) {
+                notes.push(trf("{} can't be updated: {}", &[&label, &why]));
+            }
+            let held = !matches!(app.states[i], State::Empty);
+            let kind = match p.kind {
+                places::Kind::Ryujinx | places::Kind::Yuzu => 0,
+                places::Kind::Recomp => 1,
+                places::Kind::SdCard => 2,
+                places::Kind::Folder => 3,
+            };
+            let open_label = if held && p.found() {
+                tr("Open the mod folder")
+            } else if p.kind == places::Kind::SdCard {
+                tr("Open the card")
+            } else {
+                tr("Open the folder")
+            };
+            PlaceItem {
                 name: p.name.clone().into(),
-                sub: sub.into(),
-                ticked: app.settings.ticked.contains(&p.id()) && p.found(),
-                enabled: p.found() && !app.busy,
-                warn,
+                chips: strings(chips),
+                path: p.root.display().to_string().into(),
+                kind,
+                ticked: ticked(app, i),
+                can_tick: p.found() && app.busy.is_none(),
+                notes: strings(notes),
+                status: status.into(),
+                status_sub: status_sub.into(),
+                tone,
+                status_icon,
+                progress,
+                can_verify: verifiable(app, i),
+                open_label: open_label.into(),
+                can_remove: p.found()
+                    && held
+                    && app.manifest.is_some()
+                    && !matches!(app.states[i], State::Unreadable(_)),
+                can_forget: p.custom,
             }
         })
-        .collect();
-    ui.set_places(model(rows));
-    let custom: Vec<PlaceRow> = app
-        .places
-        .iter()
-        .filter(|p| p.custom)
-        .map(|p| PlaceRow {
-            id: p.id().into(),
-            name: p.name.clone().into(),
-            sub: p.root.display().to_string().into(),
-            ticked: false,
-            enabled: true,
-            warn: false,
+        .collect()
+}
+
+fn info_item(
+    id: &str,
+    tone: i32,
+    title: String,
+    text: String,
+    action: String,
+    primary: bool,
+    closable: bool,
+) -> InfoItem {
+    InfoItem {
+        id: id.into(),
+        tone,
+        title: title.into(),
+        text: text.into(),
+        action: action.into(),
+        primary,
+        closable,
+        progress: -1.0,
+    }
+}
+
+fn infobars(app: &App) -> Vec<InfoItem> {
+    let mut out = vec![];
+    let rel = app.manifest.as_ref().map_or_else(String::new, |m| m.release.clone());
+    if let (Some(f), Some(u)) = (app.updating, &app.update) {
+        let (title, text) = if f >= 1.0 {
+            (tr("Restarting…"), String::new())
+        } else {
+            let size = u.size();
+            (
+                trf("Updating the installer to {}", &[&u.version]),
+                trf("{} of {}", &[&human((f as f64 * size as f64) as u64), &human(size)]),
+            )
+        };
+        let mut b = info_item("updating", 0, title, text, String::new(), false, false);
+        b.progress = f.min(1.0);
+        out.push(b);
+    } else if let Some(u) = &app.update {
+        if too_new(app) {
+            out.push(info_item(
+                "update",
+                2,
+                trf("Release {} needs a newer installer.", &[&rel]),
+                trf("Installer {} is out ({}): it replaces this one and restarts.", &[&u.version, &human(u.size())]),
+                tr("Update the installer"),
+                true,
+                false,
+            ));
+        } else if !app.update_dismissed {
+            out.push(info_item(
+                "update",
+                0,
+                trf("Installer {} is out.", &[&u.version]),
+                trf("{} · it replaces this one and restarts.", &[&human(u.size())]),
+                tr("Update"),
+                false,
+                true,
+            ));
+        }
+    } else if let Some(m) = app.manifest.as_ref().filter(|_| too_new(app)) {
+        out.push(info_item(
+            "installer-page",
+            2,
+            trf("Release {} needs installer {} or newer.", &[&rel, &m.installer_min]),
+            tr("Download the new installer from its release page."),
+            tr("Open the page"),
+            true,
+            false,
+        ));
+    }
+    match &app.load {
+        Load::Offline => out.push(info_item(
+            "retry",
+            3,
+            tr("Can't reach GitHub."),
+            tr("Check the connection. The places still show what they hold."),
+            tr("Try again"),
+            false,
+            false,
+        )),
+        Load::Broken(e) => {
+            out.push(info_item("retry", 3, tr("The release can't be read."), e.clone(), tr("Try again"), false, false))
+        }
+        _ => {}
+    }
+    if let Some(m) = &app.manifest
+        && !app.notice_dismissed
+        && (0..app.places.len()).any(|i| {
+            ticked(app, i)
+                && act(app, i) == Act::Update
+                && record_of(app, i).is_some_and(|r| r.monsters().count() < m.monsters().count())
         })
+    {
+        out.push(info_item(
+            "notice",
+            0,
+            tr("Everything comes together now."),
+            tr("The mod now installs whole: every monster, map and quest. A place that held only some monsters gets the rest."),
+            String::new(),
+            false,
+            true,
+        ));
+    }
+    if let Some(i) = &app.info {
+        let label = i.action.as_ref().map_or_else(String::new, |a| a.0.clone());
+        out.push(info_item("info", i.tone, i.title.clone(), i.text.clone(), label, false, true));
+    }
+    out
+}
+
+/// The footer: what the button does, and the button.
+struct Foot {
+    icon: i32,
+    title: String,
+    sub: String,
+    warn: String,
+    action: String,
+    primary: bool,
+    enabled: bool,
+}
+
+fn foot(icon: i32, title: String, sub: String, action: String, primary: bool, enabled: bool) -> Foot {
+    Foot { icon, title, sub, warn: String::new(), action, primary, enabled }
+}
+
+fn footer(app: &App, ui: &AppWindow) {
+    let f = footer_of(app, ui);
+    ui.set_foot_icon(f.icon);
+    ui.set_foot_title(f.title.into());
+    ui.set_foot_sub(f.sub.into());
+    ui.set_foot_warn(f.warn.into());
+    ui.set_foot_action(f.action.into());
+    ui.set_foot_primary(f.primary);
+    ui.set_foot_enabled(f.enabled);
+}
+
+fn footer_of(app: &App, ui: &AppWindow) -> Foot {
+    if let Some(b) = &app.busy {
+        let name = |k: usize| b.places.get(k).map_or_else(String::new, |&i| app.places[i].full_name());
+        let n = b.places.len();
+        let of = |t: String| if n > 1 { trf("{} ({} of {})", &[&t, &(b.k + 1), &n]) } else { t };
+        let v = app.manifest.as_ref().map_or_else(String::new, |m| m.release.clone());
+        let (title, sub, f) = match (b.job, b.stage) {
+            (Job::Verify, _) => (
+                of(trf("Verifying {}", &[&name(b.k)])),
+                tr("Each file checked against its checksum in the install record"),
+                (b.k as f32 + b.frac) / n as f32,
+            ),
+            (_, Stage::Download) => {
+                let secs = b.started.elapsed().as_secs_f64().max(0.1);
+                let speed = b.bytes as f64 / secs;
+                let left = b.total.saturating_sub(b.bytes) as f64 / speed.max(1.0);
+                let eta = if b.bytes == 0 {
+                    String::new()
+                } else if left < 1.5 {
+                    tr("almost done")
+                } else {
+                    trf("about {} s left", &[&(left.ceil() as u64)])
+                };
+                let mbs = format!("{:.1}", speed / 1e6).replace('.', &tr("."));
+                (
+                    trf("Downloading release {}", &[&v]),
+                    trf("{} of {} · {} MB/s · {}", &[&human(b.bytes), &human(b.total), &mbs, &eta]),
+                    if b.total > 0 { b.bytes as f32 / b.total as f32 * 0.85 } else { 0.0 },
+                )
+            }
+            (Job::Remove, _) => (trf("Removing the mod from {}", &[&name(b.k)]), tr("Deleting its files"), b.frac),
+            (_, Stage::Install) => {
+                let (from, span) = if b.skip_download { (0.0, 0.97) } else { (0.85, 0.12) };
+                (
+                    of(trf("Installing into {}", &[&name(b.k)])),
+                    tr("Checking every file, then swapping the folder in"),
+                    from + span * (b.k as f32 + b.frac) / n as f32,
+                )
+            }
+            (_, Stage::Saves) => (
+                trf("Updating the save · {}", &[&b.save.2]),
+                tr("A backup was made first"),
+                0.97 + 0.03 * b.save.0 as f32 / b.save.1.max(1) as f32,
+            ),
+        };
+        ui.set_foot_progress(f.clamp(0.0, 1.0));
+        return foot(0, title, sub, String::new(), false, true);
+    }
+    let found: Vec<usize> = (0..app.places.len()).filter(|&i| app.places[i].found()).collect();
+    let tick: Vec<usize> = found.iter().copied().filter(|&i| ticked(app, i)).collect();
+    let act = acting(app);
+    let verb_now = if act.is_empty() { tr("Install") } else { verb(app, &act) };
+    let Some(m) = &app.manifest else {
+        return match &app.load {
+            Load::Loading => foot(3, tr("Looking for the latest release…"), tr("Asking GitHub"), verb_now, true, false),
+            _ => foot(0, tr("Waiting for the release"), tr("The mod downloads from GitHub."), verb_now, true, false),
+        };
+    };
+    if too_new(app) {
+        let sub = trf("Release {} needs installer {} or newer.", &[&m.release, &m.installer_min]);
+        return foot(0, tr("Update the installer first"), sub, verb_now, true, false);
+    }
+    if found.is_empty() {
+        let sub = tr("Add a folder, or insert the SD card and look again.");
+        return foot(0, tr("Nowhere to install yet"), sub, verb_now, true, false);
+    }
+    if tick.is_empty() {
+        return foot(0, tr("Tick where to install"), tr("Nothing is ticked."), verb_now, true, false);
+    }
+    if act.is_empty() {
+        let sub = trf("Release {} in {}.", &[&m.release, &names(&full_names(app, &tick))]);
+        let can = tick.iter().any(|&i| verifiable(app, i));
+        return foot(1, tr("Everything is up to date"), sub, tr("Verify files"), false, can);
+    }
+    let run: BTreeSet<String> = act.iter().filter(|&&i| running(app, i)).map(|&i| app.places[i].name.clone()).collect();
+    if !run.is_empty() {
+        let run: Vec<String> = run.into_iter().collect();
+        let sub = tr("The game must not run while its files change. The button wakes up when it closes.");
+        return foot(2, trf("Close {} to go on", &[&names(&run)]), sub, verb_now, true, false);
+    }
+    let by = |acts: &[Act]| -> Vec<String> {
+        act.iter().filter(|&&i| acts.contains(&self::act(app, i))).map(|&i| app.places[i].full_name()).collect()
+    };
+    let mut parts = vec![];
+    let installs = by(&[Act::Install, Act::Replace]);
+    if !installs.is_empty() {
+        parts.push(trf("Install into {}", &[&names(&installs)]));
+    }
+    let updates = by(&[Act::Update]);
+    if !updates.is_empty() {
+        parts.push(trf("Update {} to {}", &[&names(&updates), &m.release]));
+    }
+    let repairs = by(&[Act::Repair]);
+    if !repairs.is_empty() {
+        parts.push(trf("Repair {}", &[&names(&repairs)]));
+    }
+    let size = download_size(app, &act);
+    let mut sub =
+        vec![if size == 0 { tr("Nothing to download (in the cache)") } else { trf("{} to download", &[&human(size)]) }];
+    let sv = save_jobs(app, &act).len();
+    sub.push(if sv > 0 {
+        trn("{} save updated, backed up first", "{} saves updated, backed up first", sv)
+    } else {
+        tr("saves untouched")
+    });
+    let mut warn = vec![];
+    let bl = blocked_saves(app, &act).len();
+    if bl > 0 {
+        warn.push(trn("{} save left as it is", "{} saves left as they are", bl));
+    }
+    if m.prerelease {
+        warn.push(tr("pre-release"));
+    }
+    let mut f = foot(0, parts.join(" · "), sub.join(" · "), verb(app, &act), true, true);
+    if !warn.is_empty() {
+        f.warn = format!(" · {}", warn.join(" · "));
+    }
+    f
+}
+
+fn refresh(app: &App, ui: &AppWindow) {
+    ui.set_places(model(place_items(app)));
+    ui.set_busy(app.busy.is_some());
+    ui.set_looking(app.looking);
+    ui.set_infobars(model(infobars(app)));
+    footer(app, ui);
+}
+
+fn refresh_all(app: &App, ui: &AppWindow) {
+    refresh_release(app, ui);
+    refresh(app, ui);
+}
+
+// ------------------------------------------------------------------------------------------ dialogs
+
+#[derive(Default)]
+struct Spec {
+    title: String,
+    lead: String,
+    secs: Vec<(Sec, Option<Do>)>,
+    text: String,
+    steps: Vec<String>,
+    details: String,
+    report: bool,
+    ok: String,
+    ok_disabled: bool,
+    cancel: String,
+    hero: bool,
+}
+
+fn open_dialog(app: &mut App, ui: &AppWindow, d: Dlg, s: Spec) {
+    app.dlg = d;
+    app.dlg_links = s.secs.iter().map(|(_, l)| l.clone()).collect();
+    ui.set_dlg_title(s.title.into());
+    ui.set_dlg_lead(s.lead.into());
+    ui.set_dlg_secs(model(s.secs.into_iter().map(|(x, _)| x).collect()));
+    ui.set_dlg_text(s.text.into());
+    ui.set_dlg_steps(strings(s.steps));
+    ui.set_dlg_details(s.details.into());
+    ui.set_dlg_report(s.report);
+    ui.set_dlg_ok(s.ok.into());
+    ui.set_dlg_ok_enabled(!s.ok_disabled);
+    ui.set_dlg_cancel(s.cancel.into());
+    ui.set_dlg_hero(s.hero);
+    ui.set_copied(false);
+    ui.set_dialog(1);
+}
+
+fn close_dialog(app: &mut App, ui: &AppWindow) {
+    app.dlg = Dlg::Close;
+    ui.set_dialog(0);
+}
+
+/// "Install 4.0.0?": only when more than the mod's files change (saves, a copy by hand, the old folder, a
+/// pre-release, the release's own warnings).
+fn confirm(app: &mut App, ui: &AppWindow) {
+    let act = acting(app);
+    let Some(m) = app.manifest.clone() else { return };
+    if act.is_empty() {
+        return;
+    }
+    let v = m.release.clone();
+    let mut secs = vec![];
+    let sv = save_jobs(app, &act);
+    if !sv.is_empty() {
+        let mut lines: Vec<String> = sv
+            .iter()
+            .map(|(i, f)| {
+                trf("{} · {}: its items and gear move to {}'s IDs.", &[&app.places[*i].full_name(), &f.label, &v])
+            })
+            .collect();
+        lines.push(tr("A copy of each save is made first."));
+        let title = trn("{} save is updated", "{} saves are updated", sv.len());
+        secs.push((sec(2, 1, title, lines, tr("Open the backups folder")), Some(Do::Backups)));
+    }
+    let bl = blocked_saves(app, &act);
+    if !bl.is_empty() {
+        let lines = bl
+            .iter()
+            .map(|(i, l, why)| {
+                trf("{} · {}: {}. Its ported items and gear may break.", &[&app.places[*i].full_name(), l, why])
+            })
+            .collect();
+        let title = trn("{} save is left as it is", "{} saves are left as they are", bl.len());
+        secs.push((sec(1, 2, title, lines, String::new()), None));
+    }
+    for &i in &act {
+        let name = app.places[i].full_name();
+        if act_is(app, i, Act::Replace) {
+            let t = trf("{}: a copy extracted by hand", &[&name]);
+            secs.push((
+                sec(1, 2, t, vec![tr("It is deleted, then the release is installed clean.")], String::new()),
+                None,
+            ));
+        }
+        if has_legacy(app, i) {
+            let t = trf("{}: the old “MH4U Port” folder", &[&name]);
+            let l = tr("The mod's name before 2.0.0. It is deleted, or the game would load the mod twice.");
+            secs.push((sec(1, 2, t, vec![l], String::new()), None));
+        }
+    }
+    if m.prerelease {
+        let l = tr(
+            "A test build of the next release: it may contain bugs, and it can change the save in ways a later release does not.",
+        );
+        secs.push((sec(1, 2, tr("A pre-release"), vec![l], String::new()), None));
+    }
+    let w = m.shown_warnings();
+    if !w.is_empty() {
+        secs.push((sec(1, 2, trf("About release {}", &[&v]), w, String::new()), None));
+    }
+    let acts: Vec<Act> = act.iter().map(|&i| self::act(app, i)).collect();
+    let title = if acts.iter().any(|x| matches!(x, Act::Install | Act::Replace)) {
+        trf("Install {}?", &[&v])
+    } else if acts.contains(&Act::Update) {
+        trf("Update to {}?", &[&v])
+    } else {
+        tr("Repair the mod?")
+    };
+    let size = download_size(app, &act);
+    let dl = if size == 0 { tr("nothing to download") } else { trf("{} to download", &[&human(size)]) };
+    let lead = format!("{} · {dl}", names(&full_names(app, &act)));
+    let ok = verb(app, &act);
+    open_dialog(app, ui, Dlg::Confirm, Spec { title, lead, secs, ok, cancel: tr("Cancel"), ..Default::default() });
+}
+
+fn act_is(app: &App, i: usize, a: Act) -> bool {
+    act(app, i) == a
+}
+
+/// The button: install, update or repair the ticked places, or verify them when all are up to date.
+fn go(app: &mut App, ui: &AppWindow) {
+    if app.busy.is_some() || app.manifest.is_none() {
+        return;
+    }
+    let act = acting(app);
+    if act.is_empty() {
+        let list: Vec<usize> = (0..app.places.len()).filter(|&i| ticked(app, i) && verifiable(app, i)).collect();
+        if !list.is_empty() {
+            start_verify(app, ui, list);
+        }
+        return;
+    }
+    if act.iter().any(|&i| running(app, i)) {
+        return;
+    }
+    let bl = blocked_saves(app, &act);
+    // a save that cannot be updated: the first press only says so, the next goes on without it
+    if !bl.is_empty() && !app.warned_blocked {
+        app.warned_blocked = true;
+        let n = bl.len();
+        let secs = bl
+            .iter()
+            .map(|(i, l, why)| {
+                (sec(1, 2, format!("{} · {l}", app.places[*i].full_name()), vec![why.clone()], String::new()), None)
+            })
+            .collect();
+        let text = trn(
+            "Going on leaves it as it is, which may break its ported items and gear. Check it first (another tool's data, a newer release, the game running), then press the button again to go on without it.",
+            "Going on leaves them as they are, which may break their ported items and gear. Check them first (another tool's data, a newer release, the game running), then press the button again to go on without them.",
+            n,
+        );
+        let title = trn("A save can't be updated", "{} saves can't be updated", n);
+        open_dialog(app, ui, Dlg::Close, Spec { title, secs, text, ok: tr("Close"), ..Default::default() });
+        refresh(app, ui);
+        return;
+    }
+    let m = app.manifest.as_ref().expect("checked above");
+    let ask = !bl.is_empty()
+        || !save_jobs(app, &act).is_empty()
+        || act.iter().any(|&i| act_is(app, i, Act::Replace) || has_legacy(app, i))
+        || m.prerelease
+        || !m.shown_warnings().is_empty();
+    if ask { confirm(app, ui) } else { start_install(app, ui, None) }
+}
+
+fn ready_dialog(app: &mut App, ui: &AppWindow, list: &[(String, places::Kind, String)]) {
+    let v = app.manifest.as_ref().map_or_else(String::new, |m| m.release.clone());
+    let all: Vec<String> = list.iter().map(|d| d.0.clone()).collect();
+    // the emulators by name ("Ryujinx" twice is one)
+    let emus: Vec<String> = list
+        .iter()
+        .filter(|d| d.1 != places::Kind::SdCard)
+        .map(|d| d.2.clone())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
         .collect();
-    ui.set_custom_places(model(custom));
+    let mut steps = vec![];
+    if !emus.is_empty() {
+        steps.push(trf("Start MHGU in {}. The mod loads by itself.", &[&names(&emus)]));
+    }
+    if list.iter().any(|d| d.1 == places::Kind::SdCard) {
+        steps.push(tr("Put the SD card back in the Switch and start MHGU through Atmosphère."));
+    }
+    steps.push(tr("The new quests wait on the quest boards."));
+    steps.push(trf("Online, everyone in the group needs release {}.", &[&v]));
+    let lead = trf("MHGU Definitive Edition {} is in {}.", &[&v, &names(&all)]);
+    let s = Spec { title: tr("Ready to hunt!"), lead, steps, ok: tr("Done"), hero: true, ..Default::default() };
+    open_dialog(app, ui, Dlg::Close, s);
+}
+
+/// Where the mod's files are in a place.
+fn mod_dir(app: &App, p: &Place) -> PathBuf {
+    let mod_folder = app.manifest.as_ref().map_or(MOD_FOLDER, |m| &m.mod_folder);
+    p.record_path(mod_folder).parent().map_or_else(|| p.root.clone(), Path::to_path_buf)
+}
+
+fn remove_dialog(app: &mut App, ui: &AppWindow, i: usize) {
+    let Some(p) = app.places.get(i).cloned() else { return };
+    let mut what = mod_dir(app, &p).display().to_string();
+    if p.kind == places::Kind::SdCard {
+        what += &tr(" (only the mod's own files: other mods stay)");
+    }
+    let mut secs = vec![(sec(3, 0, tr("Deleted"), vec![what], String::new()), None)];
+    if !app.saves[i].is_empty() {
+        let l = tr(
+            "It is plain MHGU already. What the mod added waits in its own save files (mhgu_de_1.bin …) for a reinstall.",
+        );
+        secs.push((sec(5, 3, tr("The save stays playable"), vec![l], String::new()), None));
+    }
+    let run = running(app, i);
+    if run {
+        secs.push((sec(1, 2, trf("{} is running", &[&p.name]), vec![tr("Close it first.")], String::new()), None));
+    }
+    let title = trf("Remove the mod from {}?", &[&p.full_name()]);
+    let s = Spec { title, secs, ok: tr("Remove"), ok_disabled: run, cancel: tr("Cancel"), ..Default::default() };
+    open_dialog(app, ui, Dlg::Remove(i), s);
+}
+
+fn fail_dialog(app: &mut App, ui: &AppWindow, what: &str, e: &str, reached: bool) {
+    app.last_error = format!("{what}: {e}");
+    let text = if reached {
+        tr(
+            "The places done before are installed; the one it stopped in keeps its old files. Try again later, or report it.",
+        )
+    } else {
+        tr("Nothing was changed: no place had been reached yet. Try again later, or report it.")
+    };
+    let s = Spec {
+        title: tr("The install failed"),
+        secs: vec![(sec(4, 4, what.to_string(), vec![e.to_string()], String::new()), None)],
+        text,
+        details: report::scrub(&app.last_error),
+        report: true,
+        ok: tr("Close"),
+        ..Default::default()
+    };
+    open_dialog(app, ui, Dlg::Close, s);
+}
+
+fn open_settings(app: &mut App, ui: &AppWindow) {
     ui.set_version(mhgu_de_core::VERSION.into());
     ui.set_set_prereleases(app.settings.prereleases);
     ui.set_set_check_updates(app.settings.check_updates);
-    let mut langs: Vec<SharedString> = vec![tr("System language").into()];
-    langs.extend(i18n::LANGS.iter().map(|(_, n)| SharedString::from(*n)));
-    ui.set_languages(model(langs));
+    let mut langs = vec![tr("System language")];
+    langs.extend(i18n::LANGS.iter().map(|(_, n)| n.to_string()));
+    ui.set_languages(strings(langs));
     ui.set_language_index(if app.settings.language.is_empty() {
         0
     } else {
         i18n::index_of(&app.settings.language) as i32 + 1
     });
-    // update card
-    match &app.update {
-        Some(u) => {
-            ui.set_update_shown(true);
-            ui.set_update_title(trf("Installer {} is out", &[&u.version]).into());
-            ui.set_update_sub(human(u.size()).into());
-        }
-        None => ui.set_update_shown(false),
-    }
-    let Some(m) = app.manifest.clone() else {
-        ui.set_has_release(false);
-        ui.set_release_line(tr("No release").into());
-        ui.set_rows(model(vec![]));
-        ui.set_list_sub("".into());
-        ui.set_summary("".into());
-        ui.set_summary_sub("".into());
-        ui.set_action(tr("Install").into());
-        ui.set_action_enabled(false);
-        return;
-    };
-    // the "What's new" link: only with a release page to open (a local release has none)
-    ui.set_has_release(app.release.as_ref().is_some_and(|r| !r.page.is_empty()));
-    let pre = if m.prerelease { format!(" ({})", tr("pre-release")) } else { String::new() };
-    ui.set_release_line(format!("{}{pre} ·", trf("Release {}", &[&m.release])).into());
-    // plans of the ticked places
-    let t = ticked(app);
-    app.plans = t
-        .iter()
-        .map(|&i| {
-            let (s, p) = apply::plan_for(&app.places[i], &m, &app.wanted, false);
-            (i, s, p)
-        })
-        .collect();
-    // rows: core, then each monster followed by the packages it is the first to require
-    let mut rows = vec![];
-    let mut shown: BTreeSet<String> = BTreeSet::new();
-    let core = m.core();
-    let (v, tone, _) = status(app, &core.name, &core.version);
-    rows.push(PkgRow {
-        title: tr("Core").into(),
-        sub: tr("Needed by every monster").into(),
-        sub_tone: 0,
-        size: human(core.size).into(),
-        version: v.into(),
-        version_tone: tone,
-        on: true,
-        locked: true,
-        dep: false,
-        icon: Image::default(),
-        has_icon: false,
-        monogram: "C".into(),
-        progress: row_progress(app, &core.name),
-    });
-    for p in m.tickable() {
-        let (v, tone, removed) = status(app, &p.name, &p.version);
-        let mut sub =
-            if removed { tr("Will be removed · take off its gear in game first") } else { p.shown_subtitle() };
-        let mut sub_tone = if removed { 2 } else { 0 };
-        if app.busy && app.progress.package == p.name {
-            sub = app.progress.text.clone();
-            sub_tone = 1;
-        }
-        let icon = p.icon.as_ref().and_then(|_| app.icons.get(&p.name)).cloned();
-        rows.push(PkgRow {
-            title: p.shown_title().into(),
-            sub: sub.into(),
-            sub_tone,
-            size: human(p.size).into(),
-            version: v.into(),
-            version_tone: tone,
-            on: app.wanted.contains(&p.name),
-            locked: app.busy,
-            dep: false,
-            has_icon: icon.is_some(),
-            icon: icon.unwrap_or_default(),
-            monogram: monogram(&p.title).into(),
-            progress: row_progress(app, &p.name),
-        });
-        for r in p.requires.iter().filter(|_| p.kind != Kind::Bundle) {
-            // a bundle's card lists no maps
-            let Some(d) = m.package(r) else { continue };
-            if !shown.insert(r.clone()) {
-                continue;
-            }
-            let (v, tone, _) = status(app, &d.name, &d.version);
-            let others: Vec<String> =
-                m.needed_by(r).into_iter().filter(|o| o.name != p.name).map(|o| o.shown_title()).collect();
-            let kind = if d.kind == Kind::Map { tr("map") } else { tr("shared files") };
-            let sub = if others.is_empty() { kind } else { trf("{} · also for {}", &[&kind, &others.join(", ")]) };
-            rows.push(PkgRow {
-                title: d.shown_title().into(),
-                sub: if app.busy && app.progress.package == d.name {
-                    app.progress.text.clone().into()
-                } else {
-                    sub.into()
-                },
-                sub_tone: if app.busy && app.progress.package == d.name { 1 } else { 0 },
-                size: human(d.size).into(),
-                version: v.into(),
-                version_tone: tone,
-                on: false,
-                locked: true,
-                dep: true,
-                icon: Image::default(),
-                has_icon: false,
-                monogram: monogram(&d.title).into(),
-                progress: row_progress(app, &d.name),
-            });
-        }
-    }
-    ui.set_rows(model(rows));
-    let n = m.monsters().count();
-    ui.set_list_sub(trf("{} in this release · each brings the map it needs", &[&n]).into());
-    // summary and action
-    let changes: usize =
-        app.plans.iter().map(|(_, _, p)| p.changes.len() + usize::from(p.changes.is_empty() && !p.is_empty())).sum();
-    let removals: usize = app.plans.iter().map(|(_, _, p)| p.removals().count()).sum();
-    let download: u64 = download_set(app).iter().filter_map(|n| m.package(n)).map(|p| p.size).sum();
-    if t.is_empty() {
-        ui.set_summary(tr("Nothing ticked").into());
-        ui.set_summary_sub(tr("· tick where to install").into());
-        ui.set_action(tr("Install").into());
-        ui.set_action_enabled(false);
-    } else if changes == 0 {
-        ui.set_summary(tr("Up to date").into());
-        ui.set_summary_sub("".into());
-        ui.set_action(tr("Up to date").into());
-        ui.set_action_enabled(false);
-    } else {
-        let mut sub = format!("· {}", human(download));
-        if removals > 0 {
-            sub += &format!(" · {}", trn("{} removal", "{} removals", removals));
-        }
-        ui.set_summary(trn("{} change", "{} changes", changes).into());
-        ui.set_summary_sub(sub.into());
-        ui.set_action(trn("Install {} change", "Install {} changes", changes).into());
-        ui.set_action_enabled(!app.busy);
-    }
-}
-
-/// The packages to download for every ticked place's plan, once each.
-fn download_set(app: &App) -> Vec<String> {
-    app.plans.iter().flat_map(|(_, _, p)| p.to_extract()).collect::<BTreeSet<_>>().into_iter().collect()
-}
-
-// ------------------------------------------------------------------------------------------ actions
-
-fn message(ui: &AppWindow, title: &str, lines: Vec<Line>) {
-    ui.set_dialog_title(title.into());
-    ui.set_dialog_lines(model(lines));
+    let scales = SCALES.iter().map(|&s| if s == 100 { tr("100 % (the system's)") } else { format!("{s} %") }).collect();
+    ui.set_scales(strings(scales));
+    ui.set_scale_index(SCALES.iter().position(|&s| s == app.settings.ui_scale).unwrap_or(1) as i32);
+    app.dlg = Dlg::Close;
     ui.set_dialog(2);
 }
 
-/// The saves of the planned places: what each needs (the release's migrations, the cleaning of the monsters that
-/// leave), and the ones that cannot be migrated.
-/// a save, whether its steps apply, whether it is split, and the cleaning it gets
-type SaveJob = (Found, bool, bool, Option<(Owned, Clean)>);
+// ------------------------------------------------------------------------------------------ jobs
 
-struct SaveWork {
-    jobs: Vec<SaveJob>,
-    blocked: Vec<(String, String)>,
-    holds_gear: bool,
+fn new_busy(job: Job, places: Vec<usize>, stage: Stage, total: u64, first: bool) -> Busy {
+    Busy {
+        job,
+        places,
+        k: 0,
+        stage,
+        frac: 0.0,
+        bytes: 0,
+        total,
+        started: Instant::now(),
+        skip_download: stage != Stage::Download,
+        save: (0, 0, String::new()),
+        bad: HashMap::new(),
+        first,
+    }
 }
 
-fn clean_mode(i: i32) -> Option<Clean> {
-    match i {
-        0 => Some(Clean::Unequip),
-        1 => Some(Clean::RemoveWorn),
-        2 => Some(Clean::RemoveAll),
-        _ => None,
+/// A progress callback that reaches the window at most once per 1/200 of the way: `f` gets the share done.
+fn throttled(f: impl Fn(f32)) -> impl Fn(u64, u64) {
+    let last = AtomicU32::new(u32::MAX);
+    move |done, total| {
+        let share = if total > 0 { done as f32 / total as f32 } else { 0.0 };
+        let step = (share * 200.0) as u32;
+        if last.swap(step, Ordering::Relaxed) != step {
+            f(share);
+        }
     }
 }
 
-fn save_work(app: &App, m: &Manifest, plans: &[(usize, State, PlacePlan)]) -> Result<SaveWork, String> {
-    let steps = saves::steps(m)?;
-    let fmt = saves::format(m);
-    let mut w = SaveWork { jobs: vec![], blocked: vec![], holds_gear: false };
-    for (i, _, plan) in plans {
-        let mut leaving = Owned::default();
-        for c in plan.removals().filter(|c| c.kind == Kind::Monster) {
-            leaving.add(&saves::owned(m, &c.package));
-        }
-        let held = std::collections::BTreeMap::from([("leaving".to_string(), leaving.clone())]);
-        for f in saves::find(&app.places[*i]) {
-            let gear = !leaving.is_empty() && !saves::holds(&f.file, &held, fmt.as_deref()).is_empty();
-            w.holds_gear |= gear;
-            match saves::need(&f.file, &steps, fmt.as_deref()) {
-                Need::Blocked(why) => w.blocked.push((f.label.clone(), why)),
-                need => {
-                    let clean = clean_mode(app.clean_index).filter(|_| gear).map(|c| (leaving.clone(), c));
-                    let (migrate, split) = (need.steps(), need.split());
-                    if migrate || split || clean.is_some() {
-                        w.jobs.push((f, migrate, split, clean));
-                    }
-                }
-            }
-        }
-    }
-    Ok(w)
-}
-
-fn review(app: &mut App, ui: &AppWindow, remove_all: bool) {
-    app.review_remove_all = remove_all;
-    let Some(m) = app.manifest.clone() else { return };
-    let plans: Vec<(usize, State, PlacePlan)> = if remove_all {
-        ticked(app)
-            .into_iter()
-            .map(|i| {
-                let (s, p) = apply::plan_for(&app.places[i], &m, &app.wanted, true);
-                (i, s, p)
-            })
-            .collect()
-    } else {
-        app.plans.clone()
-    };
-    let mut lines = vec![];
-    let mut monster_leaves = false;
-    for (i, s, p) in &plans {
-        if p.is_empty() {
-            continue;
-        }
-        lines.push(line(app.places[*i].name.clone(), 0, true));
-        if let State::Unreadable(why) = s {
-            lines.push(line(why.clone(), 2, false));
-        }
-        if p.replace_hand_install && record::hand_extracted(&app.places[*i], &m.mod_folder) {
-            lines.push(line(
-                tr("An MHGU Definitive Edition folder extracted by hand is there: it is removed, then installed fresh."),
-                2,
-                false,
-            ));
-        }
-        if !p.legacy.is_empty() {
-            lines.push(line(
-                tr("The mod from before 2.0.0, when it was called MH4U Port, is there: it is removed."),
-                2,
-                false,
-            ));
-        }
-        for c in &p.changes {
-            let title = shown_title(&c.kind, &c.title);
-            let what = match &c.action {
-                Action::Add => trf("+ {} {} (new)", &[&title, &c.version]),
-                Action::Update { from } if *from == c.version => {
-                    trf("↻ {} {} (repaired: files were missing)", &[&title, &c.version])
-                }
-                Action::Update { from } => trf("↑ {} {} → {}", &[&title, from, &c.version]),
-                Action::Remove { version } => trf("− {} {} (removed)", &[&title, version]),
-            };
-            let what =
-                if c.needed_by.is_empty() { what } else { trf("{} · for {}", &[&what, &c.needed_by.join(", ")]) };
-            monster_leaves |= c.kind == Kind::Monster && matches!(c.action, Action::Remove { .. });
-            lines.push(line(what, if matches!(c.action, Action::Remove { .. }) { 2 } else { 0 }, false));
-        }
-        if p.changes.is_empty() {
-            lines.push(line(trf("Moves to release {} (nothing to download)", &[&m.release]), 0, false));
-        }
-    }
-    if lines.is_empty() {
-        return;
-    }
-    match save_work(app, &m, &plans) {
-        Ok(w) => {
-            if !w.jobs.is_empty() || !w.blocked.is_empty() {
-                lines.push(line(tr("Saves"), 0, true));
-            }
-            for (f, migrate, split, clean) in &w.jobs {
-                let what = match (migrate, clean.as_ref().map(|c| c.1)) {
-                    (false, None) => None,
-                    (true, None) => Some(trf("{}: moved to this release's IDs", &[&f.label])),
-                    (false, Some(_)) => Some(trf("{}: the gear of the monsters that leave is cleaned", &[&f.label])),
-                    _ => Some(trf(
-                        "{}: moved to this release's IDs, the gear of the monsters that leave cleaned",
-                        &[&f.label],
-                    )),
-                };
-                if let Some(what) = what {
-                    lines.push(line(what, 0, false));
-                }
-                if *split {
-                    lines.push(line(
-                        trf("{}: what the mod adds moves into its own save file, MHGU's keeps the rest", &[&f.label]),
-                        0,
-                        false,
-                    ));
-                }
-            }
-            for (label, why) in &w.blocked {
-                lines.push(line(trf("{} cannot be migrated: {}", &[label, why]), 2, false));
-            }
-            if !w.jobs.is_empty() {
-                lines.push(line(
-                    trf("Every save is backed up first, into {}", &[&saves::backup_dir().display()]),
-                    0,
-                    false,
-                ));
-            }
-            ui.set_clean_shown(w.holds_gear);
-        }
-        Err(e) => {
-            lines.push(line(e, 2, false));
-            ui.set_clean_shown(false);
-        }
-    }
-    ui.set_clean_options(model(vec![
-        tr("Unequip only (nothing deleted)").into(),
-        tr("Remove the worn pieces (data loss)").into(),
-        tr("Remove all their items and gear (data loss)").into(),
-        tr("Leave the saves as they are").into(),
-    ]));
-    ui.set_clean_index(app.clean_index);
-    lines.push(line(tr("Before you go on"), 0, true));
-    if monster_leaves {
-        lines.push(line(
-            tr("A monster you remove takes its armor and weapon models with it: take its gear off in game first."),
-            2,
-            false,
-        ));
-    }
-    if m.prerelease {
-        lines.push(line(tr("This is a pre-release: it may contain bugs. Use it at your own discretion."), 2, false));
-    }
-    if !app.settings.warned_online {
-        lines.push(line(tr("Online, everyone in the group needs the same release and the same monsters."), 0, false));
-    }
-    for w in m.shown_warnings() {
-        lines.push(line(w, 2, false));
-    }
-    let running = places::running_emulators();
-    if !running.is_empty() {
-        lines.push(line(
-            trf("Close {} first: the game must not run while its files change.", &[&running.join(", ")]),
-            2,
-            false,
-        ));
-    }
-    if !remove_all {
-        let size: u64 = download_set(app).iter().filter_map(|n| m.package(n)).map(|p| p.size).sum();
-        lines.push(line(trf("Download: {}", &[&human(size)]), 0, false));
-    }
-    app.pending = if remove_all { Pending::RemoveAll } else { Pending::Install };
-    ui.set_dialog_title(if remove_all { tr("Remove the mod") } else { tr("Install these changes?") }.into());
-    ui.set_confirm_label(if remove_all { tr("Remove") } else { tr("Install") }.into());
-    ui.set_dialog_lines(model(lines));
-    ui.set_dialog(1);
-}
-
-fn start_install(app: &mut App, ui: &AppWindow, remove_all: bool) {
-    let running = places::running_emulators();
-    if !running.is_empty() {
-        message(
-            ui,
-            &tr("Close the game first"),
-            vec![line(trf("{} is running: close it, then install again.", &[&running.join(", ")]), 2, false)],
-        );
-        return;
-    }
+/// Install the release into the acting places, or with `remove` take the mod out of that place.
+fn start_install(app: &mut App, ui: &AppWindow, remove: Option<usize>) {
     let (Some(m), Some(rel)) = (app.manifest.clone(), app.release.clone()) else { return };
-    let planned: Vec<(usize, State, PlacePlan)> = ticked(app)
-        .into_iter()
-        .map(|i| {
-            let (s, p) = apply::plan_for(&app.places[i], &m, &app.wanted, remove_all);
-            (i, s, p)
+    let list = match remove {
+        Some(i) => vec![i],
+        None => acting(app),
+    };
+    if app.busy.is_some() || list.is_empty() || list.iter().any(|&i| running(app, i)) {
+        return;
+    }
+    let wanted: BTreeSet<String> = m.packages.iter().map(|p| p.name.clone()).collect();
+    // planned again: the files may have changed since the window last looked
+    let jobs: Vec<(Place, State, PlacePlan)> = list
+        .iter()
+        .map(|&i| {
+            let p = app.places[i].clone();
+            let damaged = app.damaged.get(&p.id()).map(|d| d.0.clone()).unwrap_or_default();
+            let (s, plan) = apply::plan_for(&p, &m, &wanted, remove.is_some(), &damaged);
+            (p, s, plan)
         })
         .collect();
-    let work = match save_work(app, &m, &planned) {
-        Ok(w) => w,
-        Err(e) => {
-            message(ui, &tr("The install failed"), vec![line(e, 2, false)]);
-            return;
-        }
+    let save_list: Vec<(String, Found)> = if remove.is_some() {
+        vec![]
+    } else {
+        save_jobs(app, &list)
+            .into_iter()
+            .map(|(i, f)| (format!("{} · {}", app.places[i].full_name(), f.label), f))
+            .collect()
     };
-    // a save that cannot be migrated: the first pass only warns, the second installs without it
-    let unwarned: Vec<&(String, String)> =
-        work.blocked.iter().filter(|(l, _)| !app.warned_blocked.contains(l)).collect();
-    if !unwarned.is_empty() {
-        let mut lines: Vec<Line> = unwarned.iter().map(|(l, why)| line(trf("{}: {}", &[l, why]), 2, false)).collect();
-        lines.push(line(
-            tr("Installing anyway leaves these saves as they are, which may break their ported items and gear. Close this, check them (another tool's data, a newer release, the game running), then install again to go on without them."),
-            0,
-            false,
-        ));
-        app.warned_blocked.extend(unwarned.iter().map(|(l, _)| l.clone()));
-        message(ui, &tr("Some saves cannot be migrated"), lines);
-        return;
-    }
-    let save_jobs = work.jobs;
-    let steps = saves::steps(&m).unwrap_or_default();
-    let fmt = saves::format(&m);
-    let jobs: Vec<(Place, State, PlacePlan)> =
-        planned.into_iter().map(|(i, s, p)| (app.places[i].clone(), s, p)).filter(|(_, _, p)| !p.is_empty()).collect();
-    if jobs.is_empty() && save_jobs.is_empty() {
-        return;
-    }
-    app.busy = true;
-    app.cancel.store(false, Ordering::Relaxed);
-    app.progress = Progress::default();
-    app.done_places = jobs.iter().filter(|(_, _, p)| !p.keep.is_empty()).map(|(p, _, _)| p.name.clone()).collect();
-    ui.set_phase(1);
-    ui.set_progress(0.0);
-    ui.set_progress_text(tr("Starting…").into());
-    refresh(app, ui);
-    let (src, cancel) = (app.source.clone(), app.cancel.clone());
     let need: Vec<String> =
         jobs.iter().flat_map(|(_, _, p)| p.to_extract()).collect::<BTreeSet<_>>().into_iter().collect();
     let total: u64 = need.iter().filter_map(|n| m.package(n)).map(|p| p.size).sum();
+    let skip = need.is_empty() || in_cache(&m, &need);
+    let first = remove.is_none() && list.iter().any(|&i| matches!(act(app, i), Act::Install | Act::Replace));
+    let job = if remove.is_some() { Job::Remove } else { Job::Install };
+    app.busy = Some(new_busy(job, list, if skip { Stage::Install } else { Stage::Download }, total, first));
+    app.info = None;
+    app.cancel.store(false, Ordering::Relaxed);
+    close_dialog(app, ui);
+    refresh(app, ui);
+    let (src, cancel) = (app.source.clone(), app.cancel.clone());
     std::thread::spawn(move || {
-        let base = std::sync::Mutex::new((String::new(), 0u64));
-        let res = (|| {
+        let reached = AtomicBool::new(false);
+        let res = (|| -> Result<(usize, Vec<String>), (String, String)> {
+            // the bytes of the packages before this one, + this one's
+            let base = std::sync::Mutex::new((String::new(), 0u64));
+            // the window hears of it once per 1/200 of the download
+            let step = throttled(|f| {
+                let all = (f as f64 * total as f64) as u64;
+                later(move |app, ui| {
+                    if let Some(b) = &mut app.busy {
+                        b.bytes = all;
+                    }
+                    footer(app, ui);
+                });
+            });
             let zips = apply::fetch(
                 &src,
                 &rel,
                 &m,
                 &need,
                 &settings::cache_dir(),
-                &|pkg, done, size| {
-                    // bytes of the packages before this one + this one's
+                &|pkg, done, _| {
                     let mut b = base.lock().unwrap();
                     if b.0 != pkg {
                         if !b.0.is_empty() {
-                            let prev = m.package(&b.0).map_or(0, |p| p.size);
-                            b.1 += prev;
+                            b.1 += m.package(&b.0).map_or(0, |p| p.size);
                         }
                         b.0 = pkg.to_string();
                     }
-                    let all = b.1 + done;
-                    let (pkg, title) = (
-                        pkg.to_string(),
-                        m.package(pkg).map_or_else(String::new, |p| shown_title(&p.kind, &p.shown_title())),
-                    );
-                    later(move |app, ui| {
-                        app.progress = Progress {
-                            package: pkg,
-                            done,
-                            total: size,
-                            text: trf("Downloading · {} / {}", &[&human(done), &human(size)]),
-                        };
-                        ui.set_progress(if total > 0 { all as f32 / total as f32 * 0.9 } else { 0.0 });
-                        ui.set_progress_text(
-                            trf("Downloading {} · {} / {}", &[&title, &human(all), &human(total)]).into(),
-                        );
-                        refresh(app, ui);
-                    });
+                    step(b.1 + done, total);
                 },
                 &cancel,
-            )?;
-            let n = jobs.len();
+            )
+            .map_err(|e| (trf("Downloading release {}", &[&m.release]), e))?;
             for (k, (place, state, plan)) in jobs.iter().enumerate() {
-                let name = place.name.clone();
                 later(move |app, ui| {
-                    app.progress = Progress::default();
-                    ui.set_progress(0.9 + 0.1 * k as f32 / n as f32);
-                    ui.set_progress_text(trf("Installing into {} ({} of {})", &[&name, &(k + 1), &n]).into());
+                    if let Some(b) = &mut app.busy {
+                        (b.stage, b.k, b.frac) = (Stage::Install, k, 0.0);
+                    }
                     refresh(app, ui);
                 });
-                apply::install(place, &m, state, plan, &zips, &|_, _, _| {}, &cancel)
-                    .map_err(|e| trf("{}: {}", &[&place.name, &e]))?;
+                reached.store(true, Ordering::Relaxed);
+                let step = throttled(|f| {
+                    later(move |app, ui| {
+                        if let Some(b) = &mut app.busy {
+                            b.frac = f;
+                        }
+                        refresh(app, ui);
+                    })
+                });
+                apply::install(place, &m, state, plan, &zips, &|_, d, t| step(d, t), &cancel)
+                    .map_err(|e| (trf("Installing into {}", &[&place.full_name()]), e))?;
             }
             // the zips of other releases are not needed any more
             apply::prune_cache(&settings::cache_dir(), &m.release);
             // the saves, once the files of their release are in place; one failing does not stop the others
-            let mut errors = vec![];
-            let mut updated = 0;
-            for (f, _, _, clean) in &save_jobs {
-                let label = f.label.clone();
-                later(move |_, ui| ui.set_progress_text(trf("Updating the save {}", &[&label]).into()));
-                let clean = clean.as_ref().map(|(o, c)| (o, *c));
-                match saves::apply(f, &steps, clean, &saves::backup_dir(), &m.release, fmt.as_deref()) {
+            let steps = saves::steps(&m).unwrap_or_default();
+            let fmt = saves::format(&m);
+            let (mut updated, mut errors) = (0, vec![]);
+            let n = save_list.len();
+            for (k, (label, f)) in save_list.iter().enumerate() {
+                let l = label.clone();
+                later(move |app, ui| {
+                    if let Some(b) = &mut app.busy {
+                        (b.stage, b.save) = (Stage::Saves, (k, n, l));
+                    }
+                    footer(app, ui);
+                });
+                match saves::apply(f, &steps, None, &saves::backup_dir(), &m.release, fmt.as_deref()) {
                     Ok(_) => updated += 1,
-                    Err(e) => errors.push(trf("{}: {}", &[&f.label, &e])),
+                    Err(e) => errors.push(trf("{}: {}", &[label, &e])),
                 }
             }
-            Ok::<(usize, Vec<String>), String>((updated, errors))
+            Ok((updated, errors))
         })();
-        later(move |app, ui| finished(app, ui, res, remove_all));
+        let reached = reached.load(Ordering::Relaxed);
+        later(move |app, ui| finished(app, ui, res, reached));
     });
 }
 
-fn finished(app: &mut App, ui: &AppWindow, res: Result<(usize, Vec<String>), String>, remove_all: bool) {
-    app.busy = false;
-    app.progress = Progress::default();
-    reread_places(app);
+fn finished(app: &mut App, ui: &AppWindow, res: Result<(usize, Vec<String>), (String, String)>, reached: bool) {
+    let Some(b) = app.busy.take() else { return };
+    if app.quit_when_done {
+        let _ = slint::quit_event_loop();
+        return;
+    }
+    // (shown name, kind, emulator name, id): the places are read again below
+    let done: Vec<(String, places::Kind, String, String)> = b
+        .places
+        .iter()
+        .map(|&i| {
+            let p = &app.places[i];
+            (p.full_name(), p.kind, p.name.clone(), p.id())
+        })
+        .collect();
+    let shown: Vec<String> = done.iter().map(|d| d.0.clone()).collect();
+    match res {
+        Ok((updated, errors)) => {
+            app.warned_blocked = false;
+            app.notice_dismissed = true;
+            for d in &done {
+                app.damaged.remove(&d.3);
+            }
+            let v = app.manifest.as_ref().map_or_else(String::new, |m| m.release.clone());
+            if b.job == Job::Remove {
+                app.settings.ticked.retain(|t| !done.iter().any(|d| d.3 == *t));
+                let _ = settings::save(&app.settings);
+                app.info = Some(Info {
+                    tone: 1,
+                    title: trf("Removed from {}.", &[&names(&shown)]),
+                    text: tr("It is unticked, so the next install leaves it alone."),
+                    action: None,
+                });
+            } else if !errors.is_empty() {
+                let text = format!(
+                    "{} · {}",
+                    errors.join(" · "),
+                    tr("The mod is installed; these saves were left as they were.")
+                );
+                app.info = Some(Info {
+                    tone: 2,
+                    title: tr("Some saves could not be updated."),
+                    text,
+                    action: Some((tr("Open backups"), Do::Backups)),
+                });
+            } else if !b.first {
+                // a repair finds its zips in the cache and touches no save
+                let title =
+                    if b.skip_download && updated == 0 { tr("Repaired.") } else { trf("Updated to {}.", &[&v]) };
+                let saves = if updated > 0 {
+                    format!(
+                        " · {}",
+                        trn("{} save updated, the backup kept", "{} saves updated, the backup kept", updated)
+                    )
+                } else {
+                    String::new()
+                };
+                let action = (updated > 0).then(|| (tr("Open backups"), Do::Backups));
+                app.info = Some(Info { tone: 1, title, text: format!("{}{saves}.", names(&shown)), action });
+            }
+            reread_places(app);
+            if b.job == Job::Install && b.first && errors.is_empty() {
+                let list: Vec<(String, places::Kind, String)> =
+                    done.iter().map(|d| (d.0.clone(), d.1, d.2.clone())).collect();
+                ready_dialog(app, ui, &list);
+            }
+        }
+        Err((what, e)) => {
+            reread_places(app);
+            if e == tr("Cancelled") {
+                let text = if reached {
+                    tr("The places not reached yet are unchanged; the one being installed keeps its old files.")
+                } else {
+                    tr("Nothing was changed.")
+                };
+                app.info = Some(Info { tone: 0, title: tr("Cancelled."), text, action: None });
+            } else {
+                fail_dialog(app, ui, &what, &e, reached);
+            }
+        }
+    }
+    refresh_all(app, ui);
+}
+
+fn start_verify(app: &mut App, ui: &AppWindow, list: Vec<usize>) {
+    let mod_folder = app.manifest.as_ref().map_or(MOD_FOLDER, |m| &m.mod_folder).to_string();
+    let jobs: Vec<(usize, Place, Record)> =
+        list.iter().filter_map(|&i| record_of(app, i).map(|r| (i, app.places[i].clone(), r.clone()))).collect();
+    if jobs.is_empty() {
+        return;
+    }
+    app.busy = Some(new_busy(Job::Verify, jobs.iter().map(|j| j.0).collect(), Stage::Install, 0, false));
+    app.info = None;
+    app.cancel.store(false, Ordering::Relaxed);
+    refresh(app, ui);
+    let cancel = app.cancel.clone();
+    std::thread::spawn(move || {
+        let mut out = vec![];
+        for (k, (i, place, r)) in jobs.into_iter().enumerate() {
+            later(move |app, ui| {
+                if let Some(b) = &mut app.busy {
+                    (b.k, b.frac) = (k, 0.0);
+                }
+                refresh(app, ui);
+            });
+            let step = throttled(|f| {
+                later(move |app, ui| {
+                    if let Some(b) = &mut app.busy {
+                        b.frac = f;
+                    }
+                    refresh(app, ui);
+                })
+            });
+            match apply::verify(&place, &mod_folder, &r, &step, &cancel) {
+                Ok(bad) => {
+                    let n: usize = bad.values().sum();
+                    later(move |app, _| {
+                        if let Some(b) = &mut app.busy {
+                            b.bad.insert(i, n);
+                        }
+                    });
+                    out.push((place.id(), place.full_name(), bad));
+                }
+                Err(e) => {
+                    later(move |app, ui| verified(app, ui, Err(e)));
+                    return;
+                }
+            }
+        }
+        later(move |app, ui| verified(app, ui, Ok(out)));
+    });
+}
+
+/// Per place checked: its id, its name, its damaged files per package.
+type Verified = Vec<(String, String, BTreeMap<String, usize>)>;
+
+fn verified(app: &mut App, ui: &AppWindow, res: Result<Verified, String>) {
+    app.busy = None;
     if app.quit_when_done {
         let _ = slint::quit_event_loop();
         return;
     }
     match res {
-        Ok((updated, errors)) => {
-            if !remove_all {
-                app.settings.warned_online = true;
-                let _ = settings::save(&app.settings);
+        Ok(list) => {
+            for (id, _, bad) in &list {
+                if bad.is_empty() {
+                    app.damaged.remove(id);
+                } else {
+                    app.damaged.insert(id.clone(), (bad.keys().cloned().collect(), bad.values().sum()));
+                }
             }
-            app.warned_blocked.clear();
-            ui.set_phase(2);
-            let mut sub = if app.done_places.is_empty() {
-                // GU's save is vanilla already; the mod's own files stay
-                tr(
-                    "The mod was removed. Your saves keep its own files (mhgu_de_1.bin …) beside MHGU's, for a reinstall.",
-                )
+            let bad: Vec<String> = list
+                .iter()
+                .filter(|(_, _, b)| !b.is_empty())
+                .map(|(_, n, b)| {
+                    let k: usize = b.values().sum();
+                    trf("{}: {}", &[n, &trn("{} file damaged or missing.", "{} files damaged or missing.", k)])
+                })
+                .collect();
+            app.info = Some(if bad.is_empty() {
+                let shown: Vec<String> = list.iter().map(|x| x.1.clone()).collect();
+                Info {
+                    tone: 1,
+                    title: tr("All files are intact."),
+                    text: trf("{}: checked against the install record.", &[&names(&shown)]),
+                    action: None,
+                }
             } else {
-                trf("Start MHGU in {}", &[&app.done_places.join(", ")])
-            };
-            if updated > 0 {
-                sub += &format!(
-                    " · {}",
-                    trn("{} save updated (backed up first)", "{} saves updated (backed up first)", updated)
-                );
-            }
-            ui.set_done_sub(sub.into());
-            if !errors.is_empty() {
-                let mut lines: Vec<Line> = errors.into_iter().map(|e| line(e, 2, false)).collect();
-                lines.push(line(
-                    trf(
-                        "The mod is installed; these saves were left as they were. Backups: {}",
-                        &[&saves::backup_dir().display()],
-                    ),
-                    0,
-                    false,
-                ));
-                message(ui, &tr("Some saves could not be updated"), lines);
-            }
+                let (text, action) = match &app.manifest {
+                    Some(m) if !too_new(app) => {
+                        (trf("Repair puts them back from release {}.", &[&m.release]), Some((tr("Repair"), Do::Repair)))
+                    }
+                    _ => (tr("Repair needs the release: try again once online."), None),
+                };
+                Info { tone: 2, title: bad.join(" "), text, action }
+            });
+        }
+        Err(e) if e == tr("Cancelled") => {
+            app.info = Some(Info { tone: 0, title: tr("Cancelled."), text: tr("Nothing was changed."), action: None })
         }
         Err(e) => {
-            ui.set_phase(0);
-            let cancelled = e == tr("Cancelled");
-            message(
-                ui,
-                &if cancelled { tr("Cancelled") } else { tr("The install failed") },
-                vec![line(
-                    if cancelled {
-                        tr(
-                            "Nothing was changed in the places not yet reached; a place being installed keeps its old files.",
-                        )
-                    } else {
-                        e
-                    },
-                    if cancelled { 0 } else { 2 },
-                    false,
-                )],
-            );
+            app.last_error = trf("Verifying: {}", &[&e]);
+            app.info = Some(Info { tone: 3, title: tr("The files could not be verified."), text: e, action: None });
         }
     }
+    replan(app);
     refresh(app, ui);
-}
-
-fn add_folder(app: &mut App, ui: &AppWindow) {
-    let Some(dir) = rfd::FileDialog::new().set_title(tr("Where to install")).pick_folder() else { return };
-    let kind = places::kind_of_folder(&dir);
-    let c = Custom { kind, path: dir };
-    if !app.settings.custom.contains(&c) {
-        app.settings.custom.push(c.clone());
-    }
-    let p = Place { kind: c.kind, name: String::new(), root: c.path.clone(), custom: true };
-    if !app.settings.ticked.contains(&p.id()) {
-        app.settings.ticked.push(p.id());
-    }
-    let _ = settings::save(&app.settings);
-    reread_places(app);
-    refresh(app, ui);
-    if kind == places::Kind::Recomp {
-        message(
-            ui,
-            "MHGU PC Recomp",
-            vec![line(
-                tr(
-                    "The mod has never been tested in MHGU PC Recomp: it is installed into its mods folder, use it at your own discretion.",
-                ),
-                2,
-                false,
-            )],
-        );
-    }
 }
 
 fn update_now(app: &mut App, ui: &AppWindow) {
     let Some(u) = app.update.clone() else { return };
+    if app.updating.is_some() {
+        return;
+    }
     let Some(old) = selfupdate::target() else {
-        message(
-            ui,
-            &tr("Update the installer"),
-            vec![line(
-                tr("This copy cannot replace itself: download the new installer from its release page."),
-                0,
-                false,
-            )],
-        );
+        app.info = Some(Info {
+            tone: 0,
+            title: tr("This copy cannot replace itself."),
+            text: tr("Download the new installer from its release page."),
+            action: None,
+        });
         open_url(&u.release.page);
+        refresh(app, ui);
         return;
     };
-    ui.set_update_busy(true);
-    ui.set_update_progress(0.0);
+    app.updating = Some(0.0);
+    refresh(app, ui);
     let (src, cancel) = (app.installer_source.clone(), app.cancel.clone());
     std::thread::spawn(move || {
-        let r = selfupdate::install(
-            &src,
-            &u,
-            &old,
-            &|d, t| {
-                let f = if t > 0 { d as f32 / t as f32 } else { 0.0 };
-                later(move |_, ui| ui.set_update_progress(f));
-            },
-            &cancel,
-        );
+        let step = throttled(|f| {
+            later(move |app, ui| {
+                app.updating = Some(f);
+                refresh(app, ui);
+            })
+        });
+        let r = selfupdate::install(&src, &u, &old, &step, &cancel);
         let ver = u.version.to_string();
         later(move |app, ui| {
-            ui.set_update_busy(false);
+            app.updating = None;
             match r {
                 Ok(done) => {
                     app.settings.update_leftover = done.aside.clone();
@@ -974,20 +1820,300 @@ fn update_now(app: &mut App, ui: &AppWindow) {
                     // the menu entry names the new file before this one quits
                     desktop::moved(&old, &done.file, &ver);
                     if selfupdate::restart(&done.file).is_ok() {
+                        app.updating = Some(1.0);
+                        refresh(app, ui);
                         let _ = slint::quit_event_loop();
-                    } else {
-                        message(
-                            ui,
-                            &tr("Update the installer"),
-                            vec![line(trf("Installed: start {}", &[&done.file.display()]), 0, false)],
-                        );
+                        return;
                     }
+                    app.info = Some(Info {
+                        tone: 1,
+                        title: trf("Installer {} is installed.", &[&ver]),
+                        text: trf("Start {}", &[&done.file.display()]),
+                        action: None,
+                    });
                 }
-                Err(e) => message(ui, &tr("Update the installer"), vec![line(e, 2, false)]),
+                Err(e) => {
+                    app.last_error = trf("Updating the installer: {}", &[&e]);
+                    app.info =
+                        Some(Info { tone: 3, title: tr("The installer could not be updated."), text: e, action: None });
+                }
+            }
+            refresh(app, ui);
+        });
+    });
+}
+
+fn look_again(app: &mut App, ui: &AppWindow) {
+    if app.busy.is_some() || app.looking {
+        return;
+    }
+    app.looking = true;
+    refresh(app, ui);
+    let (custom, m) = (app.settings.custom.clone(), app.manifest.clone());
+    std::thread::spawn(move || {
+        let s = scan(&custom, m.as_ref());
+        later(move |app, ui| {
+            app.looking = false;
+            take_scan(app, s);
+            refresh_all(app, ui);
+        });
+    });
+}
+
+fn add_folder(app: &mut App, ui: &AppWindow) {
+    let Some(dir) = rfd::FileDialog::new().set_title(tr("Where to install")).pick_folder() else { return };
+    let c = places::folder_place(&dir);
+    if !app.settings.custom.contains(&c) {
+        app.settings.custom.push(c.clone());
+    }
+    let id = Place { kind: c.kind, name: String::new(), chip: String::new(), root: c.path.clone(), custom: true }.id();
+    if !app.settings.ticked.contains(&id) {
+        app.settings.ticked.push(id);
+    }
+    let _ = settings::save(&app.settings);
+    reread_places(app);
+    refresh_all(app, ui);
+}
+
+/// Which emulators run, on a worker: listing the processes takes a moment.
+fn watch_running() {
+    std::thread::spawn(|| {
+        let r = places::running_emulators();
+        later(move |app, ui| {
+            if app.running != r {
+                app.running = r;
+                refresh(app, ui);
             }
         });
     });
 }
+
+// ------------------------------------------------------------------------------------------ report a problem
+
+/// The places a game problem can come from: those holding the mod.
+fn report_places(app: &App) -> Vec<usize> {
+    (0..app.places.len())
+        .filter(|&i| app.places[i].found() && matches!(app.states[i], State::Recorded(_) | State::HandInstalled))
+        .collect()
+}
+
+/// What the report sends besides the player's words, in English (the maintainer reads it), the user name left out.
+fn report_details(app: &App) -> String {
+    let mut lines = vec![format!("Installer {} · {}", mhgu_de_core::VERSION, report::system())];
+    lines.push(match &app.manifest {
+        Some(m) => format!("Release {} ({})", m.release, if m.prerelease { "pre-release" } else { "Latest" }),
+        None => "Release unknown (offline)".to_string(),
+    });
+    for i in (0..app.places.len()).filter(|&i| app.places[i].found()) {
+        let p = &app.places[i];
+        let held = match &app.states[i] {
+            State::Recorded(r) => match app.damaged.get(&p.id()) {
+                Some((_, n)) => format!("{}, {n} files damaged", r.release),
+                None => r.release.clone(),
+            },
+            State::HandInstalled => "copied by hand".into(),
+            State::Unreadable(_) => "unreadable install record".into(),
+            State::Empty => "not installed".into(),
+        };
+        let tick = if ticked(app, i) { "" } else { ", not ticked" };
+        lines.push(format!("{} · {} · {held}{tick}", p.full_name(), p.root.display()));
+    }
+    if !app.last_error.is_empty() {
+        lines.push(format!("Last problem: {}", app.last_error));
+    }
+    report::scrub(&lines.join("\n"))
+}
+
+/// The indices of the form's fields the dialog shows: all but the details field, which the window fills.
+fn shown_fields(app: &App) -> Vec<usize> {
+    let Some(form) = &app.report.form else { return vec![] };
+    let skip = form.details_field();
+    (0..form.fields.len()).filter(|k| Some(*k) != skip).collect()
+}
+
+fn report_fields(app: &App) -> Vec<Field> {
+    let Some(form) = &app.report.form else { return vec![] };
+    shown_fields(app)
+        .into_iter()
+        .map(|k| {
+            let f = &form.fields[k];
+            Field {
+                kind: f.kind,
+                label: f.label.clone().into(),
+                description: f.description.clone().into(),
+                placeholder: f.placeholder.clone().into(),
+                options: strings(f.options.clone()),
+                value: app.report.values[k].clone().into(),
+                index: app.report.indices[k],
+                required: f.required,
+            }
+        })
+        .collect()
+}
+
+/// Fill what the window knows: the release and installer, where the game runs.
+fn report_prefill(app: &mut App) {
+    let Some(form) = app.report.form.clone() else { return };
+    let place = if app.report.game { report_places(app).get(app.report.place).copied() } else { None };
+    let release = match place.map(|i| &app.states[i]) {
+        Some(State::Recorded(r)) => r.release.clone(),
+        Some(State::HandInstalled) => "copied by hand".into(),
+        _ => app.manifest.as_ref().map_or_else(|| "unknown".into(), |m| m.release.clone()),
+    };
+    if let Some(k) = form.versions_field() {
+        let v = format!("{release} with the installer {} ({})", mhgu_de_core::VERSION, report::system());
+        if app.report.values[k].is_empty() || app.report.values[k] == app.report.prefilled {
+            app.report.values[k] = v.clone();
+            app.report.prefilled = v;
+        }
+    }
+    if let (Some(k), Some(i)) = (form.platform_field(), place)
+        && let Some(o) = report::platform_option(&form.fields[k].options, &app.places[i])
+    {
+        app.report.indices[k] = o as i32;
+    }
+}
+
+/// Take `form`, keeping what the player wrote in the fields it shares with the previous one.
+fn report_take_form(app: &mut App, form: report::Form) {
+    let old = app.report.form.take();
+    let mut values = vec![String::new(); form.fields.len()];
+    let mut indices = vec![-1; form.fields.len()];
+    if let Some(old) = &old {
+        for (k, f) in form.fields.iter().enumerate() {
+            if let Some(j) = old.fields.iter().position(|o| o.id == f.id && o.kind == f.kind) {
+                values[k] = app.report.values[j].clone();
+                indices[k] = if f.options == old.fields[j].options { app.report.indices[j] } else { -1 };
+            }
+        }
+    }
+    app.report.form = Some(form);
+    app.report.values = values;
+    app.report.indices = indices;
+    report_prefill(app);
+}
+
+fn report_ready(app: &App) -> bool {
+    let Some(form) = &app.report.form else { return false };
+    shown_fields(app).into_iter().filter(|&k| form.fields[k].required).all(|k| {
+        if form.fields[k].kind == 3 { app.report.indices[k] >= 0 } else { !app.report.values[k].trim().is_empty() }
+    })
+}
+
+fn report_log(app: &App) -> Option<PathBuf> {
+    let i = *report_places(app).get(app.report.place)?;
+    app.places[i].newest_log()
+}
+
+fn refresh_report(app: &App, ui: &AppWindow) {
+    let rp = report_places(app);
+    ui.set_report_game(app.report.game);
+    ui.set_report_places(strings(rp.iter().map(|&i| app.places[i].full_name()).collect()));
+    ui.set_report_place_index(app.report.place as i32);
+    let log = report_log(app).map(|log| {
+        let size = std::fs::metadata(&log).map_or(0, |m| m.len());
+        trf(
+            "{} · {}. It shows what the mod did just before the problem.",
+            &[&report::scrub(&log.display().to_string()), &human(size)],
+        )
+    });
+    ui.set_report_log(log.unwrap_or_default().into());
+    let sd = rp.get(app.report.place).is_some_and(|&i| app.places[i].kind == places::Kind::SdCard);
+    let no_log = if sd { tr("A Switch keeps no log the installer can read.") } else { tr("No game log here.") };
+    ui.set_report_no_log(no_log.into());
+    ui.set_report_log_on(app.report.log_on);
+    let note =
+        app.report.form.as_ref().map_or_else(String::new, |f| f.notes.join("\n").replace("**", "").replace('`', ""));
+    ui.set_report_note(note.into());
+    ui.set_report_fields(model(report_fields(app)));
+    ui.set_report_ready(report_ready(app));
+    ui.set_report_details(report_details(app).into());
+}
+
+/// The report dialog; `game`: which kind (else the game's when the mod is installed somewhere). The form is read
+/// from GitHub meanwhile, in case it changed.
+fn open_report(app: &mut App, ui: &AppWindow, game: Option<bool>, show_details: bool) {
+    let rp = report_places(app);
+    app.report.game = game.unwrap_or(!rp.is_empty());
+    if app.report.place >= rp.len() {
+        app.report.place = 0;
+    }
+    app.report.log_on = true;
+    if app.report.form.is_none() {
+        report_take_form(app, report::built_in());
+    }
+    report_prefill(app);
+    refresh_report(app, ui);
+    ui.set_report_show(show_details);
+    ui.set_dialog(3);
+    std::thread::spawn(|| {
+        if let Some(form) = report::fetch() {
+            later(move |app, ui| {
+                if app.report.form.as_ref() != Some(&form) {
+                    report_take_form(app, form);
+                    if ui.get_dialog() == 3 {
+                        refresh_report(app, ui);
+                    }
+                }
+            });
+        }
+    });
+}
+
+fn send_report(app: &mut App, ui: &AppWindow) {
+    let Some(form) = app.report.form.clone() else { return };
+    let zip = if app.report.game && app.report.log_on { report_log(app).map(|l| report::zip_log(&l)) } else { None };
+    let details = form.details_field();
+    let values: Vec<(String, String)> = form
+        .fields
+        .iter()
+        .enumerate()
+        .map(|(k, f)| {
+            let v = if Some(k) == details {
+                report_details(app)
+            } else if f.kind == 3 {
+                usize::try_from(app.report.indices[k]).ok().and_then(|o| f.options.get(o)).cloned().unwrap_or_default()
+            } else {
+                app.report.values[k].clone()
+            };
+            (f.id.clone(), v)
+        })
+        .collect();
+    open_url(&report::issue_url(&values));
+    // the words went with the issue: the next report starts empty
+    for (k, f) in form.fields.iter().enumerate() {
+        if f.kind == 2 {
+            app.report.values[k].clear();
+        }
+    }
+    app.info = Some(match zip {
+        Some(Ok(z)) => {
+            let name = z.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            Info {
+                tone: 1,
+                title: tr("GitHub is open in the browser."),
+                text: trf("Drag {} into the issue: it holds the game's log.", &[&name]),
+                action: Some((tr("Show the file"), Do::Show(z))),
+            }
+        }
+        Some(Err(e)) => Info {
+            tone: 2,
+            title: tr("GitHub is open in the browser."),
+            text: trf("The log could not be zipped ({}): attach it by hand.", &[&e]),
+            action: None,
+        },
+        None => Info {
+            tone: 1,
+            title: tr("GitHub is open in the browser."),
+            text: tr("Your words and the details are already in the new issue."),
+            action: None,
+        },
+    });
+    ui.set_dialog(0);
+    refresh(app, ui);
+}
+
+// ------------------------------------------------------------------------------------------ start
 
 fn main() {
     let mut s = settings::load();
@@ -1014,6 +2140,7 @@ fn main() {
     let _ = slint::BackendSelector::new().with_winit_custom_application_handler(fit::Fit).select();
     let ui = AppWindow::new().expect("the window opens");
     i18n::set(i18n::index_of(&s.language));
+    fit::set_scale(s.ui_scale);
     // CI (.github/workflows/installer.yml): the window opens, then closes by itself (--smoke); MHGU_DE_SNAPSHOT=<png>
     // also draws it into that file first (a crash, a hang or no picture fails the job)
     let snapshot = std::env::var_os("MHGU_DE_SNAPSHOT").filter(|v| !v.is_empty());
@@ -1037,42 +2164,55 @@ fn main() {
             installer_source: Source::installer(),
             places: vec![],
             states: vec![],
+            saves: vec![],
+            planned: vec![],
+            start: HashMap::new(),
+            damaged: HashMap::new(),
+            running: vec![],
             installer_releases: vec![],
+            releases: vec![],
             release: None,
             manifest: None,
+            history: vec![],
             icons: HashMap::new(),
-            wanted: BTreeSet::new(),
-            plans: vec![],
+            load: Load::Loading,
             update: None,
-            pending: Pending::None,
-            clean_index: 0,
-            warned_blocked: BTreeSet::new(),
-            review_remove_all: false,
-            busy: false,
-            done_places: vec![],
-            progress: Progress::default(),
+            updating: None,
+            update_dismissed: false,
+            notice_dismissed: false,
+            info: None,
+            dlg: Dlg::Close,
+            dlg_links: vec![],
+            warned_blocked: false,
+            busy: None,
             cancel: Arc::new(AtomicBool::new(false)),
             quit_when_done: false,
+            looking: false,
+            last_error: String::new(),
+            report: ReportState::default(),
         })
     });
     with(|app, ui| {
         reread_places(app);
-        // first start: tick every emulator found (not SD cards)
+        // first start: tick every emulator found (not SD cards, not folders)
         if app.settings.ticked.is_empty() {
             app.settings.ticked = app
                 .places
                 .iter()
-                .filter(|p| p.found() && matches!(p.kind, places::Kind::Ryujinx | places::Kind::Yuzu))
+                .filter(|p| matches!(p.kind, places::Kind::Ryujinx | places::Kind::Yuzu | places::Kind::Recomp))
                 .map(Place::id)
                 .collect();
         }
         start_loading(app, ui)
     });
+    watch_running();
+    let watch = slint::Timer::default();
+    watch.start(slint::TimerMode::Repeated, std::time::Duration::from_secs(2), watch_running);
 
     ui.on_toggle_place(|i| {
         with(|app, ui| {
             let Some(p) = app.places.get(i as usize) else { return };
-            if app.busy || !p.found() {
+            if app.busy.is_some() || !p.found() {
                 return;
             }
             let id = p.id();
@@ -1081,121 +2221,155 @@ fn main() {
             } else {
                 app.settings.ticked.push(id);
             }
+            app.warned_blocked = false;
             let _ = settings::save(&app.settings);
-            refresh(app, ui);
+            // what is new counts from the ticked places
+            refresh_all(app, ui);
         });
     });
-    ui.on_toggle_package(|i| {
+    ui.on_verify_place(|i| {
         with(|app, ui| {
-            let Some(m) = &app.manifest else { return };
-            // row i: 0 = core, then the monsters and their maps in refresh()'s order
-            let mut k = 0;
-            let mut shown = BTreeSet::new();
-            let mut hit = None;
-            for p in m.tickable() {
-                k += 1;
-                if k == i as usize {
-                    hit = Some(p.name.clone());
-                }
-                if p.kind == Kind::Bundle {
-                    continue;
-                }
-                k += p.requires.iter().filter(|r| m.package(r).is_some() && shown.insert(r.to_string())).count();
+            if app.busy.is_none() && verifiable(app, i as usize) {
+                start_verify(app, ui, vec![i as usize]);
             }
-            if app.busy {
-                return;
-            }
-            if let Some(n) = hit
-                && !app.wanted.remove(&n)
-            {
-                app.wanted.insert(n);
-            }
-            refresh(app, ui);
+        });
+    });
+    ui.on_open_place(|i| {
+        with(|app, _| {
+            let Some(p) = app.places.get(i as usize) else { return };
+            let dir = if matches!(app.states[i as usize], State::Empty) { p.root.clone() } else { mod_dir(app, p) };
+            open_url(&dir.display().to_string());
+        });
+    });
+    ui.on_remove_place(|i| {
+        with(|app, ui| remove_dialog(app, ui, i as usize));
+    });
+    ui.on_forget_place(|i| {
+        with(|app, ui| {
+            let Some(p) = app.places.get(i as usize).cloned() else { return };
+            app.settings.custom.retain(|c| !(c.kind == p.kind && c.path == p.root));
+            app.settings.ticked.retain(|t| *t != p.id());
+            let _ = settings::save(&app.settings);
+            reread_places(app);
+            refresh_all(app, ui);
         });
     });
     ui.on_add_folder(|| {
         with(add_folder);
     });
+    ui.on_look_again(|| {
+        with(look_again);
+    });
+    ui.on_open_report(|| {
+        with(|app, ui| open_report(app, ui, None, false));
+    });
+    ui.on_open_settings(|| {
+        with(open_settings);
+    });
     ui.on_act(|| {
-        with(|app, ui| review(app, ui, false));
-    });
-    ui.on_confirm(|| {
-        with(|app, ui| {
-            ui.set_dialog(0);
-            match std::mem::replace(&mut app.pending, Pending::None) {
-                Pending::Install => start_install(app, ui, false),
-                Pending::RemoveAll => start_install(app, ui, true),
-                Pending::Prereleases => {
-                    app.settings.prereleases = true;
-                    let _ = settings::save(&app.settings);
-                    start_loading(app, ui);
-                }
-                Pending::None => {}
-            }
-        });
-    });
-    ui.on_close_dialog(|| {
-        with(|app, ui| {
-            app.pending = Pending::None;
-            ui.set_dialog(0);
-        });
+        with(go);
     });
     ui.on_cancel(|| {
-        with(|app, ui| {
-            app.cancel.store(true, Ordering::Relaxed);
-            ui.set_progress_text(tr("Cancelling…").into());
+        with(|app, _| app.cancel.store(true, Ordering::Relaxed));
+    });
+    ui.on_info_action(|id| {
+        with(|app, ui| match id.as_str() {
+            "update" => update_now(app, ui),
+            "installer-page" => open_url(&format!("https://github.com/{}/releases", mhgu_de_core::REPO)),
+            "retry" => start_loading(app, ui),
+            "info" => match app.info.as_ref().and_then(|i| i.action.clone()).map(|a| a.1) {
+                Some(Do::Repair) => {
+                    app.info = None;
+                    go(app, ui);
+                    refresh(app, ui);
+                }
+                Some(Do::Backups) => open_backups(),
+                Some(Do::Show(f)) => show_file(&f),
+                None => {}
+            },
+            _ => {}
         });
     });
-    ui.on_finish(|| {
+    ui.on_info_close(|id| {
         with(|app, ui| {
-            ui.set_phase(0);
+            match id.as_str() {
+                "update" => app.update_dismissed = true,
+                "notice" => app.notice_dismissed = true,
+                _ => app.info = None,
+            }
             refresh(app, ui);
         });
     });
-    ui.on_whats_new(|| {
+    ui.on_notes_page_open(|| {
         with(|app, _| {
             if let Some(r) = &app.release {
                 open_url(&r.page);
             }
         });
     });
-    ui.on_open_settings(|| {
-        with(|app, ui| {
-            refresh(app, ui);
-            ui.set_dialog(3);
+    ui.on_dialog_ok(|| {
+        with(|app, ui| match app.dlg {
+            Dlg::Confirm => start_install(app, ui, None),
+            Dlg::Remove(i) => start_install(app, ui, Some(i)),
+            Dlg::Pre => {
+                app.settings.prereleases = true;
+                let _ = settings::save(&app.settings);
+                open_settings(app, ui);
+                start_loading(app, ui);
+            }
+            Dlg::Close => close_dialog(app, ui),
         });
     });
-    ui.on_open_about(|| {
-        with(|_, ui| ui.set_dialog(4));
+    ui.on_dialog_cancel(|| {
+        with(|app, ui| {
+            if app.dlg == Dlg::Pre {
+                open_settings(app, ui);
+            } else {
+                close_dialog(app, ui);
+            }
+        });
+    });
+    ui.on_dialog_link(|i| {
+        with(|app, _| {
+            if let Some(Some(Do::Backups)) = app.dlg_links.get(i as usize) {
+                open_backups();
+            }
+        });
+    });
+    ui.on_report_from_dialog(|| {
+        with(|app, ui| open_report(app, ui, Some(false), true));
     });
     ui.on_toggle_prereleases(|| {
         with(|app, ui| {
             if app.settings.prereleases {
                 app.settings.prereleases = false;
                 let _ = settings::save(&app.settings);
-                ui.set_dialog(0);
+                ui.set_set_prereleases(false);
                 start_loading(app, ui);
-            } else {
-                app.pending = Pending::Prereleases;
-                ui.set_dialog_title(tr("Offer pre-releases?").into());
-                ui.set_confirm_label(tr("Offer pre-releases").into());
-                ui.set_dialog_lines(model(vec![
-                    line(tr("Pre-releases are test builds of the next release. They may contain bugs, and they can change your save in ways a later release does not: use them at your own discretion."), 2, false),
-                    line(tr("While this is on, the installer installs the newest pre-release when there is one."), 0, false),
-                ]));
-                ui.set_dialog(1);
+                return;
             }
+            let l = tr("Pre-releases are test builds of the next release. They may contain bugs, and they can change the save in ways a later release does not: use them at your own discretion.");
+            let s = Spec {
+                title: tr("Offer pre-releases?"),
+                secs: vec![(sec(1, 2, tr("Test builds"), vec![l], String::new()), None)],
+                text: tr("While this is on, the installer installs the newest pre-release when there is one."),
+                ok: tr("Offer pre-releases"),
+                cancel: tr("Cancel"),
+                ..Default::default()
+            };
+            open_dialog(app, ui, Dlg::Pre, s);
         });
     });
     ui.on_toggle_check_updates(|| {
         with(|app, ui| {
             app.settings.check_updates = !app.settings.check_updates;
-            if !app.settings.check_updates {
-                app.update = None;
+            app.update = if app.settings.check_updates || too_new(app) {
+                selfupdate::available(&app.installer_releases, mhgu_de_core::VERSION)
             } else {
-                app.update = selfupdate::available(&app.installer_releases, mhgu_de_core::VERSION);
-            }
+                None
+            };
             let _ = settings::save(&app.settings);
+            ui.set_set_check_updates(app.settings.check_updates);
             refresh(app, ui);
         });
     });
@@ -1208,45 +2382,68 @@ fn main() {
             };
             let _ = settings::save(&app.settings);
             i18n::set(i18n::index_of(&app.settings.language));
-            refresh(app, ui);
+            open_settings(app, ui);
+            refresh_all(app, ui);
         });
     });
-    ui.on_remove_custom(|i| {
+    ui.on_set_scale(|i| {
         with(|app, ui| {
-            let custom: Vec<Place> = app.places.iter().filter(|p| p.custom).cloned().collect();
-            let Some(p) = custom.get(i as usize) else { return };
-            app.settings.custom.retain(|c| !(c.kind == p.kind && c.path == p.root));
-            app.settings.ticked.retain(|t| *t != p.id());
+            app.settings.ui_scale = SCALES.get(i as usize).copied().unwrap_or(100);
             let _ = settings::save(&app.settings);
-            reread_places(app);
-            refresh(app, ui);
+            fit::set_scale(app.settings.ui_scale);
+            fit::show_scale(ui);
         });
     });
-    ui.on_remove_everything(|| {
+    ui.on_open_backups(open_backups);
+    ui.on_open_source(|| open_url(&format!("https://github.com/{}", mhgu_de_core::REPO)));
+    ui.on_report_kind(|game| {
         with(|app, ui| {
-            ui.set_dialog(0);
-            review(app, ui, true);
+            app.report.game = game;
+            report_prefill(app);
+            refresh_report(app, ui);
         });
     });
-    ui.on_set_clean(|i| {
+    ui.on_report_place(|i| {
         with(|app, ui| {
-            app.clean_index = i;
-            let all = app.review_remove_all;
-            let pending = app.pending;
-            review(app, ui, all);
-            app.pending = pending;
+            app.report.place = i.max(0) as usize;
+            report_prefill(app);
+            refresh_report(app, ui);
         });
     });
-    ui.on_update_now(|| {
-        with(update_now);
+    ui.on_report_toggle_log(|| {
+        with(|app, ui| {
+            app.report.log_on = !app.report.log_on;
+            ui.set_report_log_on(app.report.log_on);
+        });
+    });
+    // the text stays in its field: the fields' model is not set again while the player types
+    ui.on_report_text(|i, t| {
+        with(|app, ui| {
+            if let Some(&k) = shown_fields(app).get(i as usize) {
+                app.report.values[k] = t.to_string();
+                ui.set_report_ready(report_ready(app));
+            }
+        });
+    });
+    ui.on_report_choice(|i, o| {
+        with(|app, ui| {
+            if let Some(&k) = shown_fields(app).get(i as usize) {
+                app.report.indices[k] = o;
+                ui.set_report_ready(report_ready(app));
+            }
+        });
+    });
+    ui.on_report_send(|| {
+        with(send_report);
     });
     ui.window().on_close_requested(|| {
         let busy = with(|app, _| {
-            if app.busy {
+            if app.busy.is_some() || app.updating.is_some() {
                 app.cancel.store(true, Ordering::Relaxed);
                 app.quit_when_done = true;
+                return true;
             }
-            app.busy
+            false
         });
         if busy == Some(true) {
             slint::CloseRequestResponse::KeepWindowShown

@@ -19,8 +19,8 @@ pub struct Settings {
     pub ticked: Vec<String>,
     /// Places added by the player.
     pub custom: Vec<Custom>,
-    /// The online warning was shown once.
-    pub warned_online: bool,
+    /// The window's scale in percent, on top of the system's (100 = the system's alone).
+    pub ui_scale: u32,
     /// Windows: the old .exe an update left aside, deleted at the next start.
     pub update_leftover: Option<PathBuf>,
 }
@@ -33,7 +33,7 @@ impl Default for Settings {
             language: String::new(),
             ticked: vec![],
             custom: vec![],
-            warned_online: false,
+            ui_scale: 100,
             update_leftover: None,
         }
     }

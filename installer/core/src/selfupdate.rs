@@ -155,6 +155,7 @@ mod tests {
             draft: false,
             prerelease: false,
             assets: assets.iter().map(|n| Asset { name: n.to_string(), url: n.to_string(), size: 3 }).collect(),
+            body: None,
         }
     }
 

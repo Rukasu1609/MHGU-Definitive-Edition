@@ -29,6 +29,8 @@ slint = { version = "=1.18.1", default-features = false, features = [
 rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "tokio"] }
 # the menu entry's folders (src/desktop.rs; core uses the same)
 dirs = "6"
+# the bug report form (src/report.rs: .github/ISSUE_TEMPLATE/bug_report.yml)
+yaml-rust2 = { version = "0.13", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 # the Start Menu shortcut (src/desktop.rs): the version sysinfo already brings

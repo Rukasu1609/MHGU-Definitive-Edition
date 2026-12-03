@@ -625,15 +625,15 @@ pub fn find(p: &Place) -> Vec<Found> {
             .into_iter()
             .map(|d| (d.join("0/system"), name_of(&d)))
             .filter(|(f, _)| is_save(f))
-            .map(|(f, id)| found(f, format!("{} · {id}", p.name)))
+            .map(|(f, id)| found(f, format!("{} · {id}", p.full_name())))
             .collect(),
         Kind::Yuzu => sorted_dirs(&p.root.join("nand/user/save/0000000000000000"))
             .into_iter()
             .map(|u| (u.join(TITLE_ID).join("system"), name_of(&u)))
             .filter(|(f, _)| is_save(f))
-            .map(|(f, u)| found(f, format!("{} · {}", p.name, &u[..u.len().min(8)])))
+            .map(|(f, u)| found(f, format!("{} · {}", p.full_name(), &u[..u.len().min(8)])))
             .collect(),
-        Kind::Recomp => walk_saves(&recomp_saves(&p.root), 3).into_iter().map(|f| found(f, p.name.clone())).collect(),
+        Kind::Recomp => walk_saves(&recomp_saves(&p.root), 3).into_iter().map(|f| found(f, p.full_name())).collect(),
         Kind::SdCard => {
             let mut out = vec![];
             for (tool, dir) in [("JKSV", p.root.join("JKSV")), ("Checkpoint", p.root.join("switch/Checkpoint/saves"))] {
@@ -649,7 +649,7 @@ pub fn find(p: &Place) -> Vec<Found> {
                     if let Some(b) = newest {
                         out.push(Found {
                             file: b.join("system"),
-                            label: format!("{} · {tool} · {}", p.name, name_of(&b)),
+                            label: format!("{} · {tool} · {}", p.full_name(), name_of(&b)),
                             backup_tool: Some(tool),
                         });
                     }
@@ -1106,7 +1106,8 @@ mod tests {
         items::set(&mut s, SLOT1_BASE, Store::Box, 0, items::Stack { id: 2977, count: 1 });
         let ryu = d.join("Ryujinx");
         let file = write_ryujinx(&ryu.join("bis/user/save/0000000000000002"), &s);
-        let place = Place { kind: Kind::Ryujinx, name: "Ryujinx".into(), root: ryu.clone(), custom: true };
+        let place =
+            Place { kind: Kind::Ryujinx, name: "Ryujinx".into(), chip: String::new(), root: ryu.clone(), custom: true };
         let found = find(&place);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].file, file);
@@ -1133,7 +1134,7 @@ mod tests {
         let jk = d.join("sd/JKSV/Monster Hunter Generations Ultimate/User - 2026-11-01");
         std::fs::create_dir_all(&jk).unwrap();
         std::fs::write(jk.join("system"), s.bytes()).unwrap();
-        let sd = Place { kind: Kind::SdCard, name: "SD".into(), root: d.join("sd"), custom: true };
+        let sd = Place { kind: Kind::SdCard, name: "SD".into(), chip: String::new(), root: d.join("sd"), custom: true };
         let f = find(&sd);
         assert_eq!(f.len(), 1);
         let done = apply(&f[0], &steps, None, &d.join("backups"), "1.11.0", None).unwrap();
