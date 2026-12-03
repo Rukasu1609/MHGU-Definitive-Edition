@@ -1315,72 +1315,85 @@ export component AppWindow inherits Window {
                             color: Tok.muted;
                             wrap: word-wrap;
                         }
-                        for r[ri] in root.notes: VerticalLayout {
-                            padding-top: ri == 0 ? 6px : 12px;
-                            spacing: 3px;
-                            if ri > 0: Rectangle {
-                                height: 1px;
-                                background: Tok.line;
-                            }
-                            HorizontalLayout {
-                                padding-top: ri == 0 ? 0px : 10px;
-                                spacing: 8px;
-                                Text {
-                                    text: r.version;
-                                    font-weight: 600;
-                                    vertical-alignment: center;
-                                }
-                                if r.badge == 1: VerticalLayout {
-                                    alignment: center;
-                                    Badge {
-                                        text: @tr("Latest");
-                                        tone: 1;
-                                    }
-                                }
-                                if r.badge == 2: VerticalLayout {
-                                    alignment: center;
-                                    Badge {
-                                        text: @tr("Pre-release");
-                                        tone: 2;
-                                    }
-                                }
-                                if r.installed: VerticalLayout {
-                                    alignment: center;
-                                    Badge {
-                                        text: @tr("Installed");
-                                    }
-                                }
-                                Rectangle {
-                                    horizontal-stretch: 1;
-                                }
-                                Text {
-                                    text: r.date;
-                                    font-size: 12px;
-                                    color: Tok.faint;
-                                    vertical-alignment: center;
-                                }
-                            }
-                            for g in r.groups: VerticalLayout {
+                        // a repeated layout tells its parent a wrapped text's one-line height (Slint 1.18): each
+                        // release, group and item is a Rectangle as tall as what it holds, and the scroll reaches the end
+                        for r[ri] in root.notes: Rectangle {
+                            height: rel.preferred-height;
+                            rel := VerticalLayout {
+                                width: parent.width;
+                                padding-top: ri == 0 ? 6px : 12px;
                                 spacing: 3px;
-                                if g.title != "": Text {
-                                    text: g.title;
-                                    font-size: 12px;
-                                    font-weight: 600;
-                                    color: Tok.muted;
+                                if ri > 0: Rectangle {
+                                    height: 1px;
+                                    background: Tok.line;
                                 }
-                                for it in g.items: HorizontalLayout {
+                                HorizontalLayout {
+                                    padding-top: ri == 0 ? 0px : 10px;
                                     spacing: 8px;
-                                    padding-left: 4px;
                                     Text {
-                                        text: "•";
-                                        font-size: 13px;
-                                        color: Tok.muted;
+                                        text: r.version;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                    }
+                                    if r.badge == 1: VerticalLayout {
+                                        alignment: center;
+                                        Badge {
+                                            text: @tr("Latest");
+                                            tone: 1;
+                                        }
+                                    }
+                                    if r.badge == 2: VerticalLayout {
+                                        alignment: center;
+                                        Badge {
+                                            text: @tr("Pre-release");
+                                            tone: 2;
+                                        }
+                                    }
+                                    if r.installed: VerticalLayout {
+                                        alignment: center;
+                                        Badge {
+                                            text: @tr("Installed");
+                                        }
+                                    }
+                                    Rectangle {
+                                        horizontal-stretch: 1;
                                     }
                                     Text {
-                                        text: it;
-                                        font-size: 13px;
-                                        wrap: word-wrap;
-                                        horizontal-stretch: 1;
+                                        text: r.date;
+                                        font-size: 12px;
+                                        color: Tok.faint;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                for g in r.groups: Rectangle {
+                                    height: group.preferred-height;
+                                    group := VerticalLayout {
+                                        width: parent.width;
+                                        spacing: 3px;
+                                        if g.title != "": Text {
+                                            text: g.title;
+                                            font-size: 12px;
+                                            font-weight: 600;
+                                            color: Tok.muted;
+                                        }
+                                        for it in g.items: Rectangle {
+                                            height: line.preferred-height;
+                                            Text {
+                                                x: 4px;
+                                                y: 0;
+                                                text: "•";
+                                                font-size: 13px;
+                                                color: Tok.muted;
+                                            }
+                                            line := Text {
+                                                x: 17px;
+                                                y: 0;
+                                                width: parent.width - self.x;
+                                                text: it;
+                                                font-size: 13px;
+                                                wrap: word-wrap;
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1717,95 +1730,110 @@ export component AppWindow inherits Window {
     fly := PopupWindow {
         close-policy: close-on-click-outside;
         x: root.rel-width + 8px;
-        // a card that would run past the window's foot is raised: quests make a monster's card as tall as a map's
-        y: max(8px, min(root.fly-y, root.height - fly-box.preferred-height - 8px));
-        width: 318px;
-        fly-box := Rectangle {
+        // a monster's card is wider: it names every quest. A card that would run past the window's foot is raised,
+        // one taller than the window scrolls
+        width: root.fly-map ? 318px : 440px;
+        height: min(fly-lay.preferred-height, root.height - 16px);
+        y: max(8px, min(root.fly-y, root.height - self.height - 8px));
+        Rectangle {
             border-radius: 8px;
             background: Tok.flyout;
             border-width: 1px;
             border-color: Tok.line;
             drop-shadow-blur: 24px;
             drop-shadow-color: #00000060;
-            VerticalLayout {
-                padding-top: 14px;
-                padding-bottom: 12px;
-                padding-left: 16px;
-                padding-right: 16px;
-                spacing: 6px;
-                if root.fly-map: Rectangle {
-                    height: 170px;
-                    border-radius: 6px;
-                    background: Tok.map-tile;
-                    clip: true;
-                    if root.fly-item.has-icon: Image {
-                        source: root.fly-item.icon;
-                        image-fit: contain;
-                    }
-                    if !root.fly-item.has-icon: Text {
-                        text: root.fly-item.monogram;
-                        color: #ffffffb0;
-                        font-size: 40px;
-                        font-weight: 700;
-                    }
-                }
-                HorizontalLayout {
-                    spacing: 12px;
-                    if !root.fly-map: VerticalLayout {
-                        alignment: center;
-                        Tile {
-                            item: root.fly-item;
-                            size: 40px;
-                            dot: false;
+            clip: true;
+            ScrollView {
+                content-width: self.visible-width;
+                content-height: fly-lay.preferred-height;
+                fly-lay := VerticalLayout {
+                    width: parent.visible-width;
+                    padding-top: 14px;
+                    padding-bottom: 12px;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 6px;
+                    if root.fly-map: Rectangle {
+                        height: self.width;
+                        border-radius: 6px;
+                        background: Tok.map-tile;
+                        clip: true;
+                        // as big as the box: an Image without a size keeps its own pixels' (126 px)
+                        if root.fly-item.has-icon: Image {
+                            width: parent.width;
+                            height: parent.height;
+                            source: root.fly-item.icon;
+                            image-fit: contain;
+                        }
+                        if !root.fly-item.has-icon: Text {
+                            text: root.fly-item.monogram;
+                            color: #ffffffb0;
+                            font-size: 40px;
+                            font-weight: 700;
                         }
                     }
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        alignment: center;
-                        HorizontalLayout {
-                            spacing: 8px;
-                            Text {
-                                text: root.fly-item.title;
-                                font-size: 15px;
-                                font-weight: 600;
-                                overflow: elide;
+                    HorizontalLayout {
+                        spacing: 12px;
+                        if !root.fly-map: VerticalLayout {
+                            alignment: center;
+                            Tile {
+                                item: root.fly-item;
+                                size: 40px;
+                                dot: false;
                             }
-                            if root.fly-item.new-in != "": VerticalLayout {
-                                alignment: center;
-                                Badge {
-                                    text: root.fly-item.new-in;
-                                    tone: 1;
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Text {
+                                    text: root.fly-item.title;
+                                    font-size: 15px;
+                                    font-weight: 600;
+                                    overflow: elide;
+                                }
+                                if root.fly-item.new-in != "": VerticalLayout {
+                                    alignment: center;
+                                    Badge {
+                                        text: root.fly-item.new-in;
+                                        tone: 1;
+                                    }
+                                }
+                                Rectangle {
+                                    horizontal-stretch: 1;
                                 }
                             }
-                            Rectangle {
-                                horizontal-stretch: 1;
+                            if root.fly-item.sub != "": Text {
+                                text: root.fly-item.sub;
+                                font-size: 12px;
+                                color: Tok.muted;
+                                wrap: word-wrap;
                             }
                         }
-                        if root.fly-item.sub != "": Text {
-                            text: root.fly-item.sub;
+                    }
+                    // a Rectangle as tall as its texts: a repeated layout would tell a wrapped text's one-line height
+                    for r in root.fly-item.rows: Rectangle {
+                        height: max(key.preferred-height, value.preferred-height) + 2px;
+                        // a rank with its stars on one line: "High Rank ★5–7"
+                        key := Text {
+                            x: 0;
+                            y: 2px;
+                            width: 108px;
+                            text: r.key;
                             font-size: 12px;
-                            color: Tok.muted;
+                            font-weight: 600;
+                            color: Tok.accent-text;
                             wrap: word-wrap;
                         }
-                    }
-                }
-                for r in root.fly-item.rows: HorizontalLayout {
-                    spacing: 10px;
-                    padding-top: 2px;
-                    // a rank with its stars on one line: "High Rank ★5–7"
-                    Text {
-                        width: 108px;
-                        text: r.key;
-                        font-size: 12px;
-                        font-weight: 600;
-                        color: Tok.accent-text;
-                        wrap: word-wrap;
-                    }
-                    Text {
-                        text: r.value;
-                        font-size: 13px;
-                        wrap: word-wrap;
-                        horizontal-stretch: 1;
+                        value := Text {
+                            x: 118px;
+                            y: 2px;
+                            width: parent.width - self.x;
+                            text: r.value;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
                     }
                 }
             }
@@ -1826,32 +1854,37 @@ export component AppWindow inherits Window {
         cancel => {
             root.dialog-cancel();
         }
-        if root.dlg-hero: HorizontalLayout {
-            spacing: 14px;
-            padding-bottom: 6px;
-            VerticalLayout {
-                alignment: center;
-                Rectangle {
-                    width: 44px;
-                    height: 44px;
-                    border-radius: 22px;
-                    background: Tok.ok.transparentize(0.82);
-                    Image {
-                        width: 24px;
-                        height: 24px;
-                        source: Icons.check;
-                        colorize: Tok.ok;
+        // a Rectangle as tall as what it holds: a repeated layout tells a wrapped text's one-line height (Slint 1.18)
+        if root.dlg-hero: Rectangle {
+            height: hero.preferred-height;
+            hero := HorizontalLayout {
+                width: parent.width;
+                spacing: 14px;
+                padding-bottom: 6px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 44px;
+                        height: 44px;
+                        border-radius: 22px;
+                        background: Tok.ok.transparentize(0.82);
+                        Image {
+                            width: 24px;
+                            height: 24px;
+                            source: Icons.check;
+                            colorize: Tok.ok;
+                        }
                     }
                 }
-            }
-            VerticalLayout {
-                horizontal-stretch: 1;
-                alignment: center;
-                DialogTitle {
-                    text: root.dlg-title;
-                }
-                Lead {
-                    text: root.dlg-lead;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    DialogTitle {
+                        text: root.dlg-title;
+                    }
+                    Lead {
+                        text: root.dlg-lead;
+                    }
                 }
             }
         }
@@ -1872,30 +1905,34 @@ export component AppWindow inherits Window {
             text: root.dlg-text;
             wrap: word-wrap;
         }
-        for st[i] in root.dlg-steps: HorizontalLayout {
-            spacing: 14px;
-            padding-top: 4px;
-            padding-bottom: 4px;
-            VerticalLayout {
-                alignment: start;
-                Rectangle {
-                    width: 24px;
-                    height: 24px;
-                    border-radius: 12px;
-                    background: Tok.accent-soft;
-                    Text {
-                        text: i + 1;
-                        font-size: 12px;
-                        font-weight: 600;
-                        color: Tok.accent-text;
+        for st[i] in root.dlg-steps: Rectangle {
+            height: step.preferred-height;
+            step := HorizontalLayout {
+                width: parent.width;
+                spacing: 14px;
+                padding-top: 4px;
+                padding-bottom: 4px;
+                VerticalLayout {
+                    alignment: start;
+                    Rectangle {
+                        width: 24px;
+                        height: 24px;
+                        border-radius: 12px;
+                        background: Tok.accent-soft;
+                        Text {
+                            text: i + 1;
+                            font-size: 12px;
+                            font-weight: 600;
+                            color: Tok.accent-text;
+                        }
                     }
                 }
-            }
-            Text {
-                text: st;
-                wrap: word-wrap;
-                horizontal-stretch: 1;
-                vertical-alignment: center;
+                Text {
+                    text: st;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                }
             }
         }
         details := Details {
@@ -2095,32 +2132,37 @@ export component AppWindow inherits Window {
                 root.report-place(self.current-index);
             }
         }
-        if root.report-game && root.report-places.length > 0 && root.report-log != "": HorizontalLayout {
-            spacing: 10px;
-            padding-top: 2px;
-            VerticalLayout {
-                alignment: start;
-                Check {
-                    on: root.report-log-on;
+        // a Rectangle as tall as what it holds: a repeated layout tells a wrapped text's one-line height (Slint 1.18)
+        if root.report-game && root.report-places.length > 0 && root.report-log != "": Rectangle {
+            height: logrow.preferred-height;
+            logrow := HorizontalLayout {
+                width: parent.width;
+                spacing: 10px;
+                padding-top: 2px;
+                VerticalLayout {
+                    alignment: start;
+                    Check {
+                        on: root.report-log-on;
+                    }
                 }
-            }
-            VerticalLayout {
-                horizontal-stretch: 1;
-                Text {
-                    text: @tr("Add the game's newest log");
-                    font-size: 13px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    Text {
+                        text: @tr("Add the game's newest log");
+                        font-size: 13px;
+                    }
+                    Text {
+                        text: root.report-log;
+                        font-size: 12px;
+                        color: Tok.muted;
+                        wrap: word-wrap;
+                    }
                 }
-                Text {
-                    text: root.report-log;
-                    font-size: 12px;
-                    color: Tok.muted;
-                    wrap: word-wrap;
-                }
-            }
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => {
-                    root.report-toggle-log();
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.report-toggle-log();
+                    }
                 }
             }
         }
@@ -2142,38 +2184,42 @@ export component AppWindow inherits Window {
             color: Tok.muted;
             wrap: word-wrap;
         }
-        for f[i] in root.report-fields: VerticalLayout {
-            spacing: 4px;
-            padding-top: 6px;
-            Text {
-                text: f.required ? f.label + " *" : f.label;
-            }
-            if f.description != "": Text {
-                text: f.description;
-                font-size: 12px;
-                color: Tok.muted;
-                wrap: word-wrap;
-            }
-            if f.kind == 1: LineEdit {
-                text: f.value;
-                placeholder-text: f.placeholder;
-                edited(t) => {
-                    root.report-text(i, t);
+        for f[i] in root.report-fields: Rectangle {
+            height: field.preferred-height;
+            field := VerticalLayout {
+                width: parent.width;
+                spacing: 4px;
+                padding-top: 6px;
+                Text {
+                    text: f.required ? f.label + " *" : f.label;
                 }
-            }
-            if f.kind == 2: TextEdit {
-                height: 96px;
-                text: f.value;
-                wrap: word-wrap;
-                edited(t) => {
-                    root.report-text(i, t);
+                if f.description != "": Text {
+                    text: f.description;
+                    font-size: 12px;
+                    color: Tok.muted;
+                    wrap: word-wrap;
                 }
-            }
-            if f.kind == 3: ComboBox {
-                model: f.options;
-                current-index: f.index;
-                selected => {
-                    root.report-choice(i, self.current-index);
+                if f.kind == 1: LineEdit {
+                    text: f.value;
+                    placeholder-text: f.placeholder;
+                    edited(t) => {
+                        root.report-text(i, t);
+                    }
+                }
+                if f.kind == 2: TextEdit {
+                    height: 96px;
+                    text: f.value;
+                    wrap: word-wrap;
+                    edited(t) => {
+                        root.report-text(i, t);
+                    }
+                }
+                if f.kind == 3: ComboBox {
+                    model: f.options;
+                    current-index: f.index;
+                    selected => {
+                        root.report-choice(i, self.current-index);
+                    }
                 }
             }
         }

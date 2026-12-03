@@ -208,7 +208,7 @@ fn later(f: impl FnOnce(&mut App, &AppWindow) + Send + 'static) {
 }
 
 /// A package's quests on its card, a row per rank (Village, then the Hub's Low, High and G Rank): the rank with its
-/// stars, the names of its first three quests.
+/// stars, the names of its quests.
 fn quest_rows(quests: &[Quest]) -> Vec<(String, String)> {
     (0..4)
         .filter_map(|r| {
@@ -222,12 +222,8 @@ fn quest_rows(quests: &[Quest]) -> Vec<(String, String)> {
                 2 => trf("High Rank ★{}", &[&stars]),
                 _ => trf("G★{}", &[&stars]),
             };
-            let names: Vec<String> = qs.iter().take(3).map(|q| q.shown_title()).collect();
-            let mut shown = names.join(" · ");
-            if qs.len() > 3 {
-                shown = format!("{shown} {}", trn("and {} more", "and {} more", qs.len() - 3));
-            }
-            Some((rank, shown))
+            let names: Vec<String> = qs.iter().map(|q| q.shown_title()).collect();
+            Some((rank, names.join(" · ")))
         })
         .collect()
 }

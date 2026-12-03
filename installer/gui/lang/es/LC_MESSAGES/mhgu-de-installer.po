@@ -1307,11 +1307,6 @@ msgstr "Mientras esto esté activado, el instalador instala la versión prelimin
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
-msgid "and {} more"
-msgstr "y {} más"
-
-#. placeholders: {} in order, {0} {1} by position
-#: gui/src/main.rs
 msgid "{} file checked"
 msgstr "{} archivo verificado"
 

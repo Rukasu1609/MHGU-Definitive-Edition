@@ -1301,11 +1301,6 @@ msgstr ""
 
 #: gui/src/main.rs
 #. placeholders: {} in order, {0} {1} by position
-msgid "and {} more"
-msgstr ""
-
-#: gui/src/main.rs
-#. placeholders: {} in order, {0} {1} by position
 msgid "{} file checked"
 msgstr ""
 

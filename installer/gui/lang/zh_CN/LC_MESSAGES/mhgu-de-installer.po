@@ -1307,11 +1307,6 @@ msgstr "启用时，若有预览版，安装程序会安装最新的预览版。
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
-msgid "and {} more"
-msgstr "等另外 {} 个"
-
-#. placeholders: {} in order, {0} {1} by position
-#: gui/src/main.rs
 msgid "{} file checked"
 msgstr "已验证 {} 个文件"
 

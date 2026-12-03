@@ -1307,11 +1307,6 @@ msgstr "Finché questa opzione è attiva, l'installer installa la versione preli
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
-msgid "and {} more"
-msgstr "e {} in più"
-
-#. placeholders: {} in order, {0} {1} by position
-#: gui/src/main.rs
 msgid "{} file checked"
 msgstr "{} file verificato"
 
