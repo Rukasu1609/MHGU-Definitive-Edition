@@ -34,7 +34,7 @@ const struct port_monster port_monsters[] = {
     { .name = "gogmazios", .em_id = 0x59, .index = 137, .save_index = 105, .save_id = 0x1064, .name_entry = 105,
       .quests = { 11491, 11492 }, .owner = -1 },
     { .name = "tigerstripe_zamtrios", .em_id = 0x143, .index = 138, .save_index = 106, .save_id = 0x1065,
-      .name_entry = 106, .quests = { 11493 }, .owner = -1 },
+      .name_entry = 106, .quests = { 11493 }, .guest_in = { 99002 }, .owner = -1 },   /* as in 11370 */
     { .name = "dalamadur", .em_id = 0x5a, .index = 139, .save_index = 107, .save_id = 0x1066, .name_entry = 107,
       .quests = { 10790 }, .owner = -1 },
     { .name = "shah_dalamadur", .em_id = 0x15a, .index = 140, .save_index = 108, .save_id = 0x1067,
@@ -71,6 +71,13 @@ int port_quest_owner(uint32_t quest_id, int *which)
                 return m;
             }
     return -1;
+}
+
+int port_guest(int m, uint32_t quest_id)
+{
+    for (int k = 0; quest_id && k < PORT_QUESTS; k++)
+        if (port_monsters[m].guest_in[k] == quest_id) return 1;
+    return 0;
 }
 
 void size_slot_dress(uint32_t slot, int m)
@@ -303,6 +310,17 @@ int test_two(void)
     CHECK(save_slot_tally(LESSEE, g_quest) == 109, "lessee 1 takes 109 again");
     CHECK(save_lessee_of_index(111) == LESSEE2, "lessee 2's old lease stays until needed");
     CHECK(changed_outside(STORE_OFF, STORE_END) == 0, "nothing outside the store changed");
+    return g_fails;
+}
+
+/* a guest with a fixed slot in a lessee's quest (Tigerstripe, 106, in Shrouded Nerscylla's 11370): the lease skips it */
+int test_guest(void)
+{
+    fresh();
+    quest(99002);
+    for (uint32_t i = 107; i <= 111; i++) gu_tally(i, 1, 0, 1000);   /* the slots preferred before 106: counted */
+    CHECK(save_slot_tally(LESSEE2, g_quest) == 105, "the owner's lease skips the guest's slot 106");
+    CHECK(save_slot_tally(1, g_quest) == 106 && save_lessee_of_index(105) == LESSEE2, "the guest counts in its own");
     return g_fails;
 }
 

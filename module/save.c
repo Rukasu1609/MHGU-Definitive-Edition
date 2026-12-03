@@ -14,10 +14,11 @@
  *    slot they work on the lessee's store record, so the owner's GU record is never written. While leased, the slot
  *    shows the lessee in the quest result: name (main.c name_index_c), icon (reg_icon), size and crowns (its
  *    em_size_scale_data element, main.c size_slot_dress) and break rewards (items.c bui_record_c). A ported monster
- *    only spawns in its own quests and those it is a guest in (main.c standin_swap; a guest is always a lessee,
- *    tools/alloc.py), so an owner and a lessee of the same slot never meet in one quest; the owner's next tally
- *    takes the slot back (and moves a lessee counted there in the same quest). Two lessees of one quest (a guest's
- *    quest) each take their own slot (slot_free).
+ *    only spawns in its own quests and those it is a guest in (main.c standin_swap), and no lease of a quest takes
+ *    the fixed slot of its owner's monsters or its guests (slot_free: Tigerstripe Zamtrios, slot 106, is a guest in
+ *    Shrouded Nerscylla's 11370), so an owner and a lessee of the same slot never meet in one quest; the owner's
+ *    next tally takes the slot back (and moves a lessee counted there in the same quest). Two lessees of one quest
+ *    (a guest's quest) each take their own slot (slot_free).
  *
  * The store lives in the reserved block of sUserInfo (+0x3684..+0x43f7, 0xd74 bytes): zeroed by GU's initialisers
  * 0x51c91c / 0x51cbe4, written and read raw by the character save / load (0x51daa8 in 0x51d12c, 0x51e5c0 in 0x51dc40)
@@ -271,8 +272,9 @@ static int slot_free(int k, int m, uint32_t q, const uint8_t *o)
     int qo = port_quest_owner(q, 0);
     if (s_user[k] >= 0 && s_user[k] != m && s_lease_q[k] == q) return 0;
     if (o && entry_used(o, SLOT_FIRST + (uint32_t)k)) return 0;
-    for (int j = 0; qo >= 0 && j < PORT_N; j++)
-        if (PORT_OWNER(j) == qo && !port_lease(j) && port_monsters[j].save_index == SLOT_FIRST + (uint32_t)k) return 0;
+    for (int j = 0; j < PORT_N; j++)
+        if (((qo >= 0 && PORT_OWNER(j) == qo) || port_guest(j, q)) && !port_lease(j) &&
+            port_monsters[j].save_index == SLOT_FIRST + (uint32_t)k) return 0;
     return 1;
 }
 

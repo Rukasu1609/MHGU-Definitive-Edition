@@ -396,9 +396,9 @@ def check(reg=None, gu_main=paths.GU_MAIN):
     for m in ms:                                    # guest_in: quests of another entry (of its package, or of another
                                                     # package: the core swaps it in only while it is installed)
         gq = m.get('guest_in', [])
-        if gq and ('companion_of' in m or 'standin_id' not in m or m.get('save') != 'lease'):
-            # save.c's slot_free keeps only the owner's and companions' fixed slots out of a quest's leases
-            errs.append('%s: a guest is a monster entry with a standin_id and save = "lease"' % m['name'])
+        if gq and ('companion_of' in m or 'standin_id' not in m):
+            # a fixed save slot is fine: save.c's slot_free keeps the quest's guests' fixed slots out of its leases
+            errs.append('%s: a guest is a monster entry with a standin_id' % m['name'])
         if len(gq) > QUESTS_PER_ENTRY:
             errs.append('%s: more than %d guest_in quests' % (m['name'], QUESTS_PER_ENTRY))
         for q in gq:

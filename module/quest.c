@@ -562,7 +562,8 @@ int intruder_came_c(uint32_t *regs)
 
 /* A guest added to another package's quest (allocations.toml guest_add, a guest_in quest; the quest file stays as
  * shipped): a 4U intruder that quest's builder left out because GU lacked it (Azure Rathalos in Black Gravios' 11430 =
- * 4U m10923, Pink Rathian in Tigerstripe Zamtrios' 11493 = m10821). While the guest's package is installed, the
+ * 4U m10923, Pink Rathian in Tigerstripe Zamtrios' 11493 = m10821, Tigerstripe Zamtrios in Shrouded Nerscylla's 11370
+ * = m10902). While the guest's package is installed, the
  * objective init (frenzy.c frenzy_subq_init, before port_intruder_strip and GU's roll) fills an empty intruder slot as
  * the quest's builder would have (tools/quest4u.py intruders_gu; the guest's quest builder asserts the row,
  * guest_add_check): the record (cQuestData, main.c port_intruder_strip's layout: mEmType_(slot + 1) +0x64 + 14 slot =

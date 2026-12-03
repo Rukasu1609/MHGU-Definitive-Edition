@@ -72,7 +72,9 @@ SUB_TEXT_TPL = 927                  # GU's own subquest of its double Nerscylla 
 #   tpl_stage the template sits on another stage (its stage byte is replaced)
 #   supp_tpl  the GU hub quest whose supply box and delivery groups replace the 4U quest's
 #   intruders {4U em: (GU ID, GU quest, boss slot)}: 4U's intruders GU has and the GU intruder record of the same rank
-#             whose rows they take (quest4u.intruders_gu)
+#             whose rows they take (quest4u.intruders_gu); m10902's third, Tigerstripe Zamtrios (4U em 92, weight
+#             30, frenzied), is another package's: the core adds it to the built quest (allocations.toml guest_add,
+#             module/quest.c port_guest_add; asserted by monsters/tigerstripe_zamtrios/tools/build_em067_01_quest.py)
 # Only the quests 4U has, where 4U has them (the user, 2026-11-08: "keine Dorf-Quests, wenn es sie im Original nicht gab";
 # Monoblos' copies were the exception, 4U has no multiplayer quest of his): m01014 is a caravan quest -> village, m10902 /
 # m10914 are guild quests -> hub. 0.1.11's village copies of m10902 / m10914 (1063 / 1064) and hub copy of m01014 (11369) are gone.

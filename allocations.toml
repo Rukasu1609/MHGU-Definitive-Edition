@@ -218,6 +218,10 @@ standin_id = 0x43                       # its quests name Zamtrios (loader-visib
 quests = [11493, 11376]                 # 4U m10821, m10830 (its frenzied spawn: the core's frenzy engine, 2026-11-29)
 quest_slots = [1011048, 1111011]
 armor_models = [436, 437]               # 4U Zamtrios Z Blademaster / Gunner (unused in GU)
+guest_in = [11370]                      # Shrouded Nerscylla's 4U m10902 (G2 -> hub G3, the Dunes): its 4U intruder
+                                        # entry (weight 30, state 1) that its builder left out: added while it is
+                                        # installed ([[monster.guest_add]] below, intruder slot 4; the quest file
+                                        # stays as shipped)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's; unused in GU)
 w01 = 104
@@ -247,6 +251,18 @@ w10 = 2
 w11 = 2
 w13 = 3
 w14 = 2
+
+[[monster.guest_add]]                   # its 4U intruder entry in Shrouded Nerscylla's 11370 = 4U m10902 (G2 -> G3;
+quest = 11370                           # module/quest.c port_guest_add, asserted by tools/build_em067_01_quest.py)
+slot = 4                                # the first empty intruder slot after the owner's Cephadrome / Daimyo (2 / 3)
+weight = 30                             # 4U: Cephadrome 40, Daimyo Hermitaur 30, it 30
+record = [1, 59, 92, 86, 2]             # GU's G3 Zamtrios intruder record q11304 slot 3 (GU's only one of that rank)
+size = 100                              # 4U's stat block 4 (0 -> 100)
+size_table = 5
+stamina = 3
+area = 4                                # 4U's area, angle and position (its own 11493's spawn on the Dunes)
+angle = 0.0
+pos = [-996.0, 57.0, 2142.0]
 
 # Package monsters/dalamadur: Dalamadur (4U em024), Shah Dalamadur (em110) and their tail halves (em083 / em111), two
 # enemies per fight as 4U spawns them (GU precedent: Ahtal-Ka + Ahtal-Neset). Classes: package.toml [classes].

@@ -23,6 +23,7 @@ Sources:
                fin", spawn (area 4, (-996, 57, 2142)), reward rows A / B (row A = the subquest's). Not used: its G1
                money (fee 1100z, reward 11100z) and stat rows.
 Spawn: GU's Dunes area 4 (m05a04d) is 4U's geometry: its floor under (-996, 2142) is at y 57.2 (4U y 57).
+Shrouded Nerscylla's 11370 (4U m10902): its intruder entry there is added by the core (GUEST_ADD, checked only).
 """
 import argparse, os, struct, sys
 
@@ -60,6 +61,11 @@ SETNAME = 'b_m%02dem067_00' % STAGE          # no GU quest has Zamtrios on the D
 # Hub Rathian intruder record (11308 slot 2, 59 / 92 / 86), Rajang (19, weight 10, state 1) 11303's as above; both
 # frenzied (module/frenzy.c s_quests rows by slot). 30 % in 4U -> 15 %.
 INTRUDERS = {'m10821': {19: (0x17, 11303, 3)}, 'm10830': {1: (0x01, 11308, 2), 19: (0x17, 11303, 3)}}
+# 4U quests of other packages with it (allocations.toml guest_in; nothing is built here, the owner's file stays as
+# shipped): 11370 = Shrouded Nerscylla's m10902, whose builder left its intruder entry out (weight 30, state 1; the core
+# adds it, allocations.toml guest_add, module/quest.c port_guest_add; rows from GU's G3 Zamtrios intruder q11304 slot
+# 3, GU's only one of that rank). Checked by guest_checks (tools/quest4u.py guest_add_check).
+GUEST_ADD = [(11370, 'shrouded_nerscylla', 'm10902', (11304, 3))]
 ICON = alloc.board_byte(ALLOC['ui_icon'])   # board icon: Tigerstripe's cell (module/icons.c; 4U m10821 +0xE8 = 102 = icon 101 + 1,
                                              # its second icon 84 is a label cell, not a monster)
 
@@ -80,6 +86,16 @@ def main():
     q4s = arc_files(open(os.path.join(Q4U_DIR, ARC_4U), 'rb').read())
     for QID, SRC_4U in zip(ALLOC['quests'], SOURCES):
         build(R, a, q4s, QID, SRC_4U)
+    guest_checks(R, q4s)
+
+
+def guest_checks(R, q4s):
+    """its places in other packages' quests (GUEST_ADD): asserted, nothing written"""
+    for qid, owner, src, ref_ in GUEST_ADD:
+        arc = os.path.join(ROOT, 'monsters', owner, 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q%07d.arc' % qid)
+        quest4u.guest_add_check(R, ALLOC['name'], arc, qid, q4s['loc\\quest\\' + src][1], EM_4U, ref_)
+    assert sorted(q for q, *_ in GUEST_ADD) == sorted(ALLOC.get('guest_in', [])), (
+        'allocations.toml guest_in', ALLOC.get('guest_in'))
 
 
 def build(R, a, q4s, QID, SRC_4U):
