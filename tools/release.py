@@ -558,6 +558,8 @@ def quest_list(p):
     sys.path.insert(0, paths.GU_PY)
     import gmd
     rf, out = p['romfs'], []
+    if rf is None:                          # a bundle: no files, no quests of its own
+        return out
     label = p['title'] + (' (Harvest Tours)' if p.get('kind') == 'map' else '')
     gmd_path = os.path.join(rf, 'nativeNX', '%s', 'quest', 'questData', 'questData_%07d_%s.gmd')
     for m in shown_entries(p) + ([{'title': label, 'quests': p['boards']}] if p.get('boards') else []):
