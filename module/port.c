@@ -33,6 +33,7 @@ static uint8_t s_pool[POOL_SIZE] __attribute__((aligned(16)));
 static uint32_t s_pool_used;
 static const uint8_t *s_data[PORT_DATA_N];
 static uint32_t s_state[PORT_DATA_N];   /* 0 not tried, 1 loading, 2 loaded, 3 missing / invalid */
+static uint32_t s_missing;              /* data files not found: core ships them all */
 static uint32_t s_installed[PORT_N];    /* 0 not checked, 1 yes, 2 no */
 uint32_t port_manifests[PORT_N][51] __attribute__((aligned(4)));
 
@@ -99,6 +100,7 @@ static int load(int m)
     if (fs_open(&f, path, 1)) {
         logf("mhgu-de: %s: no data file %s: its gear / items / quests stay off, later monsters' tables too", name,
              path);
+        __atomic_fetch_add(&s_missing, 1, __ATOMIC_RELAXED);
         return 0;
     }
     int ok = !fs_size(&size, f) && size > 0 && size <= POOL_SIZE;
@@ -145,7 +147,12 @@ int port_data(int m)
 
 void port_load_all(void)
 {
+    static int s_told;                  /* the rItemData hook can run this more than once */
     for (int m = 0; m < PORT_DATA_N; m++) port_data(m);
+    /* a zip extracted only in part (issue #61) leaves files out without any error the player sees */
+    if (s_missing && !s_told++)
+        logf("mhgu-de: INCOMPLETE INSTALL: %u of %d data files missing from nativeNX/mhgu_de/ (core ships them all): "
+             "extract the release zip again, or use the installer", s_missing, PORT_DATA_N);
 }
 
 const uint8_t *port_section(int m, const char *tag, int nth, uint32_t *size)
