@@ -5,7 +5,9 @@ name = "dalamadur"
 kind = "monster"
 title = "Dalamadur"
 class = "Elder Dragon"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "1.0.8"       # bump on every published change of this package's files (data, assets or code); 1.0.8:
+version = "1.0.9"       # bump on every published change of this package's files (data, assets or code); 1.0.9:
+                        # the four arcs' material animation entries without constant-buffer tracks name no
+                        # cb list (offset 0, as 4U's own; tools/mrl_anim.py build), same content; 1.0.8:
                         # rebuilt on Arch: arcs recompressed, music re-encoded, same content; 1.0.7:
                         # 4U's fully random reward lists (flags 0x8003) as GU condition 2 (tools/quest4u.py rem_4u;
                         # was 1: their first item always drawn): 10792's row B; the meteor impact's explosion
