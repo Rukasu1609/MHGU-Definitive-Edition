@@ -13,19 +13,19 @@ msgstr ""
 
 #: gui/ui/app.slint
 msgid "More"
-msgstr ""
+msgstr "更多"
 
 #: gui/ui/app.slint
 msgid "Verify the files"
-msgstr ""
+msgstr "驗證檔案"
 
 #: gui/ui/app.slint
 msgid "Remove the mod from here…"
-msgstr ""
+msgstr "從這裡移除模組…"
 
 #: gui/ui/app.slint
 msgid "Forget this folder"
-msgstr ""
+msgstr "忘記此資料夾"
 
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Close"
@@ -37,7 +37,7 @@ msgstr "MHGU Definitive Edition 安裝程式"
 
 #: gui/ui/app.slint
 msgid "MH4U's monsters in MHGU"
-msgstr ""
+msgstr "MHGU 中的 MH4U 魔物"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/ui/app.slint
@@ -46,11 +46,11 @@ msgstr "版本 {}"
 
 #: gui/ui/app.slint
 msgid "Pre-release"
-msgstr ""
+msgstr "預覽版"
 
 #: gui/ui/app.slint
 msgid "Latest"
-msgstr ""
+msgstr "最新"
 
 #: gui/ui/app.slint
 msgid "Monsters"
@@ -58,7 +58,7 @@ msgstr "魔物"
 
 #: gui/ui/app.slint
 msgid "Maps"
-msgstr ""
+msgstr "地圖"
 
 #: gui/ui/app.slint
 msgid "What's new"
@@ -66,15 +66,15 @@ msgstr "更新內容"
 
 #: gui/ui/app.slint
 msgid "The release's monsters and maps show here once GitHub answers."
-msgstr ""
+msgstr "GitHub 回應後，這裡會顯示該版本的魔物與地圖。"
 
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Installed"
-msgstr ""
+msgstr "已安裝"
 
 #: gui/ui/app.slint
 msgid "All notes on GitHub"
-msgstr ""
+msgstr "GitHub 上的所有更新說明"
 
 #: gui/ui/app.slint
 msgid "Install into"
@@ -82,15 +82,15 @@ msgstr "安裝到"
 
 #: gui/ui/app.slint
 msgid "The mod goes into every ticked place and stays up to date there."
-msgstr ""
+msgstr "模組會安裝到每個已勾選的位置，並在那裡保持最新。"
 
 #: gui/ui/app.slint
 msgid "Look again for emulators and SD cards"
-msgstr ""
+msgstr "重新尋找模擬器與 SD 卡"
 
 #: gui/ui/app.slint
 msgid "Report a problem"
-msgstr ""
+msgstr "回報問題"
 
 #: gui/ui/app.slint
 msgid "Settings"
@@ -102,23 +102,23 @@ msgstr "新增資料夾…"
 
 #: gui/ui/app.slint
 msgid "A portable emulator, MHGU PC Recomp, or any folder"
-msgstr ""
+msgstr "可攜式模擬器、MHGU PC Recomp 或任何資料夾"
 
 #: gui/ui/app.slint
 msgid "No emulator found"
-msgstr ""
+msgstr "找不到模擬器"
 
 #: gui/ui/app.slint
 msgid "The mod runs in Ryujinx, in Eden and the other yuzu-based emulators, in MHGU PC Recomp, and on a modded Switch from its SD card."
-msgstr ""
+msgstr "模組可在 Ryujinx、Eden 及其他基於 yuzu 的模擬器、MHGU PC Recomp 中執行，也能從 SD 卡在改機的 Switch 上執行。"
 
 #: gui/ui/app.slint
 msgid "Look again"
-msgstr ""
+msgstr "重新尋找"
 
 #: gui/ui/app.slint
 msgid "A portable emulator or MHGU PC Recomp: add its folder. An SD card shows up once it is inserted."
-msgstr ""
+msgstr "可攜式模擬器或 MHGU PC Recomp：請新增其資料夾。SD 卡插入後就會出現。"
 
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Cancel"
@@ -126,23 +126,23 @@ msgstr "取消"
 
 #: gui/ui/app.slint
 msgid "Copied"
-msgstr ""
+msgstr "已複製"
 
 #: gui/ui/app.slint
 msgid "Copy the details"
-msgstr ""
+msgstr "複製詳細資訊"
 
 #: gui/ui/app.slint
 msgid "Updates"
-msgstr ""
+msgstr "更新"
 
 #: gui/ui/app.slint
 msgid "Check for installer updates"
-msgstr ""
+msgstr "檢查安裝程式更新"
 
 #: gui/ui/app.slint
 msgid "At each start the installer asks GitHub for a newer version of itself. Nothing installs until you click Update."
-msgstr ""
+msgstr "安裝程式每次啟動時都會向 GitHub 查詢是否有較新的版本。在你按下「更新」之前不會安裝任何東西。"
 
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Offer pre-releases"
@@ -150,11 +150,11 @@ msgstr "提供預覽版"
 
 #: gui/ui/app.slint
 msgid "Test builds of the next release. They may contain bugs."
-msgstr ""
+msgstr "下一個版本的測試版，可能含有錯誤。"
 
 #: gui/ui/app.slint
 msgid "Display"
-msgstr ""
+msgstr "顯示"
 
 #: gui/ui/app.slint
 msgid "Language"
@@ -162,15 +162,15 @@ msgstr "語言"
 
 #: gui/ui/app.slint
 msgid "Monster and map names follow it, as the game shows them."
-msgstr ""
+msgstr "魔物與地圖名稱會依此語言顯示，與遊戲中相同。"
 
 #: gui/ui/app.slint
 msgid "UI scale"
-msgstr ""
+msgstr "介面縮放"
 
 #: gui/ui/app.slint
 msgid "Text and controls, on top of the system's scale. The window grows with them, never past the screen."
-msgstr ""
+msgstr "文字與控制項，在系統縮放之上再縮放。視窗會隨之變大，但不會超出螢幕。"
 
 #: gui/ui/app.slint
 msgid "Saves"
@@ -178,15 +178,15 @@ msgstr "存檔"
 
 #: gui/ui/app.slint
 msgid "Save backups"
-msgstr ""
+msgstr "存檔備份"
 
 #: gui/ui/app.slint
 msgid "Every save is copied here before the installer changes it. The installer never deletes them."
-msgstr ""
+msgstr "安裝程式修改存檔前，會先將每個存檔複製到這裡。安裝程式永遠不會刪除它們。"
 
 #: gui/ui/app.slint
 msgid "Open folder"
-msgstr ""
+msgstr "開啟資料夾"
 
 #: gui/ui/app.slint
 msgid "About"
@@ -199,51 +199,51 @@ msgstr "MHGU Definitive Edition 安裝程式 {}"
 
 #: gui/ui/app.slint
 msgid "Free software under the GNU GPL v3 or later · Made with Slint"
-msgstr ""
+msgstr "採用 GNU GPL v3 或更新版本授權的自由軟體 · 使用 Slint 製作"
 
 #: gui/ui/app.slint
 msgid "Source code"
-msgstr ""
+msgstr "原始碼"
 
 #: gui/ui/app.slint
 msgid "Open on GitHub"
-msgstr ""
+msgstr "在 GitHub 開啟"
 
 #: gui/ui/app.slint
 msgid "Opens a new issue on GitHub with your words and the details below. You can still edit everything there."
-msgstr ""
+msgstr "在 GitHub 開啟新的議題，附上你的文字與下方的詳細資訊。你仍可在那裡編輯所有內容。"
 
 #: gui/ui/app.slint
 msgid "In the game"
-msgstr ""
+msgstr "遊戲中"
 
 #: gui/ui/app.slint
 msgid "The installer"
-msgstr ""
+msgstr "安裝程式"
 
 #: gui/ui/app.slint
 msgid "Where did you play?"
-msgstr ""
+msgstr "你在哪裡玩？"
 
 #: gui/ui/app.slint
 msgid "Add the game's newest log"
-msgstr ""
+msgstr "附上遊戲最新的記錄檔"
 
 #: gui/ui/app.slint
 msgid "The mod is installed nowhere yet: pick “The installer”."
-msgstr ""
+msgstr "模組尚未安裝到任何地方：請選擇“安裝程式”。"
 
 #: gui/ui/app.slint
 msgid "Sent along: installer, system, release and places. Your user name is left out, of the log too."
-msgstr ""
+msgstr "一併送出：安裝程式、系統、版本與位置。你的使用者名稱會被省略，記錄檔中也一樣。"
 
 #: gui/ui/app.slint
 msgid "Hide"
-msgstr ""
+msgstr "隱藏"
 
 #: gui/ui/app.slint
 msgid "Show"
-msgstr ""
+msgstr "顯示"
 
 #: core/src/apply.rs core/src/source.rs gui/src/main.rs
 msgid "Cancelled"
@@ -376,11 +376,11 @@ msgstr "SD 卡（{}）"
 
 #: core/src/places.rs
 msgid "Portable"
-msgstr ""
+msgstr "可攜式"
 
 #: core/src/places.rs
 msgid "Folder"
-msgstr ""
+msgstr "資料夾"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/record.rs
@@ -480,22 +480,22 @@ msgstr "損壞的 zip 檔案（{}）"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Village ★{}"
-msgstr ""
+msgstr "村★{}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Low Rank ★{}"
-msgstr ""
+msgstr "下位★{}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "High Rank ★{}"
-msgstr ""
+msgstr "上位★{}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "G★{}"
-msgstr ""
+msgstr "G★{}"
 
 #: gui/src/main.rs
 msgid "."
@@ -514,7 +514,7 @@ msgstr "{} KB"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} and {}"
-msgstr ""
+msgstr "{} 與 {}"
 
 #: gui/src/main.rs
 msgid "The release has no manifest.json"
@@ -523,16 +523,16 @@ msgstr "該版本沒有 manifest.json"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Reading the releases: {}"
-msgstr ""
+msgstr "讀取版本列表：{}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Reading the release: {}"
-msgstr ""
+msgstr "讀取版本：{}"
 
 #: gui/src/main.rs
 msgid "Install anyway"
-msgstr ""
+msgstr "仍要安裝"
 
 #: gui/src/main.rs
 msgid "Install"
@@ -540,7 +540,7 @@ msgstr "安裝"
 
 #: gui/src/main.rs
 msgid "Update anyway"
-msgstr ""
+msgstr "仍要更新"
 
 #: gui/src/main.rs
 msgid "Update"
@@ -548,81 +548,81 @@ msgstr "更新"
 
 #: gui/src/main.rs
 msgid "Repair anyway"
-msgstr ""
+msgstr "仍要修復"
 
 #: gui/src/main.rs
 msgid "Repair"
-msgstr ""
+msgstr "修復"
 
 #: gui/src/main.rs
 msgid "Release unknown while offline"
-msgstr ""
+msgstr "離線時無法得知版本"
 
 #: gui/src/main.rs
 msgid "No release this installer can install yet"
-msgstr ""
+msgstr "目前沒有此安裝程式可安裝的版本"
 
 #: gui/src/main.rs
 msgid "The release can't be read"
-msgstr ""
+msgstr "無法讀取該版本"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "New in {}"
-msgstr ""
+msgstr "{} 新增"
 
 #: gui/src/main.rs
 msgid "Fought in"
-msgstr ""
+msgstr "狩獵地點"
 
 #: gui/src/main.rs
 msgid "Fought here"
-msgstr ""
+msgstr "在此狩獵"
 
 #: gui/src/main.rs
 msgid "Its tours come with the map"
-msgstr ""
+msgstr "採集之旅隨地圖附帶"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid " A dot: new since {}, the newest release in your ticked places."
-msgstr ""
+msgstr " 圓點：自 {}（已勾選位置中最新的版本）以來新增。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid " A dot: new in {}."
-msgstr ""
+msgstr " 圓點：{} 新增。"
 
 #: gui/src/main.rs
 msgid "Click a monster to see where it is fought."
-msgstr ""
+msgstr "點擊魔物即可查看狩獵地點。"
 
 #: gui/src/main.rs
 msgid "Click a map to see who is fought there."
-msgstr ""
+msgstr "點擊地圖即可查看在此狩獵的魔物。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "You have {} in every ticked place. Its notes:"
-msgstr ""
+msgstr "每個已勾選的位置都已安裝 {}。其更新說明："
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Everything since {}, the newest release in your ticked places."
-msgstr ""
+msgstr "自 {}（已勾選位置中最新的版本）以來的所有更新。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "New in {}."
-msgstr ""
+msgstr "{} 的更新內容。"
 
 #: gui/src/main.rs
 msgid "Insert the card, then look again"
-msgstr ""
+msgstr "請插入 SD 卡後重新尋找"
 
 #: gui/src/main.rs
 msgid "The folder is gone"
-msgstr ""
+msgstr "資料夾已不存在"
 
 #: gui/src/main.rs
 msgid "Not found"
@@ -630,123 +630,123 @@ msgstr "未找到"
 
 #: gui/src/main.rs
 msgid "Waiting"
-msgstr ""
+msgstr "等待中"
 
 #: gui/src/main.rs
 msgid "To verify"
-msgstr ""
+msgstr "待驗證"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Verifying… {} %"
-msgstr ""
+msgstr "驗證中… {} %"
 
 #: gui/src/main.rs
 msgid "Each file against its checksum"
-msgstr ""
+msgstr "逐一比對每個檔案的校驗和"
 
 #: gui/src/main.rs
 msgid "Intact"
-msgstr ""
+msgstr "完好"
 
 #: gui/src/main.rs
 msgid "Repair puts them back"
-msgstr ""
+msgstr "修復即可還原"
 
 #: gui/src/main.rs
 msgid "After the download"
-msgstr ""
+msgstr "下載完成後"
 
 #: gui/src/main.rs
 msgid "Removing…"
-msgstr ""
+msgstr "正在移除…"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Installing… {} %"
-msgstr ""
+msgstr "安裝中… {} %"
 
 #: gui/src/main.rs
 msgid "Removed"
-msgstr ""
+msgstr "已移除"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} installed"
-msgstr ""
+msgstr "已安裝 {}"
 
 #: gui/src/main.rs
 msgid "Release unknown"
-msgstr ""
+msgstr "版本未知"
 
 #: gui/src/main.rs
 msgid "Copied by hand"
-msgstr ""
+msgstr "手動複製"
 
 #: gui/src/main.rs
 msgid "Not installed"
-msgstr ""
+msgstr "未安裝"
 
 #: gui/src/main.rs
 msgid "Not ticked: left as it is"
-msgstr ""
+msgstr "未勾選：保持原樣"
 
 #: gui/src/main.rs
 msgid "Not ticked"
-msgstr ""
+msgstr "未勾選"
 
 #: gui/src/main.rs
 msgid "Unreadable install record"
-msgstr ""
+msgstr "無法讀取安裝紀錄"
 
 #: gui/src/main.rs
 msgid "Tick it to install here"
-msgstr ""
+msgstr "勾選即可安裝到這裡"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} is running"
-msgstr ""
+msgstr "{} 正在執行"
 
 #: gui/src/main.rs
 msgid "Close it to go on"
-msgstr ""
+msgstr "關閉後才能繼續"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Will install {}"
-msgstr ""
+msgstr "將安裝 {}"
 
 #: gui/src/main.rs
 msgid "New install"
-msgstr ""
+msgstr "全新安裝"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Replaced by a clean {}"
-msgstr ""
+msgstr "將替換為乾淨的 {}"
 
 #: gui/src/main.rs
 msgid "Old folder left"
-msgstr ""
+msgstr "舊資料夾仍在"
 
 #: gui/src/main.rs
 msgid "Files missing"
-msgstr ""
+msgstr "缺少檔案"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Repaired with {}"
-msgstr ""
+msgstr "將以 {} 修復"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Newer than {}"
-msgstr ""
+msgstr "比 {} 新"
 
 #: gui/src/main.rs
 msgid "Left as it is"
-msgstr ""
+msgstr "保持原樣"
 
 #: gui/src/main.rs
 msgid "Up to date"
@@ -754,52 +754,52 @@ msgstr "已是最新"
 
 #: gui/src/main.rs
 msgid "Added"
-msgstr ""
+msgstr "已新增"
 
 #: gui/src/main.rs
 msgid "Old “MH4U Port” folder: removed by the next install"
-msgstr ""
+msgstr "舊的“MH4U Port”資料夾：下次安裝時會移除"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} can't be updated: {}"
-msgstr ""
+msgstr "{} 無法更新：{}"
 
 #: gui/src/main.rs
 msgid "Open the mod folder"
-msgstr ""
+msgstr "開啟模組資料夾"
 
 #: gui/src/main.rs
 msgid "Open the card"
-msgstr ""
+msgstr "開啟 SD 卡"
 
 #: gui/src/main.rs
 msgid "Open the folder"
-msgstr ""
+msgstr "開啟資料夾"
 
 #: gui/src/main.rs
 msgid "Restarting…"
-msgstr ""
+msgstr "正在重新啟動…"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Updating the installer to {}"
-msgstr ""
+msgstr "正在將安裝程式更新至 {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} of {}"
-msgstr ""
+msgstr "{} / {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Release {} needs a newer installer."
-msgstr ""
+msgstr "版本 {} 需要較新的安裝程式。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Installer {} is out ({}): it replaces this one and restarts."
-msgstr ""
+msgstr "安裝程式 {} 已推出（{}）：它會取代目前這一版並重新啟動。"
 
 #: gui/src/main.rs
 msgid "Update the installer"
@@ -808,109 +808,109 @@ msgstr "更新安裝程式"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Installer {} is out."
-msgstr ""
+msgstr "安裝程式 {} 已推出。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} · it replaces this one and restarts."
-msgstr ""
+msgstr "{} · 它會取代目前這一版並重新啟動。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Release {} needs installer {} or newer."
-msgstr ""
+msgstr "版本 {} 需要安裝程式 {} 或更新版本。"
 
 #: gui/src/main.rs
 msgid "Download the new installer from its release page."
-msgstr ""
+msgstr "請從版本頁面下載新的安裝程式。"
 
 #: gui/src/main.rs
 msgid "Open the page"
-msgstr ""
+msgstr "開啟頁面"
 
 #: gui/src/main.rs
 msgid "Can't reach GitHub."
-msgstr ""
+msgstr "無法連線至 GitHub。"
 
 #: gui/src/main.rs
 msgid "Check the connection. The places still show what they hold."
-msgstr ""
+msgstr "請檢查網路連線。各位置仍會顯示其內容。"
 
 #: gui/src/main.rs
 msgid "Try again"
-msgstr ""
+msgstr "重試"
 
 #: gui/src/main.rs
 msgid "The release can't be read."
-msgstr ""
+msgstr "無法讀取該版本。"
 
 #: gui/src/main.rs
 msgid "Everything comes together now."
-msgstr ""
+msgstr "現在全部合而為一。"
 
 #: gui/src/main.rs
 msgid "The mod now installs whole: every monster, map and quest. A place that held only some monsters gets the rest."
-msgstr ""
+msgstr "模組現在會完整安裝：所有魔物、地圖與任務。只有部分魔物的位置會補上其餘的魔物。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} ({} of {})"
-msgstr ""
+msgstr "{}（{} / {}）"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Verifying {}"
-msgstr ""
+msgstr "正在驗證 {}"
 
 #: gui/src/main.rs
 msgid "Each file checked against its checksum in the install record"
-msgstr ""
+msgstr "逐一比對每個檔案與安裝紀錄中的校驗和"
 
 #: gui/src/main.rs
 msgid "almost done"
-msgstr ""
+msgstr "即將完成"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "about {} s left"
-msgstr ""
+msgstr "約剩 {} 秒"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Downloading release {}"
-msgstr ""
+msgstr "正在下載版本 {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} of {} · {} MB/s · {}"
-msgstr ""
+msgstr "{} / {} · {} MB/s · {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Removing the mod from {}"
-msgstr ""
+msgstr "正在從 {} 移除模組"
 
 #: gui/src/main.rs
 msgid "Deleting its files"
-msgstr ""
+msgstr "正在刪除其檔案"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Installing into {}"
-msgstr ""
+msgstr "正在安裝到 {}"
 
 #: gui/src/main.rs
 msgid "Checking every file, then swapping the folder in"
-msgstr ""
+msgstr "檢查每個檔案，然後換上新資料夾"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Updating the save · {}"
-msgstr ""
+msgstr "正在更新存檔 · {}"
 
 #: gui/src/main.rs
 msgid "A backup was made first"
-msgstr ""
+msgstr "已先建立備份"
 
 #: gui/src/main.rs
 msgid "Looking for the latest release…"
@@ -918,85 +918,85 @@ msgstr "正在尋找最新版本…"
 
 #: gui/src/main.rs
 msgid "Asking GitHub"
-msgstr ""
+msgstr "正在詢問 GitHub"
 
 #: gui/src/main.rs
 msgid "Waiting for the release"
-msgstr ""
+msgstr "正在等待版本"
 
 #: gui/src/main.rs
 msgid "The mod downloads from GitHub."
-msgstr ""
+msgstr "模組從 GitHub 下載。"
 
 #: gui/src/main.rs
 msgid "Update the installer first"
-msgstr ""
+msgstr "請先更新安裝程式"
 
 #: gui/src/main.rs
 msgid "Add a folder, or insert the SD card and look again."
-msgstr ""
+msgstr "請新增資料夾，或插入 SD 卡後重新尋找。"
 
 #: gui/src/main.rs
 msgid "Nowhere to install yet"
-msgstr ""
+msgstr "尚無可安裝的位置"
 
 #: gui/src/main.rs
 msgid "Tick where to install"
-msgstr ""
+msgstr "請勾選安裝位置"
 
 #: gui/src/main.rs
 msgid "Nothing is ticked."
-msgstr ""
+msgstr "尚未勾選任何位置。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Release {} in {}."
-msgstr ""
+msgstr "版本 {}，位於 {}。"
 
 #: gui/src/main.rs
 msgid "Everything is up to date"
-msgstr ""
+msgstr "全部都是最新的"
 
 #: gui/src/main.rs
 msgid "Verify files"
-msgstr ""
+msgstr "驗證檔案"
 
 #: gui/src/main.rs
 msgid "The game must not run while its files change. The button wakes up when it closes."
-msgstr ""
+msgstr "遊戲檔案變更時，遊戲不能在執行。遊戲關閉後按鈕就會恢復可用。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Close {} to go on"
-msgstr ""
+msgstr "請關閉 {} 以繼續"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Install into {}"
-msgstr ""
+msgstr "安裝到 {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Update {} to {}"
-msgstr ""
+msgstr "將 {} 更新至 {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Repair {}"
-msgstr ""
+msgstr "修復 {}"
 
 #: gui/src/main.rs
 msgid "Nothing to download (in the cache)"
-msgstr ""
+msgstr "無需下載（已在快取中）"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} to download"
-msgstr ""
+msgstr "需下載 {}"
 
 #: gui/src/main.rs
 msgid "saves untouched"
-msgstr ""
+msgstr "存檔不受影響"
 
 #: gui/src/main.rs
 msgid "pre-release"
@@ -1005,125 +1005,125 @@ msgstr "預覽版"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} · {}: its items and gear move to {}'s IDs."
-msgstr ""
+msgstr "{} · {}：其道具與裝備會改用 {} 的 ID。"
 
 #: gui/src/main.rs
 msgid "A copy of each save is made first."
-msgstr ""
+msgstr "會先複製每個存檔。"
 
 #: gui/src/main.rs
 msgid "Open the backups folder"
-msgstr ""
+msgstr "開啟備份資料夾"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} · {}: {}. Its ported items and gear may break."
-msgstr ""
+msgstr "{} · {}：{}。其移植的道具與裝備可能損壞。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{}: a copy extracted by hand"
-msgstr ""
+msgstr "{}：手動解壓縮的副本"
 
 #: gui/src/main.rs
 msgid "It is deleted, then the release is installed clean."
-msgstr ""
+msgstr "會先刪除它，再全新安裝該版本。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{}: the old “MH4U Port” folder"
-msgstr ""
+msgstr "{}：舊的“MH4U Port”資料夾"
 
 #: gui/src/main.rs
 msgid "The mod's name before 2.0.0. It is deleted, or the game would load the mod twice."
-msgstr ""
+msgstr "2.0.0 之前的模組名稱。它會被刪除，否則遊戲會載入兩次模組。"
 
 #: gui/src/main.rs
 msgid "A test build of the next release: it may contain bugs, and it can change the save in ways a later release does not."
-msgstr ""
+msgstr "下一個版本的測試版：可能含有錯誤，且可能以之後的正式版本不會採用的方式變更存檔。"
 
 #: gui/src/main.rs
 msgid "A pre-release"
-msgstr ""
+msgstr "預覽版"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "About release {}"
-msgstr ""
+msgstr "關於版本 {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Install {}?"
-msgstr ""
+msgstr "要安裝 {} 嗎？"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Update to {}?"
-msgstr ""
+msgstr "要更新至 {} 嗎？"
 
 #: gui/src/main.rs
 msgid "Repair the mod?"
-msgstr ""
+msgstr "要修復模組嗎？"
 
 #: gui/src/main.rs
 msgid "nothing to download"
-msgstr ""
+msgstr "無需下載"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Start MHGU in {}. The mod loads by itself."
-msgstr ""
+msgstr "在 {} 中啟動 MHGU，模組會自動載入。"
 
 #: gui/src/main.rs
 msgid "Put the SD card back in the Switch and start MHGU through Atmosphère."
-msgstr ""
+msgstr "將 SD 卡插回 Switch，並透過 Atmosphère 啟動 MHGU。"
 
 #: gui/src/main.rs
 msgid "The new quests wait on the quest boards."
-msgstr ""
+msgstr "新任務已在任務清單中等著你。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Online, everyone in the group needs release {}."
-msgstr ""
+msgstr "線上遊玩時，隊伍中的每個人都需要版本 {}。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "MHGU Definitive Edition {} is in {}."
-msgstr ""
+msgstr "MHGU Definitive Edition {} 已安裝於 {}。"
 
 #: gui/src/main.rs
 msgid "Ready to hunt!"
-msgstr ""
+msgstr "準備狩獵！"
 
 #: gui/src/main.rs
 msgid "Done"
-msgstr ""
+msgstr "完成"
 
 #: gui/src/main.rs
 msgid " (only the mod's own files: other mods stay)"
-msgstr ""
+msgstr " （僅限本模組的檔案：其他模組會保留）"
 
 #: gui/src/main.rs
 msgid "Deleted"
-msgstr ""
+msgstr "將刪除"
 
 #: gui/src/main.rs
 msgid "It is plain MHGU already. What the mod added waits in its own save files (mhgu_de_1.bin …) for a reinstall."
-msgstr ""
+msgstr "它本來就是原版 MHGU 的存檔。模組新增的內容會保存在其專屬存檔檔案（mhgu_de_1.bin …）中，等待重新安裝。"
 
 #: gui/src/main.rs
 msgid "The save stays playable"
-msgstr ""
+msgstr "存檔仍可正常遊玩"
 
 #: gui/src/main.rs
 msgid "Close it first."
-msgstr ""
+msgstr "請先關閉它。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Remove the mod from {}?"
-msgstr ""
+msgstr "要從 {} 移除模組嗎？"
 
 #: gui/src/main.rs
 msgid "Remove"
@@ -1131,11 +1131,11 @@ msgstr "移除"
 
 #: gui/src/main.rs
 msgid "The places done before are installed; the one it stopped in keeps its old files. Try again later, or report it."
-msgstr ""
+msgstr "先前完成的位置已安裝；中斷所在的位置會保留舊檔案。請稍後再試，或回報此問題。"
 
 #: gui/src/main.rs
 msgid "Nothing was changed: no place had been reached yet. Try again later, or report it."
-msgstr ""
+msgstr "沒有任何變更：尚未處理到任何位置。請稍後再試，或回報此問題。"
 
 #: gui/src/main.rs
 msgid "The install failed"
@@ -1147,7 +1147,7 @@ msgstr "系統語言"
 
 #: gui/src/main.rs
 msgid "100 % (the system's)"
-msgstr ""
+msgstr "100 %（系統設定）"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
@@ -1157,94 +1157,94 @@ msgstr "{}：{}"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Removed from {}."
-msgstr ""
+msgstr "已從 {} 移除。"
 
 #: gui/src/main.rs
 msgid "It is unticked, so the next install leaves it alone."
-msgstr ""
+msgstr "它已取消勾選，下次安裝不會動到它。"
 
 #: gui/src/main.rs
 msgid "The mod is installed; these saves were left as they were."
-msgstr ""
+msgstr "模組已安裝；這些存檔保持原樣。"
 
 #: gui/src/main.rs
 msgid "Some saves could not be updated."
-msgstr ""
+msgstr "部分存檔無法更新。"
 
 #: gui/src/main.rs
 msgid "Open backups"
-msgstr ""
+msgstr "開啟備份"
 
 #: gui/src/main.rs
 msgid "Repaired."
-msgstr ""
+msgstr "已修復。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Updated to {}."
-msgstr ""
+msgstr "已更新至 {}。"
 
 #: gui/src/main.rs
 msgid "The places not reached yet are unchanged; the one being installed keeps its old files."
-msgstr ""
+msgstr "尚未處理的位置保持不變；正在安裝的位置會保留舊檔案。"
 
 #: gui/src/main.rs
 msgid "Nothing was changed."
-msgstr ""
+msgstr "沒有任何變更。"
 
 #: gui/src/main.rs
 msgid "Cancelled."
-msgstr ""
+msgstr "已取消。"
 
 #: gui/src/main.rs
 msgid "All files are intact."
-msgstr ""
+msgstr "所有檔案皆完好。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{}: checked against the install record."
-msgstr ""
+msgstr "{}：已與安裝紀錄比對。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Repair puts them back from release {}."
-msgstr ""
+msgstr "修復會從版本 {} 還原它們。"
 
 #: gui/src/main.rs
 msgid "Repair needs the release: try again once online."
-msgstr ""
+msgstr "修復需要該版本：請在連線後再試一次。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Verifying: {}"
-msgstr ""
+msgstr "驗證：{}"
 
 #: gui/src/main.rs
 msgid "The files could not be verified."
-msgstr ""
+msgstr "無法驗證檔案。"
 
 #: gui/src/main.rs
 msgid "This copy cannot replace itself."
-msgstr ""
+msgstr "此副本無法自行取代。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Installer {} is installed."
-msgstr ""
+msgstr "安裝程式 {} 已安裝。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Start {}"
-msgstr ""
+msgstr "請啟動 {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Updating the installer: {}"
-msgstr ""
+msgstr "更新安裝程式：{}"
 
 #: gui/src/main.rs
 msgid "The installer could not be updated."
-msgstr ""
+msgstr "無法更新安裝程式。"
 
 #: gui/src/main.rs
 msgid "Where to install"
@@ -1253,41 +1253,41 @@ msgstr "安裝位置"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} · {}. It shows what the mod did just before the problem."
-msgstr ""
+msgstr "{} · {}。它記錄了問題發生前模組的動作。"
 
 #: gui/src/main.rs
 msgid "A Switch keeps no log the installer can read."
-msgstr ""
+msgstr "Switch 不會保留安裝程式可讀取的記錄檔。"
 
 #: gui/src/main.rs
 msgid "No game log here."
-msgstr ""
+msgstr "這裡沒有遊戲記錄檔。"
 
 #: gui/src/main.rs
 msgid "GitHub is open in the browser."
-msgstr ""
+msgstr "已在瀏覽器中開啟 GitHub。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Drag {} into the issue: it holds the game's log."
-msgstr ""
+msgstr "將 {} 拖曳到議題中：其中包含遊戲的記錄檔。"
 
 #: gui/src/main.rs
 msgid "Show the file"
-msgstr ""
+msgstr "顯示檔案"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "The log could not be zipped ({}): attach it by hand."
-msgstr ""
+msgstr "無法將記錄檔壓縮為 zip（{}）：請手動附加。"
 
 #: gui/src/main.rs
 msgid "Your words and the details are already in the new issue."
-msgstr ""
+msgstr "你的文字與詳細資訊已在新議題中。"
 
 #: gui/src/main.rs
 msgid "Pre-releases are test builds of the next release. They may contain bugs, and they can change the save in ways a later release does not: use them at your own discretion."
-msgstr ""
+msgstr "預覽版是下一個版本的測試版。可能含有錯誤，且可能以之後的正式版本不會採用的方式變更存檔：請自行斟酌使用。"
 
 #: gui/src/main.rs
 msgid "Offer pre-releases?"
@@ -1295,7 +1295,7 @@ msgstr "要提供預覽版嗎？"
 
 #: gui/src/main.rs
 msgid "Test builds"
-msgstr ""
+msgstr "測試版"
 
 #: gui/src/main.rs
 msgid "While this is on, the installer installs the newest pre-release when there is one."
@@ -1304,111 +1304,111 @@ msgstr "啟用時，若有預覽版，安裝程式會安裝最新的預覽版。
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "and {} more"
-msgstr ""
+msgstr "等另外 {} 個"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} file checked"
-msgstr ""
+msgstr "已驗證 {} 個檔案"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} files checked"
-msgstr ""
+msgstr "已驗證 {} 個檔案"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} file damaged"
-msgstr ""
+msgstr "{} 個檔案已損壞"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} files damaged"
-msgstr ""
+msgstr "{} 個檔案已損壞"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} monster → all of them"
-msgstr ""
+msgstr "{} 隻魔物 → 全部"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} monsters → all of them"
-msgstr ""
+msgstr "{} 隻魔物 → 全部"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} save updated, backed up first"
-msgstr ""
+msgstr "更新 {} 個存檔（先備份）"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} saves updated, backed up first"
-msgstr ""
+msgstr "更新 {} 個存檔（先備份）"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} save left as it is"
-msgstr ""
+msgstr "{} 個存檔保持原樣"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} saves left as they are"
-msgstr ""
+msgstr "{} 個存檔保持原樣"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} save is updated"
-msgstr ""
+msgstr "將更新 {} 個存檔"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} saves are updated"
-msgstr ""
+msgstr "將更新 {} 個存檔"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} save is left as it is"
-msgstr ""
+msgstr "{} 個存檔將保持原樣"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} saves are left as they are"
-msgstr ""
+msgstr "{} 個存檔將保持原樣"
 
 #: gui/src/main.rs
 msgid "Going on leaves it as it is, which may break its ported items and gear. Check it first (another tool's data, a newer release, the game running), then press the button again to go on without it."
-msgstr ""
+msgstr "繼續的話會保持原樣，其中移植的道具與裝備可能損壞。請先檢查（其他工具的資料、較新的版本、遊戲正在執行），再按一次按鈕即可略過它繼續。"
 
 #: gui/src/main.rs
 msgid "Going on leaves them as they are, which may break their ported items and gear. Check them first (another tool's data, a newer release, the game running), then press the button again to go on without them."
-msgstr ""
+msgstr "繼續的話會保持原樣，其中移植的道具與裝備可能損壞。請先檢查（其他工具的資料、較新的版本、遊戲正在執行），再按一次按鈕即可略過它們繼續。"
 
 #: gui/src/main.rs
 msgid "A save can't be updated"
-msgstr ""
+msgstr "有一個存檔無法更新"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} saves can't be updated"
-msgstr ""
+msgstr "有 {} 個存檔無法更新"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} save updated, the backup kept"
-msgstr ""
+msgstr "已更新 {} 個存檔，並保留備份"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} saves updated, the backup kept"
-msgstr ""
+msgstr "已更新 {} 個存檔，並保留備份"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} file damaged or missing."
-msgstr ""
+msgstr "{} 個檔案已損壞或遺失。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} files damaged or missing."
-msgstr ""
+msgstr "{} 個檔案已損壞或遺失。"

@@ -13,19 +13,19 @@ msgstr ""
 
 #: gui/ui/app.slint
 msgid "More"
-msgstr ""
+msgstr "Mehr"
 
 #: gui/ui/app.slint
 msgid "Verify the files"
-msgstr ""
+msgstr "Dateien prüfen"
 
 #: gui/ui/app.slint
 msgid "Remove the mod from here…"
-msgstr ""
+msgstr "Die Mod hier entfernen…"
 
 #: gui/ui/app.slint
 msgid "Forget this folder"
-msgstr ""
+msgstr "Diesen Ordner vergessen"
 
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Close"
@@ -37,7 +37,7 @@ msgstr "MHGU Definitive Edition Installer"
 
 #: gui/ui/app.slint
 msgid "MH4U's monsters in MHGU"
-msgstr ""
+msgstr "Die Monster aus MH4U in MHGU"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/ui/app.slint
@@ -46,11 +46,11 @@ msgstr "Release {}"
 
 #: gui/ui/app.slint
 msgid "Pre-release"
-msgstr ""
+msgstr "Vorabversion"
 
 #: gui/ui/app.slint
 msgid "Latest"
-msgstr ""
+msgstr "Neueste"
 
 #: gui/ui/app.slint
 msgid "Monsters"
@@ -58,7 +58,7 @@ msgstr "Monster"
 
 #: gui/ui/app.slint
 msgid "Maps"
-msgstr ""
+msgstr "Karten"
 
 #: gui/ui/app.slint
 msgid "What's new"
@@ -66,15 +66,15 @@ msgstr "Neuigkeiten"
 
 #: gui/ui/app.slint
 msgid "The release's monsters and maps show here once GitHub answers."
-msgstr ""
+msgstr "Die Monster und Karten des Release erscheinen hier, sobald GitHub antwortet."
 
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Installed"
-msgstr ""
+msgstr "Installiert"
 
 #: gui/ui/app.slint
 msgid "All notes on GitHub"
-msgstr ""
+msgstr "Alle Hinweise auf GitHub"
 
 #: gui/ui/app.slint
 msgid "Install into"
@@ -82,15 +82,15 @@ msgstr "Installieren in"
 
 #: gui/ui/app.slint
 msgid "The mod goes into every ticked place and stays up to date there."
-msgstr ""
+msgstr "Die Mod kommt an jeden angehakten Ort und bleibt dort aktuell."
 
 #: gui/ui/app.slint
 msgid "Look again for emulators and SD cards"
-msgstr ""
+msgstr "Erneut nach Emulatoren und SD-Karten suchen"
 
 #: gui/ui/app.slint
 msgid "Report a problem"
-msgstr ""
+msgstr "Problem melden"
 
 #: gui/ui/app.slint
 msgid "Settings"
@@ -102,23 +102,23 @@ msgstr "Ordner hinzufügen…"
 
 #: gui/ui/app.slint
 msgid "A portable emulator, MHGU PC Recomp, or any folder"
-msgstr ""
+msgstr "Ein portabler Emulator, MHGU PC Recomp oder ein beliebiger Ordner"
 
 #: gui/ui/app.slint
 msgid "No emulator found"
-msgstr ""
+msgstr "Kein Emulator gefunden"
 
 #: gui/ui/app.slint
 msgid "The mod runs in Ryujinx, in Eden and the other yuzu-based emulators, in MHGU PC Recomp, and on a modded Switch from its SD card."
-msgstr ""
+msgstr "Die Mod läuft in Ryujinx, in Eden und den anderen auf yuzu basierenden Emulatoren, in MHGU PC Recomp und auf einer gemoddeten Switch von ihrer SD-Karte."
 
 #: gui/ui/app.slint
 msgid "Look again"
-msgstr ""
+msgstr "Erneut suchen"
 
 #: gui/ui/app.slint
 msgid "A portable emulator or MHGU PC Recomp: add its folder. An SD card shows up once it is inserted."
-msgstr ""
+msgstr "Ein portabler Emulator oder MHGU PC Recomp: seinen Ordner hinzufügen. Eine SD-Karte erscheint, sobald sie eingesteckt ist."
 
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Cancel"
@@ -126,23 +126,23 @@ msgstr "Abbrechen"
 
 #: gui/ui/app.slint
 msgid "Copied"
-msgstr ""
+msgstr "Kopiert"
 
 #: gui/ui/app.slint
 msgid "Copy the details"
-msgstr ""
+msgstr "Details kopieren"
 
 #: gui/ui/app.slint
 msgid "Updates"
-msgstr ""
+msgstr "Aktualisierungen"
 
 #: gui/ui/app.slint
 msgid "Check for installer updates"
-msgstr ""
+msgstr "Nach Aktualisierungen des Installers suchen"
 
 #: gui/ui/app.slint
 msgid "At each start the installer asks GitHub for a newer version of itself. Nothing installs until you click Update."
-msgstr ""
+msgstr "Bei jedem Start fragt der Installer GitHub nach einer neueren Version von sich selbst. Installiert wird erst nach einem Klick auf Aktualisieren."
 
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Offer pre-releases"
@@ -150,11 +150,11 @@ msgstr "Vorabversionen anbieten"
 
 #: gui/ui/app.slint
 msgid "Test builds of the next release. They may contain bugs."
-msgstr ""
+msgstr "Testversionen des nächsten Release. Sie können Fehler enthalten."
 
 #: gui/ui/app.slint
 msgid "Display"
-msgstr ""
+msgstr "Anzeige"
 
 #: gui/ui/app.slint
 msgid "Language"
@@ -162,15 +162,15 @@ msgstr "Sprache"
 
 #: gui/ui/app.slint
 msgid "Monster and map names follow it, as the game shows them."
-msgstr ""
+msgstr "Monster- und Kartennamen folgen ihr, so wie das Spiel sie zeigt."
 
 #: gui/ui/app.slint
 msgid "UI scale"
-msgstr ""
+msgstr "Skalierung der Oberfläche"
 
 #: gui/ui/app.slint
 msgid "Text and controls, on top of the system's scale. The window grows with them, never past the screen."
-msgstr ""
+msgstr "Text und Bedienelemente, zusätzlich zur Skalierung des Systems. Das Fenster wächst mit, nie über den Bildschirm hinaus."
 
 #: gui/ui/app.slint
 msgid "Saves"
@@ -178,15 +178,15 @@ msgstr "Spielstände"
 
 #: gui/ui/app.slint
 msgid "Save backups"
-msgstr ""
+msgstr "Sicherungen der Spielstände"
 
 #: gui/ui/app.slint
 msgid "Every save is copied here before the installer changes it. The installer never deletes them."
-msgstr ""
+msgstr "Jeder Spielstand wird hierher kopiert, bevor der Installer ihn ändert. Der Installer löscht sie nie."
 
 #: gui/ui/app.slint
 msgid "Open folder"
-msgstr ""
+msgstr "Ordner öffnen"
 
 #: gui/ui/app.slint
 msgid "About"
@@ -199,51 +199,51 @@ msgstr "MHGU Definitive Edition Installer {}"
 
 #: gui/ui/app.slint
 msgid "Free software under the GNU GPL v3 or later · Made with Slint"
-msgstr ""
+msgstr "Freie Software unter der GNU GPL v3 oder neuer · Erstellt mit Slint"
 
 #: gui/ui/app.slint
 msgid "Source code"
-msgstr ""
+msgstr "Quellcode"
 
 #: gui/ui/app.slint
 msgid "Open on GitHub"
-msgstr ""
+msgstr "Auf GitHub öffnen"
 
 #: gui/ui/app.slint
 msgid "Opens a new issue on GitHub with your words and the details below. You can still edit everything there."
-msgstr ""
+msgstr "Öffnet ein neues Issue auf GitHub mit deinem Text und den Details unten. Dort lässt sich noch alles bearbeiten."
 
 #: gui/ui/app.slint
 msgid "In the game"
-msgstr ""
+msgstr "Im Spiel"
 
 #: gui/ui/app.slint
 msgid "The installer"
-msgstr ""
+msgstr "Der Installer"
 
 #: gui/ui/app.slint
 msgid "Where did you play?"
-msgstr ""
+msgstr "Wo hast du gespielt?"
 
 #: gui/ui/app.slint
 msgid "Add the game's newest log"
-msgstr ""
+msgstr "Das neueste Log des Spiels anhängen"
 
 #: gui/ui/app.slint
 msgid "The mod is installed nowhere yet: pick “The installer”."
-msgstr ""
+msgstr "Die Mod ist noch nirgends installiert: “Der Installer” wählen."
 
 #: gui/ui/app.slint
 msgid "Sent along: installer, system, release and places. Your user name is left out, of the log too."
-msgstr ""
+msgstr "Mitgesendet: Installer, System, Release und Orte. Dein Benutzername wird weggelassen, auch im Log."
 
 #: gui/ui/app.slint
 msgid "Hide"
-msgstr ""
+msgstr "Ausblenden"
 
 #: gui/ui/app.slint
 msgid "Show"
-msgstr ""
+msgstr "Anzeigen"
 
 #: core/src/apply.rs core/src/source.rs gui/src/main.rs
 msgid "Cancelled"
@@ -376,11 +376,11 @@ msgstr "SD-Karte ({})"
 
 #: core/src/places.rs
 msgid "Portable"
-msgstr ""
+msgstr "Portabel"
 
 #: core/src/places.rs
 msgid "Folder"
-msgstr ""
+msgstr "Ordner"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/record.rs
@@ -480,22 +480,22 @@ msgstr "Beschädigte ZIP-Datei ({})"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Village ★{}"
-msgstr ""
+msgstr "Dorf ★{}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Low Rank ★{}"
-msgstr ""
+msgstr "Niedriger Rang ★{}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "High Rank ★{}"
-msgstr ""
+msgstr "Hoher Rang ★{}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "G★{}"
-msgstr ""
+msgstr "G★{}"
 
 #: gui/src/main.rs
 msgid "."
@@ -514,7 +514,7 @@ msgstr "{} KB"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} and {}"
-msgstr ""
+msgstr "{} und {}"
 
 #: gui/src/main.rs
 msgid "The release has no manifest.json"
@@ -523,16 +523,16 @@ msgstr "Das Release hat keine manifest.json"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Reading the releases: {}"
-msgstr ""
+msgstr "Lesen der Releases: {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Reading the release: {}"
-msgstr ""
+msgstr "Lesen des Release: {}"
 
 #: gui/src/main.rs
 msgid "Install anyway"
-msgstr ""
+msgstr "Trotzdem installieren"
 
 #: gui/src/main.rs
 msgid "Install"
@@ -540,7 +540,7 @@ msgstr "Installieren"
 
 #: gui/src/main.rs
 msgid "Update anyway"
-msgstr ""
+msgstr "Trotzdem aktualisieren"
 
 #: gui/src/main.rs
 msgid "Update"
@@ -548,81 +548,81 @@ msgstr "Aktualisieren"
 
 #: gui/src/main.rs
 msgid "Repair anyway"
-msgstr ""
+msgstr "Trotzdem reparieren"
 
 #: gui/src/main.rs
 msgid "Repair"
-msgstr ""
+msgstr "Reparieren"
 
 #: gui/src/main.rs
 msgid "Release unknown while offline"
-msgstr ""
+msgstr "Release offline unbekannt"
 
 #: gui/src/main.rs
 msgid "No release this installer can install yet"
-msgstr ""
+msgstr "Noch kein Release, das dieser Installer installieren kann"
 
 #: gui/src/main.rs
 msgid "The release can't be read"
-msgstr ""
+msgstr "Das Release kann nicht gelesen werden"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "New in {}"
-msgstr ""
+msgstr "Neu in {}"
 
 #: gui/src/main.rs
 msgid "Fought in"
-msgstr ""
+msgstr "Bekämpft in"
 
 #: gui/src/main.rs
 msgid "Fought here"
-msgstr ""
+msgstr "Hier bekämpft"
 
 #: gui/src/main.rs
 msgid "Its tours come with the map"
-msgstr ""
+msgstr "Die Erntetouren kommen mit der Karte"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid " A dot: new since {}, the newest release in your ticked places."
-msgstr ""
+msgstr " Ein Punkt: neu seit {}, dem neuesten Release an den angehakten Orten."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid " A dot: new in {}."
-msgstr ""
+msgstr " Ein Punkt: neu in {}."
 
 #: gui/src/main.rs
 msgid "Click a monster to see where it is fought."
-msgstr ""
+msgstr "Auf ein Monster klicken, um zu sehen, wo es bekämpft wird."
 
 #: gui/src/main.rs
 msgid "Click a map to see who is fought there."
-msgstr ""
+msgstr "Auf eine Karte klicken, um zu sehen, wer dort bekämpft wird."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "You have {} in every ticked place. Its notes:"
-msgstr ""
+msgstr "Release {} ist an jedem angehakten Ort installiert. Seine Hinweise:"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Everything since {}, the newest release in your ticked places."
-msgstr ""
+msgstr "Alles seit {}, dem neuesten Release an den angehakten Orten."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "New in {}."
-msgstr ""
+msgstr "Neu in {}."
 
 #: gui/src/main.rs
 msgid "Insert the card, then look again"
-msgstr ""
+msgstr "Karte einstecken, dann erneut suchen"
 
 #: gui/src/main.rs
 msgid "The folder is gone"
-msgstr ""
+msgstr "Der Ordner existiert nicht mehr"
 
 #: gui/src/main.rs
 msgid "Not found"
@@ -630,123 +630,123 @@ msgstr "Nicht gefunden"
 
 #: gui/src/main.rs
 msgid "Waiting"
-msgstr ""
+msgstr "Wartet"
 
 #: gui/src/main.rs
 msgid "To verify"
-msgstr ""
+msgstr "Zu prüfen"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Verifying… {} %"
-msgstr ""
+msgstr "Wird geprüft… {} %"
 
 #: gui/src/main.rs
 msgid "Each file against its checksum"
-msgstr ""
+msgstr "Jede Datei gegen ihre Prüfsumme"
 
 #: gui/src/main.rs
 msgid "Intact"
-msgstr ""
+msgstr "Intakt"
 
 #: gui/src/main.rs
 msgid "Repair puts them back"
-msgstr ""
+msgstr "Reparieren stellt sie wieder her"
 
 #: gui/src/main.rs
 msgid "After the download"
-msgstr ""
+msgstr "Nach dem Download"
 
 #: gui/src/main.rs
 msgid "Removing…"
-msgstr ""
+msgstr "Wird entfernt…"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Installing… {} %"
-msgstr ""
+msgstr "Wird installiert… {} %"
 
 #: gui/src/main.rs
 msgid "Removed"
-msgstr ""
+msgstr "Entfernt"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} installed"
-msgstr ""
+msgstr "{} installiert"
 
 #: gui/src/main.rs
 msgid "Release unknown"
-msgstr ""
+msgstr "Release unbekannt"
 
 #: gui/src/main.rs
 msgid "Copied by hand"
-msgstr ""
+msgstr "Von Hand kopiert"
 
 #: gui/src/main.rs
 msgid "Not installed"
-msgstr ""
+msgstr "Nicht installiert"
 
 #: gui/src/main.rs
 msgid "Not ticked: left as it is"
-msgstr ""
+msgstr "Nicht angehakt: bleibt, wie es ist"
 
 #: gui/src/main.rs
 msgid "Not ticked"
-msgstr ""
+msgstr "Nicht angehakt"
 
 #: gui/src/main.rs
 msgid "Unreadable install record"
-msgstr ""
+msgstr "Unlesbares Installationsprotokoll"
 
 #: gui/src/main.rs
 msgid "Tick it to install here"
-msgstr ""
+msgstr "Anhaken, um hier zu installieren"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} is running"
-msgstr ""
+msgstr "{} läuft"
 
 #: gui/src/main.rs
 msgid "Close it to go on"
-msgstr ""
+msgstr "Zum Fortfahren schließen"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Will install {}"
-msgstr ""
+msgstr "{} wird installiert"
 
 #: gui/src/main.rs
 msgid "New install"
-msgstr ""
+msgstr "Neuinstallation"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Replaced by a clean {}"
-msgstr ""
+msgstr "Durch ein sauberes {} ersetzt"
 
 #: gui/src/main.rs
 msgid "Old folder left"
-msgstr ""
+msgstr "Alter Ordner übrig"
 
 #: gui/src/main.rs
 msgid "Files missing"
-msgstr ""
+msgstr "Dateien fehlen"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Repaired with {}"
-msgstr ""
+msgstr "Repariert mit {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Newer than {}"
-msgstr ""
+msgstr "Neuer als {}"
 
 #: gui/src/main.rs
 msgid "Left as it is"
-msgstr ""
+msgstr "Bleibt, wie es ist"
 
 #: gui/src/main.rs
 msgid "Up to date"
@@ -754,52 +754,52 @@ msgstr "Aktuell"
 
 #: gui/src/main.rs
 msgid "Added"
-msgstr ""
+msgstr "Hinzugefügt"
 
 #: gui/src/main.rs
 msgid "Old “MH4U Port” folder: removed by the next install"
-msgstr ""
+msgstr "Alter Ordner “MH4U Port”: wird bei der nächsten Installation entfernt"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} can't be updated: {}"
-msgstr ""
+msgstr "{} kann nicht aktualisiert werden: {}"
 
 #: gui/src/main.rs
 msgid "Open the mod folder"
-msgstr ""
+msgstr "Mod-Ordner öffnen"
 
 #: gui/src/main.rs
 msgid "Open the card"
-msgstr ""
+msgstr "SD-Karte öffnen"
 
 #: gui/src/main.rs
 msgid "Open the folder"
-msgstr ""
+msgstr "Ordner öffnen"
 
 #: gui/src/main.rs
 msgid "Restarting…"
-msgstr ""
+msgstr "Neustart…"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Updating the installer to {}"
-msgstr ""
+msgstr "Installer wird auf {} aktualisiert"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} of {}"
-msgstr ""
+msgstr "{} von {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Release {} needs a newer installer."
-msgstr ""
+msgstr "Release {} braucht einen neueren Installer."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Installer {} is out ({}): it replaces this one and restarts."
-msgstr ""
+msgstr "Installer {} ist erschienen ({}): Er ersetzt diesen und startet neu."
 
 #: gui/src/main.rs
 msgid "Update the installer"
@@ -808,109 +808,109 @@ msgstr "Den Installer aktualisieren"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Installer {} is out."
-msgstr ""
+msgstr "Installer {} ist erschienen."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} · it replaces this one and restarts."
-msgstr ""
+msgstr "{} · er ersetzt diesen und startet neu."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Release {} needs installer {} or newer."
-msgstr ""
+msgstr "Release {} braucht Installer {} oder neuer."
 
 #: gui/src/main.rs
 msgid "Download the new installer from its release page."
-msgstr ""
+msgstr "Den neuen Installer von seiner Release-Seite herunterladen."
 
 #: gui/src/main.rs
 msgid "Open the page"
-msgstr ""
+msgstr "Seite öffnen"
 
 #: gui/src/main.rs
 msgid "Can't reach GitHub."
-msgstr ""
+msgstr "GitHub ist nicht erreichbar."
 
 #: gui/src/main.rs
 msgid "Check the connection. The places still show what they hold."
-msgstr ""
+msgstr "Verbindung prüfen. Die Orte zeigen weiterhin, was sie enthalten."
 
 #: gui/src/main.rs
 msgid "Try again"
-msgstr ""
+msgstr "Erneut versuchen"
 
 #: gui/src/main.rs
 msgid "The release can't be read."
-msgstr ""
+msgstr "Das Release kann nicht gelesen werden."
 
 #: gui/src/main.rs
 msgid "Everything comes together now."
-msgstr ""
+msgstr "Jetzt kommt alles zusammen."
 
 #: gui/src/main.rs
 msgid "The mod now installs whole: every monster, map and quest. A place that held only some monsters gets the rest."
-msgstr ""
+msgstr "Die Mod wird jetzt vollständig installiert: jedes Monster, jede Karte und jede Quest. Ein Ort, der nur einige Monster hatte, bekommt den Rest."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} ({} of {})"
-msgstr ""
+msgstr "{} ({} von {})"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Verifying {}"
-msgstr ""
+msgstr "{} wird geprüft"
 
 #: gui/src/main.rs
 msgid "Each file checked against its checksum in the install record"
-msgstr ""
+msgstr "Jede Datei wird gegen ihre Prüfsumme im Installationsprotokoll geprüft"
 
 #: gui/src/main.rs
 msgid "almost done"
-msgstr ""
+msgstr "fast fertig"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "about {} s left"
-msgstr ""
+msgstr "noch etwa {} s"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Downloading release {}"
-msgstr ""
+msgstr "Release {} wird heruntergeladen"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} of {} · {} MB/s · {}"
-msgstr ""
+msgstr "{} von {} · {} MB/s · {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Removing the mod from {}"
-msgstr ""
+msgstr "Mod wird aus {} entfernt"
 
 #: gui/src/main.rs
 msgid "Deleting its files"
-msgstr ""
+msgstr "Ihre Dateien werden gelöscht"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Installing into {}"
-msgstr ""
+msgstr "Installation in {}"
 
 #: gui/src/main.rs
 msgid "Checking every file, then swapping the folder in"
-msgstr ""
+msgstr "Jede Datei wird geprüft, dann wird der Ordner ausgetauscht"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Updating the save · {}"
-msgstr ""
+msgstr "Spielstand wird aktualisiert · {}"
 
 #: gui/src/main.rs
 msgid "A backup was made first"
-msgstr ""
+msgstr "Zuvor wurde eine Sicherung erstellt"
 
 #: gui/src/main.rs
 msgid "Looking for the latest release…"
@@ -918,85 +918,85 @@ msgstr "Suche nach dem neuesten Release…"
 
 #: gui/src/main.rs
 msgid "Asking GitHub"
-msgstr ""
+msgstr "GitHub wird gefragt"
 
 #: gui/src/main.rs
 msgid "Waiting for the release"
-msgstr ""
+msgstr "Warten auf das Release"
 
 #: gui/src/main.rs
 msgid "The mod downloads from GitHub."
-msgstr ""
+msgstr "Die Mod wird von GitHub heruntergeladen."
 
 #: gui/src/main.rs
 msgid "Update the installer first"
-msgstr ""
+msgstr "Zuerst den Installer aktualisieren"
 
 #: gui/src/main.rs
 msgid "Add a folder, or insert the SD card and look again."
-msgstr ""
+msgstr "Einen Ordner hinzufügen oder die SD-Karte einstecken und erneut suchen."
 
 #: gui/src/main.rs
 msgid "Nowhere to install yet"
-msgstr ""
+msgstr "Noch kein Ort zum Installieren"
 
 #: gui/src/main.rs
 msgid "Tick where to install"
-msgstr ""
+msgstr "Anhaken, wohin installiert wird"
 
 #: gui/src/main.rs
 msgid "Nothing is ticked."
-msgstr ""
+msgstr "Nichts ist angehakt."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Release {} in {}."
-msgstr ""
+msgstr "Release {} in {}."
 
 #: gui/src/main.rs
 msgid "Everything is up to date"
-msgstr ""
+msgstr "Alles ist aktuell"
 
 #: gui/src/main.rs
 msgid "Verify files"
-msgstr ""
+msgstr "Dateien prüfen"
 
 #: gui/src/main.rs
 msgid "The game must not run while its files change. The button wakes up when it closes."
-msgstr ""
+msgstr "Das Spiel darf nicht laufen, während sich seine Dateien ändern. Die Schaltfläche wird aktiv, sobald es geschlossen ist."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Close {} to go on"
-msgstr ""
+msgstr "{} schließen, um fortzufahren"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Install into {}"
-msgstr ""
+msgstr "In {} installieren"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Update {} to {}"
-msgstr ""
+msgstr "{} auf {} aktualisieren"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Repair {}"
-msgstr ""
+msgstr "{} reparieren"
 
 #: gui/src/main.rs
 msgid "Nothing to download (in the cache)"
-msgstr ""
+msgstr "Nichts herunterzuladen (im Cache)"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} to download"
-msgstr ""
+msgstr "{} herunterzuladen"
 
 #: gui/src/main.rs
 msgid "saves untouched"
-msgstr ""
+msgstr "Spielstände unverändert"
 
 #: gui/src/main.rs
 msgid "pre-release"
@@ -1005,125 +1005,125 @@ msgstr "Vorabversion"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} · {}: its items and gear move to {}'s IDs."
-msgstr ""
+msgstr "{} · {}: Seine Gegenstände und Ausrüstung wechseln zu den IDs von {}."
 
 #: gui/src/main.rs
 msgid "A copy of each save is made first."
-msgstr ""
+msgstr "Zuvor wird eine Kopie jedes Spielstands erstellt."
 
 #: gui/src/main.rs
 msgid "Open the backups folder"
-msgstr ""
+msgstr "Sicherungsordner öffnen"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} · {}: {}. Its ported items and gear may break."
-msgstr ""
+msgstr "{} · {}: {}. Seine portierten Gegenstände und Ausrüstung können beschädigt werden."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{}: a copy extracted by hand"
-msgstr ""
+msgstr "{}: eine von Hand entpackte Kopie"
 
 #: gui/src/main.rs
 msgid "It is deleted, then the release is installed clean."
-msgstr ""
+msgstr "Sie wird gelöscht, dann wird das Release sauber installiert."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{}: the old “MH4U Port” folder"
-msgstr ""
+msgstr "{}: der alte Ordner “MH4U Port”"
 
 #: gui/src/main.rs
 msgid "The mod's name before 2.0.0. It is deleted, or the game would load the mod twice."
-msgstr ""
+msgstr "Der Name der Mod vor 2.0.0. Er wird gelöscht, sonst würde das Spiel die Mod doppelt laden."
 
 #: gui/src/main.rs
 msgid "A test build of the next release: it may contain bugs, and it can change the save in ways a later release does not."
-msgstr ""
+msgstr "Eine Testversion des nächsten Release: Sie kann Fehler enthalten und den Spielstand auf eine Weise ändern, die ein späteres Release nicht tut."
 
 #: gui/src/main.rs
 msgid "A pre-release"
-msgstr ""
+msgstr "Eine Vorabversion"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "About release {}"
-msgstr ""
+msgstr "Zu Release {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Install {}?"
-msgstr ""
+msgstr "{} installieren?"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Update to {}?"
-msgstr ""
+msgstr "Auf {} aktualisieren?"
 
 #: gui/src/main.rs
 msgid "Repair the mod?"
-msgstr ""
+msgstr "Die Mod reparieren?"
 
 #: gui/src/main.rs
 msgid "nothing to download"
-msgstr ""
+msgstr "nichts herunterzuladen"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Start MHGU in {}. The mod loads by itself."
-msgstr ""
+msgstr "MHGU in {} starten. Die Mod lädt von selbst."
 
 #: gui/src/main.rs
 msgid "Put the SD card back in the Switch and start MHGU through Atmosphère."
-msgstr ""
+msgstr "Die SD-Karte wieder in die Switch stecken und MHGU über Atmosphère starten."
 
 #: gui/src/main.rs
 msgid "The new quests wait on the quest boards."
-msgstr ""
+msgstr "Die neuen Quests warten an den Quest-Brettern."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Online, everyone in the group needs release {}."
-msgstr ""
+msgstr "Online braucht jeder in der Gruppe Release {}."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "MHGU Definitive Edition {} is in {}."
-msgstr ""
+msgstr "MHGU Definitive Edition {} ist in {}."
 
 #: gui/src/main.rs
 msgid "Ready to hunt!"
-msgstr ""
+msgstr "Bereit zur Jagd!"
 
 #: gui/src/main.rs
 msgid "Done"
-msgstr ""
+msgstr "Fertig"
 
 #: gui/src/main.rs
 msgid " (only the mod's own files: other mods stay)"
-msgstr ""
+msgstr " (nur die eigenen Dateien der Mod: andere Mods bleiben)"
 
 #: gui/src/main.rs
 msgid "Deleted"
-msgstr ""
+msgstr "Gelöscht"
 
 #: gui/src/main.rs
 msgid "It is plain MHGU already. What the mod added waits in its own save files (mhgu_de_1.bin …) for a reinstall."
-msgstr ""
+msgstr "Er ist bereits ein reiner MHGU-Spielstand. Was die Mod hinzugefügt hat, wartet in ihren eigenen Speicherdateien (mhgu_de_1.bin …) auf eine Neuinstallation."
 
 #: gui/src/main.rs
 msgid "The save stays playable"
-msgstr ""
+msgstr "Der Spielstand bleibt spielbar"
 
 #: gui/src/main.rs
 msgid "Close it first."
-msgstr ""
+msgstr "Zuerst schließen."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Remove the mod from {}?"
-msgstr ""
+msgstr "Die Mod aus {} entfernen?"
 
 #: gui/src/main.rs
 msgid "Remove"
@@ -1131,11 +1131,11 @@ msgstr "Entfernen"
 
 #: gui/src/main.rs
 msgid "The places done before are installed; the one it stopped in keeps its old files. Try again later, or report it."
-msgstr ""
+msgstr "Die zuvor erledigten Orte sind installiert; der Ort, an dem sie abbrach, behält seine alten Dateien. Später erneut versuchen oder melden."
 
 #: gui/src/main.rs
 msgid "Nothing was changed: no place had been reached yet. Try again later, or report it."
-msgstr ""
+msgstr "Nichts wurde geändert: Noch kein Ort war erreicht. Später erneut versuchen oder melden."
 
 #: gui/src/main.rs
 msgid "The install failed"
@@ -1147,7 +1147,7 @@ msgstr "Systemsprache"
 
 #: gui/src/main.rs
 msgid "100 % (the system's)"
-msgstr ""
+msgstr "100 % (wie das System)"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
@@ -1157,94 +1157,94 @@ msgstr "{}: {}"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Removed from {}."
-msgstr ""
+msgstr "Aus {} entfernt."
 
 #: gui/src/main.rs
 msgid "It is unticked, so the next install leaves it alone."
-msgstr ""
+msgstr "Der Ort ist nicht mehr angehakt, also lässt ihn die nächste Installation in Ruhe."
 
 #: gui/src/main.rs
 msgid "The mod is installed; these saves were left as they were."
-msgstr ""
+msgstr "Die Mod ist installiert; diese Spielstände blieben unverändert."
 
 #: gui/src/main.rs
 msgid "Some saves could not be updated."
-msgstr ""
+msgstr "Einige Spielstände konnten nicht aktualisiert werden."
 
 #: gui/src/main.rs
 msgid "Open backups"
-msgstr ""
+msgstr "Sicherungen öffnen"
 
 #: gui/src/main.rs
 msgid "Repaired."
-msgstr ""
+msgstr "Repariert."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Updated to {}."
-msgstr ""
+msgstr "Auf {} aktualisiert."
 
 #: gui/src/main.rs
 msgid "The places not reached yet are unchanged; the one being installed keeps its old files."
-msgstr ""
+msgstr "Die noch nicht erreichten Orte sind unverändert; der gerade installierte behält seine alten Dateien."
 
 #: gui/src/main.rs
 msgid "Nothing was changed."
-msgstr ""
+msgstr "Nichts wurde geändert."
 
 #: gui/src/main.rs
 msgid "Cancelled."
-msgstr ""
+msgstr "Abgebrochen."
 
 #: gui/src/main.rs
 msgid "All files are intact."
-msgstr ""
+msgstr "Alle Dateien sind intakt."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{}: checked against the install record."
-msgstr ""
+msgstr "{}: mit dem Installationsprotokoll geprüft."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Repair puts them back from release {}."
-msgstr ""
+msgstr "Reparieren stellt sie aus Release {} wieder her."
 
 #: gui/src/main.rs
 msgid "Repair needs the release: try again once online."
-msgstr ""
+msgstr "Reparieren braucht das Release: erneut versuchen, sobald eine Verbindung besteht."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Verifying: {}"
-msgstr ""
+msgstr "Prüfen: {}"
 
 #: gui/src/main.rs
 msgid "The files could not be verified."
-msgstr ""
+msgstr "Die Dateien konnten nicht geprüft werden."
 
 #: gui/src/main.rs
 msgid "This copy cannot replace itself."
-msgstr ""
+msgstr "Diese Kopie kann sich nicht selbst ersetzen."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Installer {} is installed."
-msgstr ""
+msgstr "Installer {} ist installiert."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Start {}"
-msgstr ""
+msgstr "{} starten"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Updating the installer: {}"
-msgstr ""
+msgstr "Aktualisieren des Installers: {}"
 
 #: gui/src/main.rs
 msgid "The installer could not be updated."
-msgstr ""
+msgstr "Der Installer konnte nicht aktualisiert werden."
 
 #: gui/src/main.rs
 msgid "Where to install"
@@ -1253,41 +1253,41 @@ msgstr "Wohin installieren"
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} · {}. It shows what the mod did just before the problem."
-msgstr ""
+msgstr "{} · {}. Es zeigt, was die Mod kurz vor dem Problem getan hat."
 
 #: gui/src/main.rs
 msgid "A Switch keeps no log the installer can read."
-msgstr ""
+msgstr "Eine Switch speichert kein Log, das der Installer lesen kann."
 
 #: gui/src/main.rs
 msgid "No game log here."
-msgstr ""
+msgstr "Hier gibt es kein Log des Spiels."
 
 #: gui/src/main.rs
 msgid "GitHub is open in the browser."
-msgstr ""
+msgstr "GitHub ist im Browser geöffnet."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "Drag {} into the issue: it holds the game's log."
-msgstr ""
+msgstr "{} in das Issue ziehen: Es enthält das Log des Spiels."
 
 #: gui/src/main.rs
 msgid "Show the file"
-msgstr ""
+msgstr "Datei anzeigen"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "The log could not be zipped ({}): attach it by hand."
-msgstr ""
+msgstr "Das Log konnte nicht gezippt werden ({}): bitte von Hand anhängen."
 
 #: gui/src/main.rs
 msgid "Your words and the details are already in the new issue."
-msgstr ""
+msgstr "Dein Text und die Details stehen schon im neuen Issue."
 
 #: gui/src/main.rs
 msgid "Pre-releases are test builds of the next release. They may contain bugs, and they can change the save in ways a later release does not: use them at your own discretion."
-msgstr ""
+msgstr "Vorabversionen sind Testversionen des nächsten Release. Sie können Fehler enthalten und den Spielstand auf eine Weise ändern, die ein späteres Release nicht tut: Nutzung nach eigenem Ermessen."
 
 #: gui/src/main.rs
 msgid "Offer pre-releases?"
@@ -1295,7 +1295,7 @@ msgstr "Vorabversionen anbieten?"
 
 #: gui/src/main.rs
 msgid "Test builds"
-msgstr ""
+msgstr "Testversionen"
 
 #: gui/src/main.rs
 msgid "While this is on, the installer installs the newest pre-release when there is one."
@@ -1304,111 +1304,111 @@ msgstr "Solange dies aktiv ist, installiert der Installer die neueste Vorabversi
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "and {} more"
-msgstr ""
+msgstr "und {} weitere"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} file checked"
-msgstr ""
+msgstr "{} Datei geprüft"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} files checked"
-msgstr ""
+msgstr "{} Dateien geprüft"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} file damaged"
-msgstr ""
+msgstr "{} Datei beschädigt"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} files damaged"
-msgstr ""
+msgstr "{} Dateien beschädigt"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} monster → all of them"
-msgstr ""
+msgstr "{} Monster → alle"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} monsters → all of them"
-msgstr ""
+msgstr "{} Monster → alle"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} save updated, backed up first"
-msgstr ""
+msgstr "{} Spielstand aktualisiert, zuvor gesichert"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} saves updated, backed up first"
-msgstr ""
+msgstr "{} Spielstände aktualisiert, zuvor gesichert"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} save left as it is"
-msgstr ""
+msgstr "{} Spielstand bleibt unverändert"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} saves left as they are"
-msgstr ""
+msgstr "{} Spielstände bleiben unverändert"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} save is updated"
-msgstr ""
+msgstr "{} Spielstand wird aktualisiert"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} saves are updated"
-msgstr ""
+msgstr "{} Spielstände werden aktualisiert"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} save is left as it is"
-msgstr ""
+msgstr "{} Spielstand bleibt unverändert"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} saves are left as they are"
-msgstr ""
+msgstr "{} Spielstände bleiben unverändert"
 
 #: gui/src/main.rs
 msgid "Going on leaves it as it is, which may break its ported items and gear. Check it first (another tool's data, a newer release, the game running), then press the button again to go on without it."
-msgstr ""
+msgstr "Beim Fortfahren bleibt er unverändert, was seine portierten Gegenstände und Ausrüstung beschädigen kann. Zuerst prüfen (Daten eines anderen Tools, ein neueres Release, das Spiel läuft), dann erneut auf die Schaltfläche drücken, um ohne ihn fortzufahren."
 
 #: gui/src/main.rs
 msgid "Going on leaves them as they are, which may break their ported items and gear. Check them first (another tool's data, a newer release, the game running), then press the button again to go on without them."
-msgstr ""
+msgstr "Beim Fortfahren bleiben sie unverändert, was ihre portierten Gegenstände und Ausrüstung beschädigen kann. Zuerst prüfen (Daten eines anderen Tools, ein neueres Release, das Spiel läuft), dann erneut auf die Schaltfläche drücken, um ohne sie fortzufahren."
 
 #: gui/src/main.rs
 msgid "A save can't be updated"
-msgstr ""
+msgstr "Ein Spielstand kann nicht aktualisiert werden"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} saves can't be updated"
-msgstr ""
+msgstr "{} Spielstände können nicht aktualisiert werden"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} save updated, the backup kept"
-msgstr ""
+msgstr "{} Spielstand aktualisiert, Sicherung behalten"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} saves updated, the backup kept"
-msgstr ""
+msgstr "{} Spielstände aktualisiert, Sicherungen behalten"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} file damaged or missing."
-msgstr ""
+msgstr "{} Datei beschädigt oder fehlend."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
 msgid "{} files damaged or missing."
-msgstr ""
+msgstr "{} Dateien beschädigt oder fehlend."
