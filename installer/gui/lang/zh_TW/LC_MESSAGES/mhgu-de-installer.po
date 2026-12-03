@@ -251,11 +251,6 @@ msgstr "已取消"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
-msgid "{} is not in this release"
-msgstr "此版本中沒有 {}"
-
-#. placeholders: {} in order, {0} {1} by position
-#: core/src/apply.rs
 msgid "The release has no {}"
 msgstr "該版本沒有 {}"
 
@@ -282,13 +277,18 @@ msgstr "{} 含有 {}，但其版本並未列出"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
+msgid "{} lacks {}"
+msgstr "{} 缺少 {}"
+
+#. placeholders: {} in order, {0} {1} by position
+#: core/src/apply.rs
 msgid "{} in {} does not match the release"
 msgstr "{1} 中的 {0} 與版本不符"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
-msgid "{} lacks {}"
-msgstr "{} 缺少 {}"
+msgid "{} was not downloaded"
+msgstr "{} 未下載"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
@@ -306,8 +306,8 @@ msgstr "模組資料夾沒有上層資料夾"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
-msgid "{} was not downloaded"
-msgstr "{} 未下載"
+msgid "{} is not in this release"
+msgstr "此版本中沒有 {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs core/src/selfupdate.rs

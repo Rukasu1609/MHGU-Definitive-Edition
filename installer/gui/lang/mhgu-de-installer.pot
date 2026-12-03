@@ -246,11 +246,6 @@ msgstr ""
 
 #: core/src/apply.rs
 #. placeholders: {} in order, {0} {1} by position
-msgid "{} is not in this release"
-msgstr ""
-
-#: core/src/apply.rs
-#. placeholders: {} in order, {0} {1} by position
 msgid "The release has no {}"
 msgstr ""
 
@@ -276,12 +271,17 @@ msgstr ""
 
 #: core/src/apply.rs
 #. placeholders: {} in order, {0} {1} by position
+msgid "{} lacks {}"
+msgstr ""
+
+#: core/src/apply.rs
+#. placeholders: {} in order, {0} {1} by position
 msgid "{} in {} does not match the release"
 msgstr ""
 
 #: core/src/apply.rs
 #. placeholders: {} in order, {0} {1} by position
-msgid "{} lacks {}"
+msgid "{} was not downloaded"
 msgstr ""
 
 #: core/src/apply.rs
@@ -300,7 +300,7 @@ msgstr ""
 
 #: core/src/apply.rs
 #. placeholders: {} in order, {0} {1} by position
-msgid "{} was not downloaded"
+msgid "{} is not in this release"
 msgstr ""
 
 #: core/src/apply.rs core/src/selfupdate.rs

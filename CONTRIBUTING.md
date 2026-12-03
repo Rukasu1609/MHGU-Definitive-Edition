@@ -125,7 +125,7 @@ python3 installer/tools/i18n.py                                     # after chan
 python3 installer/tools/window_matrix.py OUT new=installer/target/release/mhgu-de-installer  # window size, Linux
 ```
 
-It reads the mod's releases from MHGU-Definitive-Edition-Packages and its own from this repository;
+It reads the releases of this repository (its own files and the mod's zip in each);
 `MHGU_DE_RELEASES=<folder>` points it at a local release instead (a `releases.json` in the GitHub API's shape, see
 `installer/README.md`), to test a release before it is published.
 
@@ -248,10 +248,10 @@ a stage survey once called Gogmazios' pile bunker unreachable because it never l
 
 ## Releases (maintainer)
 
-A release has two GitHub releases with the same version: the zips on
-[MHGU-Definitive-Edition-Packages](https://github.com/Scrimas/MHGU-Definitive-Edition-Packages) (what the installer
-installs, published directly) and the installer on this repository (the page players land on, drafted, published by
-hand).
+A release is one GitHub release on this repository: the installer's files and the mod's all-in-one zip (what the
+installer installs, and what players extract by hand), drafted, published by hand. (Releases 2.0.0 to 3.1.1 put the
+mod's zips on [MHGU-Definitive-Edition-Packages](https://github.com/Scrimas/MHGU-Definitive-Edition-Packages), one per
+package.)
 
 1. Write the release's section in `notes/release-news.md` (`## v<version>`: **New** / **Fixed**, one short line each
    for players).
@@ -259,16 +259,16 @@ hand).
    it needs the new core), and `installer/Cargo.toml` to the same version (the workflow refuses a tag that does not
    match it). Build the installer once so `installer/Cargo.lock` follows (CI builds `--locked`), and commit all of it.
 3. `python3 tools/release.py all`: builds everything without test switches, checks it and packages
-   `dump/release/v<version>/` (the zips, the all-in-one zip of them all, `manifest.json`, `NOTES.md` for -Packages,
-   `NOTES-main.md` for this repository). Test that folder in game through the installer (`MHGU_DE_RELEASES`, above).
+   `dump/release/v<version>/` (the all-in-one zip, the icons zip, `manifest.json`, `NOTES.md`: the release's text).
+   Test that folder in game through the installer (`MHGU_DE_RELEASES`, above).
    It also puts the release first in the bug report form's release list
    (`.github/ISSUE_TEMPLATE/bug_report.yml`): commit that file before the tag.
 4. Tag `main`: `git tag v<version> && git push origin v<version>`. The Installer workflow builds the .exe and the
    AppImage for x86_64 and arm64, starts each on its system (Windows, Windows 11 on ARM, Linux, Linux on ARM) and
    drafts the release "MHGU Definitive Edition <version>" here.
-5. `python3 tools/release.py publish`: publishes the zips on -Packages (marked Latest), then gives this repository's
-   draft `NOTES-main.md` as its text (`python3 tools/release.py main-notes` if the draft was not there yet).
-6. Check the draft, then publish it: it becomes this repository's Latest release.
+5. `python3 tools/release.py publish`: adds the all-in-one zip, the icons zip and `manifest.json` to the draft and
+   gives it `NOTES.md` as its text.
+6. Check the draft, then publish it: it becomes this repository's Latest release, which the installer installs.
 
 Pre-releases: `release.py all --pre N` (version `<core>-pre.N`), published as GitHub pre-releases; the installer
 offers them only when its Settings switch is on.

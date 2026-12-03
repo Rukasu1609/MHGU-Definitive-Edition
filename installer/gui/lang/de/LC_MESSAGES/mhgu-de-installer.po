@@ -251,11 +251,6 @@ msgstr "Abgebrochen"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
-msgid "{} is not in this release"
-msgstr "{} ist nicht in diesem Release"
-
-#. placeholders: {} in order, {0} {1} by position
-#: core/src/apply.rs
 msgid "The release has no {}"
 msgstr "Das Release hat kein {}"
 
@@ -282,13 +277,18 @@ msgstr "{} enthält {}, das sein Release nicht aufführt"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
+msgid "{} lacks {}"
+msgstr "In {0} fehlt {1}"
+
+#. placeholders: {} in order, {0} {1} by position
+#: core/src/apply.rs
 msgid "{} in {} does not match the release"
 msgstr "{} in {} stimmt nicht mit dem Release überein"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
-msgid "{} lacks {}"
-msgstr "In {0} fehlt {1}"
+msgid "{} was not downloaded"
+msgstr "{} wurde nicht heruntergeladen"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
@@ -306,8 +306,8 @@ msgstr "Der Mod-Ordner hat keinen übergeordneten Ordner"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
-msgid "{} was not downloaded"
-msgstr "{} wurde nicht heruntergeladen"
+msgid "{} is not in this release"
+msgstr "{} ist nicht in diesem Release"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs core/src/selfupdate.rs

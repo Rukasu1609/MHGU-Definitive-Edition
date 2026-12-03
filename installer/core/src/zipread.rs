@@ -1,7 +1,8 @@
-//! The release zips (tools/release.py write_zip: deflate, sorted, no zip64, no encryption): the central directory and
+//! The release's zips (tools/release.py write_zip: deflate, sorted, no zip64, no encryption): the central directory and
 //! one entry's bytes. The sizes and sha256 of every file are checked against the manifest by the caller.
 
 use crate::i18n::trf;
+use std::io::{Read, Seek, SeekFrom};
 
 pub struct Entry {
     pub name: String,
@@ -23,28 +24,40 @@ fn bad(what: &str) -> String {
     trf("Damaged zip file ({})", &[&what])
 }
 
-/// The entries of a zip held in memory, in central-directory order.
-pub fn entries(z: &[u8]) -> Result<Vec<Entry>, String> {
-    let lo = z.len().saturating_sub(22 + 65535);
-    let eocd = (lo..z.len().saturating_sub(21))
+/// The entries of a zip, in central-directory order: a file (the release's all-in-one zip, read from disk: hundreds
+/// of MB) or bytes in a `Cursor`.
+pub fn entries(z: &mut (impl Read + Seek)) -> Result<Vec<Entry>, String> {
+    let io = |_| bad("read");
+    let len = z.seek(SeekFrom::End(0)).map_err(io)?;
+    let tail_at = len.saturating_sub(22 + 65535);
+    let mut tail = vec![0; (len - tail_at) as usize];
+    z.seek(SeekFrom::Start(tail_at)).and_then(|_| z.read_exact(&mut tail)).map_err(io)?;
+    let eocd = (0..tail.len().saturating_sub(21))
         .rev()
-        .find(|&i| u32_at(z, i) == Some(0x0605_4b50))
+        .find(|&i| u32_at(&tail, i) == Some(0x0605_4b50))
         .ok_or_else(|| bad("no end record"))?;
-    let n = u16_at(z, eocd + 10).ok_or_else(|| bad("end record"))? as usize;
-    let mut at = u32_at(z, eocd + 16).ok_or_else(|| bad("end record"))? as usize;
+    let n = u16_at(&tail, eocd + 10).ok_or_else(|| bad("end record"))? as usize;
+    let dir_len = u32_at(&tail, eocd + 12).ok_or_else(|| bad("end record"))? as usize;
+    let dir_at = u32_at(&tail, eocd + 16).ok_or_else(|| bad("end record"))? as u64;
+    if dir_at + dir_len as u64 > len {
+        return Err(bad("end record"));
+    }
+    let mut d = vec![0; dir_len];
+    z.seek(SeekFrom::Start(dir_at)).and_then(|_| z.read_exact(&mut d)).map_err(io)?;
+    let mut at = 0;
     let mut out = Vec::with_capacity(n);
     for _ in 0..n {
-        if u32_at(z, at) != Some(0x0201_4b50) {
+        if u32_at(&d, at) != Some(0x0201_4b50) {
             return Err(bad("directory"));
         }
-        let field = |o: usize| u32_at(z, at + o).ok_or_else(|| bad("directory"));
-        let flags = u16_at(z, at + 8).ok_or_else(|| bad("directory"))?;
-        let method = u16_at(z, at + 10).ok_or_else(|| bad("directory"))?;
+        let field = |o: usize| u32_at(&d, at + o).ok_or_else(|| bad("directory"));
+        let flags = u16_at(&d, at + 8).ok_or_else(|| bad("directory"))?;
+        let method = u16_at(&d, at + 10).ok_or_else(|| bad("directory"))?;
         let (comp_size, size, header) = (field(20)?, field(24)?, field(42)?);
-        let nl = u16_at(z, at + 28).ok_or_else(|| bad("directory"))? as usize;
-        let el = u16_at(z, at + 30).ok_or_else(|| bad("directory"))? as usize;
-        let cl = u16_at(z, at + 32).ok_or_else(|| bad("directory"))? as usize;
-        let name = z.get(at + 46..at + 46 + nl).ok_or_else(|| bad("name"))?;
+        let nl = u16_at(&d, at + 28).ok_or_else(|| bad("directory"))? as usize;
+        let el = u16_at(&d, at + 30).ok_or_else(|| bad("directory"))? as usize;
+        let cl = u16_at(&d, at + 32).ok_or_else(|| bad("directory"))? as usize;
+        let name = d.get(at + 46..at + 46 + nl).ok_or_else(|| bad("name"))?;
         if flags & 1 != 0 || comp_size == u32::MAX || size == u32::MAX || header == u32::MAX {
             return Err(bad("encrypted or zip64 entry"));
         }
@@ -59,18 +72,21 @@ pub fn entries(z: &[u8]) -> Result<Vec<Entry>, String> {
 }
 
 /// The bytes of one entry.
-pub fn read(z: &[u8], e: &Entry) -> Result<Vec<u8>, String> {
-    let h = e.header as usize;
-    if u32_at(z, h) != Some(0x0403_4b50) {
+pub fn read(z: &mut (impl Read + Seek), e: &Entry) -> Result<Vec<u8>, String> {
+    let mut h = [0; 30];
+    z.seek(SeekFrom::Start(e.header)).and_then(|_| z.read_exact(&mut h)).map_err(|_| bad("local header"))?;
+    if u32_at(&h, 0) != Some(0x0403_4b50) {
         return Err(bad("local header"));
     }
-    let nl = u16_at(z, h + 26).ok_or_else(|| bad("local header"))? as usize;
-    let el = u16_at(z, h + 28).ok_or_else(|| bad("local header"))? as usize;
-    let start = h + 30 + nl + el;
-    let raw = z.get(start..start + e.comp_size as usize).ok_or_else(|| bad("entry data"))?;
+    let nl = u16_at(&h, 26).ok_or_else(|| bad("local header"))? as u64;
+    let el = u16_at(&h, 28).ok_or_else(|| bad("local header"))? as u64;
+    let mut raw = vec![0; e.comp_size as usize];
+    z.seek(SeekFrom::Start(e.header + 30 + nl + el))
+        .and_then(|_| z.read_exact(&mut raw))
+        .map_err(|_| bad("entry data"))?;
     let data = match e.method {
-        0 => raw.to_vec(),
-        _ => miniz_oxide::inflate::decompress_to_vec_with_limit(raw, e.size as usize).map_err(|_| bad(&e.name))?,
+        0 => raw,
+        _ => miniz_oxide::inflate::decompress_to_vec_with_limit(&raw, e.size as usize).map_err(|_| bad(&e.name))?,
     };
     if data.len() as u64 != e.size {
         return Err(bad(&e.name));
@@ -144,13 +160,14 @@ mod tests {
             ("MHGU Definitive Edition/exefs/subsdk1", b"module"),
             ("MHGU Definitive Edition/romfs/a.arc", &big),
         ]);
-        let e = entries(&z).unwrap();
+        let mut c = std::io::Cursor::new(&z);
+        let e = entries(&mut c).unwrap();
         assert_eq!(
             e.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(),
             ["MHGU Definitive Edition/exefs/subsdk1", "MHGU Definitive Edition/romfs/a.arc"]
         );
-        assert_eq!(read(&z, &e[0]).unwrap(), b"module");
-        assert_eq!(read(&z, &e[1]).unwrap(), big);
-        assert!(entries(&z[..z.len() - 5]).is_err());
+        assert_eq!(read(&mut c, &e[0]).unwrap(), b"module");
+        assert_eq!(read(&mut c, &e[1]).unwrap(), big);
+        assert!(entries(&mut std::io::Cursor::new(&z[..z.len() - 5])).is_err());
     }
 }

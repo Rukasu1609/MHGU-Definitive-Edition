@@ -22,8 +22,6 @@ pub struct Change {
     pub action: Action,
     /// The release's version of the package ("" for a package gone from the release).
     pub version: String,
-    /// Download size (0 for a removal).
-    pub size: u64,
     /// A required package: the wanted monsters that need it.
     pub needed_by: Vec<String>,
 }
@@ -51,15 +49,11 @@ impl PlacePlan {
             && self.from_release == self.to_release
     }
 
-    pub fn download_size(&self) -> u64 {
-        self.changes.iter().map(|c| c.size).sum()
-    }
-
     pub fn removals(&self) -> impl Iterator<Item = &Change> {
         self.changes.iter().filter(|c| matches!(c.action, Action::Remove { .. }))
     }
 
-    /// The packages to extract from their zips (added, updated, or all when replacing a hand install).
+    /// The packages to extract from the release's zip (added, updated, or all when replacing a hand install).
     pub fn to_extract(&self) -> Vec<String> {
         if self.replace_hand_install {
             return self.keep.clone();
@@ -88,7 +82,6 @@ pub fn plan(m: &Manifest, wanted: &BTreeSet<String>, state: &State, remove_all: 
             package: n.to_string(),
             title: p.map_or_else(|| n.to_string(), |p| p.shown_title()),
             kind: p.map_or(Kind::Utility, |p| p.kind),
-            size: if matches!(action, Action::Remove { .. }) { 0 } else { p.map_or(0, |p| p.size) },
             version: p.map_or_else(String::new, |p| p.version.clone()),
             needed_by: if p.is_some_and(|p| !matches!(p.kind, Kind::Core | Kind::Monster | Kind::Bundle)) {
                 needed_by(n)

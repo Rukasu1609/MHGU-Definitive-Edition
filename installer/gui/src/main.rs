@@ -20,7 +20,7 @@ use mhgu_de_core::record::{self, Record, State};
 use mhgu_de_core::saves::{self, Found, Need};
 use mhgu_de_core::selfupdate::{self, Update};
 use mhgu_de_core::settings::{self, Settings};
-use mhgu_de_core::source::{Release, Source, mod_releases};
+use mhgu_de_core::source::{Release, Source, installable, mod_releases};
 use mhgu_de_core::version::{Version, older};
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel};
 use std::cell::RefCell;
@@ -152,7 +152,7 @@ struct ReportState {
 
 struct App {
     settings: Settings,
-    /// the mod's releases (PACKAGES_REPO) and the installer's (REPO)
+    /// the mod's releases and the installer's: REPO, apart only in tests
     source: Source,
     installer_source: Source,
     places: Vec<Place>,
@@ -167,12 +167,10 @@ struct App {
     damaged: HashMap<String, (BTreeSet<String>, usize)>,
     running: Vec<String>,
     installer_releases: Vec<Release>,
-    /// the mod's releases this installer can install, newest first
+    /// the mod's releases, newest first, for their What's new; `release` is the newest this installer installs
     releases: Vec<Release>,
     release: Option<Release>,
     manifest: Option<Manifest>,
-    /// the package names of the releases from the oldest start version to the latest, oldest first
-    history: Vec<(Version, BTreeSet<String>)>,
     icons: HashMap<String, Image>,
     load: Load,
     update: Option<Update>,
@@ -310,24 +308,26 @@ struct Loaded {
     installer_releases: Vec<Release>,
     releases: Result<Vec<Release>, String>,
     manifest: Option<Result<Manifest, String>>,
-    history: Vec<(Version, BTreeSet<String>)>,
     icons: Vec<(String, u32, u32, Vec<u8>)>,
 }
 
-/// The release this installer installs, its manifest and icons, and the package names of the releases since the
-/// oldest of `bases` (the places' releases) or the one before it, for what is new.
-fn load(src: Source, installer_src: Source, prereleases: bool, bases: Vec<String>) -> Loaded {
+/// The mod's releases, and the manifest and icons of the newest this installer installs.
+fn load(src: Source, installer_src: Source, prereleases: bool) -> Loaded {
+    let all = src.releases();
     // the installer's releases only offer an update: without them the mod still installs
-    let installer_releases = installer_src.releases().unwrap_or_default();
-    let mut out = Loaded { installer_releases, releases: Ok(vec![]), manifest: None, history: vec![], icons: vec![] };
-    let releases = match src.releases() {
+    let installer_releases = match &all {
+        Ok(a) if installer_src == src => a.clone(),
+        _ => installer_src.releases().unwrap_or_default(),
+    };
+    let mut out = Loaded { installer_releases, releases: Ok(vec![]), manifest: None, icons: vec![] };
+    let releases = match all {
         Ok(r) => mod_releases(&r, prereleases),
         Err(e) => {
             out.releases = Err(e);
             return out;
         }
     };
-    let Some(rel) = releases.first().cloned() else {
+    let Some(rel) = installable(&releases).next().cloned() else {
         out.releases = Ok(releases);
         return out;
     };
@@ -339,35 +339,14 @@ fn load(src: Source, installer_src: Source, prereleases: bool, bases: Vec<String
     if let Ok(m) = &manifest
         && let Some(a) = m.icons.as_ref().and_then(|n| rel.asset(n))
         && let Ok(z) = src.bytes(a)
-        && let Ok(entries) = mhgu_de_core::zipread::entries(&z)
+        && let Ok(entries) = mhgu_de_core::zipread::entries(&mut std::io::Cursor::new(&z))
     {
         for e in entries {
             let Some(name) = e.name.strip_suffix(".png") else { continue };
-            let Ok(png) = mhgu_de_core::zipread::read(&z, &e) else { continue };
+            let Ok(png) = mhgu_de_core::zipread::read(&mut std::io::Cursor::new(&z), &e) else { continue };
             if let Ok(img) = image::load_from_memory_with_format(&png, image::ImageFormat::Png) {
                 let rgba = img.to_rgba8();
                 out.icons.push((name.to_string(), rgba.width(), rgba.height(), rgba.into_raw()));
-            }
-        }
-    }
-    // the releases between: their package names only (a manifest a newer schema would refuse still names them)
-    let latest = rel.version();
-    let prev = releases.iter().find(|r| !r.prerelease && r.version() < latest).and_then(Release::version);
-    let bases: Vec<Version> = bases.iter().filter_map(|b| Version::parse(b)).chain(prev).collect();
-    if let Some(floor) = bases.iter().min() {
-        for r in releases.iter().skip(1) {
-            let Some(v) = r.version() else { continue };
-            if v < *floor || (r.prerelease && !bases.contains(&v)) {
-                continue;
-            }
-            let Some(a) = r.asset("manifest.json") else { continue };
-            let Ok(b) = src.bytes(a) else { continue };
-            let Ok(j) = serde_json::from_slice::<serde_json::Value>(&b) else { continue };
-            let pkgs = j["packages"]
-                .as_array()
-                .map(|ps| ps.iter().filter_map(|p| p["name"].as_str().map(str::to_string)).collect::<BTreeSet<_>>());
-            if let Some(p) = pkgs {
-                out.history.push((v, p));
             }
         }
     }
@@ -383,9 +362,8 @@ fn start_loading(app: &mut App, ui: &AppWindow) {
     replan(app);
     refresh_all(app, ui);
     let (src, installer_src, pre) = (app.source.clone(), app.installer_source.clone(), app.settings.prereleases);
-    let bases: Vec<String> = app.start.values().flatten().cloned().collect();
     std::thread::spawn(move || {
-        let l = load(src, installer_src, pre, bases);
+        let l = load(src, installer_src, pre);
         later(move |app, ui| loaded(app, ui, l));
     });
 }
@@ -410,12 +388,7 @@ fn loaded(app: &mut App, ui: &AppWindow, l: Loaded) {
                     app.load = Load::Broken(e);
                 }
                 Some(Ok(m)) => {
-                    app.history = l.history;
-                    if let Some(v) = Version::parse(&m.release) {
-                        app.history.push((v, m.packages.iter().map(|p| p.name.clone()).collect()));
-                    }
-                    app.history.sort_by_key(|a| a.0);
-                    app.release = app.releases.first().cloned();
+                    app.release = installable(&app.releases).next().cloned();
                     app.manifest = Some(m);
                     app.load = Load::Shown;
                 }
@@ -595,13 +568,9 @@ fn full_names(app: &App, list: &[usize]) -> Vec<String> {
     list.iter().map(|&i| app.places[i].full_name()).collect()
 }
 
-/// Whether every package of `names` is in the download cache already.
-fn in_cache(m: &Manifest, names: &[String]) -> bool {
-    let dir = settings::cache_dir().join(&m.release);
-    names
-        .iter()
-        .filter_map(|n| m.package(n))
-        .all(|p| std::fs::metadata(dir.join(&p.zip)).is_ok_and(|md| md.len() == p.size))
+/// Whether the release's zip is in the download cache already.
+fn in_cache(m: &Manifest) -> bool {
+    std::fs::metadata(apply::cached_zip(m, &settings::cache_dir())).is_ok_and(|md| md.len() == m.size)
 }
 
 /// The packages `list` downloads, once each.
@@ -614,7 +583,7 @@ fn to_fetch(app: &App, list: &[usize]) -> Vec<String> {
 fn download_size(app: &App, list: &[usize]) -> u64 {
     let Some(m) = &app.manifest else { return 0 };
     let need = to_fetch(app, list);
-    if in_cache(m, &need) { 0 } else { need.iter().filter_map(|n| m.package(n)).map(|p| p.size).sum() }
+    if need.is_empty() || in_cache(m) { 0 } else { m.size }
 }
 
 /// The newest release among the ticked places when the window first saw them: what "new" counts from.
@@ -635,20 +604,12 @@ fn base(app: &App) -> Option<Version> {
     app.releases.iter().find(|r| !r.prerelease && r.version() < latest).and_then(Release::version)
 }
 
-/// The release that brought package `name`, when it is new since base().
+/// The release that brought package `name` (its manifest's since), when it is new since base().
 fn new_in(app: &App, name: &str) -> Option<String> {
-    let latest = Version::parse(&app.manifest.as_ref()?.release)?;
-    match base(app) {
-        // the first release: all of it is new
-        None => Some(latest.to_string()),
-        Some(b) => {
-            let (_, had) = app.history.iter().find(|(v, _)| *v == b)?;
-            if had.contains(name) {
-                return None;
-            }
-            app.history.iter().find(|(v, set)| *v > b && *v <= latest && set.contains(name)).map(|(v, _)| v.to_string())
-        }
-    }
+    let m = app.manifest.as_ref()?;
+    let since = m.package(name).and_then(|p| Version::parse(&p.since)).or_else(|| Version::parse(&m.release))?;
+    // the first release: all of it is new
+    base(app).is_none_or(|b| since > b).then(|| since.to_string())
 }
 
 /// The releases since base(), newest first: the latest's pre-release, never older ones.
@@ -685,8 +646,7 @@ fn refresh_release(app: &App, ui: &AppWindow) {
     let (Some(m), Some(rel)) = (&app.manifest, &app.release) else { return };
     ui.set_rel_version(m.release.clone().into());
     ui.set_rel_pre(m.prerelease);
-    let size: u64 = m.packages.iter().map(|p| p.size).sum();
-    ui.set_rel_meta(format!("{} · {}", rel.day(), human(size)).into());
+    ui.set_rel_meta(format!("{} · {}", rel.day(), human(m.size)).into());
     let item = |p: &mhgu_de_core::manifest::Package, map: bool, rows: Vec<(String, String)>| {
         let new = new_in(app, &p.name);
         let icon = p.icon.as_ref().and_then(|_| app.icons.get(&p.name)).cloned();
@@ -1531,8 +1491,8 @@ fn start_install(app: &mut App, ui: &AppWindow, remove: Option<usize>) {
     };
     let need: Vec<String> =
         jobs.iter().flat_map(|(_, _, p)| p.to_extract()).collect::<BTreeSet<_>>().into_iter().collect();
-    let total: u64 = need.iter().filter_map(|n| m.package(n)).map(|p| p.size).sum();
-    let skip = need.is_empty() || in_cache(&m, &need);
+    let total = m.size;
+    let skip = need.is_empty() || in_cache(&m);
     let first = remove.is_none() && list.iter().any(|&i| matches!(act(app, i), Act::Install | Act::Replace));
     let job = if remove.is_some() { Job::Remove } else { Job::Install };
     app.busy = Some(new_busy(job, list, if skip { Stage::Install } else { Stage::Download }, total, first));
@@ -1544,8 +1504,6 @@ fn start_install(app: &mut App, ui: &AppWindow, remove: Option<usize>) {
     std::thread::spawn(move || {
         let reached = AtomicBool::new(false);
         let res = (|| -> Result<(usize, Vec<String>), (String, String)> {
-            // the bytes of the packages before this one, + this one's
-            let base = std::sync::Mutex::new((String::new(), 0u64));
             // the window hears of it once per 1/200 of the download
             let step = throttled(|f| {
                 let all = (f as f64 * total as f64) as u64;
@@ -1556,25 +1514,12 @@ fn start_install(app: &mut App, ui: &AppWindow, remove: Option<usize>) {
                     footer(app, ui);
                 });
             });
-            let zips = apply::fetch(
-                &src,
-                &rel,
-                &m,
-                &need,
-                &settings::cache_dir(),
-                &|pkg, done, _| {
-                    let mut b = base.lock().unwrap();
-                    if b.0 != pkg {
-                        if !b.0.is_empty() {
-                            b.1 += m.package(&b.0).map_or(0, |p| p.size);
-                        }
-                        b.0 = pkg.to_string();
-                    }
-                    step(b.1 + done, total);
-                },
-                &cancel,
-            )
-            .map_err(|e| (trf("Downloading release {}", &[&m.release]), e))?;
+            let zip = if need.is_empty() {
+                None
+            } else {
+                let z = apply::fetch(&src, &rel, &m, &settings::cache_dir(), &|done, _| step(done, total), &cancel);
+                Some(z.map_err(|e| (trf("Downloading release {}", &[&m.release]), e))?)
+            };
             for (k, (place, state, plan)) in jobs.iter().enumerate() {
                 later(move |app, ui| {
                     if let Some(b) = &mut app.busy {
@@ -1591,7 +1536,7 @@ fn start_install(app: &mut App, ui: &AppWindow, remove: Option<usize>) {
                         refresh(app, ui);
                     })
                 });
-                apply::install(place, &m, state, plan, &zips, &|_, d, t| step(d, t), &cancel)
+                apply::install(place, &m, state, plan, zip.as_deref(), &|_, d, t| step(d, t), &cancel)
                     .map_err(|e| (trf("Installing into {}", &[&place.full_name()]), e))?;
             }
             // the zips of other releases are not needed any more
@@ -2205,7 +2150,6 @@ fn main() {
             releases: vec![],
             release: None,
             manifest: None,
-            history: vec![],
             icons: HashMap::new(),
             load: Load::Loading,
             update: None,

@@ -1,12 +1,14 @@
-//! `manifest.json`, the release asset tools/release.py writes (schema 2: `save_format` from core 3.0.0): the release, every package (core, monsters,
-//! maps, later shared utility packages) with its zip, size, sha256, requirements and every file it installs.
+//! `manifest.json`, the release asset tools/release.py writes (schema 3, release 4.0.0: the release's one zip): the
+//! release, its zip (every package's files: name, size, sha256), every package (core, monsters, maps, shared utility
+//! packages) with its requirements and every file it installs.
 
 use crate::i18n::{tr, trf};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-/// The newest manifest schema this installer reads; a newer one asks for an installer update.
-pub const SCHEMA: u32 = 2;
+/// The newest manifest schema this installer reads; a newer one asks for an installer update. 3: the release's one zip
+/// (`zip`, `size`, `sha256`) instead of one per package.
+pub const SCHEMA: u32 = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -51,9 +53,9 @@ pub struct Package {
     #[serde(default)]
     pub with: Vec<BTreeMap<String, String>>,
     pub version: String,
-    pub zip: String,
-    pub size: u64,
-    pub sha256: String,
+    /// The release that first shipped it (release 4.0.0 on): new to a place on an older one.
+    #[serde(default)]
+    pub since: String,
     #[serde(default)]
     pub requires: Vec<String>,
     #[serde(default)]
@@ -146,6 +148,10 @@ pub struct Manifest {
     pub mod_folder: String,
     #[serde(default)]
     pub icons: Option<String>,
+    /// The release's one zip, every package's files (release asset), its size and sha256.
+    pub zip: String,
+    pub size: u64,
+    pub sha256: String,
     pub packages: Vec<Package>,
     /// Save migration steps (filled once the installer migrates saves).
     #[serde(default)]
@@ -201,6 +207,7 @@ impl Manifest {
             return err(tr("one core package"));
         }
         if !safe_name(&self.mod_folder)
+            || !safe_name(&self.zip)
             || self.title_id.len() != 16
             || !self.title_id.chars().all(|c| c.is_ascii_hexdigit())
         {
@@ -212,7 +219,7 @@ impl Manifest {
         }
         let mut owner: HashMap<&str, &str> = HashMap::new();
         for p in &self.packages {
-            if !safe_name(&p.name) || !safe_name(&p.zip) {
+            if !safe_name(&p.name) {
                 return err(trf("package name {}", &[&format!("{:?}", p.name)]));
             }
             for r in &p.requires {
@@ -295,9 +302,7 @@ pub(crate) mod tests {
             class: BTreeMap::new(),
             with: vec![],
             version: "1.0.0".into(),
-            zip: format!("{name}-1.0.0.zip"),
-            size: 1,
-            sha256: "00".into(),
+            since: "1.10.0".into(),
             requires: requires.iter().map(|s| s.to_string()).collect(),
             requires_core: None,
             folder: None,
@@ -311,13 +316,16 @@ pub(crate) mod tests {
 
     pub fn sample() -> Manifest {
         Manifest {
-            schema: 1,
+            schema: SCHEMA,
             release: "1.10.0".into(),
             prerelease: false,
             installer_min: "1.0.0".into(),
             title_id: "0100770008DD8000".into(),
             mod_folder: "MHGU Definitive Edition".into(),
             icons: None,
+            zip: "MHGU-Definitive-Edition-1.10.0-all-in-one.zip".into(),
+            size: 1,
+            sha256: "00".into(),
             packages: vec![
                 pkg("core", Kind::Core, &[], &["exefs/subsdk1", "exefs/FB08.ips", "romfs/nativeNX/mhgu_de/a.bin"]),
                 pkg("gogmazios", Kind::Monster, &["battlequarters"], &["romfs/nativeNX/arc/enemy/em089_00.arc"]),
@@ -384,7 +392,7 @@ pub(crate) mod tests {
     #[test]
     fn a_newer_schema_asks_for_an_update() {
         let mut m = serde_json::to_value(sample()).unwrap();
-        m["schema"] = 3.into();
+        m["schema"] = (SCHEMA + 1).into();
         assert!(Manifest::parse(m.to_string().as_bytes()).unwrap_err().contains("newer installer"));
     }
 

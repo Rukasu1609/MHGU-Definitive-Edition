@@ -20,7 +20,7 @@ use mhgu_de_core::places::{self, Kind, Place};
 use mhgu_de_core::plan::{Action, initial_wanted};
 use mhgu_de_core::record::State;
 use mhgu_de_core::saves::{self, Clean, Need, Owned};
-use mhgu_de_core::source::{Source, mod_releases};
+use mhgu_de_core::source::{Source, installable, mod_releases};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::process::exit;
@@ -58,7 +58,7 @@ fn main() {
         }
         Some("releases") => {
             let all = Source::mods().releases().unwrap_or_else(|e| fail(e));
-            for r in mod_releases(&all, pre) {
+            for r in installable(&mod_releases(&all, pre)) {
                 println!("{}\t{}\t{}", r.tag, if r.prerelease { "pre-release" } else { "release" }, r.day());
             }
         }
@@ -76,8 +76,10 @@ fn main() {
             }
             let src = Source::mods();
             let all = src.releases().unwrap_or_else(|e| fail(e));
-            let rel =
-                mod_releases(&all, pre).into_iter().next().unwrap_or_else(|| fail("no release to install".into()));
+            let rel = installable(&mod_releases(&all, pre))
+                .next()
+                .cloned()
+                .unwrap_or_else(|| fail("no release to install".into()));
             let ma = rel.asset("manifest.json").unwrap();
             let m = Manifest::parse(&src.bytes(ma).unwrap_or_else(|e| fail(e))).unwrap_or_else(|e| fail(e));
             let states: Vec<State> = places.iter().map(|p| mhgu_de_core::record::read(p, &m.mod_folder)).collect();
@@ -187,10 +189,12 @@ fn main() {
                 plans.iter().flat_map(|(_, p)| p.to_extract()).collect::<BTreeSet<_>>().into_iter().collect();
             let cancel = AtomicBool::new(false);
             let cache = mhgu_de_core::settings::cache_dir();
-            let zips = apply::fetch(&src, &rel, &m, &need, &cache, &|_, _, _| {}, &cancel).unwrap_or_else(|e| fail(e));
+            let zip = (!need.is_empty())
+                .then(|| apply::fetch(&src, &rel, &m, &cache, &|_, _| {}, &cancel).unwrap_or_else(|e| fail(e)));
             for (p, (state, plan)) in places.iter().zip(&plans) {
                 if !plan.is_empty() {
-                    apply::install(p, &m, state, plan, &zips, &|_, _, _| {}, &cancel).unwrap_or_else(|e| fail(e));
+                    apply::install(p, &m, state, plan, zip.as_deref(), &|_, _, _| {}, &cancel)
+                        .unwrap_or_else(|e| fail(e));
                     println!("{}: done", p.name);
                 }
             }

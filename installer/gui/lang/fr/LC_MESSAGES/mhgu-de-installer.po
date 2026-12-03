@@ -251,11 +251,6 @@ msgstr "Annulé"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
-msgid "{} is not in this release"
-msgstr "{} n'est pas dans cette version"
-
-#. placeholders: {} in order, {0} {1} by position
-#: core/src/apply.rs
 msgid "The release has no {}"
 msgstr "La version n'a pas de {}"
 
@@ -282,13 +277,18 @@ msgstr "{} contient {}, que sa version ne liste pas"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
+msgid "{} lacks {}"
+msgstr "Il manque {1} dans {0}"
+
+#. placeholders: {} in order, {0} {1} by position
+#: core/src/apply.rs
 msgid "{} in {} does not match the release"
 msgstr "{} dans {} ne correspond pas à la version"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
-msgid "{} lacks {}"
-msgstr "Il manque {1} dans {0}"
+msgid "{} was not downloaded"
+msgstr "{} n'a pas été téléchargé"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
@@ -306,8 +306,8 @@ msgstr "Le dossier du mod n'a pas de dossier parent"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
-msgid "{} was not downloaded"
-msgstr "{} n'a pas été téléchargé"
+msgid "{} is not in this release"
+msgstr "{} n'est pas dans cette version"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs core/src/selfupdate.rs

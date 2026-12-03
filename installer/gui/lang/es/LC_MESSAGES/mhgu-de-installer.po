@@ -251,11 +251,6 @@ msgstr "Cancelado"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
-msgid "{} is not in this release"
-msgstr "{} no está en esta versión"
-
-#. placeholders: {} in order, {0} {1} by position
-#: core/src/apply.rs
 msgid "The release has no {}"
 msgstr "La versión no tiene {}"
 
@@ -282,13 +277,18 @@ msgstr "{} contiene {}, que su versión no incluye"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
+msgid "{} lacks {}"
+msgstr "A {} le falta {}"
+
+#. placeholders: {} in order, {0} {1} by position
+#: core/src/apply.rs
 msgid "{} in {} does not match the release"
 msgstr "{} en {} no coincide con la versión"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
-msgid "{} lacks {}"
-msgstr "A {} le falta {}"
+msgid "{} was not downloaded"
+msgstr "{} no se descargó"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
@@ -306,8 +306,8 @@ msgstr "La carpeta del mod no tiene carpeta superior"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs
-msgid "{} was not downloaded"
-msgstr "{} no se descargó"
+msgid "{} is not in this release"
+msgstr "{} no está en esta versión"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/apply.rs core/src/selfupdate.rs

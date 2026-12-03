@@ -1,9 +1,9 @@
 //! Where releases come from: GitHub releases, or a local folder (tests, offline use: a `releases.json` in the GitHub
-//! API's shape whose download URLs are paths relative to it). The mod's releases (`v2.0.0`, `v2.1.0-pre.1`) are on
-//! PACKAGES_REPO (or `MHGU_DE_RELEASES=<folder>`), the installer's (`v2.0.0`, with its .exe and AppImage) on REPO (or
-//! `MHGU_DE_INSTALLER_RELEASES=<folder>`), whose older `v1.x` releases are the mod's from before the split. One list
-//! call per repository and start (GitHub allows 60 unauthenticated API calls an hour per address; asset downloads do
-//! not count).
+//! API's shape whose download URLs are paths relative to it). One release (`v4.0.0`, `v4.1.0-pre.1`) on REPO holds
+//! the installer's files and the mod's zip with its manifest; the tests may give the mod's
+//! (`MHGU_DE_RELEASES=<folder>`) and the installer's (`MHGU_DE_INSTALLER_RELEASES=<folder>`) apart. One list call per
+//! repository and start (GitHub allows 60 unauthenticated API calls an hour per address; asset downloads do not
+//! count).
 
 use crate::i18n::{tr, trf};
 use crate::version::Version;
@@ -125,24 +125,31 @@ fn plain(s: &str) -> String {
     out.replace(['*', '`'], "").split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Source {
     GitHub(String),
     Local(PathBuf),
 }
 
-/// The mod's releases this installer can install, newest first: tag `v<version>` from FIRST_RELEASE on, with a
-/// manifest; pre-releases only when asked.
+/// The mod's releases, newest first: tag `v<version>` from FIRST_NOTES on (their texts tell what is new);
+/// pre-releases only when asked.
 pub fn mod_releases(all: &[Release], prereleases: bool) -> Vec<Release> {
-    let first = Version::parse(crate::FIRST_RELEASE);
+    let first = Version::parse(crate::FIRST_NOTES);
     let mut v: Vec<Release> = all
         .iter()
         .filter(|r| r.tag.starts_with('v') && !r.draft && (prereleases || !r.prerelease))
-        .filter(|r| r.version().is_some() && r.version() >= first && r.asset("manifest.json").is_some())
+        .filter(|r| r.version().is_some() && r.version() >= first)
         .cloned()
         .collect();
     v.sort_by_key(|r| std::cmp::Reverse(r.version()));
     v
+}
+
+/// Those of `releases` (mod_releases) this installer can install, newest first: from FIRST_RELEASE on, with a
+/// manifest.
+pub fn installable(releases: &[Release]) -> impl Iterator<Item = &Release> {
+    let first = Version::parse(crate::FIRST_RELEASE);
+    releases.iter().filter(move |r| r.version() >= first && r.asset("manifest.json").is_some())
 }
 
 /// The file name every installer build starts with (installer/packaging/build.py NAME).
@@ -186,9 +193,9 @@ fn http(url: &str) -> Result<Box<dyn Read + Send>, String> {
 }
 
 impl Source {
-    /// The mod's releases: `MHGU_DE_RELEASES=<folder>` when set (tests), else PACKAGES_REPO.
+    /// The mod's releases: `MHGU_DE_RELEASES=<folder>` when set (tests), else REPO.
     pub fn mods() -> Source {
-        Source::from_env("MHGU_DE_RELEASES", crate::PACKAGES_REPO)
+        Source::from_env("MHGU_DE_RELEASES", crate::REPO)
     }
 
     /// The installer's releases: `MHGU_DE_INSTALLER_RELEASES=<folder>` when set (tests), else REPO.
@@ -323,16 +330,20 @@ mod tests {
     }
 
     #[test]
-    fn mod_releases_need_a_manifest() {
-        let packages = [
-            rel("v2.0.0", false, &["manifest.json", "core-2.0.0.zip"]),
-            rel("v2.1.0-pre.1", true, &["manifest.json"]),
-            rel("v1.10.0", false, &["manifest.json"]),
+    fn the_installable_release_has_a_manifest() {
+        let repo = [
+            rel("v3.1.1", false, &["MHGU-Definitive-Edition-Installer-3.1.1-x86_64.exe"]),
+            rel("v4.0.0", false, &["manifest.json", "MHGU-Definitive-Edition-4.0.0-all-in-one.zip"]),
+            rel("v4.1.0-pre.1", true, &["manifest.json"]),
+            rel("v1.10.0", false, &["core-1.10.0.zip"]),
         ];
-        let tags = |v: Vec<Release>| v.into_iter().map(|r| r.tag).collect::<Vec<_>>();
-        assert_eq!(tags(mod_releases(&packages, false)), ["v2.0.0"], "1.10.0 is older than the first release");
-        assert_eq!(tags(mod_releases(&packages, true)), ["v2.1.0-pre.1", "v2.0.0"]);
-        assert_eq!(packages[0].day(), "2026-11-09");
+        let tags = |v: &[Release]| v.iter().map(|r| r.tag.clone()).collect::<Vec<_>>();
+        let rels = mod_releases(&repo, false);
+        assert_eq!(tags(&rels), ["v4.0.0", "v3.1.1"], "1.10.0 is MH4U Port's");
+        assert_eq!(installable(&rels).next().unwrap().tag, "v4.0.0");
+        assert_eq!(installable(&mod_releases(&repo, true)).next().unwrap().tag, "v4.1.0-pre.1");
+        assert!(installable(&rels[1..]).next().is_none(), "3.1.1's zips were on the packages repository");
+        assert_eq!(repo[0].day(), "2026-11-09");
     }
 
     #[test]

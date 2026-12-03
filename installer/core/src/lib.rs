@@ -20,10 +20,11 @@ pub mod zipread;
 
 /// This installer's version (the workspace's).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-/// The mod's repository: the code, and the installer's own releases (public).
+/// The mod's repository: the code and the releases, each with the installer's files and, from 4.0.0 on, the mod's one
+/// zip and manifest.json made by tools/release.py (public).
 pub const REPO: &str = "Scrimas/MHGU-Definitive-Edition";
-/// The mod's releases, the zips and manifest.json made by tools/release.py (public, a repository of its own so the
-/// installer stays the first thing on REPO's release page).
-pub const PACKAGES_REPO: &str = "Scrimas/MHGU-Definitive-Edition-Packages";
-/// The first mod release with a manifest: older ones cannot be installed by this app.
-pub const FIRST_RELEASE: &str = "2.0.0";
+/// The first release this installer installs: one zip for the whole mod (manifest schema 3), on REPO. The mod's
+/// releases before it were on MHGU-Definitive-Edition-Packages (archived), one zip per package.
+pub const FIRST_RELEASE: &str = "4.0.0";
+/// The first release whose text has a What's new (REPO's older v1.x releases are the mod's as MH4U Port).
+pub const FIRST_NOTES: &str = "2.0.0";
