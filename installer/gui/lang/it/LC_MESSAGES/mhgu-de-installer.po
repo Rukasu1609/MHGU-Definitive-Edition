@@ -89,6 +89,10 @@ msgid "Look again for emulators and SD cards"
 msgstr "Cerca di nuovo emulatori e schede SD"
 
 #: gui/ui/app.slint
+msgid "Join the Discord server"
+msgstr "Unisciti al server Discord"
+
+#: gui/ui/app.slint
 msgid "Report a problem"
 msgstr "Segnala un problema"
 

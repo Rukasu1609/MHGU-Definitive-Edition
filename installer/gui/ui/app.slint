@@ -161,6 +161,7 @@ global Icons {
     out property <image> copy: @image-url("../assets/icons/copy.svg");
     out property <image> shield: @image-url("../assets/icons/shield.svg");
     out property <image> bug: @image-url("../assets/icons/bug.svg");
+    out property <image> discord: @image-url("../assets/icons/discord.svg");
     out property <image> gear: @image-url("../assets/icons/gear.svg");
     out property <image> spinner: @image-url("../assets/icons/spinner.svg");
     public pure function kind(k: int) -> image {
@@ -1084,6 +1085,7 @@ export component AppWindow inherits Window {
     callback add-folder();
     callback look-again();
     callback open-report();
+    callback open-discord();
     callback open-settings();
     callback act();
     callback cancel();
@@ -1441,6 +1443,13 @@ export component AppWindow inherits Window {
                     spinning: root.looking;
                     clicked => {
                         root.look-again();
+                    }
+                }
+                IconButton {
+                    icon: Icons.discord;
+                    label: @tr("Join the Discord server");
+                    clicked => {
+                        root.open-discord();
                     }
                 }
                 IconButton {

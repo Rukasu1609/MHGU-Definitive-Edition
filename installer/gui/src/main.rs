@@ -2373,6 +2373,7 @@ fn main() {
     });
     ui.on_open_backups(open_backups);
     ui.on_open_source(|| open_url(&format!("https://github.com/{}", mhgu_de_core::REPO)));
+    ui.on_open_discord(|| open_url("https://discord.gg/9J4H4x8Fzc"));
     ui.on_report_kind(|game| {
         with(|app, ui| {
             app.report.game = game;
