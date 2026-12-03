@@ -1,4 +1,4 @@
-//! Doing a plan: download the release's zip (cache, size + sha256 against the manifest), then per place
+//! Doing a plan: download the release's zips (cache, size + sha256 against the manifest), then per place
 //! - mod folder (emulators, recomp, folders): the new `MHGU Definitive Edition` is built beside the old one
 //!   (`.MHGU Definitive Edition.new`: unchanged packages hard-linked or copied from the old folder, the others
 //!   extracted), then swapped in by rename; the old folder stays until the swap worked, so a place is never half
@@ -101,13 +101,13 @@ fn cancelled(cancel: &AtomicBool) -> Result<(), String> {
     if cancel.load(Ordering::Relaxed) { Err(tr("Cancelled")) } else { Ok(()) }
 }
 
-/// Where fetch() keeps the release's zip: `cache/<release>/<zip>`.
-pub fn cached_zip(m: &Manifest, cache: &Path) -> PathBuf {
-    cache.join(&m.release).join(&m.zip)
+/// Where fetch() keeps the release's zips: `cache/<release>/<zip>`, in the manifest's order.
+pub fn cached_zips(m: &Manifest, cache: &Path) -> Vec<PathBuf> {
+    m.zips.iter().map(|z| cache.join(&m.release).join(&z.name)).collect()
 }
 
-/// The release's zip (every package's files), downloaded into cached_zip() unless already there with the right size
-/// and sha256; `progress(done, total)`.
+/// The release's zips (every package's files), each downloaded into cached_zips() unless already there with the right
+/// size and sha256; `progress(done, total)` over all of them.
 pub fn fetch(
     src: &Source,
     rel: &Release,
@@ -115,21 +115,30 @@ pub fn fetch(
     cache: &Path,
     progress: &dyn Fn(u64, u64),
     cancel: &AtomicBool,
-) -> Result<PathBuf, String> {
-    let to = cached_zip(m, cache);
-    let cached =
-        std::fs::metadata(&to).is_ok_and(|md| md.len() == m.size) && sha256_file(&to).is_ok_and(|h| h == m.sha256);
-    if !cached {
-        cancelled(cancel)?;
-        let a = rel.asset(&m.zip).ok_or_else(|| trf("The release has no {}", &[&m.zip]))?;
-        let got = src.download(a, &to, progress, cancel)?;
-        if got != m.sha256 || std::fs::metadata(&to).map(|m| m.len()).unwrap_or(0) != m.size {
-            let _ = std::fs::remove_file(&to);
-            return Err(trf("The download of {} does not match the release's checksum", &[&m.zip]));
+) -> Result<Vec<PathBuf>, String> {
+    let (total, mut before) = (m.size(), 0);
+    let tos = cached_zips(m, cache);
+    for (z, to) in m.zips.iter().zip(&tos) {
+        let cached =
+            std::fs::metadata(to).is_ok_and(|md| md.len() == z.size) && sha256_file(to).is_ok_and(|h| h == z.sha256);
+        if !cached {
+            cancelled(cancel)?;
+            let a = rel.asset(&z.name).ok_or_else(|| trf("The release has no {}", &[&z.name]))?;
+            let got = src.download(a, to, &|done, _| progress(before + done, total), cancel)?;
+            if got != z.sha256 || std::fs::metadata(to).map(|m| m.len()).unwrap_or(0) != z.size {
+                let _ = std::fs::remove_file(to);
+                return Err(trf("The download of {} does not match the release's checksum", &[&z.name]));
+            }
         }
+        before += z.size;
+        progress(before, total);
     }
-    progress(m.size, m.size);
-    Ok(to)
+    Ok(tos)
+}
+
+/// The release's zip names, for messages.
+fn zip_names(m: &Manifest) -> String {
+    m.zips.iter().map(|z| z.name.as_str()).collect::<Vec<_>>().join(", ")
 }
 
 /// After a successful install: delete the cache folders of every other release (`cache/<release>/`), keeping `keep`'s
@@ -170,28 +179,33 @@ fn write_file(to: &Path, data: &[u8]) -> Result<(), String> {
     })
 }
 
-/// The release's zip, open: its members by path below the mod folder.
+/// The release's zips, open (name, file): their members by path below the mod folder, with the zip that holds each.
 struct Archive {
-    file: std::fs::File,
-    members: HashMap<String, zipread::Entry>,
+    zips: Vec<(String, std::fs::File)>,
+    members: HashMap<String, (usize, zipread::Entry)>,
 }
 
 impl Archive {
-    /// Every member must be a file of one of the manifest's packages.
-    fn open(m: &Manifest, zip: &Path) -> Result<Archive, String> {
-        let mut file = std::fs::File::open(zip).map_err(|e| trf("Could not read {} ({})", &[&zip.display(), &e]))?;
+    /// `paths`: fetch()'s, one per manifest zip. Every member must be a file of one of the manifest's packages.
+    fn open(m: &Manifest, paths: &[PathBuf]) -> Result<Archive, String> {
         let listed: HashSet<&str> = m.packages.iter().flat_map(|p| p.files.iter().map(|f| f.path.as_str())).collect();
         let prefix = format!("{}/", m.mod_folder);
-        let mut members = HashMap::new();
-        for e in zipread::entries(&mut file)? {
-            if e.name.ends_with('/') {
-                continue;
+        let (mut zips, mut members) = (vec![], HashMap::new());
+        for (k, (z, path)) in m.zips.iter().zip(paths).enumerate() {
+            let mut file =
+                std::fs::File::open(path).map_err(|e| trf("Could not read {} ({})", &[&path.display(), &e]))?;
+            for e in zipread::entries(&mut file)? {
+                if e.name.ends_with('/') {
+                    continue;
+                }
+                let rel = e.name.strip_prefix(&prefix).filter(|r| listed.contains(r));
+                let rel =
+                    rel.ok_or_else(|| trf("{} holds {}, which its release does not list", &[&z.name, &e.name]))?;
+                members.insert(rel.to_string(), (k, e));
             }
-            let rel = e.name.strip_prefix(&prefix).filter(|r| listed.contains(r));
-            let rel = rel.ok_or_else(|| trf("{} holds {}, which its release does not list", &[&m.zip, &e.name]))?;
-            members.insert(rel.to_string(), e);
+            zips.push((z.name.clone(), file));
         }
-        Ok(Archive { file, members })
+        Ok(Archive { zips, members })
     }
 
     /// Package `p`'s files, each checked against the manifest (size, sha256) and written to `dest(path)`.
@@ -204,13 +218,14 @@ impl Archive {
     ) -> Result<(), String> {
         for f in &p.files {
             cancelled(cancel)?;
-            let e = self.members.get(&f.path).ok_or_else(|| trf("{} lacks {}", &[&m.zip, &f.path]))?;
+            let (k, e) = self.members.get(&f.path).ok_or_else(|| trf("{} lacks {}", &[&zip_names(m), &f.path]))?;
+            let (name, file) = &mut self.zips[*k];
             if e.size != f.size {
-                return Err(trf("{} in {} does not match the release", &[&f.path, &m.zip]));
+                return Err(trf("{} in {} does not match the release", &[&f.path, name]));
             }
-            let data = zipread::read(&mut self.file, e)?;
+            let data = zipread::read(file, e)?;
             if hex(&Sha256::digest(&data)) != f.sha256 {
-                return Err(trf("{} in {} does not match the release", &[&f.path, &m.zip]));
+                return Err(trf("{} in {} does not match the release", &[&f.path, name]));
             }
             write_file(&dest(&f.path), &data)?;
         }
@@ -218,23 +233,23 @@ impl Archive {
     }
 }
 
-/// The release's zip open when `plan` extracts anything (fetch() gave `zip`).
-fn archive(m: &Manifest, plan: &PlacePlan, zip: Option<&Path>) -> Result<Option<Archive>, String> {
+/// The release's zips open when `plan` extracts anything (fetch() gave `zips`).
+fn archive(m: &Manifest, plan: &PlacePlan, zips: Option<&[PathBuf]>) -> Result<Option<Archive>, String> {
     if plan.to_extract().is_empty() {
         return Ok(None);
     }
-    let zip = zip.ok_or_else(|| trf("{} was not downloaded", &[&m.zip]))?;
-    Archive::open(m, zip).map(Some)
+    let zips = zips.ok_or_else(|| trf("{} was not downloaded", &[&zip_names(m)]))?;
+    Archive::open(m, zips).map(Some)
 }
 
-/// Do `plan` in `place` (planned from `state`) with the release's zip from fetch() (None when the plan extracts
+/// Do `plan` in `place` (planned from `state`) with the release's zips from fetch() (None when the plan extracts
 /// nothing); `progress(package, done, total)` counts the packages of this place.
 pub fn install(
     place: &Place,
     m: &Manifest,
     state: &State,
     plan: &PlacePlan,
-    zip: Option<&Path>,
+    zip: Option<&[PathBuf]>,
     progress: &dyn Fn(&str, u64, u64),
     cancel: &AtomicBool,
 ) -> Result<(), String> {
@@ -274,7 +289,7 @@ fn install_folder(
     dir: &Path,
     m: &Manifest,
     plan: &PlacePlan,
-    zip: Option<&Path>,
+    zip: Option<&[PathBuf]>,
     progress: &dyn Fn(&str, u64, u64),
     cancel: &AtomicBool,
 ) -> Result<(), String> {
@@ -357,7 +372,7 @@ fn install_sd(
     m: &Manifest,
     state: &State,
     plan: &PlacePlan,
-    zip: Option<&Path>,
+    zip: Option<&[PathBuf]>,
     progress: &dyn Fn(&str, u64, u64),
     cancel: &AtomicBool,
 ) -> Result<(), String> {
@@ -389,7 +404,7 @@ fn install_sd(
     for (k, n) in todo.iter().enumerate() {
         progress(n, k as u64, total);
         let p = m.package(n).ok_or_else(|| trf("{} is not in this release", &[n]))?;
-        let z = zip.as_mut().ok_or_else(|| trf("{} was not downloaded", &[&m.zip]))?;
+        let z = zip.as_mut().ok_or_else(|| trf("{} was not downloaded", &[&zip_names(m)]))?;
         z.extract(m, p, &|rel| place.target(mf, rel), cancel)?;
     }
     // 3. the record, last
@@ -411,6 +426,11 @@ mod tests {
 
     /// A fake release: each package's files hold their own path, all in one zip as tools/release.py makes it.
     pub fn fake(dir: &Path) -> Manifest {
+        fake_parts(dir, 1)
+    }
+
+    /// The same in `n` zips (tools/release.py's parts: contiguous runs of the sorted members).
+    fn fake_parts(dir: &Path, n: usize) -> Manifest {
         let mut m = crate::manifest::tests::sample();
         std::fs::create_dir_all(dir).unwrap();
         let mut members: Vec<(String, Vec<u8>)> = vec![];
@@ -421,12 +441,34 @@ mod tests {
                 members.push((format!("MHGU Definitive Edition/{}", f.path), data));
             }
         }
-        let refs: Vec<(&str, &[u8])> = members.iter().map(|(n, d)| (n.as_str(), d.as_slice())).collect();
-        let z = zipread::write(&refs);
-        std::fs::write(dir.join(&m.zip), &z).unwrap();
-        m.size = z.len() as u64;
-        m.sha256 = hex(&Sha256::digest(&z));
+        members.sort();
+        let base = m.zips[0].name.trim_end_matches(".zip").to_string();
+        m.zips.clear();
+        for (k, part) in members.chunks(members.len().div_ceil(n)).enumerate() {
+            let refs: Vec<(&str, &[u8])> = part.iter().map(|(n, d)| (n.as_str(), d.as_slice())).collect();
+            let z = zipread::write(&refs);
+            let name = if n == 1 { format!("{base}.zip") } else { format!("{base}.part{}.zip", k + 1) };
+            std::fs::write(dir.join(&name), &z).unwrap();
+            m.zips.push(crate::manifest::Zip { name, size: z.len() as u64, sha256: hex(&Sha256::digest(&z)) });
+        }
         m
+    }
+
+    fn zip_paths(m: &Manifest, dir: &Path) -> Vec<PathBuf> {
+        m.zips.iter().map(|z| dir.join(&z.name)).collect()
+    }
+
+    /// A local release (Source::Local) of the zips fake() wrote into `root/v<release>/`.
+    fn releases_json(m: &Manifest, root: &Path) {
+        let assets: Vec<String> = m
+            .zips
+            .iter()
+            .map(|z| {
+                format!(r#"{{"name":"{0}","browser_download_url":"v{1}/{0}","size":{2}}}"#, z.name, m.release, z.size)
+            })
+            .collect();
+        let json = format!(r#"[{{"tag_name":"v{}","assets":[{}]}}]"#, m.release, assets.join(","));
+        std::fs::write(root.join("releases.json"), json).unwrap();
     }
 
     fn tmp(tag: &str) -> PathBuf {
@@ -446,7 +488,7 @@ mod tests {
 
     fn run(place: &Place, m: &Manifest, zips: &Path, wanted: &[&str], all: bool) -> PlacePlan {
         let (state, p) = plan_for(place, m, &set(wanted), all, &BTreeSet::new());
-        install(place, m, &state, &p, Some(&zips.join(&m.zip)), &|_, _, _| {}, &AtomicBool::new(false)).unwrap();
+        install(place, m, &state, &p, Some(&zip_paths(m, zips)), &|_, _, _| {}, &AtomicBool::new(false)).unwrap();
         p
     }
 
@@ -618,11 +660,11 @@ mod tests {
             ("MHGU Definitive Edition/romfs/x.arc", b"x"),
             ("MHGU Definitive Edition/../../escape", b"x"),
         ]);
-        let zip = d.join("zips").join(&m.zip);
+        let zip = d.join("zips").join(&m.zips[0].name);
         std::fs::write(&zip, z).unwrap();
         let (state, p) = plan_for(&place, &m, &set(&["monoblos"]), false, &BTreeSet::new());
         let never = AtomicBool::new(false);
-        let e = install(&place, &m, &state, &p, Some(&zip), &|_, _, _| {}, &never).unwrap_err();
+        let e = install(&place, &m, &state, &p, Some(&[zip]), &|_, _, _| {}, &never).unwrap_err();
         assert!(e.contains("does not list"), "{e}");
         assert!(
             !d.join("mods/MHGU Definitive Edition").exists() && !d.join("escape").exists(),
@@ -652,28 +694,49 @@ mod tests {
     }
 
     #[test]
+    fn a_release_in_parts_is_fetched_and_installed_from_every_part() {
+        let d = tmp("parts");
+        let m = fake_parts(&d.join("rel/v1.10.0"), 2);
+        releases_json(&m, &d.join("rel"));
+        let src = Source::Local(d.join("rel"));
+        let rel = src.releases().unwrap().remove(0);
+        let last = std::cell::Cell::new(0);
+        let zs = fetch(&src, &rel, &m, &d.join("cache"), &|done, _| last.set(done), &AtomicBool::new(false)).unwrap();
+        assert_eq!((zs.len(), last.get()), (2, m.size()), "both parts, progress over both");
+        let place = Place {
+            kind: PlaceKind::Folder,
+            name: String::new(),
+            chip: String::new(),
+            root: d.join("mods"),
+            custom: true,
+        };
+        let p = run(&place, &m, &d.join("cache/1.10.0"), &["gogmazios", "monoblos"], false);
+        let dir = d.join("mods/MHGU Definitive Edition");
+        for n in &p.keep {
+            for f in &m.package(n).unwrap().files {
+                assert_eq!(std::fs::read(dir.join(&f.path)).unwrap(), format!("{} {}", n, f.path).into_bytes());
+            }
+        }
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
     fn fetch_uses_the_cache_and_checks_downloads() {
         let d = tmp("fetch");
         let m = fake(&d.join("rel/v1.10.0"));
-        std::fs::write(
-            d.join("rel/releases.json"),
-            format!(
-                r#"[{{"tag_name":"v1.10.0","assets":[{{"name":"{}","browser_download_url":"v1.10.0/{}","size":{}}}]}}]"#,
-                m.zip, m.zip, m.size
-            ),
-        )
-        .unwrap();
+        releases_json(&m, &d.join("rel"));
         let src = Source::Local(d.join("rel"));
         let rel = src.releases().unwrap().remove(0);
         let never = AtomicBool::new(false);
-        let z = fetch(&src, &rel, &m, &d.join("cache"), &|_, _| {}, &never).unwrap();
-        assert_eq!(z, cached_zip(&m, &d.join("cache")));
+        let zs = fetch(&src, &rel, &m, &d.join("cache"), &|_, _| {}, &never).unwrap();
+        assert_eq!(zs, cached_zips(&m, &d.join("cache")));
+        let z = &zs[0];
         assert!(z.starts_with(d.join("cache/1.10.0")));
         // cached: works without the release files
         std::fs::remove_dir_all(d.join("rel/v1.10.0")).unwrap();
         fetch(&src, &rel, &m, &d.join("cache"), &|_, _| {}, &never).unwrap();
         // a changed cached file is downloaded again, and the broken download refused
-        std::fs::write(&z, "tampered").unwrap();
+        std::fs::write(z, "tampered").unwrap();
         assert!(fetch(&src, &rel, &m, &d.join("cache"), &|_, _| {}, &never).is_err());
         std::fs::remove_dir_all(&d).unwrap();
     }

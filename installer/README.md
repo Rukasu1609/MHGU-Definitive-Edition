@@ -1,7 +1,8 @@
 # MHGU Definitive Edition Installer
 
 The app players use to install the mod: it reads the GitHub releases of MHGU-Definitive-Edition (`manifest.json` +
-the one zip that `tools/release.py` makes, from 4.0.0 on) and installs the whole mod (every package of the release)
+the all-in-one zip that `tools/release.py` makes, from 4.0.0 on, or its parts past GitHub's 2 GiB per file) and
+installs the whole mod (every package of the release)
 into the places the player ticks: Ryujinx, the yuzu family, MHGU PC Recomp, an Atmosphère SD card or any folder. It
 updates them to the newest release, checks their files against the install record and repairs them, removes the mod
 (the `MH4U Port` folder of the releases before 2.0.0 too), opens a bug report on GitHub, and updates itself from the
@@ -31,6 +32,6 @@ way), `MHGU_DE_CACHE`, `MHGU_DE_CONFIG`, `MHGU_DE_SNAPSHOT=<png>` (draw the wind
 Releases: one release holds the installer and the mod, with one version (CONTRIBUTING.md, Releases): `version` in
 `installer/Cargo.toml` = the release's, then the tag `v<version>`: `.github/workflows/installer.yml` builds the four
 files, starts each on its system (Windows and Linux, x86_64 and ARM) and drafts "MHGU Definitive Edition <version>" on
-this repository; `tools/release.py publish` adds the mod's zip, icons and `manifest.json` and gives the draft its text
+this repository; `tools/release.py publish` adds the mod's zip (or its parts), icons and `manifest.json` and gives the draft its text
 (NOTES.md); the maintainer publishes the draft (it becomes Latest). Installers up to 3.1.1 read the mod from
 MHGU-Definitive-Edition-Packages: they find their own update here, and install 3.1.1 at most until updated.

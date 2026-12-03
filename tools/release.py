@@ -5,7 +5,7 @@ main).
   release.py build           every monster's build.py (all steps), then the module, both without test switches
   release.py check           release checks on the current outputs (exit 1 on any failure)
   release.py package [DIR] [--pre N]
-                             check, then the all-in-one zip, icons-<release>.zip, manifest.json and NOTES.md into DIR
+                             check, then the all-in-one zip(s), icons-<release>.zip, manifest.json and NOTES.md into DIR
                              (default dump/release/v<release>); --pre N: pre-release <core version>-pre.N. The
                              installer's version (installer/Cargo.toml) must be the release's: one tag for both. The
                              release goes first in the bug report form's release list
@@ -13,13 +13,15 @@ main).
   release.py all [DIR] [--pre N]   build + package
   release.py publish [DIR] [--yes]
                              REPO's draft v<release> (drafted by .github/workflows/installer.yml on the tag, with the
-                             installer's files) gets DIR's zip, icons zip and manifest.json, NOTES.md as its text, the
+                             installer's files) gets DIR's zip(s), icons zip and manifest.json, NOTES.md as its text, the
                              title "MHGU Definitive Edition <release>" and for a pre-release the pre-release mark (gh
                              CLI); asks first unless --yes. A published release is left alone: the maintainer publishes
                              the draft
 
 A release is one zip, MHGU-Definitive-Edition-<release>-all-in-one.zip (issue #34; from 4.0.0 on the only download:
-the installer takes it whole too), refused at GitHub's 2 GiB limit per release file. It extracts into the game's mod
+the installer takes it whole too). Past GitHub's 2 GiB limit per release file it comes in parts instead,
+...-all-in-one.part1.zip, .part2.zip...: each a whole zip of whole files (no split volumes), so any unzip tool extracts
+each part on its own and the parts fill the same folder. It extracts into the game's mod
 directory ('<mods>/contents/<title>/' for Ryujinx, '<load>/<TITLE>/' for the yuzu family) as one 'MHGU Definitive
 Edition' folder, the files of every package: core = exefs/{subsdk1, <build id>.ips} + romfs/nativeNX/mhgu_de/<every
 monster>.bin and <every shared package appending items>.bin (tools/alloc.py data_entries) + the icon atlases
@@ -312,22 +314,40 @@ def write_zip(path, members):
                 z.writestr(zi, f.read(), compresslevel=9)
 
 
-def all_in_one_name(rel):
-    return '%s-%s-all-in-one.zip' % (MOD_NAME.replace(' ', '-'), rel)
+def all_in_one_names(rel, n):
+    """the names of release rel's zips: one zip, or n parts"""
+    base = '%s-%s-all-in-one' % (MOD_NAME.replace(' ', '-'), rel)
+    return [base + '.zip'] if n == 1 else ['%s.part%d.zip' % (base, k + 1) for k in range(n)]
 
 
 def write_all_in_one(out, rel, members):
-    """the all-in-one zip of release rel from every package's members (core, every monster, every map: their paths
-    never overlap, check()); exits when it reaches GitHub's limit (split it then)"""
+    """release rel's zip from every package's members (core, every monster, every map: their paths never overlap,
+    check()), or its parts when one zip would reach GitHub's limit: sorted members, a new part when the next could pass
+    it (a file's worst case: deflate grows it by under 1/1024 + 64 bytes, its two headers 76 bytes + its name twice;
+    22 bytes of end record). Returns the zips' names."""
     seen = set()
     dup = sorted({a for a, _ in members if a in seen or seen.add(a)})
     assert not dup, 'shipped by two packages: %s' % dup
-    path = os.path.join(out, all_in_one_name(rel))
-    write_zip(path, members)
-    if os.path.getsize(path) >= ASSET_MAX:
-        size = os.path.getsize(path)
-        os.remove(path)
-        sys.exit('%s: %d bytes, GitHub takes release files under %d: split it' % (all_in_one_name(rel), size, ASSET_MAX))
+    parts, cur, size = [], [], 22
+    for arc, src in sorted(members):
+        n = os.path.getsize(src)
+        need = n + (n >> 10) + 64 + 76 + 2 * len(arc.encode('utf-8'))
+        if cur and size + need >= ASSET_MAX:
+            parts.append(cur)
+            cur, size = [], 22
+        cur.append((arc, src))
+        size += need
+    parts.append(cur)
+    names = all_in_one_names(rel, len(parts))
+    for f in glob.glob(os.path.join(out, all_in_one_names(rel, 1)[0][:-len('.zip')] + '*.zip')):
+        os.remove(f)                        # an earlier packaging's zip or parts
+    for name, ms in zip(names, parts):
+        path = os.path.join(out, name)
+        write_zip(path, ms)
+        if os.path.getsize(path) >= ASSET_MAX:      # one file alone past the limit
+            sys.exit('%s: %d bytes, GitHub takes release files under %d: %s' % (name, os.path.getsize(path),
+                                                                                 ASSET_MAX, [a for a, _ in ms]))
+    return names
 
 
 def release_id(pre=None):
@@ -467,8 +487,9 @@ def save_format():
     return dict(version=1, quests=[[i, q] for i, q in modsave.quest_bits()])
 
 
-def manifest(rel, pre, c, pk, out, icons, files):
-    """manifest.json of the release in out (its zip written): what the installer reads; files = {package: its files}"""
+def manifest(rel, pre, c, pk, out, icons, files, zips):
+    """manifest.json of the release in out (its zips written, named zips): what the installer reads; files = {package:
+    its files}"""
     since = first_shipped(out)
 
     def pkg(name, kind, title, version, **more):
@@ -492,10 +513,10 @@ def manifest(rel, pre, c, pk, out, icons, files):
             qs = [q for _, q in quest_list(p)]
             if qs: more['quests'] = qs
         ps.append(pkg(p['name'], p.get('kind', 'monster'), p['title'], p['version'], **more))
-    z = os.path.join(out, all_in_one_name(rel))
     return dict(schema=MANIFEST_SCHEMA, release=rel, prerelease=bool(pre), installer_min=INSTALLER_MIN,
-                title_id=TITLE_ID, mod_folder=MOD_NAME, icons='icons-%s.zip' % rel, zip=all_in_one_name(rel),
-                size=os.path.getsize(z), sha256=sha256(z), packages=ps,
+                title_id=TITLE_ID, mod_folder=MOD_NAME, icons='icons-%s.zip' % rel,
+                zips=[dict(name=n, size=os.path.getsize(os.path.join(out, n)), sha256=sha256(os.path.join(out, n)))
+                      for n in zips], packages=ps,
                 migrations=migrations(rel), save_format=save_format(),
                 cleaning={p['name']: cleaning(p) for p in pk if p.get('kind') not in ('map', 'bundle', 'utility')},
                 warnings=[w if isinstance(w, str) else w['en'] for w in c.get('warnings', [])],
@@ -524,15 +545,15 @@ def package(out, pre=None):
         rf = p['romfs']                     # None: a bundle, no files
         by[p['name']] = [(MOD_NAME + '/romfs/' + os.path.relpath(os.path.join(d, f), rf).replace(os.sep, '/'),
                           os.path.join(d, f)) for d, _, fs in (os.walk(rf) if rf else []) for f in fs]
-    write_all_in_one(out, rel, [m for ms in by.values() for m in ms])
+    zips = write_all_in_one(out, rel, [m for ms in by.values() for m in ms])
     icons = write_icons(os.path.join(out, 'icons-%s.zip' % rel))
     files = {n: member_files(ms) for n, ms in by.items()}
-    m = manifest(rel, pre, c, pk, out, icons, files)
+    m = manifest(rel, pre, c, pk, out, icons, files, zips)
     with open(os.path.join(out, 'manifest.json'), 'w', encoding='utf-8') as f:
         json.dump(m, f, indent=1, ensure_ascii=False)
         f.write('\n')
     with open(os.path.join(out, 'NOTES.md'), 'w', encoding='utf-8') as f:
-        f.write(notes(c, pk, rel, pre))
+        f.write(notes(c, pk, rel, pre, zips))
     for f in sorted(os.listdir(out)):
         print('%10d %s' % (os.path.getsize(os.path.join(out, f)), os.path.join(out, f)))
     if bug_form(rel):
@@ -605,9 +626,9 @@ def installer_version():
     return toml(os.path.join(ROOT, 'installer', 'Cargo.toml'))['workspace']['package']['version']
 
 
-def notes(c, pk, rel, pre=None):
+def notes(c, pk, rel, pre, zips):
     """the release's text (the page players land on): what the mod is, What's new, the monsters and their quests, how
-    to install (the installer's files, or the zip by hand), the tips"""
+    to install (the installer's files, or the zip or its parts by hand), the tips"""
     v, f = c['version'], 'MHGU-Definitive-Edition-Installer-%s' % installer_version()
     lines = (['> **Pre-release**: a test build that may contain bugs; use it at your own discretion.', '']
              if pre else []) + \
@@ -625,10 +646,13 @@ def notes(c, pk, rel, pre=None):
               'Tick where to install (Ryujinx, the yuzu family, an SD card...): it downloads the whole mod, and '
               'updates or removes it later.'
               % ', '.join('`%s-%s%s` (%s)' % (f, a, ext, what) for a, ext, what in INSTALLER_FILES), '',
-              '**By hand**: download `%s` below (everything in one zip). Open the game\'s mod folder (Ryujinx: '
+              '**By hand**: download %s below (%s). Open the game\'s mod folder (Ryujinx: '
               'right-click MHGU > Open Mods Directory; yuzu / Eden and others: right-click MHGU > Open Mod Data '
-              'Location), delete `%s` (and `%s`, its name before 2.0.0) if there, then extract the zip there.'
-              % (all_in_one_name(rel), MOD_NAME, LEGACY_NAME), '',
+              'Location), delete `%s` (and `%s`, its name before 2.0.0) if there, then extract %s there.'
+              % (' and '.join(filter(None, [', '.join('`%s`' % n for n in zips[:-1]), '`%s`' % zips[-1]])),
+                 'everything in one zip' if len(zips) == 1 else 'the whole mod in %d parts, each a zip of its own'
+                 % len(zips), MOD_NAME, LEGACY_NAME,
+                 'the zip' if len(zips) == 1 else 'every part: they fill the same `%s` folder' % MOD_NAME), '',
               '- **Online**: everyone needs the same release.',
               '- **Removing the mod**: unequip its armor and weapons first (their models leave with it).']
     return '\n'.join(lines) + '\n'
@@ -641,7 +665,7 @@ def publish(out, yes):
     assert os.path.exists(body) and os.path.exists(mf), 'package %s first' % out
     m = json.load(open(mf, encoding='utf-8'))
     tag = 'v' + m['release']
-    files = [os.path.join(out, n) for n in (m['zip'], m['icons'], 'manifest.json')]
+    files = [os.path.join(out, n) for n in [z['name'] for z in m['zips']] + [m['icons'], 'manifest.json']]
     assert all(os.path.exists(f) for f in files), 'package %s again' % out
     r = subprocess.run(['gh', 'release', 'view', tag, '--repo', REPO, '--json', 'isDraft'], capture_output=True,
                        text=True)

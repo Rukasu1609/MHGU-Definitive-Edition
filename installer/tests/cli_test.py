@@ -84,7 +84,7 @@ def make_release(root, tag, version, pre=False, change=(), migrations=(), cleani
             pkgs.append(p)
     zb = open(os.path.join(d, zname), 'rb').read()
     m = dict(schema=3, release=version, prerelease=pre, installer_min='4.0.0', title_id=TID, mod_folder=MOD,
-             zip=zname, size=len(zb), sha256=sha(zb), packages=pkgs, migrations=list(migrations),
+             zips=[dict(name=zname, size=len(zb), sha256=sha(zb))], packages=pkgs, migrations=list(migrations),
              cleaning=cleaning or {}, warnings=[])
     if save_format:
         m.update(save_format=save_format)

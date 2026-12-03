@@ -102,11 +102,12 @@ the whole mod, updates it to new releases, removes it, and keeps your saves in s
 **By hand:**
 
 1. Download `MHGU-Definitive-Edition-<version>-all-in-one.zip` from the [latest release](../../releases/latest):
-   the whole mod in one zip.
+   the whole mod in one zip. A release too big for one zip comes in parts (`...-all-in-one.part1.zip`,
+   `.part2.zip`...): download them all.
 2. Open the game's mod folder:
    - Ryujinx: right-click MHGU > *Open Mods Directory*
    - Yuzu / Eden: right-click MHGU > *Open Mod Data Location*
-3. Extract the zip there: it makes one `MHGU Definitive Edition` folder.
+3. Extract the zip there (or each part, one after the other): it makes one `MHGU Definitive Edition` folder.
 
 > [!WARNING]
 > - **To update, delete `MHGU Definitive Edition` first**, then extract the new zip: files of an older release left

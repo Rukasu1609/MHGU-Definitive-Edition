@@ -568,9 +568,10 @@ fn full_names(app: &App, list: &[usize]) -> Vec<String> {
     list.iter().map(|&i| app.places[i].full_name()).collect()
 }
 
-/// Whether the release's zip is in the download cache already.
+/// Whether the release's zips are in the download cache already.
 fn in_cache(m: &Manifest) -> bool {
-    std::fs::metadata(apply::cached_zip(m, &settings::cache_dir())).is_ok_and(|md| md.len() == m.size)
+    let cached = apply::cached_zips(m, &settings::cache_dir());
+    m.zips.iter().zip(cached).all(|(z, p)| std::fs::metadata(p).is_ok_and(|md| md.len() == z.size))
 }
 
 /// The packages `list` downloads, once each.
@@ -583,7 +584,7 @@ fn to_fetch(app: &App, list: &[usize]) -> Vec<String> {
 fn download_size(app: &App, list: &[usize]) -> u64 {
     let Some(m) = &app.manifest else { return 0 };
     let need = to_fetch(app, list);
-    if need.is_empty() || in_cache(m) { 0 } else { m.size }
+    if need.is_empty() || in_cache(m) { 0 } else { m.size() }
 }
 
 /// The newest release among the ticked places when the window first saw them: what "new" counts from.
@@ -646,7 +647,7 @@ fn refresh_release(app: &App, ui: &AppWindow) {
     let (Some(m), Some(rel)) = (&app.manifest, &app.release) else { return };
     ui.set_rel_version(m.release.clone().into());
     ui.set_rel_pre(m.prerelease);
-    ui.set_rel_meta(format!("{} · {}", rel.day(), human(m.size)).into());
+    ui.set_rel_meta(format!("{} · {}", rel.day(), human(m.size())).into());
     let item = |p: &mhgu_de_core::manifest::Package, map: bool, rows: Vec<(String, String)>| {
         let new = new_in(app, &p.name);
         let icon = p.icon.as_ref().and_then(|_| app.icons.get(&p.name)).cloned();
@@ -1491,7 +1492,7 @@ fn start_install(app: &mut App, ui: &AppWindow, remove: Option<usize>) {
     };
     let need: Vec<String> =
         jobs.iter().flat_map(|(_, _, p)| p.to_extract()).collect::<BTreeSet<_>>().into_iter().collect();
-    let total = m.size;
+    let total = m.size();
     let skip = need.is_empty() || in_cache(&m);
     let first = remove.is_none() && list.iter().any(|&i| matches!(act(app, i), Act::Install | Act::Replace));
     let job = if remove.is_some() { Job::Remove } else { Job::Install };

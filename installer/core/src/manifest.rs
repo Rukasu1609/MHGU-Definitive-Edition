@@ -1,13 +1,13 @@
-//! `manifest.json`, the release asset tools/release.py writes (schema 3, release 4.0.0: the release's one zip): the
-//! release, its zip (every package's files: name, size, sha256), every package (core, monsters, maps, shared utility
+//! `manifest.json`, the release asset tools/release.py writes (schema 3, release 4.0.0: the release's zips): the
+//! release, its zips (every package's files: name, size, sha256), every package (core, monsters, maps, shared utility
 //! packages) with its requirements and every file it installs.
 
 use crate::i18n::{tr, trf};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-/// The newest manifest schema this installer reads; a newer one asks for an installer update. 3: the release's one zip
-/// (`zip`, `size`, `sha256`) instead of one per package.
+/// The newest manifest schema this installer reads; a newer one asks for an installer update. 3: the release's zips
+/// (`zips`: the whole mod, in one zip or in parts) instead of one per package.
 pub const SCHEMA: u32 = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -137,6 +137,14 @@ impl Package {
     }
 }
 
+/// One zip of the release (a release asset).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Zip {
+    pub name: String,
+    pub size: u64,
+    pub sha256: String,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Manifest {
     pub schema: u32,
@@ -148,10 +156,9 @@ pub struct Manifest {
     pub mod_folder: String,
     #[serde(default)]
     pub icons: Option<String>,
-    /// The release's one zip, every package's files (release asset), its size and sha256.
-    pub zip: String,
-    pub size: u64,
-    pub sha256: String,
+    /// The release's zips, every package's files: one zip, or parts (`<name>.partN.zip`, each a whole zip of whole
+    /// files) when one zip would pass GitHub's 2 GiB per release file.
+    pub zips: Vec<Zip>,
     pub packages: Vec<Package>,
     /// Save migration steps (filled once the installer migrates saves).
     #[serde(default)]
@@ -189,6 +196,11 @@ fn safe_name(s: &str) -> bool {
 }
 
 impl Manifest {
+    /// The download: every zip of the release.
+    pub fn size(&self) -> u64 {
+        self.zips.iter().map(|z| z.size).sum()
+    }
+
     /// Parse and check a manifest (`validate`).
     pub fn parse(bytes: &[u8]) -> Result<Manifest, String> {
         let probe: serde_json::Value =
@@ -207,7 +219,8 @@ impl Manifest {
             return err(tr("one core package"));
         }
         if !safe_name(&self.mod_folder)
-            || !safe_name(&self.zip)
+            || self.zips.is_empty()
+            || !self.zips.iter().all(|z| safe_name(&z.name))
             || self.title_id.len() != 16
             || !self.title_id.chars().all(|c| c.is_ascii_hexdigit())
         {
@@ -323,9 +336,11 @@ pub(crate) mod tests {
             title_id: "0100770008DD8000".into(),
             mod_folder: "MHGU Definitive Edition".into(),
             icons: None,
-            zip: "MHGU-Definitive-Edition-1.10.0-all-in-one.zip".into(),
-            size: 1,
-            sha256: "00".into(),
+            zips: vec![Zip {
+                name: "MHGU-Definitive-Edition-1.10.0-all-in-one.zip".into(),
+                size: 1,
+                sha256: "00".into(),
+            }],
             packages: vec![
                 pkg("core", Kind::Core, &[], &["exefs/subsdk1", "exefs/FB08.ips", "romfs/nativeNX/mhgu_de/a.bin"]),
                 pkg("gogmazios", Kind::Monster, &["battlequarters"], &["romfs/nativeNX/arc/enemy/em089_00.arc"]),
