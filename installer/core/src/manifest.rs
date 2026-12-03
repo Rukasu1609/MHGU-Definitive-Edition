@@ -70,7 +70,37 @@ pub struct Package {
     /// A shared package the player sees like a monster (the frenzy package): shown with the monsters.
     #[serde(default)]
     pub card: bool,
+    /// The quests it brings, a map's Harvest Tours (releases after 3.1.1).
+    #[serde(default)]
+    pub quests: Vec<Quest>,
     pub files: Vec<FileEntry>,
+}
+
+/// A quest of a package (tools/release.py quest_list).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Quest {
+    /// `village` or `hub`
+    pub board: String,
+    /// questData's stars: the Village's count; the Hub's 1 - 3 Low Rank, 4 - 7 High Rank, 11 on G Rank 1 on
+    pub star: u32,
+    /// Its name per installer language.
+    pub titles: BTreeMap<String, String>,
+}
+
+impl Quest {
+    /// Its rank (0 Village, 1 Low Rank, 2 High Rank, 3 G Rank) and its stars there.
+    pub fn rank(&self) -> (u8, u32) {
+        match (self.board.as_str(), self.star) {
+            ("village", s) => (0, s),
+            (_, s @ 0..=3) => (1, s),
+            (_, s @ 4..=10) => (2, s),
+            (_, s) => (3, s - 10),
+        }
+    }
+
+    pub fn shown_title(&self) -> String {
+        in_lang(&self.titles, "")
+    }
 }
 
 /// The text of `names` in the window's language, else its English one, else `fallback`.
@@ -274,6 +304,7 @@ pub(crate) mod tests {
             entries: vec![],
             icon: None,
             card: false,
+            quests: vec![],
             files: files.iter().map(|f| file(f)).collect(),
         }
     }

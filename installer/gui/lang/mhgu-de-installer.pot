@@ -472,6 +472,26 @@ msgid "Damaged zip file ({})"
 msgstr ""
 
 #: gui/src/main.rs
+#. placeholders: {} in order, {0} {1} by position
+msgid "Village ★{}"
+msgstr ""
+
+#: gui/src/main.rs
+#. placeholders: {} in order, {0} {1} by position
+msgid "Low Rank ★{}"
+msgstr ""
+
+#: gui/src/main.rs
+#. placeholders: {} in order, {0} {1} by position
+msgid "High Rank ★{}"
+msgstr ""
+
+#: gui/src/main.rs
+#. placeholders: {} in order, {0} {1} by position
+msgid "G★{}"
+msgstr ""
+
+#: gui/src/main.rs
 msgid "."
 msgstr ""
 
@@ -1273,6 +1293,11 @@ msgstr ""
 
 #: gui/src/main.rs
 msgid "While this is on, the installer installs the newest pre-release when there is one."
+msgstr ""
+
+#: gui/src/main.rs
+#. placeholders: {} in order, {0} {1} by position
+msgid "and {} more"
 msgstr ""
 
 #: gui/src/main.rs

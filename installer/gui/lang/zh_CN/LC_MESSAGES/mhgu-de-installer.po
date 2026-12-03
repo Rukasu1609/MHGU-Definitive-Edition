@@ -477,6 +477,26 @@ msgstr "下载失败（{}）"
 msgid "Damaged zip file ({})"
 msgstr "损坏的 zip 文件（{}）"
 
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "Village ★{}"
+msgstr ""
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "Low Rank ★{}"
+msgstr ""
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "High Rank ★{}"
+msgstr ""
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "G★{}"
+msgstr ""
+
 #: gui/src/main.rs
 msgid "."
 msgstr "."
@@ -1280,6 +1300,11 @@ msgstr ""
 #: gui/src/main.rs
 msgid "While this is on, the installer installs the newest pre-release when there is one."
 msgstr "启用时，若有预览版，安装程序会安装最新的预览版。"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "and {} more"
+msgstr ""
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs

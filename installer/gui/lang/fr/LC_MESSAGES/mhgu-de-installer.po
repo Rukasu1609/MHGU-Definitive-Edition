@@ -477,6 +477,26 @@ msgstr "Échec du téléchargement ({})"
 msgid "Damaged zip file ({})"
 msgstr "Fichier zip endommagé ({})"
 
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "Village ★{}"
+msgstr ""
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "Low Rank ★{}"
+msgstr ""
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "High Rank ★{}"
+msgstr ""
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "G★{}"
+msgstr ""
+
 #: gui/src/main.rs
 msgid "."
 msgstr ","
@@ -1280,6 +1300,11 @@ msgstr ""
 #: gui/src/main.rs
 msgid "While this is on, the installer installs the newest pre-release when there is one."
 msgstr "Tant que ceci est activé, l'installateur installe la préversion la plus récente quand il y en a une."
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "and {} more"
+msgstr ""
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs

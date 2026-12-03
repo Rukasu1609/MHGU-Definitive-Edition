@@ -37,14 +37,9 @@ impl Form {
         self.fields.iter().position(|f| f.id == "log").or_else(|| self.fields.iter().rposition(|f| f.kind == 2))
     }
 
-    /// The field that gets the release and the installer: `versions`, else the first input.
-    pub fn versions_field(&self) -> Option<usize> {
-        self.fields.iter().position(|f| f.id == "versions").or_else(|| self.fields.iter().position(|f| f.kind == 1))
-    }
-
-    /// The dropdown that names where the game runs: `platform`.
-    pub fn platform_field(&self) -> Option<usize> {
-        self.fields.iter().position(|f| f.id == "platform" && f.kind == 3)
+    /// The dropdown `id`: `release`, `install` (how the mod was installed), `platform` (where the game runs).
+    pub fn dropdown(&self, id: &str) -> Option<usize> {
+        self.fields.iter().position(|f| f.id == id && f.kind == 3)
     }
 }
 
@@ -101,6 +96,12 @@ pub fn platform_option(options: &[String], place: &Place) -> Option<usize> {
         Kind::Folder => vec!["other".into()],
     };
     keys.iter().find_map(|k| options.iter().position(|o| o.to_lowercase().contains(k.as_str())))
+}
+
+/// The option of the install dropdown that matches: the installer's, or by hand.
+pub fn install_option(options: &[String], by_hand: bool) -> Option<usize> {
+    let key = if by_hand { "hand" } else { "installer" };
+    options.iter().position(|o| o.to_lowercase().contains(key))
 }
 
 /// The new issue's address on GitHub, the form's fields filled with `values` (field id, value).
@@ -183,9 +184,11 @@ mod tests {
     fn the_repository_form_is_read() {
         let f = built_in();
         let ids: Vec<&str> = f.fields.iter().map(|f| f.id.as_str()).collect();
-        assert_eq!(ids, ["versions", "platform", "mode", "steps", "log"]);
+        assert_eq!(ids, ["release", "install", "platform", "mode", "steps", "log"]);
         assert!(f.fields.iter().all(|f| f.required) && f.notes.len() == 1);
-        assert_eq!(f.details_field(), Some(4));
+        assert_eq!(f.details_field(), Some(5));
+        let install = &f.fields[f.dropdown("install").unwrap()].options;
+        assert_eq!((install_option(install, false), install_option(install, true)), (Some(0), Some(1)));
         let p = |kind, name: &str| Place {
             kind,
             name: name.into(),
@@ -193,7 +196,7 @@ mod tests {
             root: PathBuf::new(),
             custom: false,
         };
-        let opts = &f.fields[1].options;
+        let opts = &f.fields[f.dropdown("platform").unwrap()].options;
         assert_eq!(platform_option(opts, &p(Kind::Yuzu, "Eden")), Some(1));
         assert_eq!(platform_option(opts, &p(Kind::SdCard, "SD card (E:)")), Some(2));
         assert_eq!(platform_option(opts, &p(Kind::Recomp, "MHGU PC Recomp")), Some(3));

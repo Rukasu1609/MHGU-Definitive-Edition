@@ -13,7 +13,7 @@ mod report;
 
 use mhgu_de_core::apply;
 use mhgu_de_core::i18n::{tr, trf, trn};
-use mhgu_de_core::manifest::{Kind, Manifest};
+use mhgu_de_core::manifest::{Kind, Manifest, Quest};
 use mhgu_de_core::places::{self, Place};
 use mhgu_de_core::plan::{Action, PlacePlan};
 use mhgu_de_core::record::{self, Record, State};
@@ -148,8 +148,6 @@ struct ReportState {
     form: Option<report::Form>,
     values: Vec<String>,
     indices: Vec<i32>,
-    /// the versions field as the window filled it: refilled while the player has not changed it
-    prefilled: String,
 }
 
 struct App {
@@ -209,6 +207,31 @@ fn later(f: impl FnOnce(&mut App, &AppWindow) + Send + 'static) {
     let _ = slint::invoke_from_event_loop(move || {
         with(f);
     });
+}
+
+/// A package's quests on its card, a row per rank (Village, then the Hub's Low, High and G Rank): the rank with its
+/// stars, the names of its first three quests.
+fn quest_rows(quests: &[Quest]) -> Vec<(String, String)> {
+    (0..4)
+        .filter_map(|r| {
+            let qs: Vec<&Quest> = quests.iter().filter(|q| q.rank().0 == r).collect();
+            let lo = qs.iter().map(|q| q.rank().1).min()?;
+            let hi = qs.iter().map(|q| q.rank().1).max()?;
+            let stars = if lo == hi { lo.to_string() } else { format!("{lo}–{hi}") };
+            let rank = match r {
+                0 => trf("Village ★{}", &[&stars]),
+                1 => trf("Low Rank ★{}", &[&stars]),
+                2 => trf("High Rank ★{}", &[&stars]),
+                _ => trf("G★{}", &[&stars]),
+            };
+            let names: Vec<String> = qs.iter().take(3).map(|q| q.shown_title()).collect();
+            let mut shown = names.join(" · ");
+            if qs.len() > 3 {
+                shown = format!("{shown} {}", trn("and {} more", "and {} more", qs.len() - 3));
+            }
+            Some((rank, shown))
+        })
+        .collect()
 }
 
 /// A size in the window's language: its unit words ("{} MB", "{} KB") and decimal separator (tr(".")).
@@ -690,7 +713,8 @@ fn refresh_release(app: &App, ui: &AppWindow) {
                 .filter_map(|r| m.package(r).filter(|q| q.kind == Kind::Map))
                 .map(|q| q.shown_title())
                 .collect();
-            let rows = if maps.is_empty() { vec![] } else { vec![(tr("Fought in"), maps.join(", "))] };
+            let mut rows = if maps.is_empty() { vec![] } else { vec![(tr("Fought in"), maps.join(", "))] };
+            rows.extend(quest_rows(&p.quests));
             item(p, false, rows)
         })
         .collect();
@@ -705,8 +729,11 @@ fn refresh_release(app: &App, ui: &AppWindow) {
             if !who.is_empty() {
                 rows.push((tr("Fought here"), who.join(", ")));
             }
+            let tours: Vec<String> = quest_rows(&p.quests).into_iter().map(|(rank, _)| rank).collect();
             for b in m.packages.iter().filter(|b| b.kind == Kind::Bundle && b.requires.contains(&p.name)) {
-                rows.push((b.shown_title(), tr("Its tours come with the map")));
+                // releases up to 3.1.1 name no quest
+                let what = if tours.is_empty() { tr("Its tours come with the map") } else { tours.join(" · ") };
+                rows.push((b.shown_title(), what));
             }
             item(p, true, rows)
         })
@@ -1951,23 +1978,28 @@ fn report_fields(app: &App) -> Vec<Field> {
         .collect()
 }
 
-/// Fill what the window knows: the release and installer, where the game runs.
+/// Fill what the window knows: the release and how it was installed, where the game runs. What it does not know
+/// stays as the player set it.
 fn report_prefill(app: &mut App) {
     let Some(form) = app.report.form.clone() else { return };
     let place = if app.report.game { report_places(app).get(app.report.place).copied() } else { None };
-    let release = match place.map(|i| &app.states[i]) {
-        Some(State::Recorded(r)) => r.release.clone(),
-        Some(State::HandInstalled) => "copied by hand".into(),
-        _ => app.manifest.as_ref().map_or_else(|| "unknown".into(), |m| m.release.clone()),
+    // a hand-copied install's release is the player's to say
+    let (release, by_hand) = match place.map(|i| &app.states[i]) {
+        Some(State::Recorded(r)) => (Some(r.release.clone()), false),
+        Some(State::HandInstalled) => (None, true),
+        _ => (app.manifest.as_ref().map(|m| m.release.clone()), false),
     };
-    if let Some(k) = form.versions_field() {
-        let v = format!("{release} with the installer {} ({})", mhgu_de_core::VERSION, report::system());
-        if app.report.values[k].is_empty() || app.report.values[k] == app.report.prefilled {
-            app.report.values[k] = v.clone();
-            app.report.prefilled = v;
-        }
+    if let Some(k) = form.dropdown("release")
+        && let Some(o) = release.and_then(|r| form.fields[k].options.iter().position(|o| *o == r))
+    {
+        app.report.indices[k] = o as i32;
     }
-    if let (Some(k), Some(i)) = (form.platform_field(), place)
+    if let Some(k) = form.dropdown("install")
+        && let Some(o) = report::install_option(&form.fields[k].options, by_hand)
+    {
+        app.report.indices[k] = o as i32;
+    }
+    if let (Some(k), Some(i)) = (form.dropdown("platform"), place)
         && let Some(o) = report::platform_option(&form.fields[k].options, &app.places[i])
     {
         app.report.indices[k] = o as i32;

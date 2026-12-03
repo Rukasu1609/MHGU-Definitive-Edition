@@ -762,7 +762,7 @@ component InfoBar inherits Rectangle {
 }
 
 // a dialog over the window (a ContentDialog): its body scrolls when the window is short, the buttons stay below it.
-// A click outside does nothing.
+// A click outside does nothing but take the keyboard from a text field, as a click beside the fields does.
 component DialogFrame inherits Rectangle {
     in property <length> box-width: 500px;
     in property <string> ok-label;
@@ -772,7 +772,12 @@ component DialogFrame inherits Rectangle {
     callback ok;
     callback cancel;
     background: Tok.scrim;
-    TouchArea { }
+    sink := FocusScope { }
+    TouchArea {
+        clicked => {
+            sink.focus();
+        }
+    }
     Rectangle {
         width: min(root.box-width, root.width - 32px);
         height: min(body.preferred-height + 72px, root.height - 32px);
@@ -783,11 +788,24 @@ component DialogFrame inherits Rectangle {
         drop-shadow-blur: 32px;
         drop-shadow-color: #00000060;
         clip: true;
+        TouchArea {
+            clicked => {
+                sink.focus();
+            }
+        }
         ScrollView {
             y: 0;
             height: parent.height - 72px;
             content-width: self.visible-width;
             content-height: body.preferred-height;
+            // the scroll area takes the clicks on its own
+            TouchArea {
+                width: parent.width;
+                height: body.preferred-height;
+                clicked => {
+                    sink.focus();
+                }
+            }
             body := VerticalLayout {
                 width: parent.width;
                 padding-top: 22px;
@@ -1690,9 +1708,10 @@ export component AppWindow inherits Window {
     fly := PopupWindow {
         close-policy: close-on-click-outside;
         x: root.rel-width + 8px;
-        y: max(8px, min(root.fly-y, root.height - (root.fly-map ? 340px : 220px) - 8px));
+        // a card that would run past the window's foot is raised: quests make a monster's card as tall as a map's
+        y: max(8px, min(root.fly-y, root.height - fly-box.preferred-height - 8px));
         width: 318px;
-        Rectangle {
+        fly-box := Rectangle {
             border-radius: 8px;
             background: Tok.flyout;
             border-width: 1px;
@@ -1764,8 +1783,9 @@ export component AppWindow inherits Window {
                 for r in root.fly-item.rows: HorizontalLayout {
                     spacing: 10px;
                     padding-top: 2px;
+                    // a rank with its stars on one line: "High Rank ★5–7"
                     Text {
-                        width: 92px;
+                        width: 108px;
                         text: r.key;
                         font-size: 12px;
                         font-weight: 600;

@@ -7,7 +7,8 @@ main).
   release.py package [DIR] [--pre N]
                              check, then the zips, the all-in-one zip, icons-<release>.zip, manifest.json, NOTES.md
                              and NOTES-main.md into DIR (default dump/release/v<release>); --pre N: pre-release <core
-                             version>-pre.N
+                             version>-pre.N. The release goes first in the bug report form's release list
+                             (.github/ISSUE_TEMPLATE/bug_report.yml): commit that file with the release
   release.py all [DIR] [--pre N]   build + package
   release.py publish DIR [--repo OWNER/NAME] [--yes] [--draft]
                              create the GitHub release v<release> on PACKAGES_REPO (default; manifest.json: a
@@ -38,7 +39,9 @@ to install (the installer's four files, or the zips on PACKAGES_REPO), online pl
 manifest.json (schema 2) is what the MHGU Definitive Edition Installer reads (installer/core/src/manifest.rs,
 notes/installer.md): the release, every package with its zip, size, sha256, requires and every file (path below 'MHGU
 Definitive Edition/', size, sha256), its name in each installer language as the game shows it (titles; class and with:
-GU's class name and the package's other monsters, the subtitle; English subtitle for older installers), the save migrations and cleaning data (empty until the installer migrates saves),
+GU's class name and the package's other monsters, the subtitle; English subtitle for older installers), its quests
+(a map's Harvest Tours; board, stars and name in each installer language: its card in the installer), the save
+migrations and cleaning data (empty until the installer migrates saves),
 the save format (schema 2, core 3.0.0: the quest list entries that are the mod's, for its own save files) and extra
 warnings. The releases before 2.0.0 (MH4U Port v1.x, on REPO) have none: the installer supports 2.0.0 and
 later.
@@ -59,6 +62,7 @@ LEGACY_NAME = 'MH4U Port'  # the mod's folder before 2.0.0 (installer/core/src/p
 REPO = 'Scrimas/MHGU-Definitive-Edition'                    # the code and the installer's releases
 PACKAGES_REPO = 'Scrimas/MHGU-Definitive-Edition-Packages'  # the mod's releases (installer/core/src/lib.rs)
 MODULE_OUT = os.path.join(ROOT, 'module', 'out')
+BUG_FORM = os.path.join(ROOT, '.github', 'ISSUE_TEMPLATE', 'bug_report.yml')   # bug_form()
 ASSET_MAX = 2 << 30        # GitHub: a release file is under 2 GiB
 INSTALLER_FILES = (('x86_64', '.exe', 'Windows 10 / 11'), ('arm64', '.exe', 'Windows 11 on ARM'),
                    ('x86_64', '.AppImage', 'Linux'), ('arm64', '.AppImage', 'Linux on ARM'))   # packaging/build.py
@@ -362,11 +366,11 @@ def zip_files(path):
 
 
 def write_icons(path):
-    """icons-<release>.zip: <package>.png per monster and shared package (tools/ui_icons.py package_icons),
-    deterministic"""
+    """icons-<release>.zip: <package>.png per monster and shared package (tools/ui_icons.py package_icons) and per map
+    (its minimap: map_icons), deterministic"""
     from PIL import Image
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_STORED) as z:
-        for name, img in sorted(ui_icons.package_icons().items()):
+        for name, img in sorted({**ui_icons.package_icons(), **ui_icons.map_icons()}.items()):
             b = io.BytesIO()
             Image.fromarray(img, 'RGBA').save(b, 'PNG', optimize=True)
             zi = zipfile.ZipInfo(name + '.png', date_time=(2026, 1, 1, 0, 0, 0))
@@ -492,6 +496,9 @@ def manifest(rel, pre, c, pk, out, icons):
         else:
             more['entries'] = [m['name'] for m in p['entries']]
         if p['name'] in icons: more['icon'] = p['name'] + '.png'
+        if p['romfs']:
+            qs = [q for _, q in quest_list(p)]
+            if qs: more['quests'] = qs
         ps.append(pkg(p['name'], p.get('kind', 'monster'), p['title'], p['version'], zip_name(p), **more))
     return dict(schema=MANIFEST_SCHEMA, release=rel, prerelease=bool(pre), installer_min=INSTALLER_MIN,
                 title_id=TITLE_ID, mod_folder=MOD_NAME, icons='icons-%s.zip' % rel, packages=ps,
@@ -535,6 +542,8 @@ def package(out, pre=None):
         f.write(notes_main(c, pk, rel, pre))
     for f in sorted(os.listdir(out)):
         print('%10d %s' % (os.path.getsize(os.path.join(out, f)), os.path.join(out, f)))
+    if bug_form(rel):
+        print('bug report form: %s added to its release list (commit %s)' % (rel, os.path.relpath(BUG_FORM, ROOT)))
     return out
 
 
@@ -551,28 +560,50 @@ def news(version):
     return [l for l in text[i:j]]
 
 
-def quests(p):
-    """[(monster title, rank, quest title)] of a package's shipped quests: board from the ID (below 10000 = Village,
-    GU's numbering; questData +0x11 is a quest type, not the board: GU uses 0..10 on both), rank from questData +0x12
-    stars (Hub: 1..7 = Low / High Rank, 11.. = G1..; Village: the star count), title = the English GMD's first
-    string"""
+def quest_list(p):
+    """[(monster title, quest)] of a package's shipped quests (a map's: its Harvest Tours), quest = dict(board, star,
+    titles): board from the ID ('village' below 10000, GU's numbering, else 'hub'; questData +0x11 is a quest type, not
+    the board: GU uses 0..10 on both), star = questData +0x12 (Hub: 1..7 = Low / High Rank, 11.. = G1..; Village: the
+    star count), titles = {installer language: its GMD's first string}"""
     sys.path.insert(0, paths.GU_PY)
     import gmd
     rf, out = p['romfs'], []
     label = p['title'] + (' (Harvest Tours)' if p.get('kind') == 'map' else '')
+    gmd_path = os.path.join(rf, 'nativeNX', '%s', 'quest', 'questData', 'questData_%07d_%s.gmd')
     for m in shown_entries(p) + ([{'title': label, 'quests': p['boards']}] if p.get('boards') else []):
         for q in m.get('quests', []):
             qd = open(os.path.join(rf, 'nativeNX/loc/quest/questData/questData_%07d.ext' % q), 'rb').read()
-            star = qd[0x12]
-            if q < 10000:
-                board, rank = 'Village', '★%d' % star
-            else:
-                board = 'Hub'
-                rank = 'G★%d' % (star - 10) if star > 10 else '%s ★%d' % ('High Rank' if star >= 4 else 'Low Rank', star)
-            title = gmd.gmd_strings(open(os.path.join(rf, 'nativeNX/eng/quest/questData/questData_%07d_eng.gmd' % q),
-                                         'rb').read())[0]
-            out.append((m.get('title', p['title']), '%s %s' % (board, rank), title))
+            titles = {code: gmd.gmd_strings(open(gmd_path % (lang, q, lang), 'rb').read())[0] for code, lang in SHOWN}
+            out.append((m.get('title', p['title']),
+                        dict(board='village' if q < 10000 else 'hub', star=qd[0x12], titles=titles)))
     return out
+
+
+def quests(p):
+    """[(monster title, rank, quest title)] of a package's shipped quests (quest_list), in English"""
+    out = []
+    for who, q in quest_list(p):
+        star = q['star']
+        if q['board'] == 'village':
+            rank = 'Village ★%d' % star
+        else:
+            rank = 'Hub ' + ('G★%d' % (star - 10) if star > 10 else '%s ★%d' % ('High Rank' if star >= 4 else 'Low Rank',
+                                                                                  star))
+        out.append((who, rank, q['titles']['en']))
+    return out
+
+
+def bug_form(rel):
+    """the bug report form's release dropdown (id: release) offers `rel` first: GitHub's form and the installer's
+    Report a problem read it. True when the file changed"""
+    text = open(BUG_FORM, encoding='utf-8').read()
+    m = re.search(r'id: release\n(?:.*\n)*?\s+options: (\[.*\])\n', text)
+    opts = json.loads(m.group(1))
+    if rel in opts:
+        return False
+    with open(BUG_FORM, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text[:m.start(1)] + json.dumps([rel] + opts, ensure_ascii=False) + text[m.end(1):])
+    return True
 
 
 def notes(c, pk, pre=None):

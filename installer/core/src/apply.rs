@@ -8,7 +8,7 @@
 //!   files is refused. What a release before 2.0.0 left (the `MH4U Port` folder, places.rs legacy) goes too.
 
 use crate::i18n::{tr, trf};
-use crate::manifest::{Manifest, Package};
+use crate::manifest::{FileEntry, Manifest, Package};
 use crate::places::{Layout, Place, TITLE_ID};
 use crate::plan::{Action, PlacePlan, plan};
 use crate::record::{self, State};
@@ -17,7 +17,8 @@ use crate::zipread;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 /// The plan of one place for `wanted`, with its state; a recorded package whose files are missing or changed size,
 /// or that `damaged` names (verify), is planned as an update to the same version (a repair).
@@ -48,29 +49,52 @@ pub fn plan_for(
 
 /// Every file of a place's install record checked against it (size, sha256), with `progress(bytes done, total)`:
 /// the packages with a file missing or changed, and how many such files each has. Needs no release: works offline.
+/// One file per core at a time: a CPU without SHA extensions hashes slower than a disk reads.
 pub fn verify(
     place: &Place,
     mod_folder: &str,
     r: &record::Record,
-    progress: &dyn Fn(u64, u64),
+    progress: &(dyn Fn(u64, u64) + Sync),
     cancel: &AtomicBool,
 ) -> Result<std::collections::BTreeMap<String, usize>, String> {
-    let total: u64 = r.packages.values().flat_map(|i| &i.files).map(|f| f.size).sum();
-    let (mut done, mut bad) = (0, std::collections::BTreeMap::new());
-    for (n, i) in &r.packages {
-        for f in &i.files {
-            cancelled(cancel)?;
-            let p = place.target(mod_folder, &f.path);
-            let same = std::fs::metadata(&p).is_ok_and(|md| md.is_file() && md.len() == f.size)
-                && sha256_file(&p).is_ok_and(|h| h == f.sha256);
-            if !same {
-                *bad.entry(n.clone()).or_insert(0) += 1;
-            }
-            done += f.size;
-            progress(done, total);
-        }
+    let files: Vec<(&String, &FileEntry)> =
+        r.packages.iter().flat_map(|(n, i)| i.files.iter().map(move |f| (n, f))).collect();
+    let total: u64 = files.iter().map(|(_, f)| f.size).sum();
+    let next = AtomicUsize::new(0);
+    // counted and reported under one lock, so the bytes done never go back
+    let done = Mutex::new(0);
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let bad: Vec<&String> = std::thread::scope(|s| {
+        let workers: Vec<_> = (0..threads)
+            .map(|_| {
+                s.spawn(|| {
+                    let mut bad = vec![];
+                    while let Some(&(n, f)) = files.get(next.fetch_add(1, Ordering::Relaxed)) {
+                        if cancel.load(Ordering::Relaxed) {
+                            break;
+                        }
+                        let p = place.target(mod_folder, &f.path);
+                        let same = std::fs::metadata(&p).is_ok_and(|md| md.is_file() && md.len() == f.size)
+                            && sha256_file(&p).is_ok_and(|h| h == f.sha256);
+                        if !same {
+                            bad.push(n);
+                        }
+                        let mut d = done.lock().unwrap();
+                        *d += f.size;
+                        progress(*d, total);
+                    }
+                    bad
+                })
+            })
+            .collect();
+        workers.into_iter().flat_map(|w| w.join().unwrap()).collect()
+    });
+    cancelled(cancel)?;
+    let mut out = std::collections::BTreeMap::new();
+    for n in bad {
+        *out.entry(n.clone()).or_insert(0) += 1;
     }
-    Ok(bad)
+    Ok(out)
 }
 
 fn cancelled(cancel: &AtomicBool) -> Result<(), String> {

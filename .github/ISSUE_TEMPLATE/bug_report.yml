@@ -5,12 +5,20 @@ body:
   - type: markdown
     attributes:
       value: "Thanks! Never attach game files (arcs, saves, dumps). Logs and screenshots are fine."
-  - type: input
-    id: versions
+  - type: dropdown
+    id: release
     attributes:
-      label: Release and how you installed it
-      description: With the installer, the release it shows at the top. By hand, every zip in your MHGU Definitive Edition folder (all from one release, never mixed).
-      placeholder: "2.0.0 with the installer / by hand: core-2.0.0, gogmazios-1.1.7, map-battlequarters-1.0.0"
+      label: Release
+      description: With the installer, the release it shows at the top. By hand, the one in the all-in-one zip's name.
+      # tools/release.py puts each new release first
+      options: ["3.1.1", "3.1.0", "3.0.0", "2.0.0", "Older or not sure"]
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you installed it
+      options: [With the installer, By hand (the all-in-one zip)]
     validations:
       required: true
   - type: dropdown

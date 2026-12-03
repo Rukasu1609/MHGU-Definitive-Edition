@@ -261,6 +261,8 @@ hand).
 3. `python3 tools/release.py all`: builds everything without test switches, checks it and packages
    `dump/release/v<version>/` (the zips, the all-in-one zip of them all, `manifest.json`, `NOTES.md` for -Packages,
    `NOTES-main.md` for this repository). Test that folder in game through the installer (`MHGU_DE_RELEASES`, above).
+   It also puts the release first in the bug report form's release list
+   (`.github/ISSUE_TEMPLATE/bug_report.yml`): commit that file before the tag.
 4. Tag `main`: `git tag v<version> && git push origin v<version>`. The Installer workflow builds the .exe and the
    AppImage for x86_64 and arm64, starts each on its system (Windows, Windows 11 on ARM, Linux, Linux on ARM) and
    drafts the release "MHGU Definitive Edition <version>" here.

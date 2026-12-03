@@ -5,6 +5,7 @@
 package_icons(): each monster package's and shared package's icon (its package.toml `icon` picture, else its `icon_4u`
 art, else its `main` entry's or first entry's with a ui_icon) as 72 x 72 RGBA, the 4U 36-pixel art at 2x: the
 installer's roster icons (tools/release.py icons-<release>.zip, a release asset like the zips; never in git).
+map_icons(): each map package's minimap for the same zip, 4U's quest map of its stage.
 
 GU's icon setter 0x56ef50 only knows UI indexes 0..195 (micon00 / 01); index 196 + k is cell k of this atlas, shown by
 the module's hook on that setter. The atlas has the size and cell grid of the micon01 the game loaded, because the
@@ -116,6 +117,22 @@ def package_icons():
                     key=lambda m: m['name'] != pt.get('main'))
         if ms:
             out[p] = np.ascontiguousarray(icon_4u(src, ms[0]['icon_4u']).repeat(2, 0).repeat(2, 1))
+    return out
+
+
+def map_icons():
+    """{map package: RGBA}: 4U's quest map of its package.toml stage_4u (eng m<stage>_map.arc m<stage>d_ID, a 128-pixel
+    frame), cut to a square around the drawing: in a small tile the frame's empty margin would leave the map a speck"""
+    out = {}
+    for mp in paths.maps():
+        st = 'm%02d' % paths.package_toml(mp)['stage_4u']
+        _, e = arcpack.read(open(os.path.join(os.path.dirname(SRC_4U), st + '_map.arc'), 'rb').read())
+        img = np.asarray(tex.decode([d for p, _, d in e if p == 'lyt\\quest\\%s\\%sd_ID' % (st, st)][0]))
+        ys, xs = np.nonzero(img[..., 3])
+        cx, cy = (xs.min() + xs.max()) // 2, (ys.min() + ys.max()) // 2
+        half = max(np.ptp(xs), np.ptp(ys)) // 2 + 3
+        pad = np.pad(img, ((half, half), (half, half), (0, 0)))   # a square that runs past the frame stays square
+        out[mp] = np.ascontiguousarray(pad[cy:cy + 2 * half, cx:cx + 2 * half])
     return out
 
 
