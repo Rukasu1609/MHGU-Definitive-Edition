@@ -303,7 +303,11 @@ int quest_unlocked_c(uint32_t *regs)
  *   +0x0c = questData +0x10 type, 3 = Harvest Tour), our tours of that board go in first.
  * - Each ported quest follows its anchor, a GU quest of its board (port_boards, tools/board_order.py: GU's own block
  *   order, NEWSAVE_MAPREWORK.md C10): before the builder puts the first regular quest listed after the anchor, the
- *   ported quests anchored before it go in, in anchor order. A locked anchor or a locked next quest doesn't matter:
+ *   ported quests anchored before it go in, in anchor order. That quest can be on another board: board_put puts each
+ *   on its own (record +14), which holds its quests listed up to the anchor at that point. Waiting for the next quest
+ *   of the same board instead left a quest anchored on its board's last regular quest (Red Khezu's 11256 / 11259 after
+ *   11246 on hub G2) to its own list entry at the list's end, behind GU's later quests of that board with IDs from
+ *   20000 on (the Prowler quest 111201), which this hook skips. A locked anchor or a locked next quest doesn't matter:
  *   list indexes decide. A ported quest whose anchor is not in the list keeps its place at the end. */
 typedef void *(*qres_find_t)(void *boards, uint32_t id);
 typedef uint8_t *(*qres_record_t)(void *res, uint32_t k);
@@ -395,7 +399,6 @@ static void board_place_ported(void *boards, uint32_t id, uint32_t star)
         if (s_aidx[b] >= idx) break;          /* anchors in order: the rest come later */
         if (s_done[b] || (port_boards[b].quest < 10000u) != (id < 10000u)) continue;
         uint8_t *r = board_rec(boards, b);
-        if (r && (uint8_t)r[14] != (uint8_t)star) continue;             /* another board's turn: its next quest */
         s_done[b] = 1;
         if (!r) continue;
         board_put(boards, port_boards[b].quest, (uint16_t)(int16_t)(int8_t)r[14], r);
