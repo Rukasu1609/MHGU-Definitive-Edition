@@ -428,6 +428,17 @@ def _f32(v):
     return struct.unpack('<f', struct.pack('<f', v))[0]
 
 
+def port_items(pkg, mod):
+    """{4U item: GU item} of another port's own materials (its items tool's ITEMS_4U on its allocations.toml items),
+    for a partner's rewards: they ship with the core whether that package is installed or not"""
+    import alloc, importlib
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'monsters', pkg, 'tools'))
+    items = importlib.import_module(mod).ITEMS_4U
+    first, last = alloc.monster(pkg)['items']
+    assert last - first + 1 == len(items), (pkg, 'allocations.toml items', first, last, len(items))
+    return {k: first + i for i, k in enumerate(items)}
+
+
 def guest_add_rows():
     """allocations.toml [[monster.guest_add]] (module/quest.c port_guest_add): [(quest, id, slot, weight, restore,
     vital, attack, other, diff, size, size_tbl, stamina, area, yaw, x, y, z)] (floats as float32)"""

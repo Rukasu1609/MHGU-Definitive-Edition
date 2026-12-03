@@ -98,7 +98,8 @@ Sources (C unless marked):
   Supply box   village: the 4U quest's (quest4u.supp_4u) with one Map at the start. Hub: a GU hub box of the same star
                and stage (supp_tpl) with its delivery groups (+0x58): 10552 / 10553 q10511, 11260 q11231 (G2, the
                Dunes), 11395 q11308 (G3 Zinogre hunt on stage 24).
-  Rewards      her own materials (items_em001_01.py, appended IDs) and the other 4U items as its OTHER_4U_GU, else by
+  Rewards      her own materials (items_em001_01.py, appended IDs), 10553's partner Red Khezu's (quest4u.port_items:
+               his items ship with the core, installed or not) and the other 4U items as its OTHER_4U_GU, else by
                English name; a 4U item GU lacks is left out, logged. Reward slots 3 / 4 = GU's empty row rem_000000.
   Gate         843 (village): its GU monsters met once (tools/quest_gates.py). Hub quests none (the project's rule,
                2026-11-10).
@@ -504,6 +505,7 @@ def main():
     names4 = text_4u('eng')[0]
     ours = {k: ALLOC['items'][0] + i for i, k in enumerate(items_em001_01.ITEMS_4U)}
     ours.update(items_em001_01.OTHER_4U_GU)
+    ours.update(quest4u.port_items('red_khezu', 'items_em003_01'))   # 10553's partner
     ours.update(REWARD_SUBST)
 
     def gu_item(k):

@@ -100,8 +100,9 @@ Sources (C unless marked):
   Supply box   village: the 4U quest's with one Map at the start. Hub: a GU hub box of the same star (supp_tpl) with its
                delivery groups: Volcanic Hollow q10705 (hub 7), q11309 (G3), q11463 (G4); Heaven's Mount q11308 (G3);
                hub 7 has no box on stage 24: q10703's (Primal Forest, no drinks; supp_any_stage, DEVIATION logged).
-  Rewards      his own materials (items_em002_01.py) and the other 4U items as its OTHER_4U_GU, else by English name; a
-               4U item GU lacks is left out, logged.
+  Rewards      his own materials (items_em002_01.py), 10797's partner Pink Rathian's (quest4u.port_items: her items
+               ship with the core, installed or not) and the other 4U items as its OTHER_4U_GU, else by English name;
+               a 4U item GU lacks is left out, logged.
   Gate         village quests: their GU monsters met once (tools/quest_gates.py; Seregios). Hub quests none.
   Small monsters 4U's first set per area (the Desert Seltas' esl_4u).
   Spawns       each boss's setEmMain (+0x0C area, +0x10 yaw, +0x14 x / y / z) = its 4U spawn record's; rounds: GU's
@@ -528,6 +529,7 @@ def main():
     names4 = text_4u('eng')[0]
     ours = {k: ALLOC['items'][0] + i for i, k in enumerate(items_em002_01.ITEMS_4U)}
     ours.update(items_em002_01.OTHER_4U_GU)
+    ours.update(quest4u.port_items('pink_rathian', 'items_em001_01'))   # 10797's partner
 
     def gu_item(k):
         if k in ours: return ours[k]
