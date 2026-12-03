@@ -509,8 +509,8 @@ def guest_add_check(R, guest, owner_arc, qid, q4, em4u, gu_ref, log=print):
 def guest_swap_check(guest, owner_arc, qid, em4u, spawn, log=print):
     """A guest that replaces a GU stand-in already in another package's quest (allocations.toml guest_in, the core's
     stand-in swap while installed): the owner's boss records name the guest's standin_id once, its setEmMain holds
-    4U's area and position (the angle is logged: the owner's file is kept as shipped), and no module/frenzy.c row
-    names the guest there (4U state 0). spawn = (area, (x, y, z), u16 angle, state) of 4U's spawn record."""
+    4U's area, position and angle, and no module/frenzy.c row names the guest there (4U state 0). spawn = (area, (x, y,
+    z), u16 angle, state) of 4U's spawn record."""
     import alloc
     g = alloc.monster(guest)
     assert qid in g.get('guest_in', []), (guest, qid, 'not in its guest_in')
@@ -520,13 +520,12 @@ def guest_swap_check(guest, owner_arc, qid, em4u, spawn, log=print):
     se = sets[names[slots[0]]]
     area, ang = struct.unpack_from('<If', se, 0x0C)
     pos = struct.unpack_from('<3f', se, 0x14)
-    assert (area, pos) == (spawn[0], tuple(_f32(v) for v in spawn[1])), (qid, 'set', area, pos, spawn)
+    assert (area, pos, ang) == (spawn[0], tuple(_f32(v) for v in spawn[1]), _f32(degrees(spawn[2]))), (
+        qid, 'set', area, pos, ang, spawn)
     fz = frenzy_quest_rows()
     assert not spawn[3] and not any(k[0] == qid and k[1] == g['em_id'] for k in fz), (qid, '4U state', spawn[3])
-    yaw4 = _f32(degrees(spawn[2]))
-    log('guest swap %d (%s): slot %d %#x -> %#x, area %d, pos %s, yaw %.2f%s (4U em %d, state 0)' % (
-        qid, guest, slots[0], g['standin_id'], g['em_id'], area, pos, ang,
-        '' if ang == yaw4 else " (4U %.2f: the owner's file, kept)" % yaw4, em4u))
+    log('guest swap %d (%s): slot %d %#x -> %#x, area %d, pos %s, yaw %.2f (4U em %d, state 0)' % (
+        qid, guest, slots[0], g['standin_id'], g['em_id'], area, pos, ang, em4u))
     return slots[0]
 
 

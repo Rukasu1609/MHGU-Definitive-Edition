@@ -68,7 +68,8 @@ PARTNER_GU = {48: 0x39,     # Zinogre
               44: 0x3f,     # Brachydios
               88: 0x4d,     # Seregios
               9: 0x9,       # Gypceros
-              4: 0x2,       # Azure Rathalos: not in GU -> Rathalos (a DEVIATION, notes/heavens-mount.md)
+              4: 0x2,       # Azure Rathalos: named by his stand-in Rathalos, swapped to him at spawn (allocations.toml
+                            # azure_rathalos guest_in, module/main.c standin_swap)
               26: 0x45,     # Seltas Queen
               25: 0x4c,     # Seltas
               97: 0x47}     # Gore Magala
@@ -129,16 +130,17 @@ def quest_4u(num):
 
 def spawns_4u(q, waves=False):
     """4U boss spawn records of the first list, 0x28 B each closed by em 0xffffffff:
-    [(em, area, (x, y, z, rot), +0xF, list index)]; waves: every list of the table at +0x28 (u32 list pointers, up to
-    4, 0 = none; C: m10607's three waves, m11010's two), in list order"""
+    [(em, area, (x, y, z, rot), +0xF, list index)], rot = the u16 angle at +0x20 in degrees (quest4u.degrees; +0x1C is
+    0.0 in all of his quests); waves: every list of the table at +0x28 (u32 list pointers, up to 4, 0 = none; C:
+    m10607's three waves, m11010's two), in list order"""
     tbl = struct.unpack_from('<I', q, 0x28)[0]
     lists = [struct.unpack_from('<I', q, tbl + 4 * i)[0] for i in range(4 if waves else 1)]
     out = []
     for wave, rec in enumerate(lists):
         if not rec or rec + 4 > len(q): continue
         while struct.unpack_from('<I', q, rec)[0] != 0xFFFFFFFF:
-            out.append((struct.unpack_from('<I', q, rec)[0], q[rec + 9], struct.unpack_from('<4f', q, rec + 0x10),
-                        q[rec + 0xF], wave))
+            out.append((struct.unpack_from('<I', q, rec)[0], q[rec + 9], (*struct.unpack_from('<3f', q, rec + 0x10),
+                        quest4u.degrees(struct.unpack_from('<H', q, rec + 0x20)[0])), q[rec + 0xF], wave))
             rec += 0x28
     return out
 
@@ -231,7 +233,9 @@ def gu_id(em4, spec):
 
 # GU quests with it first, not Hyper (C; q10735 / q10724 were Hyper Zinogre / Tigrex quests: issue #53)
 ICON_QUEST = {0x39: 10708, 0x20: 10602, 0x3f: 1003, 0x4d: 10706, 0x9: 514,
-              0x2: 917, 0x45: 10605, 0x4c: 703, 0x47: 10604}
+              0x45: 10605, 0x4c: 703, 0x47: 10604}
+# Azure Rathalos (4U em 4) shows his own board cell, as 4U's +0xE8 (5) in m10607: one release installs every package
+GUEST_ICON = {4: alloc.board_byte(alloc.monster('azure_rathalos')['ui_icon'])}
 
 
 def partner_icon(R, gid):
@@ -339,7 +343,8 @@ def build(R, exe, gu_item, out, spec, hp_table=None):
     qd[0x64:0x64 + 65] = recs + bytes(65 - len(recs))
     # board icons in 4U's order (4U +0xE8 lists Stygian 50 first in every quest of his): his cell, a partner's =
     # the first icon of a GU quest whose first boss it is (ICON_QUEST)
-    icons = [ICON if e == EM_4U else partner_icon(R, PARTNER_GU[e]) for e in ems]   # +0xD6 once the intruders are in
+    icons = [ICON if e == EM_4U else GUEST_ICON[e] if e in GUEST_ICON else partner_icon(R, PARTNER_GU[e])
+             for e in ems]                  # +0xD6 once the intruders are in
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 
