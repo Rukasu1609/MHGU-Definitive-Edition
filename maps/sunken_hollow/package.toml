@@ -82,9 +82,6 @@ walk_areas = [1, 2, 3, 4, 5, 6, 7, 10]
                            # of 1 / 4 / 7); 4U draws no sky in 2 / 3 / 7 / 8 / 9 / 10 at all. Left out: 8 and 9, the
                            # tall shaft (rock over 12 % / 10 % of the floor below 10000, every exit edge and landing
                            # point open; 4U's height limit there 28000), so only 8 <-> 9 is still flown
-battle_sound_khezu = true  # Khezu's discovery jingle + battle music (GU: arena maps only). 4U has the same Khezu rule
-                           # (em 36 / 37 only on its stages 11 / 12, C: notes/sunken-hollow.md 28): kept here for GU's
-                           # Khezu, the maintainer's call; core 3.3.0 leaves Red Khezu's quests to GU's rule
 wall_bit26_4u = true       # 4U's rule for walls whose attribute word has bit 26 (core 3.3.0, stage_alias.c
                            # stage_bit26): no ledge / climbing wall in any monster's bit-27 / bit-10 wall search, as
                            # 4U 0x943a18 for every large monster (emd flags bit 0, C); GU drops them only for Khezu's

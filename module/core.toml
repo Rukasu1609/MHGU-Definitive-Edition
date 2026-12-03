@@ -28,10 +28,10 @@ version = "3.3.0"          # 3.3.0: Red Khezu (uEm003_00 variant 1) and Purple G
                            #        condition 0 (4U stage 2 on his alias, 4U stage 3 on GU's Primal Forest);
                            #        Purple Gypceros' charged crest: its light held while charged and his 4U
                            #        effect every 12 frames (hooks in uEm009_00 slots 129 / 130 / 132, em009_01.c);
-                           #        Red Khezu's quests on a battle_sound_khezu map keep GU's Khezu rule (no jingle,
-                           #        no battle theme off the arena maps), as 4U's for em 37 (stage_alias.c
-                           #        stage_khezu_sound_c); in his quests GU's Khezu (10550's first target) also
-                           #        enters at the quest's spawn point on the Frozen Seaway, as 4U (em003_01.c point
+                           #        the map option battle_sound_khezu and its hook stage_khezu_sound removed: Khezu
+                           #        and Red Khezu keep GU's rule on every map (no jingle, no battle theme off the
+                           #        arena maps), as 4U's for em 36 / 37; in his quests GU's Khezu (10550's first target)
+                           #        also enters at the quest's spawn point on the Frozen Seaway, as 4U (em003_01.c point
                            #        6); a map's [stage] wall_bit26_4u: 4U's bit-26 wall rule in every monster's
                            #        bit-27 / bit-10 wall search on that map (a hook at 0xa6fbc in the wall contact
                            #        search, stage_alias.c stage_bit26: GU leaves it to Khezu's class; the Sunken

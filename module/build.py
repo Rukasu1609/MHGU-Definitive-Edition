@@ -146,7 +146,6 @@ HOOKS = [
     ('stage_walk_watch', 0x9549C),  # the area move's per-frame time-out counter (entry): such a walk that cannot
                                     # reach its exit flies after all (stage_alias.c)
     ('stage_direct', 0xB317C),      # (enemy, area, next) "no direct exit" by the host map's table -> the map's links
-    ('stage_khezu_sound', 0x4E4880),  # sSoundControl, Khezu's case: no battle state off arena maps -> the default case
     ('stage_ai_case', 0x857F8),     # EMC op 0x2a's stage: Red Khezu / Purple Gypceros read 4U 2's number on their alias
     ('stage_bit26', 0xA6FBC),       # wall contact search a6d28, before its vt slot 184 call: 4U's bit-26 rule on a
                                     # [stage] wall_bit26_4u map (MID_EXIT, stage_alias.c)
@@ -447,7 +446,6 @@ MID_EXIT = {
     'seltas_shot_a': 0xFD5328, 'seltas_shot_b': 0xFD613C, 'seltas_shot_c': 0xFD7F40, 'seltas_shot_d': 0xFD824C,
     'seltas_shot_e': 0xFD86F0, 'seltas_shot_q': 0xF987E0,
     'seltas_mark': 0x4E4B20,     # seltas.c: past sSoundControl's clear of the unit's announce mark (it stays set)
-    'stage_khezu_sound': 0x4E4EB4,  # the em-type switch's default case (r4 = the battle state, kept)
     'stage_bit26': 0xA6FD0,         # a6d28's slot-184 "1" path: the contact's attribute bit 26 decides (4U 0x943c50)
     'stage_noclimb_wall': 0xA6FF4,  # a6d28's "no match" path (r9 = 1 from a6f90): the contact is not taken
     # em013_06_alias.c: variant 1's branch for variant 6
@@ -762,14 +760,14 @@ def monsters_c(stub=False):
         bgm = next((e.get('bgm_ids', [0])[0] for e in alloc.maps() if e['name'] == mp), 0)   # its own battle theme
         bgm_hash = zlib.crc32(alloc.battle_stqr_path(t['folder']).encode('ascii')) ^ 0xFFFFFFFF if bgm else 0
         climb = climb_rule(st)               # port.h climb_rule / climb_species / no_climb_walls (stage_alias.c)
-        out.append('    {"%s", %d, %d, 0x%x, 0x%x, %d, {%s}, {%s}, {%s}, %sf, %d, 0x%x, %d, %d, {%s}, %d, routes_%d, %d, '
+        out.append('    {"%s", %d, %d, 0x%x, 0x%x, %d, {%s}, {%s}, {%s}, %sf, %d, 0x%x, %d, {%s}, %d, routes_%d, %d, '
                    '0x%x, 0x%x, %d, %d, {0x%x, 0x%x, 0x%x, 0x%x}, 0x%x, 0x%x},'
                    % (mp, t['gu_stage'], t['folder'], sum(1 << a for a in st.get('hold_kobj_areas', [])),
                       sum(1 << (kk - 48) for kk in st.get('kinds', [])), len(st.get('maprec', [])),
                       ', '.join('%rf' % float(r[0]) for r in mr), ', '.join('%d' % r[1] for r in mr),
                       ', '.join('%d' % r[2] for r in mr), repr(float(st.get('wholemap_k', 0))), board.get(mp, 0),
                       sum(1 << a for a in st.get('ceiling_areas', [])), int(bool(st.get('links'))),
-                      int(bool(st.get('battle_sound_khezu'))), ', '.join('0x%x' % v for v in links),
+                      ', '.join('0x%x' % v for v in links),
                       len(routes[mp]), k, data_maps.index(mp) if mp in data_maps else -1, bgm, bgm_hash,
                       int(bool(st.get('wall_bit26_4u'))), *climb, sum(1 << a for a in st.get('walk_areas', []))))
     out.append('    {0}' if not stages else '')
@@ -847,7 +845,7 @@ FILES_TABLE, FILEID_TABLE = 0x1732A68, 0x15A0CE0   # registry index -> manifest 
 
 def stage_alias_of(mp):
     """[stage] of map package mp, checked (module/stage_alias.c port_stages): besides the alias, a map may give the GU
-    monsters' area moves on it (ceiling_areas, links = [[area, area]...] direct exits, battle_sound_khezu: port.h),
+    monsters' area moves on it (ceiling_areas, links = [[area, area]...] direct exits: port.h),
     4U's bit-26 wall rule for its 4U collision (wall_bit26_4u: stage_alias.c stage_bit26_c), its climb rule
     (climb_species, no_climb_walls: climb_rule below, stage_alias.c "climb rule") and its areas with a rock ceiling,
     which no area move flies out of or into (walk_areas: stage_alias.c stage_walk_c)"""

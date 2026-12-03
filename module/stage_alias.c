@@ -113,38 +113,7 @@ int stage_direct_c(uint32_t *regs)
     return 1;
 }
 
-/* sSoundControl's per-monster battle state (0x4e4cd4..: rec+0x2c0 in {1, 2} -> the discovery jingle 0x4e5240 and the
- * battle theme), switched on the em type (0x4e4d44): Khezu's case 0x4e4880 keeps it only on maps 9 / 10 / 15 (mask
- * 0x8600, GU's arena-type maps: the same test picks the arena music in 0x4e60d4) and clears it elsewhere, so GU's
- * Khezu has neither on a field map (C). A map with battle_sound_khezu takes the default case (MID_EXIT 0x4e4eb4) while
- * a quest on it runs: Khezu then gets the stage theme (4U's selector 0x30e16c sends em 36 / 37 to its default case,
- * stage sequence 11, C). 4U's own sound control has GU's rule, though (2026-11-30): its scan 0x308744 (GU 0x4e4224)
- * sends em 36 and em 37 (Khezu, Red Khezu) to 0x30914c, which clears the monster's battle state ([sp+0x28], from
- * W+0x34c, = 0 at 0x309140; from 0x3092e4 on, state 0 requests nothing, states 1 / 2 the jingle 0x310380 and the
- * selector call 0x309420, S) unless [sp+0x44], set at 0x3087bc..0x3087cc for 4U stages 11 / 12 ([[0xfb6b7c]+0xc8c] &
- * 0xff, the stage number), C. So in 4U neither has a jingle or battle theme on the Sunken Hollow (stage 2). Red Khezu
- * (em ID 0x103, the only port of the Khezu class) keeps GU's rule here: while one of his own quests runs (10549 /
- * 11256 on this alias), the only em-type-3 unit in it is he (their boss and intruder records, C:
- * monsters/red_khezu/notes/quests.md), so the case is left to GU. GU's Khezu on the map keeps battle_sound_khezu (the
- * map's setting: maps/sunken_hollow/notes/sunken-hollow.md 28). */
-int stage_khezu_sound_c(uint32_t *regs)
-{
-    static uint32_t s_n, s_red;
-    const struct port_stage *s = port_running_alias();
-    (void)regs;
-    if (!s || !s->khezu_battle) return 0;
-    int m = port_running_quest(0);
-    if (m >= 0 && port_monsters[m].em_id == RED_KHEZU_EM_ID) {   /* alloc.h; 4U 0x30914c: none off stages 11 / 12 */
-        if (++s_red <= 4)
-            logf("port: %s Khezu battle state left to GU (%s's quest, as 4U)", s->name, port_monsters[m].name);
-        return 0;
-    }
-    if (++s_n <= 4) logf("port: %s Khezu battle state kept (sound control)", s->name);
-    return 1;
-}
-
-/* 4U's bit-26 wall rule on a map with 4U collision ([stage] wall_bit26_4u; maps/sunken_hollow/notes/sunken-hollow.md
- * section 30, monsters/purple_gypceros/notes/plan.md "The wall in area 3"). C unless marked.
+/* 4U's bit-26 wall rule on a map with 4U collision ([stage] wall_bit26_4u). C unless marked.
  * The monsters' wall contact search a6d28(this, dir, bits, window, -1, mode) (= 4U 0x943a18) walks the wall contacts
  * of the frame (enemy record [this+0x1428] +0x7b4 + 32 k: u32 attribute word = the group's w2, count byte +0x8f0) and
  * keeps those whose word shares a bit with `bits`. The ledge climbs (Gypceros' d58838 = 4U 0x7013f0, bit 10 then bit

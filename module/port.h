@@ -49,8 +49,6 @@ struct port_stage {
      * from the host map's records, which describe the GU stage. Absent (0) = the host's, as before. */
     uint16_t ceiling;                     /* [stage] ceiling_areas: the alias's mCeilingArea mask (stage_ceiling_c) */
     uint8_t has_links;                    /* [stage] links given: its own direct exits (stage_direct_c) */
-    uint8_t khezu_battle;                 /* [stage] battle_sound_khezu: Khezu's discovery jingle and battle music as
-                                             on an arena map (stage_khezu_sound_c) */
     uint16_t links[PORT_STAGE_AREAS];     /* [stage] links: bit b of links[a] = a direct exit a -> b */
     uint32_t n_routes;                    /* [routes]: GU monsters' area files on the alias (port.c route_c) */
     const struct port_route *routes;
