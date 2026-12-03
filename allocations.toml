@@ -575,8 +575,8 @@ guest_in = [11259]                      # an intruder of Red Khezu's 4U m10836 (
                                         # installed, module/main.c standin_swap)
 guest_no_standin = [11259]              # ... but GU's Najarala has no area data for the Frozen Seaway (no GU quest
                                         # holds it on stage 14; her package's map-14 records are hers): without her
-                                        # package GU's intruder roll leaves her slot out (module/quest.c
-                                        # intruder_roll), its share goes to the Tetsucabra
+                                        # package GU's intruder roll leaves her slot out (module/main.c
+                                        # port_intruder_strip), its share goes to the Tetsucabra
 quests = [11368, 11453]                 # 4U m10822 / m11022: guild quests only, so hub only; no Arena quest (m11016 out) (the user, 2026-11-08)
                                         # 4U m10822 (hub G1) -> GU hub G3 11368, m11022 (hub G3, Apex there) -> hub G4 11453
                                         # (11368 = the next free G3 ID; both: no q%07d.arc in the v1.4 RomFS, no quest_group

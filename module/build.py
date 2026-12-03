@@ -113,9 +113,6 @@ HOOKS = [
                                      # under its questData star (Black Diablos' 113NN on G4, quest.c)
     ('intruder_came', 0x3A1808), # scheduler state 6, an intruder slot spawned (r1 = the manager): MH4U's second
                                  # intruder armed on our tours (quest.c)
-    ('intruder_roll', 0x3AB5D4), ('intruder_roll1', 0x3AB680), ('intruder_roll2', 0x3AB6F8),  # GU's intruder roll
-                                 # 0x3ab588, slots 0 / 1 / 2: an absent guest's slot left out (allocations.toml
-                                 # guest_no_standin, quest.c)
     ('notes_unlock_check', 0x554DA4),  # Hunter's Notes unlock condition (talk action 6 / condition 44): log entry 123
     ('notes_list_visible', 0x5B0BD4), ('notes_list_new', 0x5B0A44),      # Notes list screen: an entry past the save map
     ('notes_new_clear', 0x5B0AD4), ('notes_em_unlocked', 0x524770),      # has no bit (notes.c; MID_EXIT below)

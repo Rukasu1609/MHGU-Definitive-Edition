@@ -196,7 +196,8 @@ void notes_guest_spawned(int m);          /* notes.c: monster m spawned (a guest
 /* save.c: the mod's save store and per-quest leases of the save slots 105..111 (notes/save-store.md) */
 int port_lease(int m);                    /* 1 = no fixed save slot (save = "lease", or the TEST_LEASE build's) */
 uint32_t save_slot_tally(int m, uint8_t *quest);   /* the slot index monster m's quest tally counts in */
-void port_upgrade_strip(uint8_t *quest);           /* main.c: upgrade_only slots out while not installed */
+void port_intruder_strip(uint8_t *quest);          /* main.c: upgrade_only / guest_no_standin slots out while not
+                                                      * installed */
 int save_slot_user(uint32_t id);          /* the monster a slot ID (0x1064..0x106a) stands for, -1 = none */
 int save_lessee_of_index(uint32_t idx);   /* the lessee slot index idx stands for, -1 = none */
 void size_slot_dress(uint32_t slot, int m);   /* main.c: the slot's size record shows m's (-1 = as built) */

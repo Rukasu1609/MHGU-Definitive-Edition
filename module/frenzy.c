@@ -945,7 +945,7 @@ int frenzy_subq_init_c(uint32_t *regs)
 {
     uint8_t *q = (uint8_t *)regs[R4], *rec = FIELD(uint8_t *, q, Q_REC);
     wystone_quest_start();                              /* every quest's objective init: the quest start */
-    port_upgrade_strip(q);                              /* before this init's intruder roll (0x3acaa0) */
+    port_intruder_strip(q);                             /* before this init's intruder roll (0x3acaa0) */
     if (rec[REC_SUBQ] != SUBQ_TYPE) return 0;
     FIELD(uint32_t, q, Q_SUBQ) = SUBQ_ACTIVE;
     logf("frenzy: quest %u: subquest suppress %x's frenzy %u times", FIELD(uint32_t, q, 0xe0),

@@ -30,7 +30,7 @@ ID becomes this entry while it is installed: the alias parent's own quests (Apex
 for a GU-native parent, any quest of another package's entry naming it (Apex Rajang in Desert Seltas' 11138):
 module/main.c standin_swap, table PORT_UPGRADES of the header), `upgrade_only = [quest, ...]` (a part of upgrade_in,
 GU-native parent: the quest's intruder slot of the parent ID is there for this entry alone; while it is not installed
-the core takes the slot out of the intruder roll, module/main.c port_upgrade_strip: Apex Seregios in Black Gravios'
+the core takes the slot out of the intruder roll, module/main.c port_intruder_strip: Apex Seregios in Black Gravios'
 11430), `quest_maps = [[quest, map], ...]` (one of its quests on another map package than its stage_alias', a map its
 package requires: module/port.c port_quest_stage; Apex Tigrex's 11394 on Sunken Hollow),
 `stage_alias_quests = [quest, ...]` (with stage_alias: its quests that run on the alias, default all; module/port.h
@@ -38,8 +38,8 @@ stage_mask. Leave out its quests on other GU maps, e.g. Red Khezu's on the Froze
 itself, e.g. Purple Gypceros' 10451 on the Primal Forest),
 `guest_no_standin = [quest, ...]` (guest_in quests of another package whose GU stand-in cannot play the quest's map,
 e.g. GU's Najarala on the Frozen Seaway of 11259: while the guest's package is absent, GU's intruder roll leaves the
-guest's intruder slot out and gives its share to the other slots, module/quest.c intruder_roll; an intruder slot only,
-2..4: a target keeps its stand-in. Elsewhere the stand-in is the fallback, e.g. GU's Seltas in 11142).
+guest's intruder slot out and gives its share to the other slots, module/main.c port_intruder_strip; an intruder slot
+only, 2..4: a target keeps its stand-in. Elsewhere the stand-in is the fallback, e.g. GU's Seltas in 11142).
 [[map]] entries: a map package (maps/<name>) that owns quest IDs, never a registry index: its Harvest Tours (`quests`,
 described by the map's package.toml [[tour]] tables: tours()), appended to the quest list right after the quests of
 the monster `append_after` (module/quest.c).

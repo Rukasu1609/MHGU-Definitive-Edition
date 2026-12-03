@@ -12,7 +12,7 @@ version = "3.3.0"          # 3.3.0: Red Khezu (uEm003_00 variant 1) and Purple G
                            #        another package (Tidal Najarala in 11259, Desert Seltas in 11142: swapped in and
                            #        their break rewards only while that package is installed, main.c standin_swap,
                            #        items.c), such a guest's intruder slot left out of GU's roll while its package
-                           #        is absent (allocations.toml guest_no_standin, quest.c intruder_roll), its Notes
+                           #        is absent (allocations.toml guest_no_standin, main.c port_intruder_strip), its Notes
                            #        entry opened by such a quest only once it spawned there (notes.c, a store bit);
                            #        a port's own area files on a map's alias (package.toml [port_routes], port.c
                            #        route_c); registry indexes up to 162 (allocations.toml pool, after #58's Apex

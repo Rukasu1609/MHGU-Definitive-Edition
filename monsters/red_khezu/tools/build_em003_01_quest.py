@@ -82,7 +82,7 @@ Sources (C unless marked):
                package is installed (module/main.c standin_swap). GU's Najarala has no area data for the Frozen
                Seaway (C: no GU quest holds Najarala on stage 14; her package brings map 14 for her only,
                monsters/tidal_najarala/tools/routes_em068_01.py), so without her package her slot is left out of GU's
-               roll (her guest_no_standin, module/quest.c intruder_roll) and the Tetsucabra takes its share; the
+               roll (her guest_no_standin, module/main.c port_intruder_strip) and the Tetsucabra takes its share; the
                quest file is the same either way. Every other partner
                is GU's own monster by English name (tour4u.gu_ems; 4U em 43 = Savage Deviljho 0x52b, NAME_4U).
   Intruders    4U's list (+0x30, tour4u.intruders_4u): weight per entry, slots 2..4 in 4U's order; 4U's chance / first
