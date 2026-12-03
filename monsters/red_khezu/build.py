@@ -15,10 +15,10 @@ from steps import DUMP, py, armor, weapon, weapon_sound, main
 
 T = os.path.join(MON, 'tools')
 ROMFS = os.path.join(MON, 'romfs')
-# Khezu U 189 / 190, Khezu Z 418 / 419 (tools/gear_em003_01.py); --opaque-tint: the 4U dye reaches every piece
-# (prompt point 40). Helm XFS (hair and face shown per hairstyle; no 4U source, porting guide): each from its template's
+# Khezu U 189 / 190, Khezu Z 418 / 419 (tools/gear_em003_01.py); --opaque-tint: the 4U dye reaches every piece.
+# Helm XFS (hair and face shown per hairstyle; no 4U source, porting guide): each from its template's
 # GU model (Khezu / Khezu S 187 / 188, Khezu X 416 / 417), as Blue Yian Kut-Ku's (the default 354 hid the face)
-# --alpha-test-4u (2026-11-30, the user's test 1: the Khezu Z Blademaster helm showed only a small red dot): a
+# --alpha-test-4u (2026-11-30, test 1: the Khezu Z Blademaster helm showed only a small red dot): a
 # material without an exact Capcom pair keeps 4U's alpha test (tools/armor4u2gu.py gu_w7 notes)
 ARMOR = (189, 190, 418, 419)
 XFS_FROM = {189: 187, 190: 188, 418: 416, 419: 417}

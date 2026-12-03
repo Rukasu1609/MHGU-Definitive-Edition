@@ -1,4 +1,4 @@
-/* em003_01_shots.c: Red Khezu's own 4U shots, which GU dropped (notes/shots.md). C = read in code, S = strong, G = guess.
+/* em003_01_shots.c: Red Khezu's own 4U shots, which GU dropped. C = read in code, S = strong, G = guess.
  * 4U = MH4U v1.1, GU = MHGU 1.4.
  *
  * 4U (C): the handlers 0x7f6f1c (7/47 mode 0, 7/54 mode 1, 7/75 mode 2) and 0x7f8a20 (7/83 / 7/84 / 7/85, modes 0 / 1 /
@@ -39,7 +39,7 @@
  * step byte 1, GU's frame test 0xb0a30 (86 / 92) and the mode by action number; the aim's origin and velocity are read
  * from GU's stack (the trampoline's saved registers sit right below it: regs + 8 words = GU's sp). The angle clamps
  * and the target live in GU's identical code (C: same constants as 4U at d1d2cc..d1d5a8 / d1f04c..d1f38c).
- * His uShell001 shots (phase 3, C; notes/shots.md):
+ * His uShell001 shots (phase 3, C):
  *  - 7/76 (4U 0x7eff6c(1, 3, 1), GU d17010): at frame 85 of step 1 (0x7f00d4: r2 1 / 3 = 7/60 / 7/76, 0x941dbc(85))
  *    4U posts uShell001 kind 79 / 80 = 0x661bec(mgr, this, &{joint 3, offset (0, 30, 0), angles 0}, kind, 0xffff);
  *    GU dropped that block (its d17124 frame-96 post follows where it stood). 79 / 80 are the ball of 7/75 again:
@@ -353,7 +353,7 @@ typedef void (*joint_mtx_t)(void *unit, uint32_t joint, float *out);
 #define U001_LIFE      180.0f                         /* 0x101b024[79 / 80] */
 
 /* 4U data +8 (0x7f0114 / 0x7f011c: s16 0, s17 = 30.0 at 0x7f0234, 0) and the velocity / acceleration tables
- * 0x10ba5ec / 0x10babbc[79 / 80] (bss, the static init 0xd34794, emulated in phase 2: scratch u001k.py) */
+ * 0x10ba5ec / 0x10babbc[79 / 80] (bss, the static init 0xd34794, emulated in phase 2) */
 static const float k_u001_off[3] = {0.0f, 30.0f, 0.0f};
 static const float k_u001_vel[3] = {0.0f, 3.0f, 20.0f};
 static const float k_u001_acc[3] = {0.0f, -0.75f, 0.0f};

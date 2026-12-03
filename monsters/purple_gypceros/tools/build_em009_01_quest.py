@@ -12,8 +12,8 @@ maps/sunken_hollow), the small-monster subquest as Shrouded Nerscylla's (4U 0x10
 Writes (default DIR = monsters/purple_gypceros/romfs), per quest: the quest arc, loose questData / questLink and the 7
 GMDs (tools/quest4u.py assemble / write); and gen/QGAT-quest.sec (the village quest's gate).
 
-Quests (C, every 4U quest of quest00 / 01.arc that spawns em 10; scratch pq4u.py): caravan -> village, guild -> hub (the
-user, 2026-11-08), no Arena or event quests:
+Quests (C, every 4U quest of quest00 / 01.arc that spawns em 10): caravan -> village, guild -> hub (the
+project's rule, 2026-11-08), no Arena or event quests:
   738    m00708 caravan 7 (High Rank) "Purse Snatcher", Sunken Hollow: hunt a Purple Gypceros; intruders Nerscylla 78,
          Deviljho 20, Savage Deviljho 2 (4U weights; 4U's emName calls em 43 "Deviljho" too), 30 % from minute 5, the
          first check 10 %; subquest slay 5 Altaroth
@@ -25,7 +25,7 @@ user, 2026-11-08), no Arena or event quests:
   He is also an intruder in other monsters' 4U quests (m10412 Kecha Wacha, m10416 a delivery, m10501 Rathian, m10825
   Nerscylla): GU's own quests cover those species; not ported here.
 Placement (README: each quest sits where its monster's MH4U rank falls among MHGU's quests of the same species, C over
-both games' quest lists, scratch pq4u.py / pqgu.py): 4U Gypceros' High Rank caravan quest m00709 is caravan 7, like
+both games' quest lists): 4U Gypceros' High Rank caravan quest m00709 is caravan 7, like
 m00708, and GU's High Rank village Gypceros hunt q709 is village 7 -> 738 on village 7. 4U Gypceros' lowest High Rank
 guild quests (m10419, m10421) are guild 4, like m10408, and GU's lowest High Rank hub Gypceros hunt q10415 is hub 4 ->
 10451 on hub 4 (until 2026-11-30 allocations.toml named 10675 on hub 6 after q10644: that is GU's Hyper Gypceros hunt,
@@ -52,7 +52,7 @@ Sources (C unless marked):
                every 4U caravan 7 one-boss hunt's and GU's village 7 one-boss hunts all hold 28 / 34 / 13, Blue Yian
                Kut-Ku's builder; q10415 33 / 40 / 34, byte 7 2; q11109 60 / 81 / 84, byte 7 2: 4U's 60 is every 4U G1
                one-boss hunt's, Red Khezu's rows4u). Intruders: GU's record of the species as an intruder at the star
-               (scratch pqrows.py: GU splits its intruder rows by species into two groups at every star, e.g. village 7
+               (GU splits its intruder rows by species into two groups at every star, e.g. village 7
                21 / 34 / 13 for Yian Kut-Ku, Congalala, Daimyo, Cephadrome, Gypceros, Tetsucabra and 23 / 35 / 13 for
                the dromes, Bulldrome, Seltas, Great Maccao, Arzuros; Deviljho has his own row at every star):
                  738    Nerscylla = q733 slot 2 (Tetsucabra, 21 / 34 / 13): GU has no village 7 Nerscylla (her first
@@ -70,12 +70,12 @@ Sources (C unless marked):
   Names        Purple Gypceros = the stand-in Gypceros (allocations.toml standin_id 0x9), swapped to 0x109 at spawn by
                module/main.c. 10451 holds a real Gypceros (the 68 % intruder): there he is named by Iodrome 0x10
                (allocations.toml standin_alt; GU has no second ID of the Gypceros class, C: registry pairs 0x1597ea4;
-               the choice is argued there and in notes/quests.md). Desert Seltas (4U em 94, ported) = a guest of 11142
+               the choice is argued there). Desert Seltas (4U em 94, ported) = a guest of 11142
                named by his stand-in Seltas 0x4c (allocations.toml desert_seltas guest_in): swapped to his 0x14c while his
                package is installed, else GU's Seltas comes (module/main.c standin_swap), whose area files the Sunken
                Hollow rebuilds (maps/sunken_hollow package.toml [routes] em076_00). His own area files (em076_01) hold
                GU Seltas' Primal Forest records for map 13, not the Sunken Hollow's: an open point of his package or
-               the map (notes/quests.md "Open"). Every other partner is GU's own monster by English name
+               the map. Every other partner is GU's own monster by English name
                (tour4u.gu_ems; 4U em 43 = Savage Deviljho 0x52b, NAME_4U, S), each with area files the map rebuilds
                (738 / 11142) or GU's own map-13 records (10451, C: the area_link / area_eat / area_select / map_info of
                em043_00 / em043_05 / em009_00 list map 13; area_patrol, which covers few maps in GU, not Savage
@@ -95,7 +95,7 @@ Sources (C unless marked):
                q708 (village 7 hunt, "slay 5" small monsters, 1200 / 120 / 20; q705 slays 8), 10451 q10421 (GU's only
                hub 4 hunt with a wound subquest: 1200 / 120 / 20; GU's other hub 4 wound subquest, q10411's 1200 /
                120 / 10, which Blue Yian Kut-Ku's hub copy takes for its Ancestral Steppe, is a quest of type 1 with a
-               delivery objective, C: scratch rv_hub4sub.py over GU's hub 4 quests).
+               delivery objective, C: over GU's hub 4 quests).
   Supply box   village: the 4U quest's (quest4u.supp_4u) with one Map at the start (map_only_start), as the earlier
                ports' village quests. Hub: a GU hub box of the same star, rank, objective type and stage (supp_tpl) with
                its delivery groups (+0x58), 4 Maps: 10451 q10415's, 11142 q11107's (G1, stage 13).
@@ -103,8 +103,8 @@ Sources (C unless marked):
                English name; a 4U item GU lacks is left out, logged. Reward slots 3 / 4 = GU's empty row rem_000000.
   Gate         738 (village): its GU monsters met once (tools/quest_gates.py: Nerscylla and Deviljho have no GU intro
                cutscene, so each must have been slain or captured once). Savage Deviljho (2 %) is not a condition
-               (Blue Yian Kut-Ku's rule: GU has him at High Rank only as a hub 6 intruder). Hub quests none (the user's
-               rule, 2026-11-10).
+               (Blue Yian Kut-Ku's rule: GU has him at High Rank only as a hub 6 intruder). Hub quests none (the
+               project's rule, 2026-11-10).
   Frenzy       m10812's intruders' spawn byte +0xF 1 (Desert Seltas, Rajang; the dropped Berserk Tetsucabra too): GU
                has no frenzy, left out (logged).
   Small monsters 4U's first set per area (the Desert Seltas' esl_4u); his subquests need their Altaroth.
@@ -114,12 +114,12 @@ Sources (C unless marked):
                spawns_4u's fourth float (+0x1C, 0 in every 4U boss record) as his yaw and faced 0; the intruders'
                were right (tour4u). Gypceros' slot 137 d61740 reads no stage (C), as 4U's slot 54 0x7031c4: he comes
                in at his setEmMain's area and point; so do his quests' intruders (no stage-13 read in their classes'
-               slot 137, Seltas' reads 15 only; scratch rk/t1/entry137.py).
+               slot 137, Seltas' reads 15 only).
   setEmMain    b_mSSemNNN_VV with VV = 60 + 10 k + slot (k = the quest's index in allocations.toml), one content per
                name over this builder's quests AND every other package's built quest arcs (other_sets: asserted). The
                earlier builders' 70 + 5 k + slot would give 10451's Deviljho / Savage Deviljho Red Khezu's 10549 names
                (b_m13em043_77 / _78) and 11142's Rajang the unshipped Berserk Tetsucabra's 11141 name (b_m13em023_73):
-               names in use on stage 13 for his quests' ems (C, scratch pqsets.py over every worktree's built arcs):
+               names in use on stage 13 for his quests' ems (C, over the built arcs):
                GU's below 60, Red Khezu's em043 77 / 78, Berserk Tetsucabra's em023 73, the tours' 90..92.
 """
 import argparse, collections, glob, os, struct, sys

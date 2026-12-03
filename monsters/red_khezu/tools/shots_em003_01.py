@@ -1,8 +1,8 @@
-"""shots_em003_01.py : the data of Red Khezu's own 4U shots for build_em003_01_arc.py (notes/shots.md): his PEL u (GU
+"""shots_em003_01.py : the data of Red Khezu's own 4U shots for build_em003_01_arc.py: his PEL u (GU
 em003_00u + the code-posted effects of his shells) and the shell family his module's shells arm their hits from
 (module/em003_01_shots.c). C = read in code / data, S = strong, G = guess.
 
-The shots (4U v1.1, C; notes/shots.md has the addresses): 7/75 and 7/83 (GU d1d200 / d1ef4c, which keep the aim but post
+The shots (4U v1.1, C): 7/75 and 7/83 (GU d1d200 / d1ef4c, which keep the aim but post
 nothing) fire uShell012 subtype 23 / 22: a ball on 4U's ballistic aim (flight effect em036_009 element mask 2, hit
 record 22, life 180, start sound 209, impact sound 210). On any map hit it leaves uShell018 subtype 1 / 0: an
 electric field there (em036_011, hit record 0, 78 / 180 frames, sound 230 every 75 frames from frame 60),
@@ -19,7 +19,7 @@ as its own classes (the G-rank Crimson Fatalis pattern: module/shell.c) and this
     flight effect is GU's own list-2 record 32 = em003_00_009 element mask 2 (S: Capcom's conversion of em036_009,
     which keeps 4U's two element sets as masks 1 / 2; GU's own Khezu shell13 kinds 6..11 post it), kept in the copy.
 
-His uShell001 shots (phase 3, C; notes/shots.md has the addresses):
+His uShell001 shots (phase 3, C):
   - 7/76 (GU d17010, which dropped 4U's frame-85 post) fires uShell001 kind 80 (7/60, never started: 79, equal in every
     table): the same electric ball as 7/75's (em036_009 element mask 2, life 180, start sound 209, impact sound 210),
     which leaves the same field uShell018 1 (79: 0) on any map hit (0xc4e91c), hit record 73. The module's class
@@ -73,7 +73,7 @@ SHELL_HDS = [('ball (uShell012 22 / 23, record 22)', U012, 22), ('field (uShell0
 FAM00_SRC = 'shell\\em\\em003_00_shell00\\em003_00_00'
 FAM00_DST = 'shell\\em\\em003_01_shell00\\em003_01_00'
 FAM00_KINDS = {0: (18, 17), 1: (106, 43)}
-# 4U per-kind tables of uShell001 (C; bss ones emulated from the static init 0xd34794 in phase 2, scratch u001k.py):
+# 4U per-kind tables of uShell001 (C; bss ones emulated from the static init 0xd34794 in phase 2):
 # kind 18's code colour 0x10ba3fc[18] (bss) against Khezu's 17; GU's records 90 / 92 / 93 carry 17's (asserted)
 COLOUR_17, COLOUR_18 = bytes((0xb2, 0xb2, 0xb2, 0xff)), bytes((0xbc, 0xc2, 0x80, 0xff))
 COLOUR_FX = (90, 92, 93)         # GU em003_00u list 2: em003_00_016 (flight), em003_00_015 masks 1 / 2 (ground, wall)
@@ -81,8 +81,8 @@ COLOUR_FX = (90, 92, 93)         # GU em003_00u list 2: em003_00_016 (flight), e
 # b2b2b2 (mode 0) / bcc280 (mode 1) (0x7fdbb4 / 0x7fdbfc, C); its only callers are 0x7f457c's three posts (C). GU's
 # twin: em003_00u list-1 record 290 = em003_00_003 on joint 3 with b2b2b2, switch off (C), posted from a PSL (S)
 COLOUR_FX1 = (290,)
-# His drool in 7/65 (the user's test 1, 2026-11-30: "on the ceiling saliva runs out of him, that looks weird, and on the
-# ground it is not shown right either, it lies there briefly"; notes/shots.md "His drool's colour"): 4U draws the mouth
+# His drool in 7/65 (test 1, 2026-11-30: wrong on the ceiling and on the ground, where it lay briefly): 4U draws the
+# mouth
 # drool em036_003, the falling drop em036_016 and the puddle em036_015 (ground mask 1 / wall mask 2) with his code
 # colour bcc280 multiplied in (C: each EFL's header block selects the code colour, 0xc48378 sets it, 0xc48274
 # multiplies it into the units of colour mode 0: every unit of _003 / _016, units 1 / 3 of _015). GU draws Khezu's
@@ -120,7 +120,7 @@ def raw(code, a, n): return code[a - CODE_4U_BASE:a - CODE_4U_BASE + n]
 
 
 def check_4u(code):
-    """the 4U facts the module and this file stand on (module em003_01_shots.c, notes/shots.md)"""
+    """the 4U facts the module and this file stand on (module em003_01_shots.c)"""
     for s in (22, 23):
         assert raw(code, 0x1027488 + 8 * s, 8) == bytes((47, 9, 0, 0)) + struct.pack('<i', 2), ('flight fx', s)
         assert raw(code, 0x10278d8 + 8 * s, 2) == b'\xff\xff', ('impact fx', s)

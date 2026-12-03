@@ -15,8 +15,8 @@ from steps import DUMP, py, armor, weapon, weapon_sound, main
 
 T = os.path.join(MON, 'tools')
 ROMFS = os.path.join(MON, 'romfs')
-# Gypceros U 145 / 146, Gypceros Z 414 / 415 (tools/gear_em009_01.py); --opaque-tint: the 4U dye reaches every piece
-# (prompt point 40). Helm XFS (hair and face shown per hairstyle; no 4U source, porting guide): each from its
+# Gypceros U 145 / 146, Gypceros Z 414 / 415 (tools/gear_em009_01.py); --opaque-tint: the 4U dye reaches every piece.
+# Helm XFS (hair and face shown per hairstyle; no 4U source, porting guide): each from its
 # template's GU model (Gypceros / Gypceros S 171 / 172, Gypceros X 412 / 413), as Blue Yian Kut-Ku's
 # --alpha-test-4u (2026-11-30): a material without an exact Capcom pair keeps 4U's alpha test (tools/armor4u2gu.py
 # gu_w7 notes; Gypceros U's male Gunner body lost 89 % of its surface to a reference-128 template)

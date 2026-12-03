@@ -5,7 +5,7 @@ gear_weapons_em009_01.py. Models: build.py step armor (tools/armor4u2gu.py --opa
 pl_{m,f}_<part>{145,146,414,415}).
   gear_em009_01.py          write the sections
   gear_em009_01.py show     print them only
-4U data (C, 2026-11-29, scratch rk/armors.py): Gypceros U, the pieces whose 4U create recipes use his High Rank materials
+4U data (C, 2026-11-29): Gypceros U, the pieces whose 4U create recipes use his High Rank materials
 (Blademaster IDs head 202, body 203, arms 198, waist 197, legs 199; Gunner = ID + 1, the same recipes), rarity 6, models
 145 / 146; Gypceros Z (G rank: head 556, body 560, arms 544, waist 544, legs 552), rarity 8, models 414 / 415, from his G
 materials. No GU armor arc or series has these models, and no GU set is named Gypceros U / Z (GU has Gypceros, S, R, X,

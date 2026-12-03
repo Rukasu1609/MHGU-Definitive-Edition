@@ -6,24 +6,24 @@ class = "Bird Wyvern"      # its class, GU's name (monsterName 253..267): the in
 version = "0.1.0"       # bump on every published change of this monster's files (data, assets or code); 0.1.0: the port
                         # (GU Gypceros' model in his 4U colours, his 4U AI, quests, gear, Notes 137; core 3.3.0;
                         # his 4U walk answers: condition 0 on his alias and on GU's Primal Forest; his charged
-                        # crest: 4U's held light after 1/37 and his em010_201 every 12 frames, notes/shots.md; his
+                        # crest: 4U's held light after 1/37 and his em010_201 every 12 frames; his
                         # 4U shots with deadly poison and his gas clouds, his eating cost, crest 400 at G; test 1:
                         # his clouds' 4U lump no longer white, 4U's alpha test on his Gypceros U Gunner mail; he
-                        # faces 4U's spawn angle, his own area_select with 4U's next areas on the Primal Forest:
-                        # notes/plan.md "Spawns and routes"; tests 3 / 4: his spit, its ground / wall splashes
+                        # faces 4U's spawn angle, his own area_select with 4U's next areas on the Primal Forest;
+                        # tests 3 / 4: his spit, its ground / wall splashes
                         # and his mouth glow in 4U's on-screen colour (dark wine 841252, glow 521046) on every unit
-                        # of his copies of GU's EFLs, GU's record tint being off: notes/shots.md "His shots' colour";
+                        # of his copies of GU's EFLs, GU's record tint being off;
                         # test 5, 11142 in area 3: his climb up a wall, the fall and the playing dead: GU's patrol walk
                         # (g0 s1 with ops 0x96 / 0x97, its move script g1 s83 hops 2/29 in battle state) ran where
                         # 4U's g0 s1 only turns and stands (stage 2 area 3: g1 s70); his own AI table
                         # em009_01_cmdtbl (manifest field 37, tools/ai_em009_01.py) gets 4U's stage-2 case back;
                         # the bit-26 wall rule on that path is the map's (sunken_hollow 0.4.4, core 3.3.0); his
-                        # G-rank spit on the cave ceiling: 4U's choice and 4U's shot (notes/plan.md "The wall in
-                        # area 3", notes/shots.md "The ceiling in area 3"); his 4U no-target think on GU's Primal
-                        # Forest too: g0 s1's stage-3 case as 13 (notes/plan.md "No-target think on the Primal
-                        # Forest"); the Sunken Hollow's climb rule (sunken_hollow 0.4.4 climb_species = [3], core
-                        # 3.3.0, the user's rule): no wall or ceiling for him there; his log names his posture and
-                        # starts anew when a quest is played again (notes/plan.md "Climb rule of the Sunken Hollow"))
+                        # G-rank spit on the cave ceiling: 4U's choice and 4U's shot; his
+                        # 4U no-target think on GU's Primal
+                        # Forest too: g0 s1's stage-3 case as 13; the
+                        # Sunken Hollow's climb rule (sunken_hollow 0.4.4 climb_species = [3], core
+                        # 3.3.0, as in 4U): no wall or ceiling for him there; his log names his posture and
+                        # starts anew when a quest is played again)
 requires_core = "3.3.0"    # oldest core module (exefs) that runs this version
 requires = ["sunken_hollow"]   # m00708 / m10812 are on the Sunken Hollow (maps/sunken_hollow)
 code = "em009_01"          # C prefix of its module code (hooks gated on GU variant 1)

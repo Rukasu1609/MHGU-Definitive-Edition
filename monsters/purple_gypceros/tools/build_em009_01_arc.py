@@ -7,7 +7,7 @@ its data file section FILE.
       gen/FILE.sec                         (data file section FILE: manifest + file table, tools/portdata.py)
 
 Layout = GU's own variant arcs: the variant's own files under enemy\em009\em009_01\..., the files it shares with
-variant 0 under em009_00's paths and file IDs. GU's class uEm009_00 runs it (variant byte 1, notes/plan.md). 4U runs
+variant 0 under em009_00's paths and file IDs. GU's class uEm009_00 runs it (variant byte 1). 4U runs
 Purple Gypceros on Gypceros' class and files (C, 2026-11-29): em010.arc ships 76 of em009.arc's files byte for byte
 (motions, camera, Gypceros' MEF and most of its effects, sounds, AI table), and em010's attackdata, hitsize, bodydata,
 cambodydata and visibility rows equal em009's. His own:
@@ -71,7 +71,7 @@ P = 'enemy\\em009\\em009_01\\'   # ours
 OWN_ORDER = [0, 3, 33, 32, 46, 47, 48, 49, 50, 17, 20]
 OWN_LATE = [43, 37]              # own manifest fields added after his shot files, IDs after theirs (append only): 43 =
                                  # his area_select (below), 37 = his AI table (tools/ai_em009_01.py, 2026-12-01)
-# His next areas on GU's Primal Forest (map 13 = 4U stage 3; 10451; notes/plan.md "Routes"): GU em009_00's stay
+# His next areas on GU's Primal Forest (map 13 = 4U stage 3; 10451): GU em009_00's stay
 # areas, eating / sleeping areas and stay timers there are 4U em010's, and so are its area_link next hops for every move
 # GU makes (asserted, routes4u.gu_against_4u; only area 3, which 4U lists as a dead end off 8 and no 4U route, eating or
 # sleeping move enters, is missing in GU's); its area_select is not (area 2 with no area before, his 10451 spawn: GU
@@ -80,15 +80,15 @@ OWN_LATE = [43, 37]              # own manifest fields added after his shot file
 # this field too (its package.toml [port_routes]).
 SELECT_PATH, SELECT_TYPE = 'enemy\\area_select\\em009_01', 0x15E98D21
 ROUTE_MAP, ROUTE_4U, ROUTE_STAGE = 13, 'em010', 3       # GU map, 4U data class (em010 = em009 there, C), 4U stage
-ROUTE_EAT, ROUTE_SLEEP = 5, 9                           # 4U uEm009 slot 66 0x703080 on stage 3 (notes/plan.md)
+ROUTE_EAT, ROUTE_SLEEP = 5, 9                           # 4U uEm009 slot 66 0x703080 on stage 3
 ROUTE_KNOWN = ['hunger 3 -> 5: GU [], 4U [8]', 'sleep 3 -> 9: GU [], 4U [8]']   # GU's map 13 has no area 3
 DT_DIR = os.path.join(ROOT, 'dump/converted/em010')            # build.py step dt
-# His look (the user, 2026-11-29: "Wir gehen nun genauso bei Red Khezu und Purple Gypceros vor", after Black Diablos and
+# His look (2026-11-29: the method of Black Diablos and
 # Blue Yian Kut-Ku). In 4U Purple Gypceros IS Gypceros' model with another albedo map (C: recolour_em009_01.py), so he is
 # built as Capcom built him, on GU's Gypceros: GU em009_00's MOD, MRL (lighting, normal and specular maps) and XFS under
 # his paths, its albedo map in his own 4U colours with GU's luminance detail (tools/recolour_gu.py). GU's model has no 4U
 # frenzy look (group 50, a second eye), nothing to hide.
-# DEVIATION from his 4U textures (GU's resolution and painted detail) by the user's wish; his colours stay 4U's.
+# DEVIATION from his 4U textures (GU's resolution and painted detail) by choice; his colours stay 4U's.
 OWN_TEX = ('em009_00_BM', 'em009_00_NM_MIRROR', 'em009_00_BM+A')   # GU's arc order
 
 

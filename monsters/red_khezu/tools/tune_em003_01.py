@@ -1,18 +1,18 @@
 """tune_em003_01.py : Red Khezu's 4U values in the dttune blocks tools/dt_convert.py does not convert (it leaves GU's
-there), for build_em003_01_arc.py (Blue Yian Kut-Ku's unconverted_blocks rule; the phase-1 study 2026-11-29, notes/plan.md).
+there), for build_em003_01_arc.py (Blue Yian Kut-Ku's unconverted_blocks rule; the phase-1 study 2026-11-29).
 
-GU em003_00_dttune holds both blocks in 4U's layout (C, scratch rk/tune.py):
+GU em003_00_dttune holds both blocks in 4U's layout (C):
   etd word 24 at 0x3fa: u16 150 + 5 pairs of u8 (GU 0xbeecc, role G; Black Gravios' UNCONV_AT). 4U Khezu 20/25 18/23 18/23
     16/18 16/18, Red 16/22 16/22 12/15 12/16 12/16; GU retuned Khezu's 16 to 14 in the fourth and fifth pair. A value GU
-    kept from 4U Khezu takes Red's, a retuned one is scaled by Red / Khezu (rounded): the user's "MHGU level" rule.
+    kept from 4U Khezu takes Red's, a retuned one is scaled by Red / Khezu (rounded): the project's "MHGU level" rule.
   the per-action list after etd word 33's focus records at 0x302: {u8 7, u8 action, s16 value} closed by ff ff ff 00 (C:
     the stamina change when that action starts, -3..-15: GU's loader puts it at [[obj+0x94]+8], which the action start
     0x755b4 walks, adding value x a factor to the stamina; 4U 0x9263a4 walks [0x93863c()+0x30]+8 the same way, S that it
-    is this etd block; notes/plan.md "AI answers of the class", 3/77's stamina). GU holds 4U Khezu's 36 entries plus
+    is this etd block; 3/77's stamina). GU holds 4U Khezu's 36 entries plus
     7/79, 7/82, 7/87 (its own additions: 39 + the end mark = 160 bytes); Red's 4U list has 39 entries of his own
     actions (7/47, 7/60, 7/14, 7/75, 7/76, 7/65 in place of Khezu's, higher values) and fits the same 160 bytes: it
     replaces GU's list whole, as 4U has it (GU's three additions are Khezu's, and his 4U list has none of them: S).
-Not ported (G, notes/plan.md): etd word 32 (a float 2.5 -> 2.0, two u16 sub-lists) and emd word 32 (a colour word
+Not ported (G): etd word 32 (a float 2.5 -> 2.0, two u16 sub-lists) and emd word 32 (a colour word
 0x969696ff -> 0xff5028ff): no GU counterpart found, readers unknown.
 """
 import os, struct, sys

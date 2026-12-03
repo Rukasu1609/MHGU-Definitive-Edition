@@ -11,8 +11,8 @@ Berserk Tetsucabra's quests (allocations.toml stage_alias, maps/sunken_hollow).
 Writes (default DIR = monsters/red_khezu/romfs), per quest: the quest arc, loose questData / questLink and the 7 GMDs
 (tools/quest4u.py assemble / write); and gen/QGAT-quest.sec (the village quest's gate).
 
-Quests (C, every 4U quest of quest00 / 01.arc that spawns em 37; scratch q4u.py): caravan -> village, guild -> hub
-(the user, 2026-11-08), no Arena or event quests:
+Quests (C, every 4U quest of quest00 / 01.arc that spawns em 37): caravan -> village, guild -> hub
+(the project's rule, 2026-11-08), no Arena or event quests:
   842    m00810 caravan 8 (High Rank) "Snowbound Showdown", Frozen Seaway: hunt a Lagombi and a Red Khezu (both at the
          start); subquest wound the Lagombi's head; no intruders
   10549  m10511 guild 5 "The Red Menace", Sunken Hollow: hunt a Red Khezu; intruders Deviljho 30, Savage Deviljho 2,
@@ -54,12 +54,12 @@ Sources (C unless marked):
                10550 takes q10525's 1000 / 9900 (sub 2700 / 270 / 60): hub 5, board 10, two Malfestio with the second
                in round 1 (setEmMain +8 = 1, as q10516's), the same "deliver 1 Large Wyvern Tear" subquest. GU's other
                hub 5 quests of two bosses are hunts of two at once that pay 400 .. 800 on smaller boards, or two-monster
-               quests (type 5, both in round 0) that pay 1400 .. 1700 without this subquest (C, scratch hub5_money.py /
-               rounds.py over GU's hub 5 quests).
+               quests (type 5, both in round 0) that pay 1400 .. 1700 without this subquest (C, over
+               GU's hub 5 quests).
   Boss records the role's record in a GU quest (restore, HP / attack / other rows, byte 7 difficulty: QUESTS roles), the
                species' size table / stamina bytes 9 / 10 (species_bytes: the most common over GU's records of the
                species on the same board family and rank tier; Red Khezu takes Khezu's) and 4U's size % (4U 0 -> 100,
-               G). Every 4U row here is 4U's standard row of its kind (scratch rows4u.py): caravan 8 two-boss 27 / 22
+               G). Every 4U row here is 4U's standard row of its kind: caravan 8 two-boss 27 / 22
                by slot (m00808 the same), guild 5 one-boss 37 (m10518 / m10519 / m10520 / m10524) and two-boss 24 / 24
                (m10512 / m10523), G1 one-boss 60 / 100 / 82 and two-boss 42 / 100 / 56 (m10802 / m10813 / m10817 ..).
                So each takes GU's standard record of that kind at its star:
@@ -77,7 +77,7 @@ Sources (C unless marked):
   Names        Red Khezu = the stand-in Khezu (allocations.toml standin_id 0x3), swapped to 0x103 at spawn by
                module/main.c. 10550 holds a real Khezu: there he is named by Velocidrome 0x0e (allocations.toml
                standin_alt; GU has no second ID of the Khezu class, C: registry pairs 0x1597ea4; the choice is argued
-               there and in notes/quests.md). Tidal Najarala (4U em 93, ported) = a guest of 11259 named by her
+               there). Tidal Najarala (4U em 93, ported) = a guest of 11259 named by her
                stand-in Najarala 0x44 (allocations.toml tidal_najarala guest_in): swapped to her 0x144 while her
                package is installed (module/main.c standin_swap). GU's Najarala has no area data for the Frozen
                Seaway (C: no GU quest holds Najarala on stage 14; her package brings map 14 for her only,
@@ -114,7 +114,7 @@ Sources (C unless marked):
                English name (REWARD_SUBST for the 4U items GU names otherwise); a 4U item GU lacks is left out, logged.
                Reward slots 3 / 4 = GU's empty row rem_000000.
   Gate         842 (village): its GU monster met once (tools/quest_gates.py: Lagombi's intro cutscene, GU q321). Hub
-               quests none (the user's rule, 2026-11-10).
+               quests none (the project's rule, 2026-11-10).
   Frenzy       m10836's intruders' spawn byte +0xF 1 (Tetsucabra, Tidal Najarala): GU has no frenzy, left out (logged).
   Small monsters 4U's first set per area (the Desert Seltas' esl_4u).
   Spawns       each boss's setEmMain (+0x0C area, +0x10 yaw in degrees, +0x14 x / y / z) = its 4U spawn record's area
@@ -127,7 +127,7 @@ Sources (C unless marked):
                case and then the class's slot 137, where GU Khezu's d1360c puts its own fixed point on stages 7 / 14:
                10550's second round; module/em003_01.c point 6 keeps the spawn for him, and in his quests for GU's
                Khezu should it enter). The other classes here read no stage there or not 13 / 14 (Rathian 1 / 7,
-               Seltas 15; scratch rk/t1/entry137.py). Rounds: GU's mRoundNo (setEmMain +8) = the rank of 4U's
+               Seltas 15). Rounds: GU's mRoundNo (setEmMain +8) = the rank of 4U's
                (list, +0xC): 10550's Red Khezu round 1 (4U +0xC 1); when 4U spawns its +0xC 1 boss is not traced
                (S: after the first, as GU).
   setEmMain    b_mSSemNNN_VV with VV = 70 + 5 k + slot, one content per name over this builder's quests AND every other

@@ -1,11 +1,11 @@
 /* em009_01.c: Purple Gypceros (GU Gypceros variant 1, ID 0x109): what his 4U code does differently from GU's Gypceros
- * class uEm009_00, and his log (prefix "pgport:"). notes/plan.md "Phase 1"; C = confirmed in code, S = strong,
+ * class uEm009_00, and his log (prefix "pgport:"). C = confirmed in code, S = strong,
  * G = guess.
  *
  * 4U runs him in Gypceros' class uEm009 (no uEm010 DTI, C). GU's uEm009_00 (ctor d56030, slot 125 d6059c) reads the
  * variant byte 3 times: d57efc keeps his own 1/37 (motion 0x403) for variant 1, d5e4a8 skips his 7/23 shot for
  * variant 1, d61bd0 registers a property. Slot 86 d56094 preloads the shell families 118..123 for every variant (C).
- * His shots (the 7/23 skip, his own families, the clouds' slope limit) are em009_01_shots.c's (notes/shots.md).
+ * His shots (the 7/23 skip, his own families, the clouds' slope limit) are em009_01_shots.c's.
  * 1. His eating cost (C): 1/18 (4U 0x6fc590) and 1/21 (0x6fc734), motions 104 / 105 / 106, call 0x93bac0(this, 1,
  *    cost) in step 2 with 30 for em 9 and 20 for him (0x6fc688 / 0x6fc830). GU's twins d5764c / d578b0 call
  *    0x9cf7c(this, 1) at d576c0 / d57928, the cost from the species record [this+0x75f0]+196: hooks before each call
@@ -32,9 +32,9 @@
  * 4. His 4U Sunken Hollow stage cases (GU's 254 = 4U stage 2, which never matches: on the alias the stage byte is the
  *    host's 13, so his Primal Forest bodies ran there): the core's hook stage_ai_case (module/stage_alias.c) makes op
  *    0x2a read 254 for him while his map's alias runs (738, 11142; 10451 is on GU's Primal Forest itself), C
- *    (notes/plan.md "Sunken Hollow AI stage cases"). His AI condition 0 reads the stage itself: section 5 below.
- * 5. His AI condition 0 on his two 4U stages (C unless marked; notes/plan.md "Sunken Hollow walks", "Primal Forest
- *    walks"): the walk cases of g1 s63 (op 0x6f query 0; 4U stage 2: areas 1 / 6 / 7, stage 3: areas 5 / 7 / 9)
+ *    His AI condition 0 reads the stage itself: section 5 below.
+ * 5. His AI condition 0 on his two 4U stages (C unless marked): the walk
+ *    cases of g1 s63 (op 0x6f query 0; 4U stage 2: areas 1 / 6 / 7, stage 3: areas 5 / 7 / 9)
  *    switch on 4U 0x701aa8, which first runs the point pick 0x6ffa74 (the nearest of the area's pick points ->
  *    work+0x54) and then, by W+0x14b's stage, returns the nearest of the area's walk points as 4U's point number
  *    (stage 2 area 6: 2 + 6 x the pick; stage 3 area 7: 1 + 4 x the pick). GU's twins slot 133 d569b8 / d619b8 switch
@@ -47,7 +47,7 @@
  *    stage-2 points at GU's numbering, maps/sunken_hollow package.toml [patrol]); 4U stage 3 on GU's own Primal
  *    Forest (stage byte 13 with no alias running: 10451; GU's own em009_00 area_patrol, whose map-13 records are 4U's
  *    stage-3 points at GU's numbering). Elsewhere GU's code runs unchanged.
- * 6. His charged crest (notes/shots.md "His charged crest", C unless marked): his 1/37 sets the work's charged flag
+ * 6. His charged crest (C unless marked): his 1/37 sets the work's charged flag
  *    +0x55 [4U work+0x4d] and the crest light timer +0x40 = 2.0 [4U +0x38] at its end (d580e0 / d580ec). 4U holds the
  *    light while charged: slot 50 0x702bfc skips the countdown (0x702d18..0x702d24), slot 47's head sets the timer to
  *    2.0 again at each action start (0x7027bc..0x7027cc), and slot 48 posts his effect em010_201 on joint 3 each time
@@ -211,7 +211,7 @@ typedef float (*patrolPoint_t)(void *self, uint32_t area_point, float *out, int3
 
 /* GU's numbering of 4U's points: stage 2 (the map's copy, package.toml [patrol]) area 6 - 2, its other areas - 1;
  * stage 3 (GU's own em009_00 map-13 records: area 5 = 4U 2..5, area 7 = 4U 1..20, area 9 = 4U 1..4, positions and
- * the walked points' radius 300 equal to his em010 emd word 18, scratch rk/ceiling/gyp/pts4u.py / extras4u.py, rerun
+ * the walked points' radius 300 equal to his em010 emd word 18, checked
  * 2026-11-30) area 5 - 2, 7 / 9 - 1 */
 static uint32_t gu_index(uint32_t st4u, uint32_t area, uint32_t point_4u)
 {
@@ -388,7 +388,7 @@ int em009_01_lightset_c(uint32_t *regs)
 
 /* slot 130 d60680 at d613b4 (`movw r1, #0xcac0; mov r6, r4`, r4 = this): the unit for the post below, whose site has
  * only the work (r4 is reused from d61404 on); every call of the charged tail passes here first (the branches into
- * d613b8..d61470 in the class's code d56000..d64fff are the tail's own two, scratch rk/crest/gyp.asm) */
+ * d613b8..d61470 in the class's code d56000..d64fff are the tail's own two) */
 static void *s_fx_self;
 
 int em009_01_fxself_c(uint32_t *regs)

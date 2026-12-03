@@ -108,7 +108,7 @@ int notes_unlock_check_c(uint32_t *regs)
  * package's guests (Desert Seltas in his Queen's quests, always a target there) keep the plain rule of core 3.2.0.
  * GU itself opens no entry by a meeting: its unlock records (0x162d1f8, kinds of 0x554da4: 0 a story flag bit, 1 a
  * quest cleared, 2 an event quest cleared, 3 two quests / flags) name progress only, its intruders' too (Deviljho's
- * entry 70: quest 601 cleared; C, scratch notes_kinds.py), so this rule is ours (a guest has no progress quest of its
+ * entry 70: quest 601 cleared; C), so this rule is ours (a guest has no progress quest of its
  * own in a quest of another package). Nothing else here writes. */
 #define NOTES_SAVE_BITS 128u
 #define NOTES_ZERO_WORD 79u                /* (S+0x36fc - S+0x35c0) / 4: a word of the reserved block's free part

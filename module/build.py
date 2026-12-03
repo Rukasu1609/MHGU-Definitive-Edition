@@ -861,8 +861,8 @@ def stage_alias_of(mp):
 
 
 CLIMB_WALLS = [27, 10]   # [stage] no_climb_walls default: the wall attribute bits of every climb search found in GU's
-                         # classes (bit 10 ledges / climbing walls, bit 27 tall walls; maps/sunken_hollow/notes/
-                         # sunken-hollow.md 31); bit 16 (drop edges, the way down from a ledge) only when listed
+                         # classes (bit 10 ledges / climbing walls, bit 27 tall walls); bit 16
+                         # (drop edges, the way down from a ledge) only when listed
 
 
 def climb_rule(st):

@@ -98,14 +98,14 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
                                         # = G4 questData under a 113NN ID).
                                         # 842 / 10549 / 10550 / 11256 / 11259 (Red Khezu's) and 738 / 10451 / 11142
                                         # (Purple Gypceros', 2026-11-30): no q%07d.arc, no loose questData, no
-                                        # quest_group entry, not in the catalog 0x1595e98 (C, scratch rk/main/qfree.py),
+                                        # quest_group entry, not in the catalog 0x1595e98 (C),
                                         # clear of every quest of the maintainer's #58 (merged 2026-12-01: its frenzy
                                         # quests 430 .. 11377 with 11257 / 11258, 525 / 11315, the Apex 1065 /
                                         # 11381 .. 11394, Tigerstripe's 11376), of the unshipped Berserk Tetsucabra
                                         # work (11141, 11254) and of the 10435..10449 of the Sunken Hollow's local
                                         # builds (10451: the next free hub 4 ID after Blue Yian Kut-Ku's 10450, in no
                                         # worktree's allocations; it replaced 10675 the same day, the placement check
-                                        # of his quest builder: monsters/purple_gypceros/notes/quests.md). 11259
+                                        # of his quest builder). 11259
                                         # replaced Red Khezu's 11257 on 2026-11-30, when #58 took 11257 for a frenzy
                                         # quest: the next G2 ID past #58's 11258, the same check, in no worktree
 quest_slots = [1011009, 1011003, 1011048, 1011049, 1010007, 1010177, 1110009, 1110114, 1110115, 1111011]
@@ -1090,7 +1090,7 @@ upgrade_only = [11430]              # intruder (slot 3) is 0x34d while the apex 
 stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
 
 [[monster]]
-name = "red_khezu"                      # 4U em037, run by 4U's Khezu class with Khezu (monsters/red_khezu/notes/plan.md)
+name = "red_khezu"                      # 4U em037, run by 4U's Khezu class with Khezu
 title = "Red Khezu"
 em_id = 0x103                           # Khezu (em 3) variant 1: GU's own Khezu class runs it (package.toml gu_class); GU
                                         # ships em003_00 only (C: registry pairs 0x1597ea4, the RomFS)
@@ -1116,7 +1116,7 @@ quests = [842, 10549, 10550, 11256, 11259]   # 4U m00810 (caravan 8, Frozen Seaw
                                         # (Sunken Hollow, with Rathian) / m10836 (Frozen Seaway) guild
                                         # 8 = G1 -> hub G2, GU's lowest G Khezu quests (4U Khezu's G1 is m10835). Left
                                         # out: m10512 (its partner Pink Rathian is no GU monster), the Arena and event
-                                        # quests (monsters/red_khezu/notes/quests.md). m10836 was 11257 until #58 took
+                                        # quests. m10836 was 11257 until #58 took
                                         # that ID (2026-11-30, never shipped)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 standin_alt = [0x0e, 10550]             # 4U m10516 has a real Khezu next to him, and GU has no second ID of the Khezu
@@ -1126,7 +1126,7 @@ standin_alt = [0x0e, 10550]             # 4U m10516 has a real Khezu next to him
                                         # names and none of his quests holds; the ID only reaches the loader's arc request
                                         # (its arc loads besides his), the spawn swap and the break rewards (module/main.c,
                                         # items.c), while the battle theme goes by the spawned unit's own ID (C: 0x4e4a0c
-                                        # copies unit +0xb5f0 into the sound entry 0x4e60d4 switches on; notes/quests.md)
+                                        # copies unit +0xb5f0 into the sound entry 0x4e60d4 switches on)
 stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/sunken_hollow, 4U
                                         # m02) for his Sunken Hollow quests 10549 / 11256; his Frozen Seaway quests never
                                         # ask for stage 13 (module/stage_alias.c)
@@ -1166,7 +1166,7 @@ w10 = 3
 w12 = 4
 
 [[monster]]
-name = "purple_gypceros"                # 4U em010, run by 4U's Gypceros class with Gypceros (monsters/purple_gypceros/notes/plan.md)
+name = "purple_gypceros"                # 4U em010, run by 4U's Gypceros class with Gypceros
 title = "Purple Gypceros"
 em_id = 0x109                           # Gypceros (em 9) variant 1: GU's own class uEm009_00 runs it (package.toml
                                         # gu_class); GU ships em009_00 only (C)
@@ -1187,7 +1187,7 @@ quests = [738, 10451, 11142]            # 4U m00708 (caravan 7, Sunken Hollow) -
                                         # C); until 2026-11-30 this was 10675 on hub 6 after q10644, which is GU's Hyper
                                         # Gypceros hunt (record aura 1, C), never built; m10812 (Sunken Hollow) guild 8 =
                                         # G1 -> hub G1 (GU's G1 Gypceros hunts q11109 / q11124; 4U Gypceros' lowest G
-                                        # quest is the G1 Harvest Tour m10808). monsters/purple_gypceros/notes/quests.md
+                                        # quest is the G1 Harvest Tour m10808).
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 standin_alt = [0x10, 10451]             # 4U m10408 has a real Gypceros intruder (68 %), and GU has no second ID of the
                                         # Gypceros class (C: registry pairs): that quest names him by Iodrome (em016_00,

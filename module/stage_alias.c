@@ -69,10 +69,10 @@ int stage_kobj_bcast_c(uint32_t *regs)
  * notes' "flew out of area 3" test, 2026-11-03). The class's vt slot 227 may replace the type afterwards (0x8f3f4..
  * 0x8f40c; Khezu's d12bf0 only on GU stages 7 / 14). It never reaches climbing in battle. The log lists each area
  * move's type on the alias, as read before both, and the floor he stands on (the floor id op 0x51 reads: a move that
- * starts on the Sunken Hollow's area-2 floor-2 / area-3 floor-3 ledge is walked from there, monsters/red_khezu/notes/
- * plan.md "Ceiling"; maps/sunken_hollow/notes/sunken-hollow.md 25 / 27). A flyer's move turned into a walk here
- * also gets no time-out: 0x9549c counts this+0xba28 (the 210-frame limit 0x8d7f4 gives a move that does not reach
- * its exit) for types 0 / 1 / 5 / 6 / 8 only while bit 6 of enemy+0xba44 is clear (0x9571c), and only when 0x817a4
+ * starts on the Sunken Hollow's area-2 floor-2 / area-3 floor-3 ledge is walked from there). A flyer's move turned
+ * into a walk here also gets no time-out: 0x9549c counts this+0xba28 (the 210-frame limit 0x8d7f4 gives a move that
+ * does not reach its exit) for types 0 / 1 / 5 / 6 / 8 only while bit 6 of enemy+0xba44 is clear (0x9571c), and only
+ * when 0x817a4
  * holds (C; its HP ratio at or below a threshold: the weakened monster, S). */
 #define EN_MOVE_HOLD 0x140a        /* u8: bit 4 set -> the mask changes nothing (0x8f3b0..0x8f3bc, C) */
 #define EN_FLOOR     0x1065        /* u8 floor id: byte 5 of the ground record this+0x1060, EMC op 0x51's (0x833a4, S
@@ -158,8 +158,8 @@ int stage_bit26_c(uint32_t *regs)
     return 1;
 }
 
-/* A map's climb rule ([stage] climb_species, no_climb_walls; the user's rule for the Sunken Hollow, 2026-12-01: only
- * Khezu and Red Khezu walk on its walls and ceilings, in every area; maps/sunken_hollow/notes/sunken-hollow.md 31).
+/* A map's climb rule ([stage] climb_species, no_climb_walls; on the Sunken Hollow, as in 4U, 2026-12-01: only
+ * Khezu and Red Khezu walk on its walls and ceilings, in every area).
  * While a quest on the alias runs, a monster whose GU em type (any variant; a small monster never) is not listed
  * finds no climbable wall and sees no hang / cling ceiling. C unless marked.
  * Walls: every climb found in GU's classes starts from the shared wall contact search a6d28 (a6cd8 / a6d04 = 4U
@@ -175,7 +175,7 @@ int stage_bit26_c(uint32_t *regs)
  * next (a drop edge, the way down) and otherwise returns 0, the hop goes on (C for his; S that every class's ledge
  * check falls back the same way: the same code shape in each). Bit 16 is not in the default list: the stage points
  * (exits) of areas 1 (floors 2 / 3), 8 (floor 4, the exit to area 3) and 9 (floor 2) lie on upper floors with
- * bit-16 drop edges, so a monster coming in there needs that way down (scratch rk/noclimb/floors16.py); listing 16
+ * bit-16 drop edges, so a monster coming in there needs that way down; listing 16
  * closes it too (Gypceros' 3/40 / 3/44 climb down a wall there, posture 5 for a moment: d5beac d5c314).
  * Ceilings: the ground probe bdf1c -> 0x49ba8 writes the surface above every frame (rec+0x944 hit, +0x950 its hit
  * record, +0x958 its attribute word, +0x980 its y); the classes' hang / cling tests read the word: bit 3 set for
@@ -284,8 +284,8 @@ int stage_noclimb_posture_c(uint32_t *regs)
     return 0;
 }
 
-/* No fly-out under rock ([stage] walk_areas, the user's rule for the Sunken Hollow, 2026-12-01: a monster flies out of
- * an area only where no rock ceiling is over it; maps/sunken_hollow/notes/sunken-hollow.md 33). C unless marked.
+/* No fly-out under rock ([stage] walk_areas; on the Sunken Hollow, as in 4U, 2026-12-01: a monster flies out of
+ * an area only where no rock ceiling is over it). C unless marked.
  * GU's mCeilingArea (stage_ceiling above) only turns types 0 / 6 into 1 / 5, and those still take off. The move code
  * 0x8d418 (a jump table on the type enemy+0xba4e) runs for type 1 the route follower 0x97130 to the exit's edge point
  * (point_pos exit, variant 0) and there 0x95abc: the area_act_tbl kind-7 script ("fly up": Gypceros' take-off) toward
@@ -443,8 +443,7 @@ int stage_walk_watch_c(uint32_t *regs)
     return 0;
 }
 
-/* Two ports' 4U stage cases on their map's alias (monsters/red_khezu/notes/plan.md and
- * monsters/purple_gypceros/notes/plan.md, "Sunken Hollow AI stage cases"). C unless marked.
+/* Two ports' 4U stage cases on their map's alias. C unless marked.
  * EMC op 0x2a switches on the stage: GU's interpreter (op table 0x837ac: op 42 -> 0x840bc, its opening token ->
  * 0x857dc) reads it through vt slot 39 (0x6bbdc: byte enemy+0x1053) and has 0x8e144 scan the `2a 01 N` cases with
  * kind 17 (0x49224 -> 0x695d4: stage == N), as 4U does (op 42 -> 0x951198: W+0x14b, kind 17). enemy+0x1053 is the
@@ -461,10 +460,10 @@ int stage_walk_watch_c(uint32_t *regs)
  * package's alias runs and reads the host's number: their 4U stage-2 bodies run there, their Primal Forest bodies
  * only on GU's Primal Forest
  * (Purple Gypceros' 10451: no alias, port.h stage_mask). GU's own monsters and every other port keep the host's
- * number (Desert Seltas' and Shrouded Nerscylla's own tables map 4U 2 -> 0xff; GU's monsters on the map:
- * maps/sunken_hollow/notes/sunken-hollow.md "Left for later"). Hook stage_ai_case @0x857f8 (`mov r2, #42; mov r3,
- * #17` before `b 0x8559c` -> 0x8e144): r0 = the enemy (`mov r0, r8` at 0x857f0), the first stack word = the stage
- * just stored (`str r0, [sp]` at 0x857ec), the scan's fifth argument. Only op 0x2a's opening token reaches 0x857dc
+ * number (Desert Seltas' and Shrouded Nerscylla's own tables map 4U 2 -> 0xff; GU's monsters on the map: not
+ * done yet). Hook stage_ai_case @0x857f8 (`mov r2, #42; mov r3, #17` before `b 0x8559c` -> 0x8e144): r0 = the enemy
+ * (`mov r0, r8` at 0x857f0), the first stack word = the stage just stored (`str r0, [sp]` at 0x857ec), the scan's fifth
+ * argument. Only op 0x2a's opening token reaches 0x857dc
  * (the `beq` at 0x840cc), and no other caller of 0x8e144 scans kind 17.
  * GU kept 4U's stage-2 cases as 254 in the classes' own code too, where the stage comes from vt slot 39 itself
  * (`ldr r1, [r0, #0x9c]; blx r1`, then `cmp r0, #254`): Khezu's AI condition 3 (slot 133 d221ec, the twin of 4U
@@ -473,14 +472,13 @@ int stage_walk_watch_c(uint32_t *regs)
  * displace the `blx`: a MID_EXIT before it; monsters/red_khezu/module/em003_01.c), or answers in its place when GU's
  * 254 branch is not 4U's (Purple Gypceros' condition 0: GU's 0-based point numbers against 4U's case numbers; his
  * em009_01.c answers 4U's pick and query, with the map's 4U stage-2 points, maps/sunken_hollow package.toml
- * [patrol]). Their other stage reads hold no 4U stage-2 case (sweep 2026-11-30, monsters/red_khezu/notes/plan.md
- * "Stage reads of the class"): 4U's two classes read W+0x14b only in 0x6ffa74 / 0x701aa8 / 0x703080 (uEm009) and
- * 0x7fcda0 / 0x7fd964 (uEm036; the other hits 0x7ee1a8 / 0x7ee1d0 / 0x6f6b00 / 0x6f6cd8 / 0x7fedbc are
- * uEm034's, uEm007's and uEm038's by the DTI vtables), GU's add their own stage 1 / 7 / 14 cases (d12b1c, d12b8c,
- * d12bf0, d1360c, d565a0; Red Khezu's d1360c entry: his module); the area-behaviour reads (4U 0x7fd964 / 0x703080)
- * are the map's (package.toml [behaviour]), and uEm038's 0x7fedbc hands (stage, area) to 0xc0b4c8, a table of 6
- * callers (stage 2 areas 4 / 5 / 6 -> 1): the MEF ground condition bits of enemy+0xca8
- * (maps/sunken_hollow/notes/sunken-hollow.md 23, CORRECTION), not AI. */
+ * [patrol]). Their other stage reads hold no 4U stage-2 case (sweep 2026-11-30): 4U's two classes read W+0x14b only in
+ * 0x6ffa74 / 0x701aa8 / 0x703080 (uEm009) and 0x7fcda0 / 0x7fd964 (uEm036; the other hits 0x7ee1a8 / 0x7ee1d0 /
+ * 0x6f6b00 / 0x6f6cd8 / 0x7fedbc are uEm034's, uEm007's and uEm038's by the DTI vtables), GU's add their own stage 1 /
+ * 7 / 14 cases (d12b1c, d12b8c, d12bf0, d1360c, d565a0; Red Khezu's d1360c entry: his module); the area-behaviour reads
+ * (4U 0x7fd964 / 0x703080) are the map's (package.toml [behaviour]), and uEm038's 0x7fedbc hands (stage, area) to
+ * 0xc0b4c8, a table of 6 callers (stage 2 areas 4 / 5 / 6 -> 1): the MEF ground condition bits of enemy+0xca8,
+ * not AI. */
 #define STAGE_4U2_GU 254u          /* GU's number for 4U stage 2 (the Sunken Hollow) in both ports' AI tables */
 static const struct { int port; uint32_t value; } s_ai_cases[] = {
     { RED_KHEZU_PORT, STAGE_4U2_GU },        /* em003_01_cmdtbl: g0 s1, g0 s16 (his selector), g1 s7, g1 s87; cond. 3 */

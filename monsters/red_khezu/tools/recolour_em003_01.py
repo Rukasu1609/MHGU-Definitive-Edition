@@ -1,7 +1,7 @@
 """recolour_em003_01.py : Red Khezu's albedo maps = his 4U colours on GU Khezu's (em003_00) sharp maps, through
-tools/recolour_gu.py (Black Diablos' and Blue Yian Kut-Ku's method; the user, 2026-11-29: "genauso bei Red Khezu").
+tools/recolour_gu.py (Black Diablos' and Blue Yian Kut-Ku's method, 2026-11-29).
 
-Why it fits (C, 2026-11-29, scratch rk/): 4U em037's model is em036's (one mesh 579 -> 582 vertices, seam duplicates;
+Why it fits (C, 2026-11-29): 4U em037's model is em036's (one mesh 579 -> 582 vertices, seam duplicates;
 the same materials and texture slots, his MRL differs only in texture indexes, one map fewer), his normal map RGB
 equals Khezu's (only its alpha differs), and of his albedo maps 01_BM (body) and 03_BM (veins) differ from Khezu's,
 02_BM (the veins' blend map) is Khezu's byte for byte. GU em003_00 keeps 4U's materials: its body map em003_00_BM

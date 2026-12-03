@@ -5,7 +5,7 @@ gear_weapons_em003_01.py. Models: build.py step armor (tools/armor4u2gu.py --opa
 pl_{m,f}_<part>{189,190,418,419}).
   gear_em003_01.py          write the sections
   gear_em003_01.py show     print them only
-4U data (C, 2026-11-29, scratch rk/armors.py): Khezu U, the pieces whose 4U create recipes use his High Rank materials
+4U data (C, 2026-11-29): Khezu U, the pieces whose 4U create recipes use his High Rank materials
 (Blademaster IDs head 224, body 225, arms 220, waist 219, legs 221; Gunner = ID + 1, the same recipes), rarity 6, models
 189 / 190; Khezu Z (G rank: head 570, body 574, arms 558, waist 558, legs 566), rarity 8, models 418 / 419, from his G
 materials. No GU armor arc or series has these models, and no GU set is named Khezu U / Z (GU has Khezu, S, R, X, XR).

@@ -1,4 +1,4 @@
-/* em009_01_shots.c: Purple Gypceros' own 4U shots on GU Gypceros' shell families (notes/shots.md). C = read in code,
+/* em009_01_shots.c: Purple Gypceros' own 4U shots on GU Gypceros' shell families. C = read in code,
  * S = strong, G = guess. 4U = MH4U v1.1, GU = MHGU 1.4.
  *
  * 4U (C): Gypceros' class uEm009 runs both species and gives each shot of his its own kind (deadly poison where
@@ -32,7 +32,7 @@
  *     (his copy: kind 0 200, kind 1 700; his PEL u ids 3 / 4 masks 1 / 4). The slope hook above notes a sloped post
  *     of his, a hook in the cloud's param reader (d645b0) gives that cloud 700, and one before its effect post
  *     (0x423138) the sloped mask (section 4).
- * Not ported (DEVIATIONS, notes/shots.md): 4U's ground marker type 3 (0xc07d54 -> 0xc0765c type 8, uEffect008) for
+ * Not ported (DEVIATIONS): 4U's ground marker type 3 (0xc07d54 -> 0xc0765c type 8, uEffect008) for
  * his uShell001 116 / uShell037 7: GU has no uEffect classes and its Gypceros shell classes call no marker (S); the
  * drift of his G-rank cloud kind 5 (700 vs 600): GU's shell52 class has no drift parameter (G).
  * Multiplayer: every machine runs GU's handlers and posts its own shells, as 4U (no net test in its posts, C) and the

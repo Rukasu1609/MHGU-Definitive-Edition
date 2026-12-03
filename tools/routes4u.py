@@ -13,7 +13,7 @@
              ledge take-off test, r1 = 0 from 0x9394cc -> 12/0) answers 1 only in posture 0 / 3 / 4 on ground whose
              word W+0x5f8 has bit 13 and when (W+0x14b stage, W+0x14c area, W+0x5f5 floor) is not listed (C; the
              third byte is the floor id: S). Stage 2: Khezu (2/2/2, 2/3/3), Gypceros (2/3/3), on m02's only bit-13
-             floors (C, maps/sunken_hollow/notes/sunken-hollow.md 25). emd_stage keeps the areas ('no_takeoff').
+             floors (C). emd_stage keeps the areas ('no_takeoff').
     word 17: list form -> 8-B records {u8 area, pad, u16 x3} closed by 0xff: per-area stay timers in frames (GU's
              map_info triples are these / 60, S: same values on GU's own maps).
     word 18: list form -> per area 16-B entries {u8 area, u8 n, u16 0, u32 points, u32 n, u32 extras} closed by 0xff:

@@ -8,7 +8,7 @@ strong, G = guess.
   gear_weapons_em009_01.py show     print the per-weapon summary, the tables and the hooks; write nothing
 
 Lines (C, 4U v1.1 exe, 2026-11-29: the 4U weapons whose recipes use Rubbery Purple Hide(+) / P.Gypceros Wing /
-Fellwing, along the upgrade table's child IDs; scratch rk/lines.py), each from its first weapon of his materials to the
+Fellwing, along the upgrade table's child IDs), each from its first weapon of his materials to the
 end of its branch; standalone lines, no GU weapon record touched, the first weapon forged from the materials of its 4U
 upgrade recipe (the parent left out), every later one an upgrade:
   SnS    Upper Battleaxe -> Deadly Battleaxe -> Gypcer Francisca -> Gypcer Francisca+   (40 41 165 166; parent 39
@@ -18,7 +18,7 @@ upgrade recipe (the parent left out), every later one an upgrade:
   GL     Big Slugger -> Big Slugger+ -> Triple Crown                                  (60 167 168; parent 59 Hard Hitter)
   DB     Terminal Toxin -> Mortal Miasma                                              (41 42; parent 40 Double Tabarzin;
          its child Dual Chameleos is a Chameleos weapon: not ported)
-Names (prompt point 38; check_names): GU's own Gypceros GL 3 is "Hard Hitter / Big Slugger / Triple Crown", so 4U's Big
+Names (check_names): GU's own Gypceros GL 3 is "Hard Hitter / Big Slugger / Triple Crown", so 4U's Big
 Slugger and Triple Crown carry the label " (4U)" (LABEL_4U, Monoblos' GS rule; Big Slugger+ is no GU name).
 Left out (C): the other monsters' lines with one Purple Gypceros part (Bow Wolf Bow / Pox Bow of Yian Garuga, LBG
 Usurper's Crime+ of Zinogre, Bow Khezu Bow III), and Red Khezu's lines that name his materials (Thor Indora / Thor
@@ -46,7 +46,7 @@ STATUS = {1: 6}                          # 4U status -> GU mElement: Poison (Bla
 # -> Rathalos Lash (Stygian Zinogre's Azure -> Rathalos rule)
 SUBSTITUTES = {'B.Tigrex Scale+': 'Tigrex Scale+', 'A.Rathalos Lash': 'Rathalos Lash'}
 # the other ports whose appended materials 4U's recipes name (their data files ship with the core, installed or not; the
-# user's rule 2026-11-29): Black Gravios (Mortal Miasma: B.Gravios Carapace)
+# project's rule 2026-11-29): Black Gravios (Mortal Miasma: B.Gravios Carapace)
 OTHER_PORTS = (('black_gravios', 'items_em005_01'),)
 # GU NN, GU stand-in ID, 4U parent (checked: its children include the line's first weapon), 4U IDs (first weapon, then
 # each upgrade of the previous one), first weapon forged from its 4U upgrade recipe
@@ -114,7 +114,7 @@ def check_pwl(R, exe):
 
 def check_names(R, exe):
     """no 4U name of his weapons is a GU weapon name of the same class (any of its three level names, MsgData 6 i + 0 /
-    2 / 4), in any language, unless LABEL_4U labels it; no labelled name is one either (prompt point 38)"""
+    2 / 4), in any language, unless LABEL_4U labels it; no labelled name is one either"""
     for lang in LANGS_GU:
         lres = gu_arc(R.read('/nativeNX/%s/arc/resident_%s.arc' % (lang, lang)))
         t4 = gear4u.text4u(lang)

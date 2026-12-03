@@ -1,5 +1,5 @@
 /* em003_01.c: Red Khezu (GU Khezu variant 1, ID 0x103): what his 4U code does differently from GU's Khezu class
- * uEm003_00, and his log (prefix "rkport:"). notes/plan.md "Phase 1"; C = confirmed in code, S = strong, G = guess.
+ * uEm003_00, and his log (prefix "rkport:"). C = confirmed in code, S = strong, G = guess.
  *
  * 4U runs him in Khezu's class uEm036 (no uEm037 DTI, C). Its species tests (tools/xref.py 4u em 37 / em 36) and their
  * GU twins in uEm003_00 (ctor d12404, slot 125 d227d0):
@@ -19,10 +19,10 @@
  *    port_quest_run; his posture and ledge state start anew with it), each new action with the AI script that
  *    started it, and each new motion, from slot 125 d227d0 (hook em003_01_act at its entry, `push {r4, r5, r11, lr}`:
  *    r0 = this). His actions come from his own copy of GU's em003_00 AI table (em003_01_cmdtbl, only g1 s87 changed:
- *    point 7), whose variant-1 branches are 4U em036_cmd's em-37 bodies (op 0x92 else, C: notes/plan.md).
+ *    point 7), whose variant-1 branches are 4U em036_cmd's em-37 bodies (op 0x92 else, C).
  * 4. His 4U Sunken Hollow stage cases (GU's 254 = 4U stage 2, which never matches: on the alias the stage byte is the
  *    host's 13): the core's hook stage_ai_case (module/stage_alias.c) makes op 0x2a read 254 for him while his map's
- *    alias runs (10549, 11256), C (notes/plan.md "Sunken Hollow AI stage cases"). The class's AI condition 3 (op 0x6f
+ *    alias runs (10549, 11256), C. The class's AI condition 3 (op 0x6f
  *    query 3 -> slot 133 d221ec, the twin of 4U 0x7fcda0) reads the stage itself: work+0x1c > 600 on 4U stage 2 area 2
  *    (and 4 area 5), else > 1200 (4U 0x7fcfa0 / 0x7fcf9c; GU d2242c / d22428 / d22424 hold the same, its cases 254 /
  *    14). work+0x1c is his time on the ceiling, not a height (C): the class's per-frame slot d13738 (4U slot 40
@@ -31,20 +31,20 @@
  *    Hook em003_01_cond3 at d22294 (the case's `ldr r0, [r4]; ldr r1, [r0, #0x9c]`, r4 = this, before the vt
  *    slot 39 call) jumps to the 254 branch d223c8 when the core's port_ai_stage gives him 254, so his alias's area 2
  *    takes 4U's 600. His g0 s9 / s21 / s29 open with it (C).
- * 5. His ceiling / wall log (in em003_01_act, no change to the game; notes/plan.md "Ceiling"): each change of his
+ * 5. His ceiling / wall log (in em003_01_act, no change to the game): each change of his
  *    posture rec+0x1ba (0 ground, 1 in the air (S), 5 wall: 0xbc8b0 pitches him 0xC000, 6 ceiling: 0xbc8b0 makes the
  *    ceiling hit his ground, C) with the action and script that changed it, his area, the floor byte op 0x51 reads, his
  *    position, the ceiling query's answer and the wall / ceiling timers. The paths onto a wall or the ceiling are the
  *    class's own in both games (4U 0x7fb1d8 / 0x7fd034 / 0x7eff6c, GU d14e68 / d17368: 3/36, 3/66, 3/67, 7/48; 3/24,
  *    3/35, 3/91 -> 3/86, his 7/86 -> 7/88; at the area's height limit uEnemy's slot 251 0x75444 = 4U 0x955a10: 0/8),
  *    so the log tells which one a test saw.
- * 6. His entry (C unless marked; notes/plan.md "Stage reads of the class"): GU's spawn reset 0xb8c54 asks vt slot 137
+ * 6. His entry (C unless marked): GU's spawn reset 0xb8c54 asks vt slot 137
  *    for the entry action in its entry case (b9158 -> b924c, then 0x75574 starts the action, S for the name), the
  *    twin of 4U's slot 54 (both write category 12 / number 0 and put y at the area's height limit + the same
  *    constant; Desert Seltas' notes/plan.md: 4U 0x7890a8 / GU 0xfc96dc). 4U's Khezu slot 54 0x7fda70
  *    reads no stage: the quest's spawn x / z stay. GU's d1360c switches on vt slot 39 and on stages 7 and 14 first
  *    puts a fixed x / z, angle and target vector of its own (14: x -1966, z 2456; GU's Khezu quests on stage 14 all
- *    spawn in area 6, scratch rk/final/gukz14.py), whatever the area. The entry case runs only for a spawn of kind 1
+ *    spawn in area 6), whatever the area. The entry case runs only for a spawn of kind 1
  *    or 5 (the switch at b9124 on the spawn kind rec+0x1a5, passed by 0x5ed44 on the unit's first frame; 0x5f3b0
  *    writes it from the spawn entry's +0x11 at 0x5f678, or 1 on other paths); a boss at the quest's start has kind 0
  *    (the quest setup 0x5fcb4 writes +0x11 = 0 at 0x5fe8c and 0x5f3b0 takes the 0x5f678 path, S), so b926c
@@ -58,8 +58,8 @@
  *    start target, so it acts only if that one ever enters anew; GU's Khezu in GU's own quests keeps GU's point).
  *    The yaw kept is the quest's (setEmMain +0x10, 4U's spawn angle since the same day:
  *    tools/build_em003_01_quest.py docstring "Spawns").
- * 7. The Sunken Hollow's ledges (log only, in em003_01_act; notes/plan.md "Ceiling", "The ledges of the Sunken
- *    Hollow"). His own AI table (manifest field 37, tools/ai_em003_01.py) is GU's with 4U's g1 s87 stage-2 case back
+ * 7. The Sunken Hollow's ledges (log only, in em003_01_act). His
+ *    own AI table (manifest field 37, tools/ai_em003_01.py) is GU's with 4U's g1 s87 stage-2 case back
  *    as case 254: on every think without an area move set up, on area 2's floor 2 or area 3's floor 3 he walks to
  *    4U point 1 / 3, jumps onto the ceiling (g1 s68: 2/12, 2/14, 3/91 when AI condition 1 finds a ceiling, else 7/79
  *    / 7/78), and on the ceiling 3/92, then g1 s86's crawl toward point 0 / 2 (3/96 or 3/93: d185a8 / d16184 keep
@@ -268,8 +268,8 @@ int em003_01_entry_c(uint32_t *regs)
     uint32_t stage;
     int gu_khezu;
     if (!self || !(rec = REC(self))) return 0;
-    /* him, or GU's Khezu in one of his quests (10550's first target, 4U m10516 area 6 at (-60, -1000), C, scratch
-     * rk/final/spawn14.py: a start boss, which takes no entry (point 6), so only should it ever enter anew; GU's
+    /* him, or GU's Khezu in one of his quests (10550's first target, 4U m10516 area 6 at (-60, -1000), C:
+     * a start boss, which takes no entry (point 6), so only should it ever enter anew; GU's
      * Khezu in GU's quests keeps GU's point) */
     gu_khezu = FIELD(uint16_t, self, EN_ID) == RED_KHEZU_STANDIN_ID && port_running_quest(0) == RED_KHEZU_PORT;
     if (!ours(self) && !gu_khezu) return 0;

@@ -1,12 +1,12 @@
 """tune_em009_01.py : Purple Gypceros' 4U values in the dttune block tools/dt_convert.py does not convert (it leaves GU's
-there), for build_em009_01_arc.py (Blue Yian Kut-Ku's unconverted_blocks rule; the phase-1 study 2026-11-29, notes/plan.md).
+there), for build_em009_01_arc.py (Blue Yian Kut-Ku's unconverted_blocks rule; the phase-1 study 2026-11-29).
 
 4U em009 and em010 differ in 1 emd byte and 10 etd bytes (C, raw diff): emd +0x11 (1 -> 2, dtbase 0x1a) and etd words 5
 (part 7 durability 130 -> 150), 7 (hitzone row 6) and 8 (alternative hitzone row 0) are converted by dt_convert and carried
 by build_em009_01_arc.py's dt_merge. The one left is etd word 24 (u16 150 + 5 pairs of u8; GU 0xbeecc, role G; Black
-Gravios' UNCONV_AT), at GU em009_00_dttune 0x396 (C, scratch rk/tune.py): 4U Gypceros 25/30 20/25 18/22 15/20 15/20, his
+Gravios' UNCONV_AT), at GU em009_00_dttune 0x396 (C): 4U Gypceros 25/30 20/25 18/22 15/20 15/20, his
 20/25 20/25 15/18 15/20 15/20, GU 25/30 20/25 20/25 15/20 15/20 (GU retuned the third pair). A value GU kept from 4U
-Gypceros takes his, a retuned one is scaled by his / Gypceros' (rounded): the user's "MHGU level" rule.
+Gypceros takes his, a retuned one is scaled by his / Gypceros' (rounded): the project's "MHGU level" rule.
 """
 import os, sys
 

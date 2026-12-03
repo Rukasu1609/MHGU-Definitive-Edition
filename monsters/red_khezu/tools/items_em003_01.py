@@ -3,7 +3,7 @@ TBLA + TXTA (his 4 items APPENDED after Blue Yian Kut-Ku's, notes/items-append.m
 tools/items4u.py).
   items_em003_01.py          write the sections
   items_em003_01.py show     print them only
-Materials (C, 2026-11-29: 4U item names and his carve / shiny / break tables, notes/plan.md): the 4U items named for
+Materials (C, 2026-11-29: 4U item names and his carve / shiny / break tables): the 4U items named for
 Red Khezu, in 4U ID order -> GU 3082..3085 (allocations.toml red_khezu items): Alluring Hide and Webbing (High Rank),
 Glosshide and Fellwing (G rank). GU category: the most common category of the GU items with the same icon.
 Break rewards (C): 4U lookup items4u.breaks_em of em 37 (the Khezu family table: em 36's groups 4..7 are his rows, em

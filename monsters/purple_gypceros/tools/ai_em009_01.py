@@ -1,7 +1,6 @@
 """ai_em009_01.py : Purple Gypceros' own AI table enemy\\cmd_tbl\\em009_01_cmdtbl (manifest field 37), for
-build_em009_01_arc.py: GU's em009_00_cmdtbl with one script changed, g0 s1, which gets 4U's stage-2 case back (notes/
-plan.md "The wall in area 3"; 2026-12-01, after test 5) and its stage-3 case (notes/plan.md "No-target think on the
-Primal Forest", 2026-12-01). C unless marked.
+build_em009_01_arc.py: GU's em009_00_cmdtbl with one script changed, g0 s1, which gets 4U's stage-2 case back
+(2026-12-01, after test 5) and its stage-3 case (2026-12-01). C unless marked.
 
 g0 s1 is the think with no hunter to fight: g0 s0 (GU's and 4U em009_cmd's, equal but GU's area-move ops) goes there
 when he is not in battle (op 0x0a, the battle state rec+0x2c0, not 1) or in battle when op 0x11 finds no target in

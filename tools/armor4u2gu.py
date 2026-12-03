@@ -160,12 +160,12 @@ def pick_template(idx, m, alpha=False):
 
 
 # GU w7 alpha test (mrl_build W7_*): the nearest-template search ignores it, as the weapons' did (weapon4u2gu gu_w7
-# notes: Dalamadur's opaque weapon bodies lost most of their surface). Armor (Red Khezu, user's test 1, 2026-11-30:
-# "the Khezu Z Blademaster helm shows nothing but a small red dot"): 4U m_helm418's opaque 'XfB_E1__m00_..._env_'
+# notes: Dalamadur's opaque weapon bodies lost most of their surface). Armor (Red Khezu, test 1, 2026-11-30: the
+# Khezu Z Blademaster helm showed only a small red dot): 4U m_helm418's opaque 'XfB_E1__m00_..._env_'
 # (BSSolid, w7 bit 24 clear) had no exact pair and took f_helm280 mat 1 (alpha test, reference 128, FTransparencyAlpha),
 # and its albedo alpha (4U's specular mask) is under 128 on 98.8 % of the texels: the helm was cut away but a few
 # spots. The same fault on m_arm419 (99.2 %), m_wst419 (4U reference 0 -> 128, 98.9 %), m_leg419 (0 -> 15, 46.1 %)
-# and Purple Gypceros' m_body146 (0 -> 128, 89.4 %), C (scratch rk/t1/alphachk.py). --alpha-test-4u (opt-in, off =
+# and Purple Gypceros' m_body146 (0 -> 128, 89.4 %), C. --alpha-test-4u (opt-in, off =
 # every earlier build byte for byte): weapon4u2gu's rule, a BSSolid 4U material without an exact pair only takes
 # templates whose alpha test equals its own, and an alpha test in both takes 4U's reference (convert).
 _GW7 = {}

@@ -1,5 +1,5 @@
 """shots_em009_01.py : Purple Gypceros' own 4U shots as copies of GU Gypceros' six shell families, for
-build_em009_01_arc.py (module/em009_01_shots.c swaps each copy in for his requests; notes/shots.md). C = read in code /
+build_em009_01_arc.py (module/em009_01_shots.c swaps each copy in for his requests). C = read in code /
 data, S = strong, G = guess. 4U = MH4U v1.1, GU = MHGU 1.4.
 
 4U (C, the phase-1 study and its verify, re-read 2026-11-30): Gypceros' class uEm009 runs both species and picks the

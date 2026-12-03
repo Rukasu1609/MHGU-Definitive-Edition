@@ -7,7 +7,7 @@ file section FILE.
       gen/FILE.sec                         (data file section FILE: manifest + file table, tools/portdata.py)
 
 Layout = GU's own variant arcs: the variant's own files under enemy\\em003\\em003_01\\..., the files it shares with
-variant 0 under em003_00's paths and file IDs. GU's class uEm003_00 runs it (variant byte 1, notes/plan.md). 4U runs Red
+variant 0 under em003_00's paths and file IDs. GU's class uEm003_00 runs it (variant byte 1). 4U runs Red
 Khezu on Khezu's class and files (C, 2026-11-29): em037.arc ships 85 of em036.arc's 92 files byte for byte (motions,
 camera, Khezu's effects, sounds, AI table), and em037's attackdata, hitsize, bodydata, cambodydata and visibility rows
 equal em036's. His own:
@@ -70,25 +70,25 @@ EXTRA_ORDER = ['shell01', 'shell00']    # own files without a manifest field, ID
                                          # family 101 (RK_SHELL00_FILE; shots_em003_01.py)
 OWN_LATE = [37, 43]                      # own manifest fields added after the extras, IDs after theirs (append only):
                                          # 37 = his AI table (tools/ai_em003_01.py), 43 = his area_select (below)
-# His next areas on GU's Frozen Seaway (map 14 = 4U stage 4; 842 / 10550 / 11259; notes/plan.md "Routes"): GU
+# His next areas on GU's Frozen Seaway (map 14 = 4U stage 4; 842 / 10550 / 11259): GU
 # em003_00's area_link hops, stay areas, eating / sleeping areas and stay timers there are 4U em037's (asserted,
 # routes4u.gu_against_4u), its area_select is not (area 3 coming from 6: GU 6, 4U 4; area 4 with no area before: GU 5,
 # 4U 3): his own copy with the map-14 records from 4U's routing (routes4u.select_file), GU's other maps untouched. On
 # the Sunken Hollow the map's em003_00 copy serves this field too (its package.toml [port_routes]).
 SELECT_PATH, SELECT_TYPE = 'enemy\\area_select\\em003_01', 0x15E98D21
 ROUTE_MAP, ROUTE_4U, ROUTE_STAGE = 14, 'em037', 4       # GU map, 4U data class (em037 = em036 there, C), 4U stage
-ROUTE_EAT, ROUTE_SLEEP = 5, 6                           # 4U uEm036 slot 66 0x7fd964 on stage 4 (notes/plan.md)
+ROUTE_EAT, ROUTE_SLEEP = 5, 6                           # 4U uEm036 slot 66 0x7fd964 on stage 4
 SHOTS_C = os.path.join(MON, 'module', 'em003_01_shots.c')
 SHELL_TABLE_GOT = 0x48C404 + 0x13B1450   # GU shell table pointer (0x48c388: rows of 12 B {class, param DTI, file ID})
 DTI_EMBASE01 = 0x188CB88                 # the core shell request's param class (module/shell.c DTI_PARAM)
 DTI_EMBASE00 = 0x188CAE8                 # cSetupParamEmBase00 (GU family 101's param class, uShellEm003_sp_00)
 DT_DIR = os.path.join(ROOT, 'dump/converted/em037')            # build.py step dt
-# His look (the user, 2026-11-29: "Wir gehen nun genauso bei Red Khezu und Purple Gypceros vor", after Black Diablos and
+# His look (2026-11-29: the method of Black Diablos and
 # Blue Yian Kut-Ku). In 4U Red Khezu IS Khezu's model with other albedo maps (C: recolour_em003_01.py), so he is built as
 # Capcom built him, on GU's Khezu: GU em003_00's MOD, MRL (lighting, normal and specular maps, the veins' blend map) and
 # XFS under his paths, its body and vein albedo maps in his own 4U colours with GU's luminance detail
 # (tools/recolour_gu.py). GU's model has no 4U frenzy look (group 50, the Virus material), nothing to hide.
-# DEVIATION from his 4U textures (GU's resolution and painted detail) by the user's wish; his colours stay 4U's.
+# DEVIATION from his 4U textures (GU's resolution and painted detail) by choice; his colours stay 4U's.
 OWN_TEX = ('em003_00_03_BM', 'em003_00_02_BM', 'em003_00_NM_MIRROR', 'em003_00_BM', 'em003_00_BM+A')   # GU's arc order
 
 

@@ -3,7 +3,7 @@ sections TBLA + TXTA (his 4 items APPENDED after Red Khezu's, notes/items-append
 (tools/portdata.py, tools/items4u.py).
   items_em009_01.py          write the sections
   items_em009_01.py show     print them only
-Materials (C, 2026-11-29: 4U item names and his carve / shiny / break tables, notes/plan.md): the 4U items named for
+Materials (C, 2026-11-29: 4U item names and his carve / shiny / break tables): the 4U items named for
 Purple Gypceros, in 4U ID order -> GU 3086..3089 (allocations.toml purple_gypceros items): Rubbery Purple Hide and
 P.Gypceros Wing (High Rank), Rubbery Purple Hide+ and P.Gypceros Fellwing (G rank). GU category: the most common
 category of the GU items with the same icon.

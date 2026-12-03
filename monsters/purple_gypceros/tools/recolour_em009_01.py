@@ -1,8 +1,7 @@
 """recolour_em009_01.py : Purple Gypceros' albedo map = his 4U colours on GU Gypceros' (em009_00) sharp map, through
-tools/recolour_gu.py (Black Diablos' and Blue Yian Kut-Ku's method; the user, 2026-11-29: "genauso bei ... Purple
-Gypceros").
+tools/recolour_gu.py (Black Diablos' and Blue Yian Kut-Ku's method, 2026-11-29).
 
-Why it fits (C, 2026-11-29, scratch rk/): 4U em010's model is em009's (the same meshes and materials), his normal map
+Why it fits (C, 2026-11-29): 4U em010's model is em009's (the same meshes and materials), his normal map
 em010_01_NM_MIRROR is Gypceros' byte for byte and only his albedo em010_01_BM differs: in 4U Purple Gypceros is
 Gypceros' model with another albedo map. GU em009_00 keeps 4U's materials on one 1024 x 1024 map em009_00_BM (body,
 wing, light, eye, and GU's added eye_add, which sits where 4U's eye meshes are). So his colour comes from his own 4U

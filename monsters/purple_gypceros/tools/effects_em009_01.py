@@ -1,7 +1,6 @@
 """effects_em009_01.py : Purple Gypceros' own effects for build_em009_01_arc.py: his PEL u (manifest field 17) = GU
 em009_00u naming his copies of GU's shot and glow EFLs (em009_01_000 / 001 / 002 / 010, every unit in his 4U colour),
-his gas clouds' EFLs and his charged crest's record, and his 4U EFLs em010_000 / 201 / 202 / 203 converted
-(notes/shots.md).
+his gas clouds' EFLs and his charged crest's record, and his 4U EFLs em010_000 / 201 / 202 / 203 converted.
 C = read in code / data, S = strong, G = guess. 4U = MH4U v1.1, GU = MHGU 1.4.
 
 The mouth glow (C): 4U slot 39 0x6fbb7c stores a per-species RGBA at this+0xc78+0x34, inside the MEF player
@@ -16,27 +15,27 @@ any variant. His glow: his copy em009_01_000 of the file with every unit in his 
 his 4U glow 521046), named by his records 200 / 220 / 280; their colours by the same rule (200 / 220 switch off as
 GU's: unused).
 The shots (C): 4U's uShell001 and uShell012 kinds of his take the code colour 690f41 where Gypceros' take 9646ff (the
-static initializers 0xd34794 -> 0x10ba3fc and 0xd36b48 -> 0x10bb4e8, emulated in the phase-1 study: scratch u001col.py /
-u012col.py; set on the flight and impact effects by 0xc48378, uShell001 0xc4c680 / 0xc4f054), on EFLs with a
-code-colour block (em009_001 flight, em009_002 ground, em009_011 wall: asserted). GU keeps 9646ff at factor 1.0 in
+static initializers 0xd34794 -> 0x10ba3fc and 0xd36b48 -> 0x10bb4e8, emulated in the phase-1 study; set on the flight
+and impact effects by 0xc48378, uShell001 0xc4c680 / 0xc4f054), on EFLs with a code-colour block (em009_001 flight,
+em009_002 ground, em009_011 wall: asserted). GU keeps 9646ff at factor 1.0 in
 em009_00u list 2 ids 0 / 1 / 2 (em009_00_001 / 002 / 010; GU's shell00 / shell13 kinds post 0 / 2 / 1, shell01 kind 0
 posts 1: their ef files, asserted) with the colour switch off (asserted): Capcom baked Gypceros' purple into every unit
 of the three files, particles and model units alike, and the record colour reaches nothing. His records name his
 copies (SHOT_COPY) with every unit in his 4U colour; 690f41 stays in them, unused as GU's 9646ff.
-The screen rule (C for 4U's numbers, S for the reading of Capcom's purples; notes/shots.md "His shots' colour"): 4U
+The screen rule (C for 4U's numbers, S for the reading of Capcom's purples): 4U
 draws the four files' units grey (a2a2a2, the glow's 8d8d8d; colour mode 0, no colour curves) times the code colour
 (0xc48274), at Intensity 1 = x2 (efl4u2gu UNIT_INTENSITY) but em009_001's first unit, on grey textures (every Intensity-1
 unit samples cm000_GSM, LA8). At a white texel his spit is 841252 (132, 18, 82), his glow 521046 (82, 16, 70);
 Gypceros' be58ff / 881cff, their blue clamped at 255 (screen_4u). GU draws Capcom's purples on textures, vertex colours
 and material colours without colour (textures and vertex colours asserted, the materials' colour constants all white /
-grey: scratch rk/pcol/mrlcol.py), so a unit's colour words alone give its hue; their blue is always the largest
+grey), so a unit's colour words alone give its hue; their blue is always the largest
 channel. his_colour reads a GU unit as a level of Gypceros' 4U colour by its blue (blue / 255, Gypceros' 4U blue at
 that level) and gives him that level of his 4U colour: 4U's hue in every unit, 4U's brightness where Capcom's blue is
 full, Capcom's darker parts as dark as Capcom made them.
 The gas clouds (C): 4U's uShell037 effect table 0x102f538 gives his kinds their own EFLs: 1 / 3 em010_000 (Gypceros' 0 /
 2: em009_006), 5 em010_202 (4: em009_201), 7 em010_203 (6: em009_202). The table's word +4 (-1) is not the post's
 element mask: the init 0xc836a8 sets the effect request's mask +0x10 (0xc0ca90's request, posted by 0xc08628 ->
-0xc07528 -> 0xafd76c) by kind and by the request's flat flag +0xf3 (notes/shots.md): kinds 0 / 1 mask 1 on flat ground
+0xc07528 -> 0xafd76c) by kind and by the request's flat flag +0xf3: kinds 0 / 1 mask 1 on flat ground
 and 2 on a slope (0xc839dc), kinds 2 / 3 4 / 8 (0xc839c4, jump table 0xc837b4), kinds 4 / 5 / 8 1 (0xc839ec), kinds 6 /
 7 1 (their own request, 0xc83834). em009_006 and his em010_000 hold four sets of four elements (element words 1 / 2 / 4
 / 8) and one element for all (-1): one cloud look per rank and ground (asserted). GU's cloud families post list-2 ids 3
@@ -49,7 +48,7 @@ cloud EFLs has a colour block (asserted),
 so 4U draws them in their own colours (uShell037's code colours 642341 / 503cce, 0xc83bbc, reach nothing: S); GU's
 records carry 9646ff (ids 10 / 20) or its default black at 0.5 (3 / 4): his take no tint (white at factor 0, the Desert
 Seltas rule, porting guide). Everything else in em009_00u stays GU's (ids, transforms, the other records).
-His charged crest (C unless marked; notes/shots.md "His charged crest", module/em009_01.c section 6): while charged
+His charged crest (C unless marked; module/em009_01.c section 6): while charged
 (work+0x4d, set by his 1/37 only), 4U slot 48 posts an effect on him every 12 frames (accumulator work+0x50) through
 0xc08698 with a request built on the stack (0x70258c..0x702724, CHARGE_FX): group +6 23, element +8 15 (the EFL table
 0xef895c: em010_201, his own file, one particle unit on the common cm000 sprite, no colour block, element words -1),
@@ -143,7 +142,7 @@ CHARGE_ID, CHARGE_JOINT, CHARGE_POS = 2315, 3, (0.0, 100.0, 75.0)
 # the record's tail (bytes 0x34.. of the 160) from GU's own em009_00u list-2 record 1120: uEnemy 0xa4274's enraged
 # effect, posted by code on Gypceros' joint 3 through the same request this+0xb640 with no handle (docstring)
 CHARGE_TAIL_FROM = (1120, 'effect\\cm\\cm200_007')
-# His clouds' effect model (user's test 1, 2026-11-30: "when it lands on the ground it is white from the texture"; C
+# His clouds' effect model (test 1, 2026-11-30: white from the texture once on the ground; C
 # unless marked): 4U ef_em009 (em009.arc / em010.arc, Gypceros' and his) has 4 mesh groups, 0 / 1 on material 0
 # 'XfB_0__m00_1' (BSSolid) and 2 / 3 on material 1 (BSBlendAlpha); groups 0, 1 and 3 have no vertex colour (format
 # 0x82917009). His em010_000 (clouds 1 / 3, every landing of his spit) draws groups 0 / 1 in its four model units,

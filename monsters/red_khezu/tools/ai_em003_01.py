@@ -1,6 +1,6 @@
 """ai_em003_01.py : Red Khezu's own AI table enemy\\cmd_tbl\\em003_01_cmdtbl (manifest field 37), for
-build_em003_01_arc.py: GU's em003_00_cmdtbl with two scripts changed, g1 s87 (notes/plan.md "Ceiling", "The ledges
-of the Sunken Hollow"; 2026-11-30) and g0 s1 (notes/plan.md "No-target think"; 2026-12-01), each with 4U's stage-2
+build_em003_01_arc.py: GU's em003_00_cmdtbl with two scripts changed, g1 s87 (2026-11-30) and g0 s1
+(2026-12-01), each with 4U's stage-2
 case back as 254 and g0 s1 also with 4U's stage-4 case as 14. C unless marked.
 
 g1 s87 is the way down from an upper ledge: GU's root g0 s0 (and 4U's em036_cmd g0 s0) calls it on every think that
@@ -17,14 +17,14 @@ s87 (em036_cmd, the table em037.arc ships, C):
 GU's s87 keeps only its own stage-14 case (area 6 on floor 2: g1 s68, g1 s52, no walk targets: GU em003_00's
 area_patrol has no key-127 record at all). This table: s87 = GU's STAGE switch with 4U's stage-2 case as case 254 (GU's
 number for 4U stage 2 in this table, which the core's stage_ai_case gives him on his own map's alias, module/
-stage_alias.c) in front of GU's stage-14 case (kept: 4U's stage-4 walk targets are not in GU's data, notes/plan.md
-"Stage reads of the class"). The walk targets are 4U's stage-2 points, which the Sunken Hollow's em003_00 area_patrol
+stage_alias.c) in front of GU's stage-14 case (kept: 4U's stage-4 walk targets are not in GU's data).
+The walk targets are 4U's stage-2 points, which the Sunken Hollow's em003_00 area_patrol
 copy carries as map-13 key-127 records at 4U's numbering (maps/sunken_hollow package.toml [patrol]; GU's walk op reads
 them through 0xb3d5c with the stage from vt slot 39, 13 on the alias). Asserted: the 4U case uses only ops 0x07 / 0x51
 / 0x01 (`00 05 08 n`) / 0x14 (s68, s52), GU's s68 / s52 / s86 equal 4U's (so the called bodies are 4U's).
 
 g0 s1 is the think with no hunter to fight (GU's root g0 s0 goes there as Gypceros' does: out of battle, or in
-battle when target slot 0 is empty; monsters/purple_gypceros/notes/plan.md "The wall in area 3"). GU's is the bare
+battle when target slot 0 is empty). GU's is the bare
 patrol on every stage and area (`4e 00, 4e 02, 96 00 00, 4e ff, 97 00`: GU's patrol ops 0x96 / 0x97, whose walk runs
 his area_act_tbl scripts, entry 6: wait g1 s100, move g1 s101, sleep g1 s102, rest g1 s103; and whose start 0x8a7fc
 also does GU's sleep / rest walk: this+0x1404 bit 7 / 8 with the area in map_info's sleep / eat mask -> move types 129

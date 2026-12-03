@@ -1,6 +1,6 @@
 """effects_em003_01.py : Red Khezu's own motions and their effects for build_em003_01_arc.py: motion bank 2 (manifest field 6)
-= GU em003_00_2 + his six 4U animations, and its PSL (field 20) = GU's + their entries (the phase-1 study 2026-11-29,
-notes/plan.md "Motions and effects").
+= GU em003_00_2 + his six 4U animations, and its PSL (field 20) = GU's + their entries (the phase-1 study
+2026-11-29).
 
 Why (C): GU em003_00's bank 2 has 76 slots, 4U em036_2 (shared by Khezu and Red Khezu in 4U) 91; the only non-empty 4U
 animations GU lacks are 0x252, 0x254, 0x255, 0x257, 0x259 and 0x25a, exactly his own moves, which GU's handlers still ask

@@ -7,7 +7,7 @@ by module/gear.c). Tables, 4U records and the rules every monster shares: tools/
   gear_weapons_em003_01.py show     print the per-weapon summary, the tables and the hooks; write nothing
 
 Lines (C, 4U v1.1 exe, 2026-11-29: the 4U weapons whose create or upgrade recipes use Alluring Hide / Webbing /
-Glosshide / Fellwing, along the upgrade table's child IDs; scratch rk/lines.py). Each branches off a Khezu weapon in 4U
+Glosshide / Fellwing, along the upgrade table's child IDs). Each branches off a Khezu weapon in 4U
 (the parent below); standalone lines, no GU weapon record touched, the first weapon forged from the materials of its 4U
 upgrade recipe (the parent left out) unless it has a create recipe, every later one an upgrade:
   GS     Blood Sword -> Blood Shock                              (144 145; parent 13 Khezu Shock Full; its create recipe)
@@ -21,11 +21,11 @@ Other ports' materials (OTHER_PORTS): 4U's recipes name Purple Gypceros' (Thor I
 Rigindora: Rubbery Purple Hide+), Black Diablos' (Blood Thunder: B.Diablos Chine), Black Gravios' (Bloodied Dynamo, Blood
 Flute, Brute Flute: B.Gravios Carapace / Crown) and Stygian Zinogre's (Bleeding Basher: S.Zinogre Carapace). The items
 exist with the core whether those packages are installed or not (every registered data file ships with it), so the
-recipes stand as in 4U (the user, 2026-11-29: the ported monsters count). GU lacks three (SUBSTITUTES, G).
+recipes stand as in 4U (the project's rule, 2026-11-29: the ported monsters count). GU lacks three (SUBSTITUTES, G).
 Left out (C): the CB lines Sentinel Blade / K. Captain's Blade, which GU has itself (GU CB 12 / 13; one Red Khezu part in
 a 4U upgrade each), Sonic Glass (an HH record past the class's upgrade table).
 Data: affinity, defense, slots, rarity, price, bowgun ammo = the 4U records'. Raw and element = the 4U records' on GU's
-balance (weapons4u.gu_scale, prompt point 37). Sharpness: entries GU holds take its row, the others keep their 4U row in
+balance (weapons4u.gu_scale). Sharpness: entries GU holds take its row, the others keep their 4U row in
 KIRX with the nearest GU row as the fallback (the Desert Seltas' rule).
 Stand-ins (records copied, then every 4U field set): GU Khezu's weapon of each class (C: the GU record of the 4U parent's
 model): GS 7 Khezu Shock Sword, SnS 22 Khezu Razor, Hammer 37 Bag o' Horrors (model 10 = 4U Purse Bop), LBG 22 Khezu
@@ -52,8 +52,9 @@ STATUS = {}
 # (GU Rathalos' HR wing, G), Ioprey Piel (4U G Ioprey hide) -> Ioprey Shard (GU's G Ioprey material, G)
 SUBSTITUTES = {'Cosmicite Ore': 'Meldspar Ore', 'A.Rathalos Wing': 'Rath Wingtalon+', 'Ioprey Piel': 'Ioprey Shard'}
 # the other ports whose appended materials 4U's recipes name (their data files ship with the core, installed or not;
-# the user, 2026-11-29: the ported monsters count): Purple Gypceros (Thor Indora / Rigindora), Black Diablos (Blood
-# Thunder: B.Diablos Chine), Black Gravios (Blood Flute, Brute Flute, Bloodied Dynamo: B.Gravios Carapace / Crown),
+# the project's rule, 2026-11-29: the ported monsters count): Purple Gypceros (Thor Indora / Rigindora), Black Diablos
+# (Blood Thunder: B.Diablos Chine), Black Gravios (Blood Flute, Brute Flute, Bloodied Dynamo: B.Gravios Carapace /
+# Crown),
 # Stygian Zinogre (Bleeding Basher: S.Zinogre Carapace)
 OTHER_PORTS = (('purple_gypceros', 'items_em009_01'), ('black_diablos', 'items_em007_02'),
                ('black_gravios', 'items_em005_01'), ('stygian_zinogre', 'items_em057_01'))
@@ -130,7 +131,7 @@ def check_pwl(R, exe):
 
 def check_names(R, exe):
     """no 4U name of his weapons is a GU weapon name of the same class (any of its three level names, MsgData 6 i + 0 /
-    2 / 4), in any language, unless LABEL_4U labels it; no labelled name is one either (prompt point 38)"""
+    2 / 4), in any language, unless LABEL_4U labels it; no labelled name is one either"""
     for lang in LANGS_GU:
         lres = gu_arc(R.read('/nativeNX/%s/arc/resident_%s.arc' % (lang, lang)))
         t4 = gear4u.text4u(lang)
