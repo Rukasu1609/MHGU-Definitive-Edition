@@ -4,6 +4,7 @@
 name = "apex"
 kind = "monster"
 title = "Apex"
+icon_4u = 122              # the installer's icon: 4U's red OUTBREAK icon of Apex quests (tools/ui_icons.py)
 version = "0.0.2"          # bump on every published change of its files
                            # 0.0.2 (2026-11-30): + 11394 (4U m11018, Apex Tigrex on Sunken Hollow), requires
                            # sunken_hollow; items moved to 3079..3081 (the frenzy package's Wystones took

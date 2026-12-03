@@ -9,6 +9,7 @@ kind = "utility"           # a shared package (shared/<name>): the installer's U
 card = true                # ... and ticked like a monster: its own installer card (release.py writes `card` into the
                            # manifest; an installer that does not read it installs the package only when required)
 title = "Frenzy"
+icon_4u = 88               # the installer's icon: 4U's purple OUTBREAK icon of frenzy quests (tools/ui_icons.py)
 version = "0.1.2"          # bump on every published change of its arcs or quests
                            # 0.1.2 (2026-12-01): em032_15.arc (Tigrex) gets 4U Heaven's Mount area data
                            #        (tools/frenzy_arc.py HEAVENS_MOUNT; its other 526 files unchanged) for Azure

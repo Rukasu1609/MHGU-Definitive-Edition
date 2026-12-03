@@ -362,7 +362,8 @@ def zip_files(path):
 
 
 def write_icons(path):
-    """icons-<release>.zip: <package>.png per monster package (tools/ui_icons.py package_icons), deterministic"""
+    """icons-<release>.zip: <package>.png per monster and shared package (tools/ui_icons.py package_icons),
+    deterministic"""
     from PIL import Image
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_STORED) as z:
         for name, img in sorted(ui_icons.package_icons().items()):
@@ -487,10 +488,10 @@ def manifest(rel, pre, c, pk, out, icons):
             more['folder'] = p['folder']
         elif p.get('kind') in ('bundle', 'utility'):
             more['subtitle'] = p.get('subtitles', {}).get('en', '')
-            if p.get('card'): more['card'] = True     # a utility the player ticks (the installer shows it as a card)
+            if p.get('card'): more['card'] = True     # a utility shown with the monsters (the frenzy package)
         else:
             more['entries'] = [m['name'] for m in p['entries']]
-            if p['name'] in icons: more['icon'] = p['name'] + '.png'
+        if p['name'] in icons: more['icon'] = p['name'] + '.png'
         ps.append(pkg(p['name'], p.get('kind', 'monster'), p['title'], p['version'], zip_name(p), **more))
     return dict(schema=MANIFEST_SCHEMA, release=rel, prerelease=bool(pre), installer_min=INSTALLER_MIN,
                 title_id=TITLE_ID, mod_folder=MOD_NAME, icons='icons-%s.zip' % rel, packages=ps,
