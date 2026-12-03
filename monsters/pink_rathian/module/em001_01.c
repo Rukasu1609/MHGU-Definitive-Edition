@@ -54,12 +54,7 @@
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
-#ifdef AZURE_RATHALOS_EM_ID
-#define AZURE_ID     AZURE_RATHALOS_EM_ID
-#else
-#define AZURE_ID     0x102u     /* GU Rathalos variant 1: the Azure Rathalos port's ID (allocations.toml
-                                   azure_rathalos; this fallback keeps her code building without his entry) */
-#endif
+#define AZURE_ID     AZURE_RATHALOS_EM_ID   /* alloc.h: GU Rathalos variant 1 */
 #define RATHALOS_ID  0x2u       /* GU's default partner in slot 129 */
 
 static int pink(const void *self)
