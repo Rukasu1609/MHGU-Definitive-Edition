@@ -496,7 +496,12 @@ def manifest(rel, pre, c, pk, out, icons, files, zips):
         return dict(name=name, kind=kind, title=title, version=version, since=since.get(name, rel), **more,
                     files=files[name])
     ps = [pkg('core', 'core', 'Core', c['version'], subtitle='Needed by every monster', requires=[])]
+    # the installer lists the packages in this order: a package.toml listed_after puts its package right after that one
+    order = [p for p in pk if 'listed_after' not in p]
     for p in pk:
+        if 'listed_after' in p:
+            order.insert([q['name'] for q in order].index(p['listed_after']) + 1, p)
+    for p in order:
         titles, cls, also = shown_names(p)
         sub = cls.get('en', '') + ''.join(', with ' + o['en'] for o in also)   # older installers show it as is
         more = dict(subtitle=sub, titles=titles, requires=p.get('requires', []), requires_core=p['requires_core'])

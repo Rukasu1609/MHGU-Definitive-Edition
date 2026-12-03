@@ -20,6 +20,8 @@ requires = ["frenzy", "heavens_mount", "battlequarters", "sunken_hollow"]   # an
                            # Heaven's Mount, 11392 / 11383 / 11385 on Battlequarters, 11394 on Sunken Hollow
                            # (allocations.toml stage_alias)
 code = "apex"              # C prefix of its module code (monsters/apex/module)
+listed_after = "frenzy"    # the installer's Monsters tab: Apex right of the Frenzy card, the two last (tools/release.py
+                           # manifest writes the packages in that order)
 
 [titles]                   # the installer card's title per installer language, as a bundle's (tools/release.py
 en = "Apex"                # shown_names: no class, since the 8 span five, and no NAME, since they show their parents'

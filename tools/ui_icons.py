@@ -122,12 +122,17 @@ def package_icons():
 
 def map_icons():
     """{map package: RGBA}: 4U's quest map of its package.toml stage_4u (eng m<stage>_map.arc m<stage>d_ID, a 128-pixel
-    frame), cut to a square around the drawing: in a small tile the frame's empty margin would leave the map a speck"""
+    frame; only its quest_map_cut [x0, y0, x1, y1] when it has one), cut to a square around the drawing: in a small
+    tile the frame's empty margin would leave the map a speck"""
     out = {}
     for mp in paths.maps():
-        st = 'm%02d' % paths.package_toml(mp)['stage_4u']
+        pt = paths.package_toml(mp)
+        st = 'm%02d' % pt['stage_4u']
         _, e = arcpack.read(open(os.path.join(os.path.dirname(SRC_4U), st + '_map.arc'), 'rb').read())
         img = np.asarray(tex.decode([d for p, _, d in e if p == 'lyt\\quest\\%s\\%sd_ID' % (st, st)][0]))
+        if 'quest_map_cut' in pt:
+            x0, y0, x1, y1 = pt['quest_map_cut']
+            img = img[y0:y1, x0:x1]
         ys, xs = np.nonzero(img[..., 3])
         cx, cy = (xs.min() + xs.max()) // 2, (ys.min() + ys.max()) // 2
         half = max(np.ptp(xs), np.ptp(ys)) // 2 + 3
