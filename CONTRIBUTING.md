@@ -8,16 +8,21 @@ own dumps. The project is GPL-3.0-or-later. By contributing, you agree to licens
 and, as the project will later be merged into a larger one, to let your work be relicensed under that project's
 license when the merge happens.
 
+Questions while you build? Ask in #dev-chat on the [Discord server](https://discord.gg/9J4H4x8Fzc) (pick *Helping build the
+mod* in Channels & Roles to see it).
+
 ## Ways to help
 
 | You want to | You need |
 |---|---|
-| **Report a bug** | The game and the mod, nothing else. Open an issue (see below). |
+| **Report a bug** | The game and the mod, nothing else. Open an issue, or post in #bug-reports on the [Discord server](https://discord.gg/9J4H4x8Fzc) (see below). |
 | **Fix something** | The full setup below. |
 | **Port a new monster** | The full setup, then `notes/porting-guide.md`. Open an issue first, so nobody else starts the same monster. |
 | **Work on the installer** | Rust only, no game files: [The installer](#the-installer) below. |
 
 ### Report a bug
+
+On GitHub or in #bug-reports on the [Discord server](https://discord.gg/9J4H4x8Fzc), the same three things:
 
 1. Say which release you run and how you installed it: with the installer (it shows the release at the top, e.g.
    2.0.0) or by hand (`core-x.y.z` and every zip, all from the same release). Then on which emulator or console, and
