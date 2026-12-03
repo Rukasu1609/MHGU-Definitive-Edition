@@ -19,7 +19,8 @@ Their 4U quests (C, all of quest00 / 01.arc; their event quests are left out, th
           (count 99); objective text "Hunt a <X> and a Desert Seltas Queen", subquest suppress the Queen's frenzy. 4U's text
           names a Shrouded Nerscylla for X in all 5 languages, its file spawns a Cephadrome (em 105): the text here names the
           Cephadrome (the monster that comes)
-  Not ported: m10812 (Purple Gypceros on the Sunken Hollow, Desert Seltas its 50 % intruder): GU has neither.
+  Not here: m10812 (Purple Gypceros on the Sunken Hollow, Desert Seltas its 50 % intruder): Purple Gypceros' 11142,
+  Desert Seltas its guest there (allocations.toml guest_in).
 Placement (the contributor's rules, 2026-11-08): caravan -> village (1068, 10 star G), guild -> hub, ranks by the README rule: 4U's G1
 Desert Seltas sits with 4U's G1 Seltas and GU's Seltas hunt q11103 is G1 -> hub G1; 4U's G2 Queen sits with 4U's G2 Seltas Queen
 and GU's lowest G Seltas Queen quest q11305 is G3 -> hub G3. No quest waits for a GU monster's own quest (the contributor 2026-11-09:
@@ -94,7 +95,8 @@ GU emSetList (C over 3608 records of 136 GU quest sets): 'esl\\0', u32 2, 14 u32
 a block 'ESD\\0', u32 0x20151214, u16 n, then n records of 0x24 B {u16 em, u8 count, 0xcd, u8 link, u8 area, u8 a, u8 b, 0, 0,
 0xcd, 0xcd, f32 x, y, z, u32 0, u16 angle, u16 0, u32 0}. 4U record (0x28 B, lists per area closed by em 0xffffffff): u32 em,
 u32 count, u8 link, u8 area, u8 a, u8 b, f32 x, y, z @0x10, u16 angle @0x20. Fields 1:1 (S: these quests' values lie in GU's
-value sets, a 1 / 5, b 0..2, link 0..10 / 255; link 20 only on Delex, left out); 4U count 255 -> GU 99.
+value sets, a 1 / 5, b 0..2, link 0..10 / 255; link 20 only on Delex, left out; GU's a is 1 / 3 / 5 in 21951 / 435 /
+665 of its 23051 records, C 2026-11-30, and Purple Gypceros' m10408 holds a 3); 4U count 255 -> GU 99.
 """
 import argparse, csv, os, re, struct, sys
 
@@ -289,7 +291,7 @@ def esl_4u(q4, zmap):
             pos = struct.unpack_from('<3f', q4, rec + 0x10)
             ang = struct.unpack_from('<H', q4, rec + 0x20)[0]
             if em in zmap:
-                assert 1 <= area <= 14 and a in (1, 5) and b <= 2 and (link <= 11 or link == 255), (em, area, a, b, link)
+                assert 1 <= area <= 14 and a in (1, 3, 5) and b <= 2 and (link <= 11 or link == 255), (em, area, a, b, link)
                 assert n == 255 or n <= 16, (em, n)
                 blocks.setdefault(area, []).append((zmap[em], 99 if n == 255 else n, link, a, b, pos, ang))
             else:

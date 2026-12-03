@@ -149,6 +149,10 @@ def name_section(name, entry, names, rom):
     renames it there as well."""
     import alloc
     assert len(names) == len(LANGS) and all(n and '\0' not in n and '\n' not in n for n in names), (name, names)
+    if entry >= alloc.NAME_GU_COUNT:   # no dummy or empty entry left: appended past GU's 268 (alloc.NAME_GU_COUNT),
+        for lang in ZH:                # a TXTA of monsterName (module/gear.c gmd_append: only while it holds `entry`)
+            assert len(zh_text(rom, lang)[0]) == alloc.NAME_GU_COUNT, lang
+        return txta([('monsterName', entry, [[n] for n in names])])   # chT / chS: with_zh, lang [monsters]
     for lang in ZH:
         gm = zh_text(rom, lang)[0]
         assert re.fullmatch(r'dummy[1-9]', gm[entry]) or (entry in alloc.NAME_EMPTY and gm[entry] == ''), (
@@ -212,7 +216,8 @@ def with_zh(name, tag, b, missing):
     if tag == 'TXTA':
         ts = decode(tag, b)
         return txta([(t['gmd'], t['base'], t['text'] + [
-            [translate.game_text(z, 'text', '%s.%d' % (t['gmd'], t['base'] + i), en, missing) if en else en
+            [translate.game_text(z, 'monsters', name, en, missing) if t['gmd'] == 'monsterName' else   # name_section
+             translate.game_text(z, 'text', '%s.%d' % (t['gmd'], t['base'] + i), en, missing) if en else en
              for i, en in enumerate(t['text'][0])] for z in ZH]) for t in ts], TEXT_LANGS).bytes()
     if tag == 'NAME':
         d = decode(tag, b)

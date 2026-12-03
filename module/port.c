@@ -315,27 +315,43 @@ int port_running_quest(int *which)
 
 int port_quest_stage(int m, uint32_t id)
 {
-    for (int i = 0; i < port_quest_map_n; i++)
+    for (int i = 0; i < port_quest_map_n; i++)      /* quest_maps first: a quest on another map */
         if (port_quest_maps[i].quest == id) return port_quest_maps[i].stage;
+    for (int k = 0; id && k < PORT_QUESTS; k++)     /* stage_mask: which of its own quests run on its alias (port.h) */
+        if (port_monsters[m].quests[k] == id) return port_monsters[m].stage_mask >> k & 1 ? port_monsters[m].stage : 0;
     return port_monsters[m].stage;
 }
 
-const struct port_stage *port_running_stage(void)
+static const struct port_stage *stage_of(uint32_t id)
 {
-    uint32_t id = port_quest_id();
     int m = port_quest_owner(id, 0), t, s = m >= 0 ? port_quest_stage(m, id) : 0;
     if (m >= 0) return s && port_installed(m) ? &port_stages[s - 1] : 0;
     t = port_tour_of(id);
     return t >= 0 && port_tours[t].stage && port_tour_present(t) ? &port_stages[port_tours[t].stage - 1] : 0;
 }
 
+const struct port_stage *port_running_stage(void)
+{
+    return stage_of(port_quest_id());
+}
+
 /* port_running_stage, only while the running quest's stage is the map's GU stage: a monster with a map can have quests
  * on other GU maps (one quest on the ported map, another on a GU map of the same host or not), and the map's GU
- * monster data (routes, ceiling areas, exits, Khezu's sound) belongs to its stage only. Stage = byte [[0x188ca48]+0x48]
- * (set at 0x6c0380 from the accepted quest's record, the stage the stage requests use: module/stage_alias.c). */
+ * monster data (routes, ceiling areas, exits) belongs to its stage only. Stage = byte [[0x188ca48]+0x48]
+ * (set at 0x6c0380 from the accepted quest's record, the stage the stage requests use: module/stage_alias.c).
+ * Hot (AI, wall and file hooks, every frame), so port_running_stage's answer, which depends on the quest ID only, is
+ * kept per quest ID: in one word (ID << 8 | stage + 1; quest IDs < 2^24), read and written whole, as the sound and
+ * loader threads call this too. */
 const struct port_stage *port_running_alias(void)
 {
-    const struct port_stage *s = port_running_stage();
+    static uint32_t s_cache;
+    uint32_t id = port_quest_id(), c = s_cache;
+    if (c >> 8 != id) {
+        const struct port_stage *r = stage_of(id);
+        c = id << 8 | (r ? (uint32_t)(r - port_stages) + 1 : 0);
+        s_cache = c;
+    }
+    const struct port_stage *s = c & 0xff ? &port_stages[(c & 0xff) - 1] : 0;
     uint32_t q = s ? *(uint32_t *)MAIN(0x188ca48) : 0;
     return q && *(uint8_t *)(uintptr_t)(q + 0x48) == s->from ? s : 0;
 }
@@ -347,11 +363,16 @@ uint16_t port_standin(int m, int k)
     return p->standin_id;
 }
 
-int port_guest(int m, uint32_t quest_id)
+int port_guest_index(int m, uint32_t quest_id)
 {
     for (int k = 0; quest_id && k < PORT_QUESTS; k++)
-        if (port_monsters[m].guest_in[k] == quest_id) return 1;
-    return 0;
+        if (port_monsters[m].guest_in[k] == quest_id) return k;
+    return -1;
+}
+
+int port_guest(int m, uint32_t quest_id)
+{
+    return port_guest_index(m, quest_id) >= 0;
 }
 
 void *port_resource(uint32_t hash, uint32_t type)
@@ -368,13 +389,17 @@ void *port_resource(uint32_t hash, uint32_t type)
  * the alias's own copy instead (same type, its path hash; shipped in the map's map_com arc, loaded with the stage):
  * the copy's records describe the 4U stage's area graph (maps/<map>/tools: GU's records of the host map rebuilt,
  * maps/sunken_hollow/notes/sunken-hollow.md section 18). Lookup only, as for the ported monsters' IDs below; a copy
- * not loaded falls back to GU's own file. */
+ * not loaded falls back to GU's own file. A port's own area file can take a GU monster's copy too (package.toml
+ * [port_routes]: Desert Seltas on the Sunken Hollow, whose 4U data there is Seltas'): its file ID is its manifest's
+ * field (its data file's, read at load; until then its donor's, which the donor's route earlier in the list matches
+ * with the same copy). */
 static int route_c(uint32_t *regs)
 {
     const struct port_stage *s = port_running_alias();
     if (!s || !s->n_routes) return 0;
     for (uint32_t k = 0; k < s->n_routes; k++) {
-        if (s->routes[k].file_id != regs[R1]) continue;
+        const struct port_route *r = &s->routes[k];
+        if ((r->port < 0 ? r->file_id : port_manifests[r->port][r->field]) != regs[R1]) continue;
         void *mgr = *(void **)MAIN(0x2126a64);
         typedef void *(*find_t)(void *, uint32_t, uint32_t, uint32_t);
         find_t find = (*(find_t **)mgr)[0x38 / 4];
@@ -392,10 +417,12 @@ static int route_c(uint32_t *regs)
 
 /* hook 0x152960(_, fileId) -> resource. The game indexes its (path hash, type) table with IDs up to 0x106d0,
  * then tail-calls mgr->vt[0x38/4](mgr, <that function>, hash, type); IDs from PORT_FILE_ID_MIN are the ported
- * monsters' (data file section FILE: first ID, count, manifest[51], {hash, type}[count]); below it, a map's routes. */
+ * monsters' (data file section FILE: first ID, count, manifest[51], {hash, type}[count]), unless a map's port route
+ * takes one; below it, a map's routes. */
 int file_id_c(uint32_t *regs)
 {
     if (regs[R1] < PORT_FILE_ID_MIN) return route_c(regs);
+    if (route_c(regs)) return 1;                              /* a map's port route: the map's copy */
     for (int m = 0; m < PORT_N; m++) {
         uint32_t size;
         const uint8_t *fs = port_section(m, "FILE", 0, &size);

@@ -4,6 +4,7 @@
   armor4u2gu.py index DIR4U OUT.pkl         material template index from Capcom's own conversions: every 4U armor
                                             arc DIR4U/data/pl_[mf]_*.arc that GU also has (same model number)
   armor4u2gu.py convert IN.arc OUT.arc IDX.pkl [--no-ctc] [--xfs-from N] [--no-edges] [--opaque-tint]
+                [--alpha-test-4u]
   armor4u2gu.py check OUT.arc               parse every entry back (MOD index runs / vertex ranges, MRL texture
                                             references, TEX decode)
 
@@ -37,6 +38,11 @@ identical bones / bounding box / material names):
   white (0x29). Off by default, so the other packages' armor is unchanged (type-3 FTransparencyAlpha pieces in
   their arcs: Black Gravios, Dalamadur, Monoblos, Stygian Zinogre, Tidal Najarala, Tigerstripe's helm; not checked
   in game).
+- Alpha test, opt-in --alpha-test-4u (Red Khezu, 2026-11-30; gu_w7 notes): a BSSolid 4U material without an exact
+  pair only takes templates whose alpha test (MRL w7 bit 24) equals its own, and an alpha test in both takes 4U's
+  reference, as tools/weapon4u2gu.py --alpha-test-4u. Without it a nearest template could alpha-test an opaque 4U
+  piece against its albedo alpha (4U's specular mask) and cut most of it away. Off by default: the other
+  packages' armor is unchanged.
 - CTC v0x16: header 0x40 copied, each 0x48-byte chain record gets 8 bytes (0xcd) at +0x10, node records copied
   (201 of 225 pairs equal, GU's 0xcdcdcdcd words = never-written padding; the other 24 differ in content).
 - XFS (helm only, every GU helm arc has one, 4U has none): 0x66c89ed2 v0x10, InfoType 0, mQuality 2,
@@ -141,24 +147,62 @@ def _has_sphere(e):
     return _SPH[gp, mp][gi]
 
 
-def pick_template(idx, m):
+def pick_template(idx, m, alpha=False):
     """GU template of a 4U material (_pick_template); when it has a sphere map and the 4U material has no extend-map
     texture to fill it (convert() used to stop there: Stygian's Zinogre U m_arm169), picked again among the templates
-    without one. Every material that converted before picks the same template (as tools/weapon4u2gu.py)."""
-    t, how = _pick_template(idx, m)
+    without one. Every material that converted before picks the same template (as tools/weapon4u2gu.py). alpha:
+    convert's --alpha-test-4u (_pick_template)."""
+    t, how = _pick_template(idx, m, alpha)
     if any(p[0] == 'tExtendMap' and p[1] == 3 and p[2] for p in m['params']) or not _has_sphere(t):
         return t, how
-    t, how = _pick_template([e for e in idx if not _has_sphere(e)], m)
+    t, how = _pick_template([e for e in idx if not _has_sphere(e)], m, alpha)
     return t, how + ', no sphere map (4U material has no extend map)'
 
 
-def _pick_template(idx, m):
+# GU w7 alpha test (mrl_build W7_*): the nearest-template search ignores it, as the weapons' did (weapon4u2gu gu_w7
+# notes: Dalamadur's opaque weapon bodies lost most of their surface). Armor (Red Khezu, test 1, 2026-11-30: the
+# Khezu Z Blademaster helm showed only a small red dot): 4U m_helm418's opaque 'XfB_E1__m00_..._env_'
+# (BSSolid, w7 bit 24 clear) had no exact pair and took f_helm280 mat 1 (alpha test, reference 128, FTransparencyAlpha),
+# and its albedo alpha (4U's specular mask) is under 128 on 98.8 % of the texels: the helm was cut away but a few
+# spots. The same fault on m_arm419 (99.2 %), m_wst419 (4U reference 0 -> 128, 98.9 %), m_leg419 (0 -> 15, 46.1 %)
+# and Purple Gypceros' m_body146 (0 -> 128, 89.4 %), C. --alpha-test-4u (opt-in, off =
+# every earlier build byte for byte): weapon4u2gu's rule, a BSSolid 4U material without an exact pair only takes
+# templates whose alpha test equals its own, and an alpha test in both takes 4U's reference (convert).
+_GW7 = {}
+
+
+def gu_w7(e):
+    """MRL w7 of an index entry's GU material"""
+    gp, mp, gi = e['gu']
+    if (gp, mp) not in _GW7:
+        d = [x for p, th, x in entries(rom().read(gp)) if th == T_MRL and p == mp][0]
+        _GW7[(gp, mp)] = [g['words'][7] for g in mrl.read(d)['mats']]
+    return _GW7[(gp, mp)][gi]
+
+
+def _pick_template(idx, m, alpha=False):
+    """an exact pair (Capcom's conversion of the same 4U block), else the nearest (_nearest); alpha (--alpha-test-4u):
+    a BSSolid 4U material without an exact pair only takes templates whose alpha test (w7 bit 24) equals its own,
+    any template (logged) when none has it"""
     zb, fl = blk4(m)
     key = hashlib.md5(zb + struct.pack('<10I', *m['words'][3:13])).hexdigest()
     exact = [e for e in idx if e['key'] == key]
     if exact:                                                 # majority GU block among Capcom's conversions
         best = collections.Counter(e['gblock'] for e in exact).most_common(1)[0][0]
         return [e for e in exact if e['gblock'] == best][0], 'exact (%d)' % len(exact)
+    if alpha and 'BSSolid' in m['states']:
+        at = bool(m['words'][7] & mrl_build.W7_ALPHATEST)
+        r = _nearest([e for e in idx if bool(gu_w7(e) & mrl_build.W7_ALPHATEST) == at], m, fl)
+        if r: return r[0], r[1] + ', alpha test as 4U'
+        r = _nearest(idx, m, fl)
+        if r: return r[0], r[1] + ', ALPHA TEST DIFFERS FROM 4U'
+    r = _nearest(idx, m, fl)
+    if not r: raise SystemExit('no GU template with signature %s' % (sig4(m),))
+    return r
+
+
+def _nearest(idx, m, fl):
+    """(index entry, how) of the nearest GU template for a 4U material without an exact pair, None if none"""
     s = sig4(m)
     cand = [e for e in idx if e['sig'] == s and len(e['floats']) == len(fl)]
     how = 'nearest'
@@ -176,7 +220,7 @@ def _pick_template(idx, m):
         same = [e for e in idx if core(e['sig']) == core(s)]
         cand = [e for e in same if len(e['floats']) == len(fl)] or same
         how = 'relaxed %s, DS+RS states from 4U' % lvl
-    if not cand: raise SystemExit('no GU template with signature %s' % (s,))
+    if not cand: return None
     if len({len(e['floats']) for e in cand}) > 1 or len(cand[0]['floats']) != len(fl):
         cand = [e for e in cand if len(e['floats']) == len(cand[0]['floats'])]
         n = min(len(fl), len(cand[0]['floats']))
@@ -213,7 +257,7 @@ def ctc4u2gu(a):
     return bytes(out + a[p:])
 
 
-def convert(src, idx, ctc=True, xfs_from=354, edges=True, opaque_tint=False, log=print):
+def convert(src, idx, ctc=True, xfs_from=354, edges=True, opaque_tint=False, log=print, alpha=False):
     mm = ARC_RE.search(src)
     sex, part, n = mm.group(1), mm.group(2), int(mm.group(3))
     e4 = entries(open(src, 'rb').read())
@@ -245,7 +289,7 @@ def convert(src, idx, ctc=True, xfs_from=354, edges=True, opaque_tint=False, log
     for m in r4['mats']:
         if m['name'] not in names:
             log('  material %08x: not used by the MOD, dropped' % m['name']); continue
-        t, how = pick_template(idx, m)
+        t, how = pick_template(idx, m, alpha)
         key = 'arm_%s_%d' % (t['gu'][0].split('/')[-2] + t['gu'][0].split('/')[-1], t['gu'][2])
         mrl_build.TEMPLATES[key] = t['gu']
         p4 = {p[0]: r4['textures'][p[2] - 1][1] for p in m['params'] if p[1] == 3 and p[2]}
@@ -275,6 +319,10 @@ def convert(src, idx, ctc=True, xfs_from=354, edges=True, opaque_tint=False, log
             if ft and ft[0] != 'FTransparency':
                 extra['functions'] = {'FTransparency': 'FTransparency'}
                 log('  %s: tinted material, template %s -> FTransparency (--opaque-tint)' % (names[m['name']], ft[0]))
+        # --alpha-test-4u: alpha-tested in 4U and in the (non-exact) template: 4U's reference (gu_w7 notes); an
+        # exact pair keeps Capcom's own reference for that 4U material
+        if 'alpha test as 4U' in how and m['words'][7] & mrl_build.W7_ALPHATEST:
+            extra['alpha_ref'] = (m['words'][7] >> mrl_build.W7_REF_SHIFT) & 0xFF
         rs = [x for x in m['states'] if x and x.startswith('RSMeshBias')]
         if 'RS state from 4U' in how:     # GU w7 bits 16-19 = N of RSMeshBiasN (mrl_build W7_BIAS_SHIFT)
             states, extra['bias'] = (rs[0],), int(rs[0][len('RSMeshBias'):])
@@ -321,7 +369,8 @@ def check(path):
             bad = []                     # index run inside the buffer, followed by 0xFFFF, vertices inside the VB
             for k, x in enumerate(m['mesh_list']):
                 run = [i for i in ib[x['indexStart']:x['indexStart'] + x['numIndices']] if i != 0xFFFF]
-                lo, hi = (x['vertexStart'], x['vertexStart'] + x['numVertices']) if x['streamOff'] == 0 else (0, x['numVertices'])
+                lo, hi = x['vertexStart'], x['vertexStart'] + x['numVertices']   # own streams (edge, colour) start at 0;
+                # a 4U stream of its own keeps its vertex numbers (mod4u2gu.convert streams)
                 if (x['indexStart'] + x['numIndices'] >= nib or ib[x['indexStart'] + x['numIndices']] != 0xFFFF or
                         not run or min(run) < lo or max(run) >= hi or
                         x['streamOff'] + hi * x['stride'] > m['vbSize']):
@@ -345,7 +394,8 @@ if __name__ == '__main__':
         a = sys.argv[2:]
         xf = int(a[a.index('--xfs-from') + 1]) if '--xfs-from' in a else 354
         data = convert(a[0], pickle.load(open(a[2], 'rb')), ctc='--no-ctc' not in a, xfs_from=xf,
-                       edges='--no-edges' not in a, opaque_tint='--opaque-tint' in a)
+                       edges='--no-edges' not in a, opaque_tint='--opaque-tint' in a,
+                       alpha='--alpha-test-4u' in a)
         open(a[1], 'wb').write(data)
         print(len(data), 'bytes ->', a[1])
     elif cmd == 'check':

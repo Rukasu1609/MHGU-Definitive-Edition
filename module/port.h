@@ -21,9 +21,12 @@
 #define PORT_STAGE_AREAS 13       /* area map records per alias: GU's table holds 14 pointers per stage (stage_alias.c) */
 
 /* A map's routes (package.toml [routes]): a GU monster's area file (its registry manifest's file ID) -> the alias's own
- * copy (path hash and type, in the map's map_com arc), module/port.c route_c */
+ * copy (path hash and type, in the map's map_com arc), module/port.c route_c. A port's (package.toml [port_routes]):
+ * port >= 0, its file = port_manifests[port][field] (its data file's), file_id 0 */
 struct port_route {
     uint32_t file_id, hash, type;
+    int16_t port;
+    uint16_t field;
 };
 
 /* A ported arena as an alias of a GU stage (module/stage_alias.c): one per map package with a [stage]
@@ -46,8 +49,6 @@ struct port_stage {
      * from the host map's records, which describe the GU stage. Absent (0) = the host's, as before. */
     uint16_t ceiling;                     /* [stage] ceiling_areas: the alias's mCeilingArea mask (stage_ceiling_c) */
     uint8_t has_links;                    /* [stage] links given: its own direct exits (stage_direct_c) */
-    uint8_t khezu_battle;                 /* [stage] battle_sound_khezu: Khezu's discovery jingle and battle music as
-                                             on an arena map (stage_khezu_sound_c) */
     uint16_t links[PORT_STAGE_AREAS];     /* [stage] links: bit b of links[a] = a direct exit a -> b */
     uint32_t n_routes;                    /* [routes]: GU monsters' area files on the alias (port.c route_c) */
     const struct port_route *routes;
@@ -55,6 +56,16 @@ struct port_stage {
     uint32_t bgm_id;                      /* allocations.toml [[map]] bgm_ids: its own battle theme's sequence id in its
                                              battle STQR (module/bgm.c map_theme); 0 = the host stage's theme */
     uint32_t bgm_stqr;                    /* path hash of that STQR (tools/alloc.py battle_stqr_path, its stage arc) */
+    uint8_t wall_bit26_4u;                /* [stage] wall_bit26_4u: 4U's rule for walls with attribute bit 26 in the
+                                             monsters' bit-27 / bit-10 wall searches (stage_alias.c stage_bit26_c) */
+    /* The map's climb rule ([stage] climb_species, stage_alias.c "climb rule"): while a quest on the alias runs, only
+     * the listed GU species climb walls or cling to ceilings; every other monster's wall searches never find a wall
+     * with one of no_climb_walls' attribute bits and its ceiling probe never sees a hang / cling ceiling. */
+    uint8_t climb_rule;                   /* 1 = [stage] climb_species given */
+    uint32_t climb_species[4];            /* bit t of word t >> 5 = GU em type t may climb (all its variants) */
+    uint32_t no_climb_walls;              /* [stage] no_climb_walls: wall attribute bit mask (default bits 27 | 10) */
+    uint16_t walk;                        /* [stage] walk_areas: area mask; an area move out of or into a listed area
+                                             walks all the way instead of flying (stage_alias.c stage_walk_c) */
 };
 extern const struct port_stage port_stages[];       /* out/port_monsters.c */
 
@@ -90,7 +101,8 @@ struct port_quest_map {
 };
 extern const struct port_quest_map port_quest_maps[];   /* out/port_monsters.c */
 extern const int port_quest_map_n;
-/* 1 + the port_stages index entry m's quest id runs on (its quest_maps row, else the entry's own); 0 = a GU stage */
+/* 1 + the port_stages index entry m's quest id runs on (its quest_maps row, else the entry's own when the quest's
+ * port_monster stage_mask bit is set); 0 = a GU stage */
 int port_quest_stage(int m, uint32_t id);
 #define PORT_LANGS 5          /* eng fre ger ita spa: text order in every data section */
 #define PORT_QUESTS 12        /* quests per entry (module/build.py QUESTS_PER_ENTRY) */
@@ -117,8 +129,18 @@ struct port_monster {
     uint8_t lease;                        /* allocations.toml save = "lease": no fixed save slot (save_index /
                                              save_id 0), it borrows one per quest and its numbers go to the store
                                              (module/save.c) */
-    uint32_t guest_in[PORT_QUESTS];       /* allocations.toml guest_in: quests of another entry of its package in
-                                             which it is a further boss under its standin_id; 0 = none */
+    uint32_t guest_in[PORT_QUESTS];       /* allocations.toml guest_in: quests of another entry (of its package,
+                                             or of another package: then only while it is installed, else the
+                                             GU stand-in spawns as itself) in which it is a further boss under
+                                             its standin_id; 0 = none. Append-only once shipped: notes.c keys a
+                                             guest's spawn bit in the save by its index k (tools/release.py) */
+    uint16_t stage_mask;                  /* allocations.toml stage_alias_quests: bit k = quests[k] runs on its stage
+                                             alias (every quest without the key); a quest on the alias's GU host
+                                             itself (Purple Gypceros' Primal Forest quest) has no bit */
+    uint16_t guest_other;                 /* bit k = guest_in[k] is a quest of another package (module/build.py):
+                                             its Notes entry opens there only once it spawned (module/notes.c) */
+    uint16_t guest_no_standin;            /* allocations.toml guest_no_standin: bit k = without its package,
+                                             guest_in[k]'s intruder roll leaves its slot out (module/quest.c) */
 };
 #define PORT_OWNER(m) (port_monsters[m].owner >= 0 ? port_monsters[m].owner : (m))
 extern const struct port_monster port_monsters[];   /* out/port_monsters.c */
@@ -142,6 +164,9 @@ int port_by_em(uint32_t em_id);           /* -1 = none */
 int port_by_index(uint32_t index);
 /* quests: the accepted / running quest ID (0 = none); the monster owning a quest (and its quest number 0 / 1) */
 uint32_t port_quest_id(void);
+/* a counter of quest loads (main.c quest_prep_c, the quest loader's spawn preps): changes with every quest start, the
+ * same quest ID played again included (per-quest log caps and states reset on it) */
+uint32_t port_quest_run(void);
 int port_quest_owner(uint32_t quest_id, int *which);
 int port_running_quest(int *which);       /* owner of the current quest if installed, else -1 */
 /* tours and shared packages' quests: the port_tours index of a quest (-1 = none); 1 = its questData file and its map's
@@ -153,19 +178,26 @@ const struct port_stage *port_running_stage(void);
 const struct port_stage *port_running_alias(void);  /* port_running_stage while the quest plays on its GU stage */
 /* a loaded resource by path hash (crc32 ^ ~0) and type, 0 if not loaded (the resource manager's own search) */
 void *port_resource(uint32_t hash, uint32_t type);
+/* the stage an enemy's 4U stage cases see (module/stage_alias.c s_ai_cases): its 4U stage's GU number while a listed
+ * port is on its own map's alias and `stage` is the host's number, else `stage` (a port's class-code hooks ask it) */
+uint32_t port_ai_stage(const void *self, uint32_t stage);
 /* 1 = the map's stage arc nativeNX/arc/stage/m<folder>d/m<folder>d.arc is present */
 int port_stage_installed(const struct port_stage *s);
 /* the stand-in ID monster m's quests[k] name (standin_alt where its mask has bit k, else standin_id; 0 = none) */
 uint16_t port_standin(int m, int k);
 /* 1 = monster m is a guest boss of quest_id (allocations.toml guest_in) */
 int port_guest(int m, uint32_t quest_id);
+/* its guest_in index of quest_id, -1 = none (guest_other / guest_no_standin bit) */
+int port_guest_index(int m, uint32_t quest_id);
 
 void notes_data_loaded(int m);            /* notes.c: the monster's Notes entry, after its data loaded */
+void notes_guest_spawned(int m);          /* notes.c: monster m spawned (a guest of another package: kept) */
 
 /* save.c: the mod's save store and per-quest leases of the save slots 105..111 (notes/save-store.md) */
 int port_lease(int m);                    /* 1 = no fixed save slot (save = "lease", or the TEST_LEASE build's) */
 uint32_t save_slot_tally(int m, uint8_t *quest);   /* the slot index monster m's quest tally counts in */
-void port_upgrade_strip(uint8_t *quest);           /* main.c: upgrade_only slots out while not installed */
+void port_intruder_strip(uint8_t *quest);          /* main.c: upgrade_only / guest_no_standin slots out while not
+                                                      * installed */
 int save_slot_user(uint32_t id);          /* the monster a slot ID (0x1064..0x106a) stands for, -1 = none */
 int save_lessee_of_index(uint32_t idx);   /* the lessee slot index idx stands for, -1 = none */
 void size_slot_dress(uint32_t slot, int m);   /* main.c: the slot's size record shows m's (-1 = as built) */

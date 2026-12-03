@@ -83,7 +83,9 @@ def needed():
             elif tag == 'TXTA':
                 for t in portdata.decode(tag, body):
                     for i, en in enumerate(t['text'][0]):
-                        if en: out.append(('text', '%s.%d' % (t['gmd'], t['base'] + i), en))
+                        if en and t['gmd'] == 'monsterName':     # an appended name (portdata.name_section)
+                            out.append(('monsters', e, en))
+                        elif en: out.append(('text', '%s.%d' % (t['gmd'], t['base'] + i), en))
             elif tag == 'ITEM':
                 for gu, name, desc in item_texts(body, 0):
                     out += [('items', '%d.name' % gu, name), ('items', '%d.desc' % gu, desc)]

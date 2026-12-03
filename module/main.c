@@ -72,10 +72,14 @@ static uint32_t swap_id(uint32_t id)
  * running quest [[0x188ad90]+0xe0]; the spawn loader's r4 is that object). Its companions (allocations.toml
  * companion_of, e.g. a tail half) are bosses of the same quests under stand-ins of their own. A quest listed in
  * standin_alt names the alternative stand-in instead (port_standin), and its standin_id boss stays a GU monster (e.g.
- * the Zinogre next to Stygian in 4U m10612). A guest (allocations.toml guest_in) is a monster of the same package with
- * quests of its own that is a further boss of another one's quests under its standin_id (Desert Seltas in the Desert
- * Seltas Queen's). An upgrade (allocations.toml upgrade_in) then turns the swapped ID into the upgrading entry's while
- * that entry is installed (Tidal 0x144 -> Apex Tidal 0x344 in 11453), or a GU-native parent's ID named in the quest
+ * the Zinogre next to Stygian in 4U m10612). A guest (allocations.toml guest_in) is a monster with quests of its own
+ * (of the same package or of another) that is a further boss of another entry's quests under its standin_id (Desert
+ * Seltas in the Desert Seltas Queen's, the same package; Tidal Najarala and Desert Seltas as intruders of Red Khezu's /
+ * Purple Gypceros' quests, another package: swapped only while installed, else the quest keeps the GU stand-in, the
+ * species it stands in for, or with allocations.toml guest_no_standin leaves its intruder slot out:
+ * port_intruder_strip). An upgrade (allocations.toml upgrade_in) then turns the swapped ID into the upgrading entry's
+ * while that entry is installed (Tidal 0x144 -> Apex Tidal 0x344 in 11453), or a GU-native parent's ID named in the
+ * quest
  * (Rajang 0x17 -> Apex Rajang 0x317 in Desert Seltas' 11138). */
 static const uint32_t s_upgrades[PORT_UPGRADE_COUNT][4] = PORT_UPGRADES;   /* {quest, parent ID, upgraded ID, only} */
 
@@ -90,33 +94,48 @@ static uint32_t upgrade(uint32_t id, uint32_t qid)
     return 0;
 }
 
-/* allocations.toml upgrade_only: the intruder slot of the parent ID in that quest is there for the upgrade alone. While
- * the upgrading entry is not installed, the quest's record (quest manager +0xa4; its intruder fields at questData's
- * offset + 0x0a) takes the slot out of the intruder roll: its weight (+0xdc + slot - 2) = 0 (GU's pick 0x3ab588 skips
- * a weight 0, C) and the quest chance (+0xd6, rolled at 0x3acaa0 in the objective init 0x3abc00, C) shrinks by the
- * kept weight share, rounded half up (the builder's kept-share rule: the quest as built without the slot, asserted by
- * monsters/black_gravios/tools/build_em005_01_quest.py). Called from that objective init before the roll (frenzy.c
- * frenzy_subq_init); a replay writes the same values again. The slot's record stays (a GU monster, its arc GU's). */
+/* An intruder slot there for an entry that is not installed leaves the intruder roll: allocations.toml upgrade_only
+ * (the parent ID's slot is there for the upgrade alone: Apex Seregios in Black Gravios' 11430) and guest_no_standin (a
+ * guest
+ * of another package whose GU stand-in cannot play the quest's map: Tidal Najarala in Red Khezu's 11259, GU's Najarala
+ * has no area data for the Frozen Seaway). C unless marked.
+ * The quest's record [quest manager +0xa4] is GU's cQuestData object (0x39b848: an element of 0x110 bytes, set at
+ * 0x3adea4), not a byte copy of questData: mEmType_1..5 (u16) at +0x64 + 14 k (the file packs each boss record into
+ * 13 bytes, the object pads it to 14; 0x3aa104 reads slot k's rows at +0x69 + 14 k, its size at +0x6e + 14 k),
+ * mStrayRand (the quest's chance) at +0xd6, mStrayRand_3..5 (the slots' weights) at +0xdc... GU's roll 0x3ab588 (one
+ * caller, 0x3acab8, past the chance, in the objective init 0x3abc00) lists the slots whose weight is not 0; below 100
+ * in total, the rest is shared out to the listed weights in proportion (0x3ab744..0x3ab8f4). So a weight of 0 takes
+ * the slot out and its share goes to the others, the quest's chance kept, for both lists (the maintainer's rule: in
+ * 11259 the Tetsucabra takes all of the quest's 30 %). Called from that objective init before the roll (frenzy.c
+ * frenzy_subq_init); a replay writes the same values again. The slot's record stays: its stand-in's arc still loads
+ * with the quest (the loader requests every boss record's, S). Online every machine rolls with its own packages. */
 #define QREC_CHANCE 0xd6u
 #define QREC_WEIGHT 0xdcu
-#define QREC_BOSS   0x64u       /* boss records, 14 B each (questData's 13 + a pad before the u16 size; C: 0x3aa104
-                                 * reads slot k's rows at +0x69 + 14 k, its size at +0x6e + 14 k) */
-void port_upgrade_strip(uint8_t *quest)
+#define QREC_BOSS   0x64u
+
+static void slot_out(uint8_t *rec, uint32_t qid, uint32_t id, const char *who, const char *name)
+{
+    for (uint32_t s = 2; s < 5; s++)
+        if (rec[QREC_WEIGHT + s - 2] && FIELD(uint16_t, rec, QREC_BOSS + 14 * s) == id) {
+            rec[QREC_WEIGHT + s - 2] = 0;
+            logf("mhgu-de: quest %u: intruder slot %u (%x) out: %s %s is not installed, chance %u %% kept", qid, s, id,
+                 who, name, rec[QREC_CHANCE]);
+        }
+}
+
+void port_intruder_strip(uint8_t *quest)
 {
     uint8_t *rec = quest ? FIELD(uint8_t *, quest, 0xa4) : 0;
     uint32_t qid = quest ? FIELD(uint32_t, quest, 0xe0) : 0;
     for (uint32_t u = 0; rec && u < PORT_UPGRADE_COUNT; u++) {
         int m = port_by_em(s_upgrades[u][2]);
-        if (!s_upgrades[u][3] || qid != s_upgrades[u][0] || (m >= 0 && port_installed(m))) continue;
-        for (uint32_t s = 2; s < 5; s++) {
-            uint32_t w = rec[QREC_WEIGHT + s - 2], all = rec[QREC_WEIGHT] + rec[QREC_WEIGHT + 1] + rec[QREC_WEIGHT + 2];
-            if (FIELD(uint16_t, rec, QREC_BOSS + 14 * s) != s_upgrades[u][1] || !w) continue;
-            uint32_t c = rec[QREC_CHANCE], kept = (c * (all - w) * 2 + all) / (2 * all);
-            rec[QREC_CHANCE] = (uint8_t)kept;
-            rec[QREC_WEIGHT + s - 2] = 0;
-            logf("mhgu-de: quest %u: intruder slot %u (%x) out: its upgrade %s is not installed, chance %u -> %u %%",
-                 qid, s, s_upgrades[u][1], m >= 0 ? port_monsters[m].name : "?", c, kept);
-        }
+        if (s_upgrades[u][3] && qid == s_upgrades[u][0] && !(m >= 0 && port_installed(m)))
+            slot_out(rec, qid, s_upgrades[u][1], "its upgrade", m >= 0 ? port_monsters[m].name : "?");
+    }
+    for (int m = 0; rec && qid && m < PORT_N; m++) {
+        int k = port_guest_index(m, qid);
+        if (k >= 0 && (port_monsters[m].guest_no_standin >> k & 1) && !port_installed(m))
+            slot_out(rec, qid, port_monsters[m].standin_id, "the guest", port_monsters[m].name);
     }
 }
 
@@ -125,7 +144,9 @@ static uint32_t standin_swap(uint32_t id)
     int k = -1, q = port_running_quest(&k);
     uint32_t qid = q >= 0 ? port_quest_id() : 0, u;
     for (int m = 0; q >= 0 && m < PORT_N; m++) {
-        uint16_t s = PORT_OWNER(m) == q ? port_standin(m, k) : port_guest(m, qid) ? port_monsters[m].standin_id : 0;
+        uint16_t s = PORT_OWNER(m) == q ? port_standin(m, k)
+                   : port_guest(m, qid) && port_installed(m) ? port_monsters[m].standin_id : 0;   /* a guest of another
+                      package not installed: its GU stand-in spawns as itself (Desert Seltas -> Seltas in 11142) */
         if (s && (id & 0xffff) == s) return (u = upgrade(port_monsters[m].em_id, qid)) ? u : port_monsters[m].em_id;
     }
     return q >= 0 && (u = upgrade(id & 0xffff, qid)) ? u : id;   /* a GU-native parent named in a port's quest */
@@ -139,16 +160,29 @@ int em_create_c(uint32_t *regs)
 #endif
     regs[R0] = standin_swap(regs[R0]);
     int m = port_by_em(regs[R0] & 0xffff), t;
-    if (m >= 0)
+    if (m >= 0) {
         logf("mhgu-de: em_create %s id=%x serial=%x lr=%x", port_monsters[m].name, regs[R0], regs[R1],
              regs[LR] - MAIN_BASE);
-    else if (!(regs[R0] & 0x1000) && (t = port_tour_of(port_quest_id())) >= 0 && port_tours[t].tour) {
+        notes_guest_spawned(m);       /* a guest of another package met: its Notes entry may open (notes.c) */
+    } else if (!(regs[R0] & 0x1000) && (t = port_tour_of(port_quest_id())) >= 0 && port_tours[t].tour) {
         /* a Harvest Tour has no target: every large monster is an intruder (GU's roll, questData +0xCC..) */
         static uint32_t s_n;
         if (++s_n <= 40) logf("mhgu-de: tour %u: intruder id=%x serial=%x lr=%x", port_quest_id(), regs[R0],
                               regs[R1], regs[LR] - MAIN_BASE);
     }
     return 0;
+}
+
+/* port_quest_run (port.h): one count per quest load. The quest loader 0x3adbcc calls the spawn prep for its bosses in
+ * order, r5 = quest object + 0x1324 + 36 k for boss k (its loop: 0x3add68..0x3add78, C); a call whose k does not
+ * grow starts a new load. */
+#define LOADER_BOSSES 0x1324u
+#define LOADER_STEP   36u
+static uint32_t s_quest_run, s_load_k = ~0u;
+
+uint32_t port_quest_run(void)
+{
+    return s_quest_run;
 }
 
 /* 0x68a70(quest, id): spawn prep, requests the monster's arc */
@@ -159,6 +193,9 @@ int quest_prep_c(uint32_t *regs)
 #endif
     if (regs[LR] - MAIN_BASE == 0x3adcf8) {   /* the quest loader's call: r4 = quest object [0x188ad90] */
         static uint32_t s_n;
+        uint32_t k = (regs[R5] - regs[R4] - LOADER_BOSSES) / LOADER_STEP;
+        if (k <= s_load_k) s_quest_run++;
+        s_load_k = k;
         if (++s_n <= 20) logf("mhgu-de: quest_prep quest %u (obj %u) id=%x", port_quest_id(),
                               FIELD(uint32_t, regs[R4], 0xe0), regs[R1]);
     }
