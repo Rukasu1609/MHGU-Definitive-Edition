@@ -322,22 +322,36 @@ int port_quest_stage(int m, uint32_t id)
     return port_monsters[m].stage;
 }
 
-const struct port_stage *port_running_stage(void)
+static const struct port_stage *stage_of(uint32_t id)
 {
-    uint32_t id = port_quest_id();
     int m = port_quest_owner(id, 0), t, s = m >= 0 ? port_quest_stage(m, id) : 0;
     if (m >= 0) return s && port_installed(m) ? &port_stages[s - 1] : 0;
     t = port_tour_of(id);
     return t >= 0 && port_tours[t].stage && port_tour_present(t) ? &port_stages[port_tours[t].stage - 1] : 0;
 }
 
+const struct port_stage *port_running_stage(void)
+{
+    return stage_of(port_quest_id());
+}
+
 /* port_running_stage, only while the running quest's stage is the map's GU stage: a monster with a map can have quests
  * on other GU maps (one quest on the ported map, another on a GU map of the same host or not), and the map's GU
- * monster data (routes, ceiling areas, exits, Khezu's sound) belongs to its stage only. Stage = byte [[0x188ca48]+0x48]
- * (set at 0x6c0380 from the accepted quest's record, the stage the stage requests use: module/stage_alias.c). */
+ * monster data (routes, ceiling areas, exits) belongs to its stage only. Stage = byte [[0x188ca48]+0x48]
+ * (set at 0x6c0380 from the accepted quest's record, the stage the stage requests use: module/stage_alias.c).
+ * Hot (AI, wall and file hooks, every frame), so port_running_stage's answer, which depends on the quest ID only, is
+ * kept per quest ID: in one word (ID << 8 | stage + 1; quest IDs < 2^24), read and written whole, as the sound and
+ * loader threads call this too. */
 const struct port_stage *port_running_alias(void)
 {
-    const struct port_stage *s = port_running_stage();
+    static uint32_t s_cache;
+    uint32_t id = port_quest_id(), c = s_cache;
+    if (c >> 8 != id) {
+        const struct port_stage *r = stage_of(id);
+        c = id << 8 | (r ? (uint32_t)(r - port_stages) + 1 : 0);
+        s_cache = c;
+    }
+    const struct port_stage *s = c & 0xff ? &port_stages[(c & 0xff) - 1] : 0;
     uint32_t q = s ? *(uint32_t *)MAIN(0x188ca48) : 0;
     return q && *(uint8_t *)(uintptr_t)(q + 0x48) == s->from ? s : 0;
 }

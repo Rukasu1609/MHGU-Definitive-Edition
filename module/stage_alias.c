@@ -199,18 +199,10 @@ int stage_bit26_c(uint32_t *regs)
 #define CLIMB_LOGS    16          /* monsters logged per quest run */
 #define CLIMB_LINES   3           /* lines per monster and kind (wall, ceiling, posture) */
 
-static const struct port_stage *climb_alias(void)   /* port_running_alias with a climb rule; the stage cached */
+static const struct port_stage *climb_alias(void)   /* port_running_alias with a climb rule */
 {
-    static uint32_t s_q, s_run;
-    static const struct port_stage *s_s;
-    uint32_t q = port_quest_id(), r = port_quest_run(), w;
-    if (q != s_q || r != s_run) {
-        s_q = q;
-        s_run = r;
-        s_s = port_running_stage();
-    }
-    if (!s_s || !s_s->climb_rule || !(w = *(uint32_t *)MAIN(0x188ca48))) return 0;
-    return *(uint8_t *)(uintptr_t)(w + 0x48) == s_s->from ? s_s : 0;
+    const struct port_stage *s = port_running_alias();
+    return s && s->climb_rule ? s : 0;
 }
 
 static int climb_allowed(const struct port_stage *s, const void *en)
@@ -411,6 +403,8 @@ int stage_walk_watch_c(uint32_t *regs)
     const uint8_t *rec;
     float dx, dz, d;
     if (!s_walk_n || !en) return 0;
+    walk_run();                                  /* moves followed in another quest run: forgotten first */
+    if (!s_walk_n) return 0;
     s_walk_calls++;
     for (i = 0; i < WALK_TRACK && s_walk[i].en != en; i++)
         ;
