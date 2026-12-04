@@ -4,8 +4,9 @@ usage: python3 tools/hookcheck.py        exit 1 when a definite problem (PROBLEM
 
 Sites: module/build.py's HOOKS (module/gear_hooks.txt and every define-conditional addition, each with its
 condition, read from build.py's source, so the environment's GOG_DEFINES does not hide any), REPLACE_HOOKS,
-MID_EXIT, WORD_PATCHES, LIT_PATCHES and the item bound patches (build.item_patches). A hook patches the word at the
-site; its trampoline calls <name>_c, runs `cmp r0, #0`, replays the site and site + 4 (when the call returned 0) and
+MID_EXIT, WORD_PATCHES, LIT_PATCHES, the item bound patches (build.item_patches) and the item box's
+(build.item_box_patches). A hook patches the word at the site; its trampoline calls <name>_c, runs `cmp r0, #0`,
+replays the site and site + 4 (when the call returned 0) and
 goes on at site + 8. REPLACE_HOOKS replay nothing (the function is replaced); a MID_EXIT hook jumps to its exit when
 the call returned nonzero.
 Checks (PROBLEM = definite, exit 1; WARNING = needs a look):
@@ -202,6 +203,7 @@ def main():
     words = [(s, 'word patch %x' % s) for s, _, _ in b.WORD_PATCHES]
     words += [(lit, 'literal patch %x (%s)' % (lit, sym_)) for lit, _, sym_ in b.LIT_PATCHES]
     words += [(s, 'item bound patch %x' % s) for s, _, _ in b.item_patches(MEM)]
+    words += [(s, 'item box patch %x' % s) for s, _, _ in b.item_box_patches(MEM)]
     wins = sorted([(a, a + 8, 'hook %s %x' % (n, a)) for n, a, _ in hooks] + [(a, a + 4, t) for a, t in words])
     for i, (s0, e0, t0) in enumerate(wins):
         for s1, e1, t1 in wins[i + 1:]:
@@ -272,9 +274,9 @@ def main():
         s = sym.func_start('gu', site)[0]
         rows.append((n, site, mode, s, cond))
 
-    print('hookcheck: %d hooks (%d under a condition), %d word patches, %d literal patches, %d item bound patches'
-          % (len(hooks), sum(c is not None for *_, c in hooks), len(b.WORD_PATCHES), len(b.LIT_PATCHES),
-             len(b.item_patches(MEM))))
+    print('hookcheck: %d hooks (%d under a condition), %d word patches, %d literal patches, %d item bound patches, '
+          '%d item box patches' % (len(hooks), sum(c is not None for *_, c in hooks), len(b.WORD_PATCHES),
+                                   len(b.LIT_PATCHES), len(b.item_patches(MEM)), len(b.item_box_patches(MEM))))
     print('branch scan: %d b / bl in main\'s text, %d hits on a site + 4; %d data words point at one' % (
         len(src), sum(len(v) for v in into.values()), sum(len(v) for v in ptr.values())))
     print('flag walks without a reader, by how they ended:', ', '.join('%s %d' % kv for kv in sorted(walks.items())))

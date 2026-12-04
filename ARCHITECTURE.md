@@ -46,12 +46,13 @@ module/               Core C module (the shared engine of the port):
   quest.c                 quest lists / quest data hooks
   gear.c gear_hooks.txt   armor, weapons, skills
   items.c                 items appended to GU's tables
+  itembox.c               the Item Box's slots 2300..4599: the loader and new-character hooks, the load's log (notes/item-box.md)
   bgm.c icons.c notes.c   music, UI icons, Hunter's Notes
   save.c                  the mod's save store and per-quest leases of the save slots (notes/save-store.md)
   modsave.c savefile.c    the mod's own save files: the split and merge of a character's slot, and the hooks on
                           GU's save image and save thread (notes/mod-save-format.md; tools/modsave.py is the
                           reference, installer/core/src/modsave.rs the installer's copy, tools/test_modsave.py
-                          compares the three)
+                          compares the three, tools/test_savefile.py runs savefile.c's hooks)
   stage_alias.c           maps 4U stages onto GU stage slots (port_stages: one per map package with a [stage])
   b0gate.c b0gate.h       4U's condition bit (MEF byte 0) of the ports' motion effects, by their per-port tables
   game.h util.c util.h    GU structures and helpers

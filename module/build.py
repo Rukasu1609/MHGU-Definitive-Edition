@@ -94,7 +94,10 @@ HOOKS = [
     # write (once savedata is mounted) and read (at its common exit, still mounted)
     ('save_pack', 0x3E0EA4),     # 0x3e0ea4(scene, stream, flag): a character packed into its slot: the slot marked
     ('save_parse', 0x3E0DB8),    # 0x3e0db8(scene, stream): a slot parsed: its file merged in first
-    ('save_parsed', 0x3E0E64),   # after 0x3e77b0 in 0x3e0db8: the slot put back as read
+    ('save_parsed', 0x3E0E64),   # after 0x3e77b0 in 0x3e0db8: the slot put back as read, the item box logged
+    ('item_box_load', 0x19A4EC),  # sItemBox's loader (one caller, in 0x3e77b0): slots 2300.. cleared, the file's laid
+    ('item_box_new', 0x198DA8),   # sItemBox's new-character init (one caller, 0x5217d0): slots 2300.. cleared
+    ('item_box_sort', 0x199AE4),  # sItemBox's sort: 4600 slots, its sorted copy's new place (items.c)
     ('save_write', 0x877C58),    # 0x877c20 after the mount (r4 = the manager): the split, the mod's file written
     ('save_read', 0x877B60),     # 0x8778cc's common exit (r4 = the manager): the mod's files read
     ('set_action', 0x76154),   # enemy setAction(this, cat, num, mode): diagnostic log of em089 action changes
@@ -444,7 +447,7 @@ if os.path.exists(_GEAR_HOOKS):
     HOOKS += [(l.split()[0], int(l.split()[1], 16)) for l in open(_GEAR_HOOKS) if l.strip()]
 # hooks whose C function always returns nonzero: the hooked function is replaced, its first two instructions
 # are never replayed (0x55bda4 is `mov r0, r1; b 0x50b64`: the branch cannot be displaced)
-REPLACE_HOOKS = {'name_index'}
+REPLACE_HOOKS = {'name_index', 'item_box_sort'}
 # mid-function hooks whose C function may return nonzero: the trampoline then jumps to this main offset (a point of
 # the same function, same stack frame) instead of returning to the caller. Third-party Forge plugins check the first
 # 0x20 bytes of the GU functions they hook against v1.4 (Key Quest Markers: 0x3b2174, 0xa4faf0; issue #10), so a hook
@@ -663,9 +666,8 @@ ITEM_BOUND_SITES = [            # movw rX, #0xbad / #0xbae / #0xbaf: `id - 1 <= 
     0x7054E8, 0x709438, 0x7094EC, 0x7094F4, 0x72F2B0, 0x72F890, 0x72FA24, 0x72FBF4, 0x744394, 0x78D9E4,
     0x383F14, 0x383F38, 0x383F78, 0x383F88, 0x383F9C, 0x383FD8]    # 0x3839bc: per-item byte buffer (size, count)
 if ITEMS_APPENDED:
-    HOOKS += [('obtained_set', 0x1943D4), ('obtained_clear', 0x194408), ('obtained_test', 0x19443C),
-              ('item_box_sort', 0x199AE4)]   # GU's u32[count] stack array overran on IDs past the table (items.c)
-    REPLACE_HOOKS |= {'obtained_set', 'obtained_clear', 'obtained_test', 'item_box_sort'}
+    HOOKS += [('obtained_set', 0x1943D4), ('obtained_clear', 0x194408), ('obtained_test', 0x19443C)]
+    REPLACE_HOOKS |= {'obtained_set', 'obtained_clear', 'obtained_test'}
 if 'EM089_DMG_RECV_DIAG' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: monster damage receiver
     HOOKS += [('dmg_recv', 0x9D6F8)]   # (monster, part, damage, kind) log (em089_diag.c). Its entry is checked by
     PLUGIN_CHECKED.pop(0x9D6F8)        # Damage Numbers: test builds only (that plugin then installs nothing)
@@ -676,6 +678,67 @@ if 'TEST_QUEST_RANK' in os.environ.get('GOG_DEFINES', ''):   # test: Stygian's q
     HOOKS += [('em057_01_rank', 0x3A8D68)]                   # GU quest rank getter (4U 0x69ae70)
 # test TEST_NEXT_ACTION (the AI's next pick from tools/nextact.py): its nextact_pick_c runs from frenzy_pick's hook on
 # the same site (0x85a10, frenzy.c)
+# test TEST_BOX_FILL (itembox.c): every empty Item Box slot up to the character's slot count gets 99 of a vanilla item
+
+# The Item Box at 4600 slots (notes/item-box.md): sItemBox grows in place. The box ({u16 id, s16 count} from +0x1a)
+# runs over GU's sorted copy to +0x47fa, the menus' per-slot flags move into the sort's old scratch (+0x47fa, 4600
+# bytes), the sorted copy goes to a new tail at +0x72e4 (the object 0x72e4 -> 0xbac4). GU's own methods keep every
+# rule of theirs (stacks of 99): only their slot formula is doubled (2000 + 600 per upgrade + 400 per flag) and the
+# fixed 2300 bounds become 4600. GU's save keeps slots 0..2299 (its 2300-slot loader / saver unchanged); slots 2300..
+# go to the mod's file (savefile.c, itembox.c). Every word is asserted against GU's.
+ITEM_BOX_SLOTS = 4600
+ITEM_BOX_WORDS = [              # (site, GU word, our movw immediate)
+    (0x198BD4, 0xE30712E4, 0xBAC4),    # newInstance 0x198bb0: alloc(0x72e4)
+    (0x3D925C, 0xE30702E4, 0xBAC4),    # the boot's creation (alloc 0x198c34, ctor 0x198c70): alloc(0x72e4)
+    (0x19B478, 0xE30732E4, 0xBAC4),    # the dti record's class size
+    (0x198C18, 0xE3001FF4, 0x57D4),    # ctor 0x198bb0's clear of +0x62f0.. (0xff4): to the new end
+    (0x198CB0, 0xE3001FF4, 0x57D4),    # ctor 0x198c70's, the same
+    (0x5B807C, 0xE302240A, 0x72E4),    # sorted copy: cUIOItemBox 0x5b8014's page-0 draw
+    (0x199D84, 0xE302040A, 0x72E4),    # sorted copy: 0x199d6c copies it back to the box
+    (0x3E8A10, 0xE30018FC, ITEM_BOX_SLOTS),   # 0x3e8254's strip loop over the box
+    (0x198F44, 0xE3022406, 0x1A + 4 * (ITEM_BOX_SLOTS - 1)),   # 0x198f44 (last slot of an ID): from the last slot
+    (0x198F48, 0xE300C8FB, ITEM_BOX_SLOTS - 1),
+    (0x198F4C, 0xE30038FD, ITEM_BOX_SLOTS + 1),
+    (0x198FA0, 0xE300C8FC, ITEM_BOX_SLOTS),   # 0x198f90 (first slot of an ID)
+    (0x198FEC, 0xE3022408, 0x1C + 4 * (ITEM_BOX_SLOTS - 1)),   # 0x198fe8 (smallest stack of an ID)
+    (0x198FFC, 0xE30028FC, ITEM_BOX_SLOTS),
+] + [(a, w, 0x47FA) for a, w in (  # flags +0x59f2 -> +0x47fa: the menus and every flag method
+    (0x5B8084, 0xE30539F2), (0x71BF8C, 0xE30539F2), (0x71C694, 0xE30539F2), (0x716A28, 0xE30529F2),
+    (0x717388, 0xE30529F2), (0x19A4E0, 0xE30519F2), (0x199EEC, 0xE30509F2), (0x199F54, 0xE30509F2),
+    (0x199FBC, 0xE30509F2), (0x19A11C, 0xE30519F2), (0x19A1F8, 0xE30509F2), (0x19A268, 0xE30509F2),
+    (0x19A2E0, 0xE30509F2), (0x19A368, 0xE30509F2), (0x19A414, 0xE30509F2))
+] + [(a, w, 4 * ITEM_BOX_SLOTS) for a, w in (   # whole-box copies 0x23f0 -> 0x47e0: 0x19a8d8, 0x19aa88, 0x19aab0, uUINyanjiro
+    (0x19A8E4, 0xE30203F0), (0x19A8F4, 0xE30223F0), (0x19AA44, 0xE30223F0), (0x19AA90, 0xE30203F0),
+    (0x19AA9C, 0xE30223F0), (0x19AAB4, 0xE30223F0),
+    (0x667DD8, 0xE30213F0), (0x667DE8, 0xE30223F0), (0x667E0C, 0xE30213F0), (0x667E18, 0xE30223F0),
+    (0x667EF4, 0xE30213F0), (0x667F04, 0xE30223F0), (0x667F28, 0xE30213F0), (0x667F34, 0xE30223F0),
+    (0x667FA8, 0xE30223F0), (0x6684B4, 0xE30223F0), (0x66851C, 0xE30223F0), (0x6685D8, 0xE30223F0),
+    (0x668654, 0xE30223F0), (0x6686E8, 0xE30223F0), (0x668A28, 0xE30223F0), (0x668C28, 0xE30223F0),
+    (0x668C6C, 0xE30223F0), (0x668F20, 0xE30223F0), (0x668F88, 0xE30223F0), (0x6691E4, 0xE30223F0),
+    (0x669234, 0xE30223F0), (0x66A254, 0xE30223F0), (0x66A278, 0xE30223F0))]
+ITEM_BOX_METHODS = (0x198DA8, 0x19B394)   # sItemBox's methods: 0x198da8 .. the last loadout method's end
+ITEM_BOX_SORT = (0x199AE4, 0x199D6C)      # GU's sort, replaced by items.c: its formula copies stay
+
+
+def item_box_patches(img):
+    """(site, old, new) words of the 4600-slot box: ITEM_BOX_WORDS, then each copy of the slot formula in the methods
+    (`mov rX, #300` -> 600, `mov rX, #200` -> 400, `add r0, r0, #1000` -> 2000): 28 of each outside the sort"""
+    word = lambda a: struct.unpack_from('<I', img, a)[0]
+    out = []
+    for site, w, imm in ITEM_BOX_WORDS:
+        assert word(site) == w, 'item box word %x: %08x' % (site, word(site))
+        out.append((site, w, movw_imm(w, imm)))
+    found = {300: [], 200: [], 1000: []}
+    for a in range(*ITEM_BOX_METHODS, 4):
+        w = word(a)
+        if ITEM_BOX_SORT[0] <= a < ITEM_BOX_SORT[1]: continue
+        if w & 0xFFFF0FFF == 0xE3A00F4B: found[300].append((a, w, arm_imm(w, 600)))
+        elif w & 0xFFFF0FFF == 0xE3A000C8: found[200].append((a, w, arm_imm(w, 400)))
+        elif w == 0xE2800FFA: found[1000].append((a, w, arm_imm(w, 2000)))
+    for v, sites in found.items():
+        assert len(sites) == 28, 'item box formula: %d copies of %d' % (len(sites), v)
+        out += sites
+    return out
 
 
 def movw_imm(word, imm):
@@ -1160,7 +1223,7 @@ def main():
                                             'notes.c', 'stage_alias.c', 'bgm.c', 'icons.c', 'save.c',
                                             'modsave.c', 'savefile.c', 'b0gate.c', 'shell.c', 'efx.c',
                                             'shellswap.c', 'nextact.c', 'frenzy.c', 'wystone.c',
-                                            'wystone_ui.c', 'se4u.c')]
+                                            'wystone_ui.c', 'se4u.c', 'itembox.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]
@@ -1222,7 +1285,7 @@ def main():
         if delta > 0x10: sys.exit('literal %x: expected %s (+small), got target %x' % (lit, sym, use + 8 + old))
         new = (MODULE_BASE + syms[sym] - MAIN_BASE + delta - (use + 8)) & 0xFFFFFFFF
         recs += struct.pack('>IH', lit + 0x100, 4) + struct.pack('<I', new)
-    for site, old, new in WORD_PATCHES + item_patches(img):
+    for site, old, new in WORD_PATCHES + item_patches(img) + item_box_patches(img):
         if struct.unpack_from('<I', img, site)[0] != old: sys.exit('word patch %x: unexpected original' % site)
         recs += struct.pack('>IH', site + 0x100, 4) + struct.pack('<I', new)
     p = 0

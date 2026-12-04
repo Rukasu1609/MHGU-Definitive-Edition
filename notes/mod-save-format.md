@@ -27,7 +27,6 @@ behind, and they are added too):
 | Offset | What | Record | GU's slot gets |
 |---|---|---|---|
 | 0x278, 0x27BF | item box (2300) and pouch (32), 19-bit stacks | item | the stack emptied |
-| 0x278 | the mod's item box (4600 stacks of up to 999, notes/item-box.md), when it holds more than GU's slot can (below) | box (then no item records for the box) | the vanilla view: added IDs emptied, counts min(count, 99) |
 | 0x17CF | 24 item loadouts, 32 x {u16 ID, u16 count} at +42 | item (store 2, index 32 k + j) | the entry zeroed |
 | 0x62EE | equipment box, 2000 x 36 B | gear (an added piece) / bytes (a vanilla piece with added jewels or look) | zeroed / the piece without them (jewels kept packed, own look) |
 | 0x23B39 | worn gear, 7 box indexes | bytes | an added armor piece: none (0xFFFF); an added weapon: a vanilla weapon of the box, same class first, else a starter weapon (class 1, ID 1) in the first entry that was empty |
@@ -67,10 +66,10 @@ Little-endian, created once at 32 KiB (`FILE_SIZE`) and never grown; only the by
 | Offset | Size | |
 |---|---|---|
 | 0 | 4 | "MHDE" |
-| 4 | 2 | format version: 1, or 2 when the file holds a box record |
+| 4 | 2 | format version: 1, or 2 when the file holds the extension record (kind 8) |
 | 6 | 2 | flags, 0 |
 | 8 | 4 | bytes used, header included |
-| 12 | 4 | FNV-1a 32 of bytes 0..11 and 16..used (no CRC: see notes/save-store.md), inverted (xor 0xFFFFFFFF) in version 2 |
+| 12 | 4 | FNV-1a 32 of bytes 0..11 and 16..used (no CRC: see notes/save-store.md); inverted (xor 0xFFFFFFFF) in a version 2 file, so a release from before version 2 refuses it as damaged and never overwrites it |
 | 16 | 4 | link ID |
 | 20 | 4 | generation, + 1 at each write |
 | 24 | 4 | FNV-1a 32 of GU's slot as the split left it (all 0x11F8C4 bytes) |
@@ -86,51 +85,27 @@ Little-endian, created once at 32 KiB (`FILE_SIZE`) and never grown; only the by
 | 5 bits | u32 offset, u16 first bit, u16 count: that run was all set (GU's slot got it clear) |
 | 6 quests | u8 map (0 cleared, 1 seen, 2 failed), u16 n, n x u32 quest ID |
 | 7 aside | a whole record (kind, flags, length, payload) the last merge found no place for |
-| 8 box | the whole item box: u16 N (the last slot holding anything + 1, at most 4600), then N stacks as an LSB-first bit stream of 22 bits each (u12 item ID, u10 count), padded to a byte |
+| 8 extension | the Item Box's slots 2300..4599 (notes/item-box.md): u16 N (the last stack holding anything + 1, at most 2300), then N stacks as GU's own 19-bit stream (u12 ID, u7 count, LSB first), padded to a byte: 5,465 bytes at most |
 
-A kind this core doesn't know is kept and written back (as aside). Records are written in this order, and the budget
-cuts the list there: the box, worn gear and its fallout (the starter weapon, the weapon class), the slot header's
-copies, the card's equipment, the history, the Item Register, the Melding Pot, the tallies, My Sets, the reserved
-block, the bit maps, quests, gear, then items. A record past the budget is not written and
+A kind this core doesn't know is kept and written back (as aside). The extension record comes first and only when
+slots 2300.. hold anything: no GU byte holds those slots, so the budget never cuts it. Then the records are written
+in this order, and the budget cuts the list there: worn gear and its fallout (the starter weapon, the weapon class), the slot header's copies, the
+card's equipment, the history, the Item Register, the Melding Pot, the tallies, My Sets, the reserved block, the bit
+maps, quests, gear, then items. A record past the budget is not written and
 its thing stays in GU's slot (logged): every record's change is independent of the others, and the worn gear comes
 first, so a piece left in the box by the budget is just not worn.
 
-## The item box
-
-The split takes the whole box, 4600 x {u16 item ID, u16 count} (sItemBox +0x1a's layout, notes/item-box.md). A
-caller without a live box (the installer, the module until the box's own hooks) gives the box GU's slot holds: its
-2300 stacks, empty past them. The box record is written only when the box holds more than GU's slot can: a stack
-above 99, or anything (ID or count) in slots 2300..4599. It then holds the whole box, the box's stacks get no item
-records (the pouch's and the loadouts' still do), and GU's slot gets the vanilla view: slots 0..2299 with added IDs
-emptied and counts min(count, 99). Otherwise the split is the one from before the record, byte for byte: an added ID's
-stack is an item record, and the file stays version 1 (`tools/modsave.py test` and `tools/test_modsave.py` compare
-the output against the earlier split's).
-
-It comes first, so the budget never cuts it. Its worst case is 4 + 2 + 12,650 = 12,656 bytes (4600 stacks), which
-leaves 32,768 - 32 - 12,656 = 20,080 bytes for everything else; a full first half of the box (2300 stacks) takes
-6,331. What does not fit after it stays in GU's slot as before (the gear and the items last): with a full box, 20 KB is
-still about 478 added pieces of gear with nothing else, or the 40 My Sets all rewritten (11,440 B) with the history,
-the Melding Pot and the card beside them. `python3 tools/modsave.py test`, case "box first past the budget": a full
-box and 1000 added pieces; the box and 206 pieces are written, 794 records stay in GU's slot.
-
-The file is version 2 when it holds a box record, with its check word inverted: the releases before this record (core
-and installer 3.0.0 to 4.0.0, installer 2.1.0) never read the version, so only a check word they cannot match makes
-them refuse the file. An older core then logs it as damaged or of a newer format, leaves that character's file
-untouched for the session and loads GU's slot alone (the vanilla box, none of the mod's things); an older installer
-blocks that save. Nothing of the file is rewritten by either, and the next release with the record merges it back
-(GU's slot then counts as changed without the mod). Keeping version 1 would not be safe: both older readers keep an
-unknown kind as aside (the core up to 2 KB of asides per character, refusing the merge past that), but write it back
-after every other record, where the budget can cut it, and a record cut there is gone. Only a character whose box
-holds more than GU's slot can gets a version 2 file; every other file stays version 1 and is read by every release as
-before.
-
-## The link record
+A slot that can't be split (the hunter holds an added weapon, and the box has neither a vanilla weapon nor an empty
+entry) still gets a file when slots 2300.. hold anything: the extension record and the asides alone, everything else
+staying in GU's slot, link "split". Without the extension it is "full" as before.
 
 ## The link record
 
 GU's slot keeps 16 bytes of the reserved block (sUserInfo +0x3684, file 0x50BE): "MHDL", u32 link ID, u32
 generation, u8 state, 3 x 0. State 1 = split (the file holds the rest), 2 = full (the last save could not write the
-file: GU's slot holds everything, the file is stale and never merged on top).
+file: GU's slot holds everything, the file is stale and never merged on top), 3 = full with the Item Box's slots
+2300.. in a file: GU's slot holds everything else, and the file of the link and of exactly that generation holds
+the extension as it was when the slot was packed (only that record is read from it; another generation: nothing).
 
 ## The merge
 
@@ -143,27 +118,11 @@ One algorithm for every case. Gear first, so that references follow a piece that
 | region | GU's slot is zero there (or already holds it) | left as GU has it |
 | bits, quests | always (set) | a quest not in this release's list: aside |
 | item | its slot is empty, or already holds it | the first empty slot of its store (a loadout entry: aside); else aside |
-| box | per slot 0..2299: GU's slot holds the vanilla view of the record's stack, or the stack itself | GU's stack stays; the part GU's slot could not hold comes back (below) |
-
-The box record is merged after the other records, over the box GU's slot then holds (with any item records placed):
-
-- Slots 0..2299: where GU's stack is still the vanilla view of the record's stack (or that stack itself: a restored
-  save), the record's stack comes back as it was. Where it differs (the player used or moved items without the mod),
-  GU's stack stays, and only the record's hidden part comes back: the whole stack for an added ID, `count - 99` for a
-  stack above 99, nothing for a stack that was vanilla anyway.
-- Slots 2300..4599 come back to their own index (GU's slot has nothing there).
-- Then each hidden part, in slot order, goes onto a stack of the same ID with room (stacks hold 999), else into the
-  first empty slot of 0..4599, else aside as item records of at most 99 (store 0, its old slot), which a later merge
-  places in GU's 2300 slots. Nothing is dropped.
-
-The merge gives the whole box (4600 slots) besides the slot's bytes. GU's slot gets the box's slots 0..2299 with its
-IDs as they are and counts up to 127 (all its 7 bits hold): what GU's loader can take, and with a box read from GU's
-slot exactly what that slot held. A file without a box record (an older core's, or one whose box GU's slot could
-hold) merges as before, its box's item records into GU's slot, and gives the box GU's slot then holds.
+| extension | always, each stack to its own slot (2300 + i): GU never sees those slots | a second one, or one whose N doesn't fit its length: aside |
 
 The exact case (GU's slot unchanged since the split: its hash matches) places every record where it was:
-`merge(split(x)) == x` byte for byte, box included, tools/modsave.py test. A restored save that still holds added
-things merges the same way: what is already there counts once.
+`merge(split(x)) == x` byte for byte, tools/modsave.py test. A restored save that still holds added things
+merges the same way: what is already there counts once.
 
 ## In the module (core 3.0.0)
 
@@ -177,37 +136,49 @@ things merges the same way: what is already there counts once.
   it).
 - GU parses a slot (0x3e0db8): the file is merged into the slot's bytes first, and put back as read afterwards (a
   journal of the overwritten bytes), so a later write of that buffer is still clean.
-- A slot whose file could not be read, checked (a damaged file, or one of a newer format: version 1 and 2 are read)
-  or merged this session never gets its file overwritten: every save until the game closes leaves slot and file as
-  they are.
-- The item box: the split at GU's write takes the box GU packed into the slot (`ms_split` box 0), and the merge at
-  the parse lays the merged box's slots 0..2299 into the slot GU then reads. The whole merged box (4600 slots) of
-  the character being parsed is `save_parsed_box()` (module/savefile.c) from the parse's entry until 0x3e0e64, which
-  covers GU's box loader 0x19a4ec; the box's own hooks give the split the live box instead. One 18,400-byte buffer
-  serves every character: GU has one live box, and a parse never overlaps a write (the journal is shared the same
-  way).
+- A slot whose file could not be read, checked (a damaged file, or one of a newer format) or merged this session
+  never gets its file overwritten: every save until the game closes leaves slot and file as they are.
 - The first split of a character from before 3.0.0 (no link, no file) first copies GU's `system` as it is on disk to
   `system_premigration`, once (an existing copy is kept). GU imports no free-space call, so the copy is tried:
   where the save's size is enforced (a Switch) creating it is expected to fail (not verified), and the split goes on without it.
+- The Item Box's slots 2300..4599 (module/itembox.c, notes/item-box.md): every pack serializes the live character
+  (0x3e0ea4 -> 0x3e75f8, C), so the pack copies the live box's slots 2300.. for the slot packed, but only when the
+  live box is that slot's character: the slot parsed last (every box load is a slot's parse: the loader 0x19a4ec has
+  one caller, 0x3e77b0, called only from the parse 0x3e0db8, C), or a new character (GU's new-character init
+  0x198da8, one caller 0x5217d0, entry hook: slots 2300.. cleared, the live box claimed by the next slot packed).
+  Any other slot packed keeps what its own file holds for it (the slot, before GU packs it, linked to that file:
+  "split", or state 3 of the file's generation), else none. The write gives them to the split, and takes the slot
+  packed last first (one file per commit). The parse's merge hands the file's extension to sItemBox's loader (0x19a4ec
+  entry hook), which clears slots 2300.. (the last character's) and lays it there before GU reads slots 0..2299.
+- A slot left "full" (a second file in one commit, a file write that failed) with stacks in slots 2300.. gets state
+  3: when its file on disk already holds the same extension, the link names that file's generation; otherwise the
+  next write of the same image (GU's `system_backup`, its own commit) writes the slot's file (the full split of the
+  slot as packed, extension included) and the link names that generation. The parse of a state 3 slot lays only
+  that file's extension, nothing else (GU's slot holds the rest). The extension laid is the one packed with GU's
+  slot, so nothing in it can be in slots 0..2299 too. Left: when that write fails too, or the game stops between
+  GU's two writes, the slot names a generation no file has: slots 2300.. of that save are empty at the next load
+  (logged at the save; never duplicated).
+- A slot whose file was not read this session (left as it is) keeps its slots 2300.. out of that save: the log says
+  how many stacks; the live box keeps them for a save that writes the file.
 
 ## In the installer (2.1.0)
 
 The release's manifest carries the quest list (schema 2 `save_format`, the core's list). Each character is read as
 the game sees it (its file merged in when the game would merge it: linked and "split", or beside a restored backup
-that still holds added things); migration steps and the cleaning of a monster that leaves work on that view. The view
-carries the whole item box (4600 slots, counts up to 999) beside GU's bytes, whose 2300 box stacks show its slots
-0..2299 (counts up to 127). A character is split with that whole box unless the installer's own item code changed
-those 2300 stacks; then with the stacks, if they held the whole box, else the save is not written (what they cannot
-show would be lost). A
+that still holds added things); migration steps and the cleaning of a monster that leaves work on that view. A
 character the installer changed, or whose GU bytes still hold the mod's things (a save from before 3.0.0, a "full"
 one, a restored backup), is written split, the file padded to `FILE_SIZE` (the game writes into it and never grows
 it), into every copy's folder, before GU's files; every copy of both is in the backup first. A character with
 nothing to do keeps both files as they are. A file that is damaged or of a newer format blocks its save (never
-overwritten). notes/installer.md "Saves".
+overwritten). notes/installer.md "Saves". The extension record (the Item Box's slots 2300..) is read with the merge
+and written back with the split (a state 3 character: from its named file only, with no other merge); a migration step's item moves and the cleaning's item removals apply to its stacks
+too (a removed stack leaves an empty slot: the game's sort closes it).
 
 ## Tools
 
 `python3 tools/test_modsave.py [SYSTEM ...]` runs the three implementations on a synthetic slot and on the saves given
-(the installer's through `mhgu-de-cli modsave`, built with cargo). `python3 tools/modsave.py check SYSTEM` lists the
+(the installer's through `mhgu-de-cli modsave`, built with cargo). `python3 tools/test_savefile.py` runs savefile.c's
+hooks with GU's pack, parse and writes modelled around them: the Item Box's slots 2300.. through another character's
+load, a new character over a deleted one's file, the title's re-pack, the "full" paths and failed writes. `python3 tools/modsave.py check SYSTEM` lists the
 added things a GU file still holds; `unpack FILE` prints a mod file
 as text and `pack TEXT OUT` turns that text back into a file; `split` and `merge` work on copies.

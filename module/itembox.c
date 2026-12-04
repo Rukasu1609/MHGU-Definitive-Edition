@@ -1,0 +1,86 @@
+/* itembox.c: the Item Box's slots 2300..4599 (notes/item-box.md "Built"). sItemBox grows in place (build.py
+ * ITEM_BOX_WORDS: 4600 slots over GU's box and old sorted copy, GU's own formula doubled); GU's save keeps slots
+ * 0..2299 and the mod's file (savefile.c, modsave.c's extension record) the rest. Here: the loader lays them back,
+ * the load logs the box, and the TEST_BOX_FILL build fills it. */
+#include "port.h"
+#include "game.h"
+#include "util.h"
+#include "modsave.h"
+
+enum { R0, R1, R2, R3, R4, R5, R12, LR };
+
+#define BOX 0x1a                    /* sItemBox +0x1a: {u16 id, s16 count} per slot */
+#define EXT (BOX + 4 * MS_EXT_N)    /* slot 2300: 2-byte aligned only */
+
+typedef uint32_t (*box_slots_t)(void);                       /* 0x198f04: the character's slot count (doubled) */
+typedef const uint8_t *(*item_record_t)(void *mgr, uint32_t id);   /* 0x194228: rItemData record, 0 past the table */
+
+static uint8_t *box_global(void) { return *(uint8_t **)MAIN(0x1858438); }
+
+const uint8_t *itembox_ext_live(void) { return box_global() + EXT; }
+
+/* 0x19a4ec(box, stream) entry, inside a character's parse: GU's loader reads slots 0..2299 next and never touches
+ * the rest, which still hold the last character's stacks: cleared, then the mod file's extension laid over */
+int item_box_load_c(uint32_t *regs)
+{
+    uint8_t *x = (uint8_t *)regs[R0] + EXT;
+    const uint8_t *m = save_parsed_ext();
+    uint32_t n = 0, last = 0;
+    for (uint32_t i = 0; i < 2 * MS_EXT_N; i++) {
+        uint16_t v = m ? (uint16_t)(m[2 * i] | m[2 * i + 1] << 8) : 0;
+        FIELD(uint16_t, x, 2 * i) = v;
+        if (!(i & 1) && v) n++, last = MS_EXT_N + i / 2;
+    }
+    logf("mhgu-de: item box: slots %u..%u cleared, %u stack(s) laid from the mod's file%s (last slot %u)", MS_EXT_N,
+         2 * MS_EXT_N - 1, n, m ? "" : " (none merged)", last);
+    return 0;
+}
+
+/* 0x198da8(box, mode) entry, GU's new-character init (one caller, 0x5217d0): mode != 1 clears GU's 2300 slots, mode
+ * 1 works on the box as it is (sells rarity 3+). Slots 2300.. still hold the last character's stacks: cleared, as
+ * GU's box never had them, and the live box is the new character's (savefile.c) */
+int item_box_new_c(uint32_t *regs)
+{
+    uint8_t *x = (uint8_t *)regs[R0] + EXT;
+    for (uint32_t i = 0; i < 2 * MS_EXT_N; i++) FIELD(uint16_t, x, 2 * i) = 0;
+    save_box_new();
+    logf("mhgu-de: item box: new character (mode %u): slots %u..%u cleared", regs[R1], MS_EXT_N, 2 * MS_EXT_N - 1);
+    return 0;
+}
+
+/* after the character's parse (savefile.c save_parsed_c, sUserInfo loaded): what the playtest log needs */
+void itembox_loaded(void)
+{
+    uint8_t *box = box_global();
+    uint32_t slots = FN(box_slots_t, 0x198f04)(), held = 0, past = 0, beyond = 0;
+#ifdef TEST_BOX_FILL
+    /* test: every empty slot up to the slot count gets 99 of a vanilla item (IDs below the mod's range, with a
+     * record, no +0x17 flag: GU's 999-total items), cycling through them */
+    void *mgr = *(void **)MAIN(0x18583a8);
+    uint32_t id = 0, filled = 0, filled_past = 0;
+    for (uint32_t k = 0; k < slots && k < 2 * MS_EXT_N; k++) {
+        if (FIELD(uint16_t, box, BOX + 4 * k)) continue;
+        const uint8_t *rec = 0;
+        for (uint32_t tries = 0; !rec && tries < 2888; tries++) {
+            id = id % 2888 + 1;
+            rec = FN(item_record_t, 0x194228)(mgr, id);
+            if (rec && (rec[0x17] || id == 93)) rec = 0;
+        }
+        if (!rec) break;
+        FIELD(uint16_t, box, BOX + 4 * k) = (uint16_t)id;
+        FIELD(int16_t, box, BOX + 4 * k + 2) = 99;
+        filled++;
+        filled_past += k >= MS_EXT_N;
+    }
+    logf("mhgu-de: item box: TEST_BOX_FILL: %u empty slot(s) filled with 99 each, %u of them past slot %u", filled,
+         filled_past, MS_EXT_N - 1);
+#endif
+    for (uint32_t k = 0; k < 2 * MS_EXT_N; k++) {
+        if (!FIELD(uint16_t, box, BOX + 4 * k)) continue;
+        held++;
+        past += k >= MS_EXT_N;
+        beyond += k >= slots;
+    }
+    logf("mhgu-de: item box: %u slots (%u pages), %u stack(s) held, %u past slot %u, %u past the slot count", slots,
+         (slots + 99) / 100, held, past, MS_EXT_N - 1, beyond);
+}

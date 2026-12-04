@@ -200,7 +200,6 @@ int port_guest(int m, uint32_t quest_id);
 /* its guest_in index of quest_id, -1 = none (guest_other / guest_no_standin bit) */
 int port_guest_index(int m, uint32_t quest_id);
 
-const uint8_t *save_parsed_box(void);    /* savefile.c: the merged item box of the character being parsed, or 0 */
 void notes_data_loaded(int m);            /* notes.c: the monster's Notes entry, after its data loaded */
 void notes_guest_spawned(int m);          /* notes.c: monster m spawned (a guest of another package: kept) */
 
@@ -218,6 +217,15 @@ int stats_hunted_c(uint32_t *regs), save_hunts_c(uint32_t *regs), save_hunts_id_
     save_captures_id_c(uint32_t *regs), save_size_read_c(uint32_t *regs), save_add_hunts_c(uint32_t *regs),
     save_add_captures_c(uint32_t *regs), save_size_max_c(uint32_t *regs), save_size_min_c(uint32_t *regs),
     size_lookup_c(uint32_t *regs);
+
+/* savefile.c: the item box's slots 2300..4599 merged from the character's file, between its parse (0x3e0db8) and the
+ * parse's end (0x3e0e64); 0 = none (MS_EXT_BYTES in sItemBox's layout) */
+const uint8_t *save_parsed_ext(void);
+/* savefile.c: GU's new-character init ran: the live box is no slot's until the next pack claims it */
+void save_box_new(void);
+/* itembox.c: the live item box's slots 2300..4599; the log of the loaded box (and the TEST_BOX_FILL fill) */
+const uint8_t *itembox_ext_live(void);
+void itembox_loaded(void);
 
 /* bgm.c: a monster's own battle theme (2 sequences of its own STQR), registered from its class registration */
 struct port_bgm {

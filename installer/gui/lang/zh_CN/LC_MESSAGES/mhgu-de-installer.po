@@ -412,11 +412,6 @@ msgstr "角色 {}：模组的存档文件已损坏，或来自更新的版本"
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/saves.rs
-msgid "character {}: its Item Box holds more than this installer can change"
-msgstr "角色 {}：其道具箱内容超出此安装程序能修改的范围"
-
-#. placeholders: {} in order, {0} {1} by position
-#: core/src/saves.rs
 msgid "character {} holds another tool's data where the mod keeps its own"
 msgstr "角色 {} 在模组存放数据的位置有其他工具的数据"
 

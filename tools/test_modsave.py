@@ -6,14 +6,10 @@ code under unicorn on a synthetic slot and on every slot of the GU `system` file
 - C's file equals Python's, byte for byte, and so does the cleaned slot;
 - merging C's file back gives the slot as it was (byte for byte, the link record aside), exactly;
 - ms_restore puts the slot back as the merge found it;
+- ms_ext gives the extension record alone (none without one) and refuses the broken files the merge refuses;
 - a file cut short, a wrong check word and a full journal are refused, the slot untouched;
 - the installer's Rust code (mhgu-de-cli modsave, built with cargo when it is there) writes the same file and cleaned
-  slot, merges it back exactly, and makes the same careful merge;
-- a box GU's slot can hold is split as before the box record (tools/modsave.py head_cases, and this synthetic slot:
-  the same bytes as tools/modsave.py of commit b59b892), in all three;
-- the item box cases of tools/modsave.py box_cases (a whole 4600 x 999 box, a vanilla one, the budget, the merges of a
-  box GU's slot changed) and a file without a box record give the same file, slot, merged box, counts and aside
-  records in all three.
+  slot, merges it back exactly, and makes the same careful merge.
 Also refuses ARMv8 CRC instructions in modsave.c's code. Exit 1 on any failure.
 
   python3 tools/test_modsave.py [SYSTEM ...]
@@ -29,8 +25,8 @@ import modsave as M  # noqa: E402
 from test_save import run, emulator, STACK, RET  # noqa: E402
 from unicorn import arm_const as A  # noqa: E402
 
-SLOT, FILE, QTAB, JRN, ASIDE, OUT = 0x20000000, 0x21000000, 0x21100000, 0x21200000, 0x21300000, 0x21400000
-BOXI, BOXO = 0x21500000, 0x21600000         # the box given to the split, the box the merge gives
+SLOT, FILE, QTAB, JRN, ASIDE, OUT, EXT, EXT_OUT = (0x20000000, 0x21000000, 0x21100000, 0x21200000, 0x21300000,
+                                                 0x21400000, 0x21500000, 0x21600000)
 JCAP, ACAP = 0x10000, 0x2000
 
 
@@ -89,7 +85,7 @@ def main(paths):
     rtmp = tempfile.mkdtemp(prefix='test_modsave_rs')
     uc, log = emulator(img)
     for base, size in ((SLOT, 0x120000 + 0x1000), (FILE, 0x10000), (QTAB, 0x10000), (JRN, JCAP), (ASIDE, ACAP),
-                       (OUT, 0x1000), (BOXI, M.BOX_BYTES), (BOXO, M.BOX_BYTES)):
+                       (OUT, 0x1000), (EXT, M.EXT_BYTES), (EXT_OUT, M.EXT_BYTES)):
         uc.mem_map(base, (size + 0xFFF) & ~0xFFF)
     quests = M.quest_bits()
     uc.mem_write(QTAB, b''.join(struct.pack('<II', i, q) for i, q in quests))
@@ -98,15 +94,17 @@ def main(paths):
         json.dump([[i, q] for i, q in quests], f)
     bad = []
 
-    def rust_one(name, slot, pf, ps):
+    def rust_one(name, slot, pf, ps, ext):
         """the installer's split and merge of `slot`, against Python's file `pf` and cleaned slot `ps`"""
         with open(os.path.join(rtmp, 'slot'), 'wb') as f:
             f.write(slot)
-        r, _ = rust(exe, rtmp, 'split', 'slot', 'quests.json', 0xC0FFEE, 7, 'f0', 's0', '--compute')
+        with open(os.path.join(rtmp, 'ext'), 'wb') as f:
+            f.write(ext or bytes(M.EXT_BYTES))
+        r, _ = rust(exe, rtmp, 'split', 'slot', 'quests.json', 0xC0FFEE, 7, 'f0', 's0', '--compute', '--ext', 'ext')
         if pf is None:
             if r != 5: bad.append('%s: Python refused the split, Rust exited %d' % (name, r))
             return None
-        r, _ = rust(exe, rtmp, 'split', 'slot', 'quests.json', 0xC0FFEE, 7, 'rf', 'rs')
+        r, _ = rust(exe, rtmp, 'split', 'slot', 'quests.json', 0xC0FFEE, 7, 'rf', 'rs', '--ext', 'ext')
         rf, rs = open(os.path.join(rtmp, 'rf'), 'rb').read(), open(os.path.join(rtmp, 'rs'), 'rb').read()
         f0, s0 = open(os.path.join(rtmp, 'f0'), 'rb').read(), open(os.path.join(rtmp, 's0'), 'rb').read()
         if r or rf != pf:
@@ -120,9 +118,11 @@ def main(paths):
             d = next(i for i in range(M.SLOT_SIZE) if rs[i] != ps[i])
             bad.append('%s: Rust cleaned slot != Python cleaned slot at %#x' % (name, d))
             return None
-        r, out = rust(exe, rtmp, 'merge', 'rs', 'rf', 'quests.json', 'rm')
+        r, out = rust(exe, rtmp, 'merge', 'rs', 'rf', 'quests.json', 'rm', 'rx')
         st = json.loads(out) if r == 0 else {}
         rm = open(os.path.join(rtmp, 'rm'), 'rb').read() if r == 0 else b''
+        if r == 0 and open(os.path.join(rtmp, 'rx'), 'rb').read() != (ext or bytes(M.EXT_BYTES)):
+            bad.append('%s: Rust merge: the extension does not come back' % name)
         lk = slice(M.RESERVED, M.RESERVED + M.LINK_N)
         if r or rm[:lk.start] + rm[lk.stop:] != slot[:lk.start] + slot[lk.stop:]:
             bad.append('%s: Rust merge(split) is not the slot (exit %d)' % (name, r))
@@ -135,79 +135,31 @@ def main(paths):
             f.write(bytes(van))
         with open(os.path.join(rtmp, 'cf'), 'wb') as f:
             f.write(cf)
-        r, out = rust(exe, rtmp, 'merge', 'van', 'cf', 'quests.json', 'rv', 'rb')
-        if r or open(os.path.join(rtmp, 'rv'), 'rb').read() != bytes(pv) or \
-                open(os.path.join(rtmp, 'rb'), 'rb').read() != pst['box']:
+        r, out = rust(exe, rtmp, 'merge', 'van', 'cf', 'quests.json', 'rv')
+        if r or open(os.path.join(rtmp, 'rv'), 'rb').read() != bytes(pv):
             bad.append('%s: careful merge: Rust (%d) and Python differ' % (name, r))
             return
         st = json.loads(out)
-        if (st['placed'], st['moved'], st['kept'], st['aside'], st['aside_bytes']) != \
-                (pst['placed'], pst['moved'], pst['kept'], len(pst['aside']), len(b''.join(pst['aside']))):
+        if (st['placed'], st['moved'], st['kept'], st['aside']) != (pst['placed'], pst['moved'], pst['kept'],
+                                                                     len(pst['aside'])):
             bad.append('%s: careful merge counts: Rust %s, Python %s' % (name, st, pst))
 
-    def c_merge(van, f):
-        """C's merge of f into van: (result, slot, box, (exact, placed, moved, kept, aside), aside bytes)"""
-        uc.mem_write(SLOT, bytes(van))
-        uc.mem_write(FILE, f)
-        r = call(uc, syms['ms_merge'], SLOT, BOXO, FILE, len(f), QTAB, len(quests), JRN, JCAP, OUT, ASIDE, ACAP,
-                 OUT + 4, OUT + 0x100)
-        alen = struct.unpack('<I', bytes(uc.mem_read(OUT + 4, 4)))[0]
-        return (r, bytes(uc.mem_read(SLOT, M.SLOT_SIZE)), bytes(uc.mem_read(BOXO, M.BOX_BYTES)),
-                struct.unpack('<5I', bytes(uc.mem_read(OUT + 0x100, 20))), bytes(uc.mem_read(ASIDE, alen)))
-
-    def merge_all(name, van, f):
-        """the three merges of f into van agree"""
-        pv = bytearray(van)
-        pst = M.merge(pv, f, quests)
-        r, cv, cb, cst, ca = c_merge(van, f)
-        if r != 0 or cv != bytes(pv) or cb != pst['box']:
-            bad.append('%s: merge: C (%d) and Python differ (slot %s, box %s)' % (name, r, cv == bytes(pv),
-                                                                                cb == pst['box']))
-        elif (cst[0], cst[1], cst[2], cst[3], cst[4]) != (pst['exact'], pst['placed'], pst['moved'], pst['kept'],
-                                                          len(pst['aside'])) or ca != b''.join(pst['aside']):
-            bad.append('%s: merge counts: C %s, Python %s' % (name, cst, {k: v for k, v in pst.items() if k != 'box'}))
-        if exe: rust_careful(name, van, f, pv, pst)
-
-    def box_case(name, slot, box, play):
-        """a case of tools/modsave.py box_cases: the three splits with that box, then the three merges"""
-        ps = bytearray(slot)
-        pf, _ = M.split(ps, quests, 0xC0FFEE, 7, box=box)
-        uc.mem_write(SLOT, bytes(slot))
-        if box is not None: uc.mem_write(BOXI, box)
-        n = call(uc, syms['ms_split'], SLOT, 0 if box is None else BOXI, QTAB, len(quests), 0xC0FFEE, 7, 0, 0, FILE,
-                 M.FILE_SIZE, 1, OUT)
-        if bytes(uc.mem_read(FILE, max(n, 0))) != pf or bytes(uc.mem_read(SLOT, M.SLOT_SIZE)) != bytes(ps):
-            bad.append('%s: C split differs from Python' % name)
-        if exe:
-            with open(os.path.join(rtmp, 'slot'), 'wb') as f:
-                f.write(bytes(slot))
-            with open(os.path.join(rtmp, 'box'), 'wb') as f:
-                f.write(box or b'')
-            r, _ = rust(exe, rtmp, 'split', 'slot', 'quests.json', 0xC0FFEE, 7, 'rf', 'rs',
-                        *(('--box', 'box') if box is not None else ()))
-            if r or open(os.path.join(rtmp, 'rf'), 'rb').read() != pf or \
-                    open(os.path.join(rtmp, 'rs'), 'rb').read() != bytes(ps):
-                bad.append('%s: Rust split differs from Python (exit %d)' % (name, r))
-        van = bytearray(ps)
-        if play: play(van)
-        merge_all(name, van, pf)
-        print('ok %s: %d bytes%s' % (name, len(pf), ', Rust the same' if exe else '')
-              if not [b for b in bad if b.startswith(name)] else 'FAIL %s' % name)
-
-    def one(name, slot):
+    def one(name, slot, ext=None):
         slot = bytes(slot)
         # Python
         ps = bytearray(slot)
-        pf, pleft = M.split(ps, quests, 0xC0FFEE, 7)
+        pf, pleft = M.split(ps, quests, 0xC0FFEE, 7, ext=ext)
         # C: compute only, then clean
         uc.mem_write(SLOT, slot)
-        n0 = call(uc, syms['ms_split'], SLOT, 0, QTAB, len(quests), 0xC0FFEE, 7, 0, 0, FILE, M.FILE_SIZE, 0, OUT)
+        if ext: uc.mem_write(EXT, ext)
+        xa = EXT if ext else 0
+        n0 = call(uc, syms['ms_split'], SLOT, xa, QTAB, len(quests), 0xC0FFEE, 7, 0, 0, FILE, M.FILE_SIZE, 0, OUT)
         f0 = bytes(uc.mem_read(FILE, max(n0, 0)))
         if bytes(uc.mem_read(SLOT, M.SLOT_SIZE)) != slot: bad.append('%s: ms_split without clean changed the slot' % name)
-        n = call(uc, syms['ms_split'], SLOT, 0, QTAB, len(quests), 0xC0FFEE, 7, 0, 0, FILE, M.FILE_SIZE, 1, OUT)
+        n = call(uc, syms['ms_split'], SLOT, xa, QTAB, len(quests), 0xC0FFEE, 7, 0, 0, FILE, M.FILE_SIZE, 1, OUT)
         cf = bytes(uc.mem_read(FILE, max(n, 0)))
         cs = bytes(uc.mem_read(SLOT, M.SLOT_SIZE))
-        if exe: rust_one(name, slot, pf, ps)
+        if exe: rust_one(name, slot, pf, ps, ext)
         if pf is None:
             if n != -1: bad.append('%s: Python refused the split, C returned %d' % (name, n))
             return
@@ -223,10 +175,15 @@ def main(paths):
             return
         # merge C's file back
         uc.mem_write(FILE, cf)
-        r = call(uc, syms['ms_merge'], SLOT, BOXO, FILE, len(cf), QTAB, len(quests), JRN, JCAP, OUT, ASIDE, ACAP,
+        r = call(uc, syms['ms_merge'], SLOT, EXT_OUT, FILE, len(cf), QTAB, len(quests), JRN, JCAP, OUT, ASIDE, ACAP,
                  OUT + 4, OUT + 0x100)
+        if bytes(uc.mem_read(EXT_OUT, M.EXT_BYTES)) != (ext or bytes(M.EXT_BYTES)):
+            bad.append('%s: C merge: the extension does not come back' % name)
+        uc.mem_write(EXT_OUT, b'\xff' * M.EXT_BYTES)                    # ms_ext: the record alone, without a merge
+        xr = call(uc, syms['ms_ext'], FILE, len(cf), EXT_OUT)
+        if xr != (1 if ext and any(ext) else 0) or bytes(uc.mem_read(EXT_OUT, M.EXT_BYTES)) != (ext or bytes(M.EXT_BYTES)):
+            bad.append('%s: ms_ext returned %d or another extension' % (name, xr))
         jlen, alen = struct.unpack('<II', bytes(uc.mem_read(OUT, 8)))
-        if bytes(uc.mem_read(BOXO, M.BOX_BYTES)) != M.box_from_slot(slot): bad.append('%s: the merged box' % name)
         exact, placed, moved, kept, aside = struct.unpack('<5I', bytes(uc.mem_read(OUT + 0x100, 20)))
         ms = bytes(uc.mem_read(SLOT, M.SLOT_SIZE))
         lk = slice(M.RESERVED, M.RESERVED + M.LINK_N)
@@ -241,33 +198,37 @@ def main(paths):
         if bytes(uc.mem_read(SLOT, M.SLOT_SIZE)) != cs: bad.append('%s: ms_restore did not give the clean slot' % name)
         # refusals: cut short, a wrong check word, a journal too small
         for what, f, jcap in (('cut short', cf[:-3], JCAP), ('check word', cf[:12] + b'\0\0\0\0' + cf[16:], JCAP),
-                              ('version 3', cf[:4] + b'\3\0' + cf[6:], JCAP),
                               ('small journal', cf, 64 if placed > 2 else 0)):
             if not jcap: continue
             uc.mem_write(SLOT, cs)
             uc.mem_write(FILE, f)
-            r = call(uc, syms['ms_merge'], SLOT, BOXO, FILE, len(f), QTAB, len(quests), JRN, jcap, OUT, ASIDE, ACAP,
-                     OUT + 4, OUT + 0x100)
+            r = call(uc, syms['ms_merge'], SLOT, EXT_OUT, FILE, len(f), QTAB, len(quests), JRN, jcap, OUT, ASIDE,
+                     ACAP, OUT + 4, OUT + 0x100)
             if r == 0: bad.append('%s: %s merged' % (name, what))
             if bytes(uc.mem_read(SLOT, M.SLOT_SIZE)) != cs: bad.append('%s: %s changed the slot' % (name, what))
+            if jcap == JCAP and call(uc, syms['ms_ext'], FILE, len(f), EXT_OUT) != -1:
+                bad.append('%s: ms_ext took a file %s' % (name, what))
         # a careful merge: vanilla things took the places of the first added item stack and gear entry since the
         # split; Python and C must put the records in the same other places (and the worn gear must follow)
         van = bytearray(cs)
         recs = M.parse(cf)[1]
-        bx = next((p for k, fl, p in recs if k == M.K_BOX), None)
-        it = next((i for i, (iid, c) in enumerate(M.payload_stacks(bx)) if iid and M.item_added(iid)), None) if bx \
-            else next((struct.unpack_from('<H', p, 1)[0] for k, fl, p in recs if k == M.K_ITEM and p[0] == 0), None)
+        it = next((p for k, fl, p in recs if k == M.K_ITEM and p[0] == 0), None)
         ge = next((p for k, fl, p in recs if k == M.K_GEAR), None)
-        if it is not None:
-            M.setbits(van, M.BOX, 19 * it, 12, 100); M.setbits(van, M.BOX, 19 * it + 12, 7, 1)
+        if it:
+            i = struct.unpack_from('<H', it, 1)[0]
+            M.setbits(van, M.BOX, 19 * i, 12, 100); M.setbits(van, M.BOX, 19 * i + 12, 7, 1)
         if ge:
             i = struct.unpack_from('<H', ge, 0)[0]
             struct.pack_into('<HH', van, M.EQBOX + M.ENTRY * i, 1, 5)
-        if it is not None or ge:
+        if it or ge:
             pv = bytearray(van)
             pst = M.merge(pv, cf, quests)
-            r, cv, cb, cst, _ = c_merge(van, cf)
-            if r != 0 or cv != bytes(pv) or cb != pst['box']:
+            uc.mem_write(SLOT, bytes(van))
+            uc.mem_write(FILE, cf)
+            r = call(uc, syms['ms_merge'], SLOT, EXT_OUT, FILE, len(cf), QTAB, len(quests), JRN, JCAP, OUT, ASIDE,
+                     ACAP, OUT + 4, OUT + 0x100)
+            cst = struct.unpack('<5I', bytes(uc.mem_read(OUT + 0x100, 20)))
+            if r != 0 or bytes(uc.mem_read(SLOT, M.SLOT_SIZE)) != bytes(pv):
                 bad.append('%s: careful merge: C (%d) and Python differ' % (name, r))
             elif (cst[1], cst[2], cst[3], cst[4]) != (pst['placed'], pst['moved'], pst['kept'], len(pst['aside'])):
                 bad.append('%s: careful merge counts: C %s, Python %s' % (name, cst, pst))
@@ -278,21 +239,20 @@ def main(paths):
               else 'FAIL %s' % name)
 
     one('synthetic', synthetic(quests))
+    ext = bytearray(M.EXT_BYTES)                     # the item box's slots 2300..: every 5th, an added ID last
+    for i in range(0, M.EXT_N, 5): struct.pack_into('<HH', ext, 4 * i, 1 + i % 2900, 1 + i % 99)
+    struct.pack_into('<HH', ext, 4 * (M.EXT_N - 1), 2981, 99)
+    one('synthetic + extension', synthetic(quests), bytes(ext))
+    w = synthetic(quests)                            # the worn added weapon with nothing to replace it
+    for j in range(M.EQBOX_N):
+        if not any(w[M.EQBOX + M.ENTRY * j: M.EQBOX + M.ENTRY * (j + 1)]):
+            struct.pack_into('<HH', w, M.EQBOX + M.ENTRY * j, 1, 10 + j % 50)
+    one('no weapon to hold', w)
+    one('no weapon to hold + extension', w, bytes(ext))
     for p in paths:
         data = open(p, 'rb').read()
         for k, base in M.slots(data):
             one('%s slot %d' % (os.path.basename(p), k + 1), data[base:base + M.SLOT_SIZE])
-    for name, slot in M.head_cases():
-        box_case('before the box record: ' + name, slot, None, None)
-    h = M.head_hash(synthetic(M.HEAD_QUESTS))
-    if h != 'efb5618d34183136':   # tools/modsave.py of commit b59b892 on this slot
-        bad.append('synthetic: the split differs from the one before the box record (%s)' % h)
-    for name, slot, box, play, _ in M.box_cases():
-        box_case(name, slot, box, play)
-    _, s, f = M.old_file()
-    merge_all('file without a box record', s, f)
-    print('ok file without a box record' if not [b for b in bad if b.startswith('file without')]
-          else 'FAIL file without a box record')
     for b in bad: print('FAIL ' + b)
     if log: print('\n'.join(log[:20]))
     return 1 if bad else 0

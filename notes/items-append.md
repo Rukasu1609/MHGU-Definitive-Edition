@@ -49,6 +49,7 @@ dump/scratch/dalamadur-session/sites.py.
   clear size and loop end by n (the earlier approach). An ID past the table still wrote past the array, onto the
   saved registers (seen in game: a box holding a WIP branch's materials 3048..3054 with 3048 items froze on Y, then
   crashed in the caller 0x71693c on `this` + 5), and an odd n left the array 4-aligned for `__aeabi_memclr8`.
+  Since the 4600-slot Item Box (notes/item-box.md) the hook is always installed, appended items or not.
 - Equipment box sort 0x142268: one key per box entry from the gear record (0x13c208: null past a table's live
   count, read as key 0), then a quicksort 0x149560 of (key, index) pairs: no per-ID array, nothing to patch.
 - Checked: simulated n = 30 gives 31 patch words; the real build (n = 0) installs no item hook or patch.

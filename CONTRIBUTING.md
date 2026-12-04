@@ -246,7 +246,8 @@ a stage survey once called Gogmazios' pile bunker unreachable because it never l
 - **Save files**: a change to `module/modsave.c`, `installer/core/src/modsave.rs` or `tools/modsave.py` (the mod's own
   save files, notes/mod-save-format.md) runs `python3 tools/test_modsave.py [system ...]` and `python3 tools/modsave.py
   test [system]`: C and Rust against the Python reference, byte for byte, on a synthetic slot and on copies of your
-  own saves.
+  own saves. A change to `module/savefile.c` runs `python3 tools/test_savefile.py` too (its hooks under unicorn with
+  GU's pack, parse and writes modelled around them).
 - **Installer CI** (`.github/workflows/installer.yml`, every push and PR touching `installer/`): `cargo fmt --check`,
   the unit tests, the catalogs (`installer/tools/i18n.py --check`) and `installer/tests/cli_test.py`, on Linux and
   Windows.

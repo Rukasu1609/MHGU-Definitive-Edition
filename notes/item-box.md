@@ -1,8 +1,9 @@
-# The Item Box: GU's code and what a 4600-slot, 999-stack box needs (phase 0)
+# The Item Box: GU's code and the 4600-slot box
 
-Goal (the maintainer's): stacks of 999 instead of 99; twice GU's slots, 2000 + 600 per box upgrade + 400 per flag
-(4600 at most; GU: 1000 + 300 + 200 = 2300); GU's save keeps a vanilla box (slots 0..2299, counts <= 99, added IDs
-emptied as today), the rest goes to the mod's file. This note is the static inventory and the design it leads to.
+Goal (the maintainer's): twice GU's slots, 2000 + 600 per box upgrade + 400 per flag (4600 at most; GU: 1000 + 300
++ 200 = 2300). Stacks stay at 99 everywhere, as GU has them (the maintainer dropped an earlier 999-stack plan). GU's
+save keeps a vanilla box (slots 0..2299, added IDs emptied as today), slots 2300.. go to the mod's file. This note is
+the static inventory, the design it leads to and what is built ("Built").
 
 GU = MHGU 1.4 main offsets. C = read in code, S = strong inference, G = guess. Scans: `tools/study/item_box_scan.py`
 (callers of every method, the box-size formula, sizes and offsets, the caps in the methods; its docstring names what
@@ -98,10 +99,9 @@ loadout fill / register: the loadout methods; the box only through 0x19abe0.
 the sItemBox methods (C, `item_box_scan.py formula`); no other code computes the item box's size: the menus call
 0x198f04 (C). The sItemBox copies: `add r0, r0, #1000` at 30 sites (0x198e74 .. 0x19afc0, two in the sort), each
 with a `mov rX, #300` within 12 instructions of a 0x525878 call (C, `item_box_scan.py caps`) and a 200 in a
-register for `smlabb` (S: read at 0x198dd8, 0x19afb8 and a few others, not at all 30).
+register for `smlabb` (C: a scan of 0x198da8..0x19b394 finds exactly 30 `mov rX, #200` too, one per copy).
 Immediates: 300 -> 600 (`0xf4b` -> `0xf96`), 200 -> 400 (`0x0c8` -> `0xe19`), 1000 -> 2000 (`0xffa` -> `0xe7d`) all
-encode. Of these, only the copies in 0x198da8 (0x198dd8 `e3a080c8`, 0x198e54 `e3a01f4b`, 0x198e74 `e2800ffa`) and
-0x19abe0 (0x19af98 `e3a01f4b`, 0x19afb8 `e3a020c8`, 0x19afc0 `e2800ffa`) stay GU code in the design below.
+encode: the build patches the 28 copies outside the sort ("Built").
 
 **2300 / 0x8fc that belong to the box** (C): the find methods 0x198f44 / 0x198f90 / 0x198fe8, the loader / saver
 loops 0x19a4f8 / 0x19a568, the strip loop 0x3e8a10; as sizes: 0x23f0 (copies: 0x19a8e4 0x19a8f4 0x19aa44
@@ -115,22 +115,21 @@ objects), sPastEquipBox 0x6a8a10 (its own 1000 / 300 constants), 0xbb76a0 / 0xbb
 0x19921c `cmp #100`, 0x199224/28), 0x199390 (0x1993ec, 0x199428/2c, 0x199448), 0x19945c (0x1994c0, 0x1994fc/500,
 0x199510), 0x199830 (0x1998b4 room `99 - count`, 0x1998c4 empty slot), 0x1999b4 (0x199a30), the sort (0x199c0c,
 0x199c20, 0x199c34), the display (0x5b8d18 / 0x5b8d34 show min(count, 99), 0x5b8d5c colour at 99, 0x5b9018 colour at
->= 99). 999 is not an ARM immediate: none of the compares can become 999 in place; the display needs a register
-compare (`movw rX, #0x3e7`) or a small hook. Already 999 (totals, keep): 0x1997c0 / 0x1997d4, 0x1998cc / 0x199910,
-0x19af6c / 0x19af80, 0x5b8da4.
+>= 99). All kept. Totals capped at 999 (GU's, kept): 0x1997c0 / 0x1997d4, 0x1998cc / 0x199910, 0x19af6c /
+0x19af80, 0x5b8da4.
 
 **Not stack caps** (C unless marked): the save's count width (0x19a520 / 0x19a598: `0x3df1b8(stream, 99)` = 7 bits:
 the format, keep); purchase quantities clamped to 99 (uUICrossCoin 0x70d5c8, uUICrossTicket 0x70e210, uUITradeCenter
 0x7a64c4 / 0x7a693c, Palico forge 0x742b68 / 0x7442e8, the shop's 100-step buy loop 0x72e860); pouch room `99 -
 0x525e38(..)` (uUICrossTicket 0x70e4f4, uUIRoomService 0x78df94.. x20, S: 0x525e38 is a pouch count); chunked adds of
-99 (uUIOtomoArms 0x742694, 0x7430d8, 0x743b3c: `0x1990dc(box, id, 99)` while more than 99 are left: still right with
-999 stacks); state / message numbers 98 / 99 (0x71b448, 0x71b984), item IDs (0x72fb30, 0x3e8ec8, 0x72b6d8).
+99 (uUIOtomoArms 0x742694, 0x7430d8, 0x743b3c: `0x1990dc(box, id, 99)` while more than 99 are left); state / message numbers 98 / 99 (0x71b448, 0x71b984), item IDs (0x72fb30, 0x3e8ec8, 0x72b6d8).
 
 **The save** (C): 0x19a55c writes 2300 x (id: `0x3df1b8(stream, 0xbaf)` = 12 bits, count: 7 bits) then the
 loadouts raw; 0x19a4ec reads the same. 0x3df1b8(stream, max) = the smallest width whose all-ones value is >= max;
-0x3df300(stream, value, width) writes the low `width` bits LSB first: a wider value is cut (999 would be saved as
-999 & 127 = 103). The loader stores what it reads, no clamp (counts 100..127 would load as such). Both run from GU's
-pack 0x3e0ea4 / parse 0x3e0db8 on the global box (the loaded character), the points module/savefile.c hooks.
+0x3df300(stream, value, width) writes the low `width` bits LSB first: a wider value is cut. The loader stores what
+it reads, no clamp. Both run from GU's pack 0x3e0ea4 / parse 0x3e0db8 on the global box (the loaded character), the
+points module/savefile.c hooks. With stacks of 99 no count reaches the cut, so the saver needs no clamp (S: every
+writer of a count is a method capped at 99, GU's loader or the mod file's record, both 7 bits).
 
 ## The box screens
 
@@ -142,23 +141,22 @@ pack 0x3e0ea4 / parse 0x3e0db8 on the global box (the loaded character), the poi
   (element 6: row 2 the count, colour 3 at >= 99; row 3 the total, 999 at most, colour 3 without room) and 0x5b87fc
   (element 11: row 11 min(count, 99), colour 3 at 99; row 12 the total, 999 at most). Numbers go through 0x56fde0:
   `snprintf(buf, 64, format, value)`, the format a system message (table 1, entry 3 / 5 / 0 / 2 by style): no digit
-  limit in code (C). The totals already show 3 digits in the same panels, so a 3-digit count should fit (S, not seen).
+  limit in code (C).
 - Page tabs / page number: not found statically (cUIOItemBox does not read the page count; G: a generic widget of
   the cursor class).
 
 ## Conflicts with the mod
 
-- module/items.c item_box_sort (REPLACE 0x199ae4, installed only with appended items): BOX_CAP 2300, stacks of 99,
-  writes +0x240a and fills +0x47fa with 0xffff. With the design below it is always installed, takes 4600 / 999, writes
-  the sorted copy at its new offset and no longer touches +0x47fa (the new flags).
-- module/modsave.c and tools/modsave.py / installer: BOX_N 2300 and 19-bit stacks read from GU's packed slot (counts
-  <= 99 there by construction). The added part (slots 2300.., counts > 99) is not in GU's packed bytes at all: it has
-  to come from the live object at pack time and go back after the loader. The file is fixed at 32 KiB
-  (`FILE_SIZE`): a dense 4600 x 4-byte record is 18,400 bytes, per-stack item records (10 bytes) up to 46,000.
-- No existing hook or patch sits in the sItemBox methods besides 0x199ae4, nor in cUIOItemBox, uUINyanjiro or the
-  uUIItemBox sites below (C, build.py and module/ sources searched); PLUGIN_CHECKED has nothing in these ranges (C).
-  0x6fcebc (WishFinder) is an item-ID bound in the smithy, not the box. Whether third-party plugins read the box
-  directly (2300 slots, +0x240a, +0x59f2) is not known (G).
+- module/items.c item_box_sort (REPLACE 0x199ae4, then installed only with appended items): 2300 slots, the sorted
+  copy at +0x240a, +0x47fa filled with 0xffff. Built: always installed, see "Built".
+- module/modsave.c, tools/modsave.py and the installer: BOX_N 2300 and 19-bit stacks read from GU's packed slot.
+  Slots 2300.. are not in GU's packed bytes at all: they come from the live object at pack time and go back after
+  the loader (the extension record, notes/mod-save-format.md). The file is fixed at 32 KiB (`FILE_SIZE`); the record
+  takes 5,469 bytes at most with its header.
+- No hook or patch sat in the sItemBox methods besides 0x199ae4, nor in cUIOItemBox, uUINyanjiro or the uUIItemBox
+  sites (C, build.py and module/ sources searched); PLUGIN_CHECKED has nothing in these ranges (C: the build checks
+  every patched word against it). 0x6fcebc (WishFinder) is an item-ID bound in the smithy, not the box. Whether
+  third-party plugins read the box directly (2300 slots, +0x240a, +0x59f2) is not known (G).
 
 ## Design: grow the box in place
 
@@ -168,40 +166,83 @@ flags move into the unused scratch, the sorted copy moves to a new tail of a lar
 that indexes the box by slot then works for all 4600 slots unchanged, slots 0..2299 stay where they were, and GU's
 reset (0x47e0) and ctor (0x59d8) clears already cover the new box and flags.
 
-| Change | Where | Words / hooks |
-|---|---|---|
-| object 0x72e4 -> 0xbac4 (old size + 0x47e0 for the sorted copy at +0x72e4) | 0x198bd4 `e30712e4` -> `e30b1ac4`, dti size 0x19b478 `e30732e4` -> `e30b3ac4` | 2 words |
-| sorted copy +0x240a -> +0x72e4 | 0x5b807c `e302240a` -> `e30722e4` | 1 |
-| flags +0x59f2 -> +0x47fa | 0x5b8084 `e30539f2`, 0x71bf8c, 0x71c694 (r3) -> `e30437fa`; 0x716a28, 0x717388 `e30529f2` (r2) -> `e30427fa`; 0x19a4e0 `e30519f2` (r1) -> `e30417fa` | 6 |
-| whole-box copies 0x23f0 -> 0x47e0 | 0x19a8d8 x3, 0x19aa88 x2, 0x19aab0, uUINyanjiro x23 | 29 |
-| strip loop 2300 -> 4600 | 0x3e8a10 `e30018fc` -> `e30111f8` | 1 |
-| formula left in GU code | 0x198da8 and 0x19abe0, 3 each (above) | 6 |
-| display 99 -> 999 | 0x5b8d18 / 0x5b8d34, 0x5b8d5c, 0x5b9018 | 2 words + 2 small hooks (or re-sequenced words) |
-| REPLACE in C (the formula, 99 / 999 and fixed 2300 bounds) | 0x198f04, 0x198f44, 0x198f90, 0x198fe8, 0x199048, 0x1990dc, 0x199390, 0x19945c, 0x1995b4, 0x1996d4, 0x19974c, 0x199830, 0x199934, 0x1999b4, 0x199a58, 0x199d6c, 0x199e98, 0x199ae4 (the existing hook) | 18 hooks |
-| save | 0x19a55c: GU's 2300 with counts min(count, 99), the full box kept for the mod's file; 0x19a4ec: GU's 2300, slots 2300..4599 cleared (else the last character's stay), then the mod's record laid over | 2 hooks |
+With stacks of 99, GU's methods keep all their rules and only the slot count changes. The formula is inline in every
+method, as immediates (`mov rX, #300`, `mov rX, #200`, `add r0, r0, #1000`) that all encode doubled (600 `0xf96`,
+400 `0xe19`, 2000 `0xe7d`): the methods are patched in place, and none is replaced but the sort (C).
 
-About 47 patch words and 20 hooks (two display hooks more if they are not done as words). Untouched and right as
-they are: 0x19956c, 0x199e00 (no loop), the loadout methods, 0x19a5d4 (1400 slots), the slot readers above.
+**The mirror instead** (GU's 2300 array as a copy of slots 0..2299, the real box in the module) needs the methods
+replaced, flag and sorted-copy room for 4600, a hook at every direct reader that can see a slot >= 2300
+(cUIOItemBox x4 with the page draw, uUIItemBox x4, uUICave, uUIOtomoArms, cMixBox's entry pointer, the strip), a
+rewrite of uUINyanjiro's whole-box copies (9 functions), and every write through those paths copied back.
+Third-party code would read a correct prefix in both designs; in place it also sees slots 2300.. where it reads the
+old sorted copy (a stale-data read, no crash: S).
 
-**The mirror instead** (GU's 2300 array as a copy of slots 0..2299, the real box in the module) needs the same 18
-replaced methods and the same flag / sorted-copy room for 4600, plus a hook at every direct reader that can see a
-slot >= 2300 (cUIOItemBox x4 with the page draw, uUIItemBox x4, uUICave, uUIOtomoArms, cMixBox's entry pointer, the
-strip) and a rewrite of uUINyanjiro's whole-box copies (9 functions), and every write through those paths would have
-to be copied back: about 20 hooks more and a sync to keep right. Third-party code would read a correct prefix in both
-designs; in place it also sees slots 2300.. where it reads the old sorted copy (a stale-data read, no crash: S).
+What could still break it: an access to +0x240a / +0x47fa / +0x59f2 / +0x62f0 in a shape the scans do not see
+(offset built by arithmetic or loaded from a literal pool), a 2300 / 0x23f0 held in a literal pool, and the page
+widget. A scan of main's whole text for `movw` of these offsets and sizes, and of add / sub immediates 0x2400 /
+0x4700 / 0x5900 / 0x6200 / 0x7200 in the box's users, found three things the first inventory missed: the boot's
+creation of the object (0x3d925c: alloc 0x198c34, a second ctor 0x198c70 with its own clears), the flag method's
+own +0x59f2 words, and 0x199d6c's +0x240a; nothing else (C).
 
-**Go for 4600 slots** (S): the array fits without moving anything GU or a plugin indexes by slot; the size formula
-lives only in sItemBox (C); slot indices and pages are u16 everywhere seen; the fixed 2300s are few and listed. What
-could still break it: an access to +0x240a / +0x47fa / +0x59f2 / +0x62f0 in a shape the scans do not see (offset
-built by arithmetic or loaded from a literal pool), a 2300 / 0x23f0 held in a literal pool, and the page widget.
+## Built
+
+module/build.py `ITEM_BOX_WORDS` and `item_box_patches` (every word asserted against GU's; tools/hookcheck.py checks
+them against the hooks):
+
+| Change | Words |
+|---|---|
+| object 0x72e4 -> 0xbac4 (the sorted copy's new tail at +0x72e4) | newInstance 0x198bd4, the boot's creation 0x3d925c, the dti size 0x19b478 |
+| the ctors' clear of +0x62f0.. (0xff4 -> 0x57d4, to the new end) | 0x198c18, 0x198cb0 |
+| sorted copy +0x240a -> +0x72e4 | 0x5b807c (the page-0 draw), 0x199d84 (0x199d6c copies it back) |
+| flags +0x59f2 -> +0x47fa | 0x5b8084, 0x71bf8c, 0x71c694, 0x716a28, 0x717388, 0x19a4e0, and 0x199e98's nine (0x199eec .. 0x19a414) |
+| whole-box copies 0x23f0 -> 0x47e0 | 0x19a8d8 x3, 0x19aa88 x2, 0x19aab0, uUINyanjiro x23 |
+| strip loop 2300 -> 4600 | 0x3e8a10 |
+| the finders' fixed 2300 | 0x198f44 (from slot 4599, counters 4599 / 4601), 0x198f90 (4600), 0x198fe8 (from slot 4599, counter 4600) |
+| the formula doubled | every copy in 0x198da8..0x19b394 outside the sort: 28 of each immediate (84 words; the build asserts the counts) |
+
+142 words in all. Hooks:
+
+- `item_box_sort` (items.c, REPLACE 0x199ae4, now always installed): GU's merge into stacks of 99 and its order, for
+  the character's slot count (0x198f04, doubled), into +0x72e4; +0x47fa is not touched (the flags live there).
+- `item_box_load` (itembox.c, 0x19a4ec entry: GU's loader, one caller inside the character parse): slots 2300..4599
+  cleared (else the last character's stay), then the mod file's extension laid there (savefile.c
+  `save_parsed_ext`); GU reads slots 0..2299 next.
+- `item_box_new` (itembox.c, 0x198da8 entry: GU's new-character init, one caller 0x5217d0): slots 2300.. cleared
+  (mode 1 works on the box as it is, and GU's box never had them), the live box marked as the new character's.
+- savefile.c: `save_pack` copies slots 2300.. of the live box for the slot packed when the live box is that slot's
+  character (the slot parsed last, or a new character), else the slot's own file's (C: every pack serializes the
+  live character, 0x3e0ea4 -> 0x3e75f8; the packers are 0x3e0980, the live character's save, from 0x3dfafc /
+  0x3dfadc / 0x3e1208; 0x3e11a8, flag 1, from 0x2c7b8 (G: not identified); 0x3e798c, three slots after 0x5215b8 (S:
+  new save data); 0x3e7f90 and 0x3e8254, each slot parsed then packed (S: the title's Game Settings));
+  `save_write` passes them to the split (the extension record, first) and takes the slot packed last first;
+  `save_parse` merges them out of the file; `save_parsed` calls `itembox_loaded` (the slot count and the stacks
+  held, in the log).
+- GU's loader and saver stay at 2300 (GU's save format), as does 0x19a5d4 (the MHX import, 1400 slots).
+
+"Full" paths: slots 2300.. are never in GU's file. A slot left full (a second changed slot in one commit, a file
+write that failed) names a file holding them as packed (link state 3: the file on disk when it holds the same, else
+one written at GU's `system_backup` write; notes/mod-save-format.md "In the module"); they are lost only when that
+write fails too (logged). A file this session could not read is left as it is, slots 2300.. out of that save (logged;
+the live box keeps them). A slot that can't be split (an added weapon held, nothing to swap in) still gets a file
+with the extension.
+
+Test switch: `GOG_DEFINES="TEST_BOX_FILL" python3 module/build.py`: at each character load, every empty slot up to
+the slot count gets 99 of a vanilla item (IDs 1..2888 with a record, no +0x17 flag, not 93), slots 2300.. included;
+logged.
+
+Checks without the game: `python3 tools/test_itembox.py` (GU's methods under unicorn on mem.bin with these words,
+against models of GU's rules with the doubled count, the models checked against unpatched GU first; no write outside
+the box, the flags and the sorted copy; a box whose first 2300 slots are full takes a new item in slot 2300);
+`python3 tools/test_modsave.py` and `python3 tools/modsave.py test` (the extension record in the three
+implementations); `python3 tools/test_savefile.py` (which slot gets which stacks past 2299: packs, new characters,
+the full paths).
 
 ## Open, and what a test must show
 
-- The page tabs / number with 46 pages (and paging past page 23), and a 3-digit count in both detail panels.
-- The Item Box sort with 4600 slots and 999 stacks; the uUINyanjiro menu (staging, then the box after it closes).
-- Which screens other than cUIOItemBox show a box stack's count (move-quantity dialogs, shop sell lists) and whether
-  they clamp at 99: not traced.
+- The page tabs / number with up to 46 pages (paging past page 23), and the cursor on slots 2300.. (G: the page
+  widget was not found statically).
+- The Item Box sort with 4600 slots; the uUINyanjiro menu (staging, then the box after it closes); the smithy's and
+  the Melding Pot's room checks with a box whose first 2300 slots are full.
 - uUICave, uUINyanjiro, 0x199a58's category (0x550148) and 0x198da8 mode 1's caller path: what they are in game (G).
-- Without the mod, GU sees slots 0..2299 with at most 99 per stack; slots 2300.. and the counts past 99 stay in
-  the mod's file and come back when the mod is installed again (decided; the record and its merge rules are the
-  save phase's).
+- Without the mod, GU sees slots 0..2299; slots 2300.. stay in the mod's file and come back when the mod is
+  installed again (format version 2: a release before it refuses that file and never overwrites it).

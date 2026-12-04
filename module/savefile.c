@@ -17,7 +17,13 @@
  * - A slot whose file exists but could not be read, checked or merged this session never has that file overwritten
  *   (s_keep stays set until the game closes, whatever a later read finds).
  * - D10: the first split of a character from before 3.0.0 first copies GU's file as it is on disk (the save before
- *   the split) to `system_premigration`, once (premigration_copy). */
+ *   the split) to `system_premigration`, once (premigration_copy).
+ * - The item box's slots 2300..4599 (notes/item-box.md) are in no GU byte: pack snapshots them from the live box (every
+ *   pack serializes the live character, its box included, into the slot: 0x3e75f8, so the live box's are that
+ *   slot's), the split writes them first as the extension record, the parse's merge hands them to the loader hook
+ *   (itembox.c). A slot that can't be split keeps an extension-only file. A slot left "full" (go_full) names a file
+ *   that holds them as packed (link state MS_FULL_EXT and its generation: the one on disk when it holds the same, else
+ *   one written at the next write of the same image, GU's system_backup and its own commit); the parse lays those. */
 #include "port.h"
 #include "game.h"
 #include "util.h"
@@ -59,12 +65,18 @@ static uint32_t s_aside_n[SLOTS], s_link[SLOTS], s_gen[SLOTS], s_body[SLOTS];   
 static volatile uint32_t s_marked_image;   /* the image whose slots s_marked holds */
 static volatile uint8_t s_marked[SLOTS];
 static uint8_t *s_merged;                  /* the slot a parse merged into (put back at 0x3e0e64) */
+static uint8_t s_ext[MS_EXT_BYTES];        /* the item box's slots 2300.. the parse's merge found (save_parsed_ext) */
+static uint8_t s_ext_live[SLOTS][MS_EXT_BYTES];   /* the same of the live box when slot k was last packed */
+static uint32_t s_packed_k;                /* the slot packed last: the write takes it first (one file per commit) */
+static uint8_t s_ext_ready;                /* s_ext holds a full slot's slots 2300.. from its file (no merge) */
+/* whose character the live box is: the slot parsed last (every box load is a slot's parse: 0x19a4ec's one caller
+ * 0x3e77b0 is 0x3e0db8's), OWNER_NEW after GU's new-character init, -1 when unknown. Every pack serializes the live
+ * character (0x3e75f8), but only a slot of the live character's takes the live box's slots 2300.. */
+#define OWNER_NEW SLOTS
+static int s_box_owner = -1;
+static uint8_t s_ext_disk[MS_EXT_BYTES];   /* the same from a slot's file on disk, compared by go_full */
+static uint8_t s_pending[SLOTS];           /* MS_FULL_EXT slots whose file the next write of the image writes */
 static uint32_t s_merged_k, s_jlen;
-/* the merged item box (4600 slots, sItemBox +0x1a's layout) of the character a parse merged: one buffer, as GU has
- * one live box and a parse never overlaps a write (s_journal is shared the same way); a write's failed file puts its
- * merge here too, after its split. Until the item box's own hooks read it (save_parsed_box), the merge also lays its
- * slots 0..2299 into GU's slot, which is all GU's box holds. */
-static uint8_t s_box[MS_BOX_BYTES];
 
 static void path_of(char *p, uint32_t k)   /* GU's own form: savedata:\system */
 {
@@ -111,6 +123,14 @@ static uint32_t us_since(uint32_t t0) { return (systick(0) - t0) / 192u * 10u; }
 
 /* ---------------------------------------------------------------------------------------------- pack */
 
+/* the stacks of an extension (slots 2300..), for the log */
+static uint32_t ext_stacks(const uint8_t *x)
+{
+    uint32_t n = 0;
+    for (uint32_t i = 0; i < MS_EXT_BYTES; i += 4) n += x[i] || x[i + 1];
+    return n;
+}
+
 /* 0x3e0ea4(scene, stream {vtable, bit, pointer, image}, flag): one character packed into its slot */
 int save_pack_c(uint32_t *regs)
 {
@@ -118,11 +138,36 @@ int save_pack_c(uint32_t *regs)
     int k = st ? slot_of(base, FIELD(uint32_t, st, 8)) : -1;
     if (k < 0) return 0;
     if (s_marked_image != base) {
-        for (int j = 0; j < SLOTS; j++) s_marked[j] = 0;
+        for (int j = 0; j < SLOTS; j++) s_marked[j] = s_pending[j] = 0;
         s_marked_image = base;
     }
     s_marked[k] = 1;
+    s_packed_k = (uint32_t)k;
+    if (s_box_owner == k || s_box_owner == OWNER_NEW) {
+        const uint8_t *x = itembox_ext_live();
+        for (uint32_t i = 0; i < MS_EXT_BYTES; i++) s_ext_live[k][i] = x[i];
+        s_box_owner = k;
+        return 0;
+    }
+    /* another character's live box: the slot keeps what its own file holds for it (the slot, before GU packs it,
+     * names that file as the parse would take it), else none */
+    uint8_t *slot = slot_ptr(base, k);
+    uint32_t link, gen, state, used, flink, fgen, h;
+    int own = slot && ms_link(slot, &link, &gen, &state) && s_cache_state[k] == 1 &&
+              !ms_parse(s_cache[k], s_cache_n[k], &used, &flink, &fgen, &h) && link == flink &&
+              (state == MS_SPLIT || (state == MS_FULL_EXT && gen == fgen)) && ms_ext(s_cache[k], used, s_ext_live[k]) == 1;
+    if (!own)
+        for (uint32_t i = 0; i < MS_EXT_BYTES; i++) s_ext_live[k][i] = 0;
+    logf("mhgu-de: save: slot %u packed while the live box is %s%d's: %u item box stack(s) past slot 2299 from %s",
+         k + 1, s_box_owner < 0 ? "no known slot" : "slot ", s_box_owner + 1, ext_stacks(s_ext_live[k]),
+         own ? "its own file" : "nowhere (none)");
     return 0;
+}
+
+/* 0x198da8 (GU's new-character init, from 0x5217d0): the live box is no slot's yet */
+void save_box_new(void)
+{
+    s_box_owner = OWNER_NEW;
 }
 
 /* ---------------------------------------------------------------------------------------------- write */
@@ -207,6 +252,69 @@ static void premigration_copy(void)
          (uint32_t)size, us_since(t0));
 }
 
+static int same_bytes(const uint8_t *a, const uint8_t *b, uint32_t n)
+{
+    while (n--) if (*a++ != *b++) return 0;
+    return 1;
+}
+
+/* slot k stays full this save: GU's slot keeps everything, its file is not rewritten in this commit. Its slots 2300..
+ * are in no GU byte, so the link names a file holding them as packed: the one on disk when it holds exactly those
+ * (its generation), else the one the next write of this image writes (generation + 1, s_pending). A full slot's file
+ * is otherwise stale and never merged; only that extension is laid from it (save_parse_c) */
+static void go_full(uint8_t *slot, uint32_t k, uint32_t link, uint32_t gen)
+{
+    uint32_t used, flink, fgen, h, n = ext_stacks(s_ext_live[k]);
+    if (!n) {
+        ms_set_link(slot, link, gen, MS_FULL);
+        return;
+    }
+    if (s_cache_state[k] == 1 && !ms_parse(s_cache[k], s_cache_n[k], &used, &flink, &fgen, &h) && flink == link &&
+        ms_ext(s_cache[k], used, s_ext_disk) == 1 && same_bytes(s_ext_disk, s_ext_live[k], MS_EXT_BYTES)) {
+        ms_set_link(slot, link, fgen, MS_FULL_EXT);
+        logf("mhgu-de: save: slot %u full: its file (generation %u) holds its %u item box stack(s) past slot 2299 as "
+             "they are", k + 1, fgen, n);
+        return;
+    }
+    ms_set_link(slot, link, gen + 1, MS_FULL_EXT);
+    s_pending[k] = 1;
+    logf("mhgu-de: save: slot %u full: its %u item box stack(s) past slot 2299 go to a file at the next write of this "
+         "save (generation %u)", k + 1, n, gen + 1);
+}
+
+/* the files go_full left for this write of the same image (GU's system_backup, its own commit): one per commit, 1 =
+ * written. The slot stays full in both of GU's files, so the split only computes (the slot unchanged). A slot packed
+ * again since is this write's own (its link record is the live character's again) */
+static int write_pending(uint32_t base, const char *name)
+{
+    int written = 0;
+    for (uint32_t k = 0; k < SLOTS; k++) {
+        if (!s_pending[k]) continue;
+        s_pending[k] = 0;
+        if (s_marked[k]) continue;
+        uint8_t *slot = slot_ptr(base, (int)k);
+        uint32_t link, gen, state, left = 0, n_ext = ext_stacks(s_ext_live[k]);
+        if (!slot || !ms_link(slot, &link, &gen, &state) || state != MS_FULL_EXT) continue;
+        int n = written ? -1 : ms_split(slot, s_ext_live[k], s_quests, MS_QUEST_N, link, gen, s_aside[k], s_aside_n[k],
+                                        s_out, MS_FILE_SIZE, 0, &left);
+        if (n < 0 || !write_file(k, s_out, (uint32_t)n)) {
+            logf("mhgu-de: save: slot %u: its file was not written before %s: its %u item box stack(s) past slot 2299 "
+                 "are in no file (the live box keeps them for the next save)", k + 1, name, n_ext);
+            continue;
+        }
+        written = 1;
+        for (uint32_t i = 0; i < (uint32_t)n; i++) s_cache[k][i] = s_out[i];
+        s_cache_state[k] = 1;
+        s_cache_n[k] = (uint32_t)n;
+        s_body[k] = ms_fnv(s_out + MS_HEADER, (uint32_t)n - MS_HEADER, link);
+        s_link[k] = link;
+        s_gen[k] = gen;
+        logf("mhgu-de: save: slot %u: its file (generation %u, %u bytes, %u item box stack(s) past slot 2299) written "
+             "before %s", k + 1, gen, (uint32_t)n, n_ext, name);
+    }
+    return written;
+}
+
 /* 0x877c58 (r4 = the save manager, savedata mounted): GU is about to write its fields to the file named at +0xe98 */
 int save_write_c(uint32_t *regs)
 {
@@ -216,15 +324,17 @@ int save_write_c(uint32_t *regs)
     uint32_t base = FIELD(uint32_t, mgr, 0x44);
     const char *name = (const char *)(uintptr_t)(mgr + 0xe98);
     if (!base || base != s_marked_image) return 0;
-    int written = 0;
-    for (uint32_t k = 0; k < SLOTS; k++) {
+    int written = write_pending(base, name);
+    for (uint32_t i = 0; i < SLOTS; i++) {
+        uint32_t k = (s_packed_k + i) % SLOTS;
         if (!s_marked[k]) continue;
         s_marked[k] = 0;
         uint8_t *slot = slot_ptr(base, (int)k);
         if (!slot || !FIELD(uint8_t, base, 4 + k)) continue;
-        uint32_t link, gen, state, left = 0, has_file = s_cache_n[k] || s_body[k];
+        uint32_t link, gen, state, left = 0, has_file = s_cache_n[k] || s_body[k], ext_n = ext_stacks(s_ext_live[k]);
         if (s_keep[k]) {                            /* the live character lacks that file's things: touch nothing */
-            logf("mhgu-de: save: slot %u: its file could not be read this session: slot and file left as they are", k + 1);
+            logf("mhgu-de: save: slot %u: its file could not be read this session: slot and file left as they are "
+                 "(%u item box stack(s) past slot 2299 not saved)", k + 1, ext_n);
             continue;
         }
         int linked = ms_link(slot, &link, &gen, &state);
@@ -232,10 +342,8 @@ int save_write_c(uint32_t *regs)
         if (!link) link = (tick() * 2654435761u ^ (k + 1) * 0x9E3779B9u) | 1u;
         if (gen < s_gen[k]) gen = s_gen[k];
         uint32_t t0 = tick0();
-        /* box 0: the box GU packed into the slot; with the item box's own hooks, the live box (4600 slots) when the
-         * slot is the loaded character's */
-        int n = ms_split(slot, 0, s_quests, MS_QUEST_N, link, gen + 1, s_aside[k], s_aside_n[k], s_out, MS_FILE_SIZE,
-                         0, &left);
+        int n = ms_split(slot, s_ext_live[k], s_quests, MS_QUEST_N, link, gen + 1, s_aside[k], s_aside_n[k], s_out,
+                         MS_FILE_SIZE, 0, &left);
         if (n < 0) {
             logf("mhgu-de: save: slot %u: not split (the hunter holds an added weapon and the box has no room): full", k + 1);
             ms_set_link(slot, link, gen, MS_FULL);
@@ -246,21 +354,21 @@ int save_write_c(uint32_t *regs)
         int need = !has_file || body != s_body[k];
         if (need && written) {
             logf("mhgu-de: save: slot %u: a second file in one commit: the slot stays full until its next save", k + 1);
-            ms_set_link(slot, link, gen, MS_FULL);
+            go_full(slot, k, link, gen);
             continue;
         }
         if (!linked && !has_file && n > (int)MS_HEADER) premigration_copy();   /* D10, before the slot is cleaned */
-        n = ms_split(slot, 0, s_quests, MS_QUEST_N, link, gen + 1, s_aside[k], s_aside_n[k], s_out, MS_FILE_SIZE, 1,
-                     &left);
+        n = ms_split(slot, s_ext_live[k], s_quests, MS_QUEST_N, link, gen + 1, s_aside[k], s_aside_n[k], s_out,
+                     MS_FILE_SIZE, 1, &left);
         if (need && !write_file(k, s_out, (uint32_t)n)) {
             struct ms_stats st;                     /* everything back into the slot: it stays full */
-            uint32_t jl, al;
-            int r = ms_merge(slot, s_box, s_out, (uint32_t)n, s_quests, MS_QUEST_N, s_journal, JOURNAL, &jl,
+            uint32_t jl, al;                        /* (the extension comes back as split: the same bytes) */
+            int r = ms_merge(slot, s_ext_live[k], s_out, (uint32_t)n, s_quests, MS_QUEST_N, s_journal, JOURNAL, &jl,
                              s_aside[k], ASIDE_CAP, &al, &st);
-            ms_set_link(slot, link, gen, MS_FULL);
             if (!r) s_aside_n[k] = al;
             logf("mhgu-de: save: slot %u: file not written before %s: the slot keeps everything (merge %d, %u placed, "
                  "%s)", k + 1, name, r, st.placed, st.exact ? "exact" : "NOT exact");
+            go_full(slot, k, link, gen);
             continue;
         }
         written |= need;
@@ -274,8 +382,9 @@ int save_write_c(uint32_t *regs)
         s_gen[k] = gen + 1;
         s_aside_n[k] = 0;
         logf("mhgu-de: save: slot %u split before %s: %u of %u bytes (link %x, generation %u, slot hash %x), %u "
-             "record(s) left in the slot by the budget, file %s, %u us", k + 1, name, (uint32_t)n, MS_FILE_SIZE, link,
-             gen + 1, FIELD(uint32_t, s_out, 24), left, need ? "written" : "unchanged", us_since(t0));
+             "record(s) left in the slot by the budget, %u item box stack(s) past slot 2299, file %s, %u us", k + 1,
+             name, (uint32_t)n, MS_FILE_SIZE, link, gen + 1, FIELD(uint32_t, s_out, 24), left, ext_n,
+             need ? "written" : "unchanged", us_since(t0));
     }
     return 0;
 }
@@ -289,7 +398,7 @@ int save_read_c(uint32_t *regs)
     if (!mgr || FIELD(int32_t, mgr, 0xcc4) < 1 || FIELD(uint32_t, mgr, 0x48) != IMAGE_SIZE) return 0;
     uint32_t base = FIELD(uint32_t, mgr, 0x44);
     if (base == s_marked_image) {
-        for (int j = 0; j < SLOTS; j++) s_marked[j] = 0;
+        for (int j = 0; j < SLOTS; j++) s_marked[j] = s_pending[j] = 0;
         s_marked_image = 0;
     }
     const char *name = (const char *)(uintptr_t)(mgr + 0xe98);
@@ -343,6 +452,8 @@ int save_parse_c(uint32_t *regs)
     uint32_t st = regs[R1], base = st ? FIELD(uint32_t, st, 12) : 0;
     int k = st ? slot_of(base, FIELD(uint32_t, st, 8)) : -1;
     s_merged = 0;
+    s_ext_ready = 0;
+    s_box_owner = k;
     if (k < 0) return 0;
     uint8_t *slot = slot_ptr(base, k);
     uint32_t link = 0, gen = 0, state = 0, used, flink, fgen, hash;
@@ -352,8 +463,15 @@ int save_parse_c(uint32_t *regs)
             logf("mhgu-de: save: slot %u says split (link %x) but has no readable file: nothing to merge", k + 1, link);
         return 0;
     }
-    if (linked && state == MS_FULL) {
-        logf("mhgu-de: save: slot %u is full (its last file write failed): file not merged", k + 1);
+    if (linked && state == MS_FULL_EXT && link == flink && gen == fgen && ms_ext(s_cache[k], used, s_ext) == 1) {
+        s_ext_ready = 1;                               /* GU's slot holds everything else */
+        logf("mhgu-de: save: slot %u is full: only its file's %u item box stack(s) past slot 2299 laid (generation %u)",
+             k + 1, ext_stacks(s_ext), fgen);
+        return 0;
+    }
+    if (linked && (state == MS_FULL || state == MS_FULL_EXT)) {
+        logf("mhgu-de: save: slot %u is full (state %u, generation %u; its file's %u): file not merged", k + 1, state,
+             gen, fgen);
         return 0;
     }
     if (linked && link != flink) {
@@ -374,8 +492,8 @@ int save_parse_c(uint32_t *regs)
     }
     struct ms_stats ms;
     uint32_t jl = 0, al = 0, t0 = tick0(), h0 = ms_fnv(slot, MS_SLOT_SIZE, 0x811C9DC5u);
-    int r = ms_merge(slot, s_box, s_cache[k], s_cache_n[k], s_quests, MS_QUEST_N, s_journal, JOURNAL, &jl, s_aside[k],
-                     ASIDE_CAP, &al, &ms);
+    int r = ms_merge(slot, s_ext, s_cache[k], s_cache_n[k], s_quests, MS_QUEST_N, s_journal, JOURNAL, &jl,
+                     s_aside[k], ASIDE_CAP, &al, &ms);
     if (r) {
         s_keep[k] = 1;
         logf("mhgu-de: save: slot %u: merge refused (%d): the file is kept as it is this session", k + 1, r);
@@ -387,22 +505,19 @@ int save_parse_c(uint32_t *regs)
     s_jlen = jl;
     s_link[k] = flink;
     logf("mhgu-de: save: slot %u merged (%s, slot hash %x): %u placed, %u moved, %u kept as GU has them, %u aside, "
-         "journal %u bytes, %u us", k + 1, ms.exact ? "exact" : "careful", h0,
-         ms.placed, ms.moved, ms.kept, ms.aside, jl, us_since(t0));
+         "journal %u bytes, %u item box stack(s) past slot 2299, %u us", k + 1, ms.exact ? "exact" : "careful", h0,
+         ms.placed, ms.moved, ms.kept, ms.aside, jl, ext_stacks(s_ext), us_since(t0));
     return 0;
 }
 
-/* the merged item box (MS_BOX_BYTES) of the character being parsed (between 0x3e0db8 and 0x3e0e64: GU's box loader
- * 0x19a4ec runs in there), or 0 when no file was merged */
-const uint8_t *save_parsed_box(void)
-{
-    return s_merged ? s_box : 0;
-}
+const uint8_t *save_parsed_ext(void) { return s_merged || s_ext_ready ? s_ext : 0; }
 
 /* 0x3e0e64: right after the slot's parse (0x3e77b0): the slot back as read */
 int save_parsed_c(uint32_t *regs)
 {
     (void)regs;
+    itembox_loaded();
+    s_ext_ready = 0;
     if (!s_merged) return 0;
     ms_restore(s_merged, s_journal, s_jlen);
     s_merged = 0;

@@ -161,15 +161,16 @@ int obtained_test_c(uint32_t *regs)
  * and count (descending), a stable order. An ID past the item table (items of a build with more appended items: the
  * maintainer's box held a WIP monster's materials 3048..3054, 2026-11-09) wrote past that array onto the saved
  * registers (its caller's `this` + 5 = crash), and its record is null (GU's sort reads [null + 0x10]). Replaced
- * (build.py REPLACE_HOOKS, with items appended) by the same merge and order on static buffers for every 12-bit ID
- * (the save's item box width): the stacks of items past the table follow the known ones in ID order, kept. */
+ * (build.py REPLACE_HOOKS) by the same merge and order on static buffers for every 12-bit ID (the save's item box
+ * width): the stacks of items past the table follow the known ones in ID order, kept. With the 4600-slot box
+ * (notes/item-box.md, itembox.c) it sorts the character's doubled slot count into the sorted copy's new place, and
+ * leaves +0x47fa alone: the menus' flags live there now. */
 #define BOX_SRC 0x1a
-#define BOX_DST 0x240a
-#define BOX_UNSET 0x47fa
-#define BOX_CAP 2300u
+#define BOX_DST 0x72e4
+#define BOX_CAP 4600u
 #define BOX_IDS 4096u
 
-typedef int16_t (*box_pages_t)(void *user);                  /* 0x525878 */
+typedef uint32_t (*box_slots_t)(void);                       /* 0x198f04: the slot count (build.py: doubled) */
 typedef const uint8_t *(*item_record_t)(void *mgr, uint32_t id);   /* 0x194228: rItemData record, 0 past the table */
 static uint32_t s_box_sum[BOX_IDS];
 static uint32_t s_box_ent[BOX_CAP];                          /* id | count << 16 */
@@ -183,24 +184,23 @@ static int box_before(uint32_t key, uint32_t ent, uint32_t key2, uint32_t ent2) 
 int item_box_sort_c(uint32_t *regs)
 {
     uint8_t *box = (uint8_t *)regs[R0];
-    void *user = *(void **)MAIN(0x1897f78), *mgr = *(void **)MAIN(0x18583a8);
-    uint32_t bits = FIELD(uint32_t, user, 0x958), n = 0, unknown = 0;
-    int32_t s = 1000 + 300 * FN(box_pages_t, 0x525878)(user) + 200 * (int32_t)((bits >> 21 & 1) + (bits >> 22 & 1));
-    uint32_t slots = s < 0 ? 0 : (uint32_t)s > BOX_CAP ? BOX_CAP : (uint32_t)s;
+    void *mgr = *(void **)MAIN(0x18583a8);
+    uint32_t n = 0, unknown = 0, in = 0, slots = FN(box_slots_t, 0x198f04)();
+    if (slots > BOX_CAP) slots = BOX_CAP;
     for (uint32_t k = 0; k < slots; k++) {
         FIELD(uint16_t, box, BOX_DST + 4 * k) = 0;
         FIELD(uint16_t, box, BOX_DST + 4 * k + 2) = 0;
-        FIELD(uint16_t, box, BOX_UNSET + 2 * k) = 0xffff;
     }
     for (uint32_t i = 0; i < BOX_IDS; i++) s_box_sum[i] = 0;
     for (uint32_t k = 0; k < slots; k++) {
         uint32_t id = FIELD(uint16_t, box, BOX_SRC + 4 * k);
         if (id < BOX_IDS) s_box_sum[id] += (uint32_t)(int32_t)FIELD(int16_t, box, BOX_SRC + 4 * k + 2);
+        in += id != 0;
     }
     for (uint32_t id = 0; id < BOX_IDS; id++) {
         const uint8_t *rec = s_box_sum[id] ? FN(item_record_t, 0x194228)(mgr, id) : 0;
         uint32_t key = rec ? FIELD(uint16_t, rec, 0x10) : 0x10000u + id;
-        for (uint32_t c = s_box_sum[id]; c && n < BOX_CAP; n++) {
+        for (uint32_t c = s_box_sum[id]; c && n < slots; n++) {
             uint32_t q = c >= 99 ? 99 : c;
             s_box_ent[n] = id | q << 16;
             s_box_key[n] = key;
@@ -221,7 +221,8 @@ int item_box_sort_c(uint32_t *regs)
         FIELD(uint16_t, box, BOX_DST + 4 * k) = (uint16_t)s_box_ent[k];
         FIELD(uint16_t, box, BOX_DST + 4 * k + 2) = (uint16_t)(s_box_ent[k] >> 16);
     }
-    if (unknown) logf("mhgu-de: item box sort: %u stacks, %u of items past the table kept last", n, unknown);
+    logf("mhgu-de: item box sort: %u slots, %u stacks in, %u out, %u of items past the table kept last", slots, in, n,
+         unknown);
     return 1;
 }
 

@@ -214,10 +214,9 @@ fn main() {
             }
         }
         // the mod's save files, one slot at a time, for tools/test_modsave.py (the three implementations compared):
-        //   modsave split SLOT QUESTS LINK GENERATION FILE_OUT SLOT_OUT [--compute] [--box BOX]   exit 5: not split
-        //   modsave merge SLOT FILE QUESTS SLOT_OUT [BOX_OUT]                                    prints the counts
-        // SLOT = one character's bytes (modsave::SLOT_SIZE), QUESTS = JSON [[list index, quest ID], ...], BOX = the
-        // whole item box (modsave::BOX_BYTES; without, the one the slot holds)
+        //   modsave split SLOT QUESTS LINK GENERATION FILE_OUT SLOT_OUT [--compute] [--ext EXT]   exit 5: not split
+        //   modsave merge SLOT FILE QUESTS SLOT_OUT [EXT_OUT]                                         prints the counts
+        // SLOT = one character's bytes (modsave::SLOT_SIZE), QUESTS = JSON [[list index, quest ID], ...]
         Some("modsave") => modsave_cmd(&args[1..]),
         _ => usage(),
     }
@@ -237,17 +236,9 @@ fn modsave_cmd(a: &[String]) {
             let mut slot = read(&a[1]);
             let q = quests(&a[2]);
             let clean = !a.iter().any(|x| x == "--compute");
-            let item_box = a.iter().position(|x| x == "--box").map(|i| read(&a[i + 1]));
-            match modsave::split(
-                &mut slot,
-                item_box.as_deref(),
-                &q,
-                num(&a[3]),
-                num(&a[4]),
-                &[],
-                modsave::FILE_SIZE,
-                clean,
-            ) {
+            let ext = a.iter().position(|x| x == "--ext").map(|i| read(a.get(i + 1).unwrap_or_else(|| usage())));
+            match modsave::split(&mut slot, ext.as_deref(), &q, num(&a[3]), num(&a[4]), &[], modsave::FILE_SIZE, clean)
+            {
                 Some((f, left)) => {
                     write(&a[5], &f);
                     write(&a[6], &slot);
@@ -259,11 +250,11 @@ fn modsave_cmd(a: &[String]) {
         Some("merge") if a.len() >= 5 => {
             let mut slot = read(&a[1]);
             let f = read(&a[2]);
-            let (st, aside, item_box) =
+            let (st, aside, ext) =
                 modsave::merge(&mut slot, &f, &quests(&a[3])).unwrap_or_else(|| fail("not a valid file".into()));
             write(&a[4], &slot);
             if let Some(p) = a.get(5) {
-                write(p, &item_box);
+                write(p, &ext);
             }
             println!(
                 "{{\"exact\": {}, \"placed\": {}, \"moved\": {}, \"kept\": {}, \"aside\": {}, \"aside_bytes\": {}}}",

@@ -276,6 +276,21 @@ fn map_items(s: &mut Save, base: usize, map: &HashMap<u16, u16>, n: &mut Counts)
     n.items += had.len();
 }
 
+/// The item box's slots 2300..4599 (`ms::EXT_BYTES`, from the mod file): each stack whose ID `f` maps gets the new
+/// ID, 0 = the stack goes. GU's sort closes the gaps in the game.
+fn map_ext(ext: &mut [u8], n: &mut Counts, f: impl Fn(u16) -> Option<u16>) {
+    for st in ext.as_chunks_mut::<4>().0 {
+        let id = u16::from_le_bytes([st[0], st[1]]);
+        if let Some(nw) = f(id).filter(|_| id != 0) {
+            st[..2].copy_from_slice(&nw.to_le_bytes());
+            if nw == 0 {
+                st[2..].fill(0);
+            }
+            n.items += 1;
+        }
+    }
+}
+
 /// Apply one step to one character.
 fn apply_step(s: &mut Save, base: usize, st: &Step, n: &mut Counts) {
     let items_map: HashMap<u16, u16> = st.items.iter().chain(&st.decorations).copied().collect();
@@ -474,9 +489,8 @@ struct SlotView {
     merged: bool,
     /// the merge's records without a place: the next split writes them back
     aside: Vec<u8>,
-    /// the whole item box as the game sees it (modsave::BOX_BYTES: the file's merged in, else the one GU's slot
-    /// holds); the view's GU bytes hold its slots 0..2299, counts up to 127
-    item_box: Vec<u8>,
+    /// the item box's slots 2300..4599 from the file (`ms::EXT_BYTES`; empty when not merged)
+    ext: Vec<u8>,
 }
 
 /// A save as the game sees it: `view` has every character's mod file merged in; `disk` is GU's file as read.
@@ -495,7 +509,6 @@ fn open_view(f: &Path, q: Option<&[Quest]>) -> Result<View, String> {
     for slot in (0..3).filter(|&k| disk.slot_used(k)) {
         let base = disk.base(slot);
         let mut v = SlotView { slot, raw: disk.get(base, ms::SLOT_SIZE).to_vec(), ..Default::default() };
-        v.item_box = ms::box_from_slot(&v.raw);
         let p = dir.join(mod_file(slot));
         if let Some(q) = q
             && p.is_file()
@@ -512,11 +525,16 @@ fn open_view(f: &Path, q: Option<&[Quest]>) -> Result<View, String> {
             };
             if take {
                 let mut s = v.raw.clone();
-                let (_, aside, item_box) = ms::merge(&mut s, &b, q).expect("parsed");
+                let (_, aside, ext) = ms::merge(&mut s, &b, q).expect("parsed");
                 view.put(base, &s);
                 v.merged = true;
                 v.aside = aside;
-                v.item_box = item_box;
+                v.ext = ext;
+            } else if ms::link(&v.raw)
+                .is_some_and(|l| l.state == ms::FULL_EXT && l.id == h.link && l.generation == h.generation)
+            {
+                // full: GU's slot holds everything but the item box's slots 2300.., which only that file holds
+                v.ext = ms::merge(&mut v.raw.clone(), &b, q).expect("parsed").2;
             }
             v.header = Some(h);
             v.file = Some(b);
@@ -534,21 +552,7 @@ fn needs_split(v: &SlotView, merged_slot: &[u8], q: &[Quest]) -> bool {
     let split = v.merged && ms::link(&v.raw).is_some_and(|l| l.state == ms::SPLIT);
     !split
         && ms::holds_added(&v.raw, q)
-        && ms::split(&mut merged_slot.to_vec(), Some(&v.item_box), q, 0, 0, &v.aside, ms::FILE_SIZE, false).is_some()
-}
-
-/// The item box a changed character is split with: the merged one, unless the installer's own item code (remaps and
-/// cleaning, which work on the view's 2300 GU stacks) changed those; then those stacks, when they held the whole box
-/// (no stack above 127, nothing past slot 2300). Err otherwise: what GU's stacks cannot show would be lost.
-fn split_box(v: &SlotView, before: &[u8], after: &[u8]) -> Result<Vec<u8>, String> {
-    let (was, now) = (ms::box_from_slot(before), ms::box_from_slot(after));
-    if was == now {
-        Ok(v.item_box.clone())
-    } else if was == v.item_box {
-        Ok(now)
-    } else {
-        Err(trf("character {}: its Item Box holds more than this installer can change", &[&(v.slot + 1)]))
-    }
+        && ms::split(&mut merged_slot.to_vec(), Some(&v.ext), q, 0, 0, &v.aside, ms::FILE_SIZE, false).is_some()
 }
 
 /// The link and generation the next file of `v` gets: the character's own link, else its file's (a restored backup),
@@ -802,10 +806,13 @@ pub fn apply(
         let slot = sv.slot;
         let base = s.base(slot);
         let before = s.get(base, ms::SLOT_SIZE).to_vec();
+        let mut ext = sv.ext.clone();
         let lv = level(&s, base).unwrap_or(0);
         let todo: Vec<&Step> = steps.iter().filter(|st| st.step > lv).collect();
         for st in &todo {
             apply_step(&mut s, base, st, &mut done.counts);
+            let m: HashMap<u16, u16> = st.items.iter().chain(&st.decorations).copied().collect();
+            map_ext(&mut ext, &mut done.counts, |id| m.get(&id).copied());
         }
         if let Some(last) = todo.last() {
             set_level(&mut s, base, last.step);
@@ -813,19 +820,21 @@ pub fn apply(
         if let Some((o, mode)) = clean.filter(|(o, _)| !o.is_empty()) {
             clean_character(&mut s, base, o, mode, &mut done.counts)
                 .map_err(|e| trf("character {}: {}", &[&(slot + 1), &e]))?;
+            if mode == Clean::RemoveAll {
+                map_ext(&mut ext, &mut done.counts, |id| o.item(id).then_some(0));
+            }
         }
         let after = s.get(base, ms::SLOT_SIZE).to_vec();
         let Some(q) = q else {
             out.put(base, &after); // a release from before the mod's files: GU's file holds everything
             continue;
         };
-        if after == before && !needs_split(sv, &after, q) {
+        if after == before && ext == sv.ext && !needs_split(sv, &after, q) {
             continue; // GU's slot and the file stay as they are
         }
         let (link, generation) = link_for(sv);
         let mut g = after.clone();
-        let item_box = split_box(sv, &before, &after)?;
-        match ms::split(&mut g, Some(&item_box), q, link, generation, &sv.aside, ms::FILE_SIZE, true) {
+        match ms::split(&mut g, Some(&ext), q, link, generation, &sv.aside, ms::FILE_SIZE, true) {
             Some((file, _)) => {
                 out.put(base, &g);
                 let file = ms::padded(&file);
@@ -1241,34 +1250,69 @@ mod tests {
     }
 
     #[test]
-    fn the_view_carries_the_whole_item_box() {
-        let d = tmp("box");
+    fn the_item_box_slots_past_2300_follow_steps_and_cleaning() {
+        let d = tmp("ext");
         let b = SLOT1_BASE;
-        let mut s = with_added();
-        // the game's split of a box GU's slot cannot hold: a stack of 500, one past slot 2300
-        let mut whole = ms::box_from_slot(s.get(b, ms::SLOT_SIZE));
-        whole[4 + 2..4 + 4].copy_from_slice(&500u16.to_le_bytes());
-        whole[4 * 2400..4 * 2400 + 4].copy_from_slice(&[101, 0, 7, 0]);
-        let mut g = s.get(b, ms::SLOT_SIZE).to_vec();
-        let (m, _) = ms::split(&mut g, Some(&whole), &Q, 9, 1, &[], ms::FILE_SIZE, true).unwrap();
-        s.put(b, &g);
-        s.commit();
-        let file = write_ryujinx(&d.join("save"), &s);
+        let file = write_ryujinx(&d.join("save"), &with_added());
+        let f = Found { file: file.clone(), label: "t".into(), backup_tool: None };
+        apply(&f, &[], None, &d.join("backups"), "3.0.0", Some(&Q)).unwrap();
+        // the game's next file: slot 2300 holds 2977 x4 (a step moves it), slot 2302 2991 x9 (cleaned away)
+        let v = open_view(&file, Some(&Q)).unwrap();
+        let l = ms::link(v.disk.get(b, ms::SLOT_SIZE)).unwrap();
+        let mut ext = vec![0u8; ms::EXT_BYTES];
+        ext[..4].copy_from_slice(&[0xA1, 0x0B, 4, 0]);
+        ext[8..12].copy_from_slice(&[0xAF, 0x0B, 9, 0]);
+        let mut s = v.view.get(b, ms::SLOT_SIZE).to_vec();
+        let (m, _) = ms::split(&mut s, Some(&ext), &Q, l.id, l.generation, &[], ms::FILE_SIZE, true).unwrap();
         for c in ["0", "1"] {
             std::fs::write(d.join("save").join(c).join("mhgu_de_1.bin"), ms::padded(&m)).unwrap();
         }
+        assert_eq!(open_view(&file, Some(&Q)).unwrap().slots[0].ext, ext);
+        let st = Step { step: 1, items: vec![(2977, 3050)], ..Default::default() };
+        let owned = Owned { items: vec![(2991, 2991)], armor: vec![], weapons: vec![] };
+        apply(&f, &[st], Some((&owned, Clean::RemoveAll)), &d.join("backups"), "3.1.0", Some(&Q)).unwrap();
+        let x = open_view(&file, Some(&Q)).unwrap().slots[0].ext.clone();
+        assert_eq!(&x[..12], &[0xEA, 0x0B, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0], "moved by the step, the cleaned one gone");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn a_full_slot_takes_only_the_item_box_slots_past_2300_of_its_named_file() {
+        let d = tmp("fullext");
+        let b = SLOT1_BASE;
+        let file = write_ryujinx(&d.join("save"), &with_added());
         let f = Found { file: file.clone(), label: "t".into(), backup_tool: None };
+        apply(&f, &[], None, &d.join("backups"), "3.0.0", Some(&Q)).unwrap();
         let v = open_view(&file, Some(&Q)).unwrap();
-        assert!(v.slots[0].item_box == whole, "the view's box is the game's");
-        // a step that leaves the box alone: the file keeps the whole box
-        let st = Step { step: 1, weapons: vec![(2, 140, 141)], ..Default::default() };
-        apply(&f, &[st], None, &d.join("backups"), "x", Some(&Q)).unwrap();
-        let v = open_view(&file, Some(&Q)).unwrap();
-        assert!(v.slots[0].item_box == whole && eq::get(&v.view, b, Owner::Hunter, 1).id() == 141);
-        // one that changes an item of the box: GU's 2300 stacks cannot show it whole, so nothing is written
-        let st = Step { step: 2, items: vec![(2991, 3050)], ..Default::default() };
-        assert!(apply(&f, &[st], None, &d.join("backups"), "x", Some(&Q)).is_err());
-        assert!(open_view(&file, Some(&Q)).unwrap().slots[0].item_box == whole);
+        let l = ms::link(v.disk.get(b, ms::SLOT_SIZE)).unwrap();
+        let mut ext = vec![0u8; ms::EXT_BYTES];
+        ext[..4].copy_from_slice(&[100, 0, 7, 0]);
+        // the game's full save: GU's slot whole, the link naming the file (its generation) that holds slots 2300..
+        let mut s = v.view.get(b, ms::SLOT_SIZE).to_vec();
+        let (m, _) =
+            ms::split(&mut s.clone(), Some(&ext), &Q, l.id, l.generation + 1, &[], ms::FILE_SIZE, false).unwrap();
+        for (generation, laid) in [(l.generation + 1, true), (l.generation, false)] {
+            ms::set_link(&mut s, ms::Link { id: l.id, generation, state: ms::FULL_EXT });
+            let mut g = v.view.clone();
+            g.put(b, &s);
+            write_ryujinx(&d.join("save"), &g);
+            for c in ["0", "1"] {
+                std::fs::write(d.join("save").join(c).join("mhgu_de_1.bin"), ms::padded(&m)).unwrap();
+            }
+            let w = open_view(&file, Some(&Q)).unwrap();
+            assert!(!w.slots[0].merged, "the rest of a full slot's file is stale");
+            assert_eq!(w.slots[0].ext == ext, laid, "only the file of the link's generation");
+            assert_eq!(w.view.get(b, ms::SLOT_SIZE), &s[..]);
+        }
+        // the installer's split of the full slot (it still holds the mod's things) carries them into its file
+        ms::set_link(&mut s, ms::Link { id: l.id, generation: l.generation + 1, state: ms::FULL_EXT });
+        let mut g = v.view.clone();
+        g.put(b, &s);
+        write_ryujinx(&d.join("save"), &g);
+        assert!(need(&file, &[], Some(&Q)).split());
+        apply(&f, &[], None, &d.join("backups"), "3.0.0", Some(&Q)).unwrap();
+        let w = open_view(&file, Some(&Q)).unwrap();
+        assert!(w.slots[0].merged && w.slots[0].ext == ext);
         std::fs::remove_dir_all(&d).unwrap();
     }
 

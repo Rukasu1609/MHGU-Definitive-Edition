@@ -412,11 +412,6 @@ msgstr "personnage {} : le fichier de sauvegarde du mod est abîmé ou vient d'u
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/saves.rs
-msgid "character {}: its Item Box holds more than this installer can change"
-msgstr "personnage {} : sa boîte à objets contient plus que ce que cet installateur peut modifier"
-
-#. placeholders: {} in order, {0} {1} by position
-#: core/src/saves.rs
 msgid "character {} holds another tool's data where the mod keeps its own"
 msgstr "le personnage {} contient les données d'un autre outil là où le mod garde les siennes"
 
