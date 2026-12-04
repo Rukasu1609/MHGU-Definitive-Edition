@@ -3,7 +3,7 @@
  "id": "0x32b",
  "registry_index": 154,
  "file_id_base": "0x10b00",
- "file_count": 10,
+ "file_count": 11,
  "manifest": [
   {
    "field": 0,
@@ -390,6 +390,12 @@
    "path": "enemy\\hagi\\hagi_s4_em043_03",
    "type": "0x33a84e14",
    "path_hash": "0x678e05f7"
+  },
+  {
+   "file_id": "0x10b0a",
+   "path": "shell\\em\\em043_03_shell04\\em043_03_04",
+   "type": "0x4aa69872",
+   "path_hash": "0xa796d209"
   }
  ],
  "notes": [
@@ -419,6 +425,7 @@
   "dttune +0xb4 (4U etd word 24, ailment block, S): bytes [4, 5, 8, 9] of 12 from the 4U Apex, [2, 3, 6, 7, 10, 11] kept as the parent's (retuned there)",
   "dtbase: the 4U em042 and em113 conversions are equal: the parent's file",
   "NOT converted: 4U emd sections differing Apex / base (word: bytes) [(45, 92)] (S: part / hitzone tables incl. the hardness records, Phase 5a)",
-  "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em043_00u']"
+  "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em043_00u']",
+  "shell family shell\\em\\em043_03_shell04\\em043_03_04: GU shell\\em\\em043_00_shell04\\em043_00_04 (row 213) + kinds [1, 2] = 4U uShell026 kinds (sh float, HDS entry), ef / snd of kind 0 (15 files, def 1752 -> 2180 bytes)"
  ]
 }
