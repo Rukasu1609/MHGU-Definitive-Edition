@@ -1,0 +1,789 @@
+# Battlequarters (Gogmazios' arena) as an MHGU stage alias
+
+MHGU addresses = 1.4 main offsets (runtime 0x704000 + off). 4U = MH4U v1.1 code.bin addresses / EUR RomFS.
+Facts are traced in code or data unless marked "not verified" (inferred) or "statistics" (rules derived from GU data).
+
+## 1. The arena in MH4U
+- **Battlequarters = stage m19** (4U map-name GMD `eng\msg\common\mapName_eng` in core_common.arc: index k -> m(k+1);
+  18 = Battlequarters -> m19).
+- Quest data (loc/data/quest00/01.arc, type 0x1bbfd18e, "v005"): byte **+0xC4 = map number** (19 in both
+  Gogmazios quests m11014 / m11035, rare in others), +0xD0 / +0xE0 = 89 (main target em089).
+  em089 slot 42 compares a global's byte +0x1c with **61** and a quest-id window 1033..1096 (0x8c9d68) -> a runtime
+  code, NOT the quest-file map number (61 does not appear at a common offset in the two quests). Not verified:
+  likely a quest-category/stage-variant id; it only toggles model flag 0x20000.
+- Files (all extracted to dump/romfs):
+  - `/loc/data/m19.arc` (1.9 MB, 181 entries): collision for the 4 areas (`stage\m19d\m19aNNd\collision\m19aNNd-a-g00`
+    ground / `-a-w00` wall, type 0x51fc779f "SBC"), stage IPS/IPL (0x52776ab1 / 0x25fd693f, m19d, m19d_high, m19d_g),
+    area info `m19aNNd-info` (0x065375d5 "SIS" v6), item boxes, pitfall models (`m19-trap`), gimmick models
+    `m19d-etc\m19d-ballista`, `-ballista1`, `canon00_BM` texture, a Castle Schrade ballista (`m10d-ballista3`),
+    area-3 extras (`m19a03d-s00/s01` + SDL, `m19a03d_yari02_BM` = spear/Dragonator texture), stage effects
+    (`effect\...\st\m19a03`, `qe000/qe001`), BGM refs `sound\bgm\stage\bgm_st_19`, `str_map\m19`.
+  - `/loc/data/m19a00..a03.arc`: per-area geometry (MOD/MRL/TEX), SDL schedulers (`sdl\m19aNNd-*`), camera
+    (`etc\m19aNNd-cam`, 0x6b41a2f9 "SCD" v0x13), area SE/sound calls. **a03 is the arena**: ballista launch/hit SE,
+    breakable sets `m19a03d-k01..k03` (KowareObj, 3 damage stages each), rain set.
+  - `/eng|fre|ger|ita|spa/data/m19*_map.arc`: map layout (lyt). `/snake/...m19*_.arc`: New-3DS HD copies.
+- 4U code: per-stage gimmick model path table in .rodata (`stage\mNNd\mNNd-etc\mNNd-ballista1/2`, `-ballista`,
+  `-gekiryusou` for m06d, m10d, **m19d**, ...; strings near 0xe8d710..0xe8d9a0) used by `uStageGimmick`
+  (DTI 0x10bc938, size 0xce8, parent uModel, vtable 0xe60250). Breakables: uKowareModel (0x10b9140) / uKowareSdl.
+  Stage framework classes are the SAME names as in GU: rStageAreaInfo, rStageInfoSet, rStageCameraData, uStage,
+  uStageSet, uStageDataSet, sStage.
+- Gogmazios side: its own arc holds the **Dragonator** model `em089_gekiryusou` and the pile-bunker SEs
+  (`em089_se_ship_pilebunker_*`); em089 motion banks 3 (768+) are gimmick sequences, model-animation names
+  `Light_Wing_Attack_gekiryusou` / `_houdai` (houdai = cannons). Slots 42 / 58 / 64 / 77 = arena hooks
+  (notes/em089-behaviour.md).
+
+## 2. MHGU stage system
+### Files
+- `nativeNX/arc/stage/mNNd/mNNd.arc` + `aXX.arc`: geometry (MOD/MRL/TEX), SDL schedulers (lights/filters/sets),
+  stage SE, BGM `sound\bgm\map\mNNd\bgm_mNNd` (STQR) + `sound/bgm/map/mNNd/wav/mNNaXXd.opus`.
+- `nativeNX/loc/arc/stage/map_com/mNN.arc` (Fortress 18 MB, 573 entries): **all gameplay data**: collision SBC
+  (`stage\mNNd\mNNaXXd\collision\...-a-g00`), area info SIS, IPS/IPL, cameras (XFS: cmnData.areaNo/camType/
+  panParam/railParam...), navigation (`stage\_point_pos\mapNN\mNNaXX`, `stage\_way_point\mapNN\mNNaXX`,
+  `relation\mNN\mNNaXX` = RouteFindDataResource floors/routes), `enemy\area_patrol\_mapNN`,
+  `enemy\area_select\_mapNN`, stage shells (`shell\st\st003...`, `arc\stage\quest\shell\st003`), gimmick models
+  (`stage\mNNd\mNNd-etc\mNNd-ballista1/2`, **`mNNd-gekiryusou`** in m10, m25, m26, m27), stage tables.
+- `nativeNX/table/stage/{floorLvData,kowareObjData,setItemData}/mNNd.{fld,kod,sid}`.
+- `nativeNX/arc/stage/quest/shell/st0NN.arc` (stage shell/effect packs; Fortress uses st003).
+- UI: `nativeNX/<lang>/GUI/*_quest/map/mNN*`, `<lang>/arc/stage/mapUI/mNNd/aXX_ui_*`, HD_gmk_mNN map textures.
+- Path builder 0x15339c builds stage arcs from the number: `stage\m%02dd\m%02dd`, `stage\m%02dd\a%02d`,
+  `stage\m%02dn\...` (night), `stage\mapUI\m%02dd\a%02d_ui_%s`, `stage\map_com\m%02d` (strings 0x1557361..0x1557439,
+  refs 0x153c30 / 0x153d2c / 0x153db8 / 0x1540e4 / 0x1540f0). A new folder m28d needs NO path table.
+
+### Stage IDs
+- Quest file (329 B, MHGU_Editor tools/quest_info.py): +0x14 = stage 1..27 (101..104 night versions); stage N ->
+  folders mNNd. Existing: 9 Arena, 10 V. Slayground, 19 Ingle Isle, 25 Castle Schrade, **26 Fortress** (4 area arcs,
+  ballistas + cannons + big cannon + Dragonator model), 27 Forlorn Citadel. Next free: **28**.
+- Runtime current stage: byte `[[g]+0x48]` (area = +0x49; night flag [[g]+0x1a2] bit 0) read by sStage/uStage.
+
+### File IDs per stage are COMPUTED
+- Stage files go through the file-ID table like monster files (0x152960). Per-area kinds use
+  `fileId = base + stage*13 + area` (13 area slots per stage per kind; contiguous 0..27 stages):
+  - sStage 0x4ff9dc: collision kinds bases 0xa229 (a-g00), 0xa395 (a-w00), 0xa501, 0xa66d, 0xa7d9; the loop count is
+    the **per-stage area-count byte table 0x162bbe8** (28 entries: 2,12,13,10,10,12,11,11,12,2,2,11,11,11,10,2,2,2,2,2,
+    2,2,12,11,10,2,3,2; entry 28 = garbage 245).
+  - aQuest 0x4fddec: 0xa945 (area info SIS), 0xd270 (probably camera-related).
+  - uStage 0x518c40: 0xc73f (area model, day) / 0xc8ab (night) + stage*13 + area.
+  - cameras: base 0xd0cc (m01 a00 = 0xd0d9). Gimmick models have irregular IDs (m26: geki 0xd41e, ballista
+    0xd41f/0xd420; m10: 0xd410/0xd412/0xd413; m27: 0xd430..32).
+- **Stage 28 computes IDs that collide with the next kind's stage 0..** (0xa229 + 28*13 = 0xa395 = stage 0 wall
+  collision). A true stage 28 would need the file_id hook (0x152960) to map `base_k + 28*13 + area` to own file IDs
+  while the current stage is 28 (stage 0 data is never loaded at the same time), with every kind's base listed.
+
+### Tables that need an entry for a new stage
+- Area count: 0x162bbe8 (u8 x 28), referenced pc-relatively from 0x4ff9dc (literal 0x4ffd30 used by `add r0, pc, r0`
+  at 0x4ffa20; other refs not searched).
+- Quest-board / counter / map-icon UI: data words (GOT-like) 0x183ff2c..0x183ffec -> tables 0x1634aa4..0x1635324
+  (stage-name text index 0x1634f74 via 0x183ff9c: u32 per stage, 0 4 6 8 10 12 13 14 15 26 27 16 ...; readers
+  uUIQuestBoard 0x61225c, uUIQuestCounter 0x616574.., cUIOQuestCounterDailyInfo 0x61297c, uUITitleMenu 0x6135fc,
+  cUIOQuestMapIcon 0x61912c/0x61a218). Same relocation technique as reg_mapicon (module_init redirect).
+- 203 `cmp rX, #27|#28` sites in main: stage range checks/switches are among them; a true stage 28 needs an audit
+  (not done).
+- 0x3bd2a8 computes stage = (questfile stage % 100) % 28 (0x92492493 magic, 0x3bd2f0..0x3bd308) -> a quest-file
+  stage 28 becomes stage 0; a true stage 28 must patch it too.
+
+### Gimmick classes in MHGU
+- Hunter side: `cMediateManager` (one instance built at title, 0x1cce60, with cMediateBallista / cMediateCannon /
+  cMediateHugeCannon / cMediateRailCannon) + net sync classes `netPlUse{Request,Response,Announce,Release}{Ballista,
+  Cannon,HugeCannon,RailCannon}`; `uShellPlcom_BallistaShell` (0x468ff0..); `rPlayerGimmickType` /
+  `cPlayerGimmickTypeXML`; breakables `netStageKowareBreak`, KowareObj SDL sets (`mActList, mAtPos0/1, mAtRadius,
+  mAtType, mKowareSeReq*`): the same KowareObj schema as 4U's m19a03d-k01..k03.
+- The Fortress gimmicks are stage shells spawned from code (section 9).
+
+## 3. Formats 4U -> GU (overview)
+| data | 4U | GU | handling |
+|---|---|---|---|
+| geometry MOD/MRL/TEX | 0xE6 / 0x20 / 0xA5 | 0xD4 / 0x22 / 0xA0 | monster converters extended to static stage vertex formats |
+| collision SBC (0x51fc779f) | `SBC\xff`, bbox at word 10 | `SBC\xff`, header grown (bbox at word 12, counts repacked) | own converter (tools/sbc.py) |
+| area info SIS (0x065375d5) | v6 | v6 | same format (tools/sis.py) |
+| stage IPS / IPL | v3 | v3 | same header (convert_ips / convert_ipl) |
+| camera (0x6b41a2f9) | "SCD" v0x13 | XFS (cmnData/panParam/railParam) | camp zones converted (section 18) |
+| SDL schedulers (0x4c0db839) | v0x15 | v0x16 | converter tools/sdl.py (same tracks: Draw, KowareObj, SoundControl...) |
+| navigation | not present in m19 (4U AI uses SIS/collision) | point_pos / way_point / relation / area_patrol / area_select | relation generated (section 6), the rest Fortress's |
+| stage tables | — | fld / kod / sid | Fortress's, kod extended |
+| BGM | STRQ (3DS streams, `str_m19`, bgm_st_19) | STQR + Opus | decoded and re-encoded (tools/snd_bgm.py) |
+| stage SE | 3DS banks | GU banks | 4U area banks converted (tools/snd_area.py) |
+| effects | EFL/EAN (4U versions) | newer | converted through the em089 effect pipeline |
+
+## 4. Design: alias of the Fortress, not a true stage 28
+- Decision: Battlequarters is a "Fortress-typed alias". The game keeps stage index 26 (Fortress) for every code
+  table, UI table, range check and gimmick system; only the arc paths change. A true stage 28 would need: the
+  area-count table and ~21 UI data-word tables relocated, the file_id stage-28 mapping for every computed base, the
+  203 `cmp #27/#28` sites audited, the 0x3bd2a8 modulo patched, and a stage-name GMD entry.
+- Risks that remained with the alias: collision / navigation conversion (a wrong nav graph = the monster cannot
+  move/chase; a single-area arena keeps it small), GU's gimmick placement logic (section 9: shell data, found),
+  audio and effect formats, and Fortress-specific scripted behaviour (big cannon, siege scripts) leaking into the
+  arena, mitigated by gating every hook on the alias quest.
+
+## 5. Alias design
+- The arcs keep the FORTRESS internal paths (`stage\m26d\m26aNNd\...`). Every file ID the game computes for stage 26
+  (base + 26*13 + area, gimmick IDs) is resolved by path hash at 0x152960 -> it finds the alias' resources. No file-ID
+  remap, no table edits. The arcs ship at NEW RomFS paths: `nativeNX/arc/stage/m28d/{m28d,a00,a01,a02,a03}.arc`,
+  `nativeNX/loc/arc/stage/map_com/m28.arc`. Fortress files untouched -> Fortress quests unchanged (addition).
+- The only runtime change is the arc PATH: hook 0x15339c (module/stage.c, section 7) writes 28 for 26 while the
+  alias quest runs. The request key stays (kind, 26, area, owner), so lookups/releases (0x152c68 / 0x152ef8) are
+  unaffected.
+- Area mapping (Fortress area count 3 stays): m19a00 (camp) -> a00, m19a01 -> a01, m19a03 (Dragonator arena) -> a02;
+  m19a02 dropped for the alias. a03.arc = Fortress copy (sound only, 3 entries).
+- GU Fortress gimmick models ARE the 4U Battlequarters assets (same AABBs): m26d-a00/a01 = m19a03d-a00/a01,
+  m26d-s00..s03 = m19a03d-s01..s04, m26d-gekiryusou / ballista1/2 = m19d-gekiryusou / ballista1/2. Fortress area-2
+  ground heights match too (y = 0 and a 1700 ledge in both collision sets, both span +-10000..15000) -> no
+  coordinate offset applied (horizontal match not verified); gimmick models stay GU's.
+
+## 6. Converters (tools/stage4u2gu.py)
+`python3 tools/stage4u2gu.py alias` -> module/romfs/nativeNX/arc/stage/m28d/*.arc + loc/.../map_com/m28.arc,
+report dump/stage_alias_report.json, texture cache dump/stage_cache/.
+
+| data | state |
+|---|---|
+| geometry MOD | static 4U models 0x59DC400B (28 B: f32 pos, snorm8 N, f32 uv, rgba8) and 0x3F78800C (32 B: + 2nd rgba, dropped) -> GU **IANonSkinBC 0x207D603B** (24 B: f32 pos, Normal = packed R10G10B10A2 unorm n = v/511.5-1 with top bits 3 (all 71984 GU stage vertices), f16 uv (v flipped), rgb + alpha). Layout read from AppShaderPackage.mfx IA records (element word: comps = (w>>11)&31, type = (w>>6)&31, offset = w>>22). Several 4U models merged into one GU model (materials renamed `<name>_<k>` per source). Envelopes: 4U stage models carry the same 144-B bone-255 records -> copied. drawMode copied (0xE4C1/0xE5C5/0xE7CD shared by both games). Every mesh's index run ends with one 0xFFFF restart (section 19). Self-check: positions exact, normals 1e-3, uv 5e-4 (f16), strip topology identical. |
+| MRL | template-based: GU entries + blocks from Fortress m26a02d/m26a01d materials used only by IANonSkinBC meshes; picked by blend state, lit (4U tLut*/GU FLighting) vs unlit (4U IAFilter2 / GU FConstantColor), raster state, name prefix; animated (UV scroll) templates excluded. Only tAlbedoMap is set (GU stage lit materials have tSpecularMap = 0 too). |
+| TEX | ETC1 -> BC1, ETC1A4 -> BC3 (tex.py), 4U paths kept. |
+| arcs a00/a01/a02 | Fortress arc minus the replaced main model + its now-unused textures, + the converted TEX/MRL/MOD (TEX -> MRL -> MOD order). a00 = m19a00d, a01 = m19a01d + sky00, a02 = m19a03d + sky00 + c04-free main model (c00..c04 are in the set scheduler). The area set scheduler "-a00" is replaced by the converted 4U one with its props converted under 4U paths; the Fortress props it drew (m26a00d-a00, m26a01d-a00/-vr, m26a02d-a00/-a01/-c00) and every Fortress texture they used are dropped; the "-f" filter scheduler keeps GU's structure with 4U light/fog values. Checked: every MOD material in its MRL, every MRL texture earlier in the arc, every scheduler model reference earlier in the arc. |
+| m28d.arc, map_com m28.arc | m28d.arc = Fortress copy with the breakables replaced / hidden and the KowareObj gimmicks added. map_com m28.arc = Fortress copy with the 14 area SBC entries + 3 SIS converted from 4U, the generated relation tables, and the gimmick shell data edited (st003 FUP + st003_sh001, cart path scheduler m26d-etc-a00); IPS/IPL from 4U (section 17); cameras (except the camp, section 18), nav points, tables, gimmick collision (m26d-etc) stay Fortress's. |
+| collision SBC | tools/sbc.py (below): a00 g00/w00 <- m19a00d (its shells <- the same main files, 4U camp has no shells), a01 all 5 <- m19a01d, a02 all 5 <- m19a03d. m19a03d's gimmick files (-a-g00-s01, -a-w00-s01, -a-w00-a00-shell) not used: GU's m26d-etc versions (same gimmick models) stay. |
+| SDL 0x4c0db839 | tools/sdl.py reader/writer/converter, byte-identical re-layout on 709 GU + 703 4U stage SDLs. `convert_4u(drop_keyless=True)` removes 0-key value tracks (section 19). |
+| SIS area info | same format, copied from m19 with area numbers remapped. |
+
+### SBC collision (0x51fc779f; full layout in the tools/sbc.py docstring)
+- Corpora: all 976 GU SBC files of the base RomFS map_com arcs and 529 of 530 4U files (4U base m01..m21 stage arcs;
+  the odd one is an older +0x0C = 0 file).
+- Both games serialize the SAME blocks with the same record formats; only the header, the part records and the
+  block ORDER differ. nP parts (each with its own grid), nG attribute groups, nA polygons, nB triangles, nC vertices:
+  - polygon AABB 28 B {min[3], u32 local idx, max[3]}: vertex box widened by 1 (by 2 on a flat axis);
+  - BVHC (class hash 0x77b17b24): 4-wide BVH over the PARTS (not triangles), 64-B header + 112-B nodes {u8 mask x4
+    (high nibble = leaf slots, low nibble = inner-node slots), u16 idx[4], u32 pad (4U garbage, GU 0), SoA boxes};
+  - triangle 32 B {normal[3], u16 v[3] local, u16 group, 0, u8[4] edge flags, 0}; vertex 16 B {xyz, 0};
+  - group 32 B {u32 w0 collision mask/kind (0x2000000 | bits), u32 w1 (b3 surface/material class, b2 object link,
+    b0 sub-type), u32 w2 flags, w3/w4 params, w5..w7 runtime pointers (GU: constant 0x02ac8b30 in w6)};
+  - polygon 10 B {u16 tri0, u16 tri1 (0xffff = single triangle), u8[4] quad order, u16 group};
+  - grco (class hash 0x77c09c94) per part: XZ grid nx = max(1, floor(extent / cell)), cell 300/600/900 per file,
+    z-major (count, offset) table, x-major u16 polygon lists; a cell lists every polygon whose AABB touches it.
+  - GU header word +0x50 = 112 * BVH nodes + sum(8 * cells + 2 * list length) (runtime allocation size).
+  - Order 4U: header 0x48, parts 0x48 each, polygons, triangles, vertices, groups, (grco + that part's AABBs) x nP,
+    BVHC. GU: header 0x54, parts 0x50 each, all AABBs, BVHC, triangles, vertices, groups, polygons, grco x nP.
+- Validation: parse + rewrite of all 976 GU files byte-identical; AABB + grid builders byte-exact on both corpora
+  (GU 976/976 AABB arrays, 1510/1511 grids; 4U 529/529, 924/924) -> 4U and GU tools build the acceleration data the
+  same way, the converter rebuilds it and asserts equality with the 4U copy. The 4U gimmick file
+  m19a03d-a-w00-a00-shell converted equals Capcom's own GU m26d-a-w00-a00-shell except ONE byte (group w1 byte 2:
+  4U 2, GU 0 = object link removed by Capcom for the Fortress gimmick).
+- Attribute mapping: kept 1:1 (every 4U w0/w2/triangle/polygon byte value also occurs in GU). Only change: w1 low
+  byte 0x21 (4U-only, 70 triangles, m19 camp) -> 0x23 (what GU's Fortress camp uses; not verified). Part ids kept
+  (4U m19a03d-w00 parts 5/6 = two thin walls at z = -4710, x 631..766 = the sinking wall a04; GU Fortress uses ids
+  1/3).
+- Floor ids: the 4U arena collision groups carry floor numbers in group w1 byte 3 (arena floor 1, west/east 950
+  ledges 2/6, ballista platforms 3/4, north 1700 ledge 5, south 1700 ledge 7, abyss plane 0 at y -700).
+- Size: area totals 796 KB (a00, shells duplicated) / 342 KB / 728 KB, within GU's range (max m00a01d 1.22 MB).
+
+### SIS area info (tools/sis.py; identical format in both games, 194 GU + 124 4U files round-trip)
+- Header pos, then 4 sections {u32 n, records}: points 28 B {0, pos, u16 kind (camp 0/1/2 bed/boxes, 3 ballista, 5
+  Dragonator), w, h}; exits 28 B {0, pos, u8 variant, u8 TARGET area, junk, radius, height}; arrivals 20 B {0, pos,
+  u8 variant, u8 SOURCE area (0xff = quest start)}; spheres 24 B. Exit variant v leads to the target's arrival with
+  variant v (Fortress links a00 <-> a01 twice this way). Format verified; semantics read from the data.
+- Point/arrival u16 after kind / area = facing angle (65536 = 360 deg), point +0 = f32 point id (ballistae 1.0..):
+  both copied from 4U unchanged (GU 0x5027bc hands the point angle to the ballista).
+- 4U topology: 0 <-> 1, 0 <-> 3, 1 <-> 2, 1 <-> 3, 2 <-> 3 (3 = arena). Alias conversion (stage4u2gu.py convert_sis,
+  built into map_com m28.arc by `alias`): m19a00d/a01d/a03d info copied, areas 0 -> 0, 1 -> 1, 3 -> 2; the dropped 4U
+  a02's two passages become variant 1 of a01 <-> a02. Camp start = 4U (-2440, 690, -380). Fall-off exit of the arena
+  ((0, -3250, 0) r 10000 -> camp) kept.
+- Floors (vertical ray on the converted SBC triangles): camp start -> floor 627; camp arrivals 627; a01 arrivals
+  -3 / -23 / -9; arena arrivals 1700 / 948 / 951; Gogmazios spawn (633.5, 1510.8) -> arena floor y 0 (floor id 1).
+
+### Arena geometry (for the em089 AI)
+- Battlequarters = alias stage byte 26 ([[0x188ca48]+0x48]) area 2 while `stage_alias_active()` (stage.c, exported)
+  is true.
+- Arena floor id 1 spans x -3919..3867, z -5622..5527 (y 0, floor vertices within r 5825 of (123, -180)); ledges:
+  west 950 (id 2, x -5170..-2408), ballista platforms 950 (ids 3/4, west side z 554..5527), east 950 (id 6), north
+  1700 (id 5, z 3401..6556: Dragonator switch (0, 1765, 3610), spears in the alcove below), south 1700 (id 7,
+  z -7600..-4710); abyss plane y -700 (id 0) + fall-off exit (0, -3250, 0) r 10000 -> camp. Wall probes (4U
+  0x2b9cd4) see the 4U walls: the collision IS 4U's.
+
+### Route finding (format traced, rules from statistics)
+- relation\m26\m26aNN = RouteFindDataResource XFS (0x1e329efc; classes 0x1e329efc root {mQuality, obj}, 0x71134d41
+  {mAutoDelete, mpArray}, 0x729c691f {u8 mFloorNo, mRelationArray}, 0x77a3e1a3 {u8 RouteAttr, u8 RouteAttrDir, s16
+  TblCnt, u8 FloorID0..7}); XFS v0x10.8: header +8 = object count, defs 8 + 0x28 per member, objects {u16 2*def+1,
+  u16 id, u32 size}, every member = u32 count + values. Loaded per area by sStage 0x4fded0 -> stage+0x3c0+4*area;
+  cRelationData +4/+5/+6/+8 (registration 0x4f5cb8). Floor ids = collision group w1 byte 3.
+- Rules (78 GU tables): see stage4u2gu.py "monster route finding". Generated for the alias: m26a01 <- m19a01d (floors
+  0/1), m26a02 <- m19a03d (0..7: 1-2 4, 1-3 1, 1-4 1, 1-5 8, 1-6 4, 1-7 8, 2-3 1, 3-4 1). The generator applied to
+  Fortress a01/a02 reproduces Capcom's topology and every path; attr differs on 2 floors (Capcom 16 for a 1700
+  platform, 4 for a 400..1000 ramp floor where the median gives 2). Not verified: how the AI uses attr (ability mask).
+- Fortress's point_pos (12 B, empty) and way_point (153 B, empty, identical for all areas) carry no graph and stay.
+  area_patrol / area_select (_map26) stay Fortress's (single-monster quest, no area changes expected for em089).
+
+## 7. Path hook (module/stage.c)
+Wired in build.py HOOKS: stage_path, quest_group_fix, quest_unlocked, utf8_null_guard, stage_gimmicks (log-only entry
+hook on the gimmick spawner 0x50249c).
+- Hook entry of **0x15339c**(_, String *out, kind, p1 = stage, [sp] p2 = area) -> bool, the arc path builder; the
+  only user of the stage path strings, all 7 call sites (generic request 0x1529a8 calls it at 0x152a50). Stage
+  kinds: 49 mapUI `stage\mapUI\m%02dd\a%02d_ui_%s`, 54 `stage\map_com\m%02d` (loc), 55 `stage\map_com\m%02d_%s`,
+  56 `stage\m%02dd\m%02dd`, 57/59 night (Fortress has none), 58 `stage\m%02dd\a%02d`. stage_path_c sets r3 = 28 for
+  kinds 54/56/58 (+49 with STAGE_ALIAS_UI, default on; +55 with STAGE_ALIAS_WHOLEMAP, nothing ships for it yet) when
+  r3 == 26 and the alias is active. Site words `e92d41f0` push / `e24dd010` sub sp: displaceable, no branch into
+  site+4 (checked with build.py's displaced_ok/branch_into).
+- Requests come from 0x50373c, releases 0x503854, both with stage = byte `[[0x188ca48]+0x48]`, kinds 53..59. The
+  request list is keyed by (kind, p1, p2, owner) -> changing p1 at the request would break 0x152c68/0x152ef8, changing
+  only the path string does not. 0x1529a8 always creates a new record (no path-based reuse).
+- Quest gate: the stage byte is written at 0x6c0380 from 0x3bd2a8(`[[0x188ae38]+0xd68]`) = the quest ID whose record
+  gives the stage -> stage.c tests that field == GOG_QUEST_ID (so "stage 26 and the alias quest" is consistent by
+  construction). Second copy `[[0x188ad90]]+0xe0` = running quest ID (0x14fd9c is `return id == 308`; set 0x3adf1c,
+  cleared 0x39f230), only logged. Not verified: 0x6c0380 runs before 0x50373c on every quest load.
+- HOOKS: `('stage_path', 0x15339C), ('quest_group_fix', 0x3B7DE8), ('quest_unlocked', 0x3B2174)` (all three sites
+  checked: displaceable, no branch into site+4); GOG_QUEST_ID defaults to 11491 in stage.c (override with
+  -DGOG_QUEST_ID=...); nothing in module_init, no IPS words. Test define `TEST_STAGE_ALIAS` = every Fortress load uses
+  the alias files.
+- Area maps (mapUI m28d, tools/mapui4u2gu.py) + record hook stage_maprec @0x61c394: port-checklist.md "Arena 4", Map
+  UI bullet (transform, addresses).
+- Stays Fortress's: language map_com (whole map), quest shell st003, loose nativeNX/table/stage/* (fld/kod/sid live
+  inside map_com, which is the alias'). Resident resources are found by internal path hash; stage arcs are released
+  at quest end (not verified), shared entries are byte-identical anyway.
+
+## 8. The quest (tools/build_gog_quest.py, ID **11491**, G4 Hub, an addition)
+- Not an event/DLC quest: event quests (10xxxxx) are listed only when the SAVE holds them (lookup 0x3a2c0 over the
+  save's event slots + download catalog 0x1595e98); romfs copies are only download sources -> would need save + table
+  edits.
+- Hub list: `quest_group` (loc/arc/village/common.arc), in memory `[[0x188ad90]+0xb4]` (count +0x64, entries +0x6c,
+  12 B: +4 quest ID, +8 group byte). Loader step 0x3b7de8 walks it; IDs passing the per-place filter 0x3b8090 (Hub,
+  stars 11-14, NN 1-99) get loose `loc/quest/questData/questData_%07d.ext` loaded; 0x3bb318 sorts by star byte +0x12
+  into boards of <= 99 (G4 has 81). Board filler 0x54b994 shows a quest only if 0x3b2174(_, id) (script
+  check_quest_unlocked) returns 1. At quest start: `loc/arc/quest/q%07d.arc` + questLink.
+- Hooks (module/stage.c): quest_group_fix @0x3b7de8 renames the unused DUMMY entry 1011009 (list index 1412) to
+  11491 in memory (no real quest replaced; its cleared/seen bits live at index 1412); quest_unlocked @0x3b2174
+  answers 1 for 11491. No edited common.arc ships: only v1.0 is readable here and a v1.0-based 14 MB arc could undo
+  update changes.
+- Files (new): module/romfs/nativeNX/loc/arc/quest/q0011491.arc, loc/quest/questData/questData_0011491.ext,
+  loc/quest/questLink/questLink_0011491.qdl, {eng,fre,ger,ita,spa}/quest/questData/questData_0011491_<lang>.gmd.
+  Self-checks: the GMD writer reproduces the template's files, the arc reads back identical.
+- Content: template = Kushala G4 Hub q0011413 ("Steel Yourself", plain hunt) diffed byte by byte; stage 26, start in
+  camp, 50 min, 3 carts, every board, hunt 0x59 x1; fee 3600z / reward 35400z from 4U m11014, HRP 1880, academy 2832
+  (chosen); stat tables = the 4U quest's rows (m11014 65/109/79, m11035 69/115/83; ruled out: 116/98/98 read from
+  the 4U icon field, port-checklist.md), difficulty 1, size fixed 100 % (no size data for index 137), generic G
+  rewards first (later 4U's: content-plan.md), supply box from the template first (later 4U's); text = 4U m11014 in
+  5 languages ("Advanced: Quagmire Quarrel", client "His Immenseness").
+- Layout (`--bq`, the builder's default; `--legacy` = the first layout): stage 26, start area 0 (camp),
+  questPlus_1491 (no siege, Dragonator data: section 10), setEmMain b_m26em024_00 area 2, (angle 0, x 633.5, y 0,
+  z 1510.8) = 4U m11014's boss record (+0x1200: em 89, area byte 3, pos) on the 4U arena floor y 0. setEmMain floats
+  = (angle, x, y, z): GU Arena / Kushala template points lie exactly on their stage floors. No siege: only 3 GU
+  stage-26 quests exist; Lao's carry siege questPlus 0026/0069 (0026 = ..., 600, 600: probably fortress HP), the
+  dummy q0090016 runs stage 26 with questPlus_0000 -> the fortress-HP fail belongs to the siege questPlus (not
+  traced in code). Options --hp-table N (default 91), --icon N (default 24; 142 = Gogmazios UI 141 + 1, not
+  verified), `--siege` = Lao's siege data.
+- Open: questData +0x1A (12 as on the Kushala/Lao G4 quests); a regular quest in an event section of quest_group;
+  "all G4" set awards may now require 11491; the title does not name Gogmazios (4U title kept).
+
+### Quest start path
+- Accept 0x784e94(ui, id, mode): [[0x188ae38]+0xd68] = id (0x784ec8). Start state machine 0x5d74 (state +0xc8):
+  0x60d0 reads d68; 0x3ba100 / 0x3b9ff8 filter only downloaded-event IDs (digits 1x2xxxx) -> regular IDs request
+  `loc\quest\q%07d.arc` = path builder 0x15339c kind 2, p1 1 (p1 0/2/3 = gq / vq / gq2), p2 = id. The section /
+  group byte of the quest_group entry plays no part (ID-based).
+- 0x7544: arc = 0x152c68(mgr, 2, 1, id); questData = arc entry [count-1] (0x3ba6dc), questLink = entry [count-9]
+  with "Link" in its path (0x3ba840; also 0x3bf088, 0x3c4820). v1.0 main (decompressed NSO) used [count-7]
+  (0x3b9e08) -> v1.4 quest arcs carry 2 more entries between questLink and questData. Pitfall: a v1.0-layout arc
+  gives [count-9] = supp -> null link -> setup 0x3ade34(quest [0x188ad90], arc, qd, link) bails at 0x3adef4: no
+  +0x1324 monster list (spawn loader 0x3adbcc never calls 0x68a70), quest+0xe0 stays 0, no text/resource
+  pointers (+0x13dc..). Fix: 2 inert filler GMDs (jpn, kor) after the 5 languages.
+- Quest ID: d68 is cleared at 0x7608 just after the setup; the running ID is [[0x188ad90]+0xe0] (0x3adf1c, from
+  questData record +8; records are parsed 272-byte structs, [quest+0xa4]). stage.c gog_quest_id() = d68 ?: e0.
+- Event quests (save-held, (id/1e6)%10 == 1) build their resources in 0x3c3990 (from 0x3c3800) instead.
+
+## 9. Fortress gimmicks are code-spawned shells
+- 0x50249c(stage mgr) at stage setup: `flags = u16[stage] @0x162bd60` (stage 26 = 0x3ec), stage switch at 0x502510
+  (26: 4 spears, sub-type 1, area r4 = 1):
+  - bit 0x04: st003 x4 (0x4929f4 spawn data, shell 0x194) = Dragonator spears. uShellSt003 slot 79 0x492a6c: model
+    0xd41e (m26d-gekiryusou) for stage 26 (0xd41a stage 25, 0xd430 stage 27, 0xd405 stage 10), position =
+    0x4a2f14(this, index + 3) = st003 FUP vec[3 + i]; (pitch, yaw) degrees = 0x4a3164(this, 0/1, -1) = floats of
+    st003_sh00<sub-type> (sub-type = spawn byte +8 = 1 for stage 26); FUP floats 0..2 -> +0x15dc/+0x15e0/+0x15d8.
+  - bits 0x88: loop over every area's SIS points (0x4fc69c): kind 3 -> st004 ballista (0x493864, shell 0x195;
+    pos = point pos, angle = point u16 +0x12, id = point +0 float, area); kind 6 -> st008 (0x498a68, shell 0x199).
+  - bit 0x20: st006 x2 (0x494c48, shell 0x197; spawn byte +0x10 = area 1 / 2): rail-cannon cart, models
+    m26d-s00..s03 (0xd422..0xd425) + collision g00-s00 / w00-s00 (0xd426/7) + path scheduler m26d-etc-a00 (0xd421).
+  - bit 0x40: st007 (0x497698, shell 0x198): gate m26d-a00/a01 (0xd429/0xd42a) + collision w00-a00-shell (0xd42b),
+    pos = st007 FUP vec 0.
+- Shell parameters live in map_com (`shell\st\st00N\...`, rFreeUseParam "FUP": 'FUP\0', u32 2, u32 nInt, u32 nFloat,
+  u32 nVec3, ints, floats, vec3s). The same files sit in arc/stage/quest/shell/st0NN.arc, which nothing requests
+  (no path string; only "stage\quest\shell\com"), so map_com m28.arc's copies are the only ones loaded -> editing
+  them changes only the alias.
+- Model correspondences (same AABBs; GU re-meshed): m26d-a00/a01 = 4U m19a03d-a00/a01 (4U gate scheduler a00,
+  KowareObj mType 22), m26d-s00..s03 = 4U m19a03d-s01..s04 (4U s00 cart scheduler, mType 21, + s01 lever 24, s02 25),
+  m26d-gekiryusou / ballista1 / ballista2 = 4U m19d-*; m26d-a02/a03 (st008) ~ 4U s05..s10 (4U s03/s04, mType 23).
+
+### What the alias does with them (stage4u2gu.py GIMMICK_EDITS / build_stage_arc)
+- Ballistae (st004): automatic from the converted SIS: 2 at 4U (-1930, 950, 2135) angle 20025 (110 deg) and
+  (2945, 950, 2160) angle 49153 (270 deg), ids 1.0 / 3.0. Behaviour = GU's ballista.
+- Dragonator (st003): section 10.
+- Rail-cannon cart (st006): section 11.
+- Gate (st007): untouched: Fortress FUP v0 (-5980, 2050, -16200) in area 1 = outside the alias' area 1 (harmless).
+  4U's arena gate (m19a03d-a00/a01) is the Demolisher, ported as a KowareObj (section 15).
+- st008: not spawned (4U's arena info has no kind-6 point). GU's st008 = Fortress big cannon with different models;
+  4U's s03/s04 floor cannons are ported as KowareObjs (section 13).
+- Breakables (m28d.arc): area-2 KowareObj slots m26a02d-k01/k02 <- 4U m19a03d-k01/k02 converted (mType 0, 3 damage
+  states each, 4U positions via mBasePos (5225, 950, 1370) / (-4540, 950, 1485); the a06 smoke billboard, a
+  uKowareModel in object category 9 that GU never uses for that class, is dropped: it only shows after a break).
+  4U k03 (165, 1700, 6315) dropped (the kod table has 2 area-2 slots). Removed: 4U "Effect" controllers (class
+  0x5a17f498, unused by GU) and SoundControl (4U SE ids 300-320 / area 3 of the 4U m19a03d bank). Deviation: no GU
+  attack sphere (mAt*) -> not breakable, no break SE/effects. Area-1 slots (Fortress gates): kowareModel mOffset y
+  -50000, Draw 0, mAtRadius 0 (hidden).
+- Not ported: lever s01 (mType 24), s02 (mType 25) animations (no GU interaction kind or shell for them), the 4U
+  uStageGimmick logic beyond what the sections below cover.
+
+### 4U scheduled gimmicks
+- 4U KowareObj gimmicks are scheduler-driven (uKowareObj: action list {Id, startFrame, moveFrame}; play action
+  0x1d23a0, by mType 0x6c5e28): cart mType 21 (8 actions), gate mType 22 (ids 53..55), cannons mType 23 (51..55);
+  lever mType 24 and s02 mType 25 driven by the type-3 controller 0x33bdf8 (0x6c5e28(stage, 25 / 24, 39)).
+- Sky motion: none to port (4U m19a01d-sky and the m19a03d-f sky00 object have constant transforms).
+
+## 10. Dragonator
+### 4U
+- Placement: per-stage classes aMapNN (DTI names; vtables 0xe65140.. step 0x38; aMap19 = m19 vtable 0xe6556c, setup
+  slot 0x6594b4) build uStageGimmick (DTI 0x10bc938, ctor 0x33ce00, param {u8 type, u8 sub, u8 area, pad, vec pos,
+  vec rot}) via 0x6c1cc0 (type 2) / 0x6c53d4 (1) / 0x6c66f0 (3) / 0x5b8d50 (0, from the set list) into stage slots
+  +0x664..+0x670. aMap19: type 2 at (+-495, 800, 4105) rot (0, pi, 0) area 3 (literals 0x6596c8..0x6596d8);
+  type 3 sub 0 and type 2 sub 3 at 0 (no model). Model = per-stage list [0xef5964][stage][2] (m19: 0xef5874 ballista,
+  ballista1, ballista2, m10d-ballista3, gekiryusou) indexed by table 0x1032f80 {1, 5, 4, 1}[type] -> type 2 =
+  m19d-gekiryusou (= GU m26d-gekiryusou). Updates per type: 0 0x33b044, 1 0x33b968, 2 0x33c7c8, 3 0x33bdf8.
+- Spear (type 2, sub 0) 0x33c7c8: state 0 waits for global [0xfbeffc]+0xdd28 != 0 and bit 0 of +0xdd29 (fire);
+  -60 frame lead, spin-up 60 frames (SE 58), thrust 8 frames to 1600 (1400 + 200, SE 59), back to 1400 in 8, hold to
+  180, retract (SE 60). Switch: player interaction -> 0x6bc9dc (sets bit 0, time +0xdc98, +0xdd1c = fps * 600); re-arm
+  in 0x6b0ce0 when elapsed >= fps * r9 * 60 with r9 = 10 (2 for quest 351) -> 4U reuse = 600 s; usable at quest
+  start.
+- 4U uShell020 (Eiyu BGM lead): only built by player code 0x835cf8 (factory 0x660e88 case 20 via 0x6621a0, kind 0);
+  no stage gimmick spawns shells.
+
+### GU
+- st003 spear update 0x492db4 has the same constants (8 / 1600 / 1400 / 180 / retract), so 4U's motion = GU's.
+  Spawner 0x50249c: stage 26 -> 4 spears (r11), sub-type 1, positions FUP vec 3..6, (pitch, yaw) st003_sh001.
+- Controller = stage gimmick manager [0x18977a0] (0x503c7c per frame; state +0x36c, timer +0x370, flags +0x1a2:
+  bit 1 Dragonator present, bit 2 fired, bit 3 ...). Init 0x503c18: timer = questPlus mGekiryuStartTime * 60.
+  State 1 waits for quest+0x2f (quest started, 0x39fc84), then stage 26 -> state 2: needs SIEGE PHASE 3 (0x3a5ec4 =
+  byte quest+0x1776, call 0x503d54); others / after: start timer -> state 5 ready (+ message 12), reuse =
+  mGekiryuReuseTime * 60 (state 7, messages 65 / 66 "ready in N min", 70 = no reuse). Ready check 0x503b88 (flags &
+  2 && state 5) from the player interaction 0x2ed1c4 (interaction kind 11 = Dragonator, from the SIS point kind 5);
+  fire 0x503bb0: flags |= 4, +0x15e5 = 1 on each non-null spear slot +0x35c..+0x368.
+- cQuestPlus (rQuestPlus 0x26bec21c, entries 24 B at +0x6c; getters 0x3a35a4.. 0x3a3740): u8 mIsRail +4, u8
+  mIsRailStart +5, u16 RailOpen/Start/Reuse +6/+8/+10 (stage 9 only: 0x504e64), u8 mIsGekiryu +12 (stage 10 spawner
+  0x502588, HUD 0xfe102c), u16 GekiryuStart/Reuse +14/+16 (seconds), u16 FortHpS/L +18/+20. File: f32 1.0, u32 1,
+  then the fields packed (25 B). GU survey (80 files): Castle Schrade / stage 10 use mIsGekiryu 1 start 600 reuse 0.
+
+### Alias
+- st003 FUP vec 3/4 = 4U's spears (placement above), sh001 = (0, 180) (facing -z, as Forlorn Citadel's sh003).
+  Ruled out: the first placement derived from GU's own Fortress rule (4 spears at (+-380, 1080, 3615.4), (+-740, 610,
+  3612.6), 312 / 308 behind the wall face z 3303.4, made before 4U's placement was traced). module/stage_gimmick.c: stage_spear_count @0x502694 (loop ends after 2 spears),
+  stage_siege_phase @0x3a5ec4 (returns 3 when lr = 0x503d58 and the alias runs), stage_dragonator_fire @0x503bb0
+  (log); questPlus_1491 (mIsGekiryu 1, start 0, reuse 600).
+- The switch logic is GU's (kind-5 point = 4U's; whether GU reads it or a spear-relative volume was not traced).
+- Expected log: `gogport: stage dragonator: 2 spears spawned`, `... siege phase check answered 3`, after the switch
+  `... fire (state 5, flags .., spears <2 pointers> 0 0)`.
+
+### Sever link: nothing to change
+- GU st003 hits use the st003 HDS (0x4eb68cee) entries 0..3 (st003_hit00k ints [k]): attack type byte +6 = 0x20 (32),
+  power 180 / 200 / 180 / 40.
+- GU 0x97ddc part loop: sever row = 0x711f8 (dttune+0x68 row + 2): limit vs rec+0x3bd+12p; row+4 / row+5 = damage
+  KINDS, mapped by 0x710f0 through the 3-byte list dttune obj+0x6c to accumulators rec+0x498+16*idx+2p. 0x9d6f8
+  (called by all 5 hit handlers of the hit dispatch 0x170968) adds every part hit to kinds 126 AND 127; 0x9d8b4
+  handles kinds 0..17. 4U: 0x921f?? adds every hit to 126 / 127 (lookup 0x933e08, 2-byte list = etd word 6), and
+  0x9178e8 adds special damage to 126. -> 126 = any damage. em089: 4U list [1, 126], the port's [126, 1, -1]
+  (Kushala's, same kinds); part-1 row (600, 1, 126/-1, 1200) = 4U's -> the embedded spear (groups 20 / 21 / 101)
+  detaches after 1200 damage of any source on part 1, Dragonator hits included, as in 4U.
+
+## 11. Interactions, pile bunker
+### 4U interaction records
+- Player: 0xd059d8 -> 0x5b904c / 0x5ba754 nearest record of list stage+0x481c (148-B records: +0x2f area, +0x34
+  pos, +0x4c radius, +0x50 height, +0x54 kind, +0x61 mask bit, +0x28 / +0x7c.. attach object + offset) -> player
+  interaction number (kind 8 -> 1 ballista, 11 -> 2 Dragonator, 35 -> 11, 36 -> 12 ...) -> case table 0xb0efc4.
+  Executed after the motion by 0x5ba3cc(kind 30..36). [0xfb6b7c]+0xc8c low byte = stage number, +0xc90 = area.
+- Record creators: SIS points via table 0xfb8ab8 (0x5b9988), item pops (0x5b93c4 / 0x5b9d40 / 0x5ba9c0), 0x5b9fec
+  (callers 0x5b921c: 2 x kind 35 on m19; 0x5ba4e0: cart kinds 30..33 on m19 area 3), 0x25ddb4 (19..26), enemies.
+
+### GU interaction records
+- Kind 11 = Dragonator switch, mgr [0x1889ec0], alloc 0x31aa6c, register 0x31abac, free 0x31aaf4; record +0x4 pos,
+  +0x44 horizontal radius, +0x48 height (|dy| < h / 2) (in-range test 0x319278), +0x58 area, +0x60 type, +0x64 kind.
+- Pitfall: writing +0x44 / +0x48 the other way round made the cannon prompt reach 200 while the cannon match took 160,
+  so a press in that ring fell through to GU's Dragonator. Fixed in stage_cannon.c (radius 100 / height 200, local
+  match margin 150) and em089_pile.c.
+
+### Pile bunker: reachable, ported (module/em089_pile.c)
+- The kind-36 record is created by em089's fallen Dragonator spear (cut object 1, 0x926044 at 0x926294); the pile is
+  that spear (notes/port-checklist.md, content section). Ruled out: "no creator of a kind-36 record on m19" (it is
+  not created by stage code).
+- Trigger 0x6a1f18 (stage +0xdd29 |= 2, time +0xdd9c, uShell022 kind 10 passed to 0x663474) from interaction kind 36.
+  One-shot (0x6b0ce0 re-arms bit 0 only). The type-2 sub-3 gimmick (0x33c7c8 with r6 = 1: 55-frame lead, 85-frame
+  wait (state 7), em089 SE 218 at frame 30 of state 1, 219 at 90, thrust 150 + 30) finds em 89 (0x68fd44(.., 89))
+  and plays sounds only (no 0x1a4814 attack enable, unlike the spear on m19); em089 code reads only bit 0
+  (Dragonator fired, 0x6bc67c at 0x8b46d4).
+
+## 12. Rail-cannon cart (module/stage_cart.c)
+### 4U: player-driven loop
+- 0x5b9a8c (m19 area 3) -> 0x5ba4e0 registers 5 records on the cart: kind 33 (340, 165, 170) r 200, 32 (-340, 165,
+  170) r 200, 30 (+-280, 0, -415) r 100, 31 (0, 165, -105) r 150. 33 / 32 -> 0x6b93b0 type 4 / 3 -> KowareObj
+  (mType 21) cmd 33 / 32 -> next action 43 + station / 47 + station (station N0 W1 S2 E3; 0x1d2950 / 0x1d290c) after
+  a 50-frame timer (0x1d2a0c, `r2 = 0` path); each action plays s00 frames [startFrame, +moveFrame]: 43 N->W 0+800,
+  44 W->S 3000+950, 45 S->E 11000+950, 46 E->N 7000+800, 47 N->E 8500+800, 48 W->N 1000+800, 49 S->W 4500+950,
+  50 E->S 12500+950 (keys verified). Action end 0x1cead4 -> 0x1d1318 re-enables the station records. Kind 31 / 30 =
+  charge + fire (type-3 controller 0x33bdf8: KowareObj 25 actions 40/42/44 charge, lever 24 action 39, shell via
+  0xc08698). The route has 118 keys over 14500 frames: north (895, 1700, 4355) / west (-3097, 950, 590) / south
+  (0, 1700, -5210) / east (3535, 950, 840).
+- Ruled out: "cart mType 21 auto-chains its 8 actions" (0x1cf090 timer expiry -> 0x1cf55c next action); the levers
+  drive it.
+- Lever gating (4U 0x6b4fe0): legs into S (44 W -> S, 50 E -> S) only once the doors have opened (4U doors kobj
+  status 9); no leg while the Demolisher gate is raised for its shot (idle after 53) or moving with another action
+  than 55.
+
+### GU st006 = Capcom's port with a linear rail
+- Interaction table 0x18929a0 (0x495924) = the same 5 points (GU kinds 27 = 4U 33, 28 = 4U 32, 25 = 4U 30, 26 = 4U
+  31); availability 0x495b40 (25 load: stop state && charge < 9; 26 fire: charge > 2; 27 lower stop exists; 28 higher
+  stop exists); player gimmick actions 0x2cdec4 cases 2 / 3 / 4 -> 0x504254 -> request handler 0x497040 (0 / 1 = move
+  to lower / higher stop, 3 / 4 = load / fire with the player); state byte +4: stops 0..3 (area 1, FUP ints 0 / 2 /
+  4 / 5) and 10 / 11 (area 2, FUP 6 / 7), moves 4..6 / 7..9 (0x496500, network-synced; update 0x495c20 / 0x495dac),
+  stop entry writes the path scheduler frame (+0x15cc unit: +0x34 frame, +0x38 last, +0x40 paused, 0x966140 /
+  0x966164). GU's siege trip: path m26d-etc-a00 moves at frames 0-800, 1000-1800, 2000-3000 in area 1, 4000-4800 in
+  area 2 (= FUP ints). Only the track differs (linear rail vs 4U loop).
+
+### Port
+- stage4u2gu.py edit_cart_path writes the 4U s00 cart keys (118 mOffset / mRot keys, same frames + interpolation
+  bits, frame count 25000) into m26d-etc-a00 "Model" mPos / mAngle; edit_st006 sets FUP ints 6 / 7 = 0 / 800 (GU's
+  own area-2 stops = 4U N / W: fallback when the driver is off).
+- module/stage_cart.c (alias, area-2 cart = [0x18977a0]+0x33c): hook 0x497040 requests 0 / 1 -> 4U legs 43+s / 47+s
+  (lever geometry mapping), 50-frame delay, then plays the leg frames with the scheduler step (+0x1c); hook 0x495b40
+  -> kinds 25..28 off while a leg runs, 27 / 28 on at every station; hook 0x495d0c (st006 update after 0x495dac)
+  writes the frame, keeps it paused. The doors-open gate uses stage_doors_opened (action 0 sent and status no
+  longer 3..7; GU's doors go 3 -> 6 -> 7 -> 9).
+- 4U s00 Effect controller (CreateKowareEft index 12 = m19a03_001, group 0, area 3, (0, 1270, -5100) at frames 3935 /
+  13445 = arrival at S) posted via em089_efx_stage_kowareeft.
+- Barrel (4U s02 mRot x, 66 keys of the s00 scheduler): GU's m26d-s01 at st006+0x15a4 is pitched once at init
+  (0x495324, FUP -2 / 10 deg); stage_cart.c writes the 4U pitch every frame with 0x8a7dc4 (folded -75 deg while
+  travelling, N -16, W 15, S 90, E 0). Not ported: 4U s01's travel roll (1055 z keys, 0..4 deg; GU's st006 body = the
+  path model, its roll would tilt the collision).
+- Deviations: requests are not sent over the network (single player); GU's load / fire / charge logic is GU's (=
+  Capcom's port, not compared line by line with 4U's type-3 controller); 4U s00 mActType pulses (10 frames, twice
+  per leg) not reproduced (meaning not traced); the area-1 st006 instance follows the 4U keys at GU's area-1 stop
+  frames 0 / 1000 / 2000 / 3000 (outside m19a01d's walls). Fallbacks: `--keep-cart` (parked path + Fortress FUP) or
+  module define STAGE_CART_PARKED (driver off; GU logic then runs N <-> W).
+- Expected log: `gogport: stage cart: 4U loop driver on st006 .. (start N, frame 0)`, per lever `... lever 27 ->
+  4U action 43 (N -> W) after 50 frames`, `... arrived W (frame 800)`, at S `... 4U s00 effect m19a03_001 at frame
+  3935 (posted)`. Test: ride / walk to the cart on the north ledge (895, 1700, 4355); the +x lever (kind 27) runs
+  N -> W -> S -> E -> N, the -x lever (28) the other way; both prompts at every station, none while moving.
+
+### Riders
+- GU collision placement: st006+0x15e7 bit 6 is the collision's STILL / teleport flag, not "moving". GU sets it for
+  its own whole move (0x495f80 / 0x49600c .. 0x49665c), so GU's cart carries walkers through nothing but the lever
+  attachment. 0x495d48 passes it to the placement 0xc4754c -> 0xb13638: entry+0x33 = 1, +0x34 = flag | matrix
+  unchanged (0x9c49ac) | sticky +0x50; 0xc1a548 files +0x34 == 0 entries in the moving tree sCol+0x8d8, the rest in
+  sCol+0x10d8. The ground-carry probe 0x4f57f0 (filter +0xc9 = 0: no static terrain) only searches the moving trees
+  (gate 0xc3ee74: entry enabled, owner != the searcher, type & 1, area mask, +0x33 != 0 and +0x34 == 0). Walkable
+  moving collision elsewhere in GU uses flag 0 too (em012 0xd79b54, em087, Dalamadur's dala_walk.c). The cart's area
+  mask = 1 << st006+0x1054 at init.
+- Ground carry 0x29c368 and the lever carry 0x2f6a34 (player+0x3274 / +0x3278, 0x2f662c) are exclusive
+  (player+0x3274), so no double carry. Slot 10 adds a carry only when 0x4f594c(player+0x2f00) returns 1, i.e. when
+  0xc3eb0c could sweep the hunter to the contact point moved by the entry's old -> new matrix; a blocked sweep = no
+  carry. The ground query 0x18192c (from 0x2e846c) searches both trees with type mask 1 (g00 17 yes, w00 34 never)
+  and keeps the highest hit up to y + 100; grounded and 30+ above it -> airborne (0x2e86fc).
+- Ruled out (each seen in game): the still flag only while a leg moves (only lever-attached hunters rode); flag 0 on
+  continuous frames with GU's own carry (contact lost on turns / slopes, the hunter stood still in the world while
+  the cart moved); w00 alone still (riders left behind at the trailing fence, w00 group 1 = inward fence 165..392
+  around the deck, GU m26d-a-w00-s00); a deck backstop only when GU's query misses (never fired).
+- Current design: the cart's collision is always still (GU's carry never engages; still entries are seen by the
+  ground query). stage_cart_place @0x495d6c carries the local hunter rigidly (position + facing as 0x29c520) from the
+  last placed pose to the one just placed, in the same update that moves the collision (log `rider carried / not on
+  the deck`). stage_cart_ground @0x2e85a4: the hunter carried by the last placement keeps the deck as his ground
+  while over it (GU's result 5+ off the deck -> the deck; deck plane local y 165 over x -446..451, z -337..310 from
+  st006+0x40 / quaternion +0x50; log `deck kept for the rider`), because the banked deck's low side (N -> E frame
+  8679..8695, local x 337) dips below the N platform (y 1700) and GU's query would return the platform. The rider is
+  cleared on arrival. stage_cart_air @0x2e86fc logs every airborne switch during a leg (`hunter airborne`, deck over
+  / off, local x / z). Lever-attached hunters stay GU's. Palicoes are not carried (deviation if 4U carries them, not
+  verified).
+
+## 13. Floor cannons s03 / s04 (ported, with deviations)
+### 4U
+- 0x5b921c (m19): kind-35 records at (2050, 0, 1230) angle 49152 and (-1575, 0, 1230) angle 16384, r 100 ->
+  interaction 11 (0xb0f424: ready check 0x6b1a58; player action 171) -> 0x6b91b4 type 6 -> KowareObj (mType 23,
+  actions 51..55) via 0x6aafec (net). No cannonball is carried (ruled out: the carried-item reading of 0x6b1a58).
+- Enabled at quest setup 0x6aa2d0 when em 89 is in the quest, used until 3 min, 10-min reuse, auto barrel up 25 deg
+  when ready, 55 deg after 3 min at 25 deg, switch action 0xb5b2a0 type 6, fire 0x6adb20 / 0x6ab7f8, uShell023
+  kind 1 (start offsets (0, 40, 190) / bonus (0, 95, 155), pitch -25 / -55 deg, 125 per frame, life 120 / 60), end
+  0xc776a0 lowers the barrel. Full trace in the stage_cannon.c header and the checklist.
+- 4U's restraint = these cannons: hit types 48 / 49 -> 10/200 / 10/228 (0x939cd8 table 0x939ce8 -> 0x93a5f4),
+  turning em089 to arena points 9 / 8 beside them.
+
+### GU port
+- s03 -> m26a02d-k04, s04 -> m26a03d-k01 (created by the module for area 2 with 0x500bb4 at 0x4fdf7c); two
+  interaction records of kind 11 (section 11); ready answered in the 0x503b88 hook (lr 0x2ed448 = kind-11 check), fire
+  in stage_gimmick.c's 0x503bb0 hook (lr 0x2d9514 = switch action type 0), Dragonator follow-up 0x503a5c skipped for
+  that press.
+- Projectile = GU uShellPlcom_009 (shell type 29, the st008 cannon's shot; setup param 0x4632ec(20, 16) {vt
+  0x175f7b0+8, type 29, mode 1, owner, u8 0}, post 0x48c4f0([0x1892550], param); its mode-1 init reads st008 =
+  [mgr+0x34c] (none here) else the owner, then pitch +0xfe8 = FUP float 2 (-15 deg), yaw +0xfec, pos +0x40 = base +
+  rotY * FUP vec (0, 40, 100)); hook 0x46365c writes 4U's start / pitch / yaw before the start call; uShell base dtor
+  0x4a18b4 = 4U shell end.
+- pl_com_009 = Capcom's port of uShell023: HDS entries 0 / 1 = 4U records 0x102cc60 + 40 * kind (same window 0..99 /
+  layout; GU power 0 for 4U 1, attack type 75 for 4U 64 = Capcom's renumbering, 14 = 14), HTS = 4U volume 0 (bone
+  1001, radius 50), FUP floats 120 life / 600 stick time / -15 pitch, 125 / frame in the shared flight code
+  (0x4692d0), the stick-on-monster state (+0x15e8 / +0x15a8 / offset +0x15b0) = 4U state 3. Mode 1 = variant 1
+  (hit001 / ef001 / snd001) = 4U kind 1 = the floor cannon -> flight, damage, effects and sound are 4U's as Capcom
+  converted them; no own uShell023 class / HDS rebuild needed.
+- Deviations: the bonus shell keeps life 120 (4U 60, GU life field not located); prompt text/icon = GU's
+  Dragonator-switch prompt; single player (no net requests); 4U's online-only re-arm shortcut (0x6b1004) not ported.
+- Expected logs: `gogport: stage cannon: s04 scheduler (file c133) -> <non-zero>`, `... interaction records (kind
+  11) ..`, `... enabled, both used until 180 s ..`, after 3 min `stage cannon 1/2: re-armed` + `action 51 (ready:
+  barrel up 25 deg)`, at the cannon `prompt check -> 1`, press: `FIRE (25 deg, 1 shell(s) ..)`, `shell .. start
+  (1860, 40, 1230) pitch ee39 yaw c000`, then `action 52 (last shell gone: barrel down)`; 10 min later again; after
+  3 min at 25 deg `action 55`, next press a bonus volley (2 shells, pitch d8e4 + ee39). Fallback: module define
+  STAGE_CANNONS_OFF; converter `--keep-static-cannons` (old static clones, no kobjs).
+
+## 14. Doors / sinking wall a01 (ported)
+### GU KowareObj = 4U KowareObj
+- uKowareObj ctor 0x51155c, vtable 0x176a840; fields +0x182 area (= scheduler +0x59, 0x516b34), +0x184 status (3
+  requested, 6/7 playing), +0x185 current action id (255 initial), +0x188 mId, +0x189 mType, +0x158 scheduler
+  (+0x34 frame), action list +0x140 (KowareActionParam: +0x30 Id, +0x31 moveType, +0x2c startFrame, +0x28 moveFrame,
+  +0x2a quakeType, default moveCnt 1). Manager [0x18977a0]: +0x1bc scheduler slots, +0x21c kobj[24] (0x500d40),
+  +0x27c count, +0x280 state bits, +0x3fc kod. Command 0x514f9c(kobj, cmd, a, b); play action 0x515328(kobj, id, 0,
+  0, 0) (= 4U 0x1d2a10); action start 0x513d3c; Id 0 start: collision part 2*mId-1 off, 2*mId on (init: the
+  reverse), 0x4ffdc4(mgr, area, partId, en) -> 0xc46cfc per collision object; ids 29 / 30 other swaps. An idle
+  kobj's scheduler is never evaluated (0x513508 clears scheduler +0xc bit 0x400; the move loop needs (flags & 0x407)
+  == 0x402).
+- Creation: 0x4fe9c0 makes the k01..k04 schedulers of every area: file id 0xbbdf + stage*52 + area*4 + k-1
+  (0x500bb4(mgr, area, slot k, file id, 1, 0)); the file table holds m26a02d-k03 (0xc131) / -k04 (0xc132) and
+  m26a03d-k01 (0xc133) although the Fortress ships none of them.
+- kod (table\stage\kowareObjData\mNNd, map_com): f32 1.1, u32 n, n x {u8 area, u8 mId, u8 idx, u8 type, u16 vital};
+  type-0 entries keep a played bit idx (0x5011c0 / 0x501864) = 4U state table A 0x6c55d8 (m19: (3, 3, 0)).
+- GU quest start (0x42e8 -> 0x500cb4, non-siege host) sends command 0 = action Id 0 to every kobj (Fortress
+  barricades open). 4U m19 start 0x6c222c sends nothing (k01..k03 pre-broken only for quest 1002).
+- Quest time: 4U quest +0x803c / GU sQuest+0x1c = REMAINING frames (countdown; GU 0x3a0160 decrements it), so
+  "limit * fps * 60 - it" (4U 0x6b7474, GU 0x61cff4) = ELAPSED frames. fps = int([[0x2126764]+56]).
+- Area-2 mIds (tools/stage4u2gu.py convert_kobj new_mid): k01 1, k02 2, doors 3, s03 4, s04 5, gate 6.
+
+### 4U trigger
+- 0x6b70cc (m19 per frame): kobj (area 3, mId 3 = scheduler a01) idle and not done, boss HP% <= 40 (0x6ae768: HP *
+  100 / max of the first large monster) and ELAPSED > fps * 600 -> action 0 (0x6c3400 -> cmd 0) + HUD
+  0x5aa0f0(21) once (quest 1002: HP <= 50 only; 62211: <= 90 and > 1 min). Ruled out: "remaining > 10 min".
+- Action: doors a02 / a03 swing to +-pi/2, wall a04 (x 631..766) sinks 360 over 200 frames, SE 309..312. The a01
+  scheduler moves no collision; collision groups linked to object 3 (w1 byte 2 = 3): a-w00 part 6 group 36 and part
+  5 group 37 (135-wide slab at z -4710).
+
+### Port
+- Data: 4U m19a03d-a01 converted as m26a02d-k03 (stage4u2gu.py convert_kobj: 4U "Effect" controller dropped,
+  kowareModel Draw 0 -> 1, SE area 3 -> 2) + its models a02 / a03 / a04 in m28d.arc; kod + {2, 3, 5, 0, 100}.
+  Collision: GU's own action-0 swap toggles SBC parts 5 (wall slab, groups 36/37 area) off / 6 on in a-w00 (+ w00-shell
+  parts 9 / 10) as 4U.
+- Module stage_doors.c: stage_frame @0x503c7c (per-frame tick, also drives stage_cannon.c) = the 4U trigger with GU's
+  elapsed time and the boss HP (sEnemy [0x1851fe0] slot getter 0x5ceb4, first large monster, rec+0x370/374), cmd 0
+  via 0x514f9c, HUD 0x65dd68(1, 93, 0), the a01 Effect controller's CreateKowareEft 16 (m19a03_008) at scheduler
+  frame 2 (world (0, 0, 0), area 2). stage_kobj_bcast @0x500d18 turns GU's quest-start command 0 into the no-op
+  command 1 for every area-2 kobj (doors + arena-2's k01 / k02 breakables).
+- Deviations: HUD text (4U "All clear to use the Demolisher!" -> GU "The Demolisher is ready for use.", the closest
+  QuestDialog line; kind-1 ids match only up to 12); boss "alive" test = HP > 0 (4U W+0x1b4 bit 0 not mapped).
+- Expected logs: `gogport: stage doors: quest-start command 0 blocked for area-2 KowareObj .. (mId 1/2/3)` x3,
+  later `... boss HP NN % <= 40, NNN s elapsed > 600 -> KowareObj .. action 0`, `... HUD message 93 (4U 21) -> ..`,
+  `... frame 2 effect m19a03_008 (KowareEft 16) posted`. Test: fight past 10 min, bring the HP under 40 %: doors at
+  the west / east walls swing open, the south wall (700, 0, -4745) sinks 360 over ~7 s, sounds; walking through the
+  old wall line at z -4710 works afterwards. Fallback: module define STAGE_DOORS_OFF, converter
+  `--keep-static-doors` (old static clones, no kobj).
+
+## 15. Demolisher (module/stage_demolisher.c header has the full trace; tools/stage4u2gu.py GATE_KOWARE)
+### 4U
+- Demolisher = gate KowareObj a00 (actions 53/54/55). 4U has no kind-34 / kind-36 stage record for it (checklist
+  "Arena 4" item 4); in 4U it is fired by using Dense Marcoal in the cart's fire point at S.
+- Fire sequence: 4U 0x6b958c fire, per-frame 0x6b985c, uShell022 kind 9 states 0 / 1. Trigger -> launch = 150 + 20
+  units = 2.8 s plus the flight; camera record 6 = 372 frames = 6.2 s. No charge effect in that code; charge-like: the
+  gate's raise (action 53: -65 deg held to f20, ratchet to -57 by f37, raise to -15 by f110, kick -11 at f112,
+  settle f122, hold to f150; SE 301@0, 303@20, 301@25, 301@95, 300@107, 302@112) and the shell's 20-unit wait at
+  the muzzle (state 1). Re-arm (4U 0x6b9de8..): 10 min of quest countdown after the fire -> gate action 55.
+- Neither game draws a shell model (4U 0xc75520 skips it for kind 9): the visible shot is an effect attached to the
+  shell (0xc74ea4).
+- Time base identical in both games: delta = real seconds * 60 (4U [0x1057194]+0x5c, base +0x2c = 60.0; GU
+  [0x2126764]+0x68, +0x38 = 60.0), unit delta = it * line scale (4U unit+0x14 at 0x64529c, GU unit+0x1c at
+  0xc076e0): 2 per frame at 30 fps, 0.5 at 120. Schedulers (4U 0x1d7b14 = GU 0x966164), shell timers and the
+  integration (4U 0x9a94f4, GU 0x539f4c: pos += v dt + a dt^2 / 2) all use it -> 4U frame counts, per-frame
+  velocities and gravity port 1:1.
+
+### GU path
+- Item use 0x2f80f8 case 1733 (Dense Marcoal) -> nearest kind-29 record (0x2f9238) + ready check 0x5048e8 -> action
+  301 (online 306 lock first) = switch type 5 (motion 0x7df) -> 0x5048fc(mgr, player) on every machine, locally
+  0x50491c (GU's Demolisher camera) and the item consumption. GU's st007 shot never runs in the alias.
+- GU uShellPlcom_011 mode 0 (= Capcom's port of uShell022 kind 9) skips its 20-unit wait (0x4668a8 runs only with
+  spawn byte [+0x136c]+8 == 1, mode 0 is chosen only when it is 0, 0x4664c8): it launches on its first update.
+
+### Port
+- Decision: no item, ONE use per quest (4U's Marcoal is not in the box at the start). The trigger is a kind-11
+  switch record at the S fire point (0, 1865, -5315), radius 150 (+0x44) / height 100 (+0x48), through
+  stage_cannon.c's 0x503b88 / 0x503bb0 hooks (stage_demolisher_ready / stage_demolisher_fire), usable while the cart
+  is parked at S (4U 0x6b56e4) and the gate idle. The cart's own shot (kind 26) is unavailable at S, as 4U.
+- Gate m19a03d-a00 -> m26a03d-k02 (file 0xc134, area 2 slot 6, KowareObj mType 22, GATE_MID 6), its
+  ScrollCollisionSbc (class 0x24e6fdaf) dropped (`--keep-gate`: none). gate_kobj() finds it by area + mType 22.
+  Pitfall: the breakable m26a02d-k02 (converted 4U k02) is also area 2 / mId 2 and is created first, so a lookup by
+  area + mId returned the breakable (its action list has only Ids 0 / 1: GU's start 0x513d3c found no 53 / 54 and its
+  end path closed the requests; requests went to the breakable through net message 0x21d028 keyed by area / mId and
+  kod state 0x501864 of its entry {2, 2, idx 4}).
+- Fire: 4U camera record 6 (372 frames); GU's own play 0x515328 of action 53 (raise, frames 0..150) at the press and
+  54 at the launch (quake 9 + SE with them); the shot once 53 was seen playing (6 / 7) and has ended (id kept, status
+  out of 3..7), or after 600 ticks (logged); post delayed by 20 units (4U's muzzle wait); then GU's uShellPlcom_011
+  mode 0 with 4U's start (0, 2777, -5956), pitch 0xf556 (-15 deg = a00 mRot x at frame 150), velocity (0, -1.5, 108)
+  rotated; 4U effects instead of GU's. Waits count the game delta (RAISE_WAIT, the post wait), not ticks.
+- Effects: trail m19a03_010 (4U group 96 index 8) posted at the shell (req+8 = 3, as GU's moving beam) and moved
+  onto it every frame along the velocity (em089_efx_place); launch m19a03_006, impact m19a03_007. m19a03_012 is the
+  charge's red lightning (96/10, world-positioned elements between the cart and the barrel, e.g. (700, 2100, -7300)),
+  posted at the origin at gate action 53 frame 20 and killed at action 54 frame 195 (4U 0x1cc410 / 0x1cc59c). Arena
+  effects are point posts with the world tail (em089_efx.c post_full world, efl4u2gu stage_records): 0x6ff74 attaches
+  an effect to the monster's model (his position, frame and 2.5 scale) and must not be used for them
+  (port-checklist "m19a03_007"). The shot's ball (m19a03_010 entry 6, model qe000_000, 4U's opaque lit material on
+  colourless meshes) needs RGB 127 = 1.0 for that model only (efl4u2gu SOLID_FILLS; no other em089 effect draws it);
+  without it the 2x white fill draws a flat white disc. Log: `stage demolisher: <effect> placed at (x, y, z) scale
+  N/1000 (asked x, y, z)`.
+- Sound: GU's arena bank is Capcom's conversion of 4U m19a03d without the big-cannon requests 300-303, 316, 319,
+  321-323, 333-335 (tools/snd_area.py), so the gate's raise (its scheduler's SoundControl: 301, 303, 300, 302), GU's
+  shell (launch 316, impact 323, 0x467074) and the charge played nothing. tools/snd_area.py restore_requests adds them
+  back (their 8 waves, one new keyed group 11 with 4U's keys, GU's records untouched) and stage_demolisher.c plays
+  4U's charge SE 322 at (700, 2100, -7300) at gate frame 20 (4U 0x1cc58c -> 0x3127f4 = GU 0x4ef334). Verified in game
+  (visuals and sound).
+- Deviations: no in-flight hit (4U 2500 type 67 radius 500; GU mode 0 attacks only in the explosion, pl_com_011 has
+  no record for it); 4U's impact check on em089 + stage byte +0x1838 not ported; GU's switch motion 0x7df for 4U's
+  0x20f; 4U's action-54 frame remap during the re-arm wait not ported; no re-arm (one use); not ported: m19a03_011
+  on the gate and the cart's "Switch_anm" material loop while the Demolisher is usable.
+- Expected logs: `gate scheduler (file c134) -> <non-zero>`, `switch type 5 by .. (local) -> fired`, `FIRE by ..:
+  gate action 53`, `gate action 53 status ..`, `shot posted`, `shell .. start (0, 2777, -5955) pitch f556 yaw 0 vel
+  (0, ~26498, ~104709)/1000`, `launch at ..: m19a03_006 .., trail ..`, `impact 2 at ..`, `shell .. gone`; the gate's
+  later actions (54, then 55 if the kobj chains it) as `gate action N status M`.
+- Open: 4U em089 this+20 (the u16 delta tar_add truncates) is ~2 at 30 fps, not 1 as em089_act.c's note says.
+
+## 16. Camp camera (tools/xfs.py build + stage4u2gu.py convert_camp_cam; `--keep-camera` = Fortress's)
+- 4U m19a00d-cam SCD v0x13 (1160 B): header {7 zones, 6, 1, 0, off 0x28, off 0x2c8, off 0x418}; zone 0x44 B {id,
+  type, 2, 2, nConn, 0, param, 0, 16 B, 4 corners (x, z), 2 heights, conn offset}; a 7x7 connection table of 4-B
+  entries {u8 to, u8 frames (0x3c / 0x50 / 0x5a / 0x78 / 0xf0), u16 flag}; param 0x38 B {pos, 3 targets, fov, roll};
+  one rail block (0x418: 2 points). GU m26a00d-cam = XFS (1905 B; cmnData.areaNo / camType / panType / panTarget /
+  zoomDist / zoomRate, panParam.fov / roll / camPos / target, railParam.railType / target / keyNum, connectArray,
+  railPtArray). Only the camp has a camera file in both games.
+- xfs.build() serializes the parsed XFS (all 53 GU camera XFS rebuild byte-identical). GU camera list m26a00d-cam
+  (0x6b41a2f9): Fortress record 0 (camType 3) kept as the default; 4U SCD zones appended in REVERSE order (GU 0x14a7c
+  keeps the LAST matching zone, 4U the first): areaNo = zone id, panType 0, panTarget 2, target = 4U param target 3
+  (+0x24; m19 sets only it, Capcom pairs have all three equal), camPos / fov from the param.
+- Only the supply-box zone 2 (type 0: camPos (-154, 958, -302), fov 50) + record 0 ship; GU's normal camera
+  elsewhere. Ruled out: the type-2 zones (GU's camType 2, eye = player + camPos, blends over 40 frames (0x15428), no
+  GU camp uses type 2: the camera followed far too slowly).
+- Deviations: the 4U rail zone (type 1, west side), the type-2 zones and the zone-to-zone blend frames are not
+  converted (GU default camera there / GU blend).
+
+## 17. Item pickups (tools/stage4u2gu.py convert_ips / convert_ipl / regroup_model; `--keep-items` = Fortress's)
+- Fortress gathering points (ammo floating in the sky) replaced by 4U m19d's: IPS 'stage\m19d\m19d' areas 0 / 1 / 3
+  -> alias 0 / 1 / 2, item lists (IPL low / high / G) with the 4U items mapped to GU ids by name (ITEMS_4U: Ballista
+  Ammo 780 -> 1730, Cannon Ammo 783 -> 2115, and the ten G-rank supplies), the Fortress pile model m26d-item replaced
+  by 4U's m19-item (ITEM_GROUPS: full piles 21 / 23 / 25 / 27 / 29 -> groups 17..20 and 7, the rest -> 22..28).
+  Points per area [2, 2, 5] at 4U positions.
+- Icons: GU's point visual uShellSt001 (init 0x4915fc) draws a model group only for icons < 21 and 37 (1..12 ->
+  groups 5, 6, 7, 8, 1, 2, 11, 12, 3, 4, 9, 10; 13..16 none; 17..20 -> 17..20; 37 -> 21); 21..28 are the bug-point
+  effects (butterflies / fireflies), 29 / 34 / 35 / 38 / 39 other St001 effects. The alias uses icons 17..20 and 3
+  (group 7); 1 / 2 / 5 / 6 / 11 / 12 avoided (Palico gather scans 0x31badc / 0x31bc34).
+- Deviation: 4U chains a full pile and a small pile (0x5b8c20: the small one appears when the full one is used up).
+  GU has no chain: each 4U pair = one GU point, counts added (8 / 6), flags 0x01, icon = the full pile mesh (4U
+  group = icon - 1). The small-pile stage is not shown.
+- Carried Cannon Ammo (2115) is a pouch item in GU (carry items 2105..2115, 0x1943bc; Ballista Ammo is not one):
+  player+0x32a0 carry state (1 / 2 carrying, 3 / 4 drop, 5 loaded), +0x32a4 held shell. 0x2ffedc runs EVERY FRAME
+  (hunter vt+0x24 0x29b65c -> 0x29b8e8 -> 0x29bad4): outside the carry action group (+0x2506 == 0x1000; a light hit
+  switches to the carry flinch (0x1000, 6), 0x2ae118) state 2 -> 3 and the ball falls; in states 0 / 3 / 4 / 5 a carry
+  item that 0x19cf50 finds in the pouch is removed the next frame (vt+0x360 = 0x3015e0 -> 0x19b7fc(pouch, item,
+  -99)), unless the quest phase byte [0x188ad90]+0x50 is in {4..7, 9} (2 = playing). A cart load (carry action 43 =
+  0x2c49b0) sets state 5 and requests 0x497040(cart, 2) (ammo +3, no pouch access); the pouch removal is the same
+  per-frame path. 4U removes it the same way (0xb17d0c, the same frame; cart / cannon load = carry action 12 0xb5df7c
+  removes item 783 at once): no carry hook needed. (0x19cf50 skips slots 24..31 unless the weapon class is 4 / 5 / 6
+  / 10; adds skip them too.)
+- Pitfall: the Ryujinx cheat "<Inf Use Carry Item Cheat>" patches main+0x3015f8 (`mov r7, r2` -> `mov r7, #0` in
+  hunter vt+0x360 = 0x3015e0), so every pouch change through it is 0: the ball stays in the pouch (slot 32 = slots
+  0..23 full) and the next pickup says "maximum" (item 2115: type 0, max 1, carry flag +0x13). Removal works with the
+  cheat off. `diag carry` logs GU's scan, a raw scan (item, slot, count), group / action and weapon type.
+
+## 18. Looks
+- Area set schedulers "-a00" <- converted 4U schedulers: camp m19a00d-a00 (uStageSet x many: m19a00d-a00_00/01/02),
+  a01 m19a01d-a00 (uBaseModel m19a01d-a00 background ring + uStageSet c00..c04), arena m19a03d-a02 (c00..c03 at 0)
+  + c04 (FILTER_SETS, below). Every 4U track name exists for the same class in GU's scheduler corpus (no track
+  dropped). Fortress props gone.
+- Filter schedulers "-f": GU structure kept (PL player lights, AmbientLight, StableShadow, MhFilter_top stay), 4U
+  values copied for same-class objects: env infinite light (EM01/DEF01 <- base01), hemisphere (EM03/DEF03 <-
+  base01-Hemi), s2 light (incl. Draw), ColorFog (Draw, color, density, start, end), MhFilter (Draw + 8 gradient
+  colors); arena: 4U draws no MhFilter -> MhFilter and MhFilter_top Draw 0. Arena fog = 4U dark blue (0.225, 0.248,
+  0.375) density 0.4. Not copied: bloom threshold/colour, tone curves, GU fog curve/distance type. Later lighting
+  rules for every ported map (the shadow follows 4U's sun, GU's EM02 as 4U's camera light, sky domes as sky objects):
+  notes/frenzy-apex.md.
+- Static frame-0 clones (extra uStageSet clones of c00 in the arena set scheduler, camera fade off) were the first
+  form of the side doors a02 / a03, sinking wall a04 and cannons s03 / s04 (`--keep-static-doors` /
+  `--keep-static-cannons`); the KowareObj ports replace them.
+- Not ported: 4U rain variants (-f02 / -f03 + m19d-rain00; GU's area arc loads only "-f", no variant selector), the
+  4U sky scheduler motion (sky00 merged static), stage effects of the 4U schedulers m19a03d-e01..e10 / -col (the
+  "Effect" controller class GU lacks; EFL st/m19a03 + qe000/qe001 go through the effect converter instead).
+
+### GU uStageSet
+- 0x51a5f0 ctor, 0x51b21c update, 0x51b4d0 camera test, 0x51bc8c billboard 3. Bitfield at +0xfd1: byte 0xfd1 =
+  mControlFlag (default 0), byte 0xfd2 bits 0 mSort, 1 mCameraCheck, 2 mCameraClipping, 3 mCameraCheckPosUse, 4
+  mCheckCapsuleUse, 5 mCheckCylinderUse, 6 mAlphaAnimation, 7 mUpdateMatrix (default 1); mBillboard = byte 0xfd0,
+  mCameraDistance +0xfdc. Update: camera check / clipping run unless sStage+0x1c is 3 or 6 ([0x188ca48], 0x3f865c)
+  and mControlFlag bit 3 is clear; inside the check volume the set fades out (alpha +0x158). Billboard 3 = yaw about
+  the set's Y axis toward the camera view direction (quaternion, no scaling). The module logs sStage+0x1c (`stage
+  gimmicks: ... mode N`).
+
+## 19. Rendering pitfalls (black triangles / dark wedges)
+- Symptom: pure black (rgb 0..6, no fog tint) triangles fixed in the world, drawn correctly from the other side,
+  vanishing on small camera moves; camp (wedges whose tips sit at the torch flames) and arena (thin lines from the
+  sky down to the wall tops).
+- **Root cause (verified fixed in game): index restarts.** GU ends EVERY mesh's index run with one 0xFFFF restart
+  (m26a00d / m26a02d: gap 1 after all meshes, value 0xffff) and its draw reads it; the converter wrote none (it only
+  padded odd runs with a repeat). The strip then ran on into the next mesh's first index: one triangle per mesh
+  stretched to that vertex (83 non-degenerate in a00, 61 with an edge > 1000, 25 > 5000, max 326923; 56 in a02).
+  Fix: 0xFFFF after every mesh (all area models, props, kobj models of m28d). 4U strips use degenerate stitching
+  (6491 repeats, no 0xFFFF); both are valid strips on their own.
+- Kept from the same investigation (4U data, faithful): the arena's 4U m19a03d-c04 (sky cards, cliffs, wall tops
+  above the arena) is a uStageSet of 4U's FILTER scheduler m19a03d-f with mCameraCheck 1, distance 6000, cylinder
+  height 1300 around (0, 0, 0): hidden while the camera is low inside the arena. FILTER_SETS appends c04 to the arena
+  set scheduler with all its 4U tracks (clone of c00) instead of merging it into the main model; DRAWMODE_CAMCHECK
+  maps 4U mDrawMode 5 -> 13 on camera-checked uStageSets (c00..c04; every GU camera-checked set / kowareModel carries
+  13; black blockers c00..c03 are rgb 0, constant UV).
+- Keyless tracks: tools/sdl.py convert_4u(drop_keyless=True) removes 0-key value tracks (property keeps its class
+  default = 4U meaning), for the set schedulers and the kobj schedulers. Across all 708 GU stage schedulers no
+  uStageSet (0x2516a76b) has a keyless track and none lacks keys on mScale (GU leaves the track out; 97 keyless tracks
+  exist only on other classes, mostly 0x45a468ee Draw / mAngle); GU's loader 0xb4f190 only turns offset 0 into a null
+  pointer. The converted camp scheduler had them on 2 of the 24 torch uStageSets (mBillboard 3).
+- Ruled out: blend (the camp torch billboards m19a00d-a00_00..02, 4U BSAddAlpha, convert to the same entry as GU's
+  own billboarded BSAddAlpha stage cards m02a05d-a00, m02a11d-a01: class 5fb0ebe4, w7 8f900000, identical parameter
+  list); the w6-bit-31 "lit" change; geometry (all 193 + 6 meshes IANonSkinBC, indices inside each mesh, no NaN /
+  huge positions, topology = 4U); texture alpha (all 279 m19 stage textures are ETC1 / ETC1A4, converted to BC1 /
+  BC3); prim type / drawMode / index base (same as GU: prim 4 strips, indices absolute, minV / maxV = vertex range);
+  winding vs normals (>= 0.97 agree on all but 3 small meshes); UV range (|uv| <= 33); vertex data (GU's own
+  Fortress meshes carry alpha-0 vertices, constant-UV meshes and black (rgb 0) blockers too: m26d-a03, m26d-s00).
+
+## 20. Sound and BGM
+- BGM: GU plays the stage streams of `sound\bgm\map\m26d\bgm_m26d` (rSoundStreamRequest "STQR" in m28d.arc: 4 streams
+  = areas 0..3, entry 36 B {u32 pathOff, u32 file size, u32 samples, u32 channels, u32 rate 48000, u32 loopStart,
+  u32 loopEnd, u32 0x15542770, u32 0}, paths `sound\bgm\map\m26d\wav\m26a0Nd` -> loose nativeNX/.../*.opus).
+  4U equivalents: `sound\bgm\str_map\m19\str_m19` (STRQ: m19_a00d..a03d + com rain streams = area streams) and
+  `sound\bgm\stage\bgm_st_19` (bgm_map_19, the stage BGM).
+- tools/snd_bgm.py: dump/converted/bgm_m28.json + module/romfs/nativeNX/sound/bgm/map/m28d/wav/m28a00d/01d/02d.opus
+  (area 0 <- 4U a00, 1 <- a01, 2 <- a03); the STQR copy in m28d.arc gets the paths renamed m26d -> m28d (same string
+  length) and the sizes / samples / loops written. bgm_stqr() uses dump/converted/bgm_m28d.stqr (5 streams, stream 4 =
+  camp jingle sequence 0x32).
+- Battle BGM: GU's selector 0x4e60d4 (em type switch 12..88) is hooked by module/em089_bgm.c for em089 (themes
+  appended to bgm_bt.stqr, ids 0x900 / 0x901): notes/port-checklist.md "Sound + BGM".
+- Area SE: stage4u2gu.py area_sound(): dump/converted/area_snd.json -> a00 / a01 Fortress area SE replaced by 4U
+  m19a00d / m19a01d (same paths), a02 call replaced (0 records). GU Fortress a02's bank carries the 4U m19a03d bank's
+  wave names (ballista / big_cannon / ship_pilebunker / taihou / v05_* identical); missing big-cannon requests are
+  restored (section 15). `--keep-sound` = Fortress area SE + old STQR handling.
+
+## 21. Build, install and test
+- Rebuild (only needed after tool changes): `python3 -I tools/stage4u2gu.py alias` (~10 s; writes
+  module/romfs/nativeNX/arc/stage/m28d/{m28d,a00,a01,a02,a03}.arc + module/romfs/nativeNX/loc/arc/stage/map_com/m28.arc,
+  report dump/stage_alias_report.json) and `python3 -I tools/build_gog_quest.py` (quest 11491 files, questPlus_1491
+  inside q0011491.arc).
+- Module: `GOG_DEFINES="GOG_STAGE_ALIAS" GOG_MOD_ROOT=~/.config/Ryujinx/mods python3 module/build.py install` (other
+  defines go into the same GOG_DEFINES string).
+- RomFS files (all new paths, nothing of the game replaced): nativeNX/arc/stage/m28d/{m28d,a00,a01,a02,a03}.arc,
+  nativeNX/loc/arc/stage/map_com/m28.arc, nativeNX/loc/arc/quest/q0011491.arc,
+  nativeNX/loc/quest/questData/questData_0011491.ext, nativeNX/loc/quest/questLink/questLink_0011491.qdl,
+  nativeNX/{eng,fre,ger,ita,spa}/quest/questData/questData_0011491_<lang>.gmd (+ the em089 files).
+- Expected log (tools/gogreport.py): `gogport: stage path kind 54/56/58 area N -> m28` for every stage arc,
+  `gogport: stage gimmicks: spawner this=.. stage 26 flags 3ec alias 1 (quest 11491)`, then the em089 lines and the
+  per-gimmick lines of the sections above.
+- Expected look: camp = 4U Battlequarters camp with its torch/props (m19a00d-a00_0x), warm fog; area 1 = 4U m19a01d
+  with its c00..c04 props and background ring; arena = dark blue fog, 2 ballistae on the west/east platforms (4U
+  positions/facing), TWO Dragonator spears in the north alcove under the switch (0, 1765, 3610) with the prompt from
+  quest start and "ready" again after 10 min, the rail-cannon cart on the north ledge at (895, 1700, 4355), the 4U
+  breakables k01 (east, around (5225, 950, 1370)) and k02 (west, around (-4540, 950, 1485)), doors / wall at the
+  arena's west, east, south walls, two cannon assemblies on the arena floor at about (2000, 0, 1230) and (-1540, 0,
+  1230); no Fortress gates/props floating; no invisible walls; Gogmazios walks on the arena floor.
+- If the game crashes / hangs while an area loads (last log = `stage path kind 58 area N`): rebuild with fallback
+  flags, each restoring the Fortress data of one change: --keep-sets / --keep-filters / --keep-gimmicks /
+  --keep-koware / --keep-sound / --keep-relation / --keep-doors / --keep-cart / --keep-items / --keep-camera /
+  --keep-gate / --keep-static-doors / --keep-static-cannons; reinstall the m28 arcs.
