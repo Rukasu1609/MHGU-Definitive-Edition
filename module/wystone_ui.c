@@ -67,16 +67,23 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define RES_FREE    0x54
 #define GUI_MAGIC   0x495547u    /* "GUI" */
 #define GUI_NEXT_ID 0x18         /* raw rGUI header (rGUI_vt16 0xb7f988): the next free instance ID */
+#define GUI_N_TRACK 0x3c
 #define GUI_N_PARAM 0x38
+#define GUI_N_KEY   0x40
 #define GUI_N_INST  0x44
+#define GUI_N_ITRACK 0x8c        /* the instance tracks, from track index GUI_IDX_TRACK on (cGUI build 0x91aec0) */
 #define GUI_OFF_FIRST 0xa4       /* section offsets 0xa4..0x120, except the track index at 0x11c */
 #define GUI_OFF_LAST  0x120
 #define GUI_IDX_TRACK 0x11c
 #define GUI_PARAMS  0xb4         /* 20 B: +4 type, +0xc name, +0x10 value / pool offset */
+#define GUI_TRACKS  0xb8         /* 24 B: +8 the target ID, +0x10 first key, +0x14 value offset */
 #define GUI_INSTS   0xbc         /* 36 B: id, 0, sibling, child, params, name, class, first param, extra */
 #define GUI_STRINGS 0x104
+#define GUI_KEYS    0x108        /* 8 B */
 #define GUI_FLOATS  0x110
 #define GUI_PARAM_SIZE 20
+#define GUI_TRACK_SIZE 24
+#define GUI_KEY_SIZE   8
 #define GUI_INST_SIZE  36
 #define GUI_FLOAT   2
 #define GU_INSTS    32           /* menu_left's instances (GU's, HD UI v4's) */
@@ -263,6 +270,16 @@ static int gui_posy(uint8_t *f, const uint8_t *inst)
     return -1;
 }
 
+/* an instance's own track (its "Execute" key), 0 = none */
+static uint8_t *gui_itrack(uint8_t *f, uint32_t id)
+{
+    for (uint32_t k = G32(f, GUI_IDX_TRACK); k < G32(f, GUI_IDX_TRACK) + G32(f, GUI_N_ITRACK); k++) {
+        uint8_t *t = f + G32(f, GUI_TRACKS) + GUI_TRACK_SIZE * k;
+        if (G32(t, 8) == id) return t;
+    }
+    return 0;
+}
+
 static float gui_float(uint8_t *f, int p)
 {
     return FIELD(float, f, G32(f, GUI_FLOATS) + G32(f + G32(f, GUI_PARAMS) + GUI_PARAM_SIZE * p, 16));
@@ -290,11 +307,14 @@ int gui_patch_c(uint32_t *regs)
     n = G32(f, GUI_N_INST);
     if (!str_eq(gui_name(f, G32(gui_inst(f, n - 1), 20)), "Anm_mesM_08")) return 0;     /* not menu_left */
     if (!frenzy_installed()) return 0;
-    uint8_t *r31 = gui_inst(f, n - 1), *r13 = gui_inst(f, 13), *r12 = gui_inst(f, LINE_INST);
+    uint8_t *r31 = gui_inst(f, n - 1), *r13 = gui_inst(f, 13), *r12 = gui_inst(f, LINE_INST), *t31, *t12;
+    /* GU's layout: one instance track per instance, the last tracks of the file */
     if (!str_eq(gui_name(f, G32(r13, 20)), "Anm_mesM_07") || !str_eq(gui_name(f, G32(r12, 20)), "Anm_line") ||
         !str_eq(gui_name(f, G32(gui_inst(f, 3), 20)), "Anm_mesM_00") || G32(r31, 16) != G32(r12, 16) ||
         G32(r31, 8) != NONE || G32(r12, 8) != NONE || (p31 = gui_posy(f, r31)) < 0 || (p13 = gui_posy(f, r13)) < 0 ||
-        (p12 = gui_posy(f, r12)) < 0) {
+        (p12 = gui_posy(f, r12)) < 0 || G32(f, GUI_N_ITRACK) != n ||
+        G32(f, GUI_IDX_TRACK) + G32(f, GUI_N_ITRACK) != G32(f, GUI_N_TRACK) || !(t31 = gui_itrack(f, G32(r31, 0))) ||
+        !(t12 = gui_itrack(f, G32(r12, 0)))) {
         logf("wystone ui: menu_left has another layout (%u instances): left alone, no Wystone entry", n);
         return 0;
     }
@@ -302,7 +322,7 @@ int gui_patch_c(uint32_t *regs)
     static const char names[2][12] = { "Anm_mesM_09", "Anm_line_09" };
     np = G32(r31, 16) + G32(r12, 16);
     size = G32(f, 8);
-    add = GUI_PARAM_SIZE * np + 2 * GUI_INST_SIZE + 8 + 8 + 2 * 12 + 16;
+    add = GUI_PARAM_SIZE * np + 2 * GUI_INST_SIZE + 8 + 2 * GUI_TRACK_SIZE + 2 * GUI_KEY_SIZE + 8 + 2 * 12 + 16;
     out = ((void *(*)(void *, uint32_t))(*(uint32_t **)res)[RES_ALLOC / 4])(res, size + add);
     if (!out) return 0;
     for (uint32_t i = 0; i < size; i++) out[i] = f[i];
@@ -322,6 +342,20 @@ int gui_patch_c(uint32_t *regs)
     gui_insert(out, &size, i1, inst, sizeof inst);
     G32(gui_inst(out, n - 1), 8) = n;                    /* Anm_mesM_08 -> the new row, Anm_line -> the new line */
     G32(gui_inst(out, LINE_INST), 8) = n + 1;
+    /* their instance tracks and keys, copies of the originals' after the last ones: the track sets the instance's
+     * Execute (0xa33b5c) at the flow's start (0x91bb58), as GU's code sets it on the instances it creates
+     * (0x91b718); an instance without one never runs (playtest: the tenth row drew no text) */
+    uint32_t K = G32(out, GUI_N_KEY);
+    uint8_t trk[2 * GUI_TRACK_SIZE], key[2 * GUI_KEY_SIZE];
+    for (uint32_t i = 0; i < GUI_TRACK_SIZE; i++) trk[i] = t31[i], trk[GUI_TRACK_SIZE + i] = t12[i];
+    for (uint32_t i = 0; i < GUI_KEY_SIZE; i++)
+        key[i] = f[G32(f, GUI_KEYS) + GUI_KEY_SIZE * G32(t31, 16) + i],
+        key[GUI_KEY_SIZE + i] = f[G32(f, GUI_KEYS) + GUI_KEY_SIZE * G32(t12, 16) + i];
+    G32(trk, 8) = nid, G32(trk, 16) = K;
+    G32(trk, GUI_TRACK_SIZE + 8) = nid + 1, G32(trk, GUI_TRACK_SIZE + 16) = K + 1;
+    gui_insert(out, &size, G32(out, GUI_TRACKS) + GUI_TRACK_SIZE * G32(out, GUI_N_TRACK), trk, sizeof trk);
+    gui_insert(out, &size, G32(out, GUI_KEYS) + GUI_KEY_SIZE * K, key, sizeof key);
+    G32(out, GUI_N_TRACK) += 2, G32(out, GUI_N_KEY) += 2, G32(out, GUI_N_ITRACK) += 2;
     /* their PosY values and names at the file's end (pool / string offsets: unbounded) */
     uint32_t fpos = size;
     FIELD(float, out, fpos) = y[0], FIELD(float, out, fpos + 4) = y[1];
