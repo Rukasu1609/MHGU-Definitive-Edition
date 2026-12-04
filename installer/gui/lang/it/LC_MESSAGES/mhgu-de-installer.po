@@ -412,6 +412,11 @@ msgstr "personaggio {}: il file di salvataggio della mod è danneggiato o di una
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/saves.rs
+msgid "character {}: its Item Box holds more than this installer can change"
+msgstr "personaggio {}: la sua cassa degli oggetti contiene più di quanto questo installer possa modificare"
+
+#. placeholders: {} in order, {0} {1} by position
+#: core/src/saves.rs
 msgid "character {} holds another tool's data where the mod keeps its own"
 msgstr "il personaggio {} contiene dati di un altro strumento dove la mod tiene i propri"
 

@@ -28,6 +28,8 @@ SLOTS = 3
 
 # a character's fields (offsets from its base)
 BOX, BOX_N = 0x278, 2300        # 19-bit stacks: u12 item ID, u7 count
+BOX_ALL, STACK_MAX, GU_STACK = 4600, 999, 99   # the mod's box (notes/item-box.md): slots, stack cap; GU's stack cap
+BOX_BYTES = 4 * BOX_ALL         # a whole box: 4600 x {u16 item ID, u16 count}, sItemBox +0x1a's layout
 POUCH, POUCH_N = 0x27BF, 32
 LOADOUTS, LOADOUT_N, LOADOUT_SZ, LOADOUT_ITEMS = 0x17CF, 24, 170, 42   # 24 x {name 42 B, 32 x (u16 ID, u16 count)}
 OBTAINED = 0x22497              # items obtained, bit = item ID, 3008 bits
@@ -67,12 +69,13 @@ STARTER = (1, 1)                # (weapon class, ID) put in when the box has no 
 # ------------------------------------------------------------------------------------------------ the mod's file
 
 MAGIC, VERSION, HEADER = b'MHDE', 1, 32
+VERSION_BOX = 2                 # a file with a box record: its check word inverted, so a reader of version 1 refuses it
 FILE_SIZE = 0x8000              # each file is created once at this size and never grows (the budget)
 LINK_MAGIC = b'MHDL'
 SPLIT, FULL = 1, 2              # link states: the slot is clean and its file holds the rest / the slot holds everything
-K_ITEM, K_GEAR, K_BYTES, K_REGION, K_BITS, K_QUESTS, K_ASIDE = 1, 2, 3, 4, 5, 6, 7
+K_ITEM, K_GEAR, K_BYTES, K_REGION, K_BITS, K_QUESTS, K_ASIDE, K_BOX = 1, 2, 3, 4, 5, 6, 7, 8
 KIND_NAMES = {K_ITEM: 'item', K_GEAR: 'gear', K_BYTES: 'bytes', K_REGION: 'region', K_BITS: 'bits',
-              K_QUESTS: 'quests', K_ASIDE: 'aside'}
+              K_QUESTS: 'quests', K_ASIDE: 'aside', K_BOX: 'box'}
 STORES = ('box', 'pouch', 'loadout')
 
 
@@ -136,6 +139,44 @@ def starter_entry():
     e = bytearray(ENTRY)
     struct.pack_into('<HH', e, 0, 7 + STARTER[0], STARTER[1])
     return bytes(e)
+
+
+def box_from_slot(slot):
+    """the box GU's slot holds (empty past slot 2300): the box of a caller without a live one"""
+    b = bytearray(BOX_BYTES)
+    for i in range(BOX_N):
+        struct.pack_into('<HH', b, 4 * i, getbits(slot, BOX, 19 * i, 12), getbits(slot, BOX, 19 * i + 12, 7))
+    return bytes(b)
+
+
+def box_stacks(box):
+    return [struct.unpack_from('<HH', box, 4 * i) for i in range(BOX_ALL)]
+
+
+def vanilla_stack(st):
+    """what GU's slot can hold of a stack: an added ID emptied, at most 99"""
+    i, c = st
+    return (0, 0) if not i or item_added(i) else (i, min(c, GU_STACK))
+
+
+def box_payload(sts):
+    """the box record: u16 N (the last slot with anything + 1), then N x (u12 ID, u10 count), LSB first"""
+    n = max((k + 1 for k, st in enumerate(sts) if st != (0, 0)), default=0)
+    p = bytearray(2 + (22 * n + 7) // 8)
+    struct.pack_into('<H', p, 0, n)
+    for k in range(n):
+        setbits(p, 2, 22 * k, 12, sts[k][0])
+        setbits(p, 2, 22 * k + 12, 10, sts[k][1])
+    return bytes(p)
+
+
+def box_valid(p):
+    return len(p) >= 2 and u16(p, 0) <= BOX_ALL and len(p) >= 2 + (22 * u16(p, 0) + 7) // 8
+
+
+def payload_stacks(p):
+    n = u16(p, 0)
+    return [(getbits(p, 2, 22 * k, 12), getbits(p, 2, 22 * k + 12, 10)) if k < n else (0, 0) for k in range(BOX_ALL)]
 
 
 def bit_ranges():
@@ -209,11 +250,17 @@ def rec(kind, payload, flags=0):
     return struct.pack('<BBH', kind, flags, len(payload)) + payload
 
 
-def records_of(slot, quests):
+def records_of(slot, quests, box=None):
     """every record of a slot, in the budget's order, each with the change it makes to the slot:
-    [(record bytes, [(offset, vanilla bytes)])]"""
+    [(record bytes, [(offset, vanilla bytes)])]. box: the whole box (BOX_BYTES), None = the one GU's slot holds"""
     s = slot
     out = []
+    # the box first, so the budget never cuts it, when it holds more than GU's slot can (a stack above 99, anything
+    # past slot 2300): GU's slot gets only what it can hold. Otherwise its added stacks are item records, as before.
+    sts = box_stacks(box_from_slot(s) if box is None else box)
+    whole = any((i or c) if k >= BOX_N else i and c > GU_STACK for k, (i, c) in enumerate(sts))
+    if whole:
+        out.append((rec(K_BOX, box_payload(sts)), [('box', sts)]))
     # gear first decides what the worn gear and My Sets lose
     added = [entry_added(s[EQBOX + ENTRY * i: EQBOX + ENTRY * (i + 1)]) for i in range(EQBOX_N)]
     empty0 = [not any(s[EQBOX + ENTRY * i: EQBOX + ENTRY * (i + 1)]) for i in range(EQBOX_N)]
@@ -363,6 +410,7 @@ def records_of(slot, quests):
                 out.append((rec(K_BYTES, struct.pack('<IH', o, ENTRY) + e + c), [(o, c)]))
     # items: box, pouch, loadouts
     for st, (o, n) in enumerate(((BOX, BOX_N), (POUCH, POUCH_N))):
+        if st == 0 and whole: continue                          # the box record holds them
         for i in range(n):
             iid, cnt = getbits(s, o, 19 * i, 12), getbits(s, o, 19 * i + 12, 7)
             if iid and item_added(iid):
@@ -386,23 +434,29 @@ def apply_change(s, ch):
     elif ch[0] == 'stack':
         _, o, i = ch
         setbits(s, o, 19 * i, 19, 0)
+    elif ch[0] == 'box':
+        for i, st in enumerate(ch[1][:BOX_N]):
+            v = vanilla_stack(st)
+            setbits(s, BOX, 19 * i, 12, v[0]); setbits(s, BOX, 19 * i + 12, 7, v[1])
     else:
         o, b = ch
         s[o:o + len(b)] = b
 
 
-def split(slot, quests, link, generation, aside=(), budget=FILE_SIZE, clean=True):
+def split(slot, quests, link, generation, aside=(), budget=FILE_SIZE, clean=True, box=None):
     """(mod file bytes, number of records left in the slot by the budget). With clean, the slot (a bytearray) loses
-    what the file holds and gets the link record "split"; aside = records a merge could not place, carried over."""
-    rs = records_of(slot, quests)
+    what the file holds and gets the link record "split"; aside = records a merge could not place, carried over;
+    box = the whole box (BOX_BYTES), None = the one GU's slot holds."""
+    rs = records_of(slot, quests, box)
     if rs is None:
         return None, 0
-    body, left = bytearray(), 0
+    body, left, version = bytearray(), 0, VERSION
     for r, chs in rs:
         if HEADER + len(body) + len(r) > budget:
             left += 1
             continue
         body += r
+        if r[0] == K_BOX: version = VERSION_BOX
         if clean:
             for ch in chs: apply_change(slot, ch)
     for r in aside:
@@ -412,14 +466,19 @@ def split(slot, quests, link, generation, aside=(), budget=FILE_SIZE, clean=True
     if clean:
         slot[RESERVED:RESERVED + LINK_N] = LINK_MAGIC + struct.pack('<IIB3x', link, generation, SPLIT)
     h = fnv(bytes(slot)) if clean else 0
-    return finish(body, link, generation, h), left
+    return finish(body, link, generation, h, version), left
 
 
-def finish(body, link, generation, slot_hash):
+def check_word(head, tail, version):
+    c = fnv(tail, fnv(head))
+    return c ^ 0xFFFFFFFF if version == VERSION_BOX else c
+
+
+def finish(body, link, generation, slot_hash, version=VERSION):
     used = HEADER + len(body)
-    head = MAGIC + struct.pack('<HHI', VERSION, 0, used)
+    head = MAGIC + struct.pack('<HHI', version, 0, used)
     tail = struct.pack('<IIII', link, generation, slot_hash, 0) + bytes(body)
-    return head + struct.pack('<I', fnv(tail, fnv(head))) + tail
+    return head + struct.pack('<I', check_word(head, tail, version)) + tail
 
 
 def link_of(slot):
@@ -435,8 +494,9 @@ def parse(f):
     """(header dict, [(kind, flags, payload)]) or raises ValueError"""
     if len(f) < HEADER or f[:4] != MAGIC: raise ValueError('not a mod file')
     ver, flags, used, word = struct.unpack_from('<HHII', f, 4)
+    if ver not in (VERSION, VERSION_BOX): raise ValueError('version %d' % ver)
     if used < HEADER or used > len(f): raise ValueError('bad size %d' % used)
-    if word != fnv(f[16:used], fnv(f[:12])): raise ValueError('check word')
+    if word != check_word(f[:12], f[16:used], ver): raise ValueError('check word')
     link, gen, h, _ = struct.unpack_from('<IIII', f, 16)
     out, o = [], HEADER
     while o < used:
@@ -453,12 +513,13 @@ def parse(f):
 def merge(slot, f, quests):
     """put a mod file back into a slot (a bytearray). Each record goes where the split took it if GU's slot still
     holds what the split left there, else to a free place of its kind; one that finds none is returned (aside), to
-    be kept in the next file. Returns dict(exact, placed, moved, kept, aside=[record payloads])."""
+    be kept in the next file. Returns dict(exact, placed, moved, kept, aside=[record payloads], box=the whole box
+    (BOX_BYTES)); GU's slot gets the box's slots 0..2299 as far as its 7-bit counts go."""
     hd, rs = parse(f)
     rs = [(k, fl, p) if k != K_ASIDE else (p[0], p[1], p[4:4 + struct.unpack_from('<H', p, 2)[0]]) for k, fl, p in rs]
     exact = fnv(bytes(slot)) == hd['slot_hash']
     st = dict(exact=exact, placed=0, moved=0, kept=0, aside=[])
-    moved = {}
+    moved, box_rec = {}, None
     def entry(i): return bytes(slot[EQBOX + ENTRY * i: EQBOX + ENTRY * (i + 1)])
     for k, fl, p in rs:                                           # gear first: the references follow it
         if k != K_GEAR: continue
@@ -524,9 +585,48 @@ def merge(slot, f, quests):
                 j = i
             st['placed'] += 1
             st['moved'] += j != i
+        elif k == K_BOX and box_rec is None and box_valid(p):
+            box_rec = p
         elif k != K_GEAR:
             st['aside'].append(rec(k, p, fl))                     # a kind this version doesn't know: kept
+    sts = box_stacks(box_from_slot(slot))
+    if box_rec is not None:
+        merge_box(slot, sts, payload_stacks(box_rec), st)
+    st['box'] = b''.join(struct.pack('<HH', *x) for x in sts)
     return st
+
+
+def merge_box(slot, sts, rs, st):
+    """the box record over the box GU's slot holds (sts, changed in place): a slot GU still holds as the split left
+    it (or already holds whole: a restored save) comes back whole; one changed without the mod stays as GU has it, and only what GU's slot could not hold of
+    the record's stack comes back (an added ID's stack, the count past 99), onto a stack of its ID with room, else into
+    the first empty slot, else aside"""
+    kept = []
+    for i in range(BOX_N):
+        if sts[i] in (vanilla_stack(rs[i]), rs[i]): sts[i] = rs[i]
+        else: kept.append(i); st['kept'] += 1
+    sts[BOX_N:] = rs[BOX_N:]                    # GU's slot has nothing past 2300: they always come back in place
+    for i in kept:
+        iid, c = rs[i]
+        if not iid or c == 0: continue
+        if not item_added(iid):
+            if c <= GU_STACK: continue
+            c -= GU_STACK
+        st['moved'] += 1
+        while c:
+            j = next((x for x in range(BOX_ALL) if sts[x][0] == iid and sts[x][1] < STACK_MAX), None)
+            if j is None: j = next((x for x in range(BOX_ALL) if sts[x][0] == 0), None)
+            if j is None: break
+            n = min(c, STACK_MAX - (sts[j][1] if sts[j][0] else 0))
+            sts[j] = (iid, (sts[j][1] if sts[j][0] else 0) + n)
+            c -= n
+        while c:                                # no room left anywhere: item records of 99 at most, aside
+            n = min(c, GU_STACK)
+            st['aside'].append(rec(K_ITEM, struct.pack('<BHHB', 0, i, iid, n)))
+            c -= n
+    for i in range(BOX_N):
+        setbits(slot, BOX, 19 * i, 12, sts[i][0]); setbits(slot, BOX, 19 * i + 12, 7, min(sts[i][1], 127))
+    st['placed'] += 1
 
 
 # ------------------------------------------------------------------------------------------------ check
@@ -562,6 +662,9 @@ def describe(k, fl, p):
         m, n = struct.unpack_from('<BH', p, 0)
         return 'quests %s %s' % (('cleared', 'seen', 'failed')[m], ' '.join(str(struct.unpack_from('<I', p, 3 + 4 * x)[0])
                                                                              for x in range(n)))
+    if k == K_BOX and box_valid(p):
+        sts = payload_stacks(p)
+        return 'box %d:%s' % (u16(p, 0), ''.join(' %d:%d' % sts[x] for x in range(u16(p, 0))))
     if k == K_ASIDE:
         return 'aside ' + describe(p[0], p[1], p[4:])
     return 'kind %d flags %d %s' % (k, fl, p.hex())
@@ -590,6 +693,9 @@ def undescribe(line):
         ids = [int(x) for x in w[2:]]
         return K_QUESTS, 0, struct.pack('<BH', ('cleared', 'seen', 'failed').index(w[1]), len(ids)) + \
             b''.join(struct.pack('<I', q) for q in ids)
+    if w[0] == 'box':
+        sts = [tuple(int(v) for v in x.split(':')) for x in w[2:]]
+        return K_BOX, 0, box_payload(sts + [(0, 0)] * (BOX_ALL - len(sts)))
     if w[0] == 'kind':
         return int(w[1]), int(w[3]), bytes.fromhex(w[4]) if len(w) > 4 else b''
     raise ValueError('unknown line: ' + line)
@@ -609,7 +715,7 @@ def pack(text):
     w = lines[0].split()
     link, gen, h = int(w[3], 16), int(w[5]), int(w[7], 16)
     body = b''.join(rec(*(lambda k, fl, p: (k, p, fl))(*undescribe(l))) for l in lines[1:])
-    return finish(body, link, gen, h)
+    return finish(body, link, gen, h, int(w[1][1:]))
 
 
 # ------------------------------------------------------------------------------------------------ GU's file
@@ -622,6 +728,48 @@ def slots(data):
         if data[blob + SLOT_USED + k]:
             out.append((k, blob + struct.unpack_from('<I', data, blob + SLOT_PTR + 4 * k)[0]))
     return out
+
+
+def synthetic(quests):
+    """a slot holding one of each kind"""
+    syn = bytearray(SLOT_SIZE)
+    setbits(syn, BOX, 19 * 5, 12, 2980); setbits(syn, BOX, 19 * 5 + 12, 7, 7)
+    setbits(syn, BOX, 19 * 6, 12, 100); setbits(syn, BOX, 19 * 6 + 12, 7, 3)
+    struct.pack_into('<HH', syn, LOADOUTS + LOADOUT_SZ * 2 + LOADOUT_ITEMS + 4 * 3, 2995, 2)
+    struct.pack_into('<HH', syn, EQBOX + ENTRY * 0, 7 + 2, 140)                      # an added hammer
+    struct.pack_into('<HHH3H', syn, EQBOX + ENTRY * 1, 1, 10, 0, 2890, 300, 0)        # vanilla helm, an added jewel
+    struct.pack_into('<HHH', syn, EQBOX + ENTRY * 2, 2 | (3 << 10), 20, 1290)        # vanilla mail, an added look
+    struct.pack_into('<HH', syn, EQBOX + ENTRY * 3, 1, 1300)                         # an added helm
+    struct.pack_into('<7H', syn, WORN, 0, 3, 2, NONE, NONE, NONE, NONE)
+    for o in WEAPON_CLASS: syn[o] = 2
+    struct.pack_into('<7H', syn, MYSETS + MYSET * 4 + 0x30, 0, 3, NONE, NONE, NONE, NONE, NONE)
+    setbits(syn, OBTAINED, 2980, 1, 1)
+    syn[RESERVED + 0x27C:RESERVED + 0x280] = b'MH4S'
+    if quests: setbits(syn, QUEST_MAPS[0], quests[0][0], 1, 1)
+    return syn
+
+
+# a box GU's slot can hold (added IDs in slots 0..2299, at most 99) is split as before the box record: these slots'
+# files and cleaned slots, with HEAD_QUESTS, link 0x1234, generation 1, are sha256(file + slot)[:16] of tools/modsave.py
+# as it was before (commit b59b892)
+HEAD_QUESTS = [(40, 10501), (1509, 10542)]
+HEAD_HASHES = {'synthetic': '42f46c654e44271c', 'added IDs in the box': '9dd40ae9cbead64f'}
+
+
+def head_cases():
+    """[(name, slot)]: slots whose split must not differ from the one before the box record"""
+    added = bytearray(SLOT_SIZE)
+    for i, (iid, c) in ((0, (2991, 99)), (1, (100, 99)), (10, (2889, 5)), (2299, (2980, 1))):
+        setbits(added, BOX, 19 * i, 12, iid); setbits(added, BOX, 19 * i + 12, 7, c)
+    setbits(added, POUCH, 0, 12, 2991); setbits(added, POUCH, 12, 7, 3)
+    return [('synthetic', synthetic(HEAD_QUESTS)), ('added IDs in the box', added)]
+
+
+def head_hash(slot):
+    import hashlib
+    s = bytearray(slot)
+    f, _ = split(s, HEAD_QUESTS, 0x1234, 1)
+    return hashlib.sha256(f + bytes(s)).hexdigest()[:16]
 
 
 def test(path=None):
@@ -648,22 +796,116 @@ def test(path=None):
         data = open(path, 'rb').read()
         for k, base in slots(data):
             roundtrip('%s slot %d' % (os.path.basename(path), k + 1), bytearray(data[base:base + SLOT_SIZE]))
-    syn = bytearray(SLOT_SIZE)                      # synthetic: one of each kind
-    setbits(syn, BOX, 19 * 5, 12, 2980); setbits(syn, BOX, 19 * 5 + 12, 7, 7)
-    setbits(syn, BOX, 19 * 6, 12, 100); setbits(syn, BOX, 19 * 6 + 12, 7, 3)
-    struct.pack_into('<HH', syn, LOADOUTS + LOADOUT_SZ * 2 + LOADOUT_ITEMS + 4 * 3, 2995, 2)
-    struct.pack_into('<HH', syn, EQBOX + ENTRY * 0, 7 + 2, 140)                      # an added hammer
-    struct.pack_into('<HHH3H', syn, EQBOX + ENTRY * 1, 1, 10, 0, 2890, 300, 0)        # vanilla helm, an added jewel
-    struct.pack_into('<HHH', syn, EQBOX + ENTRY * 2, 2 | (3 << 10), 20, 1290)        # vanilla mail, an added look
-    struct.pack_into('<HH', syn, EQBOX + ENTRY * 3, 1, 1300)                         # an added helm
-    struct.pack_into('<7H', syn, WORN, 0, 3, 2, NONE, NONE, NONE, NONE)
-    for o in WEAPON_CLASS: syn[o] = 2
-    struct.pack_into('<7H', syn, MYSETS + MYSET * 4 + 0x30, 0, 3, NONE, NONE, NONE, NONE, NONE)
-    setbits(syn, OBTAINED, 2980, 1, 1)
-    syn[RESERVED + 0x27C:RESERVED + 0x280] = b'MH4S'
-    if quests: setbits(syn, QUEST_MAPS[0], quests[0][0], 1, 1)
-    roundtrip('synthetic', syn)
+    roundtrip('synthetic', synthetic(quests))
+    for name, slot, box, play, want in box_cases():
+        s = bytearray(slot)
+        f, left = split(s, quests, 0x1234, 1, box=box)
+        if play: play(s)
+        st = merge(s, f, quests)
+        why = want(f, left, s, box_stacks(st['box']), st)
+        if why is None and pack(unpack(f)) != f: why = 'pack(unpack) differs'
+        print('%s %s: %d bytes, %s' % ('FAIL' if why else 'ok', name, len(f), why or
+                                        {k: v if k != 'aside' else len(v) for k, v in st.items() if k != 'box'}))
+        bad += why is not None
+    for name, slot in head_cases():
+        h = head_hash(slot)
+        print('%s %s: split as before the box record (%s)' % ('ok' if HEAD_HASHES.get(name) == h else 'FAIL', name, h))
+        bad += HEAD_HASHES.get(name) != h
+    orig, s, f = old_file()
+    st = merge(s, f, quests)
+    ok = st['exact'] and not st['aside'] and bytes(s[:RESERVED]) == orig[:RESERVED] and \
+        bytes(s[RESERVED + LINK_N:]) == orig[RESERVED + LINK_N:] and st['box'] == box_from_slot(orig)
+    print('%s file without a box record: %s' % ('ok' if ok else 'FAIL', {k: v for k, v in st.items() if k != 'box'}))
+    bad += not ok
     return bad
+
+
+def old_file():
+    """(slot, GU's slot as an older core's split left it, its file): an added stack in the box as an item record"""
+    orig = bytearray(SLOT_SIZE)
+    setbits(orig, BOX, 19 * 5, 12, 2980); setbits(orig, BOX, 19 * 5 + 12, 7, 7)
+    setbits(orig, BOX, 19 * 6, 12, 100); setbits(orig, BOX, 19 * 6 + 12, 7, 3)
+    s = bytearray(orig)
+    setbits(s, BOX, 19 * 5, 19, 0)
+    s[RESERVED:RESERVED + LINK_N] = LINK_MAGIC + struct.pack('<IIB3x', 0x1234, 1, SPLIT)
+    return bytes(orig), s, finish(rec(K_ITEM, struct.pack('<BHHB', 0, 5, 2980, 7)), 0x1234, 1, fnv(bytes(s)))
+
+
+def box_with(stacks):
+    b = bytearray(BOX_BYTES)
+    for i, (iid, c) in stacks.items(): struct.pack_into('<HH', b, 4 * i, iid, c)
+    return bytes(b)
+
+
+def box_cases():
+    """[(name, slot, box, play, want)]: a box split, GU's slot changed by playing without the mod (play(slot), None:
+    the exact case), merged; want(file, left, slot, merged stacks, merge stats) = None or what is wrong.
+    tools/test_modsave.py runs the same cases in the module's and the installer's code."""
+    def get(s, i): return getbits(s, BOX, 19 * i, 12), getbits(s, BOX, 19 * i + 12, 7)
+    def put(s, i, iid, c): setbits(s, BOX, 19 * i, 12, iid); setbits(s, BOX, 19 * i + 12, 7, c)
+    def first(f): return parse(f)[1][0][0] if parse(f)[1] else None
+    blank = bytes(SLOT_SIZE)
+    full = box_with({k: (1 + k % 2000 if k % 7 else 2991 + k % 50, 999) for k in range(BOX_ALL)})
+    some = box_with({0: (100, 50), 1: (2991, 20), 2: (101, 999), 4: (102, 99), 2400: (103, 7)})
+    vanilla = bytearray(SLOT_SIZE)
+    put(vanilla, 0, 100, 99); put(vanilla, 2299, 101, 1)
+    crowded = bytearray(SLOT_SIZE)                  # 1000 added helms and 40 My Sets to rewrite: past the budget
+    for i in range(1000): struct.pack_into('<HH', crowded, EQBOX + ENTRY * i, 1, 1300)
+    # a full box where nothing has room: an added stack whose slot GU reused finds no place
+    packed = box_with({k: (2991, 999) if k == 5 else (1 + k % 2000, 999) for k in range(BOX_ALL)})
+
+    def exact(box):
+        def want(f, left, s, sts, st):
+            if box is not None and b''.join(struct.pack('<HH', *x) for x in sts) != box: return 'box not exact'
+            if not st['exact'] or st['kept'] or st['moved'] or st['aside']: return 'merge not exact'
+            return None
+        return want
+
+    def want_full(f, left, s, sts, st):
+        hd = parse(f)[0]
+        if first(f) != K_BOX or hd['version'] != VERSION_BOX: return 'no box record first / version %d' % hd['version']
+        if len(parse(f)[1][0][2]) != 2 + (22 * BOX_ALL + 7) // 8: return 'record size'
+        return exact(full)(f, left, s, sts, st)
+
+    def want_vanilla(f, left, s, sts, st):
+        if first(f) == K_BOX or parse(f)[0]['version'] != VERSION: return 'a box record for a vanilla box'
+        return exact(box_from_slot(vanilla))(f, left, s, sts, st)
+
+    def want_crowded(f, left, s, sts, st):
+        if first(f) != K_BOX or not left: return 'box record not first, or nothing left by the budget (%d)' % left
+        if len(f) > FILE_SIZE: return 'past the budget'
+        return exact(full)(f, left, s, sts, st)
+
+    def changed(slot_i, want_i, moved=0, aside=0):
+        def want(f, left, s, sts, st):
+            exp = {0: (100, 50), 1: (2991, 20), 2: (101, 999), 4: (102, 99), 2400: (103, 7)}
+            exp.update(want_i)
+            got = {i: x for i, x in enumerate(sts) if x != (0, 0)}
+            if got != exp: return 'box %s, expected %s' % (got, exp)
+            if st['exact'] or st['kept'] != 1 or st['moved'] != moved or len(st['aside']) != aside: return 'stats'
+            if get(s, slot_i) != (sts[slot_i][0], min(sts[slot_i][1], 127)): return "GU's slot is not the box"
+            return None
+        return want
+
+    def want_packed(f, left, s, sts, st):
+        if sts[5] != (200, 1): return 'slot 5: %s' % (sts[5],)
+        a = [struct.unpack_from('<BHHB', r, 4) for r in st['aside']]
+        if [x[2] for x in a] != [2991] * 11 or sum(x[3] for x in a) != 999: return 'aside %s' % a
+        return None
+
+    return [
+        ('box 4600 x 999', blank, full, None, want_full),
+        ('box vanilla', vanilla, None, None, want_vanilla),
+        ('box first past the budget', crowded, full, None, want_crowded),
+        ('box exact', blank, some, None, exact(some)),
+        ('box one slot used without the mod', blank, some, lambda s: put(s, 0, 100, 10),
+         changed(0, {0: (100, 10)})),
+        ("box added ID's slot reused", blank, some, lambda s: put(s, 1, 104, 5),
+         changed(1, {1: (104, 5), 3: (2991, 20)}, moved=1)),
+        ('box 999 stack used without the mod', blank, some, lambda s: put(s, 2, 101, 69),
+         changed(2, {2: (101, 969)}, moved=1)),
+        ('box full, no room', blank, packed, lambda s: put(s, 5, 200, 1), want_packed),
+    ]
 
 
 def main(a):

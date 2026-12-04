@@ -412,6 +412,11 @@ msgstr "Charakter {}: Die Speicherdatei der Mod ist beschädigt oder stammt aus 
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/saves.rs
+msgid "character {}: its Item Box holds more than this installer can change"
+msgstr "Charakter {}: Seine Item-Box enthält mehr, als dieser Installer ändern kann"
+
+#. placeholders: {} in order, {0} {1} by position
+#: core/src/saves.rs
 msgid "character {} holds another tool's data where the mod keeps its own"
 msgstr "Charakter {} enthält Daten eines anderen Tools, wo die Mod ihre eigenen ablegt"
 

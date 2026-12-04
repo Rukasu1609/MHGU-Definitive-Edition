@@ -200,6 +200,7 @@ int port_guest(int m, uint32_t quest_id);
 /* its guest_in index of quest_id, -1 = none (guest_other / guest_no_standin bit) */
 int port_guest_index(int m, uint32_t quest_id);
 
+const uint8_t *save_parsed_box(void);    /* savefile.c: the merged item box of the character being parsed, or 0 */
 void notes_data_loaded(int m);            /* notes.c: the monster's Notes entry, after its data loaded */
 void notes_guest_spawned(int m);          /* notes.c: monster m spawned (a guest of another package: kept) */
 

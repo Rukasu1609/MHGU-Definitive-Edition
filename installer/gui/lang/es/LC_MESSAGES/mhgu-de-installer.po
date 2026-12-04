@@ -412,6 +412,11 @@ msgstr "personaje {}: el archivo de guardado del mod está dañado o es de una v
 
 #. placeholders: {} in order, {0} {1} by position
 #: core/src/saves.rs
+msgid "character {}: its Item Box holds more than this installer can change"
+msgstr "personaje {}: su caja de objetos contiene más de lo que este instalador puede cambiar"
+
+#. placeholders: {} in order, {0} {1} by position
+#: core/src/saves.rs
 msgid "character {} holds another tool's data where the mod keeps its own"
 msgstr "el personaje {} tiene datos de otra herramienta donde el mod guarda los suyos"
 

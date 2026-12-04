@@ -406,6 +406,11 @@ msgstr ""
 
 #: core/src/saves.rs
 #. placeholders: {} in order, {0} {1} by position
+msgid "character {}: its Item Box holds more than this installer can change"
+msgstr ""
+
+#: core/src/saves.rs
+#. placeholders: {} in order, {0} {1} by position
 msgid "character {} holds another tool's data where the mod keeps its own"
 msgstr ""
 

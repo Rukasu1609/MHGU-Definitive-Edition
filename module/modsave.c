@@ -5,6 +5,9 @@
 
 #define BOX 0x278u
 #define BOX_N 2300u
+#define STACK_MAX 999u
+#define GU_STACK 99u
+#define VERSION_BOX 2u                  /* a file with a box record: its check word inverted (version 1 readers refuse it) */
 #define POUCH 0x27BFu
 #define POUCH_N 32u
 #define LOADOUTS 0x17CFu
@@ -39,7 +42,7 @@
 #define STARTER_CLASS 1u
 #define STARTER_ID 1u
 
-enum { K_ITEM = 1, K_GEAR, K_BYTES, K_REGION, K_BITS, K_QUESTS, K_ASIDE };
+enum { K_ITEM = 1, K_GEAR, K_BYTES, K_REGION, K_BITS, K_QUESTS, K_ASIDE, K_BOX };
 
 static const uint16_t GU_WEAPONS[15] = { 137, 129, 132, 127, 109, 0, 110, 127, 110, 115, 108, 126, 112, 83, 81 };
 static const uint16_t GU_ARMOR_CREATE[5] = { 563, 554, 538, 517, 548 };
@@ -206,14 +209,64 @@ static void put_region(struct out *w, uint32_t o, uint32_t n)
     if (w->clean) zero(w->slot + o, n);
 }
 
+/* stack i of the whole box, or of the one GU's slot holds (box 0) */
+static uint32_t box_at(const uint8_t *slot, const uint8_t *box, uint32_t i, uint32_t *cnt)
+{
+    if (box) { *cnt = rd16(box + 4 * i + 2); return rd16(box + 4 * i); }
+    if (i >= BOX_N) { *cnt = 0; return 0; }
+    *cnt = getbits(slot, BOX, 19 * i + 12, 7);
+    return getbits(slot, BOX, 19 * i, 12);
+}
+
+/* what GU's slot can hold of a stack: an added ID emptied, at most 99 */
+static void vanilla_stack(uint32_t *id, uint32_t *cnt)
+{
+    if (!*id || item_added(*id)) *id = *cnt = 0;
+    else if (*cnt > GU_STACK) *cnt = GU_STACK;
+}
+
+/* the box record, when the box holds more than GU's slot can (a stack above 99, anything past slot 2300; added IDs
+ * alone stay item records): u16 N
+ * (the last slot with anything + 1), N x (u12 ID, u10 count) LSB first. 0 = not needed, 1 = needed but past the
+ * budget, 2 = written (GU's slot then gets only what it can hold) */
+static int put_box(struct out *w, const uint8_t *box)
+{
+    uint32_t i, id, cnt, n = 0, whole = 0;
+    for (i = 0; i < MS_BOX_N; i++) {
+        id = box_at(w->slot, box, i, &cnt);
+        if (id || cnt) n = i + 1;
+        if (i >= BOX_N ? id || cnt : id && cnt > GU_STACK) whole = 1;
+    }
+    uint32_t len = 2 + (22 * n + 7) / 8;
+    if (!whole) return 0;
+    if (!put(w, K_BOX, len)) return 1;
+    uint8_t *p = PAY(w);
+    zero(p, len);
+    wr16(p, n);
+    for (i = 0; i < n; i++) {
+        id = box_at(w->slot, box, i, &cnt);
+        setbits(p, 2, 22 * i, 12, id);
+        setbits(p, 2, 22 * i + 12, 10, cnt);
+    }
+    DONE(w, len);
+    if (w->clean)
+        for (i = 0; i < BOX_N; i++) {
+            id = box_at(w->slot, box, i, &cnt);
+            vanilla_stack(&id, &cnt);
+            setbits(w->slot, BOX, 19 * i, 12, id);
+            setbits(w->slot, BOX, 19 * i + 12, 7, cnt);
+        }
+    return 2;
+}
+
 static uint8_t s_added[EQBOX_N], s_empty0[EQBOX_N];
 
-int ms_split(uint8_t *slot, const struct ms_quest *q, uint32_t qn, uint32_t link, uint32_t gen,
+int ms_split(uint8_t *slot, const uint8_t *box, const struct ms_quest *q, uint32_t qn, uint32_t link, uint32_t gen,
              const uint8_t *aside, uint32_t aside_n, uint8_t *file, uint32_t cap, int clean, uint32_t *left)
 {
     struct out w = { file, cap, MS_HEADER, 0, slot, clean };
     uint8_t v[MYSET], e[ENTRY];
-    uint32_t worn[7], van[7], i, k, j, placeholder = NONE, c;
+    uint32_t worn[7], van[7], i, k, j, placeholder = NONE, c, starter_at = NONE, cls_new = 0;
     if (cap < MS_HEADER) return -1;
     for (i = 0; i < EQBOX_N; i++) {
         s_added[i] = (uint8_t)entry_added(slot + EQBOX + ENTRY * i);
@@ -226,7 +279,7 @@ int ms_split(uint8_t *slot, const struct ms_quest *q, uint32_t qn, uint32_t link
         if (worn[k] != NONE && worn[k] < EQBOX_N && s_added[worn[k]]) hit = 1;
     }
     if (hit) {
-        uint32_t starter_at = NONE, cls_new = 0, wcls = 0;
+        uint32_t wcls = 0;
         for (k = 1; k < 7; k++)
             if (van[k] != NONE && van[k] < EQBOX_N && s_added[van[k]]) van[k] = NONE;
         if (worn[0] != NONE && worn[0] < EQBOX_N && s_added[worn[0]]) {
@@ -246,6 +299,10 @@ int ms_split(uint8_t *slot, const struct ms_quest *q, uint32_t qn, uint32_t link
             }
             van[0] = got;
         }
+    }
+    /* the box first, so the budget never cuts it (the worn gear above only decided, nothing written yet) */
+    int boxed = put_box(&w, box);
+    if (hit) {
         for (k = 0; k < 7; k++) wr16(v + 2 * k, van[k]);
         put_bytes(&w, WORN, 14, v);
         if (starter_at != NONE) {
@@ -388,7 +445,7 @@ int ms_split(uint8_t *slot, const struct ms_quest *q, uint32_t qn, uint32_t link
         }
     }
     /* items */
-    for (k = 0; k < 2; k++) {
+    for (k = boxed ? 1 : 0; k < 2; k++) {                 /* the box record holds the box's */
         uint32_t o = k ? POUCH : BOX, n = k ? POUCH_N : BOX_N;
         for (i = 0; i < n; i++) {
             uint32_t id = getbits(slot, o, 19 * i, 12), cnt = getbits(slot, o, 19 * i + 12, 7);
@@ -419,10 +476,10 @@ int ms_split(uint8_t *slot, const struct ms_quest *q, uint32_t qn, uint32_t link
     /* the header */
     uint8_t *f = file;
     f[0] = 'M'; f[1] = 'H'; f[2] = 'D'; f[3] = 'E';
-    wr16(f + 4, 1); wr16(f + 6, 0); wr32(f + 8, w.n);
+    wr16(f + 4, boxed == 2 ? VERSION_BOX : 1); wr16(f + 6, 0); wr32(f + 8, w.n);
     wr32(f + 16, link); wr32(f + 20, gen); wr32(f + 24, clean ? ms_fnv(slot, MS_SLOT_SIZE, 0x811C9DC5u) : 0);
     wr32(f + 28, 0);
-    wr32(f + 12, ms_fnv(f + 16, w.n - 16, ms_fnv(f, 12, 0x811C9DC5u)));
+    wr32(f + 12, ms_fnv(f + 16, w.n - 16, ms_fnv(f, 12, 0x811C9DC5u)) ^ (boxed == 2 ? 0xFFFFFFFFu : 0));
     if (left) *left = w.left;
     return (int)w.n;
 }
@@ -450,9 +507,11 @@ void ms_set_link(uint8_t *slot, uint32_t link, uint32_t gen, uint32_t state)
 int ms_parse(const uint8_t *f, uint32_t len, uint32_t *used, uint32_t *link, uint32_t *gen, uint32_t *slot_hash)
 {
     if (len < MS_HEADER || f[0] != 'M' || f[1] != 'H' || f[2] != 'D' || f[3] != 'E') return -1;
-    uint32_t n = rd32(f + 8);
+    uint32_t n = rd32(f + 8), ver = rd16(f + 4);
+    if (ver != 1 && ver != VERSION_BOX) return -1;
     if (n < MS_HEADER || n > len) return -1;
-    if (rd32(f + 12) != ms_fnv(f + 16, n - 16, ms_fnv(f, 12, 0x811C9DC5u))) return -1;
+    if (rd32(f + 12) != (ms_fnv(f + 16, n - 16, ms_fnv(f, 12, 0x811C9DC5u)) ^ (ver == VERSION_BOX ? 0xFFFFFFFFu : 0)))
+        return -1;
     for (uint32_t o = MS_HEADER; o < n;) {                  /* every record inside the bytes used */
         if (o + 4 > n || o + 4 + rd16(f + o + 2) > n) return -1;
         o += 4 + rd16(f + o + 2);
@@ -512,12 +571,77 @@ static uint32_t rec_at(const uint8_t *f, uint32_t used, uint32_t *o, uint32_t *k
     return 1;
 }
 
-int ms_merge(uint8_t *slot, const uint8_t *f, uint32_t len, const struct ms_quest *q, uint32_t qn,
+static uint8_t s_kept[(BOX_N + 7) / 8];
+
+/* stack i of a box record of nr slots */
+static uint32_t rec_stack(const uint8_t *p, uint32_t nr, uint32_t i, uint32_t *cnt)
+{
+    if (i >= nr) { *cnt = 0; return 0; }
+    *cnt = getbits(p, 2, 22 * i + 12, 10);
+    return getbits(p, 2, 22 * i, 12);
+}
+
+/* the box record p over the box GU's slot holds (box): a slot GU still holds as the split left it (or already holds
+ * whole: a restored save) comes back whole; one changed without the mod stays as GU has it, and only what GU's slot could not hold of the record's stack comes
+ * back (an added ID's stack, the count past 99), onto a stack of its ID with room, else into the first empty slot,
+ * else aside. Then GU's slot gets slots 0..2299 as far as its 7-bit counts go. */
+static void merge_box(uint8_t *slot, uint8_t *box, const uint8_t *p, struct jrn *jr, struct asd *as,
+                      struct ms_stats *st)
+{
+    uint32_t i, j, id, c, vid, vc, nr = rd16(p);
+    for (i = 0; i < BOX_N; i++) {
+        vid = id = rec_stack(p, nr, i, &c);
+        vc = c;
+        vanilla_stack(&vid, &vc);
+        setbit(s_kept, 0, i, 0);
+        uint32_t gid = rd16(box + 4 * i), gc = rd16(box + 4 * i + 2);
+        if ((gid == vid && gc == vc) || (gid == id && gc == c)) { wr16(box + 4 * i, id); wr16(box + 4 * i + 2, c); }
+        else { setbit(s_kept, 0, i, 1); st->kept++; }
+    }
+    for (i = BOX_N; i < MS_BOX_N; i++) {            /* GU's slot has nothing past 2300: they come back in place */
+        id = rec_stack(p, nr, i, &c);
+        wr16(box + 4 * i, id); wr16(box + 4 * i + 2, c);
+    }
+    for (i = 0; i < BOX_N; i++) {
+        if (!getbit(s_kept, 0, i)) continue;
+        id = rec_stack(p, nr, i, &c);
+        if (!id || !c) continue;
+        if (!item_added(id)) {
+            if (c <= GU_STACK) continue;
+            c -= GU_STACK;
+        }
+        st->moved++;
+        while (c) {
+            for (j = 0; j < MS_BOX_N && !(rd16(box + 4 * j) == id && rd16(box + 4 * j + 2) < STACK_MAX); j++) ;
+            if (j == MS_BOX_N) for (j = 0; j < MS_BOX_N && rd16(box + 4 * j); j++) ;
+            if (j == MS_BOX_N) break;
+            uint32_t have = rd16(box + 4 * j) ? rd16(box + 4 * j + 2) : 0, m = STACK_MAX - have < c ? STACK_MAX - have : c;
+            wr16(box + 4 * j, id); wr16(box + 4 * j + 2, have + m);
+            c -= m;
+        }
+        while (c) {                                 /* no room left anywhere: item records of 99 at most, aside */
+            uint8_t one[6];
+            uint32_t m = c < GU_STACK ? c : GU_STACK;
+            one[0] = 0; wr16(one + 1, i); wr16(one + 3, id); one[5] = (uint8_t)m;
+            aside_put(as, K_ITEM, 0, one, 6);
+            c -= m;
+        }
+    }
+    if (!jsave(jr, slot, BOX, (19 * BOX_N + 7) / 8)) return;
+    for (i = 0; i < BOX_N; i++) {
+        c = rd16(box + 4 * i + 2);
+        setbits(slot, BOX, 19 * i, 12, rd16(box + 4 * i));
+        setbits(slot, BOX, 19 * i + 12, 7, c < 127 ? c : 127);
+    }
+    st->placed++;
+}
+
+int ms_merge(uint8_t *slot, uint8_t *box, const uint8_t *f, uint32_t len, const struct ms_quest *q, uint32_t qn,
              uint8_t *journal, uint32_t jcap, uint32_t *jlen, uint8_t *aside, uint32_t acap, uint32_t *alen,
              struct ms_stats *st)
 {
     uint32_t used, link, gen, h, o, kind, fl, n, i, j;
-    const uint8_t *p;
+    const uint8_t *p, *bp = 0;
     struct jrn jr = { journal, jcap, 0, 0 };
     struct asd as = { aside, acap, 0, 0 };
     *jlen = 0; *alen = 0;
@@ -615,10 +739,17 @@ int ms_merge(uint8_t *slot, const uint8_t *f, uint32_t len, const struct ms_ques
             }
             st->placed++;
             st->moved += j != at;
+        } else if (kind == K_BOX && !bp && n >= 2 && rd16(p) <= MS_BOX_N && n >= 2 + (22 * rd16(p) + 7) / 8) {
+            bp = p;
         } else if (kind != K_GEAR) {
             aside_put(&as, kind, fl, p, n);                 /* a kind this core doesn't know: kept */
         }
     }
+    for (i = 0; i < MS_BOX_N; i++) {
+        uint32_t c, id = box_at(slot, 0, i, &c);
+        wr16(box + 4 * i, id); wr16(box + 4 * i + 2, c);
+    }
+    if (bp && !jr.full) merge_box(slot, box, bp, &jr, &as, st);
     if (jr.full || as.full) {
         ms_restore(slot, journal, jr.n);
         return -2;

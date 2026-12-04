@@ -10,6 +10,8 @@
 #define MS_LINK_N 16u
 #define MS_SPLIT 1u
 #define MS_FULL 2u
+#define MS_BOX_N 4600u              /* the mod's item box: slots, 4600 x {u16 item ID, u16 count} (sItemBox +0x1a) */
+#define MS_BOX_BYTES (4u * MS_BOX_N)
 
 struct ms_quest { uint32_t index, id; };       /* a quest list index that is the mod's, and its quest */
 
@@ -23,18 +25,20 @@ uint32_t ms_fnv(const uint8_t *p, uint32_t n, uint32_t h);
 
 /* the split: writes the mod file into file[cap] and returns its size, or -1 when the slot cannot be split (the
  * hunter holds an added weapon and the box has neither a vanilla weapon nor an empty entry). With clean, the slot
- * loses what the file holds and gets the link record "split". aside[aside_n] = records a merge could not place,
- * appended as aside records. *left = records the budget kept in the slot. */
-int ms_split(uint8_t *slot, const struct ms_quest *q, uint32_t qn, uint32_t link, uint32_t gen,
+ * loses what the file holds and gets the link record "split". box = the whole item box (MS_BOX_BYTES), 0 = the one
+ * the slot holds. aside[aside_n] = records a merge could not place, appended as aside records. *left = records the
+ * budget kept in the slot. */
+int ms_split(uint8_t *slot, const uint8_t *box, const struct ms_quest *q, uint32_t qn, uint32_t link, uint32_t gen,
              const uint8_t *aside, uint32_t aside_n, uint8_t *file, uint32_t cap, int clean, uint32_t *left);
 
 /* the file's header fields; 0 = a valid file */
 int ms_parse(const uint8_t *file, uint32_t len, uint32_t *used, uint32_t *link, uint32_t *gen, uint32_t *slot_hash);
 
-/* the merge: the file's records back into the slot. Every byte it overwrites goes to journal[jcap] first (*jlen);
- * records without a place go to aside[acap] (*alen). 0 = merged; -1 = not a valid file, -2 = the journal or the aside
- * buffer is full (the slot is then put back as it was) */
-int ms_merge(uint8_t *slot, const uint8_t *file, uint32_t len, const struct ms_quest *q, uint32_t qn,
+/* the merge: the file's records back into the slot, the whole item box into box[MS_BOX_BYTES] (the slot gets its
+ * slots 0..2299, counts up to 127). Every byte it overwrites goes to journal[jcap] first (*jlen); records without a
+ * place go to aside[acap] (*alen). 0 = merged; -1 = not a valid file, -2 = the journal or the aside buffer is full
+ * (the slot is then put back as it was) */
+int ms_merge(uint8_t *slot, uint8_t *box, const uint8_t *file, uint32_t len, const struct ms_quest *q, uint32_t qn,
              uint8_t *journal, uint32_t jcap, uint32_t *jlen, uint8_t *aside, uint32_t acap, uint32_t *alen,
              struct ms_stats *st);
 

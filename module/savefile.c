@@ -60,6 +60,11 @@ static volatile uint32_t s_marked_image;   /* the image whose slots s_marked hol
 static volatile uint8_t s_marked[SLOTS];
 static uint8_t *s_merged;                  /* the slot a parse merged into (put back at 0x3e0e64) */
 static uint32_t s_merged_k, s_jlen;
+/* the merged item box (4600 slots, sItemBox +0x1a's layout) of the character a parse merged: one buffer, as GU has
+ * one live box and a parse never overlaps a write (s_journal is shared the same way); a write's failed file puts its
+ * merge here too, after its split. Until the item box's own hooks read it (save_parsed_box), the merge also lays its
+ * slots 0..2299 into GU's slot, which is all GU's box holds. */
+static uint8_t s_box[MS_BOX_BYTES];
 
 static void path_of(char *p, uint32_t k)   /* GU's own form: savedata:\system */
 {
@@ -227,7 +232,10 @@ int save_write_c(uint32_t *regs)
         if (!link) link = (tick() * 2654435761u ^ (k + 1) * 0x9E3779B9u) | 1u;
         if (gen < s_gen[k]) gen = s_gen[k];
         uint32_t t0 = tick0();
-        int n = ms_split(slot, s_quests, MS_QUEST_N, link, gen + 1, s_aside[k], s_aside_n[k], s_out, MS_FILE_SIZE, 0, &left);
+        /* box 0: the box GU packed into the slot; with the item box's own hooks, the live box (4600 slots) when the
+         * slot is the loaded character's */
+        int n = ms_split(slot, 0, s_quests, MS_QUEST_N, link, gen + 1, s_aside[k], s_aside_n[k], s_out, MS_FILE_SIZE,
+                         0, &left);
         if (n < 0) {
             logf("mhgu-de: save: slot %u: not split (the hunter holds an added weapon and the box has no room): full", k + 1);
             ms_set_link(slot, link, gen, MS_FULL);
@@ -242,12 +250,13 @@ int save_write_c(uint32_t *regs)
             continue;
         }
         if (!linked && !has_file && n > (int)MS_HEADER) premigration_copy();   /* D10, before the slot is cleaned */
-        n = ms_split(slot, s_quests, MS_QUEST_N, link, gen + 1, s_aside[k], s_aside_n[k], s_out, MS_FILE_SIZE, 1, &left);
+        n = ms_split(slot, 0, s_quests, MS_QUEST_N, link, gen + 1, s_aside[k], s_aside_n[k], s_out, MS_FILE_SIZE, 1,
+                     &left);
         if (need && !write_file(k, s_out, (uint32_t)n)) {
             struct ms_stats st;                     /* everything back into the slot: it stays full */
             uint32_t jl, al;
-            int r = ms_merge(slot, s_out, (uint32_t)n, s_quests, MS_QUEST_N, s_journal, JOURNAL, &jl, s_aside[k],
-                             ASIDE_CAP, &al, &st);
+            int r = ms_merge(slot, s_box, s_out, (uint32_t)n, s_quests, MS_QUEST_N, s_journal, JOURNAL, &jl,
+                             s_aside[k], ASIDE_CAP, &al, &st);
             ms_set_link(slot, link, gen, MS_FULL);
             if (!r) s_aside_n[k] = al;
             logf("mhgu-de: save: slot %u: file not written before %s: the slot keeps everything (merge %d, %u placed, "
@@ -355,7 +364,7 @@ int save_parse_c(uint32_t *regs)
     if (!linked) {                                     /* a restored save of before the split (D11), or a new character */
         uint8_t probe[64];                             /* any record (or one the tiny budget left) = added things */
         uint32_t left = 0;
-        int n = ms_split(slot, s_quests, MS_QUEST_N, flink, fgen, 0, 0, probe, sizeof probe, 0, &left);
+        int n = ms_split(slot, 0, s_quests, MS_QUEST_N, flink, fgen, 0, 0, probe, sizeof probe, 0, &left);
         if (n >= 0 && n <= (int)MS_HEADER && !left) {   /* -1: an added weapon held: added things */
             logf("mhgu-de: save: slot %u has no link and nothing added: its file (link %x) is not this character's",
                  k + 1, flink);
@@ -365,7 +374,7 @@ int save_parse_c(uint32_t *regs)
     }
     struct ms_stats ms;
     uint32_t jl = 0, al = 0, t0 = tick0(), h0 = ms_fnv(slot, MS_SLOT_SIZE, 0x811C9DC5u);
-    int r = ms_merge(slot, s_cache[k], s_cache_n[k], s_quests, MS_QUEST_N, s_journal, JOURNAL, &jl, s_aside[k],
+    int r = ms_merge(slot, s_box, s_cache[k], s_cache_n[k], s_quests, MS_QUEST_N, s_journal, JOURNAL, &jl, s_aside[k],
                      ASIDE_CAP, &al, &ms);
     if (r) {
         s_keep[k] = 1;
@@ -381,6 +390,13 @@ int save_parse_c(uint32_t *regs)
          "journal %u bytes, %u us", k + 1, ms.exact ? "exact" : "careful", h0,
          ms.placed, ms.moved, ms.kept, ms.aside, jl, us_since(t0));
     return 0;
+}
+
+/* the merged item box (MS_BOX_BYTES) of the character being parsed (between 0x3e0db8 and 0x3e0e64: GU's box loader
+ * 0x19a4ec runs in there), or 0 when no file was merged */
+const uint8_t *save_parsed_box(void)
+{
+    return s_merged ? s_box : 0;
 }
 
 /* 0x3e0e64: right after the slot's parse (0x3e77b0): the slot back as read */
