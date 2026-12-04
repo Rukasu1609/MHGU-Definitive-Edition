@@ -4,6 +4,17 @@ tools/release.py puts the section of the core version being packaged into the re
 groups, **New** (something added) and **Fixed** (what works now, not what was broken), one short plain line each,
 written for players; write the section before `release.py package`.
 
+## v4.0.1
+**New**
+- The Item Box has twice MHGU's room: up to 4600 slots.
+
+**Fixed**
+- Apex Deviljho's stomps and breath hit.
+- The Item Box's Provision Division row shows its text.
+- Compatibility with the Switch Axe Amped plugin (MHGU Recomp 0.21.4 or later).
+- The installer's What's new scrolls to its end.
+- The installer's monster cards list all their quests, and its map cards show the whole map.
+
 ## v4.0.0
 **New**
 - Black Diablos, with his MH4U AI and attacks, 3 quests from MH4U, his armor and weapons.

@@ -3,7 +3,10 @@
 # version (tools/release.py). Bump on every published change of the module or of any data file.
 name = "core"
 title = "MHGU Definitive Edition core"
-version = "4.0.0"          # 4.0.0: the release of 3.2.0 .. 3.4.0 (none of them shipped alone): one zip of the whole
+version = "4.0.1"          # 4.0.1: the Item Box's 4600 slots (module/itembox.c, the mod file's box record),
+                           #        Apex Deviljho's stomp and breath hits, the Provision Division row's text,
+                           #        gui_patch off Switch Axe Amped's checked bytes;
+                           # 4.0.0: the release of 3.2.0 .. 3.4.0 (none of them shipped alone): one zip of the whole
                            #        mod, on the main repository;
                            # 3.4.0: Pink Rathian (uEm001_00 variant 1 of em 1): her shell preload
                            #        (slot 86 d0ca90 at its tail), 4U's partner map at slot 129's seven partner calls

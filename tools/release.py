@@ -51,7 +51,8 @@ TITLE_ID = '0100770008DD8000'
 MOD_NAME = 'MHGU Definitive Edition'
 MANIFEST_SCHEMA = 3        # bump on a change an older installer would misread (installer/core/src/manifest.rs);
                            # 2: save_format, the mod's own save files (core 3.0.0); 3: the release's one zip (4.0.0)
-INSTALLER_MIN = '4.0.0'    # oldest installer that installs this release (it asks for its own update otherwise)
+INSTALLER_MIN = '4.0.1'    # oldest installer that installs this release (it asks for its own update otherwise);
+                           # 4.0.1: the mod file's box record (format version 2, older installers refuse the file)
 LEGACY_NAME = 'MH4U Port'  # the mod's folder before 2.0.0 (installer/core/src/places.rs LEGACY_FOLDER)
 REPO = 'Scrimas/MHGU-Definitive-Edition'   # the code and the releases (installer/core/src/lib.rs)
 MODULE_OUT = os.path.join(ROOT, 'module', 'out')
