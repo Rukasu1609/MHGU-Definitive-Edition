@@ -237,12 +237,21 @@ the box, the flags and the sorted copy; a box whose first 2300 slots are full ta
 implementations); `python3 tools/test_savefile.py` (which slot gets which stacks past 2299: packs, new characters,
 the full paths).
 
+## Verified in game (MHGU Recomp, 2026-12-04, the maintainer's save, all box upgrades)
+
+- 4600 slots, 46 pages; paging to page 46 and the cursor on slots 2300.. look right (the maintainer's check).
+- With slots 0..2299 full (a save editor's fill), purchases went past slot 2299; the sort with 4600 slots kept every
+  stack (log: 2298, then 2323 and 2326 stacks in and out).
+- Save, back to the title, load: the 23 stacks past slot 2299 laid back from the mod's file (log: `23 stack(s) laid
+  from the mod's file (last slot 2322)`); the second character's box showed none of them.
+- Uninstall round trip: GU without the mod loaded the save with 23 pages and the first 2300 slots, was sorted and
+  saved, and never touched the mod's files (same hashes); with the mod back, a careful merge placed every record
+  (7 moved to empty slots, 0 aside) and the 23 stacks past slot 2299 came back.
+
 ## Open, and what a test must show
 
-- The page tabs / number with up to 46 pages (paging past page 23), and the cursor on slots 2300.. (G: the page
-  widget was not found statically).
-- The Item Box sort with 4600 slots; the uUINyanjiro menu (staging, then the box after it closes); the smithy's and
-  the Melding Pot's room checks with a box whose first 2300 slots are full.
+- The uUINyanjiro menu (staging, then the box after it closes); the smithy's and the Melding Pot's room checks with a
+  box whose first 2300 slots are full.
 - uUICave, uUINyanjiro, 0x199a58's category (0x550148) and 0x198da8 mode 1's caller path: what they are in game (G).
 - Without the mod, GU sees slots 0..2299; slots 2300.. stay in the mod's file and come back when the mod is
   installed again (format version 2: a release before it refuses that file and never overwrites it).
