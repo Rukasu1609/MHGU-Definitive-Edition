@@ -295,12 +295,14 @@ static void gui_insert(uint8_t *out, uint32_t *size, uint32_t at, const uint8_t 
         if (o != GUI_IDX_TRACK && G32(out, o) && G32(out, o) >= at) G32(out, o) += len;
 }
 
-/* 0xb7f988 (rGUI_vt16, the file fixup; r0 the resource, +0x64 the raw file): menu_left gets a tenth row (a copy of
- * Anm_mesM_08 one row lower) and a tenth line (a copy of the Anm_line instance, which plays the single-line
- * sequence 0, nine rows lower), in a larger copy from the resource's own allocator; any other layout is left alone */
+/* 0xb7f998 (rGUI_vt16 0xb7f988, the file fixup, past its load of the raw file: r12 the resource, r0 its +0x64 the
+ * raw file; not the entry, whose first 0x10 bytes Switch Axe Amped checks, issue #70): menu_left gets a tenth row (a
+ * copy of Anm_mesM_08 one row lower) and a tenth line (a copy of the Anm_line instance, which plays the single-line
+ * sequence 0, nine rows lower), in a larger copy from the resource's own allocator, which r0 then holds for the rest
+ * of the fixup; any other layout is left alone */
 int gui_patch_c(uint32_t *regs)
 {
-    uint8_t *res = (uint8_t *)regs[R0], *f = FIELD(uint8_t *, res, 0x64), *out;
+    uint8_t *res = (uint8_t *)regs[R12], *f = FIELD(uint8_t *, res, 0x64), *out;
     uint32_t n, np, size, nid, e1, i1, add;
     int p31, p13, p12;
     if (!f || G32(f, 0) != GUI_MAGIC || G32(f, GUI_N_INST) != GU_INSTS) return 0;
@@ -375,6 +377,7 @@ int gui_patch_c(uint32_t *regs)
     G32(out, 8) = size;
     ((void (*)(void *, void *))(*(uint32_t **)res)[RES_FREE / 4])(res, f);
     FIELD(uint8_t *, res, 0x64) = out;
+    regs[R0] = (uint32_t)out;
     s_gui_n = n + 2;
     logf("wystone ui: menu_left patched: %u -> %u instances, %u -> %u params, row %u at y %d, line %u at y %d, "
          "%u -> %u bytes", n, n + 2, P, P + np, n, (int)y[0], n + 1, (int)y[1], G32(f, 8), size);

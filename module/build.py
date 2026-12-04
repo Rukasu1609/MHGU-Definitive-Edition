@@ -413,7 +413,8 @@ HOOKS = [
     ('wystone_dmg_s', 0x173F9C),   # hunter shot handler 0x173a24, the same
     ('wystone_status', 0x9D8C0),   # monster status add 0x9d8b4 (vt+0x40c): none on an Apex hit without Element (MID_EXIT)
     # the Wystone selection in the Item Box menu (wystone_ui.c)
-    ('gui_patch', 0xB7F988),       # rGUI_vt16 (the .gui fixup) entry: menu_left's tenth row and line (raw file)
+    ('gui_patch', 0xB7F998),       # rGUI_vt16 0xb7f988 (the .gui fixup) past its raw-file load: menu_left's tenth
+                                   # row and line (raw file)
     ('wui_init', 0x5C1D7C),        # cUIOLeftMenu init at its list descriptor: ten rows for a patched GUI
     ('wui_menu_setup', 0x5C3FAC),  # cUIOLeftMenu setup (r1 type, r2 entries): our entry, GU's 8 lines, our tenth line
     ('wui_count', 0x7145D4),       # the box's top cursor setup 0x714598 (r5 GU's entry count): one more entry
@@ -510,6 +511,18 @@ PLUGIN_CHECKED = {
     # FFXIVGenU 1.0.0 (issue #57): an FNV-1a hash of 0x4ec bytes of the battle theme selector, no byte table (so
     # tools/plugin_sigs.py does not see it); Forge copies the first two words of a hooked function unrelocated
     0x4E60D4: 0x4EC,
+    # Switch Axe Amped 2.0.4 (issue #70): sa_amped, action_ext, art_ext, table_ext, 0x10 bytes each. Left out:
+    # 0x09D6F8 / 0x523DA4 (wider above) and table_ext's 0x152960 (our file_id hook, which table_ext loads with)
+    **{f: 0x10 for f in (
+        0x00D4768, 0x00D47A4, 0x00D47D0, 0x00D75FC, 0x00E7A6C, 0x0129958, 0x01722C0, 0x017240C, 0x0176AD0,
+        0x017885C, 0x0244F14, 0x0270D98, 0x02731B4, 0x0277848, 0x0277888, 0x027F728, 0x0281998, 0x0281C30, 0x0282870,
+        0x0282FD8, 0x02831E0, 0x0285FB4, 0x02864C4, 0x02878A0, 0x02A25A8, 0x02AB670, 0x02ACB60, 0x02B4E94, 0x02B6E94,
+        0x02B7240, 0x02B8178, 0x02E9B7C, 0x02E9C50, 0x02EE508, 0x02F2BA0, 0x02F4B20, 0x0322FD4, 0x0324ACC, 0x038DDF4,
+        0x049AE60, 0x04A1E50, 0x04CBA10, 0x04CBA4C, 0x04CBA78, 0x04CBF60, 0x04CC3FC, 0x04CC438, 0x04CC464, 0x04CCC10,
+        0x04CD4E0, 0x04CD51C, 0x04CD548, 0x04CDA28, 0x04CE484, 0x04CE950, 0x04CEE28, 0x04CF2D0, 0x04D5E14, 0x04D9BEC,
+        0x04EB540, 0x04EEAA4, 0x0523030, 0x0524040, 0x0548B7C, 0x05490FC, 0x054A57C, 0x054AAE4, 0x0638424,
+        0x064AF2C, 0x0712204, 0x0887660, 0x0B49E78, 0x0B7F988, 0x0B839A8, 0x0BCAD18, 0x11A03A8, 0x11A72BC, 0x11A75F8,
+        0x11A7968, 0x11A7A8C, 0x11A8BBC, 0x11A8BFC, 0x11A8E00, 0x11A9034, 0x11A9680, 0x11A96EC)},
 }
 
 
