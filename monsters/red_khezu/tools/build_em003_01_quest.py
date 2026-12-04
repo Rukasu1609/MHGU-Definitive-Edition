@@ -25,7 +25,7 @@ Quests (C, every 4U quest of quest00 / 01.arc that spawns em 37): caravan -> vil
   11259  m10836 guild G1 "La Vie en Rose", Frozen Seaway: hunt a Red Khezu; intruders Tetsucabra 40, Tidal Najarala 40,
          Apex Rajang 20, 30 % from minute 10, the first check 10 %; subquest wound his head
   Left out: m10512 (guild 5, with Pink Rathian: no GU monster, not ported).
-Placement (README: each quest sits where its monster's MH4U rank falls among MHGU's quests of the same species, C over
+Placement (porting guide: each quest sits where its monster's MH4U rank falls among MHGU's quests of the same species, C over
 both games' quest lists): 4U Khezu's High Rank caravan quest m00802 is caravan 8 (4U caravan 7 up is High Rank: m00702 /
 m00708 rows 28 / 46, m00609 18 / 19) and GU's High Rank village Khezu quests (q805 / q823 / q831) are village 8 -> 842
 on village 8; 4U Khezu's lowest High Rank guild hunt m10516 is guild 5 (m10504, a guild 5 Harvest Tour, has him as its

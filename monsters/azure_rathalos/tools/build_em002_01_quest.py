@@ -37,7 +37,7 @@ rechecked 2026-12-01 over all 508 quests: 13): caravan -> village, guild -> hub 
   Not built here: m10607 (Stygian Zinogre's 10776, GU's Rathalos swapped to him while installed) and m10923 (Black
   Gravios' 11430, his intruder entry added by the core while installed): GUEST_SWAP / GUEST_ADD, checked only, the
   owners' files stay as shipped. Left out: m10724 (Tower Summit: no map); m21005 (Arena).
-Placement (README: each quest sits where its monster's MH4U rank falls among MHGU's quests of the same species; 4U's
+Placement (porting guide: each quest sits where its monster's MH4U rank falls among MHGU's quests of the same species; 4U's
 base species against GU's, Red Khezu's rule): 4U Rathalos' lowest High Rank
 caravan hunt is caravan 8 (m00824), GU's lowest High Rank village Rathalos hunts village 9 (q903 / q917): m00904 /
 m00912 (caravan 9, one up) -> village 10 (S; Stygian's / Black Gravios' caravan 9 -> village 10). 4U Rathalos' lowest

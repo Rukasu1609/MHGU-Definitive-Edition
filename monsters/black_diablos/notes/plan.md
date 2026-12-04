@@ -118,7 +118,7 @@ Every spawn list and the intruder list of quest00 / 01.arc (no 4U DLC extdata he
 - No caravan quest, so no village quest. No Everwood quest (4U map 13): none of the four.
 - Stage: GU has one Dunes (5), the day map: night quests get Cool Drinks instead of Hot Drinks (Shrouded Nerscylla's
   rule).
-- Ranks: GU's Diablos G quests (q11403, q11406, q11448) are all G4, so the README rule gives G4. No 114NN ID is free
+- Ranks: GU's Diablos G quests (q11403, q11406, q11448) are all G4, so the porting guide's rank rule gives G4. No 114NN ID is free
   (every 11401..11499 is GU's or a port's). Decision: G4 with 113NN IDs and a core change (next section).
 
 ## G4 with 113NN IDs

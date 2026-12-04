@@ -27,7 +27,7 @@ caravan -> village, guild -> hub (the project's rule, 2026-11-08), no Arena or e
   (Tigerstripe Zamtrios' 11493: her intruder entry added by the core while installed, GUEST_ADD, checked only, its
   file stays as shipped). Left out: m10723 (Tower Summit: no map), m21005 (Arena). She intrudes 4U quests of GU
   monsters (m00815, m00820, m10834, the tour m10908): GU's own quests cover those species.
-Placement (README: each quest sits where its monster's MH4U rank falls among MHGU's quests of the same species; GU's
+Placement (porting guide: each quest sits where its monster's MH4U rank falls among MHGU's quests of the same species; GU's
 Rathian quests by star, C): 4U Rathian's High Rank caravan quests are caravan 8 like m00812, and
 GU's High Rank village Rathian hunts (q807, q801, q828, q836) village 8 -> 843 on village 8. 4U Rathian's lowest High
 Rank guild quests (m10510 / m10517) are guild 5 like m10501 / m10512, and GU's lowest High Rank hub Rathian quests

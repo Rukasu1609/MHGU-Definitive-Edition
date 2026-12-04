@@ -21,7 +21,7 @@ Their 4U quests (C, all of quest00 / 01.arc; their event quests are left out, th
           Cephadrome (the monster that comes)
   Not here: m10812 (Purple Gypceros on the Sunken Hollow, Desert Seltas its 50 % intruder): Purple Gypceros' 11142,
   Desert Seltas its guest there (allocations.toml guest_in).
-Placement (the contributor's rules, 2026-11-08): caravan -> village (1068, 10 star G), guild -> hub, ranks by the README rule: 4U's G1
+Placement (the contributor's rules, 2026-11-08): caravan -> village (1068, 10 star G), guild -> hub, ranks by the porting guide's rank rule: 4U's G1
 Desert Seltas sits with 4U's G1 Seltas and GU's Seltas hunt q11103 is G1 -> hub G1; 4U's G2 Queen sits with 4U's G2 Seltas Queen
 and GU's lowest G Seltas Queen quest q11305 is G3 -> hub G3. No quest waits for a GU monster's own quest (the contributor 2026-11-09:
 G rank quests).

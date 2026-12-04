@@ -24,7 +24,7 @@ project's rule, 2026-11-08), no Arena or event quests:
          8 Altaroth
   He is also an intruder in other monsters' 4U quests (m10412 Kecha Wacha, m10416 a delivery, m10501 Rathian, m10825
   Nerscylla): GU's own quests cover those species; not ported here.
-Placement (README: each quest sits where its monster's MH4U rank falls among MHGU's quests of the same species, C over
+Placement (porting guide: each quest sits where its monster's MH4U rank falls among MHGU's quests of the same species, C over
 both games' quest lists): 4U Gypceros' High Rank caravan quest m00709 is caravan 7, like
 m00708, and GU's High Rank village Gypceros hunt q709 is village 7 -> 738 on village 7. 4U Gypceros' lowest High Rank
 guild quests (m10419, m10421) are guild 4, like m10408, and GU's lowest High Rank hub Gypceros hunt q10415 is hub 4 ->
