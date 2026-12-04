@@ -303,6 +303,9 @@ HOOKS = [
     ('apex_alias_setup', 0x6FB48),
     # Gravios' class picks its per-frame slots 123 / 124 by the full ID (5 / 4): Apex Gravios 0x305 takes Gravios' (MID_EXIT)
     ('apex_gravios_s123', 0xD317C4), ('apex_gravios_s124', 0xD317F4),
+    # Apex Deviljho's breath hits (monsters/apex/module/apex_shells.c; mid hooks, return 0): uEm043_00 0xe7cb10
+    # (r2 = its Apex flag) and its line stepper 0xe771dc past the ground stores
+    ('apex_breath_mouth', 0xE7CB30), ('apex_breath_line', 0xE77410),
     # G-rank Crimson Fatalis (uEm013_00 variant 6): variant 1's branch where GU switches on 0 / 1 / 2 only
     # (monsters/g_crimson_fatalis/module/em013_06_alias.c): slot 86's shell preload and slot 79's flags (MID_EXIT),
     # four shot posts (register rewrites, one MID_EXIT)

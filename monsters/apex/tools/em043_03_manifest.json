@@ -3,7 +3,7 @@
  "id": "0x32b",
  "registry_index": 154,
  "file_id_base": "0x10b00",
- "file_count": 11,
+ "file_count": 12,
  "manifest": [
   {
    "field": 0,
@@ -396,6 +396,12 @@
    "path": "shell\\em\\em043_03_shell04\\em043_03_04",
    "type": "0x4aa69872",
    "path_hash": "0xa796d209"
+  },
+  {
+   "file_id": "0x10b0b",
+   "path": "shell\\em\\em043_03_shell01\\em043_03_01",
+   "type": "0x4aa69872",
+   "path_hash": "0xcad39595"
   }
  ],
  "notes": [
@@ -426,6 +432,7 @@
   "dtbase: the 4U em042 and em113 conversions are equal: the parent's file",
   "NOT converted: 4U emd sections differing Apex / base (word: bytes) [(45, 92)] (S: part / hitzone tables incl. the hardness records, Phase 5a)",
   "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em043_00u']",
-  "shell family shell\\em\\em043_03_shell04\\em043_03_04: GU shell\\em\\em043_00_shell04\\em043_00_04 (row 213) + kinds [1, 2] = 4U uShell026 kinds (sh float, HDS entry), ef / snd of kind 0 (15 files, def 1752 -> 2180 bytes)"
+  "shell family shell\\em\\em043_03_shell04\\em043_03_04: GU shell\\em\\em043_00_shell04\\em043_00_04 (row 213) + kinds [1, 2] = 4U uShell026 kinds (sh float, HDS entry), ef / snd of kind 0 (15 files, def 1752 -> 2180 bytes)",
+  "shell family shell\\em\\em043_03_shell01\\em043_03_01: GU shell\\em\\em043_00_shell01\\em043_00_01 (row 212) + kind 5 = kind 4 hitting with HDS 4 (4U uShell003 241), HDS 5 (4U 200, HTS group 4 r300) for the module's line shell (27 files, def 2618 -> 2892 bytes)"
  ]
 }

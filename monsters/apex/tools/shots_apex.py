@@ -16,18 +16,31 @@ radius 200 / 240 / 360 = GU's family-04 HDS entries 0..2 and HTS groups 0..2 (bo
 Effects: GU Savage's kind 2 posts PEL u record 70 (Savage's own EFL em043_05_002, an MHX file), which GU Deviljho's
 PEL u lacks; 4U's uShell026 has no effect per kind (S), so every kind posts Deviljho's record 60 (the ef000 bytes =
 Savage's ef001). Sound: the snd000 bytes (220, = Savage's snd001 / snd002).
+
+Breath (em043_03_shell01, a copy of GU's family 01, row 212), C: 4U's breath 0x80f918(this, mode, 0, apex) ->
+0x817efc posts at frame 128 (96 for motions 0x21d / 0x227) uShell003 record 80, or 241 when Apex; GU's twin 0xe7cb10
+posts family-01 kind 4 (= 4U 80: GU's HDS 3 = hds_rule(80), asserted) and nothing when Apex (r9 = 1): GU has no kind
+for 241, which is 80 with a 10-frame window (byte 2) instead of 4. Kind 5 = kind 4's files hitting with HDS 4 =
+hds_rule(241). When Apex, 4U also arms two WORK slots that its 0x817420 steps every 10 frames: 8 uShell003 hits
+(record 200, 151 in state 4: the same bytes, asserted) at 780 + 450 k ahead, on the ground. GU's twin 0xe771dc steps
+the slots and dropped the posts: HDS 5 = hds_rule(200) with HTS group 4 (sphere r300), armed by the module's own
+shell (monsters/apex/module/apex_shells.c). Their effect (83, 20) and sound 219 are not ported: no GU file for the
+effect (the regular breath's look, the maintainer: same visual), and 219 is in neither Deviljho's 4U request list
+(snd_em042) nor GU's (S: 4U plays nothing).
 """
 import os, re, struct, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-sys.path.insert(0, os.path.join(ROOT, 'monsters', 'red_khezu', 'tools'))
-sys.path.insert(0, os.path.join(ROOT, 'monsters', 'azure_rathalos', 'tools'))
+for _d in ('red_khezu', 'azure_rathalos', 'stygian_zinogre', 'tidal_najarala'):
+    sys.path.insert(0, os.path.join(ROOT, 'monsters', _d, 'tools'))
 import arcpack                                      # noqa: E402 (tools/, on the path of build_apex_arc.py)
-import shots_em003_01 as rk                         # noqa: E402 (4U code: rk.code_4u, its base)
+import shots_em003_01 as rk                         # noqa: E402 (4U code: rk.code_4u, its base, rk.U003)
 import shots_em002_01 as ar                         # noqa: E402 (family def helpers)
+from build_em057_01_arc import hds_rule, hts_rule, rec_4u, vol_4u   # noqa: E402 (the em089 record rule)
+from build_em068_01_arc import extend_def           # noqa: E402 (a def with more kinds)
 
-T_SHELL, T_FUP, T_EF = ar.T_SHELL, ar.T_FUP, ar.T_EF
+T_SHELL, T_FUP, T_EF, T_HDS, T_HTS = ar.T_SHELL, ar.T_FUP, ar.T_EF, ar.T_HDS, ar.T_HTS
 FAM = ('shell\\em\\em043_00_shell04\\em043_00_04', 'shell\\em\\em043_03_shell04\\em043_03_04')
 SAVAGE = ('/nativeNX/arc/enemy/em043_05.arc', 'shell\\em\\em043_05_shell04\\em043_05_04')
 SHELL_ID = 213                                      # GU shell table row of em043_00_shell04 (0xe75948, variant 0)
@@ -35,6 +48,10 @@ KINDS = (1, 2)
 U026_REC, U026_VOL = 0x102d618, 0x102d5f0           # 4U uShell026 records (kind) / volume pointers
 U026_SH = 0x102d870                                 # 4U uShell026 float per kind = GU sh +40
 SH_AT, HIT_AT = 40, 0x14                            # GU sh float, hit file HDS entry
+FAM01 = ('shell\\em\\em043_00_shell01\\em043_00_01', 'shell\\em\\em043_03_shell01\\em043_03_01')
+SHELL01_ID = 212                                    # GU shell table row of em043_00_shell01 (0xe75948, variant 0)
+KIND_MOUTH = 5                                      # his family-01 kind of 4U uShell003 241 (apex_shells.c)
+HDS_MOUTH, HDS_LINE = 4, 5                          # his family-01 HDS entries of 4U 241 / 200 (apex_shells.c)
 
 
 def u4(code, a, fmt='<I'):
@@ -93,3 +110,53 @@ def family(rom, gents, notes):
                  'kind 0 (%d files, def %d -> %d bytes)' % (dst, src, SHELL_ID, list(KINDS), len(files),
                                                             len(F[('', T_SHELL)]), len(d)))
     return files
+
+
+def family01(gents, notes):
+    """[(path, type, data)] of the breath family's copy in GU's entry order, def last (docstring: Breath)"""
+    code = rk.code_4u()
+    src, dst = FAM01
+    fam = [(p, t, d) for p, t, d in gents if p.startswith(src)]
+    F = {(p[len(src):], t): d for p, t, d in fam}
+    assert fam[-1][:2] == (src, T_SHELL) and sum(t == T_SHELL for _, t, _ in fam) == 1, 'em043_00_shell01: def not last'
+    _, objs = ar.def_list(F[('', T_SHELL)])
+    assert len(objs) == KIND_MOUTH and not ar.is_null(objs[4]), 'GU family 01 slots'
+    hds, hts = ar.hds_entries(F[('_hitdata', T_HDS)]), ar.hts_groups(F[('_hitsize', T_HTS)])
+    r80, r241, r151, r200 = (rec_4u(code, rk.U003, s) for s in (80, 241, 151, 200))
+    assert len(hds) == len(hts) == HDS_MOUTH and hds[3] == hds_rule(r80, 3), 'GU family-01 HDS 3 is not 4U 80'
+    assert hts[3] == [hts_rule(vol_4u(code, rk.U003, r80[0x19]), hts[3][0])], 'GU family-01 HTS 3 is not 4U 80'
+    assert [i for i in range(40) if r241[i] != r80[i]] == [2] and r151 == r200, '4U uShell003 241 / 151 changed'
+    assert ar.fup_ints(F[('_hit004', T_FUP)]) == [3], 'GU kind 4 no longer hits with HDS entry 3'
+    hds += [hds_rule(r241, 3), hds_rule(r200, 4)]
+    hts += [[hts_rule(vol_4u(code, rk.U003, r200[0x19]), hts[3][0])]]
+    d_hds = bytearray(F[('_hitdata', T_HDS)][:16]) + b''.join(hds)
+    struct.pack_into('<I', d_hds, 8, len(hds))
+    F[('_hitdata', T_HDS)], F[('_hitsize', T_HTS)] = bytes(d_hds), ar.hts_build(F[('_hitsize', T_HTS)], hts)
+    hit = bytearray(F[('_hit004', T_FUP)])
+    struct.pack_into('<i', hit, HIT_AT, HDS_MOUTH)
+    assert ar.fup_ints(bytes(hit)) == [HDS_MOUTH]
+    extra = [('_ef005', T_EF, F[('_ef004', T_EF)]), ('_snd005', T_FUP, F[('_snd004', T_FUP)]),
+             ('_hit005', T_FUP, bytes(hit)), ('_sh005', T_FUP, F[('_sh004', T_FUP)])]
+    d = extend_def(F[('', T_SHELL)], KIND_MOUTH, KIND_MOUTH + 1)
+    d = ar.def_with(d, {KIND_MOUTH: ar.kind_object(objs[4], src, src, 4, KIND_MOUTH)}).replace(src.encode(), dst.encode())
+    left = set(re.findall(rb'[ -~]*em043_0[0-9][ -~]*', d)) - set(re.findall(rb'[ -~]*em043_03[ -~]*', d))
+    assert not left, left                           # family 01's def names no shared file of GU's
+    files = []
+    for p, t, data in fam[:-1]:
+        k = (p[len(src):], t)
+        assert b'em043' not in F[k] and b'shell\\' not in F[k], p
+        files.append((dst + k[0], t, F[k]))
+    files += [(dst + suf, t, data) for suf, t, data in extra]
+    files.append((dst, T_SHELL, d))
+    named = set(x.decode() for x in re.findall(rb'shell\\[ -~]+', d))
+    assert named <= {p for p, _, _ in files}, sorted(named - {p for p, _, _ in files})[:4]
+    notes.append('shell family %s: GU %s (row %d) + kind %d = kind 4 hitting with HDS %d (4U uShell003 241), HDS %d '
+                 '(4U 200, HTS group 4 r%g) for the module\'s line shell (%d files, def %d -> %d bytes)' % (
+                     dst, src, SHELL01_ID, KIND_MOUTH, HDS_MOUTH, HDS_LINE,
+                     struct.unpack_from('<f', hts[4][0], 12)[0], len(files), len(F[('', T_SHELL)]), len(d)))
+    return files
+
+
+def families(rom, gents, notes):
+    """his family copies for build_apex_arc.py, each [(path, type, data)] with the def last: stomps (04), breath (01)"""
+    return [family(rom, gents, notes), family01(gents, notes)]

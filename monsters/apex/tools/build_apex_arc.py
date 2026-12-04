@@ -15,9 +15,9 @@ An Apex arc = its parent's arc (GU's emNNN_00 for 7, the Tidal Najarala port's e
   effects   the Apex MEF records 1027 / 1028 / 1030 (group = the 4U Apex em, files 100..102 in the 4U Apex arc, C) as
             PEL u list-2 records + 3000 (frenzy_arc.aura with groups), their EFLs and resources converted.
   AI        the parent's GU table with 4U's Apex blocks grafted in (tools/apex_ai.py).
-  shells    Apex Deviljho: his own copy of GU Deviljho's stomp family em043_00_shell04 with the Apex kinds 1 / 2
-            (tools/shots_apex.py; swapped in by the core's module/shellswap.c, module/apex_shells.c), its def an own
-            file after the fields' (EXTRA).
+  shells    Apex Deviljho: his own copies of GU Deviljho's stomp family em043_00_shell04 (the Apex kinds 1 / 2) and
+            breath family em043_00_shell01 (the Apex mouth hit, the line's hit data) (tools/shots_apex.py; swapped in
+            by the core's module/shellswap.c, module/apex_shells.c), their defs own files after the fields' (EXTRA).
   carves    the hagi files s0..s4 (manifest fields 46..50): the 4U Apex em's carve / shiny tables in the parent's
             layout (tools/items_apex.py carves; filler where 4U has no table of that rank).
   tuning    dttune / dtbase = the parent's + the bytes where tools/dt_convert.py (donor = the parent's GU file) gives
@@ -61,7 +61,9 @@ T = dict(MOD=0x58A15856, MRL=0x2749C8A8, XFS=0x7CD0E77E, EMC=0x3AABBA02, PEL=0x5
 OWN_ORDER = [0, 3, 17, 32, 33, 37, 40, 41, 42, 43, 16, 46, 47, 48, 49, 50]
 # own files without a manifest field, IDs after the fields' (append only): an entry's shell family copies (the def's
 # file ID = the module's define, checked by shells_check)
-EXTRA = {'apex_deviljho': (shots_apex, 'AD_SHELL04_FILE', 'AD_FAM04_ID')}
+EXTRA = {'apex_deviljho': (shots_apex, [('AD_SHELL04_FILE', 'AD_FAM04_ID', shots_apex.FAM[0], shots_apex.SHELL_ID),
+                                         ('AD_SHELL01_FILE', 'AD_FAM01_ID', shots_apex.FAM01[0], shots_apex.SHELL01_ID)],
+                          {'AD_KIND_MOUTH': shots_apex.KIND_MOUTH, 'AD_HDS_LINE': shots_apex.HDS_LINE})}
 SHELL_TABLE_GOT = 0x48C404 + 0x13B1450   # GU shell table pointer (0x48c388: rows of 12 B {class, param DTI, file ID})
 HP = 0x38                         # dttune file offset of the base HP (u16; notes/data.md: obj+0x64 = 4U etd +0x10)
 REVIEW = os.path.join(MON, 'notes', 'ai-review.md')
@@ -231,17 +233,21 @@ def ai_table(entry, img=None, rom=None, parent=None):
     return apex_ai.graft(ca[0], parent.data(37), lens, sp['e4b'], sp['e4a'], sp['gu_em'], sp['variant'])
 
 
-def shells_check(entry, img, fid):
-    """module/apex_shells.c names the copy by GU shell row and file ID: they must be this build's"""
-    mod, fid_name, row_name = EXTRA[entry]
+def shells_check(entry, img, fids):
+    """module/apex_shells.c names each copy by GU shell row and file ID, and the kind / HDS entry it posts: they
+    must be this build's"""
+    mod, fams, nums = EXTRA[entry]
     src = open(os.path.join(MON, 'module', 'apex_shells.c'), encoding='utf-8').read()
     num = lambda name: int(re.search(r'#define %s\s+(0x[0-9a-f]+|\d+)u' % name, src).group(1), 0)
-    assert num(fid_name) == fid, 'apex_shells.c %s != 0x%x' % (fid_name, fid)
-    assert num(row_name) == mod.SHELL_ID
     tab = struct.unpack_from('<I', img, SHELL_TABLE_GOT)[0]
-    gfid = struct.unpack_from('<3I', img, tab + 12 * mod.SHELL_ID)[2]
-    assert struct.unpack_from('<II', img, FILEID_TABLE + 8 * gfid) == (phash(mod.FAM[0]), mod.T_SHELL), \
-        'GU shell table row %d is not %s' % (mod.SHELL_ID, mod.FAM[0])
+    for (fid_name, row_name, path, row), fid in zip(fams, fids, strict=True):
+        assert num(fid_name) == fid, 'apex_shells.c %s != 0x%x' % (fid_name, fid)
+        assert num(row_name) == row
+        gfid = struct.unpack_from('<3I', img, tab + 12 * row)[2]
+        assert struct.unpack_from('<II', img, FILEID_TABLE + 8 * gfid) == (phash(path), mod.T_SHELL), \
+            'GU shell table row %d is not %s' % (row, path)
+    for name, v in nums.items():
+        assert num(name) == v, 'apex_shells.c %s != %d' % (name, v)
 
 
 def build(entry, img, rom, review):
@@ -310,9 +316,9 @@ def build(entry, img, rom, review):
     # ---- own shell family copies (their defs name the parent's PEL / sound files, kept above)
     extra = []
     if entry in EXTRA:
-        fam = EXTRA[entry][0].family(rom, par.ents, notes)
-        ents += fam
-        extra.append(fam[-1][:2])
+        for fam in EXTRA[entry][0].families(rom, par.ents, notes):
+            ents += fam
+            extra.append(fam[-1][:2])
     # ---- manifest
     manifest, new_files, src = list(par.man), [], {}
     assert set(own) <= set(OWN_ORDER), 'add new own fields at the end of OWN_ORDER: %s' % (set(own) - set(OWN_ORDER))
@@ -322,7 +328,7 @@ def build(entry, img, rom, review):
         manifest[k], src[k] = fid, 'Apex (own)'
     for p, t in extra:
         new_files.append((base_id + len(new_files), p, t))
-    if extra: shells_check(entry, img, new_files[-1][0])
+    if extra: shells_check(entry, img, [f[0] for f in new_files[-len(extra):]])
     assert not new_files or new_files[-1][0] <= last_id, 'file IDs past the allocations.toml range'
     for k in range(51):
         if k not in own and manifest[k] != -1: src[k] = 'shared (%s, its file ID)' % sp['parent']
