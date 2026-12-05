@@ -1,27 +1,35 @@
-/* equipbox.c: the Equipment Box at 4000 entries (notes/equip-box.md). Phase 1a measures the heap sEquipBox comes
- * from: growing the object in place (0x3fbf4 -> 0x73814) takes 212,000 B more from it at boot. sEquipBox has no
- * allocator of its own and takes cSystem's (14, which GU points at 13: the "Resource" MtScalableAllocator, S: notes).
- * The boot line names the heap and tries a block of the grown size next to everything GU holds then; the
- * character-load line shows what is left later. The heap keeps no peak of its own (S), so TEST_HEAP_LOG follows its
- * low-water mark through every allocation. */
+/* equipbox.c: the Equipment Box at 4000 entries (notes/equip-box.md "Built"). sEquipBox grows in place on every
+ * platform (build.py EQUIP_BOX_PAIRS / EQUIP_BOX_BOUNDS: 0x3fbf4 -> 0x73828 B from cSystem's heap, which GU points at
+ * the "Resource" MtScalableAllocator, S: notes); its size calls (build.py EQUIP_SIZE_CALLS) give 2000 + 400 per
+ * upgrade / flag where the save keeps entries 2000.. (savefile.c save_equip_big: the platform gate, the character's
+ * pair readable), else GU's 1000 + 200. GU's save keeps entries 0..1999; the loader hook lays the pair's 2000.. The
+ * heap lines say what the heap holds at boot and at each character load; TEST_HEAP_LOG follows its low-water mark
+ * through every allocation (the heap keeps no peak of its own, S). */
 #include "port.h"
 #include "game.h"
 #include "util.h"
+#include "modsave.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
 #define DTI_sEquipBox ((MtDTI *)MAIN(0x1856fc8))
-#define GU_SIZE 0x3fbf4u
-#define GROWN 0x73814u                 /* the object at 4000 entries */
+#define SIZE 0x73828u                  /* the object at 4000 entries (build.py EQUIP_BOX_SIZE) */
 #define VT_SCALABLE 0x177e9d4u         /* MtScalableAllocator (ctor 0x152134) */
+#define ENTRY(box, k) ((box) + 0x1c + 44u * (k))   /* A: the hunter box, 44 B per entry, +4..+0x27 GU's 36 file bytes */
 
 typedef void *(*heap_alloc_t)(uint32_t heap, uint32_t size, uint32_t align, uint32_t id);
-typedef void (*heap_free_t)(uint32_t heap, void *p);
+typedef void (*entry_fn_t)(uint32_t entry);
+typedef uint32_t (*box_size_t)(uint32_t box, uint32_t kind);
+#define entry_clear FN(entry_fn_t, 0xdac14)     /* GU's clear of an entry (the ctor's, the new character's) */
+#define entry_loaded FN(entry_fn_t, 0xddd48)    /* GU's loader runs it on each entry once its fields are read */
+#define box_size FN(box_size_t, 0x1418e0)       /* (box, kind): 0 = the hunter box's entries (the size calls) */
 
 static uint32_t s_heap;                /* sEquipBox's heap, from the boot line on */
 #ifdef TEST_HEAP_LOG
 static uint32_t s_low = 0xFFFFFFFFu, s_low_largest, s_low_logged = 0xFFFFFFFFu;
 #endif
+
+static uint32_t box_global(void) { return *(uint32_t *)MAIN(0x1856fe8); }
 
 struct heap_room { uint32_t bytes, largest, blocks; };
 
@@ -63,25 +71,103 @@ static void heap_log(const char *when)
 #endif
 }
 
-/* 0x3d9284, the boot's creation of sEquipBox (0x3d8ad4, r0 = the object): its heap, and whether a block of the grown
- * size is there now. The allocator returns 0 when nothing fits (0x7bc00c tries every manager) */
+/* 0x3d9280, the boot's creation of sEquipBox (0x3d8ad4), before its ctor: r0 = 0x140b38's block. 0x140b38 hands
+ * the allocator's result on unchecked and the ctor 0x14133c writes through it: a 0 (no room) crashes right after */
 int equip_box_boot_c(uint32_t *regs)
 {
     MtDTI *dti = DTI_sEquipBox;
     uint32_t h = (uint32_t)get_allocator(dti), vt = FIELD(uint32_t, h, 0);
-    void *p = FIELD(heap_alloc_t, vt, 0x20)(h, GROWN, 16, dti->w[7]);
-    if (p) FIELD(heap_free_t, vt, 0x34)(h, p);
     s_heap = h;
-    logf("mhgu-de: heap: boot: sEquipBox at %x (%u B) from allocator %u (%x, vtable %x); a %u-B block (the object at "
-         "4000 entries) %s", regs[R0], GU_SIZE, dti->w[6] >> 23 & 63, h, vt - MAIN_BASE, GROWN,
-         p ? "fits next to it" : "does NOT fit");
+    if (!regs[R0])
+        logf("mhgu-de: heap: boot: sEquipBox's %u B (4000 entries) could NOT be allocated from allocator %u (%x): GU's "
+             "constructor writes through a null pointer next (a crash at boot)", SIZE, dti->w[6] >> 23 & 63, h);
+    else
+        logf("mhgu-de: heap: boot: sEquipBox at %x (%u B, 4000 entries) from allocator %u (%x, vtable %x)", regs[R0],
+             SIZE, dti->w[6] >> 23 & 63, h, vt - MAIN_BASE);
     heap_log("boot");
     return 0;
 }
 
-/* after a character's parse (savefile.c save_parsed_c) */
+/* savefile.c's pair buffers, from sEquipBox's own heap (0 = no room): kept until the game closes */
+void *equipbox_alloc(uint32_t size)
+{
+    MtDTI *dti = DTI_sEquipBox;
+    uint32_t h = (uint32_t)get_allocator(dti);
+    return FIELD(heap_alloc_t, FIELD(uint32_t, h, 0), 0x20)(h, size, 16, dti->w[7]);
+}
+
+/* every size call's trampoline (build.py equip_size_asm), right after GU's 0x525878(sUserInfo) = p: mult is the caller's
+ * multiplier, 200 = the hunter box (100 = the Palico box at a shared call). The caller then makes 1000 + 200 x (r +
+ * f); r = 5 + 2p + f gives 2000 + 400 x (p + f) */
+uint32_t equip_size_c(uint32_t p, uint32_t info, uint32_t mult)
+{
+    if (mult != 200 || !save_equip_big()) return p;
+    uint32_t f = FIELD(uint32_t, info, 0x958);
+    return 5 + 2 * p + (f >> 21 & 1) + (f >> 22 & 1);
+}
+
+/* 0x14b0b0(box, stream) entry, inside a character's parse (0x3e77b0: after sUserInfo's loader, before sPlayer's,
+ * which looks the worn gear up in the box): GU's loader reads entries 0..1999 next and never touches the rest, which
+ * still hold the last character's. Each of 2000..3999 is cleared (GU's clear), gets the pair's 36 bytes in GU's
+ * loader's fields (2, 2, 2, 6, 24 B at +4; the vtable and +0x28 stay) and GU's per-entry step, as its loader does */
+int equip_box_load_c(uint32_t *regs)
+{
+    static const uint8_t field[5] = { 2, 2, 2, 6, 24 };
+    const uint8_t *m = save_parsed_eq();
+    uint32_t box = regs[R0], n = 0, last = 0;
+    for (uint32_t k = 0; k < MS_EQ_N; k++) {
+        uint32_t e = ENTRY(box, MS_EQ_N + k), o = 0, any = 0;
+        entry_clear(e);
+        for (uint32_t f = 0; f < 5; f++)
+            for (uint32_t i = 0; i < field[f]; i++, o++) {
+                uint8_t b = m ? m[36 * k + o] : 0;
+                FIELD(uint8_t, e, 4 + o) = b;
+                any |= b;
+            }
+        entry_loaded(e);
+        if (any) n++, last = MS_EQ_N + k;
+    }
+    logf("mhgu-de: equip box: entries %u..%u cleared, %u laid from the pair%s (last %u)", MS_EQ_N, 2 * MS_EQ_N - 1, n,
+         m ? "" : " (none merged)", last);
+    return 0;
+}
+
+/* a pack (savefile.c): entries 2000..3999 of the live box in GU's file layout, 36 B each */
+void equipbox_live(uint8_t *out)
+{
+    uint32_t box = box_global();
+    for (uint32_t k = 0; k < MS_EQ_N; k++)
+        for (uint32_t o = 0; o < 36; o++) out[36 * k + o] = FIELD(uint8_t, ENTRY(box, MS_EQ_N + k), 4 + o);
+}
+
+/* after a character's parse (savefile.c save_parsed_c, sUserInfo loaded): the box and the heap */
 void equipbox_loaded(void)
 {
+    uint32_t box = box_global(), size = box_size(box, 0), held = 0, past = 0, beyond = 0;
+#ifdef TEST_EQUIP_FILL
+    /* test: every empty entry below the size gets a copy of the first piece of the box (36 B, GU's per-entry step) */
+    uint32_t src = 0, filled = 0, filled_past = 0;
+    for (uint32_t k = 0; k < 2 * MS_EQ_N && !src; k++)
+        if (FIELD(uint16_t, ENTRY(box, k), 4) & 0x1f) src = ENTRY(box, k);
+    for (uint32_t k = 0; src && k < size && k < 2 * MS_EQ_N; k++) {
+        uint32_t e = ENTRY(box, k);
+        if (FIELD(uint16_t, e, 4) & 0x1f) continue;
+        for (uint32_t o = 4; o < 40; o++) FIELD(uint8_t, e, o) = FIELD(uint8_t, src, o);
+        entry_loaded(e);
+        filled++;
+        filled_past += k >= MS_EQ_N;
+    }
+    logf("mhgu-de: equip box: TEST_EQUIP_FILL: %u empty entries filled with a copy of entry %u, %u of them past %u",
+         filled, src ? (src - ENTRY(box, 0)) / 44 : 0, filled_past, MS_EQ_N - 1);
+#endif
+    for (uint32_t k = 0; k < 2 * MS_EQ_N; k++) {
+        if (!(FIELD(uint16_t, ENTRY(box, k), 4) & 0x1f)) continue;
+        held++;
+        past += k >= MS_EQ_N;
+        beyond += k >= size;
+    }
+    logf("mhgu-de: equip box: %u entries (%u pages), %u held, %u past %u, %u past the size", size, (size + 99) / 100,
+         held, past, MS_EQ_N - 1, beyond);
     if (s_heap) heap_log("character loaded");
 }
 

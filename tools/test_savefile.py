@@ -6,7 +6,11 @@ the live character into its slot (0x3e75f8), a parse puts the slot (merged) into
 extension the loader hook would (save_parsed_ext), a save writes `system` then `system_backup` (the image as it is
 after the write hook), a boot reads `system`. nn::fs is a dict that outlives the sessions and can refuse a write.
 Each scenario then loads the characters again and checks the stacks past slot 2299 (notes/item-box.md, "Full" paths;
-notes/mod-save-format.md, In the module). Exit 1 on any failure.
+notes/mod-save-format.md, In the module). The equipment pair (notes/mod-save-format.md "The equipment pair"): the live
+box's entries 2000.. are a stub of equipbox.c (the loader hook's laying modelled: the parse puts save_parsed_eq there),
+CommitSaveData is recorded, the heap block is the stub's; scenarios check the entries and worn indexes past 1999
+across saves, the alternation, the unchanged save, the leftover, a blocked pair, the gate off and no heap. Exit 1 on
+any failure.
 
   python3 tools/test_savefile.py
 """
@@ -30,14 +34,20 @@ uint8_t g_live_ext[MS_EXT_BYTES];
 const uint8_t *itembox_ext_live(void) { return g_live_ext; }
 void itembox_loaded(void) {}
 void equipbox_loaded(void) {}
+uint8_t g_live_eq[MS_EQ_BYTES];
+uint8_t g_heap[4u * MS_EQ_FILE_SIZE + 4u * MS_EQ_BYTES];
+uint32_t g_heap_fail;
+void equipbox_live(uint8_t *out) { for (uint32_t i = 0; i < MS_EQ_BYTES; i++) out[i] = g_live_eq[i]; }
+void *equipbox_alloc(uint32_t n) { return g_heap_fail || n > sizeof g_heap ? 0 : g_heap; }
 '''
 MAINB = 0x40000000
 FS = {0x13f04b4: 'open', 0x13f04a8: 'create', 0x13f043c: 'size', 0x13f0448: 'read', 0x13f0454: 'write',
-      0x13f0460: 'flush', 0x13f046c: 'close', 0x13f0424: 'delete'}     # savefile.c's nn::fs imports
+      0x13f0460: 'flush', 0x13f046c: 'close', 0x13f0424: 'delete', 0x13f0db4: 'commit'}   # savefile.c's nn::fs imports
 IMAGE_SIZE = 0x4EB898
 IMG, MGR, ST, REGS = 0x30000000, 0x2F000000, 0x2F010000, 0x2F020000
 SLOT_OFF = [0x1000 + k * 0x120000 for k in range(3)]
 Z = bytes(M.EXT_BYTES)
+ZE = bytes(M.EQ_BYTES)
 
 
 def build_elf(out):
@@ -62,8 +72,9 @@ def build_elf(out):
 
 class Game:
     """one session of the game: the module's statics fresh, the disk shared"""
-    def __init__(self, elf, syms, disk):
-        self.syms, self.disk, self.fail, self.log, self.handles, self.tick = syms, disk, set(), [], {}, 0
+    def __init__(self, elf, syms, disk, heap_fail=0, fail=(), readfail=()):
+        self.syms, self.disk, self.fail, self.log, self.handles, self.tick = syms, disk, set(fail), [], {}, 0
+        self.readfail, self.ops = set(readfail), []   # paths whose read fails; (op, path) of every open / write / commit
         uc = self.uc = Uc(UC_ARCH_ARM, UC_MODE_ARM)
         uc.ctl_set_cpu_model(A.UC_CPU_ARM_MAX)
         phoff, phentsize, phnum = struct.unpack_from('<I', elf, 0x1C)[0], *struct.unpack_from('<HH', elf, 0x2A)
@@ -82,12 +93,13 @@ class Game:
         uc.reg_write(A.UC_ARM_REG_FPEXC, 0x40000000)
         uc.hook_add(UC_HOOK_INTR, self.on_svc)
         uc.hook_add(UC_HOOK_CODE, self.on_fs, begin=MAINB + 0x13f0000, end=MAINB + 0x13f0FFF)
+        uc.mem_write(syms['g_heap_fail'], struct.pack('<I', heap_fail))
         uc.mem_write(IMG, bytes(disk['system']) if 'system' in disk else b''.join(
             struct.pack('<I', o) for o in [0, 0, 0, 0] + SLOT_OFF))      # a new image: the slot offsets at +0x10
         self.live = None
-        if 'system' in disk:                                              # GU's read at boot
-            self.mgr('system')
-            self.hook('save_read_c', R4=MGR)
+        self.mgr('system')                                                # GU's read at boot (failed: no save)
+        if 'system' not in disk: self.uc.mem_write(MGR + 0x24, struct.pack('<I', 1))
+        self.hook('save_read_c', R4=MGR)
 
     def on_svc(self, uc, intno, _):
         imm = struct.unpack('<I', uc.mem_read(uc.reg_read(A.UC_ARM_REG_PC) - 4, 4))[0] & 0xFFFFFF
@@ -110,6 +122,7 @@ class Game:
         op, ret, off = FS[addr - MAINB], 0, r[2] | r[3] << 32
         if op == 'open':
             p = self.cstr(r[1])
+            self.ops.append(('open', p))
             if p not in self.disk: ret = 0x202
             else:
                 self.handles[len(self.handles) + 1] = p
@@ -120,15 +133,20 @@ class Game:
             else: self.disk[p] = bytearray(off)
         elif op == 'size':
             uc.mem_write(r[0], struct.pack('<q', len(self.disk[self.handles[r[1]]])))
+        elif op == 'read' and self.handles[r[1]] in self.readfail:
+            ret = 0x2EE
         elif op == 'read':
             d = self.disk[self.handles[r[1]]][off:off + stk[1]]
             uc.mem_write(stk[0], bytes(d)); uc.mem_write(r[0], struct.pack('<I', len(d)))
         elif op == 'write':
             p = self.handles[r[0]]
+            self.ops.append(('write', p))
             if p in self.fail: ret = 0x1234
             else: self.disk[p][off:off + stk[1]] = bytes(uc.mem_read(stk[0], stk[1]))
         elif op == 'delete':
             self.disk.pop(self.cstr(r[0]), None)
+        elif op == 'commit':
+            self.ops.append(('commit', self.cstr(r[0])))
         uc.reg_write(A.UC_ARM_REG_R0, ret)
 
     def call(self, name, *args):
@@ -149,6 +167,8 @@ class Game:
 
     def ext(self): return bytes(self.uc.mem_read(self.syms['g_live_ext'], M.EXT_BYTES))
     def set_ext(self, b): self.uc.mem_write(self.syms['g_live_ext'], b)
+    def eq(self): return bytes(self.uc.mem_read(self.syms['g_live_eq'], M.EQ_BYTES))
+    def set_eq(self, b): self.uc.mem_write(self.syms['g_live_eq'], b)
     def stream(self, k): self.uc.mem_write(ST, struct.pack('<4I', 0, 0, IMG + SLOT_OFF[k], IMG))
 
     # GU, modelled
@@ -158,12 +178,16 @@ class Game:
         self.live = bytearray(self.uc.mem_read(IMG + SLOT_OFF[k], M.SLOT_SIZE))
         p = self.call('save_parsed_ext')
         self.set_ext(bytes(self.uc.mem_read(p, M.EXT_BYTES)) if p else Z)
+        p = self.call('save_parsed_eq')                                   # equipbox.c equip_box_load_c lays them
+        self.set_eq(bytes(self.uc.mem_read(p, M.EQ_BYTES)) if p else ZE)
+        self.big = self.call('save_equip_big')
         self.hook('save_parsed_c')
         return self
 
     def new_character(self, slot):                                       # 0x5217d0 -> itembox.c item_box_new_c
         self.call('save_box_new')
         self.set_ext(Z)
+        self.set_eq(ZE)
         self.live = bytearray(slot)
 
     def pack(self, k):
@@ -281,6 +305,93 @@ def main():
     disk = world()
     g = load(disk, 0); bump(g, 61); g.pack(0); g.fail = {'savedata:\\mhgu_de_1.bin'}; g.save()
     check('file write failed, extension as on disk: laid from that file', load(disk, 0).ext() == E[0], g)
+
+    # the equipment pair: entries 2000.. and a worn index past 1999 (the head: GU's slot gets none)
+    HEAD, PROBE = M.WORN + 2, 'savedata:\\mhgu_de_gate'
+
+    def eqs(k, *more):
+        b = bytearray(M.EQ_BYTES)
+        b[M.ENTRY * 600: M.ENTRY * 601] = M.eq_entry(1, 40 + k)          # entry 2600: a head piece, worn
+        for i, e in more: b[M.ENTRY * i: M.ENTRY * (i + 1)] = e
+        return bytes(b)
+    Q = [eqs(k) for k in range(3)]
+
+    def head(b): return struct.unpack_from('<H', b, HEAD)[0]
+    def pair(k, n): return 'savedata:\\mhgu_de_%d_eq%d.bin' % (k + 1, n)
+    def files(disk): return {p: bytes(v) for p, v in disk.items() if '_eq' in p}
+
+    def gu_slot(disk, k):
+        off = struct.unpack_from('<I', disk['system'], 0x10 + 4 * k)[0]
+        return disk['system'][off:off + M.SLOT_SIZE]
+
+    def eq_char(seed):
+        c = char(seed)
+        struct.pack_into('<H', c, HEAD, 2600)
+        return c
+
+    def eq_world():
+        disk = {}
+        g = Game(elf, syms, disk)
+        for k in range(3):
+            g.new_character(eq_char(20 + k)); g.set_eq(Q[k]); g.pack(k); g.ops.clear(); g.save()
+        return disk, g
+
+    disk, g = eq_world()
+    hs = [load(disk, k) for k in range(3)]
+    o = [x for x in g.ops if x[0] != 'open']
+    check('pair: entries past 1999 and the worn head 2600 back at the load, none in GU\'s slot; the pair written and '
+          'committed before the main file', all(hs[k].eq() == Q[k] and head(hs[k].live) == 2600 and
+                                                 head(gu_slot(disk, k)) == 0xFFFF and hs[k].big for k in range(3)) and
+          set(files(disk)) == {pair(k, 0) for k in range(3)} and
+          o[:3] == [('write', pair(2, 0)), ('commit', 'savedata'), ('write', 'savedata:\\mhgu_de_3.bin')], g)
+    g = load(disk, 0); g.set_eq(eqs(0, (5, M.eq_entry(2, 77)))); g.pack(0); g.save()
+    h = load(disk, 0)
+    check('pair: a change goes to the other file, the load takes it', pair(0, 1) in disk and
+          h.eq() == eqs(0, (5, M.eq_entry(2, 77))) and head(h.live) == 2600, g)
+    before = files(disk)
+    h.ops.clear(); h.pack(0); h.save()
+    check('pair: an unchanged save writes no pair file', files(disk) == before and
+          not any(x[0] == 'write' and '_eq' in x[1] for x in h.ops), h)
+    g = load(disk, 0); g.set_eq(eqs(0, (6, M.eq_entry(3, 9)))); g.pack(0)
+    g.mgr('system'); g.hook('save_write_c', R4=MGR)                      # the game stops before GU's write
+    h = load(disk, 0)
+    left = files(disk)[pair(0, 0)]
+    h.ops.clear(); h.pack(0); h.save()
+    check('pair: stopped between its commit and GU\'s write: the named file at the load, the leftover overwritten at '
+          'the next save', h.eq() == eqs(0, (5, M.eq_entry(2, 77))) and ('write', pair(0, 0)) in h.ops and
+          files(disk)[pair(0, 0)] != left and load(disk, 0).eq() == eqs(0, (5, M.eq_entry(2, 77))), h)
+
+    disk, _ = eq_world()
+    g = load(disk, 0); g.pack(1); g.save()
+    check("pair: a slot packed while the live box is another's keeps its taken file's entries",
+          load(disk, 1).eq() == Q[1] and load(disk, 0).eq() == Q[0], g)
+
+    disk, _ = eq_world()
+    before = files(disk)
+    g = Game(elf, syms, disk, readfail={pair(0, 0)}).parse(0)
+    big0, eq0 = g.big, g.eq()
+    g.set_eq(eqs(0, (7, M.eq_entry(1, 1)))); g.pack(0); g.save()
+    check('pair: a file that cannot be read blocks that character (2000 entries, nothing merged nor written), not the '
+          'others', not big0 and eq0 == ZE and files(disk) == before and g.parse(1).big and g.eq() == Q[1], g)
+
+    for what, kw in (('the gate off (the probe refused)', dict(fail={PROBE})), ('no heap for the buffers', dict(heap_fail=1))):
+        disk, _ = eq_world()
+        before = files(disk)
+        g = Game(elf, syms, disk, **kw).parse(0)
+        big0, eq0, head0 = g.big, g.eq(), head(g.live)
+        g.pack(0); g.save()
+        check('pair: %s: 2000 entries, the pair files never opened nor written, GU\'s slot keeps none' % what,
+              not big0 and eq0 == ZE and head0 == 0xFFFF and files(disk) == before and
+              not any('_eq' in x[1] for x in g.ops) and head(gu_slot(disk, 0)) == 0xFFFF, g)
+
+    disk = {}
+    g = Game(elf, syms, disk)
+    g.new_character(eq_char(30)); g.pack(0)
+    disk['system'] = bytearray(g.uc.mem_read(IMG, IMAGE_SIZE))              # saved before 3.0.0: no link, no file
+    disk['savedata:\\system'] = disk['system']                             # GU's file as the module opens it
+    g = Game(elf, syms, disk).parse(0); g.set_eq(Q[0]); g.pack(0); g.save()
+    check('pair: a character from before 3.0.0 with entries past 1999: system_premigration copied (D10) though the '
+          'pair links the slot first', 'savedata:\\system_premigration' in disk and load(disk, 0).eq() == Q[0], g)
 
     print('all ok' if not bad else '%d check(s) failed' % bad)
     sys.exit(1 if bad else 0)

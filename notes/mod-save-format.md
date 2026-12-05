@@ -137,7 +137,7 @@ records are unchanged.
 | Offset | Size | |
 |---|---|---|
 | 0 | 4 | "MHEQ" |
-| 4 | 2 | version 1 (a reader refuses any other: never merged, never overwritten) |
+| 4 | 2 | version 1 (a reader refuses any other: never merged; overwritten only as the file not taken while the slot names a valid one, as a torn file is) |
 | 6 | 2 | flags, 0 |
 | 8 | 4 | bytes used, header included |
 | 12 | 4 | FNV-1a 32 of bytes 0..11 and 16..used (plain: no reader before this magic exists to refuse it) |
@@ -259,6 +259,18 @@ raises `installer_min`.
   (logged at the save; never duplicated).
 - A slot whose file was not read this session (left as it is) keeps its slots 2300.. out of that save: the log says
   how many stacks; the live box keeps them for a save that writes the file.
+- The equipment pair (module/savefile.c, module/equipbox.c, notes/equip-box.md "Built"), only with the gate at 4000
+  entries and its buffers allocated (681,216 B from sEquipBox's heap at the first read; no room: 2000 entries, no
+  pair this session): GU's read takes both files of each slot and keeps the one `ms_eq_pick` takes for the slot as
+  read; a file that exists but can't be read, or a blocked pick, blocks that slot's pair until the game closes
+  (neither merged nor written, that character's box at 2000 entries). The pack copies the live box's entries 2000..
+  for a slot of the live character (the item box's rule), else the slot's taken file's entries. GU's write runs the
+  pair's step for every marked slot before any main file: the link record as it was before (D10's test), the pair's
+  split, the file not taken written and committed alone when its content differs from the taken file's or it is a
+  leftover, then the slot gets the replacements and names the file holding its entries (the old name when nothing was
+  written or the write failed); the main files follow and stay in GU's commit. The parse merges the pair after the
+  main file (its journal after the main one, one restore) and hands the entries to sEquipBox's loader hook. With the
+  gate off nothing of the pair is opened, written or deleted.
 
 ## In the installer (2.1.0)
 

@@ -248,6 +248,9 @@ a stage survey once called Gogmazios' pile bunker unreachable because it never l
   test [system]`: C and Rust against the Python reference, byte for byte, on a synthetic slot and on copies of your
   own saves. A change to `module/savefile.c` runs `python3 tools/test_savefile.py` too (its hooks under unicorn with
   GU's pack, parse and writes modelled around them).
+- **Boxes**: a change to the Item Box's or the Equipment Box's words in `module/build.py`, `module/itembox.c` or
+  `module/equipbox.c` runs `python3 tools/test_itembox.py` / `python3 tools/test_equipbox.py` (GU's own box methods
+  with the patched words under unicorn, against models of GU's rules).
 - **Installer CI** (`.github/workflows/installer.yml`, every push and PR touching `installer/`): `cargo fmt --check`,
   the unit tests, the catalogs (`installer/tools/i18n.py --check`) and `installer/tests/cli_test.py`, on Linux and
   Windows.

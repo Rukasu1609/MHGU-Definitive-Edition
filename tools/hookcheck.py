@@ -4,8 +4,8 @@ usage: python3 tools/hookcheck.py        exit 1 when a definite problem (PROBLEM
 
 Sites: module/build.py's HOOKS (module/gear_hooks.txt and every define-conditional addition, each with its
 condition, read from build.py's source, so the environment's GOG_DEFINES does not hide any), REPLACE_HOOKS,
-MID_EXIT, WORD_PATCHES, LIT_PATCHES, the item bound patches (build.item_patches) and the item box's
-(build.item_box_patches). A hook patches the word at the site; its trampoline calls <name>_c, runs `cmp r0, #0`,
+MID_EXIT, WORD_PATCHES, LIT_PATCHES, the item bound patches (build.item_patches), the item box's
+(build.item_box_patches) and the equipment box's (build.equip_box_patches, EQUIP_SIZE_CALLS: one word each). A hook patches the word at the site; its trampoline calls <name>_c, runs `cmp r0, #0`,
 replays the site and site + 4 (when the call returned 0) and
 goes on at site + 8. REPLACE_HOOKS replay nothing (the function is replaced); a MID_EXIT hook jumps to its exit when
 the call returned nonzero.
@@ -204,6 +204,8 @@ def main():
     words += [(lit, 'literal patch %x (%s)' % (lit, sym_)) for lit, _, sym_ in b.LIT_PATCHES]
     words += [(s, 'item bound patch %x' % s) for s, _, _ in b.item_patches(MEM)]
     words += [(s, 'item box patch %x' % s) for s, _, _ in b.item_box_patches(MEM)]
+    words += [(s, 'equip box patch %x' % s) for s, _, _ in b.equip_box_patches(MEM)]
+    words += [(s, 'equip box size call %x' % s) for s, _ in b.EQUIP_SIZE_CALLS]   # a jump in place of the bl
     wins = sorted([(a, a + 8, 'hook %s %x' % (n, a)) for n, a, _ in hooks] + [(a, a + 4, t) for a, t in words])
     for i, (s0, e0, t0) in enumerate(wins):
         for s1, e1, t1 in wins[i + 1:]:

@@ -98,7 +98,8 @@ HOOKS = [
     ('item_box_load', 0x19A4EC),  # sItemBox's loader (one caller, in 0x3e77b0): slots 2300.. cleared, the file's laid
     ('item_box_new', 0x198DA8),   # sItemBox's new-character init (one caller, 0x5217d0): slots 2300.. cleared
     ('item_box_sort', 0x199AE4),  # sItemBox's sort: 4600 slots, its sorted copy's new place (items.c)
-    ('equip_box_boot', 0x3D9284),  # the boot's creation of sEquipBox (r0 = the object): its heap's room (equipbox.c)
+    ('equip_box_boot', 0x3D9280),  # the boot's creation of sEquipBox, before its ctor (r0 = the object, 0 = no room)
+    ('equip_box_load', 0x14B0B0),  # sEquipBox's loader (one caller, in 0x3e77b0): entries 2000.. cleared, the pair's laid
     ('save_write', 0x877C58),    # 0x877c20 after the mount (r4 = the manager): the split, the mod's file written
     ('save_read', 0x877B60),     # 0x8778cc's common exit (r4 = the manager): the mod's files read
     ('set_action', 0x76154),   # enemy setAction(this, cat, num, mode): diagnostic log of em089 action changes
@@ -682,6 +683,8 @@ if 'TEST_QUEST_RANK' in os.environ.get('GOG_DEFINES', ''):   # test: Stygian's q
 # test TEST_NEXT_ACTION (the AI's next pick from tools/nextact.py): its nextact_pick_c runs from frenzy_pick's hook on
 # the same site (0x85a10, frenzy.c)
 # test TEST_BOX_FILL (itembox.c): every empty Item Box slot up to the character's slot count gets 99 of a vanilla item
+# test TEST_EQUIP_FILL (equipbox.c): every empty Equipment Box entry below the size gets a copy of the box's first piece;
+# test TEST_EQUIP_GATE_OFF (savefile.c): no probe, 2000 entries as on a Switch
 
 # The Item Box at 4600 slots (notes/item-box.md): sItemBox grows in place. The box ({u16 id, s16 count} from +0x1a)
 # runs over GU's sorted copy to +0x47fa, the menus' per-slot flags move into the sort's old scratch (+0x47fa, 4600
@@ -748,6 +751,200 @@ def movw_imm(word, imm):
     """the same `movw rD, #imm16` with another immediate"""
     assert (word & 0x0FF00000) == 0x03000000 and imm < 0x10000, hex(word)
     return (word & 0xFFF0F000) | (imm & 0xF000) << 4 | (imm & 0xFFF)
+
+# The Equipment Box at 4000 entries (notes/equip-box.md "Built"): sEquipBox grows in place, 0x3fbf4 -> 0x73828 B. The
+# hunter box A (+0x1c, 44 B per entry) runs to 4000 entries over its old neighbours, the Palico box B follows it
+# (+0x157dc -> +0x2af9c), the list D (+0x35b7c, 8 B per entry) grows in place over the old F and E, My Sets, the
+# Palico sets and the tail words stay, and the sort's copies C (44 B), the flags F (1 B) and E (8 B per entry) go to
+# a new tail. GU's methods keep their rules: their hunter-box bounds of 2000 become 4000, their loader and saver keep
+# 2000 (GU's file); their size stays GU's formula, which the size calls below change at run time only (the Switch
+# keeps 2000 entries). Every word is asserted against GU's.
+EQUIP_BOX_SIZE = 0x73828
+EQUIP_BOX_PAIRS = [   # (site, second site, GU value, ours): one offset, count or size as movw / movt or add + add
+    (0x140B20, 0x140B24, 0x3FBF4, 0x73828),   # 140afc
+    (0x14134C, 0x141354, 0x157C0, 0x2AF80), (0x14137C, 0x141384, 0x157DC, 0x2AF9C),
+    (0x14139C, 0x1413A0, 0x203BC, 0x3FBF4), (0x1413FC, 0x14140C, 0x3A1D4, 0x6BB30),   # 14133c
+    (0x1414A0, 0x1414A8, 0x35B50, 0x6AB48), (0x1414A4, 0x1414AC, 0xFFFEA840, 0xFFFD5080),
+    (0x1414E4, 0x1414EC, 0x20390, 0x35B50), (0x141500, 0x14150C, 0xFFFEA840, 0xFFFD5080),
+    (0x141504, 0x141510, 0x157B0, 0x2AF70),   # 141494
+    (0x141548, 0x141550, 0x35B50, 0x6AB48), (0x14154C, 0x141554, 0xFFFEA840, 0xFFFD5080),
+    (0x141590, 0x141598, 0x20390, 0x35B50), (0x1415AC, 0x1415B0, 0x157B0, 0x2AF70),   # 14153c
+    (0x141714, 0x141720, 0x157E0, 0x2AFA0), (0x141814, 0x14181C, 0x157DC, 0x2AF9C),
+    (0x141834, 0x141844, 0x3A1D4, 0x6BB30), (0x141868, 0x141874, 0x203BC, 0x3FBF4),   # 141600
+    (0x1419E4, 0x1419E8, 0x157DC, 0x2AF9C),   # 141944
+    (0x141A94, 0x141A98, 0x157DC, 0x2AF9C),   # 141a00
+    (0x141D54, 0x141D5C, 0x157DC, 0x2AF9C), (0x141D74, 0x141D84, 0x3A1D4, 0x6BB30),
+    (0x141DA8, 0x141DB8, 0x203BC, 0x3FBF4),   # 141d30
+    (0x141EF4, 0x141EFC, 0x203BC, 0x3FBF4), (0x141F30, 0x141F40, 0x157E0, 0x2AFA0),
+    (0x141FAC, 0x141FB0, 0x157DC, 0x2AF9C), (0x1420A0, 0x1420A4, 0x157DC, 0x2AF9C),
+    (0x142140, 0x142144, 0x157DC, 0x2AF9C),   # 141df0
+    (0x142218, 0x14221C, 0x157DC, 0x2AF9C),   # 1421b4
+    (0x142284, 0x142294, 0x203BC, 0x3FBF4), (0x142490, 0x14249C, 0x203BC, 0x3FBF4),   # 142268
+    (0x142600, 0x14260C, 0x203BC, 0x3FBF4), (0x142608, 0x142610, 0x157DC, 0x2AF9C),
+    (0x1426C8, 0x1426D0, 0x203BC, 0x3FBF4), (0x1428E0, 0x1428F0, 0x203BC, 0x3FBF4),   # 1424ec
+    (0x14295C, 0x14296C, 0x157DC, 0x2AF9C),   # 142938
+    (0x142A84, 0x142A8C, 0x157DC, 0x2AF9C),   # 142a38
+    (0x142B90, 0x142BA4, 0x157E0, 0x2AFA0),   # 142b5c
+    (0x142CC0, 0x142CD4, 0x157E2, 0x2AFA2),   # 142c88
+    (0x142EAC, 0x142EC0, 0x157DC, 0x2AF9C),   # 142de4
+    (0x1431C8, 0x1431CC, 0x157DC, 0x2AF9C),   # 143160
+    (0x143298, 0x14329C, 0x157DC, 0x2AF9C),   # 1431f8
+    (0x143358, 0x14335C, 0x157DC, 0x2AF9C),   # 1432b8
+    (0x143438, 0x14343C, 0x157DC, 0x2AF9C), (0x1434A8, 0x1434AC, 0x157DC, 0x2AF9C),   # 143390
+    (0x1436A0, 0x1436A4, 0x157DC, 0x2AF9C),   # 14360c
+    (0x14387C, 0x143880, 0x157DC, 0x2AF9C),   # 1437e0
+    (0x143938, 0x14393C, 0x157DC, 0x2AF9C),   # 143894
+    (0x143984, 0x143988, 0x157DC, 0x2AF9C),   # 14394c
+    (0x143E94, 0x143E98, 0x157DC, 0x2AF9C), (0x143F50, 0x143F58, 0x157E0, 0x2AFA0),   # 143e78
+    (0x144164, 0x144168, 0x157DC, 0x2AF9C),   # 1440c8
+    (0x144230, 0x144234, 0x157DC, 0x2AF9C),   # 144190
+    (0x1443D8, 0x1443DC, 0x157DC, 0x2AF9C), (0x144484, 0x144488, 0x157DC, 0x2AF9C),   # 14426c
+    (0x14474C, 0x144750, 0x157DC, 0x2AF9C),   # 1446b8
+    (0x1448EC, 0x1448F4, 0x157E0, 0x2AFA0),   # 144880
+    (0x144AA8, 0x144AB0, 0x157E0, 0x2AFA0),   # 144a48
+    (0x145EF8, 0x145F00, 0x157E0, 0x2AFA0),   # 145e6c
+    (0x1486F8, 0x1486FC, 0x157DC, 0x2AF9C),   # 14864c
+    (0x1488BC, 0x1488C4, 0x3A1CC, 0x6BB28),   # 1488bc
+    (0x148900, 0x148904, 0x3A1CC, 0x6BB28),   # 1488e8
+    (0x14892C, 0x148930, 0x3A1D4, 0x6BB30), (0x1489D0, 0x1489D4, 0x3A1CC, 0x6BB28),
+    (0x148A40, 0x148A44, 0x3A1D0, 0x6BB2C), (0x148A90, 0x148A94, 0x3A1D0, 0x6BB2C),
+    (0x148A9C, 0x148AA8, 0x3A1CE, 0x6BB2A), (0x148AD4, 0x148ADC, 0x3A1D0, 0x6BB2C),
+    (0x148AE8, 0x148AEC, 0x3A1CE, 0x6BB2A), (0x148B1C, 0x148B28, 0x3A1CC, 0x6BB28),   # 148910
+    (0x148D4C, 0x148D50, 0x157DC, 0x2AF9C), (0x148DE8, 0x148DEC, 0x157DC, 0x2AF9C),   # 148c8c
+    (0x148EE0, 0x148EE4, 0x157DC, 0x2AF9C),   # 148e24
+    (0x148FF0, 0x148FF4, 0x157DC, 0x2AF9C), (0x149060, 0x149064, 0x157DC, 0x2AF9C),
+    (0x1490E4, 0x1490E8, 0x157DC, 0x2AF9C),   # 148f00
+    (0x14927C, 0x149280, 0x157DC, 0x2AF9C), (0x149304, 0x149308, 0x157DC, 0x2AF9C),   # 1491e4
+    (0x149380, 0x149390, 0x203BC, 0x3FBF4), (0x1493C4, 0x1493D8, 0x157DC, 0x2AF9C),
+    (0x1494E0, 0x1494E8, 0x157DC, 0x2AF9C), (0x149508, 0x149514, 0x203BC, 0x3FBF4),   # 14935c
+    (0x149668, 0x149678, 0x203BC, 0x3FBF4), (0x1496CC, 0x1496D0, 0x157DC, 0x2AF9C),
+    (0x1498BC, 0x1498C0, 0x203BC, 0x3FBF4), (0x14991C, 0x149920, 0x157DC, 0x2AF9C),
+    (0x14995C, 0x149960, 0x203BC, 0x3FBF4), (0x1499E0, 0x1499EC, 0x203BC, 0x3FBF4),   # 149658
+    (0x149F18, 0x149F1C, 0x399FC, 0x6AB80), (0x149F90, 0x149F94, 0x399FC, 0x6AB80),
+    (0x149FF0, 0x149FF8, 0x399FC, 0x6AB80), (0x14A118, 0x14A124, 0x399FC, 0x6AB80),
+    (0x14A1FC, 0x14A200, 0x399FC, 0x6AB80), (0x14A280, 0x14A284, 0x399FC, 0x6AB80),
+    (0x14A3CC, 0x14A3D0, 0x157DC, 0x2AF9C), (0x14A41C, 0x14A420, 0x399FC, 0x6AB80),
+    (0x14A424, 0x14A428, 0x157E0, 0x2AFA0), (0x14A4BC, 0x14A4C4, 0x157E0, 0x2AFA0),
+    (0x14A514, 0x14A51C, 0x399FC, 0x6AB80), (0x14A58C, 0x14A590, 0x399FC, 0x6AB80),
+    (0x14A604, 0x14A608, 0x399FC, 0x6AB80), (0x14A670, 0x14A674, 0x399FC, 0x6AB80),
+    (0x14A70C, 0x14A714, 0x399FC, 0x6AB80), (0x14A794, 0x14A79C, 0x399FC, 0x6AB80),
+    (0x14A840, 0x14A84C, 0x399FC, 0x6AB80), (0x14A90C, 0x14A918, 0x399FC, 0x6AB80),
+    (0x14A93C, 0x14A948, 0x399FC, 0x6AB80), (0x14A94C, 0x14A950, 0x157DC, 0x2AF9C),
+    (0x14AA48, 0x14AA4C, 0x399FC, 0x6AB80), (0x14AA50, 0x14AA54, 0x157E0, 0x2AFA0),
+    (0x14AAD8, 0x14AADC, 0x399FC, 0x6AB80), (0x14AAE0, 0x14AAE4, 0x157E0, 0x2AFA0),
+    (0x14AB68, 0x14AB6C, 0x399FC, 0x6AB80), (0x14AB70, 0x14AB74, 0x157E0, 0x2AFA0),
+    (0x14ABF8, 0x14ABFC, 0x399FC, 0x6AB80), (0x14AC00, 0x14AC04, 0x157E0, 0x2AFA0),
+    (0x14AC78, 0x14AC7C, 0x399FC, 0x6AB80), (0x14ACF4, 0x14ACF8, 0x399FC, 0x6AB80),
+    (0x14AD58, 0x14AD5C, 0x399FC, 0x6AB80), (0x14ADCC, 0x14ADD0, 0x399FC, 0x6AB80),
+    (0x14AE30, 0x14AE34, 0x399FC, 0x6AB80), (0x14AEA4, 0x14AEA8, 0x399FC, 0x6AB80),
+    (0x14AF24, 0x14AF38, 0x399FC, 0x6AB80),   # 149e6c
+    (0x14B128, 0x14B130, 0x157EC, 0x2AFAC),   # 14b0b0
+    (0x14B234, 0x14B23C, 0x157E0, 0x2AFA0),   # 14b1c4
+    (0x14B790, 0x14B7A0, 0x3FBF4, 0x73828),   # 14b6ac
+    (0x3D9270, 0x3D9278, 0x3FBF4, 0x73828),   # 3d8ad4
+    (0x5B6CBC, 0x5B6CC8, 0x203C0, 0x3FBF8), (0x5B6D74, 0x5B6D7C, 0x399FC, 0x6AB80),   # 5b6c78
+    (0x5B7128, 0x5B712C, 0x203BC, 0x3FBF4), (0x5B7134, 0x5B713C, 0x399FC, 0x6AB80),   # 5b7088
+    (0x5B7788, 0x5B7790, 0x399FC, 0x6AB80),   # 5b7744
+    (0x5B9234, 0x5B9240, 0x399FC, 0x6AB80),   # 5b91e0
+    (0x661778, 0x66177C, 0x399FC, 0x6AB80), (0x661970, 0x661974, 0x399FC, 0x6AB80),   # 660c80
+    (0x6623E0, 0x6623E4, 0x399FC, 0x6AB80),   # 6620bc
+    (0x663C98, 0x663CA4, 0x203C0, 0x3FBF8),   # 663bac
+    (0x6E0E10, 0x6E0E28, 0x203C6, 0x3FBFE), (0x6E0E60, 0x6E0E64, 0x203BC, 0x3FBF4),
+    (0x6E0FDC, 0x6E0FE4, 0x203BC, 0x3FBF4),   # 6e0c44
+    (0x708A94, 0x708A98, 0x399FC, 0x6AB80),   # 708258
+    (0x72475C, 0x724760, 0x399FC, 0x6AB80),   # 723ea0
+]
+EQUIP_BOX_BOUNDS = [(s, 2000, 4000) for s in (   # mov / cmp #2000 over the hunter box (notes/equip-box.md bounds)
+    0x1413C0, 0x141458, 0x1417F8, 0x14186C, 0x141D38, 0x141DAC, 0x141EF8, 0x142288, 0x142460, 0x1424D4, 0x142528,
+    0x1428E4, 0x145798, 0x148888, 0x148B0C, 0x14966C, 0x149938, 0x1499D0, 0x149A20, 0x149AC0, 0x3E8768, 0x3E9054,
+    0x3E905C, 0x3E9088)] + [(s, 16000, 32000) for s in (0x141418, 0x141850, 0x141D90, 0x14893C)] + [
+    (0x1488F4, 124, 249)]   # E's getter 0x1488e8: index >> 4 <= 124 (index < 2000)
+# The size: 0x525878(sUserInfo) = p (box upgrades), the hunter box 1000 + 200 x (p + f). Each live call of it for
+# the hunter box (kind 0) or for either box (shared: the multiplier register, 200 or 100) becomes a jump to its own
+# trampoline (equip_size_asm): GU's function, then equipbox.c equip_size_c(p, sUserInfo, multiplier), which returns
+# 5 + 2p + f for a 4000-entry hunter box (2000 + 400 x (p + f)), else p; back at the call + 4. Calls whose result is
+# dropped (18) and the Palico box's own (39) stay GU's (tools/study/equip_box_scan.py formula).
+EQUIP_SIZE_FN = 0x525878
+EQUIP_SIZE_CALLS = [(s, None) for s in (   # kind 0: multiplier 200
+    0x140F88, 0x141688, 0x1416E4, 0x141E4C, 0x1427E4, 0x1429F8, 0x142B28, 0x142C44, 0x142D9C, 0x143110, 0x1439D0,
+    0x144BAC, 0x144C3C, 0x1456FC, 0x145844, 0x1458B8, 0x1459E4, 0x145A54, 0x145ADC, 0x145B20, 0x145C38, 0x145D80,
+    0x145DD0, 0x146D60, 0x14914C, 0x149810, 0x149878, 0x1499A4, 0x149B88, 0x149CF0, 0x149D78, 0x149E00, 0x14A1C4,
+    0x14A750, 0x14A804, 0x14A8F0, 0x14ACB8, 0x14AD20, 0x14AD90, 0x14ADF8, 0x14AE68, 0x14AEEC, 0x14AF78, 0x14AFC0)] + [
+    (0x141930, 4), (0x1419AC, 9), (0x141A5C, 6), (0x143260, 10), (0x143320, 10), (0x1433F0, 6), (0x14345C, 8),
+    (0x143664, 7), (0x143838, 7), (0x1438FC, 9), (0x14412C, 7), (0x1441F8, 9), (0x1442C0, 6), (0x144394, 7),
+    (0x144444, 7), (0x14450C, 7), (0x144714, 5), (0x1486C0, 6), (0x148D04, 11), (0x148DA4, 10), (0x148EA0, 8),
+    (0x148F5C, 4), (0x149024, 5), (0x149244, 4), (0x14A068, 4), (0x14A314, 5), (0x14A384, 5)]   # shared: rN
+EQUIP_SIZE_HOOKS = [('eqsize_%x' % s, s) for s, _ in EQUIP_SIZE_CALLS]   # their hook window entries
+
+
+def is_arm_imm(x):
+    return any(((x << 2 * r) | (x >> (32 - 2 * r))) & 0xFFFFFFFF < 256 if r else x < 256 for r in range(16))
+
+
+def split_imm(v):
+    """v as a + b, b an ARM modified immediate and a one (two adds, as GU has them) or else its negation (a sub)"""
+    for sub in (0, 1):
+        for k in range(0, 32, 2):
+            for b in (v & ~((1 << k) - 1), ((v >> k) + 1 << k) & 0xFFFFFFFF):
+                a = (v - b) & 0xFFFFFFFF
+                if is_arm_imm(b) and not sub and is_arm_imm(a): return a, b
+                if is_arm_imm(b) and sub and is_arm_imm(-a & 0xFFFFFFFF): return a - (1 << 32), b
+    raise ValueError('%#x: no add / sub pair' % v)
+
+
+def equip_box_patches(img):
+    """(site, old, new) words of the 4000-entry box: EQUIP_BOX_PAIRS and EQUIP_BOX_BOUNDS, each asserted against
+    GU's word (the size calls are hook window entries: checked here)"""
+    word = lambda a: struct.unpack_from('<I', img, a)[0]
+    imm16 = lambda w: (w >> 4) & 0xF000 | w & 0xFFF
+    with16 = lambda w, v: (w & 0xFFF0F000) | (v & 0xF000) << 4 | (v & 0xFFF)
+
+    def addsub(w):                                   # add / sub rD, rN, #imm (AL) -> its signed immediate
+        assert (w & 0xFFE00000) in (0xE2800000, 0xE2400000), hex(w)
+        r, x = (w >> 8) & 15, w & 0xFF
+        x = ((x >> 2 * r) | (x << (32 - 2 * r))) & 0xFFFFFFFF if r else x
+        return x if (w >> 21) & 15 == 4 else -x
+
+    out = []
+    for a, b, gu, ours in EQUIP_BOX_PAIRS:
+        wa, wb = word(a), word(b)
+        if (wa & 0x0FF00000) == 0x03000000:          # movw / movt of one register
+            assert (wb & 0x0FF00000) == 0x03400000 and (wa ^ wb) & 0xF000 == 0, 'equip box pair %x %x' % (a, b)
+            assert imm16(wa) | imm16(wb) << 16 == gu, 'equip box pair %x: %#x' % (a, imm16(wa) | imm16(wb) << 16)
+            out += [(a, wa, with16(wa, ours & 0xFFFF)), (b, wb, with16(wb, ours >> 16))]
+            continue
+        assert (addsub(wa) + addsub(wb)) & 0xFFFFFFFF == gu and (wb >> 16) & 15 == (wa >> 12) & 15, \
+            'equip box pair %x %x' % (a, b)                 # add + add: the first's result into the second
+        for site, w, v in zip((a, b), (wa, wb), split_imm(ours)):
+            out.append((site, w, arm_imm((w & ~0x01E00000) | (4 if v >= 0 else 2) << 21, abs(v))))
+    for site, gu, ours in EQUIP_BOX_BOUNDS:
+        w = word(site)
+        assert (w & 0xFDE00000) in (0xE1A00000, 0xE1400000) and w & 0x02000000 and arm_imm(w, gu) == w, \
+            'equip box bound %x: %08x' % (site, w)    # mov / cmp #imm
+        out.append((site, w, arm_imm(w, ours)))
+    for site, _ in EQUIP_SIZE_CALLS:
+        w = word(site)
+        off = w & 0xFFFFFF
+        assert (w & 0xFF000000) == 0xEB000000 and site + 8 + 4 * (off - (off & 0x800000) * 2) == EQUIP_SIZE_FN, \
+            'equip box size call %x: %08x' % (site, w)
+    return out
+
+
+def equip_size_asm():
+    """the size calls' trampolines (EQUIP_SIZE_CALLS), each entered from its call's site through the hook window
+    with lr free (the call would have set it), r0 = sUserInfo; GU's function, equip_size_c, back at the call + 4"""
+    out = ['    .pushsection .data.hookret, "aw"', '    .align 2',
+           'equip_size_gu: .word %s' % main_ref(EQUIP_SIZE_FN), '    .popsection']
+    for site, reg in EQUIP_SIZE_CALLS:
+        name = 'eqsize_%x' % site
+        out += ['    .global %s_tramp' % name, '    .hidden %s_tramp' % name, '    .align 2', '%s_tramp:' % name,
+                '    push    {r0, r1}', '    ldr     ip, .L%s_gu' % name, '.L%s_pc:' % name, '    add     ip, pc, ip',
+                '    ldr     ip, [ip]', '    blx     ip', '    pop     {r1, r2}',
+                '    mov     r2, %s' % ('#200' if reg is None else 'r%d' % reg), '    bl      equip_size_c']
+        t, d = jump_main(name, 'ret', site + 4)
+        out += t + ['.L%s_gu: .word equip_size_gu - (.L%s_pc + 8)' % (name, name)]
+        out += ['    .pushsection .data.hookret, "aw"', '    .align 2'] + d + ['    .popsection']
+    return '\n'.join(out) + '\n'
 
 
 def item_patches(img):
@@ -1204,7 +1401,7 @@ def main():
             sys.exit('hook %s at %x: inside the first 0x%x bytes of %x, checked by a Forge plugin (PLUGIN_CHECKED)'
                      % (name, site, PLUGIN_CHECKED[f], f))
         inc.append(trampoline(img, name, site))
-    open(os.path.join(OUT, 'hooks.inc'), 'w').write('\n'.join(inc) + '\n')
+    open(os.path.join(OUT, 'hooks.inc'), 'w').write('\n'.join(inc) + '\n' + equip_size_asm())
     open(os.path.join(OUT, 'layout.inc'), 'w').write('    .equ MAIN_GAP, 0x%x\n' % MAIN_GAP)
     open(os.path.join(OUT, 'tables.S'), 'w').write(reg_tables_asm(img))
     errs = alloc.check()
@@ -1256,7 +1453,7 @@ def main():
         syms = link([])
         win = syms['__hookwin']
         entries, used = [], set()
-        for name, site in HOOKS:
+        for name, site in HOOKS + EQUIP_SIZE_HOOKS:
             off = (site + 8 - MAIN_GAP - win) % HOOKWIN_SPAN
             k = 0
             while (off + k * HOOKWIN_SPAN) in used: k += 1          # two sites with the same residue: next window
@@ -1266,7 +1463,7 @@ def main():
         if max(e[0] for e in entries) < windows * HOOKWIN_SPAN: break
         windows += 1
     syms2 = link([(off, name) for off, name, _ in entries])
-    for k in [n + '_tramp' for n, _ in HOOKS] + ['__hookwin']:
+    for k in [n + '_tramp' for n, _ in HOOKS + EQUIP_SIZE_HOOKS] + ['__hookwin']:
         if syms2[k] != syms[k]: sys.exit('hook entry window: %s moved between the two links' % k)
     syms = syms2
     neon_check(elf)
@@ -1288,7 +1485,7 @@ def main():
         if delta > 0x10: sys.exit('literal %x: expected %s (+small), got target %x' % (lit, sym, use + 8 + old))
         new = (MODULE_BASE + syms[sym] - MAIN_BASE + delta - (use + 8)) & 0xFFFFFFFF
         recs += struct.pack('>IH', lit + 0x100, 4) + struct.pack('<I', new)
-    for site, old, new in WORD_PATCHES + item_patches(img) + item_box_patches(img):
+    for site, old, new in WORD_PATCHES + item_patches(img) + item_box_patches(img) + equip_box_patches(img):
         if struct.unpack_from('<I', img, site)[0] != old: sys.exit('word patch %x: unexpected original' % site)
         recs += struct.pack('>IH', site + 0x100, 4) + struct.pack('<I', new)
     p = 0

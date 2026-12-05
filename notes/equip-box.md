@@ -156,7 +156,8 @@ module BSS (the module's own memory limit on Switch not known, G).
   (S: no store to +4 / +8 found in 0x7bbaf8..0x7bd900): no peak kept, so the low-water mark needs a hook on every
   allocation (TEST_HEAP_LOG). The boot line prints both counters: 0 / 0 confirms it.
 - **What is logged** (module/equipbox.c):
-  - Boot, hook `equip_box_boot` at 0x3d9284 (the `str r0, [r4, #0x64]` after sEquipBox's ctor in sFestaMain's ctor,
+  - Boot, hook `equip_box_boot` at 0x3d9284 (phase 1a; since phase 2 at 0x3d9280 with the object's own line, "Built")
+    (the `str r0, [r4, #0x64]` after sEquipBox's ctor in sFestaMain's ctor,
     r0 = the object; always on): GU's own allocation call (vtable +0x20, the DTI's id) asks for 0x73814 B, the
     object at 4000 entries, next to everything GU holds then, and frees it at once:
     `mhgu-de: heap: boot: sEquipBox at <p> (261108 B) from allocator <i> (<heap>, vtable <vt>); a 473108-B block (the
@@ -374,3 +375,105 @@ Open for the runtime phase:
 Go, with the corrections: the size hook must tell the two boxes apart (return-address table plus the multiplier
 register at the 27 shared calls), and the memory growth is a relayout of five regions (about 330 words), not one
 array. The one condition before building: the heap must hold +212,000 B, or the object moves to a module block.
+
+## Built (phase 2: the runtime)
+
+**Memory** (module/build.py `EQUIP_BOX_PAIRS`, `EQUIP_BOX_BOUNDS`; C for every word, each asserted against GU's): the
+object grows in place on every platform, 0x3fbf4 -> 0x73828 B (473,128 B, +212,020), still from GU's heap.
+
+| Region | GU | Built |
+|---|---|---|
+| A hunter box | +0x1c, 2000 x 44 | +0x1c, 4000 x 44 (to +0x2af9c) |
+| B Palico box | +0x157dc | +0x2af9c (to +0x35b7c) |
+| D list | +0x35b7c, 2000 x 8 | +0x35b7c, 4000 x 8 (to +0x3d87c) |
+| My Sets, Palico sets, tail | +0x3e04c.. +0x3fbf4 | unchanged |
+| C sort copies | +0x203bc | +0x3fbf4, 4000 x 44 (to +0x6ab74) |
+| F flags | +0x399fc | +0x6ab80, 4000 x 1 (12 B of padding before it: the offset's two adds encode) |
+| E index list | +0x3a1cc, 16000 B | +0x6bb28, 32000 B (to the end) |
+
+313 words: 142 two-word sites (B 61, C 23, F 36, E 13; the object size at 0x140b20, 0x3d9270, 0x14b790; the A / C
+entry count 0x14134c and the dtors' -88000 counts and A's last entry), each as movw / movt or as two adds as GU has
+them (`split_imm`: no site needed a sub), and 29 bounds: 24 x 2000 -> 4000, 4 x 16000 -> 32000 (E's bytes) and
+0x1488f4 `cmp r3, #124` -> 249 in E's getter 0x1488e8 (index >> 4 <= 124: a bound the phase 0 scan missed, C). GU's
+loader / saver keep 2000 (GU's file); the Palico sort 0x149374 keeps its 2000 (C's and D's first 2000 entries as scratch for the Palico box's 1000, its C base moved, C). The scan's "gap 0x200" at
++0x3de4c was wrong: E is 16000 B to +0x3e04c and the four "gap" hits are My Sets addresses with a negative load
+offset (0x142854, 0x146d20, 0x147b90, 0x147e70, C). Phase 1's "(S)" bounds: 0x149658 runs over C / D, both branches: the hunter one indexes A (+0x1c, multiplier 200 at 0x1499a4), the Palico one skips D's 0xffff, which its own clear (0x14966c, now 4000) puts in every entry, so 4000 is right for both (C); 0x145798 is a 2000-count loop with a 44 B stride, which only the hunter box has (S).
+
+**The size** (`EQUIP_SIZE_CALLS`, equipbox.c `equip_size_c`): each of the 71 live calls of 0x525878 for the hunter box
+(44 kind 0) or for either box (27 shared, the multiplier register named) is redirected: the call's word becomes the
+hook window jump into its own trampoline, which calls GU's function, then `equip_size_c(p, sUserInfo, multiplier)`
+(`5 + 2p + f` when the multiplier is 200 and the live character's box has 4000 entries, else p) and returns to the
+call + 4. The 18 dead calls and the Palico box's own 39 stay GU's. The gate per character: savefile.c
+`save_equip_big()` = the platform gate at 4000 and the live character's pair not blocked.
+
+Measured under unicorn (instructions per call, GU's function included; the window's `add pc` / `b` add 2 to both
+modified rows):
+
+| Call | GU | one entry hook at 0x525878 (A) | redirected calls (built) |
+|---|---|---|---|
+| hunter box size 0x1418e0(box, 0), 4000 entries | 30 | 134 | 64 |
+| the same, 2000 entries (gate off) | 30 | 133 | 59 |
+| Palico box size 0x1418e0(box, 1) (same call, multiplier 100) | 26 | 122 | 43 |
+| sItemBox's slot count 0x198f04 (no box of ours) | 23 | 109 | 23 |
+
+A costs every one of the 202 calls about 100 instructions, sItemBox's 4600-slot loops included (they recompute the
+count per slot); the redirect costs nothing to the 131 calls that are not the box's and about 30 to the box's. Same
+correctness (both tables are the scan's classification asserted by the build); the redirect needs no
+return-address search and no naked wrapper, and it also covers the three shared calls where a hook after the call
+cannot go (0x141930, 0x14a068, 0x14a314: a branch lands on the call + 8). Words: 71 window jumps (no other word)
+against one hook and an 89-entry table.
+
+**Hooks**: `equip_box_boot` moved to 0x3d9280, before the ctor: 0x140b38 is a tail call into the allocator with no
+check, and the ctor 0x14133c (its base ctor 0x887810 first) writes through a 0 at once (C), so a failed allocation is a
+boot crash; the hook logs it loudly just before (`could NOT be allocated ... a crash at boot`), else the object's line
+and the heap line. `equip_box_load` at 0x14b0b0's entry: entries 2000..3999 cleared with GU's clear 0xdac14, given the
+pair's 36 B in GU's loader's fields (2, 2, 2, 6, 24 B at +4; the vtable and +0x28 untouched) or zeros, and GU's
+per-entry step 0xddd48 each. The order inside 0x3e77b0 (C): item box 0x19a4ec, 0x19e0ac, sUserInfo 0x51dbb4,
+sEquipBox 0x14b0b0 (0x3e7800), 0x3f8de0, 0x1979b0, sPlayer 0x2755f0 (0x3e783c): the size formula is valid and the
+entries are laid before sPlayer looks the worn gear up. No new-character hook: 0x141600 clears every hunter entry with
+0xdac14 itself in both modes (its bound 0x1417f8 is now 4000), and the live box's claim is the item box's hook
+(0x5217d0 calls 0x141600 then 0x198da8, unconditionally, C at 0x5219b4 / 0x5219cc).
+
+**The pair in savefile.c** (gate on only; notes/mod-save-format.md "In the module"):
+
+- Buffers: one block of 681,216 B from sEquipBox's heap (equipbox.c `equipbox_alloc`) at the first read whose probe
+  says 4000: the taken file per slot and a spare (4 x 96 KiB), the entries per slot as packed and the parse's entries
+  (4 x 72,000). No room: 2000 entries for the session, logged, the pair files untouched.
+- Read (0x877b60): both files of each slot into the slot's buffer and the spare, `ms_eq_pick` on the slot as read,
+  the taken one kept (`to`, `seq`, leftover). A file that exists but can't be read, or a pick of -2, blocks the slot's
+  pair until the game closes.
+- Pack: the live box's entries 2000.. (equipbox.c `equipbox_live`) for a slot of the live character (the item box's
+  `s_box_owner` rule), else the slot's taken file's entries when its link is the slot's, else none.
+- Write (0x877c58), for every marked slot first: the link before anything (D10's test, `linked_before`); the pair's
+  split; the file not taken written (created once at 96 KiB) and committed alone (CommitSaveData 0x13f0db4, its PLT
+  slot's import resolved, C) when its content (bytes 24..) differs from the taken file's or it is a leftover; the slot
+  then gets the replacements and names the file holding its entries (the taken one when nothing was written or the
+  write failed). Nothing past 1999 and no pair: nothing. Then the main files as before, so they stay in GU's commit.
+- Parse: the main merge, then `ms_eq_merge` with its journal after the main one (one `ms_restore` at 0x3e0e64); its
+  entries go to the loader hook (`save_parsed_eq`). A refused merge blocks the slot's pair.
+- Blocked slot: neither merged nor written, the character's box at 2000 entries (`save_equip_big`), so nothing put past
+  1999 that session is lost unsaved.
+
+**Switches** (install.sh): `TEST_EQUIP_FILL` (each character load: every empty entry below the size gets a copy of the
+box's first piece, GU's per-entry step run; the log counts those past 1999), `TEST_EQUIP_GATE_OFF` (no probe, 2000
+entries: the Switch path on a PC).
+
+**Log lines**: `equip box: entries 2000..3999 cleared, <n> laid from the pair (last <i>)` at each load; `equip box:
+<size> entries (<pages> pages), <h> held, <p> past 1999, <b> past the size` after each parse; `save: slot <k>:
+equipment pair read / merged / ... written and committed / NOT written / blocked`; the heap lines as before.
+
+**Tests**: tools/test_equipbox.py (GU's ctor, dtor, both sizes for every upgrade / flag, the entry getter at the
+edges, E's getter, the loader with the hook, the new-character clear: GU at 2000 against the models, then the
+patched words with the trampolines and equipbox.c compiled, gate on and off); tools/test_savefile.py's pair scenarios
+(the round trip with a worn index past 1999, the alternation, the unchanged save, a stop between the pair's commit and
+GU's write, a slot packed under another character's box, a blocked pair, the gate off, no heap, D10 with a pair). Not
+run by a test: the box screens (sort, filters, the menus' C / F reads): GU's sort needs the equipment data managers.
+
+**Not built**: the installer's view and writes (saves.rs, next phase).
+
+**Playtest risks**: (1) an offset site the scans could not see (a menu reading C / D / F through a pointer it kept, or
+an offset computed by a multiply); (2) the heap at boot (now the real 473,128 B allocation; the boot line says it);
+(3) a brand-new save: GU's first read finds no file, the probe still runs at that read (the hook runs at 0x8778cc's
+common exit), so a first session gets 4000 entries only if that read reaches the hook (S); (4) Recomp's interpreter
+cost of the box's size calls (about 30 instructions per call in the module); (5) third-party plugins reading sEquipBox
+past A at GU's offsets.

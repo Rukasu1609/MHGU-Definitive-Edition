@@ -227,10 +227,17 @@ void save_box_new(void);
 const uint8_t *itembox_ext_live(void);
 void itembox_loaded(void);
 /* savefile.c: the equipment box's entries this session (the platform gate, notes/equip-box.md): 4000 where savedata
- * took a 1 MiB file, 2000 where it refused it, 0 before GU's first read of the save */
+ * took a 1 MiB file and the pair's buffers were allocated, 2000 otherwise, 0 before GU's first read of the save */
 uint32_t save_equip_box_entries(void);
-/* equipbox.c: the heap line after a character's parse */
+/* savefile.c: the live character's box has 4000 entries (the gate, and its pair not blocked) */
+int save_equip_big(void);
+/* savefile.c: entries 2000..3999 the parse's pair merge found (MS_EQ_BYTES, GU's file layout); 0 = none */
+const uint8_t *save_parsed_eq(void);
+/* equipbox.c: the box and heap lines after a character's parse (and the TEST_EQUIP_FILL fill); the live box's
+ * entries 2000..3999 in GU's file layout (MS_EQ_BYTES); a block from sEquipBox's heap (0 = no room) */
 void equipbox_loaded(void);
+void equipbox_live(uint8_t *out);
+void *equipbox_alloc(uint32_t size);
 
 /* bgm.c: a monster's own battle theme (2 sequences of its own STQR), registered from its class registration */
 struct port_bgm {

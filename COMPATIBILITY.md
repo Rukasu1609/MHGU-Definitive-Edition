@@ -92,13 +92,20 @@ In practice:
   Switch Axe Amped), and the build refuses any hook or patch inside them. Plugin authors: open an issue with your
   plugin's table of addresses and checked bytes, and it gets added. A plugin that checks a word the mod itself
   changes (such as the item count) should accept the mod's value too.
+- **Cheats and plugins that read or write the Equipment Box in memory**: to make room for 4000 hunter pieces, the
+  mod moves the Palico box and the box's sort and menu data further back in memory, on every platform (a Switch
+  included, where the box stays at 2000). Hunter pieces 0 to 1999 stay where GU keeps them. A cheat code or plugin
+  aimed at the Palico box, or at the box past piece 1999, at GU's addresses now hits other data. Cheats that patch
+  GU's code elsewhere, and save editors, aren't affected.
 
 ## Saves
 
 Everything the mod adds to a character (items, gear, quests, Notes) is stored in its own file, `mhgu_de_<slot>.bin`,
 next to GU's `system` and `system_backup`. GU's own files keep vanilla data only, so a save editor or another mod
-reading `system` sees a vanilla character: the added things aren't there. The format is in
-[`notes/mod-save-format.md`](notes/mod-save-format.md), with a reference reader in
+reading `system` sees a vanilla character: the added things aren't there. On PC and emulators, hunter Equipment
+Box pieces 2000 to 3999 go to two more files per character, `mhgu_de_<slot>_eq0.bin` and `_eq1.bin` (written in
+turn). A piece past 1999 that the hunter wears or keeps in a My Set has a stand-in in `system`: a weapon below 2000,
+or no piece. The format is in [`notes/mod-save-format.md`](notes/mod-save-format.md), with a reference reader in
 [`tools/modsave.py`](tools/modsave.py).
 
 ## Online
