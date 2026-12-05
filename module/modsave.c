@@ -467,9 +467,10 @@ int ms_link(const uint8_t *slot, uint32_t *link, uint32_t *gen, uint32_t *state)
 void ms_set_link(uint8_t *slot, uint32_t link, uint32_t gen, uint32_t state)
 {
     uint8_t *p = slot + MS_RESERVED;
+    if (!same(p, LINK_MAGIC, 4)) p[13] = p[14] = p[15] = 0;     /* else the pair's name stays */
     cpy(p, LINK_MAGIC, 4);
     wr32(p + 4, link); wr32(p + 8, gen);
-    p[12] = (uint8_t)state; p[13] = p[14] = p[15] = 0;
+    p[12] = (uint8_t)state;
 }
 
 /* ---------------------------------------------------------------------------------------------- merge */
@@ -683,4 +684,162 @@ int ms_merge(uint8_t *slot, uint8_t *ext, const uint8_t *f, uint32_t len, const 
     st->aside = 0;
     for (i = 0; i + 4 <= as.n; i += 4 + rd16(aside + i + 2)) st->aside++;
     return 0;
+}
+
+/* ---------------------------------------------------------------------------------------------- the equipment pair */
+
+#define PAST(b) ((b) != NONE && (b) >= EQBOX_N)
+
+int ms_eq_split(uint8_t *slot, const uint8_t *entries, uint32_t link, uint32_t seq, uint8_t *file, uint32_t cap,
+                int clean)
+{
+    struct out w = { file, cap, MS_HEADER, 0, slot, clean };
+    uint32_t worn[7], k, j, c = 0, n = 0, got = NONE, starter = 0;
+    uint8_t e[ENTRY], b[2];
+    for (k = 0; entries && k < MS_EQ_N; k++)
+        if (any(entries + ENTRY * k, ENTRY)) n = k + 1;
+    if (cap < MS_HEADER + ENTRY * n) return -1;
+    cpy(file + MS_HEADER, entries, ENTRY * n);
+    w.n += ENTRY * n;
+    for (k = 0; k < 7; k++) worn[k] = rd16(slot + WORN + 2 * k);
+    /* the worn weapon: a vanilla one below 2000 of its class, of any class, a starter in the first empty entry, none */
+    if (PAST(worn[0])) {
+        uint32_t i = worn[0] - EQBOX_N, cls;
+        zero(e, ENTRY);
+        kind_of(entries && i < MS_EQ_N ? entries + ENTRY * i : e, &cls);
+        for (int pass = 0; pass < 2 && got == NONE; pass++)
+            for (j = 0; j < EQBOX_N; j++)
+                if (kind_of(slot + EQBOX + ENTRY * j, &c) == 3 && !entry_added(slot + EQBOX + ENTRY * j) &&
+                    (pass || c == cls)) {
+                    got = j;
+                    break;
+                }
+        if (got == NONE) {
+            for (j = 0; j < EQBOX_N && any(slot + EQBOX + ENTRY * j, ENTRY); j++) ;
+            if (j < EQBOX_N) got = j, starter = 1;
+        }
+        wr16(b, got);
+        put_bytes(&w, WORN, 2, b);
+    }
+    wr16(b, NONE);
+    for (k = 1; k < 7; k++)
+        if (PAST(worn[k])) put_bytes(&w, WORN + 2 * k, 2, b);
+    if (starter) {
+        starter_entry(e);
+        put_bytes(&w, EQBOX + ENTRY * got, ENTRY, e);
+    }
+    if (got != NONE) {
+        uint8_t cb;
+        if (starter) c = STARTER_CLASS;
+        else kind_of(slot + EQBOX + ENTRY * got, &c);
+        cb = (uint8_t)c;
+        for (k = 0; k < 2; k++)
+            if (slot[WEAPON_CLASS[k]] != cb) put_bytes(&w, WEAPON_CLASS[k], 1, &cb);
+    }
+    /* the slot header's copies of the replaced pieces */
+    for (k = 0; k < 7; k++) {
+        uint32_t o = WORN_CACHE + 44 * k + 4;
+        if (!PAST(worn[k])) continue;
+        if (k || got == NONE) zero(e, ENTRY);
+        else if (starter) starter_entry(e);
+        else entry_clean(slot + EQBOX + ENTRY * got, e);
+        if (!same(e, slot + o, ENTRY)) put_bytes(&w, o, ENTRY, e);
+    }
+    /* My Sets */
+    for (k = 0; k < MYSET_N; k++)
+        for (j = 0; j < 7; j++) {
+            uint32_t o = MYSETS + MYSET * k + 0x30 + 2 * j, d = MYSETS + MYSET * k + 0x3E + 6 * j;
+            if (!PAST(rd16(slot + o))) continue;
+            wr16(b, NONE);
+            put_bytes(&w, o, 2, b);
+            if (any(slot + d, 6)) {
+                zero(e, 6);
+                put_bytes(&w, d, 6, e);
+            }
+        }
+    if (w.left) return -1;
+    if (clean) {
+        uint32_t l, g, st;
+        if (!ms_link(slot, &l, &g, &st)) ms_set_link(slot, link, 0, MS_FULL);
+        slot[MS_RESERVED + 13] = (uint8_t)seq;
+        slot[MS_RESERVED + 14] = (uint8_t)(seq >> 8);
+        slot[MS_RESERVED + 15] = (uint8_t)(seq >> 16);
+    }
+    file[0] = 'M'; file[1] = 'H'; file[2] = 'E'; file[3] = 'Q';
+    wr16(file + 4, 1); wr16(file + 6, 0); wr32(file + 8, w.n);
+    wr32(file + 16, link); wr32(file + 20, seq); wr16(file + 24, n); wr16(file + 26, 0); wr32(file + 28, 0);
+    wr32(file + 12, ms_fnv(file + 16, w.n - 16, ms_fnv(file, 12, 0x811C9DC5u)));
+    return (int)w.n;
+}
+
+int ms_eq_parse(const uint8_t *f, uint32_t len, uint32_t *used, uint32_t *link, uint32_t *seq, uint32_t *n)
+{
+    if (!f || len < MS_HEADER || f[0] != 'M' || f[1] != 'H' || f[2] != 'E' || f[3] != 'Q' || rd16(f + 4) != 1)
+        return -1;
+    uint32_t u = rd32(f + 8), c = rd16(f + 24), o;
+    if (u < MS_HEADER || u > len || rd32(f + 12) != ms_fnv(f + 16, u - 16, ms_fnv(f, 12, 0x811C9DC5u))) return -1;
+    if (c > MS_EQ_N || MS_HEADER + ENTRY * c > u) return -1;
+    for (o = MS_HEADER + ENTRY * c; o < u; o += 4 + rd16(f + o + 2)) {   /* bytes records only, inside the slot */
+        if (o + 10 > u) return -1;
+        uint32_t at = rd32(f + o + 4), m = rd16(f + o + 8);
+        if (f[o] != K_BYTES || rd16(f + o + 2) != 6 + 2 * m || o + 10 + 2 * m > u || at > MS_SLOT_SIZE ||
+            m > MS_SLOT_SIZE - at)
+            return -1;
+    }
+    *used = u; *link = rd32(f + 16); *seq = rd32(f + 20); *n = c;
+    return 0;
+}
+
+int ms_eq_merge(uint8_t *slot, uint8_t *entries, const uint8_t *f, uint32_t len, uint8_t *journal, uint32_t jcap,
+                uint32_t *jlen, struct ms_stats *st)
+{
+    uint32_t used, link, seq, n, o;
+    struct jrn jr = { journal, jcap, 0, 0 };
+    *jlen = 0;
+    zero((uint8_t *)st, sizeof *st);
+    if (ms_eq_parse(f, len, &used, &link, &seq, &n)) return -1;
+    cpy(entries, f + MS_HEADER, ENTRY * n);
+    zero(entries + ENTRY * n, ENTRY * (MS_EQ_N - n));
+    for (o = MS_HEADER + ENTRY * n; o < used; o += 4 + rd16(f + o + 2)) {
+        uint32_t at = rd32(f + o + 4), m = rd16(f + o + 8);
+        const uint8_t *orig = f + o + 10, *van = orig + m;
+        if (same(slot + at, orig, m)) continue;
+        if (!same(slot + at, van, m)) { st->kept++; continue; }    /* changed without the pair: GU's wins */
+        if (!jsave(&jr, slot, at, m)) {
+            ms_restore(slot, journal, jr.n);
+            return -2;
+        }
+        cpy(slot + at, orig, m);
+        st->placed++;
+    }
+    *jlen = jr.n;
+    return 0;
+}
+
+int ms_eq_pick(const uint8_t *slot, const uint8_t *f0, uint32_t n0, const uint8_t *f1, uint32_t n1, uint32_t *out)
+{
+    const uint8_t *f[2] = { f0, f1 };
+    uint32_t len[2] = { n0, n1 }, seq[2], cand[2], link, gen, state, used, l, n, i, name = 0, bad = 0;
+    int linked = ms_link(slot, &link, &gen, &state), pick = -1, exact = 0;
+    if (linked) name = rd32(slot + MS_RESERVED + 12) >> 8;
+    uint32_t top = name;
+    for (i = 0; i < 2; i++) {
+        cand[i] = 0;
+        if (!f[i]) continue;
+        if (ms_eq_parse(f[i], len[i], &used, &l, &seq[i], &n)) { bad = 1; continue; }
+        cand[i] = linked && l == link;
+        if (!cand[i]) continue;
+        if (seq[i] > top) top = seq[i];
+        if (name && seq[i] == name && !exact) pick = (int)i, exact = 1;
+    }
+    for (i = 0; !exact && i < 2; i++)                   /* no name, or a name no file has: the newest */
+        if (cand[i] && (pick < 0 || seq[i] > seq[pick])) pick = (int)i;
+    out[1] = top + 1;
+    if (!exact && name && bad) {                        /* the named one may be the file that can't be read */
+        out[0] = out[2] = 0;
+        return -2;
+    }
+    out[0] = pick < 0 ? 0 : 1 - (uint32_t)pick;
+    out[2] = pick >= 0 && cand[out[0]] && seq[out[0]] > seq[pick];
+    return pick;
 }

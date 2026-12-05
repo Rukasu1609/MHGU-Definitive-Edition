@@ -102,7 +102,9 @@ staying in GU's slot, link "split". Without the extension it is "full" as before
 ## The link record
 
 GU's slot keeps 16 bytes of the reserved block (sUserInfo +0x3684, file 0x50BE): "MHDL", u32 link ID, u32
-generation, u8 state, 3 x 0. State 1 = split (the file holds the rest), 2 = full (the last save could not write the
+generation, u8 state, u24 the equipment pair's name (the sequence of the pair file the slot was saved with, 0 = none:
+"The equipment pair" below; zero before it, and a release before it writes zeros there). Writing the link record keeps
+those three bytes when the slot is linked already. State 1 = split (the file holds the rest), 2 = full (the last save could not write the
 file: GU's slot holds everything, the file is stale and never merged on top), 3 = full with the Item Box's slots
 2300.. in a file: GU's slot holds everything else, and the file of the link and of exactly that generation holds
 the extension as it was when the slot was packed (only that record is read from it; another generation: nothing).
@@ -123,6 +125,103 @@ One algorithm for every case. Gear first, so that references follow a piece that
 The exact case (GU's slot unchanged since the split: its hash matches) places every record where it was:
 `merge(split(x)) == x` byte for byte, tools/modsave.py test. A restored save that still holds added things
 merges the same way: what is already there counts once.
+
+## The equipment pair (entries 2000..3999)
+
+The equipment box holds 4000 entries on PC and emulators (notes/equip-box.md: the gate, 2000 on a Switch); GU's slot
+keeps its 2000 (0x62EE). Entries 2000..3999 live in two files per character, `mhgu_de_<slot>_eq0.bin` and
+`_eq1.bin`, written alternately, each in its own commit just before GU's save (not in GU's commit: no file of 72 KB
+goes into a Switch's journal, and the pair never depends on the main file being written). The main file and its
+records are unchanged.
+
+| Offset | Size | |
+|---|---|---|
+| 0 | 4 | "MHEQ" |
+| 4 | 2 | version 1 (a reader refuses any other: never merged, never overwritten) |
+| 6 | 2 | flags, 0 |
+| 8 | 4 | bytes used, header included |
+| 12 | 4 | FNV-1a 32 of bytes 0..11 and 16..used (plain: no reader before this magic exists to refuse it) |
+| 16 | 4 | link ID (the character's, as in the main file) |
+| 20 | 4 | sequence: the pair's own counter, + 1 at each pair write, named by GU's slot (24 bits) |
+| 24 | 2 | N: the last entry holding any byte + 1 (0..2000) |
+| 26 | 2 + 4 | 0 |
+| 32 | 36 N | entries 2000..2000+N-1, each the 36 B of GU's own file layout (the saver 0x14b1c4: 2, 2, 2, 6, 24 B) |
+| 32 + 36 N | | bytes records (kind 3 of the main file: u32 offset, u16 n, the n original bytes, the n bytes GU's slot got): the box indexes past 1999 GU's slot lost, below |
+
+Each file is created at 96 KiB (`EQ_FILE_SIZE`; the largest is 82,890 B: 72,032 of entries, 10,858 of records) and
+only the bytes in use are written. An empty pair (N = 0, no record) is 32 B: it is written when a character that had
+a pair has nothing past 1999 any more.
+
+**No index past 1999 in GU's slot.** Vanilla GU's player loader takes an index past its box as a null entry and
+copies it (0x2755f0 -> 0x143894, which returns 0 past the size and for 0xFFFF; the loader tests 0xFFFF first and
+copies an empty entry then, C), and a core from before the pair has a 2000-entry box. So the pair's split (run on the
+slot as packed, before the main split) replaces every index past 1999 and keeps the originals in the pair file, never
+in the main file (the main file may not be written at all: "full", one file per commit, and a release before the pair
+would put its bytes records back):
+
+| Where | GU's slot gets |
+|---|---|
+| worn armor and talisman (0x23B39 + 2k, k = 1..6) | none (0xFFFF) |
+| the worn weapon (0x23B39) | as for an added weapon: a vanilla weapon below 2000 of its class, else of any class, else a starter weapon (class 1, ID 1) in the first empty entry below 2000 (a bytes record of that entry); with none of those (the first 2000 full, none a vanilla weapon), none: the loader takes 0xFFFF as an empty entry (C), where the main split's added-weapon case stays "full" |
+| the weapon class (0x240, 0x23B47) | the replacement's class (unchanged for none) |
+| the slot header's copy of a replaced piece (0x10C + 44k + 4) | the weapon's replacement (the starter, or the vanilla weapon without added jewels), else zero |
+| My Sets (0x208C8 + 0x88 s + 0x30 + 2j) | none, and the decoration copies (+0x3E + 6j) zero |
+
+One record per changed field, so each goes back alone. The pair's split makes the link record when the slot has
+none (state "full", generation 0: a character whose only mod data is past 1999 has no main file; "full" keeps a stale
+main file from ever being merged, here and in older releases) and writes the name. The main split then never sees an
+index past 1999 (and never touches one: it tests `< 2000`); it keeps the name, and its slot hash includes it.
+
+**The merge**, after the main merge (the main merge's `moved` never applies past 1999): each record goes back where
+GU's slot still holds what the split gave it; where it holds something else (the player changed it on a Switch or
+without the mod) GU's wins. The entries go to the box's own indexes 2000.., which GU never sees.
+
+**Which file**: the valid files of the slot's link; the one whose sequence GU's slot names; else the newest (no name:
+a release before the pair saved the slot; a name no file has: an older GU save restored); none when the slot has no
+link record (a new character over a deleted one's files: their link differs too). A name in no valid file while one
+file can't be read (damaged, or a newer version: it may be the named one) blocks: that slot's pair is neither merged
+nor written this session. The next write goes to the file not taken, with a sequence past every one seen (and the
+name); it is written when its content differs from the file taken, or when the file it overwrites is newer than the
+one taken (a leftover whose GU save never committed: overwritten at the next save even when nothing changed, so the
+newest file is always one a GU save named).
+
+**A save** (gate on, a slot packed): (a) the pair's split; when it is to be written, the file not taken gets it and is
+committed; (b) GU writes `system` (and the main file in the same commit) and commits; (c) `system_backup` the same.
+The slot names the new sequence from (a) on, in both GU files (same image).
+
+| The game stops | On disk | The next load takes | |
+|---|---|---|---|
+| before or during (a) | the other file old or torn, both GU files name S | S (a torn file fails its check word) | the last complete save |
+| between (a) and (b) | S + 1 written, never named | S; S + 1 is a leftover, the next save overwrites it | the last complete save |
+| during (b) | GU's commit is whole or nothing | S or S + 1, as `system` names it | consistent |
+| between (b) and (c) | `system` names S + 1, `system_backup` S | S + 1; `system_backup` (read when `system` is damaged) S, untouched until the next save's (a) | each GU file with its own pair |
+| after (c) | both name S + 1 | S + 1 | the new save |
+| the pair could not be written at (a) | GU's slot gets the replacements, keeps naming S | S | logged: entries changed since S are in no file (the live box keeps them for the next save); its records apply where they still match |
+
+Around a save:
+
+- The title's re-pack of all three slots (0x3e7f90 / 0x3e8254): a pair is written only when its content changed.
+- The main file "full" (not written, or a second file in one commit): the pair does not depend on it; GU's slot has
+  the replacements in every state.
+- A Switch (gate off): the pair is never read, written or deleted; the name stays in the link record (written with
+  the name kept), the replacements stay in GU's slot (a Switch never had an index past 1999); back on PC the named
+  file is taken and each record goes back where GU's slot still holds the replacement.
+- The mod removed: GU copies the reserved block raw, so the name survives vanilla saves; with the mod back, the named
+  file. An older core writes zeros to the name: the newest file is taken, which is right because an older core can
+  neither see nor move entries past 1999. Wrong only if a crash between (a) and (b) is followed by an older core's
+  save before any save of this one (the leftover is then the newest).
+- An older GU save restored next to newer pair files: exact when the save is one pair write back (two files); older,
+  the newest (best effort: a piece moved since may show twice, none is lost; JKSV restores every file of the save, so
+  this needs a hand-copied `system`).
+
+**The installer's view** (to build): GU's slot with its main file merged as today, then `eq_pick` on GU's slot as on
+disk with the two files beside the opened file (blocked: the save is blocked, as for a damaged main file), the taken
+file merged into the view after the main file (the steps and the cleaning reach entries 2000.. as they reach the
+first 2000). A character it writes gets the pair's split on the view first (before the main split), the pair written
+to `to` with `seq` when changed or leftover, padded to `EQ_FILE_SIZE`, into every copy's folder before GU's file, and
+both pair files in the backup. An installer before the pair never reads, writes or deletes them; its writes zero the
+name (the newest is then taken), but its steps and cleaning miss entries 2000..: the release with the 4000-entry box
+raises `installer_min`.
 
 ## In the module (core 3.0.0)
 
@@ -180,5 +279,8 @@ too (a removed stack leaves an empty slot: the game's sort closes it).
 (the installer's through `mhgu-de-cli modsave`, built with cargo). `python3 tools/test_savefile.py` runs savefile.c's
 hooks with GU's pack, parse and writes modelled around them: the Item Box's slots 2300.. through another character's
 load, a new character over a deleted one's file, the title's re-pack, the "full" paths and failed writes. `python3 tools/modsave.py check SYSTEM` lists the
-added things a GU file still holds; `unpack FILE` prints a mod file
-as text and `pack TEXT OUT` turns that text back into a file; `split` and `merge` work on copies.
+added things a GU file still holds; `unpack FILE` prints a mod file (or a pair file)
+as text and `pack TEXT OUT` turns that text back into a file; `split` and `merge` work on copies. The equipment pair:
+`tools/modsave.py test` and `tools/test_modsave.py` (the three implementations) run the pair's split on slots with
+worn gear and My Sets past 1999 (each worn weapon fallback), the main split on top of it, both merges back, GU's
+change winning, and every case of the crash table and around it through `eq_pick`.

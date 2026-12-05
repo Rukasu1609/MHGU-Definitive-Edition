@@ -4,7 +4,8 @@ Goal (the maintainer's): twice GU's entries on PC and emulators (MHGU Recomp, Ry
 upgrade or story flag (4000 at most; GU: 1000 + 200 per step = 2000). A real Switch keeps GU's 2000 (about 160 KiB
 free in its save for everything the mod writes). GU's save keeps exactly its 2000 entries; entries 2000..3999 go to
 a mod file per character. This note is the static inventory (phase 0), the design checked against it, the counts,
-the risks and the open items. Built so far (phase 1a): the heap lines and the gate probe.
+the risks and the open items. Built so far: the heap lines and the gate probe (phase 1a), the save format and its
+three implementations, no hook yet (phase 1, "Phase 1: the save format").
 
 GU = MHGU 1.4 main offsets. C = read in code, S = strong inference, G = guess. Scans:
 `tools/study/equip_box_scan.py` (`formula`, `lr`, `offsets`, `bounds`, `kinds`, `loaders`; its docstring names what
@@ -272,10 +273,10 @@ the copies only, as today.
   description 31 at 0x877ed8, C). Emulators store the save in a host folder without the size limit: the create
   succeeds (S for Ryujinx / Eden / Recomp, not checked on each). The gate must be known before the first character
   parse and kept for the session.
-- Commit: the planned own commit after GU's fits the flow (S): GU commits at 0x877ea4 and unmounts at 0x877ff8 when
-  its mount count [r4 + 0xf1c] drops to 0; a hook between them (e.g. 0x877fe0, displaceable) can write the file and
-  call 0x13f0db4 while still mounted. But see "Risks": a second commit opens a window that can lose pieces; with the
-  gate on (no enforced journal) the file can go into GU's own commit, as the 32-KiB mod file does today.
+- Commit: GU commits at 0x877ea4 and unmounts at 0x877ff8 when its mount count [r4 + 0xf1c] drops to 0 (S). The
+  pair (phase 1) is written and committed (0x13f0db4) before GU's write, at the existing write hook 0x877c58 (savedata
+  mounted): its commit never holds GU's file, and a crash between the two commits leaves a file no GU save names
+  (notes/mod-save-format.md, the crash table).
 
 ## Design as verified
 
@@ -286,17 +287,56 @@ the copies only, as today.
    resets / sort bounds to 4000, the object 0x73814. Entries past the size stay empty with the gate off (S: every
    writer searches within the size).
 3. Gate: the probe as planned.
-4. Storage: a per-character file of 2000 x 36 B (72,000 B + header), GU's field order, linked to the mod file's link
-   ID and generation; never overwritten when the gate is off or the file was unreadable this session.
-5. Uninstall: worn gear and My Sets past 1999 get the added-weapon fallback in the split (a vanilla empty entry, else
-   none / the starter weapon; My Sets: none). Required, not optional: vanilla GU's player loader dereferences the
-   worn index unchecked.
+4. Storage: two alternating files per character (the equipment pair, phase 1, notes/mod-save-format.md "The
+   equipment pair"): entries 2000.. in GU's field order, named by GU's slot through the link record's spare bytes;
+   never read, written or deleted with the gate off, never overwritten when it may be the one this session could not
+   read.
+5. Uninstall: no index past 1999 in GU's slot. Worn armor / talisman none, the worn weapon the added-weapon fallback
+   (else none, which the loader takes as an empty entry), My Sets none; the originals in the pair file, not the main
+   file. Required, not optional: vanilla GU's player loader copies from a null entry for an index past its box (C,
+   0x2755f0 / 0x143894).
+
+## Phase 1: the save format
+
+Built (no hook yet): the equipment pair, notes/mod-save-format.md "The equipment pair" (the files, the link record's
+name, the crash table, the uninstall rules, the installer's view):
+
+- tools/modsave.py (the reference): `eq_split` (the pair file, the slot's indexes past 1999 replaced, the link record
+  naming the pair), `eq_parse`, `eq_merge`, `eq_pick` (which file a load takes, where the next write goes, the
+  leftover and blocked cases), `unpack` / `pack` of a pair file; `set_link` keeps the name; `test` runs the pair.
+- module/modsave.c / .h: `ms_eq_split`, `ms_eq_parse`, `ms_eq_merge` (journaled, after the main merge's journal),
+  `ms_eq_pick`; `ms_set_link` keeps the name.
+- installer/core/src/modsave.rs: `eq_split`, `eq_parse`, `eq_merge`, `eq_pick`, `eq_name`; `set_link` keeps the name;
+  mhgu-de-cli `modsave eq-split / eq-merge / eq-pick` for tools/test_modsave.py.
+- The main file is unchanged (the existing regression hashes hold); writing the link record now keeps bytes 13..15
+  when the slot is linked (always zero before).
+
+Open for the runtime phase:
+
+- The write hook (0x877c58), per marked slot with the gate on: note whether the slot was linked before the pair's
+  split (D10's `system_premigration` copy tests "no link and no file", and the pair's split links the slot); the
+  pair's split; the write to `to` with `seq` and its commit when changed or leftover (and never when blocked or the
+  gate is off); then the main split as today. A character with only a pair has state "full" and no main file: the
+  main step's "nothing added, no file" skip keeps it so.
+- Memory: entries 2000.. as packed per slot (3 x 72,000 B, as the Item Box's slots 2300.. are kept per slot), or only
+  the live character's with "a slot packed while the live box is another's keeps its pair"; the taken file per slot
+  for the parse (up to 3 x 82,890 B) or read later. Module BSS beside the static block option ("Growing to 4000").
+- The read hook: both pair files of each slot read and picked after GU's read of `system` / `system_backup`.
+- The parse: the main merge, then `ms_eq_merge` with its journal right after the main one (one `ms_restore` in
+  save_parsed), the entries to the loader hook 0x14b0b0 (A[2000..3999] cleared with 0xdac14, laid field by field,
+  0xddd48 each). A restored worn index past 1999 needs the entries laid and the size at 4000 before sPlayer's loader
+  0x2755f0 runs (0x143894 returns 0 past the size, C at 0x143904): the order inside 0x3e77b0 is to confirm.
+- A blocked slot (a pair file that may be the named one can't be read): nothing merged or written that session;
+  whether that character's box also stays at 2000 entries (else what is put past 1999 that session is saved
+  nowhere) is a choice for the runtime phase.
+- The installer (saves.rs): the view and the writes described in the format note, the backup of both files, and
+  `installer_min` raised by the release that ships the 4000-entry box.
 
 ## Counts
 
-- Hooks: 4 new (0x525878 size; 0x14b0b0 loader; 0x141600 new character; the file write, at GU's write 0x877c58 if in
-  GU's commit, else after the commit, e.g. 0x877fe0), plus the probe in the existing read hook and the snapshot in
-  the existing pack hook; maybe 0x140b38 (static block).
+- Hooks: 3 new (0x525878 size; 0x14b0b0 loader; 0x141600 new character), the pair's write and commit in the existing
+  write hook 0x877c58, the probe in the existing read hook and the snapshot in the existing pack hook; maybe 0x140b38
+  (static block).
 - Patch words (S, before the encoding check): about 147 offset sites (B 69, C 29, F 36, E 13), mostly two words,
   so about 290; about 35 for the bounds, the ctor / dtor counts and the save-area strip; 6 for the size. About 330
   words (the Item Box: 142).
@@ -311,9 +351,9 @@ the copies only, as today.
    pool, computed by a multiply, or an `ldrh` / `strh` split (G). A missed site reads stale data or writes into the
    wrong array.
 3. Interpreter cost of a hook on every size computation, the item box's included (S).
-4. A second commit: between GU's commit and the file's, a piece moved from an index < 2000 to >= 2000 exists in
-   neither committed file (lost if the game stops then). With the file in GU's commit (gate on only) the window does
-   not exist on a host-folder save; Recomp's commit semantics are not known (G).
+4. A second commit: settled by the order (the pair's commit before GU's, GU's slot naming the pair it was saved with:
+   every crash point falls back to a complete save, notes/mod-save-format.md). Assumes each commit is whole or nothing;
+   Recomp's and each emulator's commit semantics are not known (G).
 5. Third-party plugins reading sEquipBox past A at GU's offsets (the Palico box, My Sets via B / C / F) (G); a
    relayout breaks them, unlike the Item Box (whose readers only indexed the box).
 6. The probe's result on hardware (G) and on each emulator (S).
@@ -327,7 +367,7 @@ the copies only, as today.
 - 0x141d30 / 0x141df0 (callers 0x681f50): what reset they are (G).
 - sPastEquipBox 0x6a8a10 / the MHX import 0x14b2c8 (from 0x6a96c0): fills the hunter box from an MHX save with its
   own 1000 / 300 constants; bounded by its own counts, untouched by the design (S).
-- The installer's reader (installer/vendor/mhgu-save, tools/modsave.py) needs the new file too.
+- The installer's view of the pair (saves.rs): "Phase 1", open items.
 
 ## Go / no-go
 

@@ -655,13 +655,16 @@ pub fn link(slot: &[u8]) -> Option<Link> {
     (&p[..4] == LINK_MAGIC).then(|| Link { id: rd32(p, 4), generation: rd32(p, 8), state: p[12] })
 }
 
+/// Bytes 13..15 (the equipment pair's name, `eq_name`) are kept when the slot is linked already.
 pub fn set_link(slot: &mut [u8], l: Link) {
     let p = &mut slot[RESERVED..RESERVED + LINK_N];
+    if &p[..4] != LINK_MAGIC {
+        p[13..16].fill(0);
+    }
     p[..4].copy_from_slice(LINK_MAGIC);
     wr32(p, 4, l.id);
     wr32(p, 8, l.generation);
     p[12] = l.state;
-    p[13..16].fill(0);
 }
 
 // ------------------------------------------------------------------------------------------ merge
@@ -907,6 +910,233 @@ pub fn merge(slot: &mut [u8], f: &[u8], q: &[Quest]) -> Option<(Stats, Vec<u8>, 
     Some((st, aside, ext))
 }
 
+// ------------------------------------------------------------------------------------------ the equipment pair
+
+/// The equipment box's entries 2000..3999 (notes/equip-box.md): in `mhgu_de_<slot>_eq0.bin` / `_eq1.bin`, written
+/// alternately, each in its own commit before GU's; GU's slot never holds them.
+pub const EQ_N: usize = 2000;
+/// Their bytes: GU's 36-B file layout of each entry.
+pub const EQ_BYTES: usize = ENTRY * EQ_N;
+/// Each pair file's fixed size: the largest file fits.
+pub const EQ_FILE_SIZE: usize = 0x18000;
+
+/// A pair file's header fields.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EqHeader {
+    pub used: usize,
+    pub link: u32,
+    pub seq: u32,
+    pub n: usize,
+}
+
+/// Which pair file a load takes, and where the next write goes (`eq_pick`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EqPick {
+    /// 0 = `_eq0`, 1 = `_eq1`, None: no file of the character's
+    pub pick: Option<usize>,
+    /// the file the next write goes to, and its sequence
+    pub to: usize,
+    pub seq: u32,
+    /// that file is newer than the one taken (its GU save never committed): write it at the next save even unchanged
+    pub leftover: bool,
+    /// the name GU's slot holds is in no valid file and some file can't be read: merge nothing, write nothing
+    pub blocked: bool,
+}
+
+/// The sequence of the pair file GU's slot was saved with, 0 = none (a release from before the pair writes zeros).
+pub fn eq_name(slot: &[u8]) -> u32 {
+    if link(slot).is_some() { rd32(slot, RESERVED + 12) >> 8 } else { 0 }
+}
+
+/// The pair file of a slot as packed and the entries 2000..3999 (`EQ_BYTES`; None: empty): every box index past 1999
+/// in the worn gear and My Sets is replaced (tools/modsave.py eq_split), the originals kept in the file. With `clean`
+/// the slot gets the replacements and its link record (made "full", generation 0, when it has none) names `seq`. Run
+/// before `split`.
+pub fn eq_split(slot: &mut [u8], entries: Option<&[u8]>, link_id: u32, seq: u32, clean: bool) -> Vec<u8> {
+    assert_eq!(slot.len(), SLOT_SIZE);
+    let zero = [0u8; ENTRY];
+    let ent = |i: usize| entries.filter(|_| i < EQ_N).map_or(&zero[..], |x| &x[ENTRY * i..ENTRY * (i + 1)]);
+    let n = (0..EQ_N).rev().find(|&i| any(ent(i))).map_or(0, |i| i + 1);
+    let past = |b: u32| b != NONE && b as usize >= EQBOX_N;
+    let worn: Vec<u32> = (0..7).map(|k| rd16(slot, WORN + 2 * k)).collect();
+    // the worn weapon: a vanilla one below 2000 of its class, of any class, a starter in the first empty entry, none
+    let (mut got, mut starter) = (NONE, false);
+    if past(worn[0]) {
+        let cls = kind_of(ent(worn[0] as usize - EQBOX_N)).1;
+        let vanilla = |j: usize, same: bool| {
+            let (k, c) = kind_of(&slot[EQBOX + ENTRY * j..]);
+            k == 3 && !entry_added(&slot[EQBOX + ENTRY * j..]) && (!same || c == cls)
+        };
+        let found = (0..EQBOX_N).find(|&j| vanilla(j, true)).or_else(|| (0..EQBOX_N).find(|&j| vanilla(j, false)));
+        got = match found {
+            Some(j) => j as u32,
+            None => match (0..EQBOX_N).find(|&j| !any(&slot[EQBOX + ENTRY * j..EQBOX + ENTRY * (j + 1)])) {
+                Some(j) => {
+                    starter = true;
+                    j as u32
+                }
+                None => NONE,
+            },
+        };
+    }
+    let cls = if starter {
+        STARTER_CLASS
+    } else if got != NONE {
+        kind_of(&slot[EQBOX + ENTRY * got as usize..]).1
+    } else {
+        0
+    };
+    let copy0 = if got == NONE {
+        [0u8; ENTRY]
+    } else if starter {
+        starter_entry()
+    } else {
+        entry_clean(&slot[EQBOX + ENTRY * got as usize..])
+    };
+    let mut w = Out { f: vec![0u8; HEADER], cap: usize::MAX, left: 0, slot, clean };
+    for i in 0..n {
+        w.f.extend_from_slice(ent(i));
+    }
+    let none = (NONE as u16).to_le_bytes();
+    if past(worn[0]) {
+        w.bytes(WORN, &(got as u16).to_le_bytes());
+    }
+    for k in 1..7 {
+        if past(worn[k]) {
+            w.bytes(WORN + 2 * k, &none);
+        }
+    }
+    if starter {
+        w.bytes(EQBOX + ENTRY * got as usize, &starter_entry());
+    }
+    if got != NONE {
+        for &o in &WEAPON_CLASS {
+            if w.slot[o] as u32 != cls {
+                w.bytes(o, &[cls as u8]);
+            }
+        }
+    }
+    // the slot header's copies of the replaced pieces
+    for k in (0..7).filter(|&k| past(worn[k])) {
+        let o = WORN_CACHE + 44 * k + 4;
+        let v = if k == 0 { copy0 } else { [0u8; ENTRY] };
+        if v[..] != w.slot[o..o + ENTRY] {
+            w.bytes(o, &v);
+        }
+    }
+    // My Sets
+    for m in 0..MYSET_N {
+        for j in 0..7 {
+            let (o, d) = (MYSETS + MYSET * m + 0x30 + 2 * j, MYSETS + MYSET * m + 0x3E + 6 * j);
+            if past(rd16(w.slot, o)) {
+                w.bytes(o, &none);
+                if any(&w.slot[d..d + 6]) {
+                    w.bytes(d, &[0; 6]);
+                }
+            }
+        }
+    }
+    if clean {
+        if link(w.slot).is_none() {
+            set_link(w.slot, Link { id: link_id, generation: 0, state: FULL });
+        }
+        w.slot[RESERVED + 13..RESERVED + 16].copy_from_slice(&seq.to_le_bytes()[..3]);
+    }
+    let mut f = w.f;
+    let used = f.len() as u32;
+    f[0..4].copy_from_slice(b"MHEQ");
+    wr16(&mut f, 4, 1);
+    wr32(&mut f, 8, used);
+    wr32(&mut f, 16, link_id);
+    wr32(&mut f, 20, seq);
+    wr16(&mut f, 24, n as u32);
+    let c = fnv(&f[16..], fnv(&f[..12], BASIS));
+    wr32(&mut f, 12, c);
+    f
+}
+
+/// The pair file's header, when it is a valid file of this version (bytes records only, each inside the slot).
+pub fn eq_parse(f: &[u8]) -> Option<EqHeader> {
+    if f.len() < HEADER || &f[..4] != b"MHEQ" || rd16(f, 4) != 1 {
+        return None;
+    }
+    let (u, n) = (rd32(f, 8) as usize, rd16(f, 24) as usize);
+    if u < HEADER || u > f.len() || rd32(f, 12) != fnv(&f[16..u], fnv(&f[..12], BASIS)) {
+        return None;
+    }
+    if n > EQ_N || HEADER + ENTRY * n > u {
+        return None;
+    }
+    let mut o = HEADER + ENTRY * n;
+    while o < u {
+        if o + 10 > u {
+            return None;
+        }
+        let (at, m) = (rd32(f, o + 4) as usize, rd16(f, o + 8) as usize);
+        if f[o] != K_BYTES || rd16(f, o + 2) as usize != 6 + 2 * m || o + 10 + 2 * m > u || at + m > SLOT_SIZE {
+            return None;
+        }
+        o += 10 + 2 * m;
+    }
+    Some(EqHeader { used: u, link: rd32(f, 16), seq: rd32(f, 20), n })
+}
+
+/// Run after `merge`: the file's entries (`EQ_BYTES`) and its records back where GU's slot still holds what the split
+/// gave it (`placed`, else `kept`: GU's wins), or None when `f` is not a valid file.
+pub fn eq_merge(slot: &mut [u8], f: &[u8]) -> Option<(Stats, Vec<u8>)> {
+    assert_eq!(slot.len(), SLOT_SIZE);
+    let h = eq_parse(f)?;
+    let mut ents = f[HEADER..HEADER + ENTRY * h.n].to_vec();
+    ents.resize(EQ_BYTES, 0);
+    let mut st = Stats::default();
+    let mut o = HEADER + ENTRY * h.n;
+    while o < h.used {
+        let (at, m) = (rd32(f, o + 4) as usize, rd16(f, o + 8) as usize);
+        let (orig, van) = (&f[o + 10..o + 10 + m], &f[o + 10 + m..o + 10 + 2 * m]);
+        o += 10 + 2 * m;
+        if slot[at..at + m] == *orig {
+            continue;
+        }
+        if slot[at..at + m] != *van {
+            st.kept += 1;
+            continue;
+        }
+        slot[at..at + m].copy_from_slice(orig);
+        st.placed += 1;
+    }
+    Some((st, ents))
+}
+
+/// Which pair file a load takes (`files` = `_eq0`, `_eq1`, None: no file) and where the next write goes: the valid
+/// files of the slot's link, the one GU's slot names, else the newest (tools/modsave.py eq_pick).
+pub fn eq_pick(slot: &[u8], files: [Option<&[u8]>; 2]) -> EqPick {
+    let (l, name) = (link(slot), eq_name(slot));
+    let mut bad = false;
+    let hd: Vec<Option<EqHeader>> = files
+        .iter()
+        .map(|f| {
+            let h = f.and_then(eq_parse);
+            bad |= f.is_some() && h.is_none();
+            h.filter(|h| l.is_some_and(|l| l.id == h.link))
+        })
+        .collect();
+    let seq = |i: usize| hd[i].map_or(0, |h| h.seq);
+    let exact = (0..2).find(|&i| hd[i].is_some() && name != 0 && seq(i) == name);
+    let mut pick = exact;
+    for i in (0..2).filter(|&i| exact.is_none() && hd[i].is_some()) {
+        if pick.is_none_or(|p| seq(i) > seq(p)) {
+            pick = Some(i);
+        }
+    }
+    let top = (0..2).filter(|&i| hd[i].is_some()).map(seq).fold(name, u32::max);
+    if exact.is_none() && name != 0 && bad {
+        return EqPick { pick: None, to: 0, seq: top + 1, leftover: false, blocked: true };
+    }
+    let to = pick.map_or(0, |p| 1 - p);
+    let leftover = pick.is_some_and(|p| hd[to].is_some() && seq(to) > seq(p));
+    EqPick { pick, to, seq: top + 1, leftover, blocked: false }
+}
+
 /// A file ready to write: the bytes in use, then zeros up to `FILE_SIZE` (the size the game creates it at and never
 /// grows: its write fails past the end).
 pub fn padded(f: &[u8]) -> Vec<u8> {
@@ -1073,5 +1303,29 @@ mod tests {
         assert_eq!(records(&f, f.len()).iter().map(|r| r.0).collect::<Vec<_>>(), [K_EXT]);
         g[RESERVED..RESERVED + LINK_N].fill(0);
         assert!(g == w, "everything else stays in GU's slot");
+    }
+
+    #[test]
+    fn the_equipment_pair_leaves_no_index_past_1999_and_comes_back() {
+        let mut ents = vec![0u8; EQ_BYTES];
+        wr16(&mut ents, ENTRY * 500, 7 + 4); // entry 2500: a weapon of class 4
+        wr16(&mut ents, ENTRY * 500 + 2, 30);
+        let orig = synthetic();
+        let mut s = orig.clone();
+        wr16(&mut s, WORN, 2500);
+        wr16(&mut s, MYSETS + 0x30 + 2, 2600);
+        let packed = s.clone();
+        let f = eq_split(&mut s, Some(&ents), 7, 3, true);
+        assert_eq!((rd16(&s, WORN), rd16(&s, MYSETS + 0x30 + 2)), (1, NONE), "the GU weapon of the class, none");
+        assert_eq!(eq_name(&s), 3);
+        let (mf, _) = split(&mut s, None, &Q, 7, 1, &[], FILE_SIZE, true).unwrap();
+        assert_eq!(eq_name(&s), 3, "the main split keeps the name");
+        merge(&mut s, &mf, &Q).unwrap();
+        let (st, back) = eq_merge(&mut s, &f).unwrap();
+        assert!(back == ents && st.kept == 0);
+        s[RESERVED..RESERVED + LINK_N].copy_from_slice(&packed[RESERVED..RESERVED + LINK_N]);
+        assert!(s == packed, "merge(split) == the slot as packed");
+        let p = eq_pick(&s, [Some(&f), None]);
+        assert_eq!((p.pick, p.to, p.seq), (None, 0, 1), "the link record put back: unlinked, nothing taken");
     }
 }

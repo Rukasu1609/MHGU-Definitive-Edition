@@ -216,6 +216,9 @@ fn main() {
         // the mod's save files, one slot at a time, for tools/test_modsave.py (the three implementations compared):
         //   modsave split SLOT QUESTS LINK GENERATION FILE_OUT SLOT_OUT [--compute] [--ext EXT]   exit 5: not split
         //   modsave merge SLOT FILE QUESTS SLOT_OUT [EXT_OUT]                                         prints the counts
+        //   modsave eq-split SLOT ENTRIES LINK SEQ FILE_OUT SLOT_OUT [--compute]    the equipment pair (- = no entries)
+        //   modsave eq-merge SLOT FILE SLOT_OUT ENTRIES_OUT                                           prints the counts
+        //   modsave eq-pick SLOT FILE0 FILE1                                     (- = no file) prints the pick as JSON
         // SLOT = one character's bytes (modsave::SLOT_SIZE), QUESTS = JSON [[list index, quest ID], ...]
         Some("modsave") => modsave_cmd(&args[1..]),
         _ => usage(),
@@ -264,6 +267,34 @@ fn modsave_cmd(a: &[String]) {
                 st.kept,
                 st.aside,
                 aside.len()
+            );
+        }
+        Some("eq-split") if a.len() >= 7 => {
+            let mut slot = read(&a[1]);
+            let ents = (a[2] != "-").then(|| read(&a[2]));
+            let clean = !a.iter().any(|x| x == "--compute");
+            let f = modsave::eq_split(&mut slot, ents.as_deref(), num(&a[3]), num(&a[4]), clean);
+            write(&a[5], &f);
+            write(&a[6], &slot);
+        }
+        Some("eq-merge") if a.len() >= 5 => {
+            let mut slot = read(&a[1]);
+            let (st, ents) =
+                modsave::eq_merge(&mut slot, &read(&a[2])).unwrap_or_else(|| fail("not a valid file".into()));
+            write(&a[3], &slot);
+            write(&a[4], &ents);
+            println!("{{\"placed\": {}, \"kept\": {}}}", st.placed, st.kept);
+        }
+        Some("eq-pick") if a.len() >= 4 => {
+            let f: Vec<Option<Vec<u8>>> = a[2..4].iter().map(|p| (p != "-").then(|| read(p))).collect();
+            let p = modsave::eq_pick(&read(&a[1]), [f[0].as_deref(), f[1].as_deref()]);
+            println!(
+                "{{\"pick\": {}, \"to\": {}, \"seq\": {}, \"leftover\": {}, \"blocked\": {}}}",
+                p.pick.map_or("null".into(), |i| i.to_string()),
+                p.to,
+                p.seq,
+                p.leftover,
+                p.blocked
             );
         }
         _ => usage(),

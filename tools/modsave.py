@@ -9,7 +9,7 @@ mhgu-save crate). GU's own table counts (v1.4) decide what is added; nothing dep
   python3 tools/modsave.py check SYSTEM                       added things left in each slot of a GU `system` file
   python3 tools/modsave.py split SYSTEM OUTDIR                 (on copies) GU's file cleaned + mhgu_de_N.bin per slot
   python3 tools/modsave.py merge SYSTEM DIR OUT                 the files of DIR merged back into a copy of SYSTEM
-  python3 tools/modsave.py unpack FILE                          a mod file as text (lossless)
+  python3 tools/modsave.py unpack FILE                          a mod file (or an equipment pair file) as text
   python3 tools/modsave.py pack TEXT OUT                        text back to a file (the check word recomputed)
   python3 tools/modsave.py test [SYSTEM]                        round trips (synthetic, and SYSTEM's slots if given)
 """
@@ -78,6 +78,14 @@ K_ITEM, K_GEAR, K_BYTES, K_REGION, K_BITS, K_QUESTS, K_ASIDE, K_EXT = 1, 2, 3, 4
 KIND_NAMES = {K_ITEM: 'item', K_GEAR: 'gear', K_BYTES: 'bytes', K_REGION: 'region', K_BITS: 'bits',
               K_QUESTS: 'quests', K_ASIDE: 'aside', K_EXT: 'ext'}
 STORES = ('box', 'pouch', 'loadout')
+
+# the equipment box's entries 2000..3999 (notes/equip-box.md): two alternating files per character,
+# mhgu_de_<slot>_eq0.bin and _eq1.bin, each written in its own commit before GU's; the link record's bytes 13..15 name
+# the one GU's slot was saved with (its sequence)
+EQ_MAGIC, EQ_VERSION = b'MHEQ', 1
+EQ_N = 2000                     # entries 2000..3999: no GU byte holds them
+EQ_BYTES = EQ_N * ENTRY         # GU's 36-B file layout of each (the saver 0x14b1c4)
+EQ_FILE_SIZE = 0x18000          # created once at this size (the largest: 72,032 B of entries, 10,858 B of records)
 
 
 def fnv(data, h=0x811C9DC5):
@@ -437,7 +445,7 @@ def split(slot, quests, link, generation, aside=(), budget=FILE_SIZE, clean=True
         if HEADER + len(body) + len(a) <= budget: body += a
         else: left += 1
     if clean:
-        slot[RESERVED:RESERVED + LINK_N] = LINK_MAGIC + struct.pack('<IIB3x', link, generation, SPLIT)
+        set_link(slot, link, generation, SPLIT)
     h = fnv(bytes(slot)) if clean else 0
     return finish(body, link, generation, h, VERSION if xp is None else VERSION_EXT), left
 
@@ -459,6 +467,18 @@ def link_of(slot):
     b = bytes(slot[RESERVED:RESERVED + LINK_N])
     if b[:4] != LINK_MAGIC: return None
     return struct.unpack_from('<IIB', b, 4)
+
+
+def set_link(slot, link, generation, state):
+    """the link record; bytes 13..15 (the equipment pair's name, eq_name) kept when the slot is linked already"""
+    name = bytes(slot[RESERVED + 13:RESERVED + 16]) if link_of(slot) else bytes(3)
+    slot[RESERVED:RESERVED + LINK_N] = LINK_MAGIC + struct.pack('<IIB', link, generation, state) + name
+
+
+def eq_name(slot):
+    """the sequence of the equipment pair file GU's slot was saved with, 0 = none (also after a core from before the
+    pair saved the slot: it writes zeros there)"""
+    return int.from_bytes(slot[RESERVED + 13:RESERVED + 16], 'little') if link_of(slot) else 0
 
 
 # ------------------------------------------------------------------------------------------------ read a file
@@ -568,6 +588,158 @@ def merge(slot, f, quests):
         elif k != K_GEAR:
             st['aside'].append(rec(k, p, fl))                     # a kind this version doesn't know: kept
     return st
+
+
+# ------------------------------------------------------------------------------------------------ the equipment pair
+
+def eq_split(slot, entries, link, seq, clean=True):
+    """the pair file of a slot (a bytearray, as packed) and the equipment box's entries 2000..3999 (EQ_BYTES; None:
+    empty). Every box index past 1999 in GU's slot is replaced, the original kept in the file as a bytes record (offset,
+    n, original, what GU's slot got): vanilla GU's player loader takes an index past its box as a null entry (0x2755f0
+    -> 0x143894 returns 0, C), and a core from before the pair never reads this file. Worn armor and talisman: none.
+    The worn weapon: as an added one in the main split, a vanilla weapon below 2000 of its class, else of any class,
+    else a starter weapon in the first empty entry, and the weapon class bytes follow; with none of those, none (the
+    loader takes 0xFFFF as an empty entry, C). The slot header's copy of a replaced piece: the replacement's, else
+    zero. My Sets: the index none, its decoration copies zero. With clean the slot gets these, and the link record
+    (made "full" with generation 0 when the slot has none: no main file yet) names seq. Runs before the main split, so
+    it never sees an index past 1999; the main split never touches indexes past 1999."""
+    s, recs = slot, []
+    ents = bytes(entries) if entries else bytes(EQ_BYTES)
+
+    def put(o, v):
+        recs.append(rec(K_BYTES, struct.pack('<IH', o, len(v)) + bytes(s[o:o + len(v)]) + bytes(v)))
+        if clean: s[o:o + len(v)] = v
+
+    def past(b): return b != NONE and b >= EQBOX_N
+    def entry(j): return bytes(s[EQBOX + ENTRY * j: EQBOX + ENTRY * (j + 1)])
+    worn = [u16(s, WORN + 2 * k) for k in range(7)]
+    got, starter = NONE, False
+    if past(worn[0]):
+        i = worn[0] - EQBOX_N
+        cls = kind_of(ents[ENTRY * i: ENTRY * (i + 1)] if i < EQ_N else bytes(ENTRY))[1]
+        for same in (True, False):
+            got = next((j for j in range(EQBOX_N) if kind_of(entry(j))[0] == 'weapon' and not entry_added(entry(j))
+                        and (not same or kind_of(entry(j))[1] == cls)), NONE)
+            if got != NONE: break
+        if got == NONE:
+            got = next((j for j in range(EQBOX_N) if not any(entry(j))), NONE)
+            starter = got != NONE
+        put(WORN, struct.pack('<H', got))
+    for k in range(1, 7):
+        if past(worn[k]): put(WORN + 2 * k, struct.pack('<H', NONE))
+    if starter: put(EQBOX + ENTRY * got, starter_entry())
+    if got != NONE:
+        c = STARTER[0] if starter else kind_of(entry(got))[1]
+        for o in WEAPON_CLASS:
+            if s[o] != c: put(o, bytes([c]))
+    for k in range(7):
+        if not past(worn[k]): continue
+        o = WORN_CACHE + 44 * k + 4
+        v = bytes(ENTRY) if k or got == NONE else starter_entry() if starter else entry_clean(entry(got))
+        if v != bytes(s[o:o + ENTRY]): put(o, v)
+    for m in range(MYSET_N):
+        for j in range(7):
+            o, d = MYSETS + MYSET * m + 0x30 + 2 * j, MYSETS + MYSET * m + 0x3E + 6 * j
+            if not past(u16(s, o)): continue
+            put(o, struct.pack('<H', NONE))
+            if any(s[d:d + 6]): put(d, bytes(6))
+    n = max((i + 1 for i in range(EQ_N) if any(ents[ENTRY * i: ENTRY * (i + 1)])), default=0)
+    if clean:
+        if not link_of(s): set_link(s, link, 0, FULL)
+        s[RESERVED + 13:RESERVED + 16] = (seq & 0xFFFFFF).to_bytes(3, 'little')
+    return eq_finish(link, seq, n, ents, b''.join(recs))
+
+
+def eq_finish(link, seq, n, ents, recs):
+    body = bytes(ents[:ENTRY * n]) + recs
+    head = EQ_MAGIC + struct.pack('<HHI', EQ_VERSION, 0, HEADER + len(body))
+    tail = struct.pack('<IIHHI', link, seq, n, 0, 0) + body
+    return head + struct.pack('<I', fnv(tail, fnv(head))) + tail
+
+
+def eq_parse(f):
+    """(header dict, entries EQ_BYTES, [(offset, original, GU's)]) or raises ValueError. Only bytes records exist in
+    version 1: anything else is refused, as a newer version is (never merged, never overwritten: eq_pick)"""
+    if len(f) < HEADER or f[:4] != EQ_MAGIC: raise ValueError('not a pair file')
+    ver, _, used, word = struct.unpack_from('<HHII', f, 4)
+    if ver != EQ_VERSION: raise ValueError('version %d' % ver)
+    if used < HEADER or used > len(f): raise ValueError('bad size %d' % used)
+    if word != fnv(f[16:used], fnv(f[:12])): raise ValueError('check word')
+    link, seq, n = struct.unpack_from('<IIH', f, 16)
+    if n > EQ_N or HEADER + ENTRY * n > used: raise ValueError('entries %d' % n)
+    recs, o = [], HEADER + ENTRY * n
+    while o < used:
+        if o + 10 > used: raise ValueError('truncated record')
+        k, _, ln, at, m = struct.unpack_from('<BBHIH', f, o)
+        if k != K_BYTES or ln != 6 + 2 * m or o + 4 + ln > used or at + m > SLOT_SIZE: raise ValueError('bad record')
+        recs.append((at, bytes(f[o + 10:o + 10 + m]), bytes(f[o + 10 + m:o + 10 + 2 * m])))
+        o += 4 + ln
+    ents = bytes(f[HEADER:HEADER + ENTRY * n]) + bytes(ENTRY * (EQ_N - n))
+    return dict(version=ver, used=used, link=link, seq=seq, n=n), ents, recs
+
+
+def eq_merge(slot, f):
+    """a pair file back: (entries EQ_BYTES, placed, kept). Run after the main merge. Each record goes back where GU's
+    slot still holds what the split gave it (else GU's wins: the player changed it without the pair, e.g. on a Switch
+    or without the mod); the entries are the box's own 2000.., which GU never sees"""
+    _, ents, recs = eq_parse(f)
+    placed = kept = 0
+    for o, orig, van in recs:
+        cur = bytes(slot[o:o + len(orig)])
+        if cur == orig: continue
+        if cur != van: kept += 1; continue
+        slot[o:o + len(orig)] = orig
+        placed += 1
+    return ents, placed, kept
+
+
+def eq_pick(slot, files):
+    """which pair file a load takes, and where the next write goes. files = [_eq0 bytes or None, _eq1 bytes or None].
+    The candidates are the valid files of the slot's link: the one whose sequence GU's slot names, else (no name: a core
+    from before the pair saved the slot; or a name no file has: an older GU save restored) the newest. A name that no
+    valid file has while some file can't be read (damaged, or a newer version) blocks: nothing merged, nothing
+    written this session. The next write goes to the file not picked, with a sequence past every one seen; leftover =
+    that file is newer than the one picked (a write whose GU save never committed): overwrite it at the next save even
+    when nothing changed, so that the newest is always a committed one"""
+    l, name = link_of(slot), eq_name(slot)
+    hd, bad = [None, None], False
+    for i, f in enumerate(files):
+        if f is None: continue
+        try: hd[i] = eq_parse(f)[0]
+        except ValueError: bad = True
+    cand = [i for i in (0, 1) if l and hd[i] and hd[i]['link'] == l[0]]
+    exact = [i for i in cand if name and hd[i]['seq'] == name]
+    pick = exact[0] if exact else max(cand, key=lambda i: hd[i]['seq'], default=None)
+    blocked = not exact and name != 0 and bad
+    if blocked: pick = None
+    to = 0 if pick is None else 1 - pick
+    seq = max([hd[i]['seq'] for i in cand] + [name]) + 1
+    leftover = pick is not None and to in cand and hd[to]['seq'] > hd[pick]['seq']
+    return dict(pick=pick, to=to, seq=seq, leftover=leftover, blocked=blocked)
+
+
+def eq_unpack(f):
+    hd, ents, recs = eq_parse(f)
+    lines = ['mhgu_de_eq v%d link %08x seq %d entries %d' % (hd['version'], hd['link'], hd['seq'], hd['n'])]
+    lines += ['entry %d: %s' % (EQBOX_N + i, ents[ENTRY * i: ENTRY * (i + 1)].hex()) for i in range(hd['n'])
+              if any(ents[ENTRY * i: ENTRY * (i + 1)])]
+    lines += [describe(K_BYTES, 0, struct.pack('<IH', o, len(a)) + a + b) for o, a, b in recs]
+    lines.append('# %d of %d bytes used' % (hd['used'], EQ_FILE_SIZE))
+    return '\n'.join(lines) + '\n'
+
+
+def eq_pack(text):
+    lines = [l for l in text.splitlines() if l.strip() and not l.startswith('#')]
+    w = lines[0].split()
+    link, seq, n = int(w[3], 16), int(w[5]), int(w[7])
+    ents, recs = bytearray(EQ_BYTES), []
+    for l in lines[1:]:
+        if l.startswith('entry '):
+            i = int(l.split()[1].rstrip(':')) - EQBOX_N
+            ents[ENTRY * i: ENTRY * (i + 1)] = bytes.fromhex(l.split()[2])
+        else:
+            recs.append(rec(*undescribe(l)[::2]))
+    return eq_finish(link, seq, n, ents, b''.join(recs))
 
 
 # ------------------------------------------------------------------------------------------------ check
@@ -706,6 +878,7 @@ def test(path=None):
     if quests: setbits(syn, QUEST_MAPS[0], quests[0][0], 1, 1)
     roundtrip('synthetic', syn)
     bad += test_ext(syn, quests)
+    bad += test_eq(quests)
     return bad
 
 
@@ -782,14 +955,130 @@ def test_ext(syn, quests):
     return bad
 
 
+def eq_entry(t, i, jewels=(0, 0, 0)):
+    e = bytearray(ENTRY)
+    struct.pack_into('<HHH3H', e, 0, t, i, 0, *jewels)
+    return bytes(e)
+
+
+def eq_cases():
+    """[(name, slot, entries, (worn weapon, weapon class) after the split)]: indexes past 1999 in the worn gear and My
+    Sets, with each worn weapon fallback"""
+    out = []
+    ents = bytearray(EQ_BYTES)
+    for i, e in ((500, eq_entry(7 + 4, 30)), (600, eq_entry(1, 40)), (700, eq_entry(2, 1300, (2890, 5, 0))),
+                 (0, eq_entry(3, 12)), (1999, eq_entry(7 + 4, 140))):
+        ents[ENTRY * i: ENTRY * (i + 1)] = e
+    s = bytearray(SLOT_SIZE)
+    s[EQBOX + ENTRY: EQBOX + 2 * ENTRY] = eq_entry(7 + 2, 5)                   # a vanilla hammer (another class)
+    s[EQBOX + 3 * ENTRY: EQBOX + 4 * ENTRY] = eq_entry(2, 1300)                # an added chest, worn
+    struct.pack_into('<7H', s, WORN, 2500, 2600, 3, NONE, NONE, NONE, 2000)
+    for o in WEAPON_CLASS: s[o] = 4
+    s[WORN_CACHE + 4: WORN_CACHE + 4 + ENTRY] = ents[ENTRY * 500: ENTRY * 501]
+    s[WORN_CACHE + 48: WORN_CACHE + 48 + ENTRY] = ents[ENTRY * 600: ENTRY * 601]
+    struct.pack_into('<7H', s, MYSETS + MYSET * 4 + 0x30, 2700, 1, NONE, NONE, NONE, NONE, 3999)
+    struct.pack_into('<3H', s, MYSETS + MYSET * 4 + 0x3E, 2890, 5, 0)
+    struct.pack_into('<H', s, MYSETS + MYSET * 39 + 0x30 + 12, 2000)
+    out.append(('past 1999, a weapon of another class', bytes(s), bytes(ents), (1, 2)))
+    t = bytearray(s)
+    t[EQBOX + 9 * ENTRY: EQBOX + 10 * ENTRY] = eq_entry(7 + 4, 3)              # a vanilla weapon of the class
+    out.append(('past 1999, a weapon of the class', bytes(t), bytes(ents), (9, 4)))
+    t = bytearray(s)
+    t[EQBOX + ENTRY: EQBOX + 2 * ENTRY] = bytes(ENTRY)
+    for j in range(5, EQBOX_N, 3): t[EQBOX + ENTRY * j: EQBOX + ENTRY * j + 4] = eq_entry(1, 10)[:4]
+    out.append(('past 1999, a starter weapon', bytes(t), bytes(ents), (0, STARTER[0])))
+    for j in range(EQBOX_N):
+        if not any(t[EQBOX + ENTRY * j: EQBOX + ENTRY * (j + 1)]):
+            t[EQBOX + ENTRY * j: EQBOX + ENTRY * j + 4] = eq_entry(5, 9)[:4]
+    out.append(('past 1999, the first 2000 full, no vanilla weapon', bytes(t), bytes(ents), (NONE, 4)))
+    v = bytearray(SLOT_SIZE)                                                    # a vanilla character, entries only
+    out.append(('entries past 1999 only, no link', bytes(v), bytes(ents), (0, 0)))
+    return out
+
+
+def eq_pick_cases():
+    """[(name, slot, [file0, file1], (pick, to, seq, leftover, blocked))]: every crash point of a save ((a) the pair
+    file written and committed, (b) `system` and the main file, (c) `system_backup`) and the odd saves around them"""
+    L, M_ = 0x1234, 0x5678
+    def slot(name, link=L):
+        s = bytearray(SLOT_SIZE)
+        if link: set_link(s, link, 9, SPLIT); s[RESERVED + 13:RESERVED + 16] = name.to_bytes(3, 'little')
+        return bytes(s)
+    def mk(seq, link=L): return eq_finish(link, seq, 1, eq_entry(1, 10), b'')
+    torn = mk(6)[:40]
+    v2 = bytearray(mk(5)); v2[4] = 2
+    struct.pack_into('<I', v2, 12, fnv(v2[16:], fnv(v2[:12])))
+    return [
+        ('saved, the other file older', slot(5), [mk(5), mk(4)], (0, 1, 6, False, False)),
+        ('crash during (a)', slot(5), [torn, mk(5)], (1, 0, 6, False, False)),
+        ('crash between (a) and (b)', slot(5), [mk(6), mk(5)], (1, 0, 7, True, False)),
+        ('crash between (b) and (c), system read', slot(6), [mk(6), mk(5)], (0, 1, 7, False, False)),
+        ('crash between (b) and (c), system_backup read', slot(5), [mk(6), mk(5)], (1, 0, 7, True, False)),
+        ('saved since without writing the pair (unchanged, Switch, vanilla GU)', slot(5), [mk(4), mk(5)],
+         (1, 0, 6, False, False)),
+        ('a core from before the pair saved the slot', slot(0), [mk(4), mk(5)], (1, 0, 6, False, False)),
+        ('an older GU save restored', slot(2), [mk(4), mk(5)], (1, 0, 6, False, False)),
+        ('first pair of a linked slot', slot(0), [None, None], (None, 0, 1, False, False)),
+        ('crash during the first (a)', slot(0), [torn, None], (None, 0, 1, False, False)),
+        ('a new character over a deleted one\'s files', slot(0, 0), [mk(3, M_), mk(4, M_)], (None, 0, 1, False, False)),
+        ('another character\'s files', slot(5), [mk(3, M_), mk(4, M_)], (None, 0, 6, False, False)),
+        ('the named file damaged', slot(5), [torn, mk(4)], (None, 0, 6, False, True)),
+        ('the named file of a newer version', slot(5), [bytes(v2), None], (None, 0, 6, False, True)),
+    ]
+
+
+def eq_pick_tuple(slot, files):
+    p = eq_pick(slot, files)
+    return p['pick'], p['to'], p['seq'], p['leftover'], p['blocked']
+
+
+def test_eq(quests):
+    """the equipment pair: no index past 1999 left in GU's slot, the main split on top unchanged, merge(split) gives the
+    slot and the entries back, a compute-only split writes the same file, pack(unpack), GU's change wins, the pick"""
+    bad = 0
+    def fail(msg):
+        nonlocal bad
+        print('FAIL eq: ' + msg); bad += 1
+    for name, orig, ents, wpn in eq_cases():
+        s = bytearray(orig)
+        f = eq_split(s, ents, 0xC0FFEE, 3)
+        if (u16(s, WORN), s[WEAPON_CLASS[0]], s[WEAPON_CLASS[1]]) != wpn + wpn[1:]: fail('%s: the worn weapon' % name)
+        if eq_split(bytearray(orig), ents, 0xC0FFEE, 3, clean=False) != f: fail('%s: compute-only differs' % name)
+        idx = [u16(s, WORN + 2 * k) for k in range(7)] + [u16(s, MYSETS + MYSET * m + 0x30 + 2 * j)
+                                                          for m in range(MYSET_N) for j in range(7)]
+        if any(i != NONE and i >= EQBOX_N for i in idx): fail('%s: an index past 1999 left in the slot' % name)
+        if eq_name(s) != 3 or link_of(s)[0] != (link_of(orig) or (0xC0FFEE,))[0]: fail('%s: link' % name)
+        mf, _ = split(s, quests, 0xC0FFEE, 1)
+        if eq_name(s) != 3: fail('%s: the main split lost the name' % name)
+        if pack(unpack(mf)) != mf or eq_pack(eq_unpack(f)) != f: fail('%s: pack(unpack) differs' % name)
+        st = merge(s, mf, quests)
+        back, placed, kept = eq_merge(s, f)
+        if not st['exact'] or kept or back != ents: fail('%s: not exact (%s, kept %d)' % (name, st, kept))
+        if bytes(s[:RESERVED]) + bytes(s[RESERVED + LINK_N:]) != orig[:RESERVED] + orig[RESERVED + LINK_N:]:
+            fail('%s: merge(split) differs at %#x' % (name, next(i for i in range(SLOT_SIZE) if s[i] != orig[i])))
+        print('ok eq %s: %d bytes, %d record(s) placed, main file %d bytes' % (name, len(f), placed, len(mf)))
+    name, orig, ents, _ = eq_cases()[0]              # GU's slot changed where the pair left a replacement: GU's wins
+    s = bytearray(orig)
+    f = eq_split(s, ents, 7, 1)
+    struct.pack_into('<H', s, WORN, NONE)
+    if eq_merge(s, f)[2] != 1 or u16(s, WORN) != NONE or u16(s, WORN + 2) != 2600: fail('a changed worn weapon')
+    for name, slot_, files, want in eq_pick_cases():
+        got = eq_pick_tuple(slot_, files)
+        if got != want: fail('pick, %s: %s, expected %s' % (name, got, want))
+    if not bad: print('ok equipment pair (%d pick cases)' % len(eq_pick_cases()))
+    return bad
+
+
 def main(a):
     if not a or a[0] not in ('check', 'split', 'merge', 'unpack', 'pack', 'test'):
         sys.exit(__doc__)
     cmd = a[0]
     if cmd == 'unpack':
-        sys.stdout.write(unpack(open(a[1], 'rb').read())); return
+        f = open(a[1], 'rb').read()
+        sys.stdout.write(eq_unpack(f) if f[:4] == EQ_MAGIC else unpack(f)); return
     if cmd == 'pack':
-        open(a[2], 'wb').write(pack(open(a[1], encoding='utf-8').read())); return
+        t = open(a[1], encoding='utf-8').read()
+        open(a[2], 'wb').write(eq_pack(t) if t.startswith('mhgu_de_eq') else pack(t)); return
     if cmd == 'test':
         sys.exit(1 if test(a[1] if len(a) > 1 else None) else 0)
     quests = quest_bits()

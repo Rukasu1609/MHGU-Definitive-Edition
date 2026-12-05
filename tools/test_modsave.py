@@ -9,7 +9,10 @@ code under unicorn on a synthetic slot and on every slot of the GU `system` file
 - ms_ext gives the extension record alone (none without one) and refuses the broken files the merge refuses;
 - a file cut short, a wrong check word and a full journal are refused, the slot untouched;
 - the installer's Rust code (mhgu-de-cli modsave, built with cargo when it is there) writes the same file and cleaned
-  slot, merges it back exactly, and makes the same careful merge.
+  slot, merges it back exactly, and makes the same careful merge;
+- the equipment pair (ms_eq_split, ms_eq_merge, ms_eq_pick and Rust's): the same pair file and cleaned slot (worn gear
+  and My Sets past 1999, each worn weapon fallback), the main split on top of it as Python's, both merged back give the
+  slot and the entries, a short journal is refused, GU's change wins, and every pick case of tools/modsave.py.
 Also refuses ARMv8 CRC instructions in modsave.c's code. Exit 1 on any failure.
 
   python3 tools/test_modsave.py [SYSTEM ...]
@@ -27,6 +30,7 @@ from unicorn import arm_const as A  # noqa: E402
 
 SLOT, FILE, QTAB, JRN, ASIDE, OUT, EXT, EXT_OUT = (0x20000000, 0x21000000, 0x21100000, 0x21200000, 0x21300000,
                                                  0x21400000, 0x21500000, 0x21600000)
+EQF, ENTS, ENTS_OUT, F0, F1 = 0x21700000, 0x21800000, 0x21900000, 0x21A00000, 0x21B00000
 JCAP, ACAP = 0x10000, 0x2000
 
 
@@ -85,7 +89,8 @@ def main(paths):
     rtmp = tempfile.mkdtemp(prefix='test_modsave_rs')
     uc, log = emulator(img)
     for base, size in ((SLOT, 0x120000 + 0x1000), (FILE, 0x10000), (QTAB, 0x10000), (JRN, JCAP), (ASIDE, ACAP),
-                       (OUT, 0x1000), (EXT, M.EXT_BYTES), (EXT_OUT, M.EXT_BYTES)):
+                       (OUT, 0x1000), (EXT, M.EXT_BYTES), (EXT_OUT, M.EXT_BYTES), (EQF, M.EQ_FILE_SIZE),
+                       (ENTS, M.EQ_BYTES), (ENTS_OUT, M.EQ_BYTES), (F0, M.EQ_FILE_SIZE), (F1, M.EQ_FILE_SIZE)):
         uc.mem_map(base, (size + 0xFFF) & ~0xFFF)
     quests = M.quest_bits()
     uc.mem_write(QTAB, b''.join(struct.pack('<II', i, q) for i, q in quests))
@@ -232,7 +237,7 @@ def main(paths):
                 bad.append('%s: careful merge: C (%d) and Python differ' % (name, r))
             elif (cst[1], cst[2], cst[3], cst[4]) != (pst['placed'], pst['moved'], pst['kept'], len(pst['aside'])):
                 bad.append('%s: careful merge counts: C %s, Python %s' % (name, cst, pst))
-            elif not pst['moved']:
+            elif not pst['moved'] and not pst['aside']:              # aside: no free place (a full box)
                 bad.append('%s: careful merge moved nothing' % name)
             if exe: rust_careful(name, van, cf, pv, pst)
         print('ok %s: %d bytes, %d placed%s' % (name, len(cf), placed, ', Rust the same' if exe else '') if not [b for b in bad if b.startswith(name)]
@@ -249,6 +254,99 @@ def main(paths):
             struct.pack_into('<HH', w, M.EQBOX + M.ENTRY * j, 1, 10 + j % 50)
     one('no weapon to hold', w)
     one('no weapon to hold + extension', w, bytes(ext))
+    def eq_one(name, slot, ents):
+        """the pair file of `slot` by C and Rust against Python's, then the main split on the cleaned slot (one())"""
+        ps = bytearray(slot)
+        pf = M.eq_split(ps, ents, 0xC0FFEE, 3)
+        uc.mem_write(SLOT, slot)
+        uc.mem_write(ENTS, ents)
+        n0 = call(uc, syms['ms_eq_split'], SLOT, ENTS, 0xC0FFEE, 3, EQF, M.EQ_FILE_SIZE, 0)
+        if bytes(uc.mem_read(EQF, max(n0, 0))) != pf: bad.append('%s: C compute-only pair file != Python\'s' % name)
+        if bytes(uc.mem_read(SLOT, M.SLOT_SIZE)) != slot: bad.append('%s: ms_eq_split changed the slot' % name)
+        n = call(uc, syms['ms_eq_split'], SLOT, ENTS, 0xC0FFEE, 3, EQF, M.EQ_FILE_SIZE, 1)
+        cs = bytes(uc.mem_read(SLOT, M.SLOT_SIZE))
+        if bytes(uc.mem_read(EQF, max(n, 0))) != pf: bad.append('%s: C pair file != Python\'s' % name); return
+        if cs != bytes(ps):
+            d = next(i for i in range(M.SLOT_SIZE) if cs[i] != ps[i])
+            bad.append('%s: C cleaned slot != Python\'s at %#x' % (name, d))
+            return
+        r = call(uc, syms['ms_eq_merge'], SLOT, ENTS_OUT, EQF, n, JRN, JCAP, OUT, OUT + 0x100)
+        ms, lk = bytes(uc.mem_read(SLOT, M.SLOT_SIZE)), slice(M.RESERVED, M.RESERVED + M.LINK_N)
+        if r or ms[:lk.start] + ms[lk.stop:] != slot[:lk.start] + slot[lk.stop:]:
+            bad.append('%s: C eq merge(eq split) is not the slot (%d)' % (name, r))
+        if bytes(uc.mem_read(ENTS_OUT, M.EQ_BYTES)) != ents: bad.append('%s: C eq merge: the entries differ' % name)
+        call(uc, syms['ms_restore'], SLOT, JRN, struct.unpack('<I', bytes(uc.mem_read(OUT, 4)))[0])
+        if bytes(uc.mem_read(SLOT, M.SLOT_SIZE)) != cs: bad.append('%s: ms_restore after the eq merge' % name)
+        placed = struct.unpack('<5I', bytes(uc.mem_read(OUT + 0x100, 20)))[1]
+        if placed > 1:
+            uc.mem_write(SLOT, cs)
+            if call(uc, syms['ms_eq_merge'], SLOT, ENTS_OUT, EQF, n, JRN, 16, OUT, OUT + 0x100) != -2 or \
+                    bytes(uc.mem_read(SLOT, M.SLOT_SIZE)) != cs:
+                bad.append('%s: a short journal merged or changed the slot' % name)
+        if exe:
+            with open(os.path.join(rtmp, 'slot'), 'wb') as f: f.write(slot)
+            with open(os.path.join(rtmp, 'ents'), 'wb') as f: f.write(ents)
+            rust(exe, rtmp, 'eq-split', 'slot', 'ents', 0xC0FFEE, 3, 'ef0', 'es0', '--compute')
+            rust(exe, rtmp, 'eq-split', 'slot', 'ents', 0xC0FFEE, 3, 'ef', 'es')
+            rd = lambda x: open(os.path.join(rtmp, x), 'rb').read()
+            if rd('ef0') != pf or rd('es0') != slot: bad.append('%s: Rust compute-only eq split differs' % name)
+            if rd('ef') != pf or rd('es') != bytes(ps): bad.append('%s: Rust eq split differs' % name)
+            r, out = rust(exe, rtmp, 'eq-merge', 'es', 'ef', 'em', 'ee')
+            if r or rd('em')[:lk.start] + rd('em')[lk.stop:] != slot[:lk.start] + slot[lk.stop:] or rd('ee') != ents:
+                bad.append('%s: Rust eq merge(eq split) differs (%d)' % (name, r))
+        one('%s, then the main split' % name, bytes(ps))
+
+    def eq_kept():
+        """GU's slot changed where the pair left a replacement (a Switch or a vanilla session): GU's wins"""
+        _, orig, ents, _ = M.eq_cases()[0]
+        s = bytearray(orig)
+        f = M.eq_split(s, ents, 7, 1)
+        struct.pack_into('<H', s, M.WORN, M.NONE)
+        want = bytearray(s)
+        _, placed, kept = M.eq_merge(want, f)
+        uc.mem_write(SLOT, bytes(s))
+        uc.mem_write(EQF, f)
+        r = call(uc, syms['ms_eq_merge'], SLOT, ENTS_OUT, EQF, len(f), JRN, JCAP, OUT, OUT + 0x100)
+        st = struct.unpack('<5I', bytes(uc.mem_read(OUT + 0x100, 20)))
+        if r or bytes(uc.mem_read(SLOT, M.SLOT_SIZE)) != bytes(want) or (st[1], st[3]) != (placed, kept) or kept != 1:
+            bad.append('eq: GU\'s changed worn weapon: C %s, Python placed %d kept %d' % (st, placed, kept))
+        if exe:
+            with open(os.path.join(rtmp, 'ks'), 'wb') as fh: fh.write(bytes(s))
+            with open(os.path.join(rtmp, 'kf'), 'wb') as fh: fh.write(f)
+            r, out = rust(exe, rtmp, 'eq-merge', 'ks', 'kf', 'km', 'ke')
+            if r or open(os.path.join(rtmp, 'km'), 'rb').read() != bytes(want) or \
+                    json.loads(out) != {'placed': placed, 'kept': kept}:
+                bad.append('eq: GU\'s changed worn weapon: Rust differs')
+
+    def eq_picks():
+        for name, slot, files, want in M.eq_pick_cases():
+            uc.mem_write(SLOT, slot)
+            ptr = []
+            for a, f in zip((F0, F1), files):
+                if f is not None: uc.mem_write(a, f)
+                ptr += [a if f is not None else 0, len(f) if f is not None else 0]
+            r = call(uc, syms['ms_eq_pick'], SLOT, *ptr, OUT)
+            to, seq, left = struct.unpack('<3I', bytes(uc.mem_read(OUT, 12)))
+            c = (None if r < 0 else r, to, seq, bool(left), r == -2)
+            if c != want: bad.append('eq pick, %s: C %s, expected %s' % (name, c, want))
+            if exe:
+                args = []
+                for k, f in enumerate(files):
+                    if f is not None:
+                        with open(os.path.join(rtmp, 'pf%d' % k), 'wb') as fh: fh.write(f)
+                    args.append('pf%d' % k if f is not None else '-')
+                with open(os.path.join(rtmp, 'ps'), 'wb') as fh: fh.write(slot)
+                r, out = rust(exe, rtmp, 'eq-pick', 'ps', *args)
+                p = json.loads(out) if r == 0 else {}
+                if (p.get('pick'), p.get('to'), p.get('seq'), p.get('leftover'), p.get('blocked')) != want:
+                    bad.append('eq pick, %s: Rust %s, expected %s' % (name, p, want))
+        print('ok eq pick: %d cases%s' % (len(M.eq_pick_cases()), ', Rust the same' if exe else '')
+              if not [b for b in bad if b.startswith('eq pick')] else 'FAIL eq pick')
+
+    for name, slot, ents, _ in M.eq_cases():
+        eq_one(name, slot, ents)
+    eq_kept()
+    eq_picks()
     for p in paths:
         data = open(p, 'rb').read()
         for k, base in M.slots(data):
