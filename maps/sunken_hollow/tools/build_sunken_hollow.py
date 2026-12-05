@@ -1634,7 +1634,7 @@ def build_streams(outroot, rep):
     delta (tools/snd_bgm.py levels), as Heaven's Mount's"""
     log = []
     med, _ = snd_bgm.levels(log)
-    ns4, q4 = hm.stq4u(os.path.join(STR4U, 'str_%s.stq' % S4))
+    ns4, q4 = hm.stq4u(open(os.path.join(STR4U, 'str_%s.stq' % S4), 'rb').read())
     wavs = sorted(f[:-4] for f in os.listdir(os.path.join(STR4U, 'wav')) if f.endswith('.mca'))
     assert wavs == ['m02_a%02dd' % a for a in (0, 1, 2, 3, 4, 5, 7, 8, 10)] and ns4 == 10, (wavs, ns4)
     ver, ents = arcpack.read(gu_file('arc/stage/%sd/%sd.arc' % (G, G)))
@@ -1656,7 +1656,7 @@ def build_streams(outroot, rep):
     # the quest-start jingle (GU request 0x32, kind 9, the camp jingle mNNcmpd; log 2026-11-03: "kind 9 slot 3 id
     # 32" at every start) = 4U's stage jingle: bgm_st_02 request 10 = bgm_map_02 (non-looping), as the Battlequarters'
     # (tools/snd_bgm.py STAGE: bgm_map_19 -> m28cmpd). 4U's request 11 there (bgm_stage_02) is the stage battle
-    # theme: build_battle_theme below.
+    # theme: hm.build_battle_theme.
     st4 = u4('sound\\bgm\\stage\\bgm_st_%s' % S4[1:], T_STQ4U)
     ns4j, nq4j = struct.unpack_from('<II', st4, 8)
     jseq = {struct.unpack_from('<I', st4, o)[0]: (struct.unpack_from('<I', st4, o + 92)[0],
@@ -1692,29 +1692,7 @@ def build_streams(outroot, rep):
     rep['streams'] = dict(log=log, sequences=[(hex(struct.unpack_from('<I', q, 0)[0]),
                                                struct.unpack_from('<i', q, 92)[0],
                                                round(struct.unpack_from('<f', q, 36)[0], 2)) for q in seqs])
-    return out, build_battle_theme(outroot, st4, jseq, med, rep)
-
-
-def build_battle_theme(outroot, st4, jseq, med, rep):
-    """4U's stage battle theme (bgm_st_02 request 11 = bgm_stage_02, looping) -> its opus stream + the map's battle STQR
-    (tools/alloc.py battle_stqr_path, packed into the stage arc): one sequence, id = allocations.toml [[map]] bgm_ids,
-    GU Kushala's battle template (tools/snd_bgm.py build_battle_stqr). module/bgm.c plays it where GU picks the host
-    stage's theme, i.e. for every monster without one of its own, as 4U does (the maintainer, 2026-11-29)."""
-    log = []
-    assert jseq[11][0] == 1 and b'bgm_stage_%s' % S4[1:].encode() in st4, jseq
-    path = 'sound\\bgm\\battle\\wav\\bgm_stage_m%02d' % FOLDER
-    opus, n, ls, le, rms = snd_bgm.convert_track(open(THEME4U, 'rb').read(), log)
-    assert ls != 0xFFFFFFFF, '4U bgm_stage_%s does not loop' % S4[1:]
-    f = os.path.join(outroot, 'nativeNX', path.replace('\\', '/') + '.opus')
-    os.makedirs(os.path.dirname(f), exist_ok=True)
-    open(f, 'wb').write(opus)
-    db = jseq[11][1] + med
-    out = os.path.join(os.path.dirname(REPORT), 'bgm_m%02d.stqr' % FOLDER)
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    rid = alloc.map_entry('sunken_hollow')['bgm_ids'][0]
-    stqr = snd_bgm.build_battle_stqr([(path, len(opus), n, ls, le, rid, db)], log, out, 'sunken_hollow')
-    rep['battle_theme'] = dict(log=log, id=hex(rid), db=round(db, 2))
-    return stqr
+    return out, hm.build_battle_theme(outroot, 'sunken_hollow', st4, jseq, med, rep, os.path.dirname(REPORT))
 
 
 def main():

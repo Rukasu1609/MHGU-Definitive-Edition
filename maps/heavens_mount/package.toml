@@ -4,7 +4,10 @@
 name = "heavens_mount"
 kind = "map"
 title = "Heaven's Mount"
-version = "1.1.3"          # bump on every published change of this map's files. 1.1.3: 4U's sun for the shadow and 4U's camera light on monsters (GU's EM02, camera-space: tools/stage4u2gu.py
+version = "1.2.0"          # bump on every published change of this map's files. 1.2.0: 4U's stage battle theme
+                           # bgm_stage_05 for monsters without a theme of their own (battle STQR in m30d.arc, core
+                           # 3.2.0 module/bgm.c; an older core keeps GU's) and 4U's quest-start jingle bgm_map_05 (both
+                           # were the Ruined Pinnacle's); 1.1.3: 4U's sun for the shadow and 4U's camera light on monsters (GU's EM02, camera-space: tools/stage4u2gu.py
                            # sun_shadow / camera_light); 1.1.2:
                            # rebuilt on Arch: arcs recompressed, music re-encoded, same content;
                            # 1.1.1: supply rockets land on

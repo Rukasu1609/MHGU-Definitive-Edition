@@ -5,6 +5,8 @@ Pinnacle, 10 areas) for Stygian Zinogre's three Heaven's Mount quests (monsters/
                                          DIR/nativeNX/arc/stage/m30d/{m30d,a00..a09}.arc
                                          DIR/nativeNX/loc/arc/stage/map_com/m30.arc
                                          DIR/nativeNX/sound/bgm/map/m30d/wav/m30aNNd.opus (4U str_m05 streams)
+                                         DIR/nativeNX/sound/bgm/map/m30d/wav/m30cmpd.opus (4U bgm_map_05)
+                                         DIR/nativeNX/sound/bgm/battle/wav/bgm_stage_m30.opus (4U bgm_stage_05)
                                        report: dump/converted/em049/heavens_mount_report.json
 
 Route = Speartip Crag's (maps/speartip_crag/tools/build_speartip.py) and the Battlequarters' (tools/stage4u2gu.py): our
@@ -29,7 +31,8 @@ unchanged), GU area 9 is left over: no 4U SIS exit leads there (S: unreachable),
     k02) dropped with their models; 4U m05a06d-k01..k04 (hit-breakable rocks, mId 1..4, mType 13 / 14 / 15 / 0) ->
     m24a06d-k01..k04; 4U m05a08d-k00 (mId 8, 12 actions, the -s00 model with ScrollCollisionSbc) -> m24a08d-k01, its
     collision files at their 4U paths in this arc (GU's KowareObj creator 0x4fe9c0 asks for k01..k04 of every area by
-    file ID 0xbbdf + stage * 52 + area * 4 + k - 1). Area stream STQR bgm_m24d <- 4U str_m05 streams (sequence = area).
+    file ID 0xbbdf + stage * 52 + area * 4 + k - 1). Area stream STQR bgm_m24d <- 4U str_m05 streams (sequence = area),
+    its quest-start jingle <- 4U bgm_map_05; the map's battle STQR (4U bgm_stage_05, build_battle_theme).
   map_com m30.arc (GU m24.arc): area collision (5 kinds x 9 areas; a missing 4U shell -> its main file, the m19 camp
     rule), area info SIS (4U verbatim), item pops (4U m05d: the points verbatim, the Low / High / G item lists with
     GU item IDs, gu_ipl; items_heavens_mount.py), stage effect lists m24_000 / m24_100 emptied (GU's own
@@ -50,7 +53,7 @@ ROOT = os.path.dirname(os.path.dirname(MON))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import paths                                         # noqa: E402
 sys.path.insert(0, paths.GU_PY)
-import arcpack, sbc, sdl, snd_area, snd_bgm, xfs     # noqa: E402
+import alloc, arcpack, sbc, sdl, snd_area, snd_bgm, xfs   # noqa: E402
 import stage4u2gu as s4                              # noqa: E402
 import items_heavens_mount                           # noqa: E402
 
@@ -61,6 +64,9 @@ U4_ARCS = ('m05',) + tuple('m05a%02d' % a for a in range(N4))
 ROM4U = paths.ROM_4U
 GUX = os.path.join(ROOT, 'dump', 'gu_stage', 'nativeNX')
 STR4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'str_map', 'm05')
+STAGE4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'stage', 'wav')  # 4U stage jingles / battle themes
+JINGLE4U = os.path.join(STAGE4U, 'bgm_map_05.mca')
+T_STQ4U = 0x3a6a5a4d                                 # 4U STRQ (str_m05, bgm_st_05 in m05.arc)
 REPORT = os.path.join(ROOT, 'dump', 'converted', 'em049', 'heavens_mount_report.json')
 STAGE, FOLDER = 24, 30                               # allocations.toml stygian_zinogre stage_alias = package folder
 NGU = 10                                             # GU 0x162bbe8[24]
@@ -208,10 +214,12 @@ def unpack_4u():
     """4U arcs -> U4/<arc>/<path>.<type> (tools/arcpack.py unpack layout, read by stage4u2gu.u4_find); the arcs come
     from dump/romfs/loc/data (extracted from the 4U ROM with tools/ctr.py x when missing)"""
     src = os.path.join(ROOT, 'dump', 'romfs', 'loc', 'data')
-    if not all(os.path.exists(os.path.join(src, a + '.arc')) for a in U4_ARCS):
+    if not all(os.path.exists(os.path.join(src, a + '.arc')) for a in U4_ARCS) or not os.path.exists(JINGLE4U) or \
+            not os.path.exists(os.path.join(STAGE4U, 'bgm_stage_05.mca')):
         import subprocess
         subprocess.run([sys.executable, '-I', '-B', os.path.join(ROOT, 'tools', 'ctr.py'), 'x', ROM4U,
-                        r'^/(loc/data/m05|sound/bgm/str_map/m05/)', os.path.join(ROOT, 'dump', 'romfs')], check=True)
+                        r'^/(loc/data/m05|sound/bgm/str_map/m05/|sound/bgm/stage/wav/bgm_(map|stage)_05\.)',
+                        os.path.join(ROOT, 'dump', 'romfs')], check=True)
     for a in U4_ARCS:
         out = os.path.join(U4, a)
         if os.path.exists(os.path.join(out, '_order.txt')): continue
@@ -700,9 +708,8 @@ def build_map_com(rep):
     return out
 
 
-def stq4u(path):
-    """4U STRQ: streams [wav names by order], {sequence id: (stream index, dB)}"""
-    d = open(path, 'rb').read()
+def stq4u(d):
+    """4U STRQ bytes: (stream count, {sequence id: (stream index, dB)})"""
     ns, nq = struct.unpack_from('<II', d, 8)
     out = {}
     for o in range(0x18 + 36 * ns, 0x18 + 36 * ns + 100 * nq, 100):
@@ -715,20 +722,18 @@ def build_streams(outroot, rep):
     """4U str_m05 area streams -> GU opus (m30d paths) + the stage STQR (GU m24's sequences: id = area; ours point at
     the 4U stream of the same 4U sequence id). 4U: 8 streams = a00d a01d a02d a03d a05d a06d a07d + rain (stream 7,
     sequence 20, unused); areas 4 / 8 reuse a03d / a01d (C, str_m05.stq). GU sequences 9 / 10 (no 4U area) -> the
-    a01d stream (G: never played); 0x32 (m24cmpd, one-shot) keeps GU's own stream. Level = 4U dB + the median
-    battle-theme delta (tools/snd_bgm.py levels), as Speartip's"""
+    a01d stream (G: never played); 0x32 (the quest-start jingle, one-shot) -> 4U's stage jingle bgm_map_05 at
+    m30d/wav/m30cmpd (GU's m24cmpd up to map 1.1.3). Level = 4U dB + the median battle-theme delta (tools/snd_bgm.py
+    levels), as Speartip's. Returns (the stage STQR, the map's battle STQR)"""
     log = []
     med, _ = snd_bgm.levels(log)
-    ns4, q4 = stq4u(os.path.join(STR4U, 'str_m05.stq'))
+    ns4, q4 = stq4u(open(os.path.join(STR4U, 'str_m05.stq'), 'rb').read())
     wavs = sorted(f[:-4] for f in os.listdir(os.path.join(STR4U, 'wav')) if f.endswith('.mca'))
     assert wavs == ['m05_a%02dd' % a for a in (0, 1, 2, 3, 5, 6, 7)] and ns4 == 8, (wavs, ns4)
     ver, ents = arcpack.read(gu_file('arc/stage/%sd/%sd.arc' % (G, G)))
     base = [d for p, t, d in ents if t == T_STQR][0]
     s = snd_bgm.stqr_parse(base)
     assert snd_bgm.stqr_build(s) == base, 'bgm_m24d.stqr does not rebuild byte-identically'
-    gstreams = s['streams']
-    cmp_i = [i for i, x in enumerate(gstreams) if x[0].endswith('m24cmpd')]
-    assert len(cmp_i) == 1, gstreams
     streams = []; idx4 = {}
     for si, wav in enumerate(wavs):
         path = 'sound\\bgm\\map\\m%02dd\\wav\\m%02d%sd' % (FOLDER, FOLDER, wav[3:-1])
@@ -739,7 +744,16 @@ def build_streams(outroot, rep):
         open(f, 'wb').write(opus)
         streams.append([path, len(opus), n, 2, snd_bgm.RATE, ls, le, snd_bgm.STREAM_HASH, 0])
         idx4[si] = si
-    streams.append(gstreams[cmp_i[0]])
+    # the quest-start jingle (GU request 0x32) = 4U's stage jingle: bgm_st_05 request 10 = bgm_map_05 (non-looping),
+    # request 11 = bgm_stage_05, the stage battle theme (build_battle_theme), as Sunken Hollow's
+    st4 = u4('sound\\bgm\\stage\\bgm_st_05', T_STQ4U)
+    _, jseq = stq4u(st4)
+    assert jseq[10][0] == 0 and b'bgm_map_05' in st4, jseq
+    jpath = 'sound\\bgm\\map\\m%02dd\\wav\\m%02dcmpd' % (FOLDER, FOLDER)
+    log.append(jpath)
+    opus, n, ls, le, rms = snd_bgm.convert_track(open(JINGLE4U, 'rb').read(), log)
+    open(os.path.join(outroot, 'nativeNX', jpath.replace('\\', '/') + '.opus'), 'wb').write(opus)
+    streams.append([jpath, len(opus), n, 2, snd_bgm.RATE, ls, le, snd_bgm.STREAM_HASH, 0])
     cmp_new = len(streams) - 1
     s['streams'] = streams
     seqs = []
@@ -748,6 +762,7 @@ def build_streams(outroot, rep):
         sid = struct.unpack_from('<I', q, 0)[0]
         if sid == 0x32:
             struct.pack_into('<I', q, 92, cmp_new)
+            struct.pack_into('<f', q, 36, jseq[10][1] + med)
         else:
             k4, db = q4[sid] if sid in q4 and sid < N4 else q4[1]
             struct.pack_into('<I', q, 92, idx4[k4])
@@ -760,7 +775,33 @@ def build_streams(outroot, rep):
     rep['streams'] = dict(log=log, sequences=[(hex(struct.unpack_from('<I', q, 0)[0]),
                                                struct.unpack_from('<I', q, 92)[0],
                                                round(struct.unpack_from('<f', q, 36)[0], 2)) for q in seqs])
-    return out
+    return out, build_battle_theme(outroot, 'heavens_mount', st4, jseq, med, rep, os.path.dirname(REPORT))
+
+
+def build_battle_theme(outroot, name, st4, jseq, med, rep, out_dir):
+    """map `name`'s 4U stage battle theme (its bgm_st_NN request 11 = bgm_stage_NN, looping; jseq = stq4u(st4)) -> its
+    opus stream + the map's battle STQR (tools/alloc.py battle_stqr_path, packed into the stage arc; a copy in out_dir):
+    one sequence, id = allocations.toml [[map]] bgm_ids, GU Kushala's battle template (tools/snd_bgm.py
+    build_battle_stqr). module/bgm.c plays it where GU picks the host stage's theme, i.e. for every monster without one
+    of its own, as 4U does (the maintainer, 2026-11-29). Heaven's Mount and Sunken Hollow."""
+    t = paths.package_toml(name)
+    n4, folder = '%02d' % t['stage_4u'], t['folder']
+    log = []
+    assert jseq[11][0] == 1 and b'bgm_stage_%s' % n4.encode() in st4, jseq
+    path = 'sound\\bgm\\battle\\wav\\bgm_stage_m%02d' % folder
+    theme = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'stage', 'wav', 'bgm_stage_%s.mca' % n4)
+    opus, n, ls, le, rms = snd_bgm.convert_track(open(theme, 'rb').read(), log)
+    assert ls != 0xFFFFFFFF, '4U bgm_stage_%s does not loop' % n4
+    f = os.path.join(outroot, 'nativeNX', path.replace('\\', '/') + '.opus')
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    open(f, 'wb').write(opus)
+    db = jseq[11][1] + med
+    os.makedirs(out_dir, exist_ok=True)
+    rid = alloc.map_entry(name)['bgm_ids'][0]
+    stqr = snd_bgm.build_battle_stqr([(path, len(opus), n, ls, le, rid, db)], log,
+                                     os.path.join(out_dir, 'bgm_m%02d.stqr' % folder), name)
+    rep['battle_theme'] = dict(log=log, id=hex(rid), db=round(db, 2))
+    return stqr
 
 
 def main():
@@ -784,8 +825,8 @@ def main():
     for k in range(N4, NGU):
         open(os.path.join(sdir, 'a%02d.arc' % k), 'wb').write(gu_file('arc/stage/%sd/a%02d.arc' % (G, k)))
         print('a%02d.arc: GU m24 a%02d.arc unchanged (no 4U area)' % (k, k))
-    stqr = build_streams(a.out, rep)
-    ents = build_stage_arc(stqr, rep)
+    stqr, battle = build_streams(a.out, rep)
+    ents = build_stage_arc(stqr, rep) + [(alloc.battle_stqr_path(FOLDER), T_STQR, battle)]
     open(os.path.join(sdir, 'm%02dd.arc' % FOLDER), 'wb').write(arcpack.build(ents))
     print('built m%02dd.arc: %d entries, kobj %s, dropped GU kobj %s' % (
         FOLDER, len(ents), [r[:5] for r in rep['stage_arc']['kobj']], rep['stage_arc']['dropped_gu_kobj']))

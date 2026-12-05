@@ -1451,6 +1451,8 @@ quests = [841, 10547, 11372]
                                         # 8* 841 (4U q806), Hub 5* 10547 (4U q10515: its three intruders in one quest, GU's
                                         # own intruder roll), G3 11372 (4U q10907, 4U G2)
 append_after = "shrouded_nerscylla"
+bgm_ids = [0x90a]                       # its own battle theme, 4U bgm_stage_05, for monsters without a theme of their
+                                        # own (Sunken Hollow's rule; GU kept the Ruined Pinnacle's before 1.2.0)
 
 [[map]]
 name = "sunken_hollow"                  # maps/sunken_hollow (4U m02, issue #14)
