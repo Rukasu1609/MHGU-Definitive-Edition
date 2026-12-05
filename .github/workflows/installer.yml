@@ -105,7 +105,7 @@ jobs:
     steps:
       - name: Toolchain
         run: |
-          pacman -Syu --noconfirm --needed git rustup python ${{ matrix.pkgs }}
+          pacman -Syu --noconfirm --needed git rustup python cargo-about ${{ matrix.pkgs }}
           rustup default stable
           rustup target add ${{ matrix.target }}
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
@@ -156,7 +156,8 @@ jobs:
     steps:
       - name: Toolchain
         run: |
-          pacman -Syu --noconfirm --needed git rustup zig cargo-zigbuild squashfs-tools python python-fonttools
+          pacman -Syu --noconfirm --needed git rustup zig cargo-zigbuild squashfs-tools python python-fonttools \
+            cargo-about
           rustup default stable
           rustup target add ${{ matrix.target }}
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"

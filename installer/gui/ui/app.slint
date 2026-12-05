@@ -1102,6 +1102,7 @@ export component AppWindow inherits Window {
     callback set-scale(int);
     callback open-backups();
     callback open-source();
+    callback open-licenses();
     callback report-kind(bool);
     callback report-place(int);
     callback report-toggle-log();
@@ -2051,6 +2052,26 @@ export component AppWindow inherits Window {
                     vertical-alignment: center;
                     clicked => {
                         root.open-source();
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Image {
+                        width: 12px;
+                        height: 12px;
+                        source: Icons.ext;
+                        colorize: Tok.accent-text;
+                    }
+                }
+                Rectangle {
+                    width: 12px;
+                }
+                Link {
+                    text: @tr("Licenses");
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    clicked => {
+                        root.open-licenses();
                     }
                 }
                 VerticalLayout {

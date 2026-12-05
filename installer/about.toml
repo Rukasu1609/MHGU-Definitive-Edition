@@ -1,0 +1,30 @@
+# cargo-about's settings for the installer's licenses page (gui/assets/licenses.html, Settings > About > Licenses): the
+# license of every crate linked into the four release builds. packaging/build.py regenerates the page before each build;
+# by hand, from installer/:
+#   cargo about generate --fail -c about.toml about.hbs -o gui/assets/licenses.html
+targets = [
+    "x86_64-pc-windows-gnu",
+    "aarch64-pc-windows-gnullvm",
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+]
+# not linked into the binaries
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+# in order of preference where a crate offers a choice; Slint is used under its royalty-free license (Cargo.toml)
+accepted = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "BSL-1.0",
+    "MPL-2.0",
+    "CDLA-Permissive-2.0",
+    "GPL-3.0-or-later",
+    "LicenseRef-Slint-Royalty-free-2.0",
+]
+

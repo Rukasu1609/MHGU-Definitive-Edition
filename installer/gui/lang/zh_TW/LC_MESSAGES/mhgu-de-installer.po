@@ -210,6 +210,10 @@ msgid "Source code"
 msgstr "原始碼"
 
 #: gui/ui/app.slint
+msgid "Licenses"
+msgstr "授權條款"
+
+#: gui/ui/app.slint
 msgid "Open on GitHub"
 msgstr "在 GitHub 開啟"
 

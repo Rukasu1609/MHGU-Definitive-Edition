@@ -9,6 +9,8 @@ repo has no shell scripts):
   python3 installer/packaging/build.py [--exe | --appimage] [--arch x86_64 | --arch arm64]
 
 Needs:
+  every build       cargo-about: gui/assets/licenses.html (the installer's Licenses page, about.toml) is regenerated
+                    first, so each binary lists the crates it is built with
   x86_64 .exe       rustup target x86_64-pc-windows-gnu + mingw-w64-gcc
   arm64 .exe        rustup target aarch64-pc-windows-gnullvm + LLVM_MINGW=<an llvm-mingw folder> (its bin/ is put on
                     PATH for this build only: clang, lld, llvm-ar, aarch64-w64-mingw32-windres; ring needs clang for
@@ -136,6 +138,8 @@ def main():
     kinds = [a[0][2:]] if a else ['exe', 'appimage']
     ver = tomllib.load(open(os.path.join(INST, 'Cargo.toml'), 'rb'))['workspace']['package']['version']
     os.makedirs(DIST, exist_ok=True)
+    run('cargo', 'about', 'generate', '--locked', '--fail', '-c', 'about.toml', 'about.hbs', '-o',
+        'gui/assets/licenses.html')
     built = [(exe if k == 'exe' else appimage)(ver, arch) for k in kinds for arch in archs]
     sums = os.path.join(DIST, 'SHA256SUMS-%s' % ver)
     with open(sums, 'w', newline='\n') as f:

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MHGU Definitive Edition Installer: licenses</title>
+<style>
+body { font-family: sans-serif; max-width: 60em; margin: 2em auto; padding: 0 1em; line-height: 1.4; }
+pre { white-space: pre-wrap; background: #f4f4f4; padding: 1em; font-size: 0.85em; }
+</style>
+</head>
+<body>
+<h1>MHGU Definitive Edition Installer</h1>
+<p>Copyright © 2026 Scrimas and contributors. Free software under the GNU General Public License v3.0 or later: its
+text is below. Source: <a href="https://github.com/Scrimas/MHGU-Definitive-Edition">github.com/Scrimas/MHGU-Definitive-Edition</a>
+(each release is the tag of the same name).</p>
+<p>The installer is built with the crates below, each under the license shown with it.</p>
+<h2>Licenses</h2>
+<ul>
+{{#each overview}}
+<li><a href="#{{id}}">{{name}}</a> ({{count}})</li>
+{{/each}}
+<li><a href="#slint">Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0</a></li>
+</ul>
+{{#each licenses}}
+<h3 id="{{id}}">{{name}}</h3>
+<p>Used by:</p>
+<ul>
+{{#each used_by}}
+<li>{{crate.name}} {{crate.version}}</li>
+{{/each}}
+</ul>
+<pre>{{text}}</pre>
+{{/each}}
+{{!-- cargo-about 0.8 never prints a license named by a LicenseRef, so Slint's is linked here: its terms ask for no
+copy with the binary --}}
+<h3 id="slint">Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0</h3>
+<p>Used by: Slint (slint, slint-macros and the i-slint-* crates), © SixtyFPS GmbH, the installer's user interface
+toolkit. Its text: <a href="https://github.com/slint-ui/slint/blob/master/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md">github.com/slint-ui/slint/blob/master/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md</a></p>
+</body>
+</html>

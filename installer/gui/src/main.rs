@@ -275,6 +275,14 @@ fn open_backups() {
     open_url(&d.display().to_string());
 }
 
+/// The licenses page (installer/about.toml) written out for the browser: a lone .exe has no file beside it to open.
+fn open_licenses() {
+    let f = std::env::temp_dir().join("mhgu-de-installer-licenses.html");
+    if std::fs::write(&f, include_str!("../assets/licenses.html")).is_ok() {
+        open_url(&f.display().to_string());
+    }
+}
+
 fn monogram(title: &str) -> String {
     let words: Vec<&str> = title.split_whitespace().collect();
     let s: String = if words.len() >= 2 {
@@ -2369,6 +2377,7 @@ fn main() {
     });
     ui.on_open_backups(open_backups);
     ui.on_open_source(|| open_url(&format!("https://github.com/{}", mhgu_de_core::REPO)));
+    ui.on_open_licenses(open_licenses);
     ui.on_open_discord(|| open_url("https://discord.gg/9J4H4x8Fzc"));
     ui.on_report_kind(|game| {
         with(|app, ui| {
