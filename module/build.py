@@ -160,7 +160,7 @@ HOOKS = [
     ('stage_cannon_ready', 0x503B88), ('stage_dragonator_post', 0x503A5C), ('stage_cannon_shot', 0x46365C),
     ('stage_shell_dtor', 0x4A18B4), ('stage_kobj_extra', 0x4FDF7C), ('stage_cleanup', 0x4FF074),  # stage_cannon.c
     ('stage_demolisher_pose', 0x466618), ('stage_demolisher_efx', 0x466B9C),  # stage_demolisher.c (uShellPlcom_011)
-    ('em089_tar_dmg', 0x2F1C60), ('em089_tar_struggle', 0x2BBA74), ('em089_tar_mash', 0x2BBB00),
+    ('em089_tar_dmg', 0x2F1C64), ('em089_tar_struggle', 0x2BBA74), ('em089_tar_mash', 0x2BBB00),
     ('em089_tar_webpost', 0x2826F4),  # em089_tarhunter.c: Gogmazios' tar on hunters on GU's web status
     ('em089_tar_shellpost', 0x44CDD0),  # em089_tarhunter.c: the player shell's post itself (vt+0x158)
     ('em089_tar_hudicon', 0x634C60),  # em089_tarhunter.c: HUD status slot 2 before its cell store: web = 4U tar icon

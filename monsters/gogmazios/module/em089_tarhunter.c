@@ -15,7 +15,9 @@
  * shell [player+0x2630] post 0x2826f4(player, slot 19, shell 159 = cm101_002 web texture on joint 0) at 0x2bc3bc
  * (71), 0x2bcb54 (72 landing), 0x2bbac8 (73 start). Type 63 falls to the default of GU's switches (no status).
  * Port (while an em089 exists in the quest, em089_efx_present(); nothing else in its quests webs a hunter):
- *   em089_tar_dmg @0x2f1c60 (player reaction(player, _, type, type2, ...)): types 63 -> 48: GU's web rules (skills,
+ *   em089_tar_dmg @0x2f1c64 (player reaction 0x2f1c60(player, _, type, type2, ...), after its push: at the entry its
+ *     hook entry shared 0x131c60's (gear_w02_msg) slot in the hook window, which then took a second 256 KiB window
+ *     and pushed the module past MHGU PC Recomp's room): types 63 -> 48: GU's web rules (skills,
  *       actions, release, other hits clearing it) carry the tar.
  *   em089_tar_struggle @0x2bba74 (0x2bb990 start, after GU's remote 240, r4 = player): timer = 210, local and remote
  *       (GU's fall does not count it down; 4U's local 210 is set at the reaction).
@@ -90,7 +92,7 @@ static void mark_tarred(void *pl)
     for (uint32_t i = 0; i < 4; i++) if (!s_mark[i]) { s_mark[i] = pl; return; }
 }
 
-/* 0x2f1c60(player, _, type, type2, ...): the reaction dispatcher */
+/* 0x2f1c64, after the push of 0x2f1c60(player, _, type, type2, ...), the reaction dispatcher: r0..r3 still its args */
 int em089_tar_dmg_c(uint32_t *regs)
 {
     static uint32_t s_n;
