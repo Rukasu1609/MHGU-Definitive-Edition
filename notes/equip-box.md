@@ -369,7 +369,7 @@ Open for the runtime phase:
 - 0x141d30 / 0x141df0 (callers 0x681f50): what reset they are (G).
 - sPastEquipBox 0x6a8a10 / the MHX import 0x14b2c8 (from 0x6a96c0): fills the hunter box from an MHX save with its
   own 1000 / 300 constants; bounded by its own counts, untouched by the design (S).
-- The installer's view of the pair (saves.rs): "Phase 1", open items.
+- The installer's view of the pair (saves.rs): built, "Built (phase 3: the installer)".
 
 ## Go / no-go
 
@@ -470,7 +470,7 @@ patched words with the trampolines and equipbox.c compiled, gate on and off); to
 GU's write, a slot packed under another character's box, a blocked pair, the gate off, no heap, D10 with a pair). Not
 run by a test: the box screens (sort, filters, the menus' C / F reads): GU's sort needs the equipment data managers.
 
-**Not built**: the installer's view and writes (saves.rs, next phase).
+**Not built** in this phase: the installer's view and writes ("Built (phase 3: the installer)").
 
 **Playtest risks**: (1) an offset site the scans could not see (a menu reading C / D / F through a pointer it kept, or
 an offset computed by a multiply); (2) the heap at boot (now the real 473,128 B allocation; the boot line says it);
@@ -502,3 +502,23 @@ Then, with the maintainer's save (two characters):
 - Not played: the gate off (tools/test_equipbox.py and test_savefile cover it), an uninstall in game (the offline
   read above covers what GU loads).
 
+## Built (phase 3: the installer)
+
+installer/core/src/saves.rs (notes/mod-save-format.md "The installer's view", notes/installer.md "Saves"):
+
+- The view (`open_view`): after the mod file, both pair files beside the opened file, `ms::eq_pick` on GU's slot as
+  on disk, the taken file merged (`ms::eq_merge`) and its entries 2000..3999 kept per character (`SlotView.eq`). A
+  file that can't be read, or a blocked pick, blocks the save (the damaged mod file's message).
+- Every loop over the box runs over 4000 entries (`box_len`, `entry`, `set_entry`): the steps (`apply_step`), the
+  cleaning (`clean_character`: the worn gear, the worn weapon's swap, My Sets, deletions) and the removal counts
+  (`holds`).
+- The write (`apply`): savefile.c `eq_write`'s rule before the main split: the file to `to` with `seq` when its
+  content changed or `to` is a leftover, else the slot names the taken file; padded to `EQ_FILE_SIZE`, into every
+  copy's folder before the mod file and GU's (`write_save`, put back as before when GU's write fails).
+- Backups: both pair files of each slot (`snapshot_mod_files`).
+- Switch saves: the installer reaches them only as an SD card's JKSV / Checkpoint backups (`Found.backup_tool`); those
+  get no pair (the gate off): `need` and `holds` take the `Found` for that. The new backup folder carries the
+  original's pair files unchanged.
+- Tests (saves.rs): the view and a write to the file not taken, the cleaning past 1999 and the backup of both files,
+  a blocked pair, a Switch backup without a pair, no pair file for a character with nothing past 1999.
+- For the release that ships the box: `INSTALLER_MIN` (tools/release.py) set to its version.

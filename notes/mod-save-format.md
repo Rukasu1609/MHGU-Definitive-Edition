@@ -214,14 +214,21 @@ Around a save:
   the newest (best effort: a piece moved since may show twice, none is lost; JKSV restores every file of the save, so
   this needs a hand-copied `system`).
 
-**The installer's view** (to build): GU's slot with its main file merged as today, then `eq_pick` on GU's slot as on
-disk with the two files beside the opened file (blocked: the save is blocked, as for a damaged main file), the taken
-file merged into the view after the main file (the steps and the cleaning reach entries 2000.. as they reach the
-first 2000). A character it writes gets the pair's split on the view first (before the main split), the pair written
-to `to` with `seq` when changed or leftover, padded to `EQ_FILE_SIZE`, into every copy's folder before GU's file, and
-both pair files in the backup. An installer before the pair never reads, writes or deletes them; its writes zero the
-name (the newest is then taken), but its steps and cleaning miss entries 2000..: the release with the 4000-entry box
-raises `installer_min`.
+**The installer's view** (installer/core/src/saves.rs `open_view`, `apply`): GU's slot with its main file merged as
+before, then `eq_pick` on GU's slot as on disk with the two files beside the opened file (a file that can't be read,
+or a blocked pick: the save is blocked, as for a damaged main file), the taken file merged into the view after the
+main file. Its entries 2000..3999 are kept beside the view, and the steps, the cleaning and the removal counts run
+over all 4000 entries as they ran over the first 2000. A character it writes gets the pair's split on the view first
+(before the main split, with the main file's link ID); the pair's file goes to `to` with `seq` when its content
+(bytes 24..) differs from the taken file's or `to` is a leftover, padded to `EQ_FILE_SIZE`, into every copy's folder
+before the main file and GU's; otherwise the slot names the taken file. The taken file is never written; nothing past
+1999 and no pair: no file. A character the installer has nothing to do for keeps every file as it is (a leftover
+included: the game overwrites it at its next save). Both pair files of each slot go into the backup. A Switch's save
+(an SD card's JKSV / Checkpoint backup, the only Switch saves the installer finds) has no pair, as the game there has
+none: nothing of the pair is read or written, and the new backup folder holds the original's pair files as they were.
+At removal the pair files stay (GU's slot only holds valid indexes). An installer before the pair never reads, writes
+or deletes them; its writes zero the name (the newest is then taken), but its steps and cleaning miss entries 2000..:
+the release with the 4000-entry box raises `installer_min`.
 
 ## In the module (core 3.0.0)
 
@@ -283,7 +290,8 @@ it), into every copy's folder, before GU's files; every copy of both is in the b
 nothing to do keeps both files as they are. A file that is damaged or of a newer format blocks its save (never
 overwritten). notes/installer.md "Saves". The extension record (the Item Box's slots 2300..) is read with the merge
 and written back with the split (a state 3 character: from its named file only, with no other merge); a migration step's item moves and the cleaning's item removals apply to its stacks
-too (a removed stack leaves an empty slot: the game's sort closes it).
+too (a removed stack leaves an empty slot: the game's sort closes it). The equipment pair: "The installer's view"
+above.
 
 ## Tools
 

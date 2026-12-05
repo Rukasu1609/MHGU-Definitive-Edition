@@ -145,10 +145,9 @@ fn main() {
                 }
                 let held = std::collections::BTreeMap::from([("leaving".to_string(), leaving.clone())]);
                 for f in saves::find(p) {
-                    let need = saves::need(&f.file, &steps, fmt.as_deref());
-                    let cleans = clean.is_some()
-                        && !leaving.is_empty()
-                        && !saves::holds(&f.file, &held, fmt.as_deref()).is_empty();
+                    let need = saves::need(&f, &steps, fmt.as_deref());
+                    let cleans =
+                        clean.is_some() && !leaving.is_empty() && !saves::holds(&f, &held, fmt.as_deref()).is_empty();
                     match &need {
                         Need::Blocked(why) => {
                             println!("  save {}: cannot be migrated ({why})", f.label);

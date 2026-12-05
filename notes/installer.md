@@ -109,9 +109,19 @@ The recomp loads a new mod folder enabled unless mods/load_order.txt marks it `#
   then GU's (put back if GU's write fails). A character with nothing to do keeps both files. A damaged mod file, or
   one of a newer release, makes the save one that cannot be migrated. A release without `save_format` (before 3.0.0)
   keeps installer 2.0's behaviour: GU's file only. At removal the mod's files stay (the save is vanilla already).
+- **The equipment pair** (the 4000-entry Equipment Box; notes/mod-save-format.md "The equipment pair"): each
+  character's `mhgu_de_<slot>_eq0.bin` / `_eq1.bin` is read as the game reads it (`eq_pick` on GU's slot as on disk)
+  and merged into the view after the mod's file, so levels, steps, cleaning and the removal counts reach entries
+  2000..3999. A character written gets the pair's split first: its new file goes to the file not taken (never the
+  taken one) when changed or a leftover, at 96 KiB, into every copy before the mod's file and GU's. A pair file that
+  may be the named one and can't be read blocks the save. A Switch's save (an SD card's JKSV / Checkpoint backup) has
+  no pair: nothing of it is read or written. At removal the pair stays (GU's slot only holds valid indexes; the pieces
+  past 1999 come back with the mod). The release that ships the 4000-entry box sets `INSTALLER_MIN`
+  (tools/release.py) to its own version: older installers miss entries 2000.. in their steps and cleaning.
 - **Backups**: before any write, every copy of the save (Ryujinx `0/` `1/`, `system` and `system_backup`, the mod's
-  `mhgu_de_<slot>.bin`) is copied into `<data>/mhgu-de-installer/save-backups/<save>-<hash>/<time>-<release>/` (not
-  beside the save: there it would sit inside the emulator's save file system). Never deleted by the installer.
+  `mhgu_de_<slot>.bin` and `mhgu_de_<slot>_eq0.bin` / `_eq1.bin`) is copied into
+  `<data>/mhgu-de-installer/save-backups/<save>-<hash>/<time>-<release>/` (not beside the save: there it would sit
+  inside the emulator's save file system). Never deleted by the installer.
 
 ## The window and the rest
 

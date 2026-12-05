@@ -427,7 +427,7 @@ fn scan(custom: &[places::Custom], m: Option<&Manifest>) -> Scan {
                 saves::find(p)
                     .into_iter()
                     .map(|f| {
-                        let n = saves::need(&f.file, &steps, fmt.as_deref());
+                        let n = saves::need(&f, &steps, fmt.as_deref());
                         (f, n)
                     })
                     .collect()
