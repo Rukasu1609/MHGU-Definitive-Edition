@@ -499,8 +499,24 @@ Then, with the maintainer's save (two characters):
 - Heap: GU's counters peak at 145,374,432 B used of 524,288,000 (about 375 MB free at the deepest); the box takes
   0.9 MB of it. TEST_HEAP_LOG's walk of the free blocks once read 374,656 B free beside a 411 MB largest block, a
   reading that can't be (likely a walk while another thread changed the heap): use GU's counters, not that line.
-- Not played: the gate off (tools/test_equipbox.py and test_savefile cover it), an uninstall in game (the offline
-  read above covers what GU loads).
+- Not played: the gate off (tools/test_equipbox.py and test_savefile cover it).
+
+Then a sort (most worn pieces and every My Set past 1999), save, restart: the slot select drew a head, hair and the
+weapon only, and stayed there. Its preview reads the slot header's copies of the worn pieces (0x10C + 44 k + 4) from
+`system` before any merge, and the split had zeroed the copies of the replaced armor and talisman; Recomp logged
+"[equip] a hunter's piece of kind 0 (id 0, look 0) can't be on them ... nor an empty one of its kind: left off" six
+times (C). GU's own save of a part not worn holds an empty piece of the part's kind (type code k, the rest zero: the
+loader 0x2756cc, and vanilla GU's save in the round trip below): the split now writes that (tools/modsave.py,
+modsave.c, modsave.rs eq_split). The copies patched that way by hand, the restart loaded (C).
+
+Uninstall round trip (the mod folder moved out of `mods`, then back):
+
+- Vanilla: the character loaded with no armor and a weapon below 2000, 20 pages; its save kept the link record and
+  the pair's name (sequence 5), header copies (1, 0) .. (6, 0).
+- The mod back: "careful" merge, the pair's 73 records placed (6 header copies kept as GU had them), the pieces past
+  1999 worn again, 40 pages. Its save: the pair to _eq1 (sequence 6) committed before GU's write, GU's slot with no
+  index past 1999 and the header copies as empty pieces of their kinds; the next read places all 82 records (C).
+- Left as it is: with the mod the slot select still shows the replaced armor as not worn (it reads before the merge).
 
 ## Built (phase 3: the installer)
 

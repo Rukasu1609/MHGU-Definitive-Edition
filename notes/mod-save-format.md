@@ -164,7 +164,7 @@ would put its bytes records back):
 | worn armor and talisman (0x23B39 + 2k, k = 1..6) | none (0xFFFF) |
 | the worn weapon (0x23B39) | as for an added weapon: a vanilla weapon below 2000 of its class, else of any class, else a starter weapon (class 1, ID 1) in the first empty entry below 2000 (a bytes record of that entry); with none of those (the first 2000 full, none a vanilla weapon), none: the loader takes 0xFFFF as an empty entry (C), where the main split's added-weapon case stays "full" |
 | the weapon class (0x240, 0x23B47) | the replacement's class (unchanged for none) |
-| the slot header's copy of a replaced piece (0x10C + 44k + 4) | the weapon's replacement (the starter, or the vanilla weapon without added jewels), else zero |
+| the slot header's copy of a replaced piece (0x10C + 44k + 4) | the weapon's replacement (the starter, or the vanilla weapon without added jewels); armor and talisman: an empty piece of the part's kind (type code k, the rest zero, as GU's loader 0x2756cc makes for one not worn: a zero copy left the slot select's hunter unfinished) |
 | My Sets (0x208C8 + 0x88 s + 0x30 + 2j) | none, and the decoration copies (+0x3E + 6j) zero |
 
 One record per changed field, so each goes back alone. The pair's split makes the link record when the slot has

@@ -1019,7 +1019,15 @@ pub fn eq_split(slot: &mut [u8], entries: Option<&[u8]>, link_id: u32, seq: u32,
     // the slot header's copies of the replaced pieces
     for k in (0..7).filter(|&k| past(worn[k])) {
         let o = WORN_CACHE + 44 * k + 4;
-        let v = if k == 0 { copy0 } else { [0u8; ENTRY] };
+        // armor and talisman: GU's own empty piece of the part (0x2756cc); a zero one left the slot select's hunter
+        // unfinished
+        let v = if k == 0 {
+            copy0
+        } else {
+            let mut e = [0u8; ENTRY];
+            e[0] = k as u8;
+            e
+        };
         if v[..] != w.slot[o..o + ENTRY] {
             w.bytes(o, &v);
         }

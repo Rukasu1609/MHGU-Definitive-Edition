@@ -599,8 +599,8 @@ def eq_split(slot, entries, link, seq, clean=True):
     -> 0x143894 returns 0, C), and a core from before the pair never reads this file. Worn armor and talisman: none.
     The worn weapon: as an added one in the main split, a vanilla weapon below 2000 of its class, else of any class,
     else a starter weapon in the first empty entry, and the weapon class bytes follow; with none of those, none (the
-    loader takes 0xFFFF as an empty entry, C). The slot header's copy of a replaced piece: the replacement's, else
-    zero. My Sets: the index none, its decoration copies zero. With clean the slot gets these, and the link record
+    loader takes 0xFFFF as an empty entry, C). The slot header's copy of a replaced piece: the weapon's replacement,
+    else an empty piece of the part's kind (type code k, the rest zero), as GU's loader makes for one not worn. My Sets: the index none, its decoration copies zero. With clean the slot gets these, and the link record
     (made "full" with generation 0 when the slot has none: no main file yet) names seq. Runs before the main split, so
     it never sees an index past 1999; the main split never touches indexes past 1999."""
     s, recs = slot, []
@@ -635,7 +635,9 @@ def eq_split(slot, entries, link, seq, clean=True):
     for k in range(7):
         if not past(worn[k]): continue
         o = WORN_CACHE + 44 * k + 4
-        v = bytes(ENTRY) if k or got == NONE else starter_entry() if starter else entry_clean(entry(got))
+        if k: v = struct.pack('<H', k) + bytes(ENTRY - 2)   # GU's own empty piece of the part (0x2756cc): a zero one
+        elif got == NONE: v = bytes(ENTRY)                  # left the slot select's hunter unfinished (Recomp: stalled)
+        else: v = starter_entry() if starter else entry_clean(entry(got))
         if v != bytes(s[o:o + ENTRY]): put(o, v)
     for m in range(MYSET_N):
         for j in range(7):
@@ -1047,6 +1049,9 @@ def test_eq(quests):
         idx = [u16(s, WORN + 2 * k) for k in range(7)] + [u16(s, MYSETS + MYSET * m + 0x30 + 2 * j)
                                                           for m in range(MYSET_N) for j in range(7)]
         if any(i != NONE and i >= EQBOX_N for i in idx): fail('%s: an index past 1999 left in the slot' % name)
+        if any(s[WORN_CACHE + 44 * k + 4: WORN_CACHE + 44 * k + 4 + ENTRY] != struct.pack('<H', k) + bytes(ENTRY - 2)
+               for k in range(1, 7) if EQBOX_N <= u16(orig, WORN + 2 * k) != NONE):
+            fail('%s: a header copy of replaced armor or talisman is not an empty piece of its kind' % name)
         if eq_name(s) != 3 or link_of(s)[0] != (link_of(orig) or (0xC0FFEE,))[0]: fail('%s: link' % name)
         mf, _ = split(s, quests, 0xC0FFEE, 1)
         if eq_name(s) != 3: fail('%s: the main split lost the name' % name)

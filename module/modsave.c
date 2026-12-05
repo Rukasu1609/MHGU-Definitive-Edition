@@ -740,7 +740,11 @@ int ms_eq_split(uint8_t *slot, const uint8_t *entries, uint32_t link, uint32_t s
     for (k = 0; k < 7; k++) {
         uint32_t o = WORN_CACHE + 44 * k + 4;
         if (!PAST(worn[k])) continue;
-        if (k || got == NONE) zero(e, ENTRY);
+        if (k) {
+            /* GU's own empty piece of the part (0x2756cc): a zero one left the slot select's hunter unfinished */
+            zero(e, ENTRY);
+            wr16(e, (uint16_t)k);
+        } else if (got == NONE) zero(e, ENTRY);
         else if (starter) starter_entry(e);
         else entry_clean(slot + EQBOX + ENTRY * got, e);
         if (!same(e, slot + o, ENTRY)) put_bytes(&w, o, ENTRY, e);
