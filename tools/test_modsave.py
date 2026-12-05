@@ -248,6 +248,9 @@ def main(paths):
     for i in range(0, M.EXT_N, 5): struct.pack_into('<HH', ext, 4 * i, 1 + i % 2900, 1 + i % 99)
     struct.pack_into('<HH', ext, 4 * (M.EXT_N - 1), 2981, 99)
     one('synthetic + extension', synthetic(quests), bytes(ext))
+    h = synthetic(quests)                            # the worn added helm in the slot header's copy too
+    h[M.WORN_CACHE + 48:M.WORN_CACHE + 48 + M.ENTRY] = h[M.EQBOX + M.ENTRY * 3:M.EQBOX + M.ENTRY * 4]
+    one('an added helm in the header copy', h)
     w = synthetic(quests)                            # the worn added weapon with nothing to replace it
     for j in range(M.EQBOX_N):
         if not any(w[M.EQBOX + M.ENTRY * j: M.EQBOX + M.ENTRY * (j + 1)]):

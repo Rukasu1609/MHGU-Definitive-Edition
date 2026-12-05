@@ -295,7 +295,11 @@ int ms_split(uint8_t *slot, const uint8_t *ext, const struct ms_quest *q, uint32
             if (k == 0 && placeholder != NONE) {
                 const uint8_t *p = slot + EQBOX + ENTRY * placeholder;
                 if (!any(p, ENTRY)) starter_entry(e); else entry_clean(p, e);
-            } else zero(e, ENTRY);
+            } else {
+                /* GU's own empty piece of the part (0x2756cc): a zero copy left the slot select's hunter unfinished */
+                zero(e, ENTRY);
+                if (k) wr16(e, (uint16_t)k);
+            }
         } else entry_clean(slot + o, e);
         if (!same(e, slot + o, ENTRY)) put_bytes(&w, o, ENTRY, e);
     }
@@ -736,18 +740,13 @@ int ms_eq_split(uint8_t *slot, const uint8_t *entries, uint32_t link, uint32_t s
         for (k = 0; k < 2; k++)
             if (slot[WEAPON_CLASS[k]] != cb) put_bytes(&w, WEAPON_CLASS[k], 1, &cb);
     }
-    /* the slot header's copies of the replaced pieces */
-    for (k = 0; k < 7; k++) {
-        uint32_t o = WORN_CACHE + 44 * k + 4;
-        if (!PAST(worn[k])) continue;
-        if (k) {
-            /* GU's own empty piece of the part (0x2756cc): a zero one left the slot select's hunter unfinished */
-            zero(e, ENTRY);
-            wr16(e, (uint16_t)k);
-        } else if (got == NONE) zero(e, ENTRY);
+    /* the slot header's copy of the replaced weapon; armor and talisman keep theirs: GU's own pieces, which the slot
+       select draws before any merge (the main split cleans added ones) */
+    if (PAST(worn[0])) {
+        if (got == NONE) zero(e, ENTRY);
         else if (starter) starter_entry(e);
         else entry_clean(slot + EQBOX + ENTRY * got, e);
-        if (!same(e, slot + o, ENTRY)) put_bytes(&w, o, ENTRY, e);
+        if (!same(e, slot + WORN_CACHE + 4, ENTRY)) put_bytes(&w, WORN_CACHE + 4, ENTRY, e);
     }
     /* My Sets */
     for (k = 0; k < MYSET_N; k++)

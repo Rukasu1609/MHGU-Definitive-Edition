@@ -506,8 +506,11 @@ weapon only, and stayed there. Its preview reads the slot header's copies of the
 `system` before any merge, and the split had zeroed the copies of the replaced armor and talisman; Recomp logged
 "[equip] a hunter's piece of kind 0 (id 0, look 0) can't be on them ... nor an empty one of its kind: left off" six
 times (C). GU's own save of a part not worn holds an empty piece of the part's kind (type code k, the rest zero: the
-loader 0x2756cc, and vanilla GU's save in the round trip below): the split now writes that (tools/modsave.py,
-modsave.c, modsave.rs eq_split). The copies patched that way by hand, the restart loaded (C).
+loader 0x2756cc, and vanilla GU's save in the round trip below). The copies patched that way by hand, the restart
+loaded (C). The pair split then wrote that empty piece (4fc5a0e); it now leaves the armor and talisman copies as they
+are (GU's own pieces: the slot select shows the real armor with the mod, and without it the armor that comes back with
+the mod), and the main split gives an added armor or talisman piece's copy that empty piece instead of zero (the same
+stall for a hunter saved wearing added armor).
 
 Uninstall round trip (the mod folder moved out of `mods`, then back):
 
@@ -516,7 +519,9 @@ Uninstall round trip (the mod folder moved out of `mods`, then back):
 - The mod back: "careful" merge, the pair's 73 records placed (6 header copies kept as GU had them), the pieces past
   1999 worn again, 40 pages. Its save: the pair to _eq1 (sequence 6) committed before GU's write, GU's slot with no
   index past 1999 and the header copies as empty pieces of their kinds; the next read places all 82 records (C).
-- Left as it is: with the mod the slot select still shows the replaced armor as not worn (it reads before the merge).
+- After these changes, the maintainer's own saves (Recomp and Ryujinx): the probe taken on both (4000 entries), on
+  Recomp three pieces moved past 1999, saved, the restart's slot select and load right, the pair merged (9 placed);
+  no "[equip]" line (C).
 
 ## Built (phase 3: the installer)
 

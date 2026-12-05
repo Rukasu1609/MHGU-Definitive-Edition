@@ -31,7 +31,7 @@ behind, and they are added too):
 | 0x62EE | equipment box, 2000 x 36 B | gear (an added piece) / bytes (a vanilla piece with added jewels or look) | zeroed / the piece without them (jewels kept packed, own look) |
 | 0x23B39 | worn gear, 7 box indexes | bytes | an added armor piece: none (0xFFFF); an added weapon: a vanilla weapon of the box, same class first, else a starter weapon (class 1, ID 1) in the first entry that was empty |
 | 0x240, 0x23B47 | the current weapon class (slot header, player record) | bytes | the replacement weapon's class |
-| 0x10C + 44 k + 4 | the slot header's copies of the worn pieces (the slot select, per MHGU_Editor) | bytes | the replacement's entry, zero, or the piece without its added jewels |
+| 0x10C + 44 k + 4 | the slot header's copies of the worn pieces (the slot select, per MHGU_Editor) | bytes | the replacement's entry; an added armor or talisman piece: an empty piece of the part's kind (type code k, the rest zero, as GU saves a part not worn: loader 0x2756cc; a zero copy left the slot select's hunter unfinished); else the piece without its added jewels |
 | 0x208C8 | My Sets, 40 x 0x88: box indexes at +0x30, jewel copies at +0x3E | bytes | an added piece's index none, its jewel copies zero; added jewels out |
 | 0xC7211 | the own Guild Card's equipment snapshot, 7 x 44 B (shown to other players) | bytes | an added piece zeroed; added jewels and looks out |
 | 0xC7AD5 | the card's quest history, 10 x 160 B (+0x06 quest ID) | bytes | a record of one of the mod's quests zeroed (GU is expected to show an all-zero record as empty; not verified) |
@@ -164,7 +164,7 @@ would put its bytes records back):
 | worn armor and talisman (0x23B39 + 2k, k = 1..6) | none (0xFFFF) |
 | the worn weapon (0x23B39) | as for an added weapon: a vanilla weapon below 2000 of its class, else of any class, else a starter weapon (class 1, ID 1) in the first empty entry below 2000 (a bytes record of that entry); with none of those (the first 2000 full, none a vanilla weapon), none: the loader takes 0xFFFF as an empty entry (C), where the main split's added-weapon case stays "full" |
 | the weapon class (0x240, 0x23B47) | the replacement's class (unchanged for none) |
-| the slot header's copy of a replaced piece (0x10C + 44k + 4) | the weapon's replacement (the starter, or the vanilla weapon without added jewels); armor and talisman: an empty piece of the part's kind (type code k, the rest zero, as GU's loader 0x2756cc makes for one not worn: a zero copy left the slot select's hunter unfinished) |
+| the slot header's copy of the replaced weapon (0x10C + 4) | its replacement (the starter, or the vanilla weapon without added jewels); armor and talisman keep their copies: GU's own pieces, which the slot select draws before any merge (the main split cleans added ones) |
 | My Sets (0x208C8 + 0x88 s + 0x30 + 2j) | none, and the decoration copies (+0x3E + 6j) zero |
 
 One record per changed field, so each goes back alone. The pair's split makes the link record when the slot has
