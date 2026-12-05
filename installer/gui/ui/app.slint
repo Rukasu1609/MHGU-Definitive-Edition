@@ -5,7 +5,7 @@
 // and for a problem report. Fluent style (follows the system's light / dark), colours as MHGU_Editor's. The Rust side
 // (src/main.rs) fills the models and answers the callbacks; nothing here decides what gets installed.
 
-import { Button, ScrollView, ComboBox, Palette, LineEdit, TextEdit } from "std-widgets.slint";
+import { Button, ScrollView, ComboBox, Palette, LineEdit, TextEdit, AboutSlint } from "std-widgets.slint";
 
 export struct Pair {
     key: string,
@@ -2083,6 +2083,13 @@ export component AppWindow inherits Window {
                         colorize: Tok.accent-text;
                     }
                 }
+            }
+        }
+        // Slint's royalty-free license asks for this widget in the About screen (installer/Cargo.toml)
+        HorizontalLayout {
+            alignment: center;
+            AboutSlint {
+                width: 200px;
             }
         }
     }
