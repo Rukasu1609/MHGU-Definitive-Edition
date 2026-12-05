@@ -98,6 +98,7 @@ HOOKS = [
     ('item_box_load', 0x19A4EC),  # sItemBox's loader (one caller, in 0x3e77b0): slots 2300.. cleared, the file's laid
     ('item_box_new', 0x198DA8),   # sItemBox's new-character init (one caller, 0x5217d0): slots 2300.. cleared
     ('item_box_sort', 0x199AE4),  # sItemBox's sort: 4600 slots, its sorted copy's new place (items.c)
+    ('equip_box_boot', 0x3D9284),  # the boot's creation of sEquipBox (r0 = the object): its heap's room (equipbox.c)
     ('save_write', 0x877C58),    # 0x877c20 after the mount (r4 = the manager): the split, the mod's file written
     ('save_read', 0x877B60),     # 0x8778cc's common exit (r4 = the manager): the mod's files read
     ('set_action', 0x76154),   # enemy setAction(this, cat, num, mode): diagnostic log of em089 action changes
@@ -674,6 +675,8 @@ if 'EM089_DMG_RECV_DIAG' in os.environ.get('GOG_DEFINES', '').split():   # diagn
 if 'MOTION_GUARD' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: material animation index past its set
     HOOKS += [('motion_guard', 0x88F4A8)]                               # (main.c)
     MID_EXIT['motion_guard'] = 0x88F4D4  # add r7, r7, #1: the update loop's next material, this one not evaluated
+if 'TEST_HEAP_LOG' in os.environ.get('GOG_DEFINES', '').split():   # test: the low-water mark of sEquipBox's heap
+    HOOKS += [('heap_alloc', 0x7BC00C)]                               # MtScalableAllocator's allocation (equipbox.c)
 if 'TEST_QUEST_RANK' in os.environ.get('GOG_DEFINES', ''):   # test: Stygian's quests at that rank (em057_01_ai.c)
     HOOKS += [('em057_01_rank', 0x3A8D68)]                   # GU quest rank getter (4U 0x69ae70)
 # test TEST_NEXT_ACTION (the AI's next pick from tools/nextact.py): its nextact_pick_c runs from frenzy_pick's hook on
@@ -1223,7 +1226,7 @@ def main():
                                             'notes.c', 'stage_alias.c', 'bgm.c', 'icons.c', 'save.c',
                                             'modsave.c', 'savefile.c', 'b0gate.c', 'shell.c', 'efx.c',
                                             'shellswap.c', 'nextact.c', 'frenzy.c', 'wystone.c',
-                                            'wystone_ui.c', 'se4u.c', 'itembox.c')]
+                                            'wystone_ui.c', 'se4u.c', 'itembox.c', 'equipbox.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]

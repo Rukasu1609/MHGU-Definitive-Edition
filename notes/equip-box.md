@@ -4,7 +4,7 @@ Goal (the maintainer's): twice GU's entries on PC and emulators (MHGU Recomp, Ry
 upgrade or story flag (4000 at most; GU: 1000 + 200 per step = 2000). A real Switch keeps GU's 2000 (about 160 KiB
 free in its save for everything the mod writes). GU's save keeps exactly its 2000 entries; entries 2000..3999 go to
 a mod file per character. This note is the static inventory (phase 0), the design checked against it, the counts,
-the risks and the open items. Nothing is built.
+the risks and the open items. Built so far (phase 1a): the heap lines and the gate probe.
 
 GU = MHGU 1.4 main offsets. C = read in code, S = strong inference, G = guess. Scans:
 `tools/study/equip_box_scan.py` (`formula`, `lr`, `offsets`, `bounds`, `kinds`, `loaders`; its docstring names what
@@ -19,7 +19,8 @@ it cannot see).
   too: 0x3d8ad4 at 0x3d9270 / 0x3d9278 (`0x3fbf4`), 0x140b38(size, 16) (the same allocator), ctor 0x14133c, stored at
   [r4 + 0x64] (C; the Item Box's boot creation is the line before, 0x3d925c). The dti record's class size: 0x14b790
   (movw / movt 0x3fbf4) (C).
-- Which heap the class allocator draws from, and its free bytes: not known (G). The object is 261,108 B.
+- The class allocator draws from the 500 MiB "Resource" MtScalableAllocator, shared with every resource (S
+  statically, the phase 1a boot line confirms it: "The heap" below). The object is 261,108 B.
 - Entry: 44 B, a C++ object: +0 vtable (ctor 0xdaba4), +4..+0x27 the 36-B record of GU's file (u16 type / level, u16
   ID, u16 look, 3 x u16 jewels, 24 B of type data; MHGU_Editor docs/07-equipment.md), +0x28 a pointer the ctor zeroes
   and 0xddd48 (the loader's per-entry fix-up) reads (C). Clear 0xdac14 (keeps +4 bit 15), copy 0xdadf0 (C). An entry
@@ -126,11 +127,54 @@ The alternative (C, D, F, E kept, A moved to a tail) would repoint every `this +
 more sites, and `add rX, rY, #28` is too common to scan for. Shifting everything after A would also move My Sets and
 the Palico sets (215 more sites).
 
-**Heap**: +212,000 B from the class allocator, where the Item Box grew by 18 KB. Whether that heap has the room is
-not known (G); a failed allocation at boot is fatal. Options: measure it in phase 1 (a test build logging the
-allocator's free bytes at 0x3d927c), or give sEquipBox the module's own static block (a hook at 0x140b38, the boot
-alloc: GU never frees the singleton before the game ends, S) at the cost of 462 KiB of module BSS (the module's own
-memory limit on Switch not known, G).
+**Heap**: +212,000 B from the class allocator, where the Item Box grew by 18 KB; a failed allocation at boot is
+fatal. The heap and what phase 1a logs about it: "The heap" below. The fallback is the module's own static block (a
+hook at 0x140b38, the boot alloc: GU never frees the singleton before the game ends, S) at the cost of 462 KiB of
+module BSS (the module's own memory limit on Switch not known, G).
+
+## The heap (phase 1a)
+
+- **Which heap** (S statically; the boot line names it, C once logged): a class's allocator is the 6-bit index at
+  DTI +0x18 bits 23..28, looked up in the table [0x18a62e8] (GOT 0x183944c) by 0x7aa47c (C). The DTI ctor 0x7aedcc
+  writes 0 there (sEquipBox's call 0x14b7b4: parent cSystem, size 0x3fbf4, C); then the boot's list 0x15004c (273
+  calls `0x7aa394(map, class name, index)`) and the walk 0x7aa498 / 0x7aa588 give every DTI the index of its own
+  entry or else of its nearest listed ancestor (C). sEquipBox has no entry, cSystem has 14 (C). The table: 0x151ccc
+  creates seven MtScalableAllocators (index, name, size: 15 Unit 120 MiB, 16 Area 1 MiB, 3 Array/String 16 MiB,
+  4 Collision 4 MiB, 18 Physics 14 MiB, 13 Resource 500 MiB, 17 Sound 20 MiB) and points 14 at 13, as it does 1, 11,
+  19, 29 (cResource), 30, 31, 34 and 35 (0x1520ac..0x1520d0) (C). So sEquipBox, the other cSystem singletons and
+  every resource share the 500 MiB "Resource" heap: its peak is a quest's resource load, not the boot (S).
+- **The heap's structure** (C unless marked): MtScalableAllocator, vtable 0x177e9d4 (ctor 0x152134), one region
+  [+0x58, +0x5c) set up by 0x7bbce0 (total at +0xc, units of 16 B). The allocation 0x7bc00c (vtable +0x24; +0x1c and
+  +0x20 forward to it) picks one of up to 8 managers (+0x80 + 0x80k, count at +0x498, each with its own mutex) by a
+  hash of the size, then tries every other one, and returns 0 when none has room (no abort in the allocator; GU's
+  boot would then construct sEquipBox at 0). Free blocks sit in lists sorted by size, the tail the largest (insert
+  0x7bd288): {head, tail, count, free units} at +0x70 (the region's) and at +0x50 of each manager; a block's size is
+  its header +0x20 >> 1, in 16-B units. Free bytes = the units of all those lists (S: no other free store seen).
+- **The heap's own counters**: MtAllocator's properties (0x7aa8dc / 0x7aab08) name +4 mUsedSize, +8 mMaxUsedSize,
+  +0xc mTotalSize, +0x30 the name; "Avail" = total - used (0x7aae1c) (C). MtScalableAllocator's code stores only +0xc
+  (S: no store to +4 / +8 found in 0x7bbaf8..0x7bd900): no peak kept, so the low-water mark needs a hook on every
+  allocation (TEST_HEAP_LOG). The boot line prints both counters: 0 / 0 confirms it.
+- **What is logged** (module/equipbox.c):
+  - Boot, hook `equip_box_boot` at 0x3d9284 (the `str r0, [r4, #0x64]` after sEquipBox's ctor in sFestaMain's ctor,
+    r0 = the object; always on): GU's own allocation call (vtable +0x20, the DTI's id) asks for 0x73814 B, the
+    object at 4000 entries, next to everything GU holds then, and frees it at once:
+    `mhgu-de: heap: boot: sEquipBox at <p> (261108 B) from allocator <i> (<heap>, vtable <vt>); a 473108-B block (the
+    object at 4000 entries) fits next to it` (or `does NOT fit`), then
+    `mhgu-de: heap: boot: "<name>" total <t> B, free <f> B in <n> blocks, largest <l> B (its own counters: used <u>,
+    peak <m>)`. A heap that is no MtScalableAllocator gets a line without free bytes.
+  - Character load (savefile.c save_parsed_c, after itembox_loaded): the same heap line with `character loaded`.
+  - TEST_HEAP_LOG (test switch, install.sh): hook `heap_alloc` at 0x7bc00c samples the heap's free bytes before each
+    of its allocations: `mhgu-de: heap: TEST_HEAP_LOG new low-water <f> B free (largest <l> B)` once per 4 MiB of
+    new depth, and `... low-water so far <f> B free (largest then <l> B)` after each heap line. 0x7bc1ec (vtable
+    +0x44, an allocation in a given manager) is not sampled (S: a few low points may be missed).
+- **Decision rule** (the maintainer's): grow in GU's heap when (1) the boot line says `fits next to it` (C for that
+  platform at boot: the real growth needs a 473,108-B block where GU allocates 261,108 B, the trial asks for the
+  bigger block with the smaller one still held), and (2) the lowest free figure the run shows (the TEST_HEAP_LOG
+  low-water, else the character-load line) stays above 212,000 B by a margin; 4 MiB (20 x the growth) is a
+  suggestion, not a measured need (G). Else the object moves to module memory. A run with one quest on a large map
+  before closing makes the low-water represent a quest's resource peak; start, load a character and close shows the
+  town's. The relayout applies on every platform, so a Switch's room counts too: the same code builds the same
+  heaps (S), which only a hardware log would confirm.
 
 ## The size hook (corrected)
 
@@ -181,7 +225,34 @@ needs GU's size at run time.
 | Slot header copies (file 0x10C + 44k), the own Guild Card snapshot (7 x 44 B), Hunters for Hire (card copies, 7 x 44 B), the Melding Pot orders (3 x 36-B talismans) | copies | no index (notes/mod-save-format.md, docs/11-save-map.md) | none |
 | D, E, the cursor (0x553a74: u8 cols / rows, u16 page and total, Item Box note) | u32 / u16 | 40 pages of 100 | fits (C for the widths) |
 | 11-bit fields in the box's users | - | the only `ubfx #.., #11` hits (0x6eb958, 0x700d74, 0x73fca8) read entry +0 bits 5..15 (level and look level), not an index (C) | none |
-| Multiplayer | ? | not traced. A partner cannot resolve another player's box index, so equipment travels as copies (S by design); whether an index rides along unread is not known (G) | an index > 1999 in a packet would reach a Switch / vanilla partner only if one is sent |
+| Multiplayer | none sent | every game-data packet traced ("Multiplayer" below): worn gear travels as the 36-B records of the 7 copies, the Guild Card as its 6328-B card with 44-B copies, My Sets not at all (C per packet, S overall) | none: no box index > 1999 reaches a vanilla or Switch partner |
+
+## Multiplayer
+
+GU's game data goes through nFestaNetwork's RPC classes, each serialized by its property list: the generic writer
+0x1e4d14 / reader 0x1e4f84 (vtable +0x18 / +0x1c of each class) call the class's createProperty (vtable +0x10) and
+walk the list it builds (C for the walk; S that nothing outside the list is written). Every class's createProperty
+was read (`net*` classes by DTI, their property names):
+
+- **netPlData** (1472 B; the hunter's data in the lobby and the quest): its set 0x2025a8 copies the hunter's
+  equipment struct (0x26e600 -> 0xe175c, the 7 entries and the 7 u16 box indexes at sub-struct +4, sPlayer +0x84)
+  into the packet object, but its properties (0x201de8, parent 0x201498) are the character's look, names, food
+  skills, per worn entry k = 0..6 the record fields +4..+0x24 (`pEquipData.mBasic`, `mEquipNoBase`,
+  `mEquipNoCoordinate`, `mDeco[i]`, `mParam.mSyncParam.data[i]`), total attack and defence: no index (C).
+- **netGuildCardData** (6352 B): no properties (0x221f34 is `bx lr`); its own writers 0x2221fc / 0x222280 copy 0x18b8
+  = 6328 B, the card (C), whose equipment is 7 x 44-B entries at card +0x54 filled field by field by the builder
+  0x1623b4 through 0xdf814 (C); no index in the card layout (MHGU_Editor docs/11-save-map.md, "Card layout").
+- **netOtData, netNyanData, netUGCData**: Palico and Prowler gear records (the Palico box, kind 1); the UGC receiver
+  0x21fae8 puts the received entries into a local struct with box index 0xffff (0x26e964, C).
+- **netQuestArenaEquip**: `mEquipIdx` is one byte at +9 (C): the Arena's preset gear, no box index.
+- Every other class: positions, actions, monster sync, items, chat, room data (`roomSettingInfoBin`, `ugcId`); no
+  equipment or set field (C for the names). netPlActionLobbyGuestFirst registers none of its own (C).
+- Not read: the nNetwork system RPCs (RpcNetSystem_*: session plumbing) and the session's search attributes (S: no
+  game data).
+
+Of the 123 calls of the index getter 0xe100c, none is in the network or Guild Card code (C). Verdict: no box index
+travels; an index > 1999 cannot reach a vanilla or Switch partner (S overall, C per packet above). A partner sees
+the copies only, as today.
 
 ## The platform gate
 
@@ -190,8 +261,12 @@ needs GU's size at run time.
   free-space query (C). Stubs: savefile.c's FN list (C) plus CommitSaveData = 0x13f0db4 (S: called with "savedata"
   only after GU's write, 0x877ea4, and from the other writers 0x878070 / 0x878414 / 0x878f64 / 0x8790a4; the read
   0x8778cc never calls it), Unmount = 0x13f0da8 (S: 0x877ff8 at the end of the write, 0x877ba4 of the read).
-- Probe: at savefile.c's read hook (0x877b60, still mounted, before any character is parsed), CreateFile("savedata:\
-  <probe>", 1 MiB) then DeleteFile, never committed. A Switch save has about 160 KiB free (10 MiB save, GU's two files
+- Probe (built, phase 1a): savefile.c's read hook (0x877b60, still mounted, before any character is parsed), once
+  per session at its first call: DeleteFile("savedata:\mhgu_de_gate") (a probe a crash left behind), CreateFile of
+  it with 1 MiB, DeleteFile again if it was taken, never committed (GU's read commits nothing). Refused -> 2000
+  entries, taken -> 4000, kept for the session (`save_equip_box_entries()`, 0 before the first read; nothing uses it
+  yet). Log: `mhgu-de: equip box: a 1 MiB file in savedata taken (create 0, delete 0): 4000 entries this session`
+  (`refused (create <result>, ...)`: 2000; `, a leftover probe deleted first` when one was there). A Switch save has about 160 KiB free (10 MiB save, GU's two files
   10,318,200 B: NEWSAVE A2, measured), less the mod's files: CreateFile must refuse (S); the result expected there is
   fs module 2 in the UsableSpaceNotEnough range (2002-0030..0045; G: not seen on hardware; GU's own commit path tests
   description 31 at 0x877ed8, C). Emulators store the save in a host folder without the size limit: the create
@@ -231,7 +306,7 @@ needs GU's size at run time.
 
 ## Risks
 
-1. The heap (+212,000 B) (G). The largest unknown; a boot crash if it does not fit.
+1. The heap (+212,000 B): measured by phase 1a's lines (not run yet); a boot crash if it does not fit.
 2. Offsets the scans cannot see: a pointer into C / D / F / E kept by a menu object, an offset held in a literal
    pool, computed by a multiply, or an `ldrh` / `strh` split (G). A missed site reads stale data or writes into the
    wrong array.
@@ -242,14 +317,14 @@ needs GU's size at run time.
 5. Third-party plugins reading sEquipBox past A at GU's offsets (the Palico box, My Sets via B / C / F) (G); a
    relayout breaks them, unlike the Item Box (whose readers only indexed the box).
 6. The probe's result on hardware (G) and on each emulator (S).
-7. Multiplayer with a box index > 1999 (G, not traced).
+7. Multiplayer with a box index > 1999: none is sent ("Multiplayer", S overall, C per packet).
 
 ## Open items
 
-- Phase 1 first: the heap's room (or the static block decision), then the encodings of every new offset.
+- Phase 1: the maintainer's diagnostic run (the heap lines, "The heap"), then the decision between GU's heap and
+  module memory, then the encodings of every new offset.
 - The sites marked "(S)" in the bounds table (0x145798, E's functions, 0x149658): confirm per hunter entry.
 - 0x141d30 / 0x141df0 (callers 0x681f50): what reset they are (G).
-- Multiplayer packets: whether any carries a box index.
 - sPastEquipBox 0x6a8a10 / the MHX import 0x14b2c8 (from 0x6a96c0): fills the hunter box from an MHX save with its
   own 1000 / 300 constants; bounded by its own counts, untouched by the design (S).
 - The installer's reader (installer/vendor/mhgu-save, tools/modsave.py) needs the new file too.

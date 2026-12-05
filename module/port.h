@@ -226,6 +226,11 @@ void save_box_new(void);
 /* itembox.c: the live item box's slots 2300..4599; the log of the loaded box (and the TEST_BOX_FILL fill) */
 const uint8_t *itembox_ext_live(void);
 void itembox_loaded(void);
+/* savefile.c: the equipment box's entries this session (the platform gate, notes/equip-box.md): 4000 where savedata
+ * took a 1 MiB file, 2000 where it refused it, 0 before GU's first read of the save */
+uint32_t save_equip_box_entries(void);
+/* equipbox.c: the heap line after a character's parse */
+void equipbox_loaded(void);
 
 /* bgm.c: a monster's own battle theme (2 sequences of its own STQR), registered from its class registration */
 struct port_bgm {

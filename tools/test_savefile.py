@@ -29,6 +29,7 @@ uint32_t g_main_base = 0x40000000u;
 uint8_t g_live_ext[MS_EXT_BYTES];
 const uint8_t *itembox_ext_live(void) { return g_live_ext; }
 void itembox_loaded(void) {}
+void equipbox_loaded(void) {}
 '''
 MAINB = 0x40000000
 FS = {0x13f04b4: 'open', 0x13f04a8: 'create', 0x13f043c: 'size', 0x13f0448: 'read', 0x13f0454: 'write',

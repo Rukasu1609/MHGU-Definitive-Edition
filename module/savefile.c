@@ -391,11 +391,28 @@ int save_write_c(uint32_t *regs)
 
 /* ---------------------------------------------------------------------------------------------- read */
 
+#define GATE_PROBE "savedata:\\mhgu_de_gate"
+static uint32_t s_box_entries;             /* the equipment box's entries this session: 0 until the first read */
+
+/* the platform gate (notes/equip-box.md): a Switch's save has about 160 KiB free and refuses a 1 MiB file, emulators
+ * keep the save in a host folder and take it. Never committed: created and deleted inside GU's read, a probe a crash
+ * left behind deleted first */
+static void gate_probe(void)
+{
+    uint32_t stale = !fs_delete(GATE_PROBE), r = fs_create(GATE_PROBE, 1 << 20), d = r ? 0 : fs_delete(GATE_PROBE);
+    s_box_entries = r ? 2000 : 4000;
+    logf("mhgu-de: equip box: a 1 MiB file in savedata %s (create %x, delete %x%s): %u entries this session",
+         r ? "refused" : "taken", r, d, stale ? ", a leftover probe deleted first" : "", s_box_entries);
+}
+
+uint32_t save_equip_box_entries(void) { return s_box_entries; }
+
 /* 0x877b60 (r4 = the save manager, still mounted): GU's read of the file named at +0xe98 ended, result at +0x24 */
 int save_read_c(uint32_t *regs)
 {
     uint32_t mgr = regs[R4];
     if (!mgr || FIELD(int32_t, mgr, 0xcc4) < 1 || FIELD(uint32_t, mgr, 0x48) != IMAGE_SIZE) return 0;
+    if (!s_box_entries) gate_probe();
     uint32_t base = FIELD(uint32_t, mgr, 0x44);
     if (base == s_marked_image) {
         for (int j = 0; j < SLOTS; j++) s_marked[j] = s_pending[j] = 0;
@@ -517,6 +534,7 @@ int save_parsed_c(uint32_t *regs)
 {
     (void)regs;
     itembox_loaded();
+    equipbox_loaded();
     s_ext_ready = 0;
     if (!s_merged) return 0;
     ms_restore(s_merged, s_journal, s_jlen);
