@@ -154,7 +154,8 @@ module BSS (the module's own memory limit on Switch not known, G).
 - **The heap's own counters**: MtAllocator's properties (0x7aa8dc / 0x7aab08) name +4 mUsedSize, +8 mMaxUsedSize,
   +0xc mTotalSize, +0x30 the name; "Avail" = total - used (0x7aae1c) (C). MtScalableAllocator's code stores only +0xc
   (S: no store to +4 / +8 found in 0x7bbaf8..0x7bd900): no peak kept, so the low-water mark needs a hook on every
-  allocation (TEST_HEAP_LOG). The boot line prints both counters: 0 / 0 confirms it.
+  allocation (TEST_HEAP_LOG). The boot line prints both counters: 0 / 0 confirms it. Wrong (C, playtest below): the
+  counters are kept (boot: used 64,067,600, peak 64,067,600; later peak 145,374,432), so the peak is GU's own.
 - **What is logged** (module/equipbox.c):
   - Boot, hook `equip_box_boot` at 0x3d9284 (phase 1a; since phase 2 at 0x3d9280 with the object's own line, "Built")
     (the `str r0, [r4, #0x64]` after sEquipBox's ctor in sFestaMain's ctor,
@@ -477,3 +478,27 @@ an offset computed by a multiply); (2) the heap at boot (now the real 473,128 B 
 common exit), so a first session gets 4000 entries only if that read reaches the hook (S); (4) Recomp's interpreter
 cost of the box's size calls (about 30 instructions per call in the module); (5) third-party plugins reading sEquipBox
 past A at GU's offsets.
+
+## Playtest (2026-12-05, MHGU PC Recomp 0.21.4, TEST_HEAP_LOG + TEST_EQUIP_FILL)
+
+The first start failed: Recomp refused the module ("no room for exefs/subsdk1 (0x2af000 bytes) in the code region",
+exit 23). Its loader keeps room for GU's subsdk0 (0x5ce000) after main, so subsdk1 starts at 0x2d55000 and must end
+by 0x3000000: 0x2ab000 B. The build before this work was 0x2a9000; this work added about 25 KiB. Fixed by moving
+`em089_tar_dmg` to 0x2f1c64 (its hook entry shared gear_w02_msg's slot in the hook window, which took a second
+256 KiB window): 0x26f000 (C).
+
+Then, with the maintainer's save (two characters):
+
+- Gate: the 1 MiB probe taken, 4000 entries; the pair's 681,216 B from the heap. Boot: the object at 473,128 B.
+- Box: 40 pages of 40 (all upgrades), 4000 held after the fill (3354 copies, 2000 past 1999); page 40 drawn right.
+- A weapon worn from entry 3972, then saves: the pair alternated _eq0 / _eq1 / _eq0 (sequences 1, 2, 3), each
+  "written and committed" before GU's write; GU's slot holds entry 0 (a vanilla Great Sword) for the worn weapon and
+  the pair's record (0x23b39: 3972) put it back at each load ("1 placed"); the second character got its own pair.
+- GU's `system` and `system_backup` after the test (read offline): no worn or My Set index past 1999 in either slot,
+  both naming the pair file the read took: what GU without the mod loads is valid.
+- Heap: GU's counters peak at 145,374,432 B used of 524,288,000 (about 375 MB free at the deepest); the box takes
+  0.9 MB of it. TEST_HEAP_LOG's walk of the free blocks once read 374,656 B free beside a 411 MB largest block, a
+  reading that can't be (likely a walk while another thread changed the heap): use GU's counters, not that line.
+- Not played: the gate off (tools/test_equipbox.py and test_savefile cover it), an uninstall in game (the offline
+  read above covers what GU loads).
+
