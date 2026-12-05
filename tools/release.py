@@ -25,8 +25,9 @@ each part on its own and the parts fill the same folder. It extracts into the ga
 directory ('<mods>/contents/<title>/' for Ryujinx, '<load>/<TITLE>/' for the yuzu family) as one 'MHGU Definitive
 Edition' folder, the files of every package: core = exefs/{subsdk1, <build id>.ips} + romfs/nativeNX/mhgu_de/<every
 monster>.bin and <every shared package appending items>.bin (tools/alloc.py data_entries) + the icon atlases
-micon_sd/hd.tex and hudicon_sd/hd.tex + the sounds se4u.* (tools/se4u.py); a monster = its romfs assets; a map = a map
-package's RomFS (maps/<map>: a ported arena); a shared package = its RomFS (shared/<name>, kind "utility";
+micon_sd/hd.tex and hudicon_sd/hd.tex + the sounds se4u.* (tools/se4u.py) + LICENSE and CREDITS.md; a monster = its
+romfs assets; a map = a map package's RomFS (maps/<map>: a ported arena); a shared package = its RomFS (shared/<name>,
+kind "utility";
 shared/frenzy = the frenzy arcs); a bundle (bundles/<name>) = no files. NOTES.md (the release's text, the page players
 land on): what the mod is, What's new (notes/release-news.md, one section per core version: write it before
 packaging), the monsters and their quests (read from the quest files), how to install (the installer's four files, or
@@ -546,6 +547,10 @@ def package(out, pre=None):
                 for p in pk for m in p['data']]
     members += [('romfs/nativeNX/mhgu_de/' + name, os.path.join(MODULE_OUT, name))
                 for name in ui_icons.FILES + se4u.FILES]
+    # the GPL's license text and copyright notice travel with the binaries. In the data folder, not the mod folder's
+    # root: the installer takes only exefs/ and romfs/ paths (installer/core/src/manifest.rs safe_path), and on an SD
+    # card every mod shares one romfs, where mhgu_de is ours alone
+    members += [('romfs/nativeNX/mhgu_de/' + name, os.path.join(ROOT, name)) for name in ('LICENSE', 'CREDITS.md')]
     by = {'core': [(MOD_NAME + '/' + a, s) for a, s in members]}
     for p in pk:
         rf = p['romfs']                     # None: a bundle, no files

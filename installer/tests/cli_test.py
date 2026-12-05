@@ -20,7 +20,8 @@ MOD = 'MHGU Definitive Edition'
 
 PACKAGES = [   # name, kind, requires, files
     ('core', 'core', [], ['exefs/subsdk1', 'exefs/FB08F1D2.ips', 'romfs/nativeNX/mhgu_de/alpha.bin',
-                          'romfs/nativeNX/mhgu_de/beta.bin']),
+                          'romfs/nativeNX/mhgu_de/beta.bin', 'romfs/nativeNX/mhgu_de/LICENSE',
+                          'romfs/nativeNX/mhgu_de/CREDITS.md']),
     ('alpha', 'monster', ['arena'], ['romfs/nativeNX/arc/enemy/em100_00.arc', 'romfs/nativeNX/loc/quest/q1.ext']),
     ('beta', 'monster', ['arena'], ['romfs/nativeNX/arc/enemy/em101_00.arc']),
     ('gamma', 'monster', [], ['romfs/nativeNX/arc/enemy/em102_00.arc']),

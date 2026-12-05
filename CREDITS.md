@@ -1,5 +1,9 @@
 # Credits
 
+MHGU Definitive Edition, Copyright © 2026 Scrimas and contributors. Licensed under the GNU General Public License v3.0
+or later (LICENSE). Source: https://github.com/Scrimas/MHGU-Definitive-Edition (each release is the tag of the same
+name).
+
 - [@jM5557](https://github.com/jM5557), for adding support to Yuzu, Eden and other Yuzu-based emulators
 - [@Rukasu1609](https://github.com/Rukasu1609), for the Black Gravios ([PR #12](https://github.com/Scrimas/MHGU-Definitive-Edition/pull/12)),
   Monoblos ([PR #17](https://github.com/Scrimas/MHGU-Definitive-Edition/pull/17)), Tidal Najarala and Shrouded Nerscylla
