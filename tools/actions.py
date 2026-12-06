@@ -123,7 +123,8 @@ def check():
             bad.append('%s: no %s (tools/actions.py init %s)' % (m['name'], os.path.relpath(path, ROOT),
                                                                  alloc.package(m)))
             continue
-        miss = [p for p in pairs(em) if p not in names(em)]
+        nm = names(em)
+        miss = [p for p in pairs(em) if p not in nm]
         if miss:
             bad.append('%s: %s lacks %s (tools/actions.py init %s)' % (m['name'], os.path.relpath(path, ROOT),
                        ' '.join('%d/%d' % p for p in miss), alloc.package(m)))
