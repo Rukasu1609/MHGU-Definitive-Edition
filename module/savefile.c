@@ -86,7 +86,7 @@ static uint8_t s_ext_ready;                /* s_ext holds a full slot's slots 23
 static int s_box_owner = -1;
 static uint8_t s_ext_disk[MS_EXT_BYTES];   /* the same from a slot's file on disk, compared by go_full */
 static uint8_t s_pending[SLOTS];           /* MS_FULL_EXT slots whose file the next write of the image writes */
-static uint32_t s_merged_k, s_jlen;
+static uint32_t s_jlen;
 static uint32_t s_box_entries;             /* the equipment box's entries this session: 0 until the first read */
 
 /* the equipment pair, gate on: one block from sEquipBox's heap at the first read (equipbox_alloc) */
@@ -699,7 +699,6 @@ static void parse_main(uint8_t *slot, int k)
     }
     s_aside_n[k] = al;
     s_merged = slot;
-    s_merged_k = (uint32_t)k;
     s_jlen = jl;
     s_link[k] = flink;
     logf("mhgu-de: save: slot %u merged (%s, slot hash %x): %u placed, %u moved, %u kept as GU has them, %u aside, "
@@ -728,7 +727,6 @@ static void parse_pair(uint8_t *slot, uint32_t k)
         for (uint32_t i = 0; i < MS_EXT_BYTES; i++) s_ext[i] = 0;
     s_jlen += jl;
     s_merged = slot;
-    s_merged_k = k;
     s_eq_ready = 1;
     logf("mhgu-de: save: slot %u: equipment pair merged (sequence %u): %u entries past 1999, %u placed, %u kept as GU "
          "has them, journal %u bytes", k + 1, seq, n, ms.placed, ms.kept, jl);
