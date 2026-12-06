@@ -518,6 +518,32 @@ Also possibly costly at loads (another area): `quest_award_star` 0x3b87ec sits i
 (when it is called: not traced). Measure town -> town on the Recomp with MHGU_JIT=0 and MHGU_INTERP_STATS=1 against
 main.
 
+Measured 2026-12-06 (MHGU_INTERP_STATS=1, 5 s windows; the run needs `2>/dev/null` or log.txt is not written), three
+quest hooks:
+- quest_award_star keeps the clear-award counter 0x3b85d8 interpreted, and that counter runs once per quest departure
+  (a ~150 ms stall after the confirm button): its duplicate test walks the rest of the 1626-entry list for every entry
+  through the getter 0x39bd1c, ~1.3 M native calls a run. quest_award_star stays; the new mid hook quest_award_dup
+  (0x3b9718, module/quest.c) answers the same test from a table of each ID's last index.
+- quest_group_fix (the rename, on the loader step 0x3b7de8) ran on every poll of the loader thread 0x3b7cf8. The
+  rename moved to the quest_group parser exit (quest_group_append), once per list. The thread and the step stay
+  interpreted (QUEST_LIMIT_SITES words in both), and the thread's large count is a busy wait: it calls the step with
+  no sleep until fewer than 32 questData loads are pending, so it costs no load time.
+- rGUIMessage loads (~1300 a second in a hub load): calls from interpreted code to recompiled functions run natively
+  (MHGURecomp's dispatch; the old dup loop counted ~11.5 instructions an iteration, its body without the getter), so
+  GU's own parse was ~150 instructions a load. The ~16800 were gmd_text_loaded (module/gear.c) scanning every data
+  file's TXTA for every GMD: it now keeps the names TXTA targets, gathered once, and returns for any other GMD. The
+  exit hook item_text_loaded became gui_message_new (module/items.c: the factory's vptr store 0xb83798 gives each
+  rGUIMessage a copy of GU's vtable whose slot 11 runs GU's load, then our texts; GU's vtable is not written).
+- Recomp's `ms/s in the interpreter` includes the native code that interpreted runs call. After the fixes (test
+  2026-12-06): quest launches lose 6-12 frames (27-36 before), with no interpreted work above the town level at
+  the launch; hub loads still lose 12-23 frames, and no interpreted work in those windows is large enough to explain it.
+- Paired runs, same route, the mod then GU without it (MHGU_LOG_FILES=1, 2026-12-06, after the name filter): lost frames
+  with / without the mod: Hub arrival 13 / 8, quest launch 9 / 4, back to town 9 / 9. The ported quests are loose files
+  (GU's hub quests come packed in loc/arc/quest/gq.arc, gq2.arc): 96 quests x 8 files at each Hub arrival and again on
+  the way back, read in ~15 ms, so the reads cost nothing. gui_message_load is ~1600 instructions a GMD (16800 before),
+  with the same text appends. A hunt: 600 frames both ways, ~0.5 ms less sleep a frame with the mod (gear_has_skill
+  ~7000 calls/s, the Wystone window 0x562e2c, frenzy_frame).
+
 ### B9. Expected behaviour and logs
 - Item Box (village): ten rows on screen, "Manage Wystones" the 7th (after Manage Equipment), separator lines under
   every row; Equipment Set, Change Style/Arts and Provision Division one row lower, each opening its own screen; a

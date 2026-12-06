@@ -76,8 +76,8 @@ Main sources:
 ### Implementation
 - Items 2977..2985 = the 8 materials + Gogmazios Scrap+ (tools/items_em089.py -> module/items_em089.inc,
   module/items.c). UI mods replace both resident arcs (HD UI v4 does), so the module patches the LOADED tables: hook
-  0x19237c (rItemData load exit: 56-byte records, rarity / icon / colour / prices / category) and 0xb83c48
-  (rGUIMessage load exit: itemData_<lang> string pointers, 4U names + descriptions, eng fre ger ita spa).
+  0x19237c (rItemData load exit: 56-byte records, rarity / icon / colour / prices / category) and rGUIMessage's
+  load (its exit 0xb83c48 at first, a vtable-copy wrapper of slot 11 since 2026-12-06: itemData_<lang> string pointers, 4U names + descriptions, eng fre ger ita spa).
   Icon / colour numbers are shared by both games (1033 of 1073 same-name items). Category = the Daora G item with
   the same icon (not verified).
 - Carves: tools/hagi_em089.py -> em089 arc fields 46-50 (s4 = 4U G body / tail / shiny, s0..s3 = GU's filler,

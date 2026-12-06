@@ -234,7 +234,7 @@ pairs where possible (tools/dt_vote.py, dt_map.py, snd4u2gu.py selftest), then a
   site + 4). Both exit 1 on a finding.
 
 ### Phase 5: quest, arena, UI
-- Quest: tools/build_gog_quest.py (G-rank Hub extra quest 11491 via the quest_group_fix / quest_unlocked hooks).
+- Quest: tools/build_gog_quest.py (G-rank Hub extra quest 11491 via the quest_group rename at the list parser's exit / quest_unlocked hooks).
   Copy it for a new quest ID and boss.
 - Arena: if GU lacks it, it becomes a map package `maps/<map>/` (copy `maps/speartip_crag/`): `package.toml` with
   `kind = "map"`, `gu_stage` / `folder` = the monster's allocations.toml `stage_alias` and the `[stage]` table the
@@ -289,7 +289,8 @@ testable alone (a smithy check or one quest).
   are hooked in save.c; `python3 tools/test_save.py` tests that file without the game.
 - **Items.** Free item IDs: the "DUMMY" materials 2977..2990 and DUMMY decorations 2889..2899 (type 3). Appending
   past 2990 needs ~24 code patches. items_em089.py -> section ITEM -> items.c patches the loaded rItemData
-  (0x19237c) and the itemData_<lang> GMD strings (0xb83c48, every rGUIMessage load passes there: the TXTA text
+  (0x19237c) and the itemData_<lang> GMD strings (rGUIMessage's load, vtable slot 11, wrapped in a vtable copy per
+  object: module/items.c gui_message_new; every rGUIMessage load passes there: the TXTA text
   appends and the monster name hang off it too). 4U and GU share icon and colour numbers; 4U item record +10 of a
   decoration = decoration index + 1.
 - **Table appends.** module/gear.c tbl_append: every GU table class shares one generated loader;

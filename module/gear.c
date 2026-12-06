@@ -439,8 +439,36 @@ static void gmd_append(uint8_t *m, uint32_t expect, const uint8_t *sec, const ui
 
 /* called by items.c for every rGUIMessage load (name = GMD internal name, lang = data file language index).
  * TXTA entry (16 B): GMD name, base (expected string count), count, strings (u32 offsets [5][count]) */
+#define TXTA_NAMES_MAX 128
 void gmd_text_loaded(uint8_t *msg, const char *name, uint32_t lang)
 {
+    /* The GMD names any TXTA appends to, gathered once: this runs for every GMD the game loads (~1300 a second in a
+     * hub load, quest texts included), and the scan of every data file's TXTA below cost ~16800 instructions each,
+     * which MHGURecomp interprets (MHGU_INTERP_STATS, 2026-12-06). Loaded data never changes. */
+    static const char *names[TXTA_NAMES_MAX];
+    static int n_names, ready;                  /* n_names > TXTA_NAMES_MAX: too many to keep, no filter */
+    if (!__atomic_load_n(&ready, __ATOMIC_ACQUIRE)) {
+        int c = 0;
+        for (int m = 0; m < PORT_DATA_N; m++) {
+            const uint8_t *s;
+            for (int k = 0; (s = port_section(m, "TXTA", k, 0)) != 0; k++)
+                for (uint32_t i = 0, n = PORT_U32(s, 0); i < n; i++) {
+                    const char *t = (const char *)s + PORT_U32(s + 4 + 16 * i, 0);
+                    int d = 0;
+                    while (d < c && d < TXTA_NAMES_MAX && !str_eq(names[d], t)) d++;
+                    if (d < c) continue;
+                    if (c < TXTA_NAMES_MAX) names[c] = t;
+                    c++;
+                }
+        }
+        n_names = c;
+        __atomic_store_n(&ready, 1, __ATOMIC_RELEASE);
+    }
+    if (n_names <= TXTA_NAMES_MAX) {
+        int d = 0;
+        while (d < n_names && !str_eq(name, names[d])) d++;
+        if (d == n_names) return;
+    }
     for (int j = 0; j < PORT_DATA_N; j++) {  /* the TBLA order (gear_tables_loaded) */
         int m = port_data_order[j];
         const uint8_t *s;

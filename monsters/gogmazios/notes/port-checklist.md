@@ -25,7 +25,7 @@ ARC LOCK: free
   shortens the doors' 10-min rule).
 
 ## Content (notes/content-plan.md)
-- [x] Materials in DUMMY items 2977-2985 (module/items.c, load hooks 0x19237c / 0xb83c48), 4U carves
+- [x] Materials in DUMMY items 2977-2985 (module/items.c, load hooks 0x19237c / rGUIMessage load slot), 4U carves
   (tools/hagi_em089.py, arc fields 46-50), 4U quest rewards (rem_891014 / rem_892014), 4U break rewards (hook
   0x3a3874), save slot dummy1. Crowns: not needed (fixed size, as 4U). Quest 11492 = 4U m11035 "Advanced: Act of Gog"
   (board slot 1011003, stage.c gog_quest_index(), spawn_b3() = 1) and 4U subquests on both quests (back = code 5 per

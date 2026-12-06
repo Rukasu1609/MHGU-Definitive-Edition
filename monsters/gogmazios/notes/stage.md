@@ -247,7 +247,8 @@ hook on the gimmick spawner 0x50249c).
   into boards of <= 99 (G4 has 81). Board filler 0x54b994 shows a quest only if 0x3b2174(_, id) (script
   check_quest_unlocked) returns 1. At quest start: `loc/arc/quest/q%07d.arc` + questLink.
 - Hooks (module/stage.c): quest_group_fix @0x3b7de8 renames the unused DUMMY entry 1011009 (list index 1412) to
-  11491 in memory (no real quest replaced; its cleared/seen bits live at index 1412); quest_unlocked @0x3b2174
+  11491 in memory (since 2026-12-06 the rename runs once at the list parser's exit, module/quest.c
+  quest_group_append_c: the loader step called it on every poll, costly in MHGU Recomp's interpreter) (no real quest replaced; its cleared/seen bits live at index 1412); quest_unlocked @0x3b2174
   answers 1 for 11491. No edited common.arc ships: only v1.0 is readable here and a v1.0-based 14 MB arc could undo
   update changes.
 - Files (new): module/romfs/nativeNX/loc/arc/quest/q0011491.arc, loc/quest/questData/questData_0011491.ext,

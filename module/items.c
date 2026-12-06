@@ -226,13 +226,12 @@ int item_box_sort_c(uint32_t *regs)
     return 1;
 }
 
-/* 0xb83c48: rGUIMessage load done */
-int item_text_loaded_c(uint32_t *regs)
+/* an rGUIMessage loaded */
+static void item_text_loaded(uint8_t *msg)
 {
-    uint8_t *msg = (uint8_t *)regs[R4];
     const char *name = FIELD(const char *, msg, 0x8c), *path = (const char *)(msg + 0x8), *suffix = 0;
     uint32_t lang = 0;
-    if (!name || !FIELD(const char **, msg, 0x98)) return 0;
+    if (!name || !FIELD(const char **, msg, 0x98)) return;
     for (const char *p = path; p < path + 64 && *p; p++)
         if (*p == '_') suffix = p + 1;
     for (uint32_t k = 0; suffix && k < sizeof(LANGS) / sizeof(LANGS[0]); k++)
@@ -248,6 +247,43 @@ int item_text_loaded_c(uint32_t *regs)
         if (str_eq(name, "itemData")) item_names(m, str, n, lang, path);
         else if (str_eq(name, "monsterName")) monster_name(m, str, n, lang);
     }
+}
+
+/* rGUIMessage's load is its vtable slot 11 (0xb839a8; GU's vtable 0x1794df4, 18 slots, offset-to-top and RTTI words 0
+ * before it, C). A hook at its exit (0xb83c48) kept the whole load in MHGU Recomp's interpreter, the GMD parse
+ * included: every quest's text, ~110 M instructions a hub load (MHGU_INTERP_STATS, 2026-12-06). So each new
+ * rGUIMessage gets a copy of the vtable in which slot 11 runs GU's load, then our texts. GU's vtable is never written
+ * (it lies before main's .dynamic, where a loader may keep relocated data read-only), the same way shell.c gives its
+ * shells their own vtables. Mid hook at the factory 0xb83750's only vptr store 0xb83798 (`str r0, [r4]`, r0 = GU's
+ * vptr): r0 becomes the copy's. The destructors (0xb837d8, 0xb838b0) store GU's vptr again before they run. */
+#define GUI_VT 0x1794df4u
+#define GUI_VT_SLOTS 18
+#define GUI_LOAD 0xb839a8u
+typedef uint32_t (*gui_load_t)(void *self, uint32_t a1, uint32_t a2, uint32_t a3);
+static uint32_t gui_message_load(void *self, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+    uint32_t r = FN(gui_load_t, GUI_LOAD)(self, a1, a2, a3);
+    item_text_loaded((uint8_t *)self);
+    return r;
+}
+
+static uint32_t s_gui_vt[2 + GUI_VT_SLOTS];   /* offset-to-top, RTTI, the slots */
+static int s_gui_vt_ok;
+
+/* module_init, before any rGUIMessage exists (no thread can see a half-built copy) */
+void items_init(void)
+{
+    const uint32_t *gu = (const uint32_t *)MAIN(GUI_VT - 8);
+    for (int k = 0; k < 2 + GUI_VT_SLOTS; k++) s_gui_vt[k] = gu[k];
+    s_gui_vt_ok = s_gui_vt[2 + 11] == MAIN(GUI_LOAD);
+    s_gui_vt[2 + 11] = (uint32_t)(uintptr_t)gui_message_load;
+    logf("mhgu-de: rGUIMessage vtable copy at %x: %s", (uint32_t)(uintptr_t)&s_gui_vt[2],
+         s_gui_vt_ok ? "ok" : "NOT used (GU's slot 11 is not its load: no item texts)");
+}
+
+int gui_message_new_c(uint32_t *regs)
+{
+    if (s_gui_vt_ok && regs[R0] == MAIN(GUI_VT)) regs[R0] = (uint32_t)(uintptr_t)&s_gui_vt[2];
     return 0;
 }
 

@@ -109,13 +109,14 @@ HOOKS = [
     ('stage_wholerec', 0x61B608),  # cUIOEnlargeMap setup: whole-map record -> scale 60000 / 40000 (4U m19) (stage.c)
     ('stage_name_list', 0x614840), ('stage_name_quest', 0x6149C8),  # stage-name index stores: the alias's name
     ('stage_name_board', 0x613410),                                 # for its quests (stage_alias.c)
-    ('quest_group_fix', 0x3B7DE8),  # quest list loader step: placeholder 1011009 -> quest 11491 in memory
     ('quest_unlocked', 0x3B2194),   # in 0x3b2174(_, id), before its check call: 1 for our quests (MID_EXIT)
     ('quest_clear_fix', 0x388D40),  # results-scene clear write: rename the freshly loaded quest list first
-    ('quest_group_append', 0x39BB6C),  # quest_group parser exit (r4 = the list): append the quest_append quests
+    ('quest_group_append', 0x39BB6C),  # quest_group parser exit (r4 = the list): append the quest_append quests,
+                                       # then the quest_slots renames (placeholder 1011009 -> quest 11491)
     ('tour_board', 0x3BB318),    # a listed quest onto its star board: our tours lead theirs (quest.c)
     ('quest_award_star', 0x3B87EC),  # clear-award counter 0x3b85d8, r9 = the ID's star: a ported hub G quest counts
                                      # under its questData star (Black Diablos' 113NN on G4, quest.c)
+    ('quest_award_dup', 0x3B9718),   # the same counter's later-twin walk, answered from a table (quest.c, MID_EXIT)
     ('intruder_came', 0x3A1808), # scheduler state 6, an intruder slot spawned (r1 = the manager): MH4U's second
                                  # intruder armed on our tours (quest.c)
     ('notes_unlock_check', 0x554DA4),  # Hunter's Notes unlock condition (talk action 6 / condition 44): log entry 123
@@ -165,7 +166,8 @@ HOOKS = [
     ('em089_tar_shellpost', 0x44CDD0),  # em089_tarhunter.c: the player shell's post itself (vt+0x158)
     ('em089_tar_hudicon', 0x634C60),  # em089_tarhunter.c: HUD status slot 2 before its cell store: web = 4U tar icon
     ('item_data_loaded', 0x19237C),  # rItemData load exit (r4 = this): Gogmazios materials in DUMMY items (items.c)
-    ('item_text_loaded', 0xB83C48),  # rGUIMessage load exit (r4 = this): their names in itemData_<lang> (items.c)
+    ('gui_message_new', 0xB83798),   # rGUIMessage factory's vptr store: a vtable copy whose load slot 11 adds
+                                     # their names to itemData_<lang> after GU's load (items.c)
     ('bui_record', 0x3A3874),  # (quest, em id) -> break reward record: em089's own for 0x59 (items.c)
     ('gear_armor_series', 0x129994), ('gear_armor_create', 0x4BFEE0), ('gear_armor_process', 0x4C0360),  # gear.c:
     ('gear_skill_type', 0x4CEE64), ('gear_skill', 0x4CE98C),   # table load exits (r4 = res): Gogma records appended
@@ -456,6 +458,7 @@ REPLACE_HOOKS = {'name_index', 'item_box_sort'}
 # of ours on a function a plugin also hooks sits past those bytes.
 MID_EXIT = {
     'quest_unlocked': 0x3B219C,  # ldrb r0, [sp, #7]: returns the result byte quest_unlocked_c wrote
+    'quest_award_dup': 0x3B9770, # no later twin: the entry counts (GU's walk skipped)
     'tex_bind': 0xA4FB34,        # pop {r4, pc}: the bind is skipped, the sprite keeps its texture
     'notes_new_clear': 0x5B0AF4, # cmp r5, #7: the NEW mark of an entry past the save map is not written
     'notes_em_unlocked': 0x524794,  # bx lr: returns the r0 notes_em_unlocked_c wrote

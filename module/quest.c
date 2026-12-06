@@ -14,6 +14,7 @@
 #include "util.h"
 #include "game.h"
 #include "port.h"
+#include "frenzy.h"      /* HI_ENTRY */
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
@@ -26,17 +27,17 @@ static uint8_t qg_colour(uint32_t id)
     return id < 700 || (id >= 10000 && id < 11000) ? 0 : 1;
 }
 
-static void quest_group_rename(void)
+static void quest_group_rename(uint32_t grp)
 {
-    uint32_t mgr = *(volatile uint32_t *)MAIN(0x188ad90u), grp, n, e, i, j, np = 0, lo = ~0u, hi = 0;
+    uint32_t n, e, i, j, np = 0, lo = ~0u, hi = 0;
     uint16_t pair[PORT_N * PORT_QUESTS];       /* m * PORT_QUESTS + k */
-    if (!mgr || !(grp = FIELD(uint32_t, mgr, 0xb4))) return;
+    if (!grp) return;
     n = FIELD(uint32_t, grp, 0x64);
     e = FIELD(uint32_t, grp, 0x6c);
     if (!e) return;
-    /* The slots, gathered before the list instead of checked for every entry: the loader step calls this ~1000 times
-     * a town load, and every entry against every monster's slots cost ~2 M instructions a call, which MHGURecomp runs
-     * in its interpreter (issue #30; its docs/STATUS.md). Same order as the per-entry loops it replaces. */
+    /* The slots, gathered before the list instead of checked for every entry: every entry against every monster's
+     * slots cost ~2 M instructions a call, which MHGURecomp runs in its interpreter (issue #30; its docs/STATUS.md).
+     * Same order as the per-entry loops it replaces. */
     for (int m = 0; m < PORT_N; m++)
         for (uint32_t k = 0; k < PORT_QUESTS; k++) {
             uint32_t s = port_monsters[m].quest_slots[k];
@@ -63,27 +64,21 @@ static void quest_group_rename(void)
     }
 }
 
-/* 0x3b7de8: quest list loader step (runs repeatedly; the rename is idempotent) */
-int quest_group_fix_c(uint32_t *regs)
-{
-    (void)regs;
-    quest_group_rename();
-    return 0;
-}
-
 /* 0x388d40(this): the results scene's clear write (results state machine 0x384848 -> 0x384af0 -> 0x384f8c): looks
  * the running quest [mgr+0xe0] up in the quest list and sets its bit in the cleared map [0x1897f78]+0x42c (0x523f30;
  * failed map +0x62c via 0x526b98 on state 4). The results scene loads its own fresh list (0x6a1f64 -> 0x3b190c) that
- * the loader-step rename never sees, so 11491 was not found and the clear went to bit 0 (quest-clear helper, C).
- * Renaming here puts it at its slot's index (11491 at 1412, 11492 at 1407), the bit the board and the Notes read.
+ * a loader-step rename never saw, so 11491 was not found and the clear went to bit 0 (quest-clear helper, C).
+ * Renamed, it is at its slot's index (11491 at 1412, 11492 at 1407), the bit the board and the Notes read. Every list
+ * is renamed at its parse now (quest_group_append); this rename only finds nothing left to do.
  * Logged for a ported quest: the list index it is found at = the bit the write sets (an appended quest: 1509..). */
 int quest_clear_fix_c(uint32_t *regs)
 {
-    uint32_t mgr = *(volatile uint32_t *)MAIN(0x188ad90u), grp, id = port_quest_id(), n, e, i;
+    uint32_t mgr = *(volatile uint32_t *)MAIN(0x188ad90u), grp = mgr ? FIELD(uint32_t, mgr, 0xb4) : 0,
+             id = port_quest_id(), n, e, i;
     int t = port_tour_of(id);
     (void)regs;
-    quest_group_rename();
-    if (mgr && (grp = FIELD(uint32_t, mgr, 0xb4)) && (port_quest_owner(id, 0) >= 0 || t >= 0)) {
+    quest_group_rename(grp);
+    if (grp && (port_quest_owner(id, 0) >= 0 || t >= 0)) {
         n = FIELD(uint32_t, grp, 0x64);
         e = FIELD(uint32_t, grp, 0x6c);
         for (i = 0; e && i < n && *(volatile uint32_t *)(uintptr_t)(e + 12 * i + 4) != id; i++) ;
@@ -111,10 +106,10 @@ typedef void (*qg_delete_t)(void *block);
  * quest_append entry's quests in registry order, installed or not: a quest whose monster or questData file is missing
  * takes the placeholder, so no quest's index (its cleared / failed bit) ever moves. A map's tours follow the quests
  * of their append_after monster (a tour not present takes the placeholder too). */
-int quest_group_append_c(uint32_t *regs)
+static void quest_group_append(uint8_t *grp)
 {
     static uint32_t s_logged;
-    uint8_t *grp = (uint8_t *)(uintptr_t)regs[R4], g[QG_MAX], c[QG_MAX], *e, *blk, *ne;
+    uint8_t g[QG_MAX], c[QG_MAX], *e, *blk, *ne;
     uint32_t id[QG_MAX], n, N = 0, i;
     for (int m = 0; m < PORT_N; m++) {
         for (int k = 0; port_monsters[m].quest_append && k < PORT_QUESTS; k++) {
@@ -135,14 +130,14 @@ int quest_group_append_c(uint32_t *regs)
     }
     n = FIELD(uint32_t, grp, 0x64);
     e = (uint8_t *)(uintptr_t)FIELD(uint32_t, grp, 0x6c);
-    if (!N || !n || !e) return 0;
+    if (!N || !n || !e) return;
     for (i = 0; n >= N && i < N; i++)                  /* already there (a failed parse keeps the list it had) */
         if (FIELD(uint32_t, e, 12 * (n - N + i) + 4) != id[i] || e[12 * (n - N + i) + 8] != g[i]) break;
-    if (n >= N && i == N) return 0;
+    if (n >= N && i == N) return;
     blk = qg_new(12 * (n + N) + 8, 16);
     if (!blk) {
         logf("mhgu-de: quest_group: new[] failed, %u quests not appended", N);
-        return 0;
+        return;
     }
     FIELD(uint32_t, blk, 0) = 12;
     FIELD(uint32_t, blk, 4) = n + N;
@@ -163,6 +158,16 @@ int quest_group_append_c(uint32_t *regs)
     FIELD(uint32_t, grp, 0x6c) = (uint32_t)(uintptr_t)ne;
     FIELD(uint32_t, grp, 0x64) = n + N;
     if (s_logged++ < 4) logf("mhgu-de: quest_group: %u entries + %u appended (indexes %u..%u)", n, N, n, n + N - 1);
+}
+
+/* The quest_slots renames run here too, once per parsed list: they ran in the loader step 0x3b7de8, which the loader
+ * thread 0x3b7cf8 calls in a loop while it waits for the questData files, a rename each time (~250 M instructions a
+ * hub load in MHGU Recomp's interpreter, MHGU_INTERP_STATS 2026-12-06), and the step reads the IDs only after the
+ * parse. */
+int quest_group_append_c(uint32_t *regs)
+{
+    quest_group_append((uint8_t *)(uintptr_t)regs[R4]);
+    quest_group_rename(regs[R4]);
     return 0;
 }
 
@@ -478,6 +483,55 @@ int quest_award_star_c(uint32_t *regs)
     regs[R2] = regs[R0] - s;
     if (s_logged++ < 4) logf("mhgu-de: award count: quest %u counts as G star %u (ID star %u)", id, s, star);
     return 0;
+}
+
+/* 0x3b85d8's duplicate test (0x3b9718..0x3b975c): a listed quest counts only if no later entry holds its ID, and GU
+ * walks the rest of the list for it through the getter 0x39bd1c (entries + 12 * j below the count +0x64, else 0, C):
+ * ~1.3 M getter calls over 1626 entries. quest_award_star keeps 0x3b85d8 in MHGU Recomp's interpreter, where each of
+ * those calls crosses out of it: a ~150 ms stall at every quest departure, the one time 0x3b85d8 runs
+ * (MHGU_INTERP_STATS and the log's timestamps, 2026-12-06). Each ID's last index, built once per call, answers the
+ * same question; GU's walk still runs for an entry with a later twin. Mid hook at `add r4, r7, #1` (r7 = k, r8 = the
+ * ID, never 0 here, r10 = the count, r11 = the list); nonzero -> 0x3b9770, the counting path (r4 is set again there
+ * before any read). */
+#define DUP_SLOTS 4096u                       /* a power of two, at least twice the list */
+static uint32_t s_dup_id[DUP_SLOTS];          /* 0 = empty */
+static uint16_t s_dup_last[DUP_SLOTS];
+static uint32_t dup_slot(uint32_t id)
+{
+    uint32_t s = (id * 2654435761u) >> 20 & (DUP_SLOTS - 1);
+    while (s_dup_id[s] && s_dup_id[s] != id) s = (s + 1) & (DUP_SLOTS - 1);
+    return s;
+}
+
+static void dup_index(uint32_t e, uint32_t n)
+{
+    for (uint32_t s = 0; s < DUP_SLOTS; s++) s_dup_id[s] = 0;
+    for (uint32_t j = 0; j < n; j++) {
+        uint32_t q = *(volatile uint32_t *)(uintptr_t)(e + 12 * j + 4), s;
+        if (!q) continue;
+        s = dup_slot(q);
+        s_dup_id[s] = q;
+        s_dup_last[s] = (uint16_t)j;
+    }
+}
+
+HI_ENTRY(quest_award_dup)
+{
+    static uint32_t s_list, s_e, s_n, s_k;
+    uint32_t k = hi[1], id = hi[2], n = hi[4], list = hi[5], e = list ? FIELD(uint32_t, list, 0x6c) : 0, s;
+    (void)regs;
+    if (!e || n > DUP_SLOTS / 2) return 0;                    /* GU's walk */
+    if (list != s_list || e != s_e || n != s_n || k <= s_k) { /* a new call: index the list */
+        dup_index(e, n);
+        s_list = list, s_e = e, s_n = n;
+    }
+    s_k = k;
+    s = dup_slot(id);
+    if (s_dup_id[s] != id || s_dup_last[s] < k) {             /* entry k holds id: a table of an older list */
+        dup_index(e, n);
+        s = dup_slot(id);
+    }
+    return s_dup_last[s] <= k;
 }
 
 /* 0x7ca340(out, const char *s, n): UTF-8 helper (8 callers), strlen(s) first. Abandoning the Gogmazios quest crashed
