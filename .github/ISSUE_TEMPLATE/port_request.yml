@@ -21,3 +21,19 @@ body:
     attributes:
       label: Notes
       description: "What makes it worth porting, what you know of it in 4U. Porting it yourself? Read notes/porting-guide.md, then open a draft PR that only claims its IDs in allocations.toml."
+  - type: textarea
+    id: human_note
+    attributes:
+      label: Human note
+      description: >-
+        Written by you, never by an AI: why you want it, in your own words, and if you port it yourself, what you have
+        done or checked so far. Anything an AI wrote goes in AI notes, the last field.
+    validations:
+      required: true
+  - type: textarea
+    id: ai_notes
+    attributes:
+      label: AI notes
+      description: >-
+        Only if an AI wrote or analysed anything for this request: everything it wrote, as it wrote it. Nothing an AI
+        wrote goes in the fields above.

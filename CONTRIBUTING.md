@@ -32,6 +32,9 @@ On GitHub or in #bug-reports on the [Discord server](https://discord.gg/9J4H4x8F
 3. Attach the **log** of the session. In Ryujinx: File > Open Logs Folder, then the newest file. A screenshot or
    clip helps with anything visual.
 
+On GitHub, the form also asks for a **Human note**: a few lines written by you, never by an AI. Anything an AI wrote
+goes in **AI notes**, the form's last field ([Human note and AI notes](#human-note-and-ai-notes)).
+
 ## Requirements
 
 - **Linux or Windows** (macOS is untested). Every build script is Python, so no shell is needed.
@@ -213,10 +216,28 @@ a stage survey once called Gogmazios' pile bunker unreachable because it never l
 
 1. Open or pick an **issue** for the change, and say you are on it.
 2. Branch from `main`: `wip/<topic>` (e.g. `wip/issue-6-effects`), one topic per branch.
-3. Commit messages: `<Monster or area>: <what changed> (issue #N)`, e.g.
-   `Stygian Zinogre: play the discharge effect once (issue #8)`. Explain *why* in the body when it is not obvious.
+3. Commit messages: a short subject, `<Monster or area>: <what changed>` (lowercase after the colon, no full stop,
+   about 50 to 72 characters, the issue as `(#N)` at its end), then a blank line and a body wrapped at 72 columns:
+   the problem and its cause, what the change does now, and how it was checked. A trivial change is a subject
+   alone. For example:
+
+   ```
+   Wystones: gui_patch moved off Switch Axe Amped's checked bytes (#70)
+
+   Switch Axe Amped 2.0.4 checks the first 0x10 bytes of rGUI_vt16
+   (0xb7f988) and stays off on a mismatch. 4.0.0 hooked that function's
+   entry (gui_patch, the Item Box's tenth row), so the plugin stayed off.
+
+   gui_patch now sits at 0xb7f998, past the fixup's load of the raw
+   file: the plugin's entry hook and ours chain. PLUGIN_CHECKED lists
+   the functions the plugins check, so no hook lands there again.
+
+   Tested on MHGU Recomp 0.21.4 with Switch Axe Amped: the plugin
+   active, the Item Box's tenth row and the Wystone UI as before.
+   ```
 4. Test in-game before asking for review, and say how you tested (quest, solo or online, what you checked).
-5. Open a PR to `main`. Keep it reviewable: one topic, no unrelated reformatting.
+5. Open a PR to `main`, with its Human note ([Human note and AI notes](#human-note-and-ai-notes)). Keep it
+   reviewable: one topic, no unrelated reformatting.
 
 ## Rules
 
@@ -240,7 +261,8 @@ a stage survey once called Gogmazios' pile bunker unreachable because it never l
   material. If it refuses a file, unstage it (`git restore --staged <file>`); never bypass it with `--no-verify`.
 - **CI** (`.github/workflows/ci.yml`, every PR and push to `main`, no game files needed): the same check on every
   tracked file, `tools/alloc.py` (IDs), every Python file compiles, and every C file of the module compiles
-  (`tools/ci_compile.py`; it cannot link, which needs GU's `main`). Run them locally before a PR.
+  (`tools/ci_compile.py`; it cannot link, which needs GU's `main`). Run them locally before a PR: on a PR from a
+  fork, CI and Installer CI start only once the maintainer approves the run.
 - **Save code**: a change to `module/save.c` (the mod's save store and slot leases) runs `python3 tools/test_save.py`
   too: it runs that file as ARM code under unicorn on a fake character, no game files needed.
 - **Save files**: a change to `module/modsave.c`, `installer/core/src/modsave.rs` or `tools/modsave.py` (the mod's own
@@ -254,6 +276,10 @@ a stage survey once called Gogmazios' pile bunker unreachable because it never l
 - **Installer CI** (`.github/workflows/installer.yml`, every push and PR touching `installer/`): `cargo fmt --check`,
   the unit tests, the catalogs (`installer/tools/i18n.py --check`) and `installer/tests/cli_test.py`, on Linux and
   Windows.
+- **Human note** (`.github/workflows/human_note.yml`, when an issue or PR is opened and each time its description is
+  edited, no approval needed): `tools/human_note.py` looks for a Human note with text under it and comments once when
+  there is none. Issues and PRs from before the check, and the maintainer's own, are left out.
+  `python3 tools/human_note.py FILE` checks a description you saved.
 
 ## Releases (maintainer)
 
@@ -284,6 +310,15 @@ package.)
 
 Pre-releases: `release.py all --pre N` (version `<core>-pre.N`), published as GitHub pre-releases; the installer
 offers them only when its Settings switch is on.
+
+## Human note and AI notes
+
+AI tools are welcome for code, PRs, PR descriptions and issues, but a person stays in the loop. Every PR and every
+issue has a **Human note**, under a heading of that name, written by the person who submits it and never by an AI:
+what they want, what they checked themselves (in game, in the code) and what they are unsure of. Everything an AI
+wrote or found for it (a description, an analysis, a test summary) goes under its own **AI notes** heading, and
+nowhere else; leave that section out when no AI was used. Code an AI wrote comes in through a PR, whose Human note
+covers it. The PR template and the issue forms have both sections.
 
 ## Using an AI coding assistant
 

@@ -31,6 +31,21 @@ Instructions for AI coding assistants working in this repo (Claude Code, Codex, 
   `build.py`, through `tools/steps.py`), paths through `os.path`, and new text files opened with `encoding='utf-8'`.
 - In-game tests need a human tester. After the run, read the Ryujinx log (Gogmazios:
   `monsters/gogmazios/tools/gogreport.py`) and ask the tester only about what a log can't show (visuals, sound).
-- Commit messages: `<Monster or area>: <what changed> (issue #N)`. No AI attribution trailers.
 - Releases are the maintainer's (`CONTRIBUTING.md`, Releases): one release on this repository (the installer and the
   mod's zip), left as a draft for the maintainer.
+
+## Commits
+- Subject: `<Monster or area>: <what changed>`, lowercase after the colon, no full stop, about 50 to 72 characters,
+  saying what is different now, with the issue or PR as `(#N)` at its end. Details go in the body, not the subject.
+- Body, after a blank line: prose wrapped at 72 columns, in this order: the problem (the symptom, who saw it, its
+  cause with the evidence: addresses, log lines, measurements), what the change does now, and how it was checked
+  (quest and platform, a tool's output, or "untested in game"), with any switch that turns it off. `- ` bullets only
+  for separate changes in one commit. A trivial change is a subject alone. Example: `CONTRIBUTING.md`, Workflow.
+
+## PRs and issues
+- Every PR and issue has a **Human note**: written by the person who submits it, never by an AI. Don't write, draft
+  or pre-fill it; leave it to that person.
+- Everything you write for a PR or an issue (description, analysis, test summary) goes under its own **AI notes**
+  heading, and nowhere else.
+- `.github/workflows/human_note.yml` checks each PR and issue when it is opened and each time its description is
+  edited, and comments when the Human note is missing or empty.

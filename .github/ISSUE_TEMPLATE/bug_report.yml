@@ -43,6 +43,15 @@ body:
     validations:
       required: true
   - type: textarea
+    id: human_note
+    attributes:
+      label: Human note
+      description: >-
+        Written by you, never by an AI: a few lines in your own words (how often it happens, what you tried, how sure
+        you are). Anything an AI wrote goes in AI notes, the last field.
+    validations:
+      required: true
+  - type: textarea
     id: log
     attributes:
       label: Log
@@ -53,3 +62,10 @@ body:
         Other: any log it writes. Screenshots or a clip help for anything visual.
     validations:
       required: true
+  - type: textarea
+    id: ai_notes
+    attributes:
+      label: AI notes
+      description: >-
+        Only if an AI wrote or analysed anything for this report: everything it wrote, as it wrote it. Nothing an AI
+        wrote goes in the fields above.

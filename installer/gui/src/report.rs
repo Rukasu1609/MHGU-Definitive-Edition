@@ -184,9 +184,9 @@ mod tests {
     fn the_repository_form_is_read() {
         let f = built_in();
         let ids: Vec<&str> = f.fields.iter().map(|f| f.id.as_str()).collect();
-        assert_eq!(ids, ["release", "install", "platform", "mode", "steps", "log"]);
-        assert!(f.fields.iter().all(|f| f.required) && f.notes.len() == 1);
-        assert_eq!(f.details_field(), Some(5));
+        assert_eq!(ids, ["release", "install", "platform", "mode", "steps", "human_note", "log", "ai_notes"]);
+        assert!(f.fields.iter().all(|f| f.required == (f.id != "ai_notes")) && f.notes.len() == 1);
+        assert_eq!(f.details_field(), Some(6));
         let install = &f.fields[f.dropdown("install").unwrap()].options;
         assert_eq!((install_option(install, false), install_option(install, true)), (Some(0), Some(1)));
         let p = |kind, name: &str| Place {
