@@ -3,7 +3,14 @@
 # version (tools/release.py). Bump on every published change of the module or of any data file.
 name = "core"
 title = "MHGU Definitive Edition core"
-version = "4.0.1"          # 4.0.1: the Item Box's 4600 slots (module/itembox.c, the mod file's box record),
+version = "4.0.2"          # 4.0.2: the Equipment Box's 4000 entries on PC / emulators (the platform gate, the
+                           #        mod file's equipment pair), LICENSE and CREDITS.md in the core package,
+                           #        Heaven's Mount's battle theme ID, em089_tar_dmg one instruction later (the
+                           #        module fits MHGU Recomp's code region again), MHGU Recomp load times (the clear-award
+                           #        counter's duplicate test, the quest_group rename, per-object rGUIMessage and
+                           #        rGUI vtables, gmd_text_loaded's name filter, gear_has_skill's granted mask,
+                           #        tour_board's ID bitmap and per-pass tours);
+                           # 4.0.1: the Item Box's 4600 slots (module/itembox.c, the mod file's box record),
                            #        Apex Deviljho's stomp and breath hits, the Provision Division row's text,
                            #        gui_patch off Switch Axe Amped's checked bytes;
                            # 4.0.0: the release of 3.2.0 .. 3.4.0 (none of them shipped alone): one zip of the whole
