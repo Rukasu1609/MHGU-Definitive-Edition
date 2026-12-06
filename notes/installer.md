@@ -18,8 +18,9 @@ and repaired, removed again, with the saves of those places migrated. Code map i
   so every part extracts on its own, by any unzip tool, into the same folder.
 - Update zips (4.0.3 on), `Zip-update-<from>-to-<release>-installer-only.zip`, for the installer alone: the files whose
   path and sha256 the release `<from>` did not have, one zip per `<from>`: the newest release tag before this one, the
-  newest X.Y.0 and the newest X.0.0, each once (tools/release.py update_bases, write_updates; the release's text warns
-  against extracting one by hand). One past 2 GiB is left out.
+  newest X.Y.0 and the newest X.0.0, each once; X.Y.0 and X.0.0 from 4.0.3 on, so 4.1.0 and 5.0.0 are the first
+  (tools/release.py update_bases, write_updates; the release's text warns against extracting one by hand). One past
+  2 GiB is left out.
 - `manifest.json` schema 3 (`installer/core/src/manifest.rs`): the release, `prerelease`, `installer_min`, its zip
   or its parts (`zips`: name, size, sha256 each), its update zips (`updates`: the same, with `files`, their paths;
   installers before 4.0.3 ignore them), every package (name, kind core / monster / map, title, subtitle, version, `since`

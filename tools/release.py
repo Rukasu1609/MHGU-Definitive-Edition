@@ -24,10 +24,10 @@ the installer takes it whole too). Past GitHub's 2 GiB limit per release file it
 ...-all-in-one.part1.zip, .part2.zip...: each a whole zip of whole files (no split volumes), so any unzip tool extracts
 each part on its own and the parts fill the same folder. Beside it, up to three update zips for the installer alone,
 Zip-update-<from>-to-<release>-installer-only.zip: the files that changed since the newest release tag before this one,
-the newest X.Y.0 and the newest X.0.0 (each once; dump/release/v<from>/manifest.json says what it held), so that a place
-on one of them downloads only that; the release's text warns against extracting one by hand. The zip extracts into the
-game's mod directory ('<mods>/contents/<title>/' for Ryujinx, '<load>/<TITLE>/' for the yuzu family) as one 'MHGU
-Definitive Edition' folder, the files of every package: core = exefs/{subsdk1, <build id>.ips} +
+the newest X.Y.0 and the newest X.0.0 from 4.0.3 on (each once; dump/release/v<from>/manifest.json says what it held),
+so that a place on one of them downloads only that; the release's text warns against extracting one by hand. The zip
+extracts into the game's mod directory ('<mods>/contents/<title>/' for Ryujinx, '<load>/<TITLE>/' for the yuzu family)
+as one 'MHGU Definitive Edition' folder, the files of every package: core = exefs/{subsdk1, <build id>.ips} +
 romfs/nativeNX/mhgu_de/<every monster>.bin and <every shared package appending items>.bin (tools/alloc.py data_entries)
 + the icon atlases micon_sd/hd.tex and hudicon_sd/hd.tex + the sounds se4u.* (tools/se4u.py) + LICENSE and CREDITS.md; a
 monster = its romfs assets; a map = a map package's RomFS (maps/<map>: a ported arena); a shared package = its RomFS
@@ -61,6 +61,7 @@ INSTALLER_MIN = '4.0.2'    # oldest installer that installs this release (it ask
                            # 4.0.2: the Equipment Box's pair files (mhgu_de_<slot>_eq0/1.bin)
 ICONS = 'Zip-icons-%s.zip'  # the installer's icons zip (its Zip- prefix: write_all_in_one)
 UPDATE = 'Zip-update-%s-to-%s-installer-only.zip'   # an update zip (write_updates): never extracted by hand
+UPDATES_SINCE = (4, 0, 3)  # the first release with update zips: an X.Y.0 / X.0.0 starts one from it on (4.1.0, 5.0.0)
 LEGACY_NAME = 'MH4U Port'  # the mod's folder before 2.0.0 (installer/core/src/places.rs LEGACY_FOLDER)
 REPO = 'Scrimas/MHGU-Definitive-Edition'   # the code and the releases (installer/core/src/lib.rs)
 MODULE_OUT = os.path.join(ROOT, 'module', 'out')
@@ -363,12 +364,13 @@ def write_all_in_one(out, rel, members):
 
 def update_bases():
     """the releases this one's update zips start from, each once: the newest release tag before it, and the newest
-    X.Y.0 and X.0.0 tags before it"""
+    X.Y.0 and X.0.0 tags before it from UPDATES_SINCE on"""
     r = subprocess.run(['git', '-C', ROOT, 'tag', '--list', 'v*'], capture_output=True, text=True, check=True)
     now = vtuple(core()['version'])
     tags = sorted((vtuple(t[1:]) for t in r.stdout.split() if re.fullmatch(r'v\d+\.\d+\.\d+', t)), reverse=True)
     tags = [t for t in tags if t < now]
-    picks = [tags[:1], [t for t in tags if t[2] == 0][:1], [t for t in tags if t[1:] == (0, 0)][:1]]
+    later = [t for t in tags if t >= UPDATES_SINCE]
+    picks = [tags[:1], [t for t in later if t[2] == 0][:1], [t for t in later if t[1:] == (0, 0)][:1]]
     return list(dict.fromkeys('%d.%d.%d' % t for p in picks for t in p))
 
 

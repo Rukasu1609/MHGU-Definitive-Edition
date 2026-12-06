@@ -286,7 +286,8 @@ a stage survey once called Gogmazios' pile bunker unreachable because it never l
 A release is one GitHub release on this repository: the installer's files and the mod's all-in-one zip (what the
 installer installs, and what players extract by hand; past GitHub's 2 GiB per file, its parts `.part1.zip`,
 `.part2.zip`..., each a zip of its own) and its update zips (the files changed since the previous release, the newest
-X.Y.0 and the newest X.0.0: the installer's alone, never extracted by hand), drafted, published by hand. (Releases 2.0.0 to 3.1.1 put the
+X.Y.0 and the newest X.0.0 from 4.1.0 and 5.0.0 on: the installer's alone, never extracted by hand), drafted, published
+by hand. (Releases 2.0.0 to 3.1.1 put the
 mod's zips on [MHGU-Definitive-Edition-Packages](https://github.com/Scrimas/MHGU-Definitive-Edition-Packages), one per
 package.)
 
