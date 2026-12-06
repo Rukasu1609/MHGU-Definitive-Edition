@@ -45,7 +45,7 @@ data, the save format (core 3.0.0: the quest list entries that are the mod's, fo
 warnings. The mod's releases 2.0.0 to 3.1.1 are on MHGU-Definitive-Edition-Packages, one zip per package; those before
 2.0.0 (MH4U Port v1.x) on REPO.
 """
-import glob, hashlib, io, json, os, re, struct, subprocess, sys, tomllib, zipfile
+import concurrent.futures, glob, hashlib, io, json, os, re, struct, subprocess, sys, tomllib, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -383,16 +383,17 @@ def write_updates(out, rel, members, files):
         os.remove(f)                        # an earlier packaging's
     sums = {f['path']: f['sha256'] for fs in files.values() for f in fs}
     cut = len(MOD_NAME) + 1
-    made = []
+    jobs, made = [], []
     for base in update_bases():
         mf = os.path.join(ROOT, 'dump', 'release', 'v' + base, 'manifest.json')
         if not os.path.exists(mf):
             sys.exit('%s missing: the update zip from %s is made against it (gh release download v%s --repo %s '
                      '-p manifest.json -D %s)' % (mf, base, base, REPO, os.path.dirname(mf)))
         old = {f['path']: f['sha256'] for p in json.load(open(mf, encoding='utf-8'))['packages'] for f in p['files']}
-        ms = [(a, src) for a, src in members if old.get(a[cut:]) != sums[a[cut:]]]
-        name = UPDATE % (base, rel)
-        write_zip(os.path.join(out, name), ms)
+        jobs.append((base, UPDATE % (base, rel), [(a, src) for a, src in members if old.get(a[cut:]) != sums[a[cut:]]]))
+    with concurrent.futures.ThreadPoolExecutor() as ex:   # zlib and file I/O release the GIL, each zip is its own
+        list(ex.map(lambda j: write_zip(os.path.join(out, j[1]), j[2]), jobs))
+    for base, name, ms in jobs:
         if os.path.getsize(os.path.join(out, name)) >= ASSET_MAX:
             os.remove(os.path.join(out, name))
             print('%s: past GitHub\'s limit, left out (a place on %s downloads the whole zip)' % (name, base))
@@ -607,10 +608,12 @@ def package(out, pre=None):
         rf = p['romfs']                     # None: a bundle, no files
         by[p['name']] = [(MOD_NAME + '/romfs/' + os.path.relpath(os.path.join(d, f), rf).replace(os.sep, '/'),
                           os.path.join(d, f)) for d, _, fs in (os.walk(rf) if rf else []) for f in fs]
-    zips = write_all_in_one(out, rel, [m for ms in by.values() for m in ms])
-    icons = write_icons(os.path.join(out, ICONS % rel))
     files = {n: member_files(ms) for n, ms in by.items()}
-    updates = write_updates(out, rel, [m for ms in by.values() for m in ms], files)
+    with concurrent.futures.ThreadPoolExecutor(1) as ex:   # the update zips while the all-in-one zip is written
+        upd = ex.submit(write_updates, out, rel, [m for ms in by.values() for m in ms], files)
+        zips = write_all_in_one(out, rel, [m for ms in by.values() for m in ms])
+        updates = upd.result()
+    icons = write_icons(os.path.join(out, ICONS % rel))
     m = manifest(rel, pre, c, pk, out, icons, files, zips, updates)
     with open(os.path.join(out, 'manifest.json'), 'w', encoding='utf-8') as f:
         json.dump(m, f, indent=1, ensure_ascii=False)
