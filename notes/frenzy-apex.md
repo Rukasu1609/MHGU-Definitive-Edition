@@ -727,7 +727,9 @@ Scan of all 620 4U quests (500 ROM, 120 DLC; table in dump/frenzy_quests.csv, gi
 - Logs of past playtests are kept locally in dump/playtest_logs/ (gitignored).
 
 ## Open
-- Battlequarters' Apex sheen and black parts: the sky-dome fix is built, not verified in game.
+- Battlequarters' Apex sheen and black parts: the sky-dome fix did not bring the sheen back (playtest 9), and the sky
+  is not the cause: the monsters looked the same while Battlequarters 1.1.0's arena sky blinked off and on (2026-12-06,
+  its looping Draw keys: monsters/gogmazios/notes/stage.md).
 - The GU_ATLAS / ON_GU_MATERIAL texture choice for Yian Kut-Ku, Khezu, Deviljho overlays.
 - Voice ids +500 / +700 (not ported).
 - Which GU rank is 4U's rank class 2.

@@ -700,6 +700,10 @@ hook on the gimmick spawner 0x50249c).
   0.375) density 0.4. Not copied: bloom threshold/colour, tone curves, GU fog curve/distance type. Later lighting
   rules for every ported map (the shadow follows 4U's sun, GU's EM02 as 4U's camera light, sky domes as sky objects):
   notes/frenzy-apex.md.
+- Arena sky (1.1.1): 4U's m19a03d-f is a 1-frame scheduler, so 4U only plays frame 0 of its sky00 (Draw 1); the
+  object's unused keys (Draw 0 at 200..300, 1 again at 480) looped once SKY_MODELS copied it into the 500-frame set
+  scheduler m26a02d-a00, and the arena sky blinked off and on (reported 2026-12-06, every Battlequarters quest).
+  SKY_MODELS keeps only the frame-0 key of a sky copied from a 1-frame scheduler.
 - Static frame-0 clones (extra uStageSet clones of c00 in the arena set scheduler, camera fade off) were the first
   form of the side doors a02 / a03, sinking wall a04 and cannons s03 / s04 (`--keep-static-doors` /
   `--keep-static-cannons`); the KowareObj ports replace them.

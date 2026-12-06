@@ -696,7 +696,14 @@ def build_area(area, report):
             ss = sdl.parse(sdl.convert_4u(u4_find(spath, T_SDL), drop_ctrl=sdl_drop_ctrl))
             sky = [i for i, n, c, tr in sdl.objects(ss) if n == sname and c == UBASEMODEL]
             assert len(sky) == 1, (spath, sname)
-            sdl.copy_object(ns, ss, sky[0])
+            k = sdl.copy_object(ns, ss, sky[0])
+            if ss['frames'] <= 1:   # 4U plays a 1-frame scheduler (m19a03d-f) at frame 0 only: its later keys (sky00
+                                    # Draw 0 at 200..300) never run there, but looped in GU's 500-frame -a00 (the arena
+                                    # sky blinked off, 2026-12-06)
+                for e in ns['ents'][k + 1:]:
+                    if e['times'] and len(e['times']) > 1:
+                        e['times'] = e['times'][:1]
+                        e['values'] = e['values'][:sdl.VSIZE[ns['ver']][e['kind']]]
             added.append(sname)
         for i, n, c, tr in sdl.objects(ns):
             if c == USTAGESET and 'mCameraCheck' in tr and 'mDrawMode' in tr and sdl.values(ns, tr['mCameraCheck'])[0]:
