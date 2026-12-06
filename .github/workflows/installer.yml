@@ -4,7 +4,8 @@ name: Installer
 # tools/release.py on the machine with the dumps).
 #   tests        every push / PR touching installer/: cargo fmt, cargo test, the catalogs, the end-to-end CLI test
 #                (installer/tests/cli_test.py, a fake release of dummy files) on Linux and Windows
-#   version      v* tags (and by hand): the installer's version, which a tag must match
+#   version      v* tags (and by hand): the installer's version, which a tag must match. The builds start from it
+#                at once: the tests run beside them, and only the release waits for them
 #   build-exe    installer/packaging/build.py --exe in an Arch Linux container (the editor's toolchain), one job per
 #                arch, side by side: MHGU-Definitive-Edition-Installer-<v>-x86_64.exe (mingw-w64), -arm64.exe
 #                (llvm-mingw)
@@ -44,6 +45,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only   # no full debug info: a smaller, faster test build
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -70,7 +73,6 @@ jobs:
 
   version:
     if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
-    needs: tests
     runs-on: ubuntu-latest
     outputs:
       ver: ${{ steps.ver.outputs.ver }}
@@ -273,7 +275,7 @@ jobs:
           retention-days: 3
 
   release:
-    needs: [version, windows, linux]
+    needs: [version, tests, windows, linux]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     env:
