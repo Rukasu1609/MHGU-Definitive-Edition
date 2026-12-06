@@ -346,6 +346,12 @@ s8, Shrouded g0 s2 (the old else-only transform of each new script gives the old
   1014 / 1015, each skipped in state class 4. frenzy_aura posts PEL 4030 (MEF 1030) every 18 f (Seregios 24,
   s_apex_start's column) and PEL 4013 every 40 f; build_apex_arc.py ships 1030 (in all 8 Apex arcs). Log once per Apex
   phase: `aura Apex: PEL 4030 (4U MEF 1030) every <n> f -> effect <x>` (0 = no record).
+- Aura end mode: every aura / start / overcome record frenzy_arc.aura() adds to PEL u list 2 has +0x3a 0 (the effect
+  plays out). The joint-following tail PEL_TAIL_PREV has +0x3a 1, which restarts the effect each time it ends until
+  something stops it; nothing stops a code post, so until 2026-12-04 every timed aura post lived on (53 of the 116
+  aura records of the 29 frenzy arcs, every port's 1018): reported on Discord as a frenzied Khezu's lightning and roar
+  effects breaking once frenzied (the piled-up aura, the effect pool presumably exhausted: inferred) and Zamtrios' black
+  head mist (1018 of the fake sleep, joint 3) staying after his death. 4U posts these records again on its timer.
 - Tigrex look: 4U 0x711144 sets his look bit 1 (cond-7 rows: group 1 hidden, 2 shown) on rage OR 0x90f97c OR frenzied
   OR Apex; GU's twin 0xe23764 dropped the frenzy / Apex terms; GU applies it as applyPartsState(this, rageOn != 0)
   (0xe25578 / 0xe2558c in vt132 0xe25530). Hook frenzy_tigrex_look 0xe2557c, after the rageOn of GU's variant-0 parts
@@ -666,6 +672,10 @@ Scan of all 620 4U quests (500 ROM, 120 DLC; table in dump/frenzy_quests.csv, gi
 (inferred: the 14 Training quests, the 16 Grudge Matches, the 24 DLC 61xxx challenges, nothing else).
 - Left out: the preset-gear DLC challenges (61102, 61104, 61206, 61207), like the Grudge Matches; the 7 LR quests whose
   species has no GU LR quest (506, 514, 605, 610, 10320, 10321, 10324).
+- Moved to High Rank (the maintainer, 2026-12-04): 615 (GU 430) and 10319 (GU 10235), Tetsucabra + Zamtrios, whose
+  Zamtrios GU has in High Rank only (the rule above had checked the Tetsucabra alone). Village ★6 High Rank and hub
+  ★6, GU's first boards with Zamtrios in a multi quest; rewards GU's High Rank rows of both species
+  (build_frenzy_quest.py QUESTS rem_from / rem_sub).
 - Intruder-only frenzy: restored only in the shipped port quests (10805, 10821, 10822, 10902, 10923, 10930); no quest
   added for an intruder alone.
 - 2628 (Caravaneer's finale: Furious Rajang + frenzied Zinogre + Shagaru Magala): a hard HR multi-boss quest. 62201

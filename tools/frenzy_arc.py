@@ -423,7 +423,13 @@ def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS + OVERCOME_IDS, need=AURA_I
             new[path] = (E.T['EFL'], E.convert_efl(d4, intensity=True))
             assert not E.check_efl(new[path][1])[1], path
             need |= set(E.efl_paths(d4))
-        body2 += E.pel_record(path, dict(r, id=r['id'] + AURA_PEL), S, motion=True, mef_rotation=True)
+        rec = bytearray(E.pel_record(path, dict(r, id=r['id'] + AURA_PEL), S, motion=True, mef_rotation=True))
+        # end mode +0x3a 0: the effect plays out. These are code posts nothing stops, and PEL_TAIL_PREV's 1 restarts
+        # the effect each time it ends, so every post of the timer lived on: Khezu's aura piled up until his own
+        # lightning / roar effects stopped showing, Zamtrios' 1018 head mist stayed after his death (Discord report,
+        # 2026-12-04). 4U posts these again on its timer (0x919f38)
+        rec[1 + rec[0] + 2 + 0x3a] = 0
+        body2 += bytes(rec)
         notes.append('aura: MEF %d -> PEL u list 2 record %d, %s element %d, joint %d, every %g f' % (
             r['id'], r['id'] + AURA_PEL, path.split('\\')[-1], r['k'], r['joint'], r['interval']))
     for path, r in code:

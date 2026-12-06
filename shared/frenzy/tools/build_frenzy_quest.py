@@ -19,17 +19,18 @@ Village ★6 holds rank classes 0 (Low, 601..621) and 3 (High, 622..641), ★10 
 its class (QUESTS rank), and every search on the village (template, base, intruder rows, supply box, sub money) keeps to it (GU.rank).
   star      the GU board (questData +0x12, from the template); the CSV's placement except where marked in QUESTS.
   tpl       GU template: its stars, rank class, money, flags, start area, questPlus and board (an explicit one, or
-            pick_template: a regular quest of that board (village: that rank class, on every village board +0x11 =
-            10) of that star with that objective type, on the quest's stage first, then the lowest ID; re-staged when
-            its stage differs).
+            pick_template: a regular quest of that board (village: that rank class, one on every village board
+            +0x11 = 10 first) of that star with that objective type, on the quest's stage first, then the lowest ID;
+            re-staged when its stage differs). Village quests go on every village board (+0x11 = 10): GU's village
+            ★6 High Rank hunts are each on one village's board (5..8; 10 only on its Arena wave quests 636..638).
 Rows (HP / attack / other) per boss (rows()):
   base      GU's own record of the species at that star, on the quest's board (village records: GU's single-player
             values) and rank class (base_record; key quests included): a main boss (slot 0 / 1,
             every slot of a type-5 quest; no aura) of a GU quest of the same kind (single, or two or more main bosses =
             multi: "multi-boss vs multi-boss"), else of the other kind, else an intruder record; the highest HP of
             that tier. Its restore count, difficulty byte, size
-            table and stamina go with it. A species with no GU record at that star (Zamtrios in Low Rank) takes the
-            record bytes of its nearest star and its rows from its partner (below).
+            table and stamina go with it. A species with no GU record at that star (Tetsucabra at village ★6 High
+            Rank) takes the record bytes of its nearest star and its rows from its partner (below).
   ref       (4U quest): the 4U ratio, this quest's HP / attack row over the species' plain 4U quest's (the CSV's
             reference), applied to the base's HP / attack: the nearest em_nando row, never below the base (the
             maintainer: never below GU's own quest of that species at that rank). Other (defense / status) = base's.
@@ -63,7 +64,10 @@ Subquests: 0x204 wound / break {em, 4U part} -> GU type 8 {ID, break code} (PART
   else a GU quest's of that board, star (and rank class) with one, else 0 (no subquest: 0, as GU's quests without one).
 Rewards: 4U's rows A / B (and the subquest row when it differs from A) through quest4u.rem_4u, items by English name
   (a 4U item GU lacks is left out, its chance to the row's most likely item); slots 3 / 4 the template's. No 4U quest
-  reward row holds a frenzy crystal (C).
+  reward row holds a frenzy crystal (C). rem_from (QUESTS, boss index: GU quest), for a 4U Low Rank quest moved to
+  High Rank, whose 4U rows hold Low Rank materials: rows A / B = the row A of that boss's GU quest (GU's one High Rank
+  row per species), as GU's two-boss quests (10704: A the first boss's, B the second's); slots 3 / 4 none, as GU's
+  quests of those rows (710 / 804); rem_sub (GU quest): its subquest row (the maintainer, 2026-12-04).
 Supply box: the template's when it is on the quest's stage, else a GU quest's of that board, star (village: rank class)
   and stage (+0x58 delivery groups with it), else the template's (logged). Village boxes come from village quests: 0
   (Sanctuary) or 1 Map at the start, the hub's 4 (asserted; porting guide).
@@ -134,9 +138,13 @@ QUESTS = {
     # no GU village Low Rank multi Tigrex (★6 single 605 only): multi vs multi, GU's ★6 two-boss rows (607 Rathian +
     # Rathalos, 11/19/5, as 611) for both, Tigrex's own record bytes (605); 4U 0.95 / 0.91 of m10318 (4U's only plain
     # Low Rank two-boss Tigrex quest, Tigrex + Zinogre), floored
-    615: dict(star=4, rank=0, rows={0: ('ref', 612), 1: ('partner', 0)}),
-    # GU's village two-Tetsucabra hunt is ★4 (419, multi vs multi; the CSV's). Zamtrios has no GU Low Rank quest: his
-    # rows by 4U's ratio to the Tetsucabra here
+    615: dict(star=6, rank=3, rows={0: ('partner', 1), 1: ('none',)}, rem_from={0: 710, 1: 804},
+                rem_sub=10704),
+    # Zamtrios has no GU Low Rank quest (GU brings him in High Rank only; 4U 514 is left out for it), so this 4U Low
+    # Rank quest moves to GU's first village High Rank board with Zamtrios in a multi quest (the maintainer,
+    # 2026-12-04): ★6 class 3, his rows GU's multi record there (630), the Tetsucabra (no GU record at ★6 High Rank) by
+    # 4U's ratio to him here; rewards GU's High Rank rows of both (710 / 804's A), the delivery subquest GU's plain High
+    # Rank subquest row (rem_220070: 10635 / 10636 / 10704)
     616: dict(star=6, rank=0, rows={0: ('ref', 502), 1: ('none',)}),
     # Iodrome: GU's village ★6 multi record (616, two Iodrome + Najarala); Gore Magala (no frenzy, 4U list 1 = second
     # round): GU's ★6 Gore (602) as is. Not the CSV's ★5: its q519 is a type-4 quest (no regular record of either at ★5)
@@ -156,8 +164,12 @@ QUESTS = {
     # its LR HP rows are not used, as on the hub): all three on GU's top village ★10 HR main-boss rows, Shagaru's (1004,
     # 37 / 66 / 19, as GU's ★10 HR Rajang 1006). Furious Rajang has no village HR record, Zinogre only a hunt-all one
     # (1049, 24). Template: GU's village ★10 HR hunt-all 1046 (type 5, lowest ID; none on the Sanctuary)
-    10319: dict(star=2, rows={0: ('ref', 303), 1: ('partner', 0)}),
-    # as 615 (★2, not the CSV's ★1)
+    10319: dict(star=6, rows={0: ('partner', 1), 1: ('none',)}, rem_from={0: 10420, 1: 10514},
+                  rem_sub=804),
+    # as 615: GU's first hub High Rank board with Zamtrios in a multi quest, ★6 (10635; ★5 has him single only), his
+    # rows GU's multi record there, the Tetsucabra's by 4U's ratio to him, floored at GU's own ★6 multi (10636);
+    # rewards GU's High Rank rows of both (10420 / 10514's A), the wound-Zamtrios subquest GU's Zamtrios subquest row
+    # (804's rem_220172; 10514's subquest is another species')
     10322: dict(star=3, rows={0: ('ref', 10308)}),
     10323: dict(star=3, rows={0: ('ref', 10310)}),
     10522: dict(star=7, rows={0: ('ref', 10531)}),
@@ -186,7 +198,7 @@ QUESTS = {
     # GU's top village Low Rank multi records are Gendrome 5 (522, 11 / 14 / 4) and Khezu 4 (423), and 5 is GU's top
     # village Low Rank star with Khezu at all (q507, a type-4 quest: no regular record): village 5, multi vs multi.
     # Gendrome by 4U's ratio over m00408 (4U's caravan Congalala + Gendrome, multi); Khezu has no GU record at village 5:
-    # his rows by 4U's ratio to the Gendrome here (615's Zamtrios rule), record bytes of his nearest (423)
+    # his rows by 4U's ratio to the Gendrome here (the partner rule), record bytes of his nearest (423)
     10837: dict(star=13, rows={0: ('ref', 60219), 1: ('ref', 10813)}, rows_from={0: 11348, 1: 11348}),
     # Nerscylla + Tetsucabra (frenzy 1 both), both targets. GU has Nerscylla in G2..G4 and Tetsucabra in G1..G3, its
     # only G multi record of either is Nerscylla's G3 11348 (58 / 94 / 86, the Primal Forest): G3 (the CSV's), multi
@@ -296,10 +308,10 @@ def pick_template(G, star, obj, stage, targets):
     """a regular quest of G's board (and rank class) of that star with that objective type (1 hunt, 2 capture; else a hunt), not urgent, no aura:
     on the stage first, then with as many targets (1 / 2), then the lowest ID"""
     want = obj if obj in (1, 2) else 1
-    c = [(G.qd[q][0x14] != stage, (d[0x24] != 0) != (targets == 2), q) for q, d in G.qd.items() if d[0x12] == star
-         and d[0x10] in (0, 2) and d[0x1F] == want and not any(r[2] for r in G.recs(d)) and G.regular(q, False)
-         and not any(d[0xAD:0xCC]) and (G.rank is None or d[0x11] == 10)]
-    return min(c)[2]
+    c = [(G.rank is not None and d[0x11] != 10, G.qd[q][0x14] != stage, (d[0x24] != 0) != (targets == 2), q)
+         for q, d in G.qd.items() if d[0x12] == star and d[0x10] in (0, 2) and d[0x1F] == want
+         and not any(r[2] for r in G.recs(d)) and G.regular(q, False) and not any(d[0xAD:0xCC])]
+    return min(c)[-1]
 
 
 def link_names(f, qid):
@@ -350,7 +362,8 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
     tpl = G.arc(tpl_id)
     qd = bytearray(tpl['loc\\quest\\questData\\questData_%07d' % tpl_id][1])
     assert len(qd) == quest4u.QD_SIZE and qd[0x12] == star and (tpl_id < 10000) == village, (tpl_id, 'template stars')
-    assert G.rank is None or (qd[0x13] == G.rank and qd[0x11] == 10), (tpl_id, 'template rank class / every board')
+    assert G.rank is None or qd[0x13] == G.rank, (tpl_id, 'template rank class')
+    if village: qd[0x11] = 10
     assert not struct.unpack_from('<H', qd, 0x16F)[0] & URGENT and not any(qd[0xAD:0xB2] + qd[0xB3:0xCC]) and (
         not qd[0xB2] or len(sp) > 2), (tpl_id, 'template')      # +0xB2: the boss spawn type, set below for waves
     restaged = qd[0x14] != stage
@@ -553,6 +566,20 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
     rems = {name: quest4u.rem_4u(q4, row, gu_item) for name, row in rows.items()}
     assert not set(rems) & set(tnames), 'reward row names taken by the template'
     rem = ['rem_%sa' % m4, 'rem_%sb' % m4, tnames[10], tnames[11], sub_name]
+    if 'rem_from' in spec:
+        rems = {}
+        for i, rq in spec['rem_from'].items():
+            d, rf = G.qd[rq], G.arc(rq)
+            assert G.regular(rq) and d[0x13] == qd[0x13] and G.recs(d)[0][0] == bosses[i]['gid'], (
+                m4, rq, 'rem_from: a GU quest of that rank class whose first boss is boss %d' % i)
+            rem[i] = link_names(rf, rq)[1][8]
+            rems[rem[i]] = rf['quest\\rem\\' + rem[i]][1]
+        rem[2] = rem[3] = 'rem_000000'
+        sq = spec['rem_sub']
+        sf = G.arc(sq)
+        rem[4] = link_names(sf, sq)[1][12]
+        assert sub[0] and rem[4] != 'rem_000000', (m4, sq, 'rem_sub: a subquest and a GU subquest row')
+        rems[rem[4]] = sf['quest\\rem\\' + rem[4]][1]
     for r in sorted(set(rem)):
         res.append(('quest\\rem\\' + r, T_REM, rems[r] if r in rems else tpl['quest\\rem\\' + r][1]))
     res.append(('quest\\supp\\supp_' + sid, T_SUPP, supp))
