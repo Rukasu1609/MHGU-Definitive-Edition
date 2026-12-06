@@ -8,17 +8,20 @@ step, made with py() / armor() / weapon() below. The runner then works as the ol
 
 One line per step on stdout; the step's own output goes to $BUILD_LOGS/<step>.log (default dump/build_logs/<name>/).
 A step stops at its first failing command; the next steps still run; the exit code is 1 when any step failed.
+A step made only of CONVERTERS runs its commands side by side (each writes only its own output file), its log still
+in command order.
 
 Every command runs from the repo root with this Python (the activated .venv) in UTF-8 mode (-X utf8: Windows would
 otherwise read and write text files in its ANSI code page; a no-op on a UTF-8 Linux).
 """
-import os, subprocess, sys, time
+import concurrent.futures, os, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DUMP = os.path.join(ROOT, 'dump')
 GS = os.path.join(DUMP, 'gear_src')          # 4U armor / weapon arcs (tools/ctr.py x) + the MRL template indexes
 VENV_PY = os.path.join(ROOT, '.venv', 'Scripts', 'python.exe') if os.name == 'nt' else \
     os.path.join(ROOT, '.venv', 'bin', 'python')
+CONVERTERS = {os.path.join('tools', n) for n in ('armor4u2gu.py', 'weapon4u2gu.py', 'wsnd4u2gu.py', 'frenzy_arc.py')}
 
 
 def py(script, *args, flags=(), timeout=None, venv=False):
@@ -58,7 +61,24 @@ def weapon_sound(romfs, cls, arc, model):
 
 def run_step(fn, log):
     with open(log, 'w', encoding='utf-8') as f:
-        for argv, timeout in fn():
+        cmds = list(fn())
+        if all(os.path.relpath(os.path.join(ROOT, argv[3]), ROOT) in CONVERTERS for argv, _ in cmds):
+            with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as ex:
+                runs = [ex.submit(subprocess.run, argv, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  timeout=timeout) for argv, timeout in cmds]
+                for (argv, timeout), run in zip(cmds, runs):
+                    f.write('$ %s\n' % ' '.join(argv)); f.flush()
+                    try:
+                        r = run.result()
+                    except subprocess.TimeoutExpired as e:
+                        f.buffer.write(e.output or b'')
+                        f.write('timed out after %ds\n' % timeout)
+                        return False
+                    f.buffer.write(r.stdout); f.buffer.flush()
+                    if r.returncode:
+                        return False
+            return True
+        for argv, timeout in cmds:
             f.write('$ %s\n' % ' '.join(argv)); f.flush()
             try:
                 r = subprocess.run(argv, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, timeout=timeout)
