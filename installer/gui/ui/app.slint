@@ -2041,55 +2041,79 @@ export component AppWindow inherits Window {
         SectionHead {
             text: @tr("About");
         }
-        SettingCard {
-            title: @tr("MHGU Definitive Edition Installer {}", root.version);
-            sub: @tr("Free software under the GNU GPL v3 or later · Made with Slint");
-            HorizontalLayout {
-                spacing: 4px;
-                Link {
-                    text: @tr("Source code");
-                    font-size: 13px;
-                    vertical-alignment: center;
-                    clicked => {
-                        root.open-source();
-                    }
-                }
+        // SettingCard's look, with the links under the text and Slint's badge as the right-hand item: Slint's
+        // royalty-free license asks for the AboutSlint widget in the About screen (installer/Cargo.toml)
+        Rectangle {
+            height: about.preferred-height;
+            border-radius: 6px;
+            background: Tok.card;
+            border-width: 1px;
+            border-color: Tok.line;
+            about := HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 4px;
+                spacing: 16px;
                 VerticalLayout {
+                    horizontal-stretch: 1;
                     alignment: center;
-                    Image {
-                        width: 12px;
-                        height: 12px;
-                        source: Icons.ext;
-                        colorize: Tok.accent-text;
+                    spacing: 4px;
+                    VerticalLayout {
+                        Text {
+                            text: @tr("MHGU Definitive Edition Installer {}", root.version);
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: @tr("Free software under the GNU GPL v3 or later");
+                            font-size: 12px;
+                            color: Tok.muted;
+                            wrap: word-wrap;
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 4px;
+                        Link {
+                            text: @tr("Source code");
+                            font-size: 13px;
+                            vertical-alignment: center;
+                            clicked => {
+                                root.open-source();
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                width: 12px;
+                                height: 12px;
+                                source: Icons.ext;
+                                colorize: Tok.accent-text;
+                            }
+                        }
+                        Rectangle {
+                            width: 12px;
+                        }
+                        Link {
+                            text: @tr("Licenses");
+                            font-size: 13px;
+                            vertical-alignment: center;
+                            clicked => {
+                                root.open-licenses();
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                width: 12px;
+                                height: 12px;
+                                source: Icons.ext;
+                                colorize: Tok.accent-text;
+                            }
+                        }
                     }
                 }
-                Rectangle {
-                    width: 12px;
+                AboutSlint {
+                    width: 140px;
                 }
-                Link {
-                    text: @tr("Licenses");
-                    font-size: 13px;
-                    vertical-alignment: center;
-                    clicked => {
-                        root.open-licenses();
-                    }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    Image {
-                        width: 12px;
-                        height: 12px;
-                        source: Icons.ext;
-                        colorize: Tok.accent-text;
-                    }
-                }
-            }
-        }
-        // Slint's royalty-free license asks for this widget in the About screen (installer/Cargo.toml)
-        HorizontalLayout {
-            alignment: center;
-            AboutSlint {
-                width: 200px;
             }
         }
     }

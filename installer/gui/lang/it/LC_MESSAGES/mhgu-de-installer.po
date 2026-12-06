@@ -202,8 +202,8 @@ msgid "MHGU Definitive Edition Installer {}"
 msgstr "Installer di MHGU Definitive Edition {}"
 
 #: gui/ui/app.slint
-msgid "Free software under the GNU GPL v3 or later · Made with Slint"
-msgstr "Software libero sotto GNU GPL v3 o successiva · Realizzato con Slint"
+msgid "Free software under the GNU GPL v3 or later"
+msgstr "Software libero sotto GNU GPL v3 o successiva"
 
 #: gui/ui/app.slint
 msgid "Source code"
