@@ -8,8 +8,9 @@ and repaired, removed again, with the saves of those places migrated. Code map i
 ## Releases (tools/release.py)
 
 - A release (tag `v<core version>` = the installer's version) is one zip,
-  `MHGU-Definitive-Edition-<release>-all-in-one.zip` (4.0.0 on; 2.0.0 to 3.1.1: `core-<v>.zip`, `<monster>-<v>.zip`,
-  `map-<map>-<v>.zip`, one per package), with `icons-<release>.zip` (one 72 x 72 PNG per monster, the 4U icon at 2x,
+  `Zip-MHGU-Definitive-Edition-<release>-all-in-one.zip` (4.0.2 on; 4.0.0 to 4.0.1 without `Zip-`; 2.0.0 to 3.1.1:
+  `core-<v>.zip`, `<monster>-<v>.zip`, `map-<map>-<v>.zip`, one per package), with `Zip-icons-<release>.zip` (4.0.1
+  and before: `icons-<release>.zip`; one 72 x 72 PNG per monster, the 4U icon at 2x,
   and each map's minimap: release asset only, never in git), `manifest.json` and NOTES.md as its text. The zip
   extracts into one `MHGU Definitive Edition` folder, by hand as by the installer. Past GitHub's 2 GiB per release
   file it comes in parts, `...-all-in-one.part1.zip`, `.part2.zip`... (tools/release.py write_all_in_one: sorted

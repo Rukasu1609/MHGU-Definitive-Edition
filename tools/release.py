@@ -5,7 +5,7 @@ main).
   release.py build           every monster's build.py (all steps), then the module, both without test switches
   release.py check           release checks on the current outputs (exit 1 on any failure)
   release.py package [DIR] [--pre N]
-                             check, then the all-in-one zip(s), icons-<release>.zip, manifest.json and NOTES.md into DIR
+                             check, then the all-in-one zip(s), the icons zip, manifest.json and NOTES.md into DIR
                              (default dump/release/v<release>); --pre N: pre-release <core version>-pre.N. The
                              installer's version (installer/Cargo.toml) must be the release's: one tag for both. The
                              release goes first in the bug report form's release list
@@ -18,7 +18,7 @@ main).
                              CLI); asks first unless --yes. A published release is left alone: the maintainer publishes
                              the draft
 
-A release is one zip, MHGU-Definitive-Edition-<release>-all-in-one.zip (issue #34; from 4.0.0 on the only download:
+A release is one zip, Zip-MHGU-Definitive-Edition-<release>-all-in-one.zip (issue #34; from 4.0.0 on the only download:
 the installer takes it whole too). Past GitHub's 2 GiB limit per release file it comes in parts instead,
 ...-all-in-one.part1.zip, .part2.zip...: each a whole zip of whole files (no split volumes), so any unzip tool extracts
 each part on its own and the parts fill the same folder. It extracts into the game's mod
@@ -55,6 +55,7 @@ MANIFEST_SCHEMA = 3        # bump on a change an older installer would misread (
 INSTALLER_MIN = '4.0.2'    # oldest installer that installs this release (it asks for its own update otherwise);
                            # 4.0.1: the mod file's box record (format version 2, older installers refuse the file);
                            # 4.0.2: the Equipment Box's pair files (mhgu_de_<slot>_eq0/1.bin)
+ICONS = 'Zip-icons-%s.zip'  # the installer's icons zip (its Zip- prefix: write_all_in_one)
 LEGACY_NAME = 'MH4U Port'  # the mod's folder before 2.0.0 (installer/core/src/places.rs LEGACY_FOLDER)
 REPO = 'Scrimas/MHGU-Definitive-Edition'   # the code and the releases (installer/core/src/lib.rs)
 MODULE_OUT = os.path.join(ROOT, 'module', 'out')
@@ -319,7 +320,9 @@ def write_zip(path, members):
 
 def all_in_one_names(rel, n):
     """the names of release rel's zips: one zip, or n parts"""
-    base = '%s-%s-all-in-one' % (MOD_NAME.replace(' ', '-'), rel)
+    # Zip- prefix: GitHub lists a release's files by name (case ignored), this puts the mod's zips under the
+    # installers and their SHA256SUMS; the installer takes these names from manifest.json
+    base = 'Zip-%s-%s-all-in-one' % (MOD_NAME.replace(' ', '-'), rel)
     return [base + '.zip'] if n == 1 else ['%s.part%d.zip' % (base, k + 1) for k in range(n)]
 
 
@@ -381,7 +384,7 @@ def first_shipped(out_dir):
 
 
 def write_icons(path):
-    """icons-<release>.zip: <package>.png per monster and shared package (tools/ui_icons.py package_icons) and per map
+    """Zip-icons-<release>.zip: <package>.png per monster and shared package (tools/ui_icons.py package_icons) and per map
     (its minimap: map_icons), deterministic"""
     from PIL import Image
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_STORED) as z:
@@ -522,7 +525,7 @@ def manifest(rel, pre, c, pk, out, icons, files, zips):
             if qs: more['quests'] = qs
         ps.append(pkg(p['name'], p.get('kind', 'monster'), p['title'], p['version'], **more))
     return dict(schema=MANIFEST_SCHEMA, release=rel, prerelease=bool(pre), installer_min=INSTALLER_MIN,
-                title_id=TITLE_ID, mod_folder=MOD_NAME, icons='icons-%s.zip' % rel,
+                title_id=TITLE_ID, mod_folder=MOD_NAME, icons=ICONS % rel,
                 zips=[dict(name=n, size=os.path.getsize(os.path.join(out, n)), sha256=sha256(os.path.join(out, n)))
                       for n in zips], packages=ps,
                 migrations=migrations(rel), save_format=save_format(),
@@ -558,7 +561,7 @@ def package(out, pre=None):
         by[p['name']] = [(MOD_NAME + '/romfs/' + os.path.relpath(os.path.join(d, f), rf).replace(os.sep, '/'),
                           os.path.join(d, f)) for d, _, fs in (os.walk(rf) if rf else []) for f in fs]
     zips = write_all_in_one(out, rel, [m for ms in by.values() for m in ms])
-    icons = write_icons(os.path.join(out, 'icons-%s.zip' % rel))
+    icons = write_icons(os.path.join(out, ICONS % rel))
     files = {n: member_files(ms) for n, ms in by.items()}
     m = manifest(rel, pre, c, pk, out, icons, files, zips)
     with open(os.path.join(out, 'manifest.json'), 'w', encoding='utf-8') as f:

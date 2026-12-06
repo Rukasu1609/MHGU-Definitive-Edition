@@ -28,7 +28,7 @@ Release = `core-<v>.zip` (exefs + data files) + one optional zip per monster (it
 arena, `map-<map>-<v>.zip`, needed by the monsters that `require` it, with its Harvest Tours) + one per bundle (an
 empty `bundle-<name>-<v>.zip`: the installer's Harvest Tours card, `bundles/<name>/package.toml`, which only
 `require`s the maps with tours), all merged into the same folder, with a
-`manifest.json` and `icons-<v>.zip` for the installer (notes/installer.md). A release's zips are one matched set:
+`manifest.json` and `Zip-icons-<v>.zip` for the installer (notes/installer.md). A release's zips are one matched set:
 never mix versions.
 
 ## Repository layout
