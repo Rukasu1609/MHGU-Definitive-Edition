@@ -646,14 +646,15 @@ def notes(c, pk, rel, pre, zips):
              if pre else []) + \
             ['MH4U monsters in MHGU (Switch 1.4): the monsters, their arenas, music, quests and gear.', '',
              "## What's new"] + '\n'.join(news(v)).strip().split('\n') + ['', '## Monsters and quests',
-             'On the Hub quest board (Village: on the village board):']
+             # folded: the list is long, the page's install part comes after it
+             '<details><summary>On the Hub quest board (Village: on the village board)</summary>', '']
     for p in pk:
         qs = quests(p)
         for t in dict.fromkeys(t for t, _, _ in qs):
             mine = [(r.replace('Hub ', ''), q) for tt, r, q in qs if tt == t]
             lines.append('- **%s**: %s' % (t, ' · '.join('%s: %s' % (r, ', '.join('*%s*' % q for rr, q in mine if rr == r))
                                                           for r in dict.fromkeys(r for r, _ in mine))))
-    lines += ['', '## Install',
+    lines += ['', '</details>', '', '## Install',
               '**With the installer**: download yours below and run it (an AppImage: make it executable first): %s. '
               'Tick where to install (Ryujinx, the yuzu family, an SD card...): it downloads the whole mod, and '
               'updates or removes it later.'
