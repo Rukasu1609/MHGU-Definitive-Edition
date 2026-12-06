@@ -1,6 +1,7 @@
 //! `manifest.json`, the release asset tools/release.py writes (schema 3, release 4.0.0: the release's zips): the
-//! release, its zips (every package's files: name, size, sha256), every package (core, monsters, maps, shared utility
-//! packages) with its requirements and every file it installs.
+//! release, its zips (every package's files: name, size, sha256), its update zips (4.0.3 on: the files changed since
+//! an earlier release), every package (core, monsters, maps, shared utility packages) with its requirements and every
+//! file it installs.
 
 use crate::i18n::{tr, trf};
 use serde::{Deserialize, Serialize};
@@ -145,6 +146,16 @@ pub struct Zip {
     pub sha256: String,
 }
 
+/// An update zip of the release (4.0.3 on, tools/release.py write_updates): the files that changed since an earlier
+/// release, so a place holding that release downloads only it. The installer's alone: it lacks the files that stayed.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Update {
+    #[serde(flatten)]
+    pub zip: Zip,
+    /// Its files, paths below the mod folder.
+    pub files: BTreeSet<String>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Manifest {
     pub schema: u32,
@@ -159,6 +170,9 @@ pub struct Manifest {
     /// The release's zips, every package's files: one zip, or parts (`<name>.partN.zip`, each a whole zip of whole
     /// files) when one zip would pass GitHub's 2 GiB per release file.
     pub zips: Vec<Zip>,
+    /// Its update zips, one per earlier release they start from (older installers ignore them).
+    #[serde(default)]
+    pub updates: Vec<Update>,
     pub packages: Vec<Package>,
     /// Save migration steps (filled once the installer migrates saves).
     #[serde(default)]
@@ -196,7 +210,7 @@ fn safe_name(s: &str) -> bool {
 }
 
 impl Manifest {
-    /// The download: every zip of the release.
+    /// The release's size: its zips, the update zips aside.
     pub fn size(&self) -> u64 {
         self.zips.iter().map(|z| z.size).sum()
     }
@@ -220,7 +234,7 @@ impl Manifest {
         }
         if !safe_name(&self.mod_folder)
             || self.zips.is_empty()
-            || !self.zips.iter().all(|z| safe_name(&z.name))
+            || !self.zips.iter().chain(self.updates.iter().map(|u| &u.zip)).all(|z| safe_name(&z.name))
             || self.title_id.len() != 16
             || !self.title_id.chars().all(|c| c.is_ascii_hexdigit())
         {
@@ -341,6 +355,7 @@ pub(crate) mod tests {
                 size: 1,
                 sha256: "00".into(),
             }],
+            updates: vec![],
             packages: vec![
                 pkg("core", Kind::Core, &[], &["exefs/subsdk1", "exefs/FB08.ips", "romfs/nativeNX/mhgu_de/a.bin"]),
                 pkg("gogmazios", Kind::Monster, &["battlequarters"], &["romfs/nativeNX/arc/enemy/em089_00.arc"]),

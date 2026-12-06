@@ -5,7 +5,8 @@ zip made as tools/release.py makes it, a manifest of schema 3) installed by mhgu
 
 Checks: the files land where each place wants them (Ryujinx, the yuzu family, the recomp, an SD card, a folder), maps
 come and go with their monsters, a hand-extracted install (or the `MH4U Port` folder of a release before 2.0.0) is
-replaced only when asked, releases before 4.0.0 (one zip per package) left out, an update to a newer release, a pre-release only when asked,
+replaced only when asked, releases before 4.0.0 (one zip per package) left out, an update to a newer release (its
+update zip alone downloaded), a pre-release only when asked,
 a save migrated by a release's step (backed up, every copy), the gear of a removed monster taken off, a save that
 cannot be migrated stopping the install, the removal leaves other mods alone. The saves are synthetic (zeros with valid
 slot pointers). Exit 1 at the first failure.
@@ -63,8 +64,9 @@ def write_save(d, b):
             open(os.path.join(d, c, f), 'wb').write(b)
 
 
-def make_release(root, tag, version, pre=False, change=(), migrations=(), cleaning=None, save_format=None):
-    """a release folder root/<tag>/ with its one zip + manifest.json; `change`: packages whose files differ"""
+def make_release(root, tag, version, pre=False, change=(), migrations=(), cleaning=None, save_format=None, base=None):
+    """a release folder root/<tag>/ with its one zip + manifest.json; `change`: packages whose files differ; `base`: an
+    earlier release (its tag), for an update zip of the files changed since (tools/release.py write_updates)"""
     d = os.path.join(root, tag)
     os.makedirs(d)
     pkgs, assets = [], []
@@ -87,6 +89,16 @@ def make_release(root, tag, version, pre=False, change=(), migrations=(), cleani
     m = dict(schema=3, release=version, prerelease=pre, installer_min='4.0.0', title_id=TID, mod_folder=MOD,
              zips=[dict(name=zname, size=len(zb), sha256=sha(zb))], packages=pkgs, migrations=list(migrations),
              cleaning=cleaning or {}, warnings=[])
+    if base:
+        old = {f['path']: f['sha256'] for p in json.load(open(os.path.join(root, base, 'manifest.json')))['packages']
+               for f in p['files']}
+        uname = 'Zip-update-%s-to-%s-installer-only.zip' % (base[1:], version)
+        files = [f['path'] for p in pkgs for f in p['files'] if old.get(f['path']) != f['sha256']]
+        with zipfile.ZipFile(os.path.join(d, zname)) as full, zipfile.ZipFile(os.path.join(d, uname), 'w') as z:
+            for f in files:
+                z.writestr('%s/%s' % (MOD, f), full.read('%s/%s' % (MOD, f)))
+        ub = open(os.path.join(d, uname), 'rb').read()
+        m['updates'] = [dict(name=uname, size=len(ub), sha256=sha(ub), files=files)]
     if save_format:
         m.update(save_format=save_format)
     json.dump(m, open(os.path.join(d, 'manifest.json'), 'w'), indent=1)
@@ -169,13 +181,15 @@ def main():
         check(not os.path.exists(os.path.join(mods['yuzu'], 'romfs/nativeNX/arc/stage'))
               and not os.path.exists(os.path.join(a, 'contents', TID, 'romfs/nativeNX/arc/stage')), 'the map leaves with its last monster')
         # a newer release: core and gamma change, the rest moves along
-        v210 = make_release(rel, 'v4.1.0', '4.1.0', change=('gamma',))
+        v210 = make_release(rel, 'v4.1.0', '4.1.0', change=('gamma',), base='v4.0.0')
         pre = make_release(rel, 'v4.2.0-pre.1', '4.2.0-pre.1', pre=True)
         publish(rel, [v200, v210, pre])
         r = cli('install', *places, ok=(1,))
         check('gamma update 1.0.0 -> 4.1.0' in r.stdout and 'core update 4.0.0 -> 4.1.0' in r.stdout, 'an update plan (pre-release left out)')
         cli('install', *places, '--yes')
         check(read(os.path.join(mods['recomp'], 'romfs/nativeNX/arc/enemy/em102_00.arc')) == 'gamma 4.1.0 romfs/nativeNX/arc/enemy/em102_00.arc', 'updated')
+        check(os.listdir(os.path.join(os.environ['MHGU_DE_CACHE'], '4.1.0')) == ['Zip-update-4.0.0-to-4.1.0-installer-only.zip'],
+              '... from the update zip alone')
         r = cli('install', '--place', 'folder:' + folder, '--pre', ok=(1,))
         check('core update 4.1.0 -> 4.2.0-pre.1' in r.stdout, 'the pre-release only with --pre')
         # a hand-extracted install

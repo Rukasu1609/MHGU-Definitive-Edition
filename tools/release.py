@@ -5,7 +5,8 @@ main).
   release.py build           every monster's build.py (all steps), then the module, both without test switches
   release.py check           release checks on the current outputs (exit 1 on any failure)
   release.py package [DIR] [--pre N]
-                             check, then the all-in-one zip(s), the icons zip, manifest.json and NOTES.md into DIR
+                             check, then the all-in-one zip(s), the update zips, the icons zip, manifest.json and
+                             NOTES.md into DIR
                              (default dump/release/v<release>); --pre N: pre-release <core version>-pre.N. The
                              installer's version (installer/Cargo.toml) must be the release's: one tag for both. The
                              release goes first in the bug report form's release list
@@ -13,33 +14,36 @@ main).
   release.py all [DIR] [--pre N]   build + package
   release.py publish [DIR] [--yes]
                              REPO's draft v<release> (drafted by .github/workflows/installer.yml on the tag, with the
-                             installer's files) gets DIR's zip(s), icons zip and manifest.json, NOTES.md as its text, the
-                             title "MHGU Definitive Edition <release>" and for a pre-release the pre-release mark (gh
-                             CLI); asks first unless --yes. A published release is left alone: the maintainer publishes
-                             the draft
+                             installer's files) gets DIR's zip(s), update zips, icons zip and manifest.json, NOTES.md
+                             as its text, the title "MHGU Definitive Edition <release>" and for a pre-release the
+                             pre-release mark (gh CLI); asks first unless --yes. A published release is left alone: the
+                             maintainer publishes the draft
 
 A release is one zip, Zip-MHGU-Definitive-Edition-<release>-all-in-one.zip (issue #34; from 4.0.0 on the only download:
 the installer takes it whole too). Past GitHub's 2 GiB limit per release file it comes in parts instead,
 ...-all-in-one.part1.zip, .part2.zip...: each a whole zip of whole files (no split volumes), so any unzip tool extracts
-each part on its own and the parts fill the same folder. It extracts into the game's mod
-directory ('<mods>/contents/<title>/' for Ryujinx, '<load>/<TITLE>/' for the yuzu family) as one 'MHGU Definitive
-Edition' folder, the files of every package: core = exefs/{subsdk1, <build id>.ips} + romfs/nativeNX/mhgu_de/<every
-monster>.bin and <every shared package appending items>.bin (tools/alloc.py data_entries) + the icon atlases
-micon_sd/hd.tex and hudicon_sd/hd.tex + the sounds se4u.* (tools/se4u.py) + LICENSE and CREDITS.md; a monster = its
-romfs assets; a map = a map package's RomFS (maps/<map>: a ported arena); a shared package = its RomFS (shared/<name>,
-kind "utility";
-shared/frenzy = the frenzy arcs); a bundle (bundles/<name>) = no files. NOTES.md (the release's text, the page players
-land on): what the mod is, What's new (notes/release-news.md, one section per core version: write it before
-packaging), the monsters and their quests (read from the quest files), how to install (the installer's four files, or
-the zip by hand), online play and removing the mod.
+each part on its own and the parts fill the same folder. Beside it, up to three update zips for the installer alone,
+Zip-update-<from>-to-<release>-installer-only.zip: the files that changed since the newest release tag before this one,
+the newest X.Y.0 and the newest X.0.0 (each once; dump/release/v<from>/manifest.json says what it held), so that a place
+on one of them downloads only that; the release's text warns against extracting one by hand. The zip extracts into the
+game's mod directory ('<mods>/contents/<title>/' for Ryujinx, '<load>/<TITLE>/' for the yuzu family) as one 'MHGU
+Definitive Edition' folder, the files of every package: core = exefs/{subsdk1, <build id>.ips} +
+romfs/nativeNX/mhgu_de/<every monster>.bin and <every shared package appending items>.bin (tools/alloc.py data_entries)
++ the icon atlases micon_sd/hd.tex and hudicon_sd/hd.tex + the sounds se4u.* (tools/se4u.py) + LICENSE and CREDITS.md; a
+monster = its romfs assets; a map = a map package's RomFS (maps/<map>: a ported arena); a shared package = its RomFS
+(shared/<name>, kind "utility"; shared/frenzy = the frenzy arcs); a bundle (bundles/<name>) = no files. NOTES.md (the
+release's text, the page players land on): what the mod is, What's new (notes/release-news.md, one section per core
+version: write it before packaging), the monsters and their quests (read from the quest files), how to install (the
+installer's four files, or the zip by hand), online play and removing the mod.
 manifest.json (schema 3) is what the MHGU Definitive Edition Installer reads (installer/core/src/manifest.rs,
-notes/installer.md): the release, its zip (name, size, sha256), every package with its requires, the release that
-first shipped it (since: the packaged releases in dump/release) and every file (path below 'MHGU Definitive Edition/',
-size, sha256), its name in each installer language as the game shows it (titles; class and with: GU's class name and
-the package's other monsters, the subtitle), its quests (a map's Harvest Tours; board, stars and name in each installer
-language: its card in the installer), the save migrations and cleaning data, the save format (core 3.0.0: the quest
-list entries that are the mod's, for its own save files) and extra warnings. The mod's releases 2.0.0 to 3.1.1 are on
-MHGU-Definitive-Edition-Packages, one zip per package; those before 2.0.0 (MH4U Port v1.x) on REPO.
+notes/installer.md): the release, its zip (name, size, sha256), its update zips (the same, with their files), every
+package with its requires, the release that first shipped it (since: the packaged releases in dump/release) and every
+file (path below 'MHGU Definitive Edition/', size, sha256), its name in each installer language as the game shows it
+(titles; class and with: GU's class name and the package's other monsters, the subtitle), its quests (a map's Harvest
+Tours; board, stars and name in each installer language: its card in the installer), the save migrations and cleaning
+data, the save format (core 3.0.0: the quest list entries that are the mod's, for its own save files) and extra
+warnings. The mod's releases 2.0.0 to 3.1.1 are on MHGU-Definitive-Edition-Packages, one zip per package; those before
+2.0.0 (MH4U Port v1.x) on REPO.
 """
 import glob, hashlib, io, json, os, re, struct, subprocess, sys, tomllib, zipfile
 
@@ -56,6 +60,7 @@ INSTALLER_MIN = '4.0.2'    # oldest installer that installs this release (it ask
                            # 4.0.1: the mod file's box record (format version 2, older installers refuse the file);
                            # 4.0.2: the Equipment Box's pair files (mhgu_de_<slot>_eq0/1.bin)
 ICONS = 'Zip-icons-%s.zip'  # the installer's icons zip (its Zip- prefix: write_all_in_one)
+UPDATE = 'Zip-update-%s-to-%s-installer-only.zip'   # an update zip (write_updates): never extracted by hand
 LEGACY_NAME = 'MH4U Port'  # the mod's folder before 2.0.0 (installer/core/src/places.rs LEGACY_FOLDER)
 REPO = 'Scrimas/MHGU-Definitive-Edition'   # the code and the releases (installer/core/src/lib.rs)
 MODULE_OUT = os.path.join(ROOT, 'module', 'out')
@@ -356,6 +361,44 @@ def write_all_in_one(out, rel, members):
     return names
 
 
+def update_bases():
+    """the releases this one's update zips start from, each once: the newest release tag before it, and the newest
+    X.Y.0 and X.0.0 tags before it"""
+    r = subprocess.run(['git', '-C', ROOT, 'tag', '--list', 'v*'], capture_output=True, text=True, check=True)
+    now = vtuple(core()['version'])
+    tags = sorted((vtuple(t[1:]) for t in r.stdout.split() if re.fullmatch(r'v\d+\.\d+\.\d+', t)), reverse=True)
+    tags = [t for t in tags if t < now]
+    picks = [tags[:1], [t for t in tags if t[2] == 0][:1], [t for t in tags if t[1:] == (0, 0)][:1]]
+    return list(dict.fromkeys('%d.%d.%d' % t for p in picks for t in p))
+
+
+def write_updates(out, rel, members, files):
+    """release rel's update zips, one per update_bases() release: the members whose file (path, sha256) that release's
+    manifest (dump/release/v<base>) does not list, so that a place holding it downloads only these. The installer's
+    alone: they lack every file that stayed, and tell nothing of the files that left. One past GitHub's limit is left
+    out (the installer takes the whole zip). Returns [(name, its paths below the mod folder)]"""
+    for f in glob.glob(os.path.join(out, UPDATE % ('*', rel))):
+        os.remove(f)                        # an earlier packaging's
+    sums = {f['path']: f['sha256'] for fs in files.values() for f in fs}
+    cut = len(MOD_NAME) + 1
+    made = []
+    for base in update_bases():
+        mf = os.path.join(ROOT, 'dump', 'release', 'v' + base, 'manifest.json')
+        if not os.path.exists(mf):
+            sys.exit('%s missing: the update zip from %s is made against it (gh release download v%s --repo %s '
+                     '-p manifest.json -D %s)' % (mf, base, base, REPO, os.path.dirname(mf)))
+        old = {f['path']: f['sha256'] for p in json.load(open(mf, encoding='utf-8'))['packages'] for f in p['files']}
+        ms = [(a, src) for a, src in members if old.get(a[cut:]) != sums[a[cut:]]]
+        name = UPDATE % (base, rel)
+        write_zip(os.path.join(out, name), ms)
+        if os.path.getsize(os.path.join(out, name)) >= ASSET_MAX:
+            os.remove(os.path.join(out, name))
+            print('%s: past GitHub\'s limit, left out (a place on %s downloads the whole zip)' % (name, base))
+            continue
+        made.append((name, sorted(a[cut:] for a, _ in ms)))
+    return made
+
+
 def release_id(pre=None):
     """the release (= tag without 'v'): the core version, '<core>-pre.N' for a pre-release"""
     return core()['version'] + ('-pre.%d' % pre if pre else '')
@@ -493,9 +536,9 @@ def save_format():
     return dict(version=1, quests=[[i, q] for i, q in modsave.quest_bits()])
 
 
-def manifest(rel, pre, c, pk, out, icons, files, zips):
-    """manifest.json of the release in out (its zips written, named zips): what the installer reads; files = {package:
-    its files}"""
+def manifest(rel, pre, c, pk, out, icons, files, zips, updates):
+    """manifest.json of the release in out (its zips written, named zips; its update zips, write_updates()): what the
+    installer reads; files = {package: its files}"""
     since = first_shipped(out)
 
     def pkg(name, kind, title, version, **more):
@@ -527,7 +570,9 @@ def manifest(rel, pre, c, pk, out, icons, files, zips):
     return dict(schema=MANIFEST_SCHEMA, release=rel, prerelease=bool(pre), installer_min=INSTALLER_MIN,
                 title_id=TITLE_ID, mod_folder=MOD_NAME, icons=ICONS % rel,
                 zips=[dict(name=n, size=os.path.getsize(os.path.join(out, n)), sha256=sha256(os.path.join(out, n)))
-                      for n in zips], packages=ps,
+                      for n in zips],
+                updates=[dict(name=n, size=os.path.getsize(os.path.join(out, n)),
+                              sha256=sha256(os.path.join(out, n)), files=fs) for n, fs in updates], packages=ps,
                 migrations=migrations(rel), save_format=save_format(),
                 cleaning={p['name']: cleaning(p) for p in pk if p.get('kind') not in ('map', 'bundle', 'utility')},
                 warnings=[w if isinstance(w, str) else w['en'] for w in c.get('warnings', [])],
@@ -563,12 +608,13 @@ def package(out, pre=None):
     zips = write_all_in_one(out, rel, [m for ms in by.values() for m in ms])
     icons = write_icons(os.path.join(out, ICONS % rel))
     files = {n: member_files(ms) for n, ms in by.items()}
-    m = manifest(rel, pre, c, pk, out, icons, files, zips)
+    updates = write_updates(out, rel, [m for ms in by.values() for m in ms], files)
+    m = manifest(rel, pre, c, pk, out, icons, files, zips, updates)
     with open(os.path.join(out, 'manifest.json'), 'w', encoding='utf-8') as f:
         json.dump(m, f, indent=1, ensure_ascii=False)
         f.write('\n')
     with open(os.path.join(out, 'NOTES.md'), 'w', encoding='utf-8') as f:
-        f.write(notes(c, pk, rel, pre, zips))
+        f.write(notes(c, pk, rel, pre, zips, updates))
     for f in sorted(os.listdir(out)):
         print('%10d %s' % (os.path.getsize(os.path.join(out, f)), os.path.join(out, f)))
     if bug_form(rel):
@@ -641,10 +687,11 @@ def installer_version():
     return toml(os.path.join(ROOT, 'installer', 'Cargo.toml'))['workspace']['package']['version']
 
 
-def notes(c, pk, rel, pre, zips):
+def notes(c, pk, rel, pre, zips, updates):
     """the release's text (the page players land on): what the mod is, What's new, the monsters and their quests, how
-    to install (the installer's files, or the zip or its parts by hand), the tips"""
+    to install (the installer's files, or the zip or its parts by hand, never an update zip), the tips"""
     v, f = c['version'], 'MHGU-Definitive-Edition-Installer-%s' % installer_version()
+    whole = ' and '.join(filter(None, [', '.join('`%s`' % n for n in zips[:-1]), '`%s`' % zips[-1]]))
     lines = (['> **Pre-release**: a test build that may contain bugs; use it at your own discretion.', '']
              if pre else []) + \
             ['MH4U monsters in MHGU (Switch 1.4): the monsters, their arenas, music, quests and gear.', '',
@@ -665,11 +712,15 @@ def notes(c, pk, rel, pre, zips):
               '**By hand**: download %s below (%s). Open the game\'s mod folder (Ryujinx: '
               'right-click MHGU > Open Mods Directory; yuzu / Eden and others: right-click MHGU > Open Mod Data '
               'Location), delete `%s` (and `%s`, its name before 2.0.0) if there, then extract %s there.'
-              % (' and '.join(filter(None, [', '.join('`%s`' % n for n in zips[:-1]), '`%s`' % zips[-1]])),
-                 'everything in one zip' if len(zips) == 1 else 'the whole mod in %d parts, each a zip of its own'
+              % (whole, 'everything in one zip' if len(zips) == 1 else 'the whole mod in %d parts, each a zip of its own'
                  % len(zips), MOD_NAME, LEGACY_NAME,
-                 'the zip' if len(zips) == 1 else 'every part: they fill the same `%s` folder' % MOD_NAME), '',
-              '- **Online**: everyone needs the same release.',
+                 'the zip' if len(zips) == 1 else 'every part: they fill the same `%s` folder' % MOD_NAME), '']
+    if updates:
+        lines += ['> [!WARNING]',
+                  '> The `%s` files are for the installer alone: each holds only the files that changed since an '
+                  'earlier release, so extracting one by hand leaves the mod broken. To install by hand, download %s.'
+                  % (UPDATE % ('…', '…'), whole), '']
+    lines += ['- **Online**: everyone needs the same release.',
               '- **Removing the mod**: unequip its armor and weapons first (their models leave with it).']
     return '\n'.join(lines) + '\n'
 
@@ -681,7 +732,8 @@ def publish(out, yes):
     assert os.path.exists(body) and os.path.exists(mf), 'package %s first' % out
     m = json.load(open(mf, encoding='utf-8'))
     tag = 'v' + m['release']
-    files = [os.path.join(out, n) for n in [z['name'] for z in m['zips']] + [m['icons'], 'manifest.json']]
+    files = [os.path.join(out, n) for n in [z['name'] for z in m['zips'] + m.get('updates', [])] +
+             [m['icons'], 'manifest.json']]
     assert all(os.path.exists(f) for f in files), 'package %s again' % out
     r = subprocess.run(['gh', 'release', 'view', tag, '--repo', REPO, '--json', 'isDraft'], capture_output=True,
                        text=True)

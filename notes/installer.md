@@ -16,8 +16,13 @@ and repaired, removed again, with the saves of those places migrated. Code map i
   file it comes in parts, `...-all-in-one.part1.zip`, `.part2.zip`... (tools/release.py write_all_in_one: sorted
   members, a new part before the next file could pass the limit): each a whole zip of whole files, not split volumes,
   so every part extracts on its own, by any unzip tool, into the same folder.
+- Update zips (4.0.3 on), `Zip-update-<from>-to-<release>-installer-only.zip`, for the installer alone: the files whose
+  path and sha256 the release `<from>` did not have, one zip per `<from>`: the newest release tag before this one, the
+  newest X.Y.0 and the newest X.0.0, each once (tools/release.py update_bases, write_updates; the release's text warns
+  against extracting one by hand). One past 2 GiB is left out.
 - `manifest.json` schema 3 (`installer/core/src/manifest.rs`): the release, `prerelease`, `installer_min`, its zip
-  or its parts (`zips`: name, size, sha256 each), every package (name, kind core / monster / map, title, subtitle, version, `since`
+  or its parts (`zips`: name, size, sha256 each), its update zips (`updates`: the same, with `files`, their paths;
+  installers before 4.0.3 ignore them), every package (name, kind core / monster / map, title, subtitle, version, `since`
   (the release that first shipped it: what is new to a place), requires, every file with size and sha256 (the
   installer extracts a package's files from whichever zip holds them); a monster's entries and icon, a map's folder; from 2.1.0 `titles`, `class` and `with`: its name,
   GU's class name and the package's other monsters per installer language, as the game shows them (data file NAME,
@@ -69,12 +74,14 @@ The recomp loads a new mod folder enabled unless mods/load_order.txt marks it `#
   `romfs/nativeNX/mh4uport` and `exefs_patches/MH4U Port`; its exefs files have the current names and are replaced). The
   emulator would load both, so it counts as a hand install and is removed after the install worked, or by a removal
   (places.rs `legacy`); the review says so.
-- **Install**: the release's zips downloaded into the cache and checked (size, sha256), read from disk (hundreds of
-  MB); every extracted file checked against the manifest, a zip member no package lists refused (no path can leave the
-  mod folder). Mod-folder places: the new
-  `MHGU Definitive Edition` is built beside the old one (unchanged packages hard-linked or copied) and swapped in by
-  rename, so a place is never half installed. SD cards: the mod's old files deleted, the new ones written, the record last;
-  other mods in `contents/<title>` stay.
+- **Install**: a file a place holds already (its record's path with the same sha256) stays; the others come from a
+  zip: the smallest update zip when it holds all those of the ticked places, else the release's zips (these when they
+  are in the cache already; apply.rs zips_for), downloaded into the cache and checked (size, sha256), read from disk
+  (hundreds of MB); every extracted file checked against the manifest, a zip member no package lists refused (no path
+  can leave the mod folder). Mod-folder places: the new
+  `MHGU Definitive Edition` is built beside the old one (the files it holds hard-linked or copied) and swapped in by
+  rename, so a place is never half installed. SD cards: the mod's old files that change or leave deleted, the new ones
+  written, the record last; other mods in `contents/<title>` stay.
 
 ## Saves (installer/core/src/saves.rs)
 
@@ -170,7 +177,7 @@ The recomp loads a new mod folder enabled unless mods/load_order.txt marks it `#
   translation needs nothing; a character no source font has stops the build. Windows always has its own fonts
   (DirectWrite).
 - Settings and the download cache: `<config>/mhgu-de-installer/settings.json`, `<cache>/mhgu-de-installer/<release>/`;
-  after each install only the installed release's zip stays (it serves another place later), older releases'
+  after each install only the installed release's zips stay (they serve another place later), older releases'
   folders are deleted.
 - Languages: MHGU_Editor's set (en, fr, de, es, it, zh_TW, zh_CN), gettext catalogs in `installer/gui/lang/`
   (`installer/tools/i18n.py`); English now, the other catalogs empty.

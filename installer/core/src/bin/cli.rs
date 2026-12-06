@@ -184,12 +184,12 @@ fn main() {
             if !flag("--yes") {
                 fail("add --yes to apply".into());
             }
-            let need: Vec<String> =
-                plans.iter().flat_map(|(_, p)| p.to_extract()).collect::<BTreeSet<_>>().into_iter().collect();
+            let need: BTreeSet<String> = plans.iter().flat_map(|(_, p)| p.from_zip.iter().cloned()).collect();
             let cancel = AtomicBool::new(false);
             let cache = mhgu_de_core::settings::cache_dir();
-            let zip = (!need.is_empty())
-                .then(|| apply::fetch(&src, &rel, &m, &cache, &|_, _| {}, &cancel).unwrap_or_else(|e| fail(e)));
+            let zips = apply::zips_for(&m, &need, &cache);
+            let zip = (!zips.is_empty())
+                .then(|| apply::fetch(&src, &rel, &m, &zips, &cache, &|_, _| {}, &cancel).unwrap_or_else(|e| fail(e)));
             for (p, (state, plan)) in places.iter().zip(&plans) {
                 if !plan.is_empty() {
                     apply::install(p, &m, state, plan, zip.as_deref(), &|_, _, _| {}, &cancel)

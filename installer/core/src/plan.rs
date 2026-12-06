@@ -5,7 +5,7 @@
 
 use crate::manifest::{Kind, Manifest};
 use crate::record::{Record, State};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -35,6 +35,9 @@ pub struct PlacePlan {
     pub changes: Vec<Change>,
     /// The packages the place holds afterwards (the record's), in install order.
     pub keep: Vec<String>,
+    /// The files of to_extract() taken from the release's zips: those the place does not hold already (the record's
+    /// path with the same sha256), so an update downloads only what changed.
+    pub from_zip: BTreeSet<String>,
     /// The release the record names now ("" = none).
     pub from_release: String,
     pub to_release: String,
@@ -122,7 +125,28 @@ pub fn plan(m: &Manifest, wanted: &BTreeSet<String>, state: &State, remove_all: 
         }
     };
     let to = if keep.is_empty() { String::new() } else { m.release.clone() };
-    PlacePlan { replace_hand_install: replace, legacy: vec![], changes, keep, from_release: from, to_release: to }
+    let mut p = PlacePlan {
+        replace_hand_install: replace,
+        legacy: vec![],
+        changes,
+        keep,
+        from_zip: BTreeSet::new(),
+        from_release: from,
+        to_release: to,
+    };
+    let held: HashMap<&str, &str> = state
+        .record()
+        .map(|r| r.packages.values().flat_map(|i| &i.files).map(|f| (f.path.as_str(), f.sha256.as_str())).collect())
+        .unwrap_or_default();
+    p.from_zip = p
+        .to_extract()
+        .iter()
+        .filter_map(|n| m.package(n))
+        .flat_map(|pk| &pk.files)
+        .filter(|f| held.get(f.path.as_str()) != Some(&f.sha256.as_str()))
+        .map(|f| f.path.clone())
+        .collect();
+    p
 }
 
 /// The monsters to show switched on: those the ticked places hold (any of them), else every monster of the release.
@@ -195,6 +219,8 @@ mod tests {
         let p = plan(&m, &set(&["gogmazios", "monoblos"]), &State::Recorded(r.clone()), false);
         assert_eq!(actions(&p), [("core".into(), "update"), ("gogmazios".into(), "update")]);
         assert_eq!(p.changes[1].action, Action::Update { from: "1.1.6".into() });
+        // only the file that changed comes from a zip: gogmazios' files are the same, its version aside
+        assert_eq!(p.from_zip, set(&["exefs/subsdk1"]));
         // nothing changed but the release: only the record moves
         let mut r2 = of(&m, &m.closure(&set(&["monoblos"])));
         r2.release = "1.9.5".into();

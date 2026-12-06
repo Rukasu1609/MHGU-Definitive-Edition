@@ -1,7 +1,8 @@
 # MHGU Definitive Edition Installer
 
 The app players use to install the mod: it reads the GitHub releases of MHGU-Definitive-Edition (`manifest.json` +
-the all-in-one zip that `tools/release.py` makes, from 4.0.0 on, or its parts past GitHub's 2 GiB per file) and
+the all-in-one zip that `tools/release.py` makes, from 4.0.0 on, or its parts past GitHub's 2 GiB per file; for an
+update, the smallest update zip that holds every file the places lack) and
 installs the whole mod (every package of the release)
 into the places the player ticks: Ryujinx, the yuzu family, MHGU PC Recomp, an Atmosphère SD card or any folder. It
 updates them to the newest release, checks their files against the install record and repairs them, removes the mod

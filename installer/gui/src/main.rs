@@ -572,23 +572,20 @@ fn full_names(app: &App, list: &[usize]) -> Vec<String> {
     list.iter().map(|&i| app.places[i].full_name()).collect()
 }
 
-/// Whether the release's zips are in the download cache already.
-fn in_cache(m: &Manifest) -> bool {
-    let cached = apply::cached_zips(m, &settings::cache_dir());
-    m.zips.iter().zip(cached).all(|(z, p)| std::fs::metadata(p).is_ok_and(|md| md.len() == z.size))
+/// The files `list` takes from a zip, once each.
+fn to_fetch(app: &App, list: &[usize]) -> BTreeSet<String> {
+    list.iter().filter_map(|&i| app.planned[i].as_ref()).flat_map(|p| p.plan.from_zip.iter().cloned()).collect()
 }
 
-/// The packages `list` downloads, once each.
-fn to_fetch(app: &App, list: &[usize]) -> Vec<String> {
-    let set: BTreeSet<String> =
-        list.iter().filter_map(|&i| app.planned[i].as_ref()).flat_map(|p| p.plan.to_extract()).collect();
-    set.into_iter().collect()
-}
-
+/// What the zips `list` needs (apply::zips_for) download, those in the cache left out.
 fn download_size(app: &App, list: &[usize]) -> u64 {
     let Some(m) = &app.manifest else { return 0 };
-    let need = to_fetch(app, list);
-    if need.is_empty() || in_cache(m) { 0 } else { m.size() }
+    let cache = settings::cache_dir();
+    apply::zips_for(m, &to_fetch(app, list), &cache)
+        .iter()
+        .filter(|z| !apply::cached(m, z, &cache))
+        .map(|z| z.size)
+        .sum()
 }
 
 /// The newest release among the ticked places when the window first saw them: what "new" counts from.
@@ -1494,10 +1491,10 @@ fn start_install(app: &mut App, ui: &AppWindow, remove: Option<usize>) {
             .map(|(i, f)| (format!("{} · {}", app.places[i].full_name(), f.label), f))
             .collect()
     };
-    let need: Vec<String> =
-        jobs.iter().flat_map(|(_, _, p)| p.to_extract()).collect::<BTreeSet<_>>().into_iter().collect();
-    let total = m.size();
-    let skip = need.is_empty() || in_cache(&m);
+    let need: BTreeSet<String> = jobs.iter().flat_map(|(_, _, p)| p.from_zip.iter().cloned()).collect();
+    let zips = apply::zips_for(&m, &need, &settings::cache_dir());
+    let total = zips.iter().map(|z| z.size).sum();
+    let skip = zips.iter().all(|z| apply::cached(&m, z, &settings::cache_dir()));
     let first = remove.is_none() && list.iter().any(|&i| matches!(act(app, i), Act::Install | Act::Replace));
     let job = if remove.is_some() { Job::Remove } else { Job::Install };
     app.busy = Some(new_busy(job, list, if skip { Stage::Install } else { Stage::Download }, total, first));
@@ -1519,10 +1516,11 @@ fn start_install(app: &mut App, ui: &AppWindow, remove: Option<usize>) {
                     footer(app, ui);
                 });
             });
-            let zip = if need.is_empty() {
+            let zip = if zips.is_empty() {
                 None
             } else {
-                let z = apply::fetch(&src, &rel, &m, &settings::cache_dir(), &|done, _| step(done, total), &cancel);
+                let z =
+                    apply::fetch(&src, &rel, &m, &zips, &settings::cache_dir(), &|done, _| step(done, total), &cancel);
                 Some(z.map_err(|e| (trf("Downloading release {}", &[&m.release]), e))?)
             };
             for (k, (place, state, plan)) in jobs.iter().enumerate() {
