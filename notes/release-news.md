@@ -4,6 +4,20 @@ tools/release.py puts the section of the core version being packaged into the re
 groups, **New** (something added) and **Fixed** (what works now, not what was broken), one short plain line each,
 written for players; write the section before `release.py package`.
 
+## v4.0.2
+**New**
+- The Equipment Box holds 4000 pieces on PC and emulators (the Switch keeps 2000).
+
+**Fixed**
+- Heaven's Mount plays MH4U's battle theme and quest-start jingle.
+- The installer lists its licenses in Settings.
+- Tetsucabra's boulder stays visible.
+- Frenzied Khezu's lightning shows for the whole hunt.
+- Zamtrios' frenzy mist ends with him.
+- The MH4U frenzied Tetsucabra and Zamtrios quests are High Rank 6, with High Rank rewards.
+- Quests depart and towns load faster on MHGU Recomp.
+- The Battlequarters' sky no longer blinks.
+
 ## v4.0.1
 **New**
 - The Item Box has twice MHGU's room: up to 4600 slots.

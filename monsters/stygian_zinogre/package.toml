@@ -3,7 +3,8 @@ name = "stygian_zinogre"
 kind = "monster"
 title = "Stygian Zinogre"
 class = "Fanged Beast"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "1.0.10"      # bump on every published change of this monster's files (data, assets or code); 1.0.10:
+# 1.0.11 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
+version = "1.0.11"      # bump on every published change of this monster's files (data, assets or code); 1.0.10:
                         # every boss of his 11 quests starts at 4U's angle (the spawn record's u16 at +0x20; all
                         # were 0), and 10776 shows Azure Rathalos' board icon, as 4U's m10607 (one release installs
                         # every package); 1.0.9:

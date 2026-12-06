@@ -3,7 +3,8 @@ name = "pink_rathian"
 kind = "monster"
 title = "Pink Rathian"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.1.0"       # bump on every published change of this monster's files (data, assets or code); 0.1.0: the
+# 0.1.1 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
+version = "0.1.1"       # bump on every published change of this monster's files (data, assets or code); 0.1.0: the
                         # foundation (GU Rathian's model in her 4U colours and 4U shine, her 4U tuning on GU's balance
                         # with her own dt / bodydata / dtbparts (eating cost 20), six 4U animations GU's Rathian bank
                         # lacks (GU Gold's tracks, 4U's events), her shell families, materials, carves, Rath Heart /

@@ -3,7 +3,8 @@ name = "azure_rathalos"
 kind = "monster"
 title = "Azure Rathalos"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.1.0"       # bump on every published change of this monster's files (data, assets or code); 0.1.0: the
+# 0.1.1 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
+version = "0.1.1"       # bump on every published change of this monster's files (data, assets or code); 0.1.0: the
                         # foundation (GU Rathalos' model in his 4U colours, his 4U tuning on GU's balance with his own
                         # dt / bodydata / dtbparts (eating cost 20), 4U's motion 0x407 GU's Rathalos bank lacks (GU
                         # Silver's tracks), his own shell families em002_01 (GU Rathalos' + the kinds GU posts for

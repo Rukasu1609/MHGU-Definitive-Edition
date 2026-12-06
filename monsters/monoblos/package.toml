@@ -3,7 +3,8 @@ name = "monoblos"
 kind = "monster"
 title = "Monoblos"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "1.0.4"       # bump on every published change of this monster's files (data, assets or code); 1.0.4:
+# 1.0.5 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
+version = "1.0.5"       # bump on every published change of this monster's files (data, assets or code); 1.0.4:
                         # 4U's overcome effect in the arc (MEF 1031 -> PEL 4031, tools/frenzy_arc.py aura);
                         # the 4U frenzy aura in the arc (PEL u 4013..4015 from 4U MEF 1013..1015) for the core frenzy
                         # engine; 1.0.3:
