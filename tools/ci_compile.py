@@ -4,7 +4,7 @@ RomFS (board places, the save's quest list) and from 4U (frenzy_data.h) left emp
 
   python3 tools/ci_compile.py
 """
-import glob, os, subprocess, sys, tempfile
+import concurrent.futures, glob, os, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'module'))
@@ -23,8 +23,9 @@ with tempfile.TemporaryDirectory() as out:
     incs = ['-I', out, '-I', build.HERE] + [a for d in mods for a in ('-I', d)]
     srcs = sorted(glob.glob(os.path.join(build.HERE, '*.c'))) + [os.path.join(out, 'port_monsters.c')]
     for d in mods: srcs += sorted(glob.glob(os.path.join(d, '*.c')))
-    for path in srcs:
-        r = subprocess.run(['clang', *build.CFLAGS, *build.EXTRA_DEFINES, *incs, '-c', path, '-o', os.devnull],
-                           capture_output=True, text=True)
-        if r.returncode: sys.exit('%s\n%s' % (os.path.relpath(path, ROOT), r.stderr))
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as ex:
+        rs = ex.map(lambda path: subprocess.run(['clang', *build.CFLAGS, *build.EXTRA_DEFINES, *incs, '-c', path,
+                                                 '-o', os.devnull], capture_output=True, text=True), srcs)
+        for path, r in zip(srcs, rs):
+            if r.returncode: sys.exit('%s\n%s' % (os.path.relpath(path, ROOT), r.stderr))
     print('%d C files compile' % len(srcs))
