@@ -303,8 +303,9 @@ Seregios 0.90 / 0.85), Seregios' slot-19 turn constants, Najarala's slot-127 act
   GU's and HD UI v4's menu_left.gui have the same layout.
 - rGUI fixup: the file is fixed up in memory by rGUI_vt16 0xb7f988 (vtable 0x1794c9c slot 16; the buffer = rGUI+0x64):
   the header's section offsets at file +0xa4..+0x120 become pointers, the counts sit at +0x18..+0x90 (+0x18 the next
-  free instance ID, 0xf1 here). Its entry can carry a hook, once per GUI load; a patched copy goes in through the
-  resource's own allocator vt+0x50 (0xb81274, align 16) and the old buffer out through vt+0x54 (0xb812a4), as
+  free instance ID, 0xf1 here). It runs once per GUI load, called only through that slot (its one reference); the
+  factory 0xb7f1d4 stores the vptr once (0xb7f218), the destructors 0xb7f260 / 0xb7f2e0 again. A patched copy goes
+  in through the resource's own allocator vt+0x50 (0xb81274, align 16) and the old buffer out through vt+0x54 (0xb812a4), as
   rGUI_vt15 0xb7f77c frees it.
 - rGUI records and index fields (raw indexes / pool offsets before the fixup): animations +0xa4 (24 B: +4 objects u16 /
   sequences u16, +0xc first animation object, +0x10 name, +0x14 first sequence), sequences +0xa8 (12 B: id, 0, name),
@@ -316,8 +317,9 @@ Seregios 0.90 / 0.85), Seregios' slot-19 turn constants, Najarala's slot-127 act
   strings +0x104. The rows Anm_mesM_00..08 have 22 params each, the last ones in the file (0x435..0x44a), placed by
   their own PosY param (0, 36, .., 288), no keyframes. Pol_line00..08 are animation objects of the animation 'line'
   (11 objects, 9 sequences) that the instance Anm_line (12) plays.
-- gui_patch (rGUI_vt16 at 0xb7f998, past its raw-file load and off the first 0x10 bytes Switch Axe Amped checks,
-  issue #70; once per .gui load: a name test on the last instance first): menu_left with GU's
+- gui_patch (slot 16 of each rGUI's own copy of the vtable, before GU's fixup: the hook gui_new at the factory's
+  vptr store 0xb7f218 gives it; 0xb7f988's bytes, whose first 0x10 Switch Axe Amped checks (issue #70), stay GU's;
+  once per .gui load: a name test on the last instance first): menu_left with GU's
   layout (32 instances, Anm_mesM_00 / 07 / 08 at 3 / 13 / 31, Anm_line at 12, 22 params each, PosY floats) gets
   instance 32 = a copy of Anm_mesM_08 at PosY + 36 (the 08 - 07 spacing) and instance 33 = a copy of Anm_line at PosY
   + 9 x 36: Anm_line plays 'line' sequence 0 (its SequenceId value 0xf4263 = line01), which shows Pol_line00 alone, so
@@ -509,7 +511,7 @@ were replaced. Counts from dump/gu/ghidra/functions.tsv; runs per town load / fr
 | wyb_window | 0x562e2c item window vt19 (296 B, 0: vtable) | the quest item window's update | 0 | 1 in a quest |
 | wystone_whet_* | the Whetstone action (case of 0x2cbfcc) | action 90 only | 0 | during a use |
 | wystone_dmg_m / _s, brace, status | 0x1769f8 / 0x17394c (132 B), 0x178b00 (408 B), 0x9d8b4 (80 B, 94) | hits / damage | 0 | per hit |
-| gui_patch | 0xb7f998 in rGUI_vt16 0xb7f988, the .gui fixup (4720 B, 1) | each .gui load | one per GUI loaded (a name test) | 0 |
+| gui_new | 0xb7f218 in the rGUI factory 0xb7f1d4 (vptr store; gui_patch runs from the vtable copy) | each rGUI created | one per GUI loaded (a name test) | 0 |
 | wui_init | 0x5c1ce0 cUIOLeftMenu init | a left menu's creation | 0 | 0 |
 | wui_row / wui_subtext | 0x5c1fa4 left-menu draw (7840 B, 1) | rows / sub-list texts | 0 | 1 per open left menu |
 | wui_menu_setup / count / entry / restore_* / grey / open / sub | 0x5c3fac, 0x714598, 0x713b74.., 0x713db8 | the box | 0 | box only |
@@ -543,6 +545,20 @@ quest hooks:
   the way back, read in ~15 ms, so the reads cost nothing. gui_message_load is ~1600 instructions a GMD (16800 before),
   with the same text appends. A hunt: 600 frames both ways, ~0.5 ms less sleep a frame with the mod (gear_has_skill
   ~7000 calls/s, the Wystone window 0x562e2c, frenzy_frame).
+- Next round (same stats run): gui_patch kept the whole .gui fixup 0xb7f988 (4720 B) interpreted, ~82000
+  instructions a load, ~60 loads a Hub arrival: each rGUI now gets a vtable copy (gui_new at the factory's vptr store
+  0xb7f218) whose slot 16 runs gui_patch, then GU's fixup natively. gear_has_skill (~280 instructions a call, ~200 k
+  calls in the run) answers GU's test at once for a skill no SKIL entry grants (a mask built with the once-only
+  table); hooking the skill builder 0xdf824 instead (the bitfield at +0x3dc from the 20 skill IDs at +0x3a0) would
+  leave the check native, but the builder runs from 14 call sites and other readers of the bitfield would see the
+  granted bits. board_put 0x3bb318 (~2800 instructions a put) was mostly tour_board: port_quest_owner /
+  port_tour_of walks for every GU quest (now one bit of an ID bitmap) and, for every quest of a tour's board, the
+  tour's lookup and a board_put that GU's duplicate scans refused (now once a pass: a tour's star is cached, its
+  placement kept until GU's board counts fall, i.e. a new pass). The board functions stay interpreted (the
+  QUEST_LIMIT_SITES words in them), and so does the clear-award counter (quest_award_star; ~1 M instructions once
+  per departure, left as it is). Measured on the same route (2026-12-06): the fixup is gone from the stats,
+  gear_has_skill ~57 instructions a call (283), board_put ~2100 a put (2800: GU's own loops are the rest), the same
+  board and tour placements as before; the frames lost per 5 s window at loading screens stay within noise.
 
 ### B9. Expected behaviour and logs
 - Item Box (village): ten rows on screen, "Manage Wystones" the 7th (after Manage Equipment), separator lines under

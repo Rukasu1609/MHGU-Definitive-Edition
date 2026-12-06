@@ -512,19 +512,33 @@ int gear_has_skill_c(uint32_t *regs)
 {
     /* Looked up once: the game calls this check 87 times a frame in town and ~34000 times a second in a hunt, and a
      * port_section scan of every data file was ~820 instructions a call, which MHGURecomp interprets (issue #30). Its
-     * answer is final once port_data has settled (it waits for a load in progress), and loaded data never changes. */
+     * answer is final once port_data has settled (it waits for a load in progress), and loaded data never changes.
+     * The walk of every port's SKIL pointer was still ~280 instructions a call (MHGU_INTERP_STATS, 2026-12-06), so
+     * the GU skills any entry grants are a mask too: any other skill goes to GU's test at once. */
     static const uint8_t *skil[PORT_N];
+    static uint32_t granted[352 / 32];
     static int ready;
+    uint32_t id = regs[R1];
     if (!__atomic_load_n(&ready, __ATOMIC_ACQUIRE)) {
-        for (int m = 0; m < PORT_N; m++) skil[m] = port_section(m, "SKIL", 0, 0);
+        uint32_t g[352 / 32] = { 0 };          /* built here, stored whole: two first calls store the same words */
+        for (int m = 0; m < PORT_N; m++) {
+            const uint8_t *s = skil[m] = port_section(m, "SKIL", 0, 0);
+            for (uint32_t i = 0, cnt = s ? PORT_U32(s, 0) : 0; i < cnt; i++)
+                for (int j = 1; j <= 3; j++) {
+                    uint32_t v = PORT_U32(s + 4 + 16 * i, 4 * j);
+                    if (v < 352) g[v / 32] |= 1u << (v % 32);
+                }
+        }
+        for (int k = 0; k < 352 / 32; k++) granted[k] = g[k];
         __atomic_store_n(&ready, 1, __ATOMIC_RELEASE);
     }
+    if (id >= 352 || !(granted[id / 32] & (1u << (id % 32)))) return 0;
     for (int m = 0; m < PORT_N; m++) {
         const uint8_t *s = skil[m];
         for (uint32_t i = 0, cnt = s ? PORT_U32(s, 0) : 0; i < cnt; i++) {
             const uint8_t *e = s + 4 + 16 * i;
             uint32_t skill = PORT_U32(e, 0);
-            if (PORT_U32(e, 4) != regs[R1] && PORT_U32(e, 8) != regs[R1] && PORT_U32(e, 12) != regs[R1]) continue;
+            if (PORT_U32(e, 4) != id && PORT_U32(e, 8) != id && PORT_U32(e, 12) != id) continue;
             uint8_t *o = FIELD(uint8_t *, regs[R0], 0x188);
             if (!o || skill >= 352 || !(FIELD(uint32_t, o, 0x3dc + 4 * (skill / 32)) & (1u << (skill % 32)))) continue;
             regs[R0] = 1;

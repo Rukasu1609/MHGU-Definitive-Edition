@@ -415,29 +415,75 @@ static void board_place_ported(void *boards, uint32_t id, uint32_t star)
     }
 }
 
+/* our IDs below REGULAR_MAX (port_monsters' quests, port_tours' rows): any other ID is GU's, so the builder's calls
+ * for GU's quests skip port_tour_of's and port_quest_owner's walks of every table (~1000 instructions a call in MHGU
+ * Recomp's interpreter, which runs board_put for the raised caps; MHGU_INTERP_STATS, 2026-12-06) */
+static int our_quest(uint32_t id)
+{
+    static uint32_t s_ours[REGULAR_MAX / 32];
+    static int s_ready;                       /* the board builder runs on one thread (tour_board_c's s_putting) */
+    if (!s_ready) {
+        for (int m = 0; m < PORT_N; m++)
+            for (int k = 0; k < PORT_QUESTS; k++) {
+                uint32_t q = port_monsters[m].quests[k];
+                if (q < REGULAR_MAX) s_ours[q / 32] |= 1u << (q % 32);
+            }
+        for (int t = 0; t < PORT_TOUR_N; t++)
+            if (port_tours[t].quest < REGULAR_MAX) s_ours[port_tours[t].quest / 32] |= 1u << (port_tours[t].quest % 32);
+        s_ready = 1;
+    }
+    return id < REGULAR_MAX && (s_ours[id / 32] >> (id % 32) & 1);
+}
+
+/* the quests put on the 24 board slots so far (board_put's u16 counts at +0x38, cleared when a pass starts) */
+static uint32_t board_total(void *boards)
+{
+    uint32_t n = 0;
+    for (int k = 0; k < 24; k++) n += FIELD(uint16_t, boards, 0x38 + 2 * k);
+    return n;
+}
+
 int tour_board_c(uint32_t *regs)
 {
     static int s_putting;
-    static uint32_t s_logged;                 /* bit k: tour k's first placement logged (the later calls are no-ops) */
-    int t = port_tour_of(regs[R1]);
+    static uint32_t s_logged;                 /* bit k: tour k's first placement logged */
+    /* per tour: its board star + 1 (its questData's, constant: read once, 0 = not read yet) and whether it is on its
+     * board this pass, so its record is looked up and put once a pass, not for every quest of its board (each
+     * board_put of a placed quest still ran GU's duplicate scans, interpreted). A pass starts on cleared counts: a
+     * lower total than after our last puts, or other boards, is a new one */
+    static uint8_t s_tstar[PORT_TOUR_N], s_tput[PORT_TOUR_N];
+    static void *s_tboards;
+    static uint32_t s_ttotal;
+    void *boards = (void *)(uintptr_t)regs[R0];
+    uint32_t id = regs[R1], star1 = (uint8_t)(regs[R2] + 1);
+    int our = our_quest(id);
     const uint8_t *rec = (const uint8_t *)(uintptr_t)regs[R3];
-    if (t >= 0) return 0;
-    if (s_putting || !rec || regs[R1] >= REGULAR_MAX) return 0;          /* events */
+    if (our && port_tour_of(id) >= 0) return 0;
+    if (s_putting || !rec || id >= REGULAR_MAX) return 0;          /* events */
     s_putting = 1;
-    if (rec[0x0c] != QD_TYPE_TOUR)                                       /* GU's tours lead, then ours */
+    if (rec[0x0c] != QD_TYPE_TOUR) {                                   /* GU's tours lead, then ours */
+        if (boards != s_tboards || board_total(boards) < s_ttotal)
+            for (int k = 0; k < PORT_TOUR_N; k++) s_tput[k] = 0;
+        s_tboards = boards;
         for (int k = 0; k < PORT_TOUR_N; k++) {
             const struct port_tour *pt = &port_tours[k];
-            if (!pt->tour || (pt->quest < 10000u) != (regs[R1] < 10000u) || !port_tour_present(k)) continue;
-            void *res = qres_find((void *)(uintptr_t)regs[R0], pt->quest);
+            if (!pt->tour || s_tput[k] || (pt->quest < 10000u) != (id < 10000u) || (s_tstar[k] && s_tstar[k] != star1) ||
+                !port_tour_present(k)) continue;
+            void *res = qres_find(boards, pt->quest);
             uint8_t *r = res ? qres_record(res, 0) : 0;
-            if (!r || FIELD(uint32_t, r, 8) != pt->quest || (uint8_t)r[14] != (uint8_t)regs[R2]) continue;
-            board_put((void *)(uintptr_t)regs[R0], pt->quest, (uint16_t)(int16_t)(int8_t)r[14], r);
+            if (!r || FIELD(uint32_t, r, 8) != pt->quest) continue;
+            s_tstar[k] = (uint8_t)(r[14] + 1);
+            if (s_tstar[k] != star1) continue;
+            board_put(boards, pt->quest, (uint16_t)(int16_t)(int8_t)r[14], r);
+            s_tput[k] = 1;
             if (k < 32 && !(s_logged >> k & 1)) {
                 s_logged |= 1u << k;
-                logf("mhgu-de: tour %u put on star board %u before quest %u", pt->quest, regs[R2], regs[R1]);
+                logf("mhgu-de: tour %u put on star board %u before quest %u", pt->quest, regs[R2], id);
             }
         }
-    if (port_quest_owner(regs[R1], 0) < 0) board_place_ported((void *)(uintptr_t)regs[R0], regs[R1], regs[R2]);
+        s_ttotal = board_total(boards);
+    }
+    if (!our || port_quest_owner(id, 0) < 0) board_place_ported(boards, id, regs[R2]);
     s_putting = 0;
     return 0;
 }

@@ -420,8 +420,8 @@ HOOKS = [
     ('wystone_dmg_s', 0x173F9C),   # hunter shot handler 0x173a24, the same
     ('wystone_status', 0x9D8C0),   # monster status add 0x9d8b4 (vt+0x40c): none on an Apex hit without Element (MID_EXIT)
     # the Wystone selection in the Item Box menu (wystone_ui.c)
-    ('gui_patch', 0xB7F998),       # rGUI_vt16 0xb7f988 (the .gui fixup) past its raw-file load: menu_left's tenth
-                                   # row and line (raw file)
+    ('gui_new', 0xB7F218),         # rGUI factory 0xb7f1d4's vptr store: a vtable copy whose fixup slot 16 gives
+                                   # menu_left its tenth row and line first (raw file), then runs GU's
     ('wui_init', 0x5C1D7C),        # cUIOLeftMenu init at its list descriptor: ten rows for a patched GUI
     ('wui_menu_setup', 0x5C3FAC),  # cUIOLeftMenu setup (r1 type, r2 entries): our entry, GU's 8 lines, our tenth line
     ('wui_count', 0x7145D4),       # the box's top cursor setup 0x714598 (r5 GU's entry count): one more entry

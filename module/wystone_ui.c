@@ -295,20 +295,19 @@ static void gui_insert(uint8_t *out, uint32_t *size, uint32_t at, const uint8_t 
         if (o != GUI_IDX_TRACK && G32(out, o) && G32(out, o) >= at) G32(out, o) += len;
 }
 
-/* 0xb7f998 (rGUI_vt16 0xb7f988, the file fixup, past its load of the raw file: r12 the resource, r0 its +0x64 the
- * raw file; not the entry, whose first 0x10 bytes Switch Axe Amped checks, issue #70): menu_left gets a tenth row (a
+/* rGUI_vt16 0xb7f988 (the file fixup; res+0x64 the loaded raw file), before GU's code: menu_left gets a tenth row (a
  * copy of Anm_mesM_08 one row lower) and a tenth line (a copy of the Anm_line instance, which plays the single-line
- * sequence 0, nine rows lower), in a larger copy from the resource's own allocator, which r0 then holds for the rest
- * of the fixup; any other layout is left alone */
-int gui_patch_c(uint32_t *regs)
+ * sequence 0, nine rows lower), in a larger copy from the resource's own allocator that res+0x64 then holds (the
+ * fixup reads it from there); any other layout is left alone */
+static void gui_patch(uint8_t *res)
 {
-    uint8_t *res = (uint8_t *)regs[R12], *f = FIELD(uint8_t *, res, 0x64), *out;
+    uint8_t *f = FIELD(uint8_t *, res, 0x64), *out;
     uint32_t n, np, size, nid, e1, i1, add;
     int p31, p13, p12;
-    if (!f || G32(f, 0) != GUI_MAGIC || G32(f, GUI_N_INST) != GU_INSTS) return 0;
+    if (!f || G32(f, 0) != GUI_MAGIC || G32(f, GUI_N_INST) != GU_INSTS) return;
     n = G32(f, GUI_N_INST);
-    if (!str_eq(gui_name(f, G32(gui_inst(f, n - 1), 20)), "Anm_mesM_08")) return 0;     /* not menu_left */
-    if (!frenzy_installed()) return 0;
+    if (!str_eq(gui_name(f, G32(gui_inst(f, n - 1), 20)), "Anm_mesM_08")) return;     /* not menu_left */
+    if (!frenzy_installed()) return;
     uint8_t *r31 = gui_inst(f, n - 1), *r13 = gui_inst(f, 13), *r12 = gui_inst(f, LINE_INST), *t31, *t12;
     /* GU's layout: one instance track per instance, the last tracks of the file */
     if (!str_eq(gui_name(f, G32(r13, 20)), "Anm_mesM_07") || !str_eq(gui_name(f, G32(r12, 20)), "Anm_line") ||
@@ -318,7 +317,7 @@ int gui_patch_c(uint32_t *regs)
         G32(f, GUI_IDX_TRACK) + G32(f, GUI_N_ITRACK) != G32(f, GUI_N_TRACK) || !(t31 = gui_itrack(f, G32(r31, 0))) ||
         !(t12 = gui_itrack(f, G32(r12, 0)))) {
         logf("wystone ui: menu_left has another layout (%u instances): left alone, no Wystone entry", n);
-        return 0;
+        return;
     }
     float sp = gui_float(f, p31) - gui_float(f, p13), y[2] = { gui_float(f, p31) + sp, gui_float(f, p12) + 9 * sp };
     static const char names[2][12] = { "Anm_mesM_09", "Anm_line_09" };
@@ -326,7 +325,7 @@ int gui_patch_c(uint32_t *regs)
     size = G32(f, 8);
     add = GUI_PARAM_SIZE * np + 2 * GUI_INST_SIZE + 8 + 2 * GUI_TRACK_SIZE + 2 * GUI_KEY_SIZE + 8 + 2 * 12 + 16;
     out = ((void *(*)(void *, uint32_t))(*(uint32_t **)res)[RES_ALLOC / 4])(res, size + add);
-    if (!out) return 0;
+    if (!out) return;
     for (uint32_t i = 0; i < size; i++) out[i] = f[i];
     uint32_t P = G32(out, GUI_N_PARAM), s31 = G32(r31, 28), s12 = G32(r12, 28);
     /* the two instances' params after the last param (no existing index moves); 22 x 2 x 20 B = a multiple of 16 */
@@ -377,10 +376,44 @@ int gui_patch_c(uint32_t *regs)
     G32(out, 8) = size;
     ((void (*)(void *, void *))(*(uint32_t **)res)[RES_FREE / 4])(res, f);
     FIELD(uint8_t *, res, 0x64) = out;
-    regs[R0] = (uint32_t)out;
     s_gui_n = n + 2;
     logf("wystone ui: menu_left patched: %u -> %u instances, %u -> %u params, row %u at y %d, line %u at y %d, "
          "%u -> %u bytes", n, n + 2, P, P + np, n, (int)y[0], n + 1, (int)y[1], G32(f, 8), size);
+}
+
+/* The fixup runs once per .gui load, and a hook inside it kept the whole 4.7 KB function in MHGU Recomp's interpreter:
+ * ~82000 instructions a load, ~60 a Hub arrival (MHGU_INTERP_STATS, 2026-12-06). So each new rGUI gets a copy of the
+ * vtable in which slot 16 runs gui_patch, then GU's fixup; GU's vtable is not written (items.c, rGUIMessage, says
+ * why), and 0xb7f988's own bytes, whose first 0x10 Switch Axe Amped checks (issue #70), stay GU's. Slots 0..21, then
+ * the next vtable's header. Mid hook at the factory 0xb7f1d4's only vptr store 0xb7f218 (`str r1, [r0]`, r1 = GU's
+ * vptr): r1 becomes the copy's. The destructors (0xb7f260, 0xb7f2e0) store GU's vptr again before they run. */
+#define RGUI_VT 0x1794c9cu
+#define RGUI_VT_SLOTS 22
+#define RGUI_FIXUP 0xb7f988u
+typedef uint32_t (*gui_fixup_t)(void *self, uint32_t a1, uint32_t a2, uint32_t a3);
+static uint32_t gui_fixup(void *self, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+    gui_patch((uint8_t *)self);
+    return FN(gui_fixup_t, RGUI_FIXUP)(self, a1, a2, a3);
+}
+
+static uint32_t s_rgui_vt[2 + RGUI_VT_SLOTS];  /* offset-to-top, RTTI, the slots */
+static int s_rgui_vt_ok;
+
+/* module_init, before any rGUI exists (no thread can see a half-built copy) */
+void wystone_ui_init(void)
+{
+    const uint32_t *gu = (const uint32_t *)MAIN(RGUI_VT - 8);
+    for (int k = 0; k < 2 + RGUI_VT_SLOTS; k++) s_rgui_vt[k] = gu[k];
+    s_rgui_vt_ok = s_rgui_vt[2 + 16] == MAIN(RGUI_FIXUP);
+    s_rgui_vt[2 + 16] = (uint32_t)(uintptr_t)gui_fixup;
+    logf("mhgu-de: rGUI vtable copy at %x: %s", (uint32_t)(uintptr_t)&s_rgui_vt[2],
+         s_rgui_vt_ok ? "ok" : "NOT used (GU's slot 16 is not its fixup: no Wystone entry)");
+}
+
+int gui_new_c(uint32_t *regs)
+{
+    if (s_rgui_vt_ok && regs[R1] == MAIN(RGUI_VT)) regs[R1] = (uint32_t)(uintptr_t)&s_rgui_vt[2];
     return 0;
 }
 
