@@ -19,8 +19,8 @@ every save before it touches one.
 <details>
 <summary><b>The manual way</b></summary>
 
-1. Download `Zip-MHGU-Definitive-Edition-<version>-all-in-one.zip` from the [latest release](../../releases/latest).
-   Future releases too big for one zip come in parts (`...-all-in-one.part1.zip`, `.part2.zip`...): download them all.
+1. Download the `...-<version>-all-in-one.zip` from the [latest release](../../releases/latest). Future releases too
+   big for one zip come in parts (`...-all-in-one.part1.zip`, `.part2.zip`...): download them all.
 2. Open the game's mod folder:
    - Ryujinx: right-click MHGU > *Open Mods Directory*
    - yuzu / Eden: right-click MHGU > *Open Mod Data Location*
