@@ -41,7 +41,7 @@ import paths
 sys.path.insert(1, paths.GU_PY)
 from romfs import RomFS
 import alloc, arcpack, dt_convert, emc, emdata4u, frenzy_arc, guemu, gu_schema, portdata
-import apex_ai, items_apex, shots_apex
+import apex_ai, items_apex, routes_native, shots_apex
 
 # entry -> parent arc (GU id or port arc), 4U base em, 4U Apex em, GU em, the parent's variant (the alias)
 SPECIES = {
@@ -64,6 +64,16 @@ OWN_ORDER = [0, 3, 17, 32, 33, 37, 40, 41, 42, 43, 16, 46, 47, 48, 49, 50]
 EXTRA = {'apex_deviljho': (shots_apex, [('AD_SHELL04_FILE', 'AD_FAM04_ID', shots_apex.FAM[0], shots_apex.SHELL_ID),
                                          ('AD_SHELL01_FILE', 'AD_FAM01_ID', shots_apex.FAM01[0], shots_apex.SHELL01_ID)],
                           {'AD_KIND_MOUTH': shots_apex.KIND_MOUTH, 'AD_HDS_LINE': shots_apex.HDS_LINE})}
+# 4U area behaviour on GU's own maps (tools/routes_native.py; the area-move audit's group 2, 2026-12-06): entry -> its
+# Apex quests' 4U stages [(4U stage, sleep areas, eating areas)] (vtable slot 66 of the 4U class, C: uEm038 0x809914
+# Gravios stage 3 sleeps 9 / eats 5; uEm042 0x817a78 Deviljho stage 3 sleeps 9 / eats 9; uEm099 0x8d65e0 Diablos
+# stage 17 / 18 sleeps 5 / eats 7; uEm088 0x8b53fc Seregios stage 17 / 18 sleeps 5 / eats 10). Data from the 4U Apex
+# em's emd / em_cmd (its own, C). Gravios / Diablos / Deviljho shared GU's area files until 0.0.5: their own copies take
+# IDs after every shipped one (NATIVE_LATE, append only).
+NATIVE = {'apex_gravios': [(3, [9], [5])], 'apex_deviljho': [(3, [9], [9])], 'apex_diablos': [(17, [5], [7])],
+          'apex_seregios': [(17, [5], [10])]}
+NATIVE_LATE = {'apex_gravios': [40, 41, 42, 43], 'apex_deviljho': [40, 41, 42, 43], 'apex_diablos': [40, 41, 42, 43]}
+AREA_KINDS = {40: 'area_link', 41: 'area_eat', 42: 'map_info', 43: 'area_select'}
 SHELL_TABLE_GOT = 0x48C404 + 0x13B1450   # GU shell table pointer (0x48c388: rows of 12 B {class, param DTI, file ID})
 HP = 0x38                         # dttune file offset of the base HP (u16; notes/data.md: obj+0x64 = 4U etd +0x10)
 REVIEW = os.path.join(MON, 'notes', 'ai-review.md')
@@ -233,6 +243,13 @@ def ai_table(entry, img=None, rom=None, parent=None):
     return apex_ai.graft(ca[0], parent.data(37), lens, sp['e4b'], sp['e4a'], sp['gu_em'], sp['variant'])
 
 
+def ca_of(e4):
+    """the 4U em's em_cmd (EMC) bytes"""
+    d = [x for p, t, x in arc_4u(e4)[1] if t == T['EMC']]
+    assert len(d) == 1
+    return d[0]
+
+
 def shells_check(entry, img, fids):
     """module/apex_shells.c names each copy by GU shell row and file ID, and the kind / HDS entry it posts: they
     must be this build's"""
@@ -296,6 +313,12 @@ def build(entry, img, rom, review):
     um = emd_unmapped(sp['e4b'], sp['e4a'])
     if um: notes.append('NOT converted: 4U emd sections differing Apex / base (word: bytes) %s (S: part / hitzone '
                         'tables incl. the hardness records, Phase 5a)' % um)
+    # ---- area data on GU's own maps from the 4U Apex (NATIVE; frenzy_arc's Heaven's Mount records stay)
+    if entry in NATIVE:
+        E = {(p, t): d for p, t, d in ents}
+        files = {kind: E[par.field(k)] for k, kind in AREA_KINDS.items()}
+        new, blocked = routes_native.area_files(rom, sp['e4a'], ca_of(sp['e4a']), files, NATIVE[entry], sp['parent'], notes)
+        repl.update({par.field(k): new[kind] for k, kind in AREA_KINDS.items() if new[kind] != files[kind]})
     ents = [(p, t, repl.get((p, t), d)) for p, t, d in ents]
     # ---- own paths for every parent file whose bytes changed
     P0 = {(p, t): d for p, t, d in par.ents}
@@ -322,13 +345,18 @@ def build(entry, img, rom, review):
     # ---- manifest
     manifest, new_files, src = list(par.man), [], {}
     assert set(own) <= set(OWN_ORDER), 'add new own fields at the end of OWN_ORDER: %s' % (set(own) - set(OWN_ORDER))
-    for k in [k for k in OWN_ORDER if k in own]:
+    late = NATIVE_LATE.get(entry, [])
+    for k in [k for k in OWN_ORDER if k in own and k not in late]:
         fid = base_id + len(new_files)
         new_files.append((fid,) + own[k])
         manifest[k], src[k] = fid, 'Apex (own)'
     for p, t in extra:
         new_files.append((base_id + len(new_files), p, t))
     if extra: shells_check(entry, img, [f[0] for f in new_files[-len(extra):]])
+    for k in [k for k in late if k in own]:      # own since 0.0.5: after every shipped ID (NATIVE_LATE)
+        fid = base_id + len(new_files)
+        new_files.append((fid,) + own[k])
+        manifest[k], src[k] = fid, 'Apex (own, 4U area data)'
     assert not new_files or new_files[-1][0] <= last_id, 'file IDs past the allocations.toml range'
     for k in range(51):
         if k not in own and manifest[k] != -1: src[k] = 'shared (%s, its file ID)' % sp['parent']

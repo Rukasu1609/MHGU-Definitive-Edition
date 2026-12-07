@@ -8,7 +8,7 @@
 Hooks: (name, main offset of the hooked instruction). The two instructions at the site
 are moved into the trampoline, so they must not be pc-relative or branches (checked).
 """
-import concurrent.futures, glob, os, re, shutil, struct, subprocess, sys, tomllib, zlib
+import glob, os, re, shutil, struct, subprocess, sys, tomllib, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -145,9 +145,16 @@ HOOKS = [
     ('stage_kobj_bcast', 0x500D18),  # quest-start KowareObj command 0: held in the alias's areas (stage_alias.c)
     ('stage_ceiling', 0x8F3A4),     # area-move setup 0x8f004: the host's mCeilingArea -> the map's (stage_alias.c)
     ('stage_walk', 0x8F40C),        # the same setup, the type after vt slot 227: a fly-out / fly-in of a [stage]
-                                    # walk_areas area walks (type 2, stage_alias.c)
+                                    # walk_areas area walks (type 2), and on every alias each move start is
+                                    # logged (from / next / destination / type / reason, stage_alias.c)
     ('stage_walk_watch', 0x9549C),  # the area move's per-frame time-out counter (entry): such a walk that cannot
                                     # reach its exit flies after all (stage_alias.c)
+    ('area4u_exit', 0xB3640),       # the area move's exit search (entry): 4U's own point of a picked AR4U entry
+    ('area4u_entry', 0xB3E4C),      # the next area's entry search (entry): 4U's own entry point (module/area4u.c)
+    ('area4u_keep', 0xB5E74),       # the transfer's "move goes on" test: a weakened / hunger move 4U ends at the
+                                    # first stay area on the way ends there (MID_EXIT, module/area4u.c)
+    ('area4u_direct', 0x8F15C),     # the move setup before its vt+0x470 "next = destination" question: 4U's direct
+                                    # moves (op 03 kind 6) take that path (MID_EXIT, module/area4u.c)
     ('stage_direct', 0xB317C),      # (enemy, area, next) "no direct exit" by the host map's table -> the map's links
     ('stage_ai_case', 0x857F8),     # EMC op 0x2a's stage: Red Khezu / Purple Gypceros read 4U 2's number on their alias
     ('stage_bit26', 0xA6FBC),       # wall contact search a6d28, before its vt slot 184 call: 4U's bit-26 rule on a
@@ -465,6 +472,8 @@ MID_EXIT = {
     'b0gate': 0x7016C,           # mov r0, #0; return: the PSL slot posts nothing (GU's own no-post path)
     'em005_01_laser': 0xD2DFE8,  # b 0xd2e03c: GU's laser shell not posted (4U's capsule instead, em005_01_shell016.c)
     'intruder_came': 0x3A1814,   # ldrb r0, [r8, #0x55]: GU's intruder count skipped, the second intruder armed
+    'area4u_keep': 0xB5E8C,      # GU's "arrived" path of the transfer: the move is cleared (area4u.c)
+    'area4u_direct': 0x8F170,    # the setup's direct path: the destination is the next area (area4u.c)
     # seltas_shots.c: past GU's variant test (`cmp r0, #0; bne` skip) to its post, for the Desert Seltas / Queen
     'seltas_shot_a': 0xFD5328, 'seltas_shot_b': 0xFD613C, 'seltas_shot_c': 0xFD7F40, 'seltas_shot_d': 0xFD824C,
     'seltas_shot_e': 0xFD86F0, 'seltas_shot_q': 0xF987E0,
@@ -1053,13 +1062,15 @@ def monsters_c(stub=False):
         bgm = next((e.get('bgm_ids', [0])[0] for e in alloc.maps() if e['name'] == mp), 0)   # its own battle theme
         bgm_hash = zlib.crc32(alloc.battle_stqr_path(t['folder']).encode('ascii')) ^ 0xFFFFFFFF if bgm else 0
         climb = climb_rule(st)               # port.h climb_rule / climb_species / no_climb_walls (stage_alias.c)
-        out.append('    {"%s", %d, %d, 0x%x, 0x%x, %d, {%s}, {%s}, {%s}, %sf, %d, 0x%x, %d, {%s}, %d, routes_%d, %d, '
-                   '0x%x, 0x%x, %d, %d, {0x%x, 0x%x, 0x%x, 0x%x}, 0x%x, 0x%x},'
+        out.append('    {"%s", %d, %d, 0x%x, 0x%x, %d, {%s}, {%s}, {%s}, %sf, %d, 0x%x, %d, %d, {%s}, %d, routes_%d, '
+                   '%d, 0x%x, 0x%x, %d, %d, {0x%x, 0x%x, 0x%x, 0x%x}, 0x%x, 0x%x},'
                    % (mp, t['gu_stage'], t['folder'], sum(1 << a for a in st.get('hold_kobj_areas', [])),
                       sum(1 << (kk - 48) for kk in st.get('kinds', [])), len(st.get('maprec', [])),
                       ', '.join('%rf' % float(r[0]) for r in mr), ', '.join('%d' % r[1] for r in mr),
                       ', '.join('%d' % r[2] for r in mr), repr(float(st.get('wholemap_k', 0))), board.get(mp, 0),
-                      sum(1 << a for a in st.get('ceiling_areas', [])), int(bool(st.get('links'))),
+                      sum(1 << a for a in st.get('ceiling_areas', [])),
+                      int('ceiling_areas' in st),   # port.h has_ceiling: an empty list = no ceiling area (not the host's)
+                      int(bool(st.get('links'))),
                       ', '.join('0x%x' % v for v in links),
                       len(routes[mp]), k, data_maps.index(mp) if mp in data_maps else -1, bgm, bgm_hash,
                       int(bool(st.get('wall_bit26_4u'))), *climb, sum(1 << a for a in st.get('walk_areas', []))))
@@ -1146,8 +1157,8 @@ FILES_TABLE, FILEID_TABLE = 0x1732A68, 0x15A0CE0   # registry index -> manifest 
 
 def stage_alias_of(mp):
     """[stage] of map package mp, checked (module/stage_alias.c port_stages): besides the alias, a map may give the GU
-    monsters' area moves on it (ceiling_areas, links = [[area, area]...] direct exits: port.h),
-    4U's bit-26 wall rule for its 4U collision (wall_bit26_4u: stage_alias.c stage_bit26_c), its climb rule
+    monsters' area moves on it (ceiling_areas: absent = the host's mCeilingArea, [] = none, a list = those areas;
+    links = [[area, area]...] direct exits: port.h), 4U's bit-26 wall rule for its 4U collision (wall_bit26_4u: stage_alias.c stage_bit26_c), its climb rule
     (climb_species, no_climb_walls: climb_rule below, stage_alias.c "climb rule") and its areas with a rock ceiling,
     which no area move flies out of or into (walk_areas: stage_alias.c stage_walk_c)"""
     st = paths.package_toml(mp).get('stage')
@@ -1188,8 +1199,9 @@ def map_routes(mp):
     name: [area file kinds]}, alloc.ROUTE_FIELDS): each a GU monster's area file of its registry manifest -> the map's
     own copy at alloc.route_path, in its map_com arc (module/port.c route_c), port -1. Then [port_routes] = {ported arc
     name: {routes = a [routes] arc, monster_4u}}: the port's own file of each of that arc's kinds (its manifest field,
-    known only from its data file: port.c reads it at run time, file ID 0 here) -> the same copy; its donor must be that
-    GU monster (its files hold the donor's records for the map, the ports' area-file rule)"""
+    known only from its data file: port.c reads it at run time, file ID 0 here) -> the same copy, or with own = true
+    (its 4U data differ from that monster's) its own copy at alloc.route_path(port arc name, ...); its donor must be
+    that GU monster (its files hold the donor's records for the map, the ports' area-file rule)"""
     toml = paths.package_toml(mp)
     routes, ports = toml.get('routes', {}), toml.get('port_routes', {})
     assert routes or not ports, (mp, '[port_routes] name [routes] copies: the map has none')
@@ -1210,12 +1222,16 @@ def map_routes(mp):
     port = {m['em_id']: k for k, m in enumerate(MONSTERS)}
     for em, spec in sorted(ports.items()):          # after the GU routes: a manifest field still the donor's (data
         gu = spec['routes']                         # file not read) matches the donor's own route first
-        assert em_id(em) in port and gu in routes and set(spec) == {'routes', 'monster_4u'}, (mp, em, spec)
+        assert em_id(em) in port and gu in routes and set(spec) in ({'routes', 'monster_4u'},
+                                                                     {'routes', 'monster_4u', 'own'}), (mp, em, spec)
         m = MONSTERS[port[em_id(em)]]
         assert m['donor_index'] == pairs[em_id(gu)], (mp, em, 'its donor is not', gu)
         for kind in routes[gu]:
             h, gtype = next((hh, t) for _, hh, t, p, _, w in out if p < 0 and w == '%s %s' % (gu, kind))
-            out.append((0, h, gtype, port[em_id(em)], alloc.ROUTE_FIELDS[kind], '%s %s -> %s' % (em, kind, gu)))
+            if spec.get('own'):
+                h = zlib.crc32(alloc.route_path(em, kind, folder).encode('ascii')) ^ 0xFFFFFFFF
+            out.append((0, h, gtype, port[em_id(em)], alloc.ROUTE_FIELDS[kind], '%s %s -> %s' % (
+                em, kind, em + ' (own)' if spec.get('own') else gu)))
     return out
 
 
@@ -1419,19 +1435,21 @@ def main():
     open(os.path.join(OUT, 'gear_hooks.inc'), 'w').write(           # gear.c: one wrapper per table class hook
         ''.join('GEAR_HOOK(%s)\n' % l.split()[0] for l in open(_GEAR_HOOKS) if l.strip()))
 
+    objs = []
     mods = [os.path.join(paths.monster(p), 'module') for p in alloc.packages()]   # once per package
     incs = ['-I', OUT, '-I', HERE] + [a for d in mods for a in ('-I', d)]
     srcs = [os.path.join(HERE, f) for f in ('crt0.S', 'main.c', 'util.c', 'port.c', 'quest.c', 'items.c', 'gear.c',
                                             'notes.c', 'stage_alias.c', 'bgm.c', 'icons.c', 'save.c',
                                             'modsave.c', 'savefile.c', 'b0gate.c', 'shell.c', 'efx.c',
                                             'shellswap.c', 'nextact.c', 'frenzy.c', 'wystone.c',
-                                            'wystone_ui.c', 'se4u.c', 'itembox.c', 'equipbox.c')]
+                                            'wystone_ui.c', 'se4u.c', 'itembox.c', 'equipbox.c', 'area4u.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]
-    objs = [os.path.join(OUT, os.path.basename(path) + '.o') for path in srcs]
-    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as ex:   # run()'s exit comes out in source order
-        list(ex.map(lambda path, o: run('clang', *CFLAGS, *EXTRA_DEFINES, *incs, '-c', path, '-o', o), srcs, objs))
+    for path in srcs:
+        o = os.path.join(OUT, os.path.basename(path) + '.o')
+        run('clang', *CFLAGS, *EXTRA_DEFINES, *incs, '-c', path, '-o', o)
+        objs.append(o)
     elf = os.path.join(OUT, 'subsdk1.elf')
     win_src, win_obj = os.path.join(OUT, 'hookwin.S'), os.path.join(OUT, 'hookwin.S.o')
 

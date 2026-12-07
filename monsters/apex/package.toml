@@ -6,7 +6,18 @@ kind = "monster"
 title = "Apex"
 icon_4u = 122              # the installer's icon: 4U's red OUTBREAK icon of Apex quests (tools/ui_icons.py)
 # 0.0.4 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "0.0.4"          # bump on every published change of its files
+version = "0.0.5"          # bump on every published change of its files
+                           # (2026-12-06, area moves): its data file carries 4U's own exit / entry points of their area
+                           # moves (AR4U, tools/leave4u.py; core 4.1.0's module/area4u.c, older cores ignore it);
+                            # 0.0.5 also (area moves, 2026-12-06): Apex Gravios / Apex Deviljho on the Primal Forest
+                            # (map 13), Apex Diablos / Apex Seregios on the Dunes (map 5) from their 4U Apex ems' own
+                            # data (4U's one-hops 5 > 9 and 4 > 5 were missing, stay timers, routing;
+                            # tools/routes_native.py, the user's rule: every area change as in 4U); Apex Gravios /
+                            # Diablos / Deviljho own their area files now, file IDs after every shipped one
+                            # (NATIVE_LATE);
+                           # 0.0.5 (2026-12-06): area files rebuilt with their 4U hops as they are (no walk-overs:
+                           #        tools/routes_hm.py, user rule: no invented detours); Apex Tigrex em032_03 reads
+                           #        his own Sunken Hollow routes (sunken_hollow 0.4.5 [port_routes] own = true)
                            # 0.0.3 (4.0.1): Apex Deviljho's stomps (own copy of stomp family 04) and breath hits
                            # 0.0.2 (2026-11-30): + 11394 (4U m11018, Apex Tigrex on Sunken Hollow), requires
                            # sunken_hollow; items moved to 3079..3081 (the frenzy package's Wystones took

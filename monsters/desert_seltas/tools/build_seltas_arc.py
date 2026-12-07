@@ -119,6 +119,10 @@ ENTRIES = {
         sound=dict(name='em095', p4_wave='sound\\se\\em\\em095\\wave\\', p4_bank='sound\\se\\em\\em095\\snd_em095', p4_call='sound\\call\\em\\em095'),
         base_states=(0, 8),
         own_order=[0, 3, 4, 7, 8, 37, 17, 18, 21, 22, 12, 13, 33, 26, 28, 30, 46, 47, 48, 49, 50, 40, 42, 43, 41],
+        # her Ancestral Steppe (GU map 11, 4U stage 1) records from her 4U data (tools/routes_native.py, 2026-12-06:
+        # every area change as in 4U; GU's Seltas Queen and GU Diablos have no map-11 records): sleep 9 / eat 8 = uEm026
+        # slot 66 0x79953c on stage 1 (0x7995ac mov 9, 0x799620 mov 8, C)
+        native=[(1, [9], [8])],
         dt='em095'),
 }
 
@@ -817,11 +821,19 @@ def build(name):
         ents.append((path, gtype(k), data))
         own[k] = (path, gtype(k))
     import routes_seltas as routes       # their 4U area behaviour on GU's maps
-    P = routes.plans(name, reduced_4u(d4cmd, c['em'], img), rom, notes)
+    scripts = reduced_4u(d4cmd, c['em'], img)
+    P = routes.plans(name, scripts, rom, notes)
+    area = {}
     for k, kind in {40: 'area_link', 41: 'area_eat', 42: 'map_info', 43: 'area_select'}.items():
         build_file = {'area_link': routes.area_link_file, 'area_eat': routes.area_eat_file, 'map_info': routes.map_info_file,
                       'area_select': routes.area_select_file}[kind]
-        ents.append(('enemy\\%s\\%s' % (kind, c['ours']), gtype(k), build_file(gfile(k), rom, P, notes)))
+        area[kind] = build_file(gfile(k), rom, P, notes)
+    if c.get('native'):                  # maps neither GU's species nor GU Diablos has records of (tools/routes_native.py)
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        import routes_native
+        area, _ = routes_native.area_files(rom, c['em'], None, area, c['native'], c['gu'], notes, scripts=scripts)
+    for k, kind in {40: 'area_link', 41: 'area_eat', 42: 'map_info', 43: 'area_select'}.items():
+        ents.append(('enemy\\%s\\%s' % (kind, c['ours']), gtype(k), area[kind]))
         own[k] = ('enemy\\%s\\%s' % (kind, c['ours']), gtype(k))
 
     # ---- the shared GU files: everything but what ours replace and GU's model (MOD, MRL, textures)
