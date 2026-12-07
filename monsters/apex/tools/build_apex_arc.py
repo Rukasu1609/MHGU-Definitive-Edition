@@ -15,6 +15,8 @@ An Apex arc = its parent's arc (GU's emNNN_00 for 7, the Tidal Najarala port's e
   effects   the Apex MEF records 1027 / 1028 / 1030 (group = the 4U Apex em, files 100..102 in the 4U Apex arc, C) as
             PEL u list-2 records + 3000 (frenzy_arc.aura with groups), their EFLs and resources converted.
   AI        the parent's GU table with 4U's Apex blocks grafted in (tools/apex_ai.py).
+  motions   Apex Rajang / Diablos: 4U's Apex-only bank 4 (manifest field 8), its PSL (field 22) and PEL u list-1
+            records (bank4()); the other six Apex arcs carry only the base's banks (C).
   shells    Apex Deviljho: his own copies of GU Deviljho's stomp family em043_00_shell04 (the Apex kinds 1 / 2) and
             breath family em043_00_shell01 (the Apex mouth hit, the line's hit data) (tools/shots_apex.py; swapped in
             by the core's module/shellswap.c, module/apex_shells.c), their defs own files after the fields' (EXTRA).
@@ -40,7 +42,7 @@ sys.path.insert(0, HERE)
 import paths
 sys.path.insert(1, paths.GU_PY)
 from romfs import RomFS
-import alloc, arcpack, dt_convert, emc, emdata4u, frenzy_arc, guemu, gu_schema, portdata
+import alloc, arcpack, dt_convert, efl4u2gu, emc, emdata4u, frenzy_arc, guemu, gu_schema, lmt, portdata
 import apex_ai, items_apex, shots_apex
 
 # entry -> parent arc (GU id or port arc), 4U base em, 4U Apex em, GU em, the parent's variant (the alias)
@@ -58,7 +60,7 @@ APEX_MEF = (1027, 1028, 1030)     # group = the 4U Apex em in every Apex arc (C)
 FILES_TABLE, FILEID_TABLE = 0x1732A68, 0x15A0CE0
 T = dict(MOD=0x58A15856, MRL=0x2749C8A8, XFS=0x7CD0E77E, EMC=0x3AABBA02, PEL=0x5A525C16)
 # manifest fields that may hold an own file, in ID order (append only: IDs never move once shipped)
-OWN_ORDER = [0, 3, 17, 32, 33, 37, 40, 41, 42, 43, 16, 46, 47, 48, 49, 50]
+OWN_ORDER = [0, 3, 17, 32, 33, 37, 40, 41, 42, 43, 16, 46, 47, 48, 49, 50, 8, 22]
 # own files without a manifest field, IDs after the fields' (append only): an entry's shell family copies (the def's
 # file ID = the module's define, checked by shells_check)
 EXTRA = {'apex_deviljho': (shots_apex, [('AD_SHELL04_FILE', 'AD_FAM04_ID', shots_apex.FAM[0], shots_apex.SHELL_ID),
@@ -220,6 +222,70 @@ def emd_unmapped(e4b, e4a):
     return sorted(out.items())
 
 
+def bank4(sp, par, own_path, p4a, ents, pel, notes):
+    """4U's Apex-only motion bank 4 (an LMT _4 of the 4U Apex arc the base arc lacks: Rajang em019_4, Diablos em119_4)
+    -> (ents with it in, {manifest field: (path, type)}), or None. GU's classes still ask for these motions (C: uEm023_00
+    1/60 0x405 / 0x406 after 7/78 at G rank, the monster stood still in the floor without them; uEm007_00 0x418
+    d3c128, 0x425 d3c3c8, 0x419 / 0x41a d3d1ec), and the parents' field 8 is empty. The bank is copied as is (C: the 4U
+    model's bone IDs, parents and local positions = the parent GU model's, every bank-4 track bone in it); its
+    group-2 MEF ids go into PEL u list 1 (their EFLs converted) and a bank-4 PSL, the Blue Kut-Ku port's effects().
+    The sound call stays the parent's: GU's holds every bank-4 key of 4U's (C)."""
+    E = efl4u2gu
+    _, a4 = arc_4u(sp['e4a'])
+    _, b4 = arc_4u(sp['e4b'])
+    base = {d for p, t, d in b4 if t == E.T['LMT']}
+    lm = [(p, d) for p, t, d in a4 if t == E.T['LMT'] and p.endswith('_4') and d not in base]
+    if not lm: return None
+    assert len(lm) == 1 and par.man[8] == par.man[22] == -1, (sp, 'the parent has a bank 4 or its PSL now')
+    lpath, ldata = lm[0]
+    ids = sorted({r for a in E.lmt_events(ldata) if a and a[2] for r in a[2] if r})
+    recs = [r for p, t, d in a4 if t == E.T['MEF'] for r in E.mef_records(d) if r['id'] in ids]
+    assert sorted(r['id'] for r in recs) == ids, ('bank-4 MEF ids without one record', ids)
+    S = E.sources(p4a, [])
+    have = {(p, t) for p, t, _ in ents}
+    new, need, log = {}, set(), []
+    pel_recs = []
+    for r in recs:
+        assert r['kind'] in (1, 5), r                 # 5 = an em family, 1 = a common qe one (4U 0x390c70)
+        path = 'effect\\efl\\em\\em%03d\\em%03d_%03d' % (r['grp'], r['grp'], r['file']) if r['kind'] == 5 else \
+            E.GROUP_EFL[r['grp']] % r['file']
+        pel_recs.append(E.pel_record(path, r, S, motion=True))
+        if path in new or (path, E.T['EFL']) in have: continue
+        d4 = S[(path, E.T['EFL'])]
+        new[path] = E.hide_grey_models(E.convert_efl(d4, log), d4, log, E.CHUNK_MODELS)   # issue #6, every port
+        assert not E.check_efl(new[path])[1], path
+        need |= set(E.efl_paths(d4))
+    conv = {'TEX': {}, 'EAN': {}, 'MRL': {}, 'MOD': {}}
+    E.resources(S, need, conv, log, {})
+    assert not [l for l in log if 'MISSING' in l or 'NOT converted' in l], log
+    res = [(p, E.T[k], conv[k][p]) for k in ('TEX', 'EAN', 'MRL', 'MOD') for p in sorted(conv[k])]
+    res = [e for e in res if e[:2] not in have] + [(p, E.T['EFL'], d) for p, d in sorted(new.items())]
+    lists = E.pel_lists([d for p, t, d in ents if (p, t) == (pel, E.T['PEL'])][0])
+    n1, body1 = lists[1]
+    gu1, i = set(), 0
+    for _ in range(n1):
+        gu1.add(struct.unpack_from('<H', body1, i + 1 + body1[i] + 2 + 0x30)[0])
+        i += 1 + body1[i] + 2 + 160
+    assert not gu1 & set(ids), ('PEL u list-1 ids collide with GU\'s', sorted(gu1 & set(ids)))
+    pel_out = b'PEL\0' + struct.pack('<I', 15) + struct.pack('<I', lists[0][0]) + lists[0][1] + \
+        struct.pack('<I', n1 + len(pel_recs)) + body1 + b''.join(pel_recs) + struct.pack('<I', lists[2][0]) + lists[2][1]
+    psl_log = []
+    psl = E.build_psl(ldata, set(ids), psl_log)
+    assert not psl_log, psl_log
+    own_lmt = own_path(par.field(4)[0])[:-1] + '4'
+    own_psl = own_path(par.field(18)[0])[:-1] + '4'
+    out = []
+    for p, t, d in ents:
+        if (p, t) == (pel, E.T['PEL']):
+            out += res + [(p, t, pel_out), (own_lmt, E.T['LMT'], ldata), (own_psl, E.T['PSL'], psl)]
+        else:
+            out.append((p, t, d))
+    notes.append('motions bank 4: 4U %s (slots %s) in field 8, its PSL in field 22; MEF %s -> PEL u list 1 (%d EFLs, '
+                 '%d resources converted)' % (lpath, [i for i, o in enumerate(lmt.anims(ldata)) if o], ids, len(new),
+                                              len(res) - len(new)))
+    return out, {8: (own_lmt, E.T['LMT']), 22: (own_psl, E.T['PSL'])}
+
+
 def ai_table(entry, img=None, rom=None, parent=None):
     sp = SPECIES[entry]
     img = img or open(paths.GU_MAIN, 'rb').read()
@@ -279,6 +345,8 @@ def build(entry, img, rom, review):
             d = pel_out
         out.append((p, t, d))
     ents = out
+    b4 = bank4(sp, par, own_path, p4a, ents, pel, notes)
+    if b4: ents = b4[0]
     # ---- AI, tuning
     table, rep = ai_table(entry, img, rom, par)
     review += apex_ai.report_lines(entry, rep)
@@ -305,6 +373,7 @@ def build(entry, img, rom, review):
     for k in changed:
         assert k in fields or k == (stem, T['MRL']), '%s: changed file %s is no manifest field' % (entry, k)
     own = {fields[k]: (own_path(k[0]), k[1]) for k in changed if k in fields}
+    if b4: own.update(b4[1])
     ren = {k: own_path(k[0]) for k in changed}
     kept_parent = []
     renamed = [(ren.get((p, t), p), t, d) for p, t, d in ents]

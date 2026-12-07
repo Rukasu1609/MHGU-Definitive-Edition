@@ -3,7 +3,7 @@
  "id": "0x307",
  "registry_index": 157,
  "file_id_base": "0x10bc0",
- "file_count": 8,
+ "file_count": 10,
  "manifest": [
   {
    "field": 0,
@@ -60,7 +60,10 @@
   },
   {
    "field": 8,
-   "file_id": -1
+   "file_id": "0x10bc8",
+   "path": "enemy\\em007\\em007_03\\mot\\em007_03_4",
+   "type": "0x76820d81",
+   "source": "Apex (own)"
   },
   {
    "field": 9,
@@ -149,7 +152,10 @@
   },
   {
    "field": 22,
-   "file_id": -1
+   "file_id": "0x10bc9",
+   "path": "effect\\psl\\enemy\\em007\\em007_03\\mot\\em007_03_4",
+   "type": "0x254309c9",
+   "source": "Apex (own)"
   },
   {
    "field": 23,
@@ -378,6 +384,18 @@
    "path": "enemy\\hagi\\hagi_s4_em007_03",
    "type": "0x33a84e14",
    "path_hash": "0x1d6c3460"
+  },
+  {
+   "file_id": "0x10bc8",
+   "path": "enemy\\em007\\em007_03\\mot\\em007_03_4",
+   "type": "0x76820d81",
+   "path_hash": "0x17603d0d"
+  },
+  {
+   "file_id": "0x10bc9",
+   "path": "effect\\psl\\enemy\\em007\\em007_03\\mot\\em007_03_4",
+   "type": "0x254309c9",
+   "path_hash": "0x73409e7f"
   }
  ],
  "notes": [
@@ -405,6 +423,7 @@
   "apex aura: MEF 1030 -> PEL u list 2 record 4030, em119_100 element -1, joint -1, every 18 f",
   "apex aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
   "apex aura: MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
+  "motions bank 4: 4U enemy\\em119\\mot\\em119_4 (slots [20, 21, 24, 25, 26, 30, 31, 33, 34, 36, 37]) in field 8, its PSL in field 22; MEF [5, 500, 501, 512, 513, 4000, 4001, 4002, 4003, 4004, 4005] -> PEL u list 1 (5 EFLs, 3 resources converted)",
   "carves: apex_diablos field 50: parent table 0 = 4U body",
   "carves: apex_diablos field 50: parent table 1 = 4U tail",
   "carves: apex_diablos field 50: parent table 2 = 4U shiny",

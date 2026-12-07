@@ -3,7 +3,7 @@
  "id": "0x317",
  "registry_index": 153,
  "file_id_base": "0x10ac0",
- "file_count": 14,
+ "file_count": 16,
  "manifest": [
   {
    "field": 0,
@@ -54,7 +54,10 @@
   },
   {
    "field": 8,
-   "file_id": -1
+   "file_id": "0x10ace",
+   "path": "enemy\\em023\\em023_03\\mot\\em023_03_4",
+   "type": "0x76820d81",
+   "source": "Apex (own)"
   },
   {
    "field": 9,
@@ -140,7 +143,10 @@
   },
   {
    "field": 22,
-   "file_id": -1
+   "file_id": "0x10acf",
+   "path": "effect\\psl\\enemy\\em023\\em023_03\\mot\\em023_03_4",
+   "type": "0x254309c9",
+   "source": "Apex (own)"
   },
   {
    "field": 23,
@@ -405,6 +411,18 @@
    "path": "enemy\\hagi\\hagi_s4_em023_03",
    "type": "0x33a84e14",
    "path_hash": "0xe8cef057"
+  },
+  {
+   "file_id": "0x10ace",
+   "path": "enemy\\em023\\em023_03\\mot\\em023_03_4",
+   "type": "0x76820d81",
+   "path_hash": "0xd63f14c8"
+  },
+  {
+   "file_id": "0x10acf",
+   "path": "effect\\psl\\enemy\\em023\\em023_03\\mot\\em023_03_4",
+   "type": "0x254309c9",
+   "path_hash": "0xb21fb7ba"
   }
  ],
  "notes": [
@@ -437,6 +455,7 @@
   "apex aura: MEF 1030 -> PEL u list 2 record 4030, em112_100 element -1, joint -1, every 18 f",
   "apex aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
   "apex aura: MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
+  "motions bank 4: 4U enemy\\em019\\mot\\em019_4 (slots [5, 6, 7, 8]) in field 8, its PSL in field 22; MEF [46, 47, 48, 50] -> PEL u list 1 (3 EFLs, 11 resources converted)",
   "carves: apex_rajang field 50: parent table 0 = 4U body",
   "carves: apex_rajang field 50: parent table 1 = 4U shiny",
   "dttune: base HP 4500 -> 5000 (parent 4500 x 4U Apex 5000 / 4U base 4500; C: 4U etd +0x10)",
