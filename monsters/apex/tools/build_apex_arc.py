@@ -20,7 +20,8 @@ An Apex arc = its parent's arc (GU's emNNN_00 for 7, the Tidal Najarala port's e
             records (bank4()); the other six Apex arcs carry only the base's banks (C).
   shells    Apex Deviljho: his own copies of GU Deviljho's stomp family em043_00_shell04 (the Apex kinds 1 / 2) and
             breath family em043_00_shell01 (the Apex mouth hit, the line's hit data) (tools/shots_apex.py; swapped in
-            by the core's module/shellswap.c, module/apex_shells.c), their defs own files after the fields' (EXTRA).
+            by the core's module/shellswap.c, module/apex_shells.c), their defs own files after the fields' (EXTRA);
+            the stomps' kind-2 effect (GU Savage's record 70) in his PEL u list 2 (shots_apex.effects, CODE_FX).
             Apex Zinogre: his copy of GU Zinogre's em057_00_shell01 with the thunderbug orb and burst hits, and the
             orbs' effects in PEL u list 2 (tools/orbs_apex.py; posted by module/apex_orbs.c, CODE_FX).
   carves    the hagi files s0..s4 (manifest fields 46..50): the 4U Apex em's carve / shiny tables in the parent's
@@ -87,7 +88,7 @@ EXTRA = {'apex_deviljho': (shots_apex, [('AD_SHELL04_FILE', 'AD_FAM04_ID', shots
                           {'AZ_HDS_ORB': orbs_apex.HDS_ORB, 'AZ_HDS_BURST': orbs_apex.HDS_BURST,
                            'AZ_EFX_ORB': orbs_apex.EFX_ORB, 'AZ_EFX_BURST': orbs_apex.EFX_BURST})}
 # an entry's code-posted effects into PEL u list 2: f(4U Apex arc, ents, PEL u path, notes) -> ents
-CODE_FX = {'apex_zinogre': orbs_apex.effects}
+CODE_FX = {'apex_zinogre': orbs_apex.effects, 'apex_deviljho': shots_apex.effects}
 SHELL_TABLE_GOT = 0x48C404 + 0x13B1450   # GU shell table pointer (0x48c388: rows of 12 B {class, param DTI, file ID})
 HP = 0x38                         # dttune file offset of the base HP (u16; notes/data.md: obj+0x64 = 4U etd +0x10)
 REVIEW = os.path.join(MON, 'notes', 'ai-review.md')

@@ -13,9 +13,18 @@ the floats 0x102d870 / 0x102d8ac / 0x102d924 and sound 220 for kinds 0..2: recor
 radius 200 / 240 / 360 = GU's family-04 HDS entries 0..2 and HTS groups 0..2 (both already in GU's family), and
 0x102d870 = 1000 / 1200 / 1700 = the float at +40 of GU's sh file. So kind k = GU's kind-0 files with the sh float
 0x102d870[k] and the hit file's HDS entry k; GU Savage's sh001 / sh002 / hit001 / hit002 are those bytes (asserted).
-Effects: GU Savage's kind 2 posts PEL u record 70 (Savage's own EFL em043_05_002, an MHX file), which GU Deviljho's
-PEL u lacks; 4U's uShell026 has no effect per kind (S), so every kind posts Deviljho's record 60 (the ef000 bytes =
-Savage's ef001). Sound: the snd000 bytes (220, = Savage's snd001 / snd002).
+Effects (C): 4U's uShell026 posts none for kinds 0..2 (init 0xc7879c: sound 220 only; update 0xc78a2c: effect and
+sounds 212 / 205 for kinds 5..14 only; ctor 0xc794f0). 4U's stomp look comes from its motions 0x219 / 0x21a (set by
+0x80ebd0 for every kind): MEF 37 (em042_003) and 62 (em043_001, Savage's file, which only the Apex and Savage arcs
+carry). GU replaced those with its own effects: the PSL's list-1 record 203 (em043_00_003) and the shell's ef
+(cParam {list, id}), which GU's uShellEmBase04 (slot 87 0x400f44) posts once from the PEL u its def names, then
+moves with the shell. GU Savage converts the same 4U kinds (sh / hit / ShellInfo asserted above): kind 1 posts record
+60 (em043_00_004_s), kind 2 record 70 (its own em043_05_002_s) for the wave that runs to 1700 instead of 1000. Our
+kind 2 posted 60, the effect sized for kind 0, so the Apex big stomp's look ended before its hit (S, Discord report).
+Now both kinds take Savage's ef files, the def names his own PEL u (em043_03u), and effects() adds record 70 =
+Deviljho's 60 (Savage's 60 / 70 differ from it only in their height) on Savage's EFL. GU Deviljho's arc already
+holds every file that EFL uses. Not ported (S): 4U's MEF 62, em043_001 on both Apex stomp motions; GU has no
+conversion of that file. Sound: the snd000 bytes (220, = Savage's snd001 / snd002).
 
 Breath (em043_03_shell01, a copy of GU's family 01, row 212), C: 4U's breath 0x80f918(this, mode, 0, apex) ->
 0x817efc posts at frame 128 (96 for motions 0x21d / 0x227) uShell003 record 80, or 241 when Apex; GU's twin 0xe7cb10
@@ -34,7 +43,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 for _d in ('red_khezu', 'azure_rathalos', 'stygian_zinogre', 'tidal_najarala'):
     sys.path.insert(0, os.path.join(ROOT, 'monsters', _d, 'tools'))
-import arcpack                                      # noqa: E402 (tools/, on the path of build_apex_arc.py)
+import arcpack, efl4u2gu, paths                     # noqa: E402 (tools/, on the path of build_apex_arc.py)
+from romfs import RomFS                             # noqa: E402 (paths.GU_PY, on the path of build_apex_arc.py)
 import shots_em003_01 as rk                         # noqa: E402 (4U code: rk.code_4u, its base, rk.U003)
 import shots_em002_01 as ar                         # noqa: E402 (family def helpers)
 from build_em057_01_arc import hds_rule, hts_rule, rec_4u, vol_4u   # noqa: E402 (the em089 record rule)
@@ -48,6 +58,10 @@ KINDS = (1, 2)
 U026_REC, U026_VOL = 0x102d618, 0x102d5f0           # 4U uShell026 records (kind) / volume pointers
 U026_SH = 0x102d870                                 # 4U uShell026 float per kind = GU sh +40
 SH_AT, HIT_AT = 40, 0x14                            # GU sh float, hit file HDS entry
+EF_ID_AT = 413                                      # GU ef file: its PEL u record (cParam id)
+PEL_U = ('effect\\pel\\em\\em043_00u', 'effect\\pel\\em\\em043_03u')   # GU Deviljho's PEL u / his own (field 17)
+SAV_PEL = 'effect\\pel\\em\\em043_05u'
+REC_KIND0, REC_KIND2 = 60, 70                       # PEL u list-2 records of kinds 0 / 1 and of kind 2 (GU Savage)
 FAM01 = ('shell\\em\\em043_00_shell01\\em043_00_01', 'shell\\em\\em043_03_shell01\\em043_03_01')
 SHELL01_ID = 212                                    # GU shell table row of em043_00_shell01 (0xe75948, variant 0)
 KIND_MOUTH = 5                                      # his family-01 kind of 4U uShell003 241 (apex_shells.c)
@@ -82,6 +96,8 @@ def family(rom, gents, notes):
     assert ar.fup_ints(F[('_snd000', T_FUP)]) == [220, 1980], 'GU snd000 is not sound 220'
     sav = {(p, t): d for p, t, d in arcpack.read(rom.read(SAVAGE[0]))[1] if p.startswith(SAVAGE[1])}
     extra, slots = [], {}
+    ef0 = F[('_ef000', T_EF)]
+    assert struct.unpack_from('<i', ef0, EF_ID_AT)[0] == REC_KIND0, 'GU ef000 is not PEL u record 60'
     for k in KINDS:
         sh, hit = bytearray(sh0), bytearray(hit0)
         struct.pack_into('<f', sh, SH_AT, u4(code, U026_SH + 4 * k, '<f'))
@@ -92,12 +108,17 @@ def family(rom, gents, notes):
         slots[k] = ar.kind_object(objs[0], src, src, 0, k)
         assert slots[k] == ar.kind_object(ar.def_list(sav[(SAVAGE[1], T_SHELL)])[1][k], SAVAGE[1], src, k, k), \
             ('GU Savage ShellInfo %d' % k)
-        for s, T, data in (('ef', T_EF, F[('_ef000', T_EF)]), ('snd', T_FUP, F[('_snd000', T_FUP)]),
+        ef = sav[(SAVAGE[1] + '_ef%03d' % k, T_EF)]
+        assert ef[:EF_ID_AT] + ef[EF_ID_AT + 4:] == ef0[:EF_ID_AT] + ef0[EF_ID_AT + 4:] and \
+            struct.unpack_from('<i', ef, EF_ID_AT)[0] == (REC_KIND2 if k == 2 else REC_KIND0), ('GU Savage ef%03d' % k)
+        for s, T, data in (('ef', T_EF, ef), ('snd', T_FUP, F[('_snd000', T_FUP)]),
                            ('hit', T_FUP, bytes(hit)), ('sh', T_FUP, bytes(sh))):
             extra.append(('_%s%03d' % (s, k), T, data))
     d = ar.def_with(F[('', T_SHELL)], slots).replace(src.encode(), dst.encode())
+    assert d.count(PEL_U[0].encode() + b'\0') == 1
+    d = d.replace(PEL_U[0].encode() + b'\0', PEL_U[1].encode() + b'\0')     # his PEL u holds record 70 (effects())
     left = set(re.findall(rb'[ -~]*em043_0[0-9][ -~]*', d)) - set(re.findall(rb'[ -~]*em043_03[ -~]*', d))
-    assert left == {b'effect\\pel\\em\\em043_00u', b'sound\\pts\\em\\em043_00u', b'sound\\se\\em\\em043_00\\snd_em043_00'}, left
+    assert left == {b'sound\\pts\\em\\em043_00u', b'sound\\se\\em\\em043_00\\snd_em043_00'}, left
     files = []
     for p, t, data in fam[:-1]:
         assert b'em043' not in data and b'shell\\' not in data, p
@@ -106,9 +127,9 @@ def family(rom, gents, notes):
     files.append((dst, T_SHELL, d))
     named = set(x.decode() for x in re.findall(rb'shell\\[ -~]+', d))
     assert named <= {p for p, _, _ in files}, sorted(named - {p for p, _, _ in files})[:4]
-    notes.append('shell family %s: GU %s (row %d) + kinds %s = 4U uShell026 kinds (sh float, HDS entry), ef / snd of '
-                 'kind 0 (%d files, def %d -> %d bytes)' % (dst, src, SHELL_ID, list(KINDS), len(files),
-                                                            len(F[('', T_SHELL)]), len(d)))
+    notes.append('shell family %s: GU %s (row %d) + kinds %s = 4U uShell026 kinds (sh float, HDS entry), snd of kind '
+                 '0, ef = GU Savage\'s (PEL u %d / %d), def on his PEL u (%d files, def %d -> %d bytes)' % (
+                     dst, src, SHELL_ID, list(KINDS), REC_KIND0, REC_KIND2, len(files), len(F[('', T_SHELL)]), len(d)))
     return files
 
 
@@ -155,6 +176,50 @@ def family01(gents, notes):
                      dst, src, SHELL01_ID, KIND_MOUTH, HDS_MOUTH, HDS_LINE,
                      struct.unpack_from('<f', hts[4][0], 12)[0], len(files), len(F[('', T_SHELL)]), len(d)))
     return files
+
+
+def effects(p4a, ents, pel, notes):
+    """ents with kind 2's effect in (docstring: Effects): GU Savage's EFL of record 70 before the PEL u (path pel), and
+    record 70 = Deviljho's record 60 on that EFL appended to its list 2 (p4a unused: no 4U file)"""
+    E = efl4u2gu
+    assert pel == PEL_U[0], pel
+    sav = {(p, t): d for p, t, d in arcpack.read(RomFS(paths.GU_ROMFS).read(SAVAGE[0]))[1]}
+    have = {(p, t): d for p, t, d in ents}
+
+    def records(d):
+        n, body = E.pel_lists(d)[2]
+        out, i = {}, 0
+        for _ in range(n):
+            r = body[i:i + 3 + body[i] + 160]
+            out[struct.unpack_from('<H', r, len(r) - 160 + 0x30)[0]] = r
+            i += len(r)
+        return out
+    ours, theirs = records(have[(pel, E.T['PEL'])]), records(sav[(SAV_PEL, E.T['PEL'])])
+    assert REC_KIND2 not in ours and REC_KIND0 in ours
+    s60, s70, d60 = theirs[REC_KIND0][-160:], theirs[REC_KIND2][-160:], ours[REC_KIND0][-160:]
+    # Savage's 70 = its 60 but the id; its 60 = Deviljho's 60 but the height (pos y -60, Savage's own offset)
+    assert [i for i in range(160) if s70[i] != s60[i]] == [0x30] and \
+        [i for i in range(160) if s60[i] != d60[i]] == [6, 7], 'GU Savage records 60 / 70 changed'
+    efl = theirs[REC_KIND2][1:-162].decode('ascii')
+    rec = bytearray(d60)
+    struct.pack_into('<H', rec, 0x30, REC_KIND2)
+    rec = theirs[REC_KIND2][:-160] + bytes(rec)
+    assert (efl, E.T['EFL']) not in have
+    for name in E.efl_paths(sav[(efl, E.T['EFL'])]):    # its files: all in GU Deviljho's arc, the same bytes
+        got = sorted((t, d) for (p, t), d in have.items() if p == name)
+        assert got and got == sorted((t, d) for (p, t), d in sav.items() if p == name), name
+    lists = E.pel_lists(have[(pel, E.T['PEL'])])
+    n2, body2 = lists[2]
+    pel_out = b'PEL\0' + struct.pack('<I', 15) + b''.join(struct.pack('<I', n) + b for n, b in lists[:2]) + \
+        struct.pack('<I', n2 + 1) + body2 + rec
+    out = []
+    for p, t, d in ents:
+        if (p, t) == (pel, E.T['PEL']):
+            out.append((efl, E.T['EFL'], sav[(efl, E.T['EFL'])]))
+            d = pel_out
+        out.append((p, t, d))
+    notes.append('stomp kind 2: PEL u list 2 record %d = record %d on GU Savage\'s %s' % (REC_KIND2, REC_KIND0, efl))
+    return out
 
 
 def families(rom, gents, notes):
