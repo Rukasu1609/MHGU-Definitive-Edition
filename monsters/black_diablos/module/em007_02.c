@@ -251,6 +251,16 @@ static void diag(void *self)
     s_mot = mot;
 }
 
+/* 2/17 in GU slot 125's frame, for him and for Apex Diablos (her 4U 2/18 = 0x8cbbc4(1) = this + the Apex sand bursts
+ * 0x8d607c; monsters/apex/module/apex_acts.c makes her pick 2/17, Monoblos' em007_01_act_c sends it here) */
+int em007_02_dive(void *self)
+{
+    WORK(self)[8] = 0;                                       /* GU 0xd35e70 */
+    bd_2_17(self);
+    gu_tail(self);
+    return 1;
+}
+
 /* GU slot 125 0xd35e58 (from Monoblos' em007_01_act_c, the site's one hook): 1 = his port ran, GU's dispatch skipped */
 int em007_02_act(void *self)
 {
@@ -261,8 +271,5 @@ int em007_02_act(void *self)
         s_ported = 1;
         logf("bdport: em007_02 4U action 2/17 (charge dive) runs its port of 4U 0x8cbbc4");
     }
-    WORK(self)[8] = 0;                                       /* GU 0xd35e70 */
-    bd_2_17(self);
-    gu_tail(self);
-    return 1;
+    return em007_02_dive(self);
 }

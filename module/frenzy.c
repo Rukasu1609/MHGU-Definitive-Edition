@@ -15,8 +15,9 @@
  *  - frenzy_frame 0xadb3c (uEnemy update, every frame, every machine): timers, arming and the overcome request on the
  *    machine that controls the monster (EN_CONTROLLED), the material animations on every machine.
  *  - frenzy_pick 0x85a10 (the AI selector's setAction of an EMC pick, controller only: module/nextact.c): a pending
- *    frenzy swaps the pick for the start action. An attack pick (category 7) stands for 4U's in-combat (W+0x34c) and
- *    hunter range (0x91f8bc) tests (G); a pending Apex takes any pick in combat (REC_ALERT, header: Apex).
+ *    frenzy swaps the pick for the start action; an Apex pick of a number its GU class has no case for becomes its
+ *    base twin first (monsters/apex/module/apex_acts.c). An attack pick (category 7) stands for 4U's in-combat
+ *    (W+0x34c) and hunter range (0x91f8bc) tests (G); a pending Apex takes any pick in combat (REC_ALERT, header: Apex).
  *  - frenzy_act 0xa5cb0 (0xa5c40 before its slot-125 call, every machine): our two actions, which no GU class has:
  *    the start (1, ACT_START) plays the species' 4U start motions, the overcome (10, ACT_OVERCOME) runs the 4U topple
  *    script through GU's reaction runner 0xa134c (S: pair of 4U 0x9197c0, same script words; records with float blend
@@ -1345,6 +1346,7 @@ int frenzy_act_c(uint32_t *regs)
 #ifdef TEST_NEXT_ACTION
 int nextact_pick_c(uint32_t *regs);   /* module/nextact.c: one hook per site */
 #endif
+void apex_act_pick(uint32_t *regs);   /* monsters/apex/module/apex_acts.c: the same site */
 
 int frenzy_pick_c(uint32_t *regs)
 {
@@ -1352,6 +1354,7 @@ int frenzy_pick_c(uint32_t *regs)
 #ifdef TEST_NEXT_ACTION
     nextact_pick_c(regs);
 #endif
+    apex_act_pick(regs);                                /* an Apex pick GU's class has no case for -> its base twin */
     f = find((void *)regs[R0]);
     if (f && f->apex_pending && !f->apex) {   /* 4U 0x945e60 asks 0x94ca24 at every think, in combat -> kind 21 */
         uint8_t alert = REC(f->self)[REC_ALERT];

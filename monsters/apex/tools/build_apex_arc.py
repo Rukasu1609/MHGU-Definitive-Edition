@@ -14,7 +14,8 @@ An Apex arc = its parent's arc (GU's emNNN_00 for 7, the Tidal Najarala port's e
             six Virus entries and the aura (C, its MRL / PEL), so her model stays the port's.
   effects   the Apex MEF records 1027 / 1028 / 1030 (group = the 4U Apex em, files 100..102 in the 4U Apex arc, C) as
             PEL u list-2 records + 3000 (frenzy_arc.aura with groups), their EFLs and resources converted.
-  AI        the parent's GU table with 4U's Apex blocks grafted in (tools/apex_ai.py).
+  AI        the parent's GU table with 4U's Apex blocks grafted in (tools/apex_ai.py; HAND: placed by hand); the
+            build stops when an Apex part picks an action nothing runs (actions_check).
   motions   Apex Rajang / Diablos: 4U's Apex-only bank 4 (manifest field 8), its PSL (field 22) and PEL u list-1
             records (bank4()); the other six Apex arcs carry only the base's banks (C).
   shells    Apex Deviljho: his own copies of GU Deviljho's stomp family em043_00_shell04 (the Apex kinds 1 / 2) and
@@ -45,17 +46,31 @@ from romfs import RomFS
 import alloc, arcpack, dt_convert, efl4u2gu, emc, emdata4u, frenzy_arc, guemu, gu_schema, lmt, portdata
 import apex_ai, items_apex, shots_apex
 
-# entry -> parent arc (GU id or port arc), 4U base em, 4U Apex em, GU em, the parent's variant (the alias)
+# entry -> parent arc (GU id or port arc), 4U base em, 4U Apex em, GU em, the parent's variant (the alias), slot 125 of
+# the parent's GU class (vtable slot 125, the action dispatcher, C; Rajang's Apex parts pick no action, so none)
 SPECIES = {
     'apex_rajang': dict(parent='em023_00', e4b=19, e4a=112, gu_em=23, variant=0),
-    'apex_deviljho': dict(parent='em043_00', e4b=42, e4a=113, gu_em=43, variant=0),
-    'apex_zinogre': dict(parent='em057_00', e4b=48, e4a=114, gu_em=57, variant=0),
-    'apex_gravios': dict(parent='em005_00', e4b=40, e4a=115, gu_em=5, variant=0),
-    'apex_diablos': dict(parent='em007_00', e4b=99, e4a=119, gu_em=7, variant=0),
-    'apex_tidal_najarala': dict(parent='em068_01', e4b=93, e4a=120, gu_em=68, variant=1, port='tidal_najarala'),
-    'apex_tigrex': dict(parent='em032_00', e4b=11, e4a=121, gu_em=32, variant=0),
-    'apex_seregios': dict(parent='em077_00', e4b=88, e4a=122, gu_em=77, variant=0),
+    'apex_deviljho': dict(parent='em043_00', e4b=42, e4a=113, gu_em=43, variant=0, s125=0xE81B4C),
+    'apex_zinogre': dict(parent='em057_00', e4b=48, e4a=114, gu_em=57, variant=0, s125=0xF03620),
+    'apex_gravios': dict(parent='em005_00', e4b=40, e4a=115, gu_em=5, variant=0, s125=0xD31128),
+    'apex_diablos': dict(parent='em007_00', e4b=99, e4a=119, gu_em=7, variant=0, s125=0xD35E58),
+    'apex_tidal_najarala': dict(parent='em068_01', e4b=93, e4a=120, gu_em=68, variant=1, port='tidal_najarala',
+                                s125=0xF8903C),
+    'apex_tigrex': dict(parent='em032_00', e4b=11, e4a=121, gu_em=32, variant=0, s125=0xE37570),
+    'apex_seregios': dict(parent='em077_00', e4b=88, e4a=122, gu_em=77, variant=0, s125=0xFDE1A8),
 }
+# scripts placed by hand (tools/apex_ai.py "by hand")
+HAND = {'apex_zinogre': {(1, 20), (1, 31), (1, 57), (1, 80)}}
+ACTS_C = os.path.join(MON, 'module', 'apex_acts.c')   # the Apex picks remapped to their base twins
+# actions our module code runs where the parent's GU class has no case: (entry, cat, num) -> the code
+MODULE_ACTS = {('apex_diablos', 2, 17): 'monsters/black_diablos/module/em007_02.c em007_02_dive (4U 0x8cbbc4(0))',
+               # 4U 0x84383c(1, 7, 32): a backstep, then 7/32; GU's 2/72..80 are GU's own (0xef7108 / 0xef7588, C)
+               ('apex_zinogre', 2, 76): 'monsters/stygian_zinogre/module/em057_01_moves.c em057_01_apex_act '
+                                        '(its port of 4U 0x84383c)'}
+# Apex picks that still end at once (no GU case, no base twin, no port yet): listed in notes/ai-review.md
+ENDS_AT_ONCE = {('apex_diablos', 7, 55): '4U 0x8ce0a8(5, 0, 0, 0): kind 5, used by no base number; GU\'s twin '
+                                         '0xd3feb8 is never called with kind 5 and its kinds differ (C)'}
+BASE_END = (0xCA10C, 0xCA118)     # uFestaEnemy's end of an action no case runs (notes/port.md)
 APEX_MEF = (1027, 1028, 1030)     # group = the 4U Apex em in every Apex arc (C); 1028 = the Apex start (0x390f9c, C)
 FILES_TABLE, FILEID_TABLE = 0x1732A68, 0x15A0CE0
 T = dict(MOD=0x58A15856, MRL=0x2749C8A8, XFS=0x7CD0E77E, EMC=0x3AABBA02, PEL=0x5A525C16)
@@ -286,6 +301,103 @@ def bank4(sp, par, own_path, p4a, ents, pel, notes):
     return out, {8: (own_lmt, E.T['LMT']), 22: (own_psl, E.T['PSL'])}
 
 
+def _w(img, a):
+    return struct.unpack_from('<I', img, a)[0]
+
+
+def _b(img, a):
+    """target of the b / bl at a, else None"""
+    i = _w(img, a)
+    if (i & 0x0E000000) != 0x0A000000: return None
+    o = i & 0xFFFFFF
+    return a + 8 + 4 * (o - 0x1000000 if o & 0x800000 else o)
+
+
+def _switch(img, a):
+    """(table, max, default) of GU's jump-table switch at a (`cmp rX, #max; bhi default; lsl; add rY, pc, #4; ldr;
+    add pc`: every slot 125 and number dispatcher of the parent classes, C), None if a holds none"""
+    n = dflt = None
+    for k in range(0, 0x60, 4):
+        i = _w(img, a + k)
+        if n is None and (i & 0x0FF0F000) == 0x03500000:
+            r = (i >> 8 & 15) * 2
+            n = ((i & 0xFF) >> r | (i & 0xFF) << (32 - r)) & 0xFFFFFFFF
+        elif dflt is None and (i & 0xFF000000) == 0x8A000000:
+            dflt = _b(img, a + k)
+        elif n is not None and (i & 0x0FFF0FFF) == 0x028F0004:
+            return a + k + 12, n, dflt
+    return None
+
+
+def gu_case(img, s125, cat, num):
+    """1 = GU's class (slot 125 at s125) has a case for (cat, num), 0 = it ends the action at once, None = not decoded.
+    The category's entry tail-calls its number dispatcher (`b`) or calls it (`mov r0, r4; bl`); a number has no case
+    when its entry is the switch's default or code that reaches the base end 0xca10c / 0xca118 before any other call
+    or jump (C: Tigrex 7/86 0xe35c30, Diablos 7/48 0xd37ef8, Zinogre 2/76 0xef7d14)"""
+    sw = _switch(img, s125)
+    if not sw: return None
+    tab, n, _ = sw
+    if cat > n: return 0
+    e = (tab + _w(img, tab + 4 * cat)) & 0xFFFFFFFF
+    sub = _b(img, e + 4) if _w(img, e) == 0xE1A00004 else _b(img, e)
+    sw = sub and _switch(img, sub)
+    if not sw: return None
+    tab, n, dflt = sw
+    if num > n: return 0
+    t = (tab + _w(img, tab + 4 * num)) & 0xFFFFFFFF
+    if t == dflt: return 0
+    for k in range(0, 32, 4):
+        b = _b(img, t + k)
+        if b is None: continue
+        if b in BASE_END: return 0
+        if _w(img, t + k) >> 28 == 0xE or (_w(img, t + k) & 0x0F000000) == 0x0B000000: return 1
+    return 1
+
+
+def apex_twins():
+    """monsters/apex/module/apex_acts.c's rows: (entry, cat, Apex number) -> base twin number"""
+    src = open(ACTS_C, encoding='utf-8').read()
+    rows = re.findall(r'\{ APEX_(\w+)_EM_ID, (\d+), (\d+), (\d+) \}', src)
+    assert rows, 'no rows in %s' % ACTS_C
+    return {('apex_' + e.lower(), int(c), int(n)): int(b) for e, c, n, b in rows}
+
+
+def actions_check(entry, rep, img):
+    """every native action of the Apex parts in the table must run: a case in the parent's GU class (gu_case), or a
+    pick apex_acts.c remaps to a base twin that has one, or our module code (MODULE_ACTS); else the build stops
+    (ENDS_AT_ONCE: known open ones, listed). The motions those actions play are not checked: a handler picks them in
+    code, so no table names them. Report lines for notes/ai-review.md"""
+    sp, twins, out = SPECIES[entry], apex_twins(), []
+    for info in rep['same'] + rep['grafted'] + rep['hand']:
+        for cat, num in info['native']:
+            base = twins.get((entry, cat, num), num)
+            if (entry, cat, base) in MODULE_ACTS:
+                how = MODULE_ACTS[(entry, cat, base)]
+            else:
+                if 's125' not in sp:
+                    raise SystemExit('%s %s: its Apex part picks %d/%d: give SPECIES its parent class\'s slot 125 (s125)'
+                                     % (entry, info['script'], cat, num))
+                ok = gu_case(img, sp['s125'], cat, base)
+                if ok is None:
+                    raise SystemExit('%s %s: action %d/%d: slot 125 0x%x does not decode (gu_case); name the code that '
+                                     'runs it in MODULE_ACTS' % (entry, info['script'], cat, base, sp['s125']))
+                how = 'GU\'s case' if ok else None
+            if how and base != num:
+                out.append('  actions  %s %d/%d -> base twin %d/%d (module/apex_acts.c), %s' % (
+                    info['script'], cat, num, cat, base, how))
+            elif how and (entry, cat, num) in MODULE_ACTS:
+                out.append('  actions  %s %d/%d: %s' % (info['script'], cat, num, how))
+            elif not how and (entry, cat, num) in ENDS_AT_ONCE:
+                out.append('  OPEN     %s %d/%d ends at once: %s' % (info['script'], cat, num,
+                                                                     ENDS_AT_ONCE[(entry, cat, num)]))
+            elif not how:
+                raise SystemExit('%s %s: its Apex part picks action %d/%d, which the parent\'s GU class (slot 125 '
+                                 '0x%x) has no case for and no module code runs: port it (monsters/apex/module/'
+                                 'apex_acts.c, MODULE_ACTS) or leave the script out' % (entry, info['script'], cat,
+                                                                                      num, sp['s125']))
+    return sorted(set(out))
+
+
 def ai_table(entry, img=None, rom=None, parent=None):
     sp = SPECIES[entry]
     img = img or open(paths.GU_MAIN, 'rb').read()
@@ -296,7 +408,8 @@ def ai_table(entry, img=None, rom=None, parent=None):
     _, b4 = arc_4u(sp['e4b'])
     ca, cb = ([d for p, t, d in x if t == T['EMC']] for x in (a4, b4))
     assert len(ca) == len(cb) == 1 and ca == cb, '%s: 4U Apex AI table != the base\'s' % entry
-    return apex_ai.graft(ca[0], parent.data(37), lens, sp['e4b'], sp['e4a'], sp['gu_em'], sp['variant'])
+    return apex_ai.graft(ca[0], parent.data(37), lens, sp['e4b'], sp['e4a'], sp['gu_em'], sp['variant'],
+                         HAND.get(entry, ()))
 
 
 def shells_check(entry, img, fids):
@@ -349,7 +462,7 @@ def build(entry, img, rom, review):
     if b4: ents = b4[0]
     # ---- AI, tuning
     table, rep = ai_table(entry, img, rom, par)
-    review += apex_ai.report_lines(entry, rep)
+    review += apex_ai.report_lines(entry, rep) + actions_check(entry, rep, img)
     repl = {par.field(37): table}
     # ---- carves: the 4U Apex tables in the parent's hagi layout (tools/items_apex.py carves)
     hagi = items_apex.carves(entry, {k: par.data(k) for k in range(46, 51)}, rom, log=lambda n: notes.append('carves: ' + n))

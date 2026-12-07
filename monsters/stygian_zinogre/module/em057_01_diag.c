@@ -23,12 +23,14 @@ enum { R0 };
 #define MAX_LINES  3000u            /* a few minutes of fight (AI tests) */
 
 int em057_01_moves_run(void *self);   /* em057_01_moves.c: 1 = our handler ran, GU's dispatch is skipped */
+int em057_01_apex_act(void *self);    /* the same, for Apex Zinogre (the site's one hook) */
 
 int em057_01_act_c(uint32_t *regs)
 {
     static void *s_self;
     static uint32_t s_act, s_mot, s_lines;
     void *self = (void *)regs[R0];
+    if (FIELD(uint16_t, self, EN_ID) == APEX_ZINOGRE_EM_ID) return em057_01_apex_act(self);
     if (FIELD(uint16_t, self, EN_ID) != STYGIAN_ZINOGRE_EM_ID) return 0;
     em057_01_efx_frame(self);
     em057_01_ground_fx_frame(self);

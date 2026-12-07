@@ -22,6 +22,11 @@ Per script that holds Apex differences (group, index as 4U's; 4U and GU number t
   same      N == B: GU runs 4U's base script, so the Apex table takes A (A is GU's script + the Apex differences).
   grafted   N != B and the only Apex differences are 0x91 blocks: each block goes into GU's own script where its ELSE,
             with the 4U tokens around it, occurs exactly once (anchors of 1..8 tokens per side, smallest unique).
+  by hand   a script the arc builder names (build_apex_arc.py HAND), placed the maintainer's way: 4U's one Apex block
+            heads the script, its ELSE = 4U's whole base body, and GU's script is its leftover variant switch (op 0x92,
+            notes/apex-wystones.md A3) whose cases hold that body as GU changed it; the block goes around the body
+            GU runs for the alias variant (its case, else the switch's else: Zinogre's are `case 3 .. else ..`), so
+            the Apex takes 4U's Apex body, else GU's own.
   review    anything else (an Apex 0x46 case in a script GU changed, a block without a unique anchor, a GU script
             missing): GU's script is kept, the script is listed for the maintainer (notes/ai-review.md).
 Every script whose N != B is listed too (grafted or not), with the native actions (`00 cat num`) and script calls
@@ -115,20 +120,47 @@ def anchor(gt, before, body, after):
     return None
 
 
+def by_hand(gt, ta, tb, variant):
+    """GU tokens gt with A's one Apex block (tokens ta) around the variant's body in GU's head op-0x92 switch (module
+    doc, "by hand"). Asserted: the block heads A, B (tb) = its ELSE + A's tokens after it, GU = the switch + the same
+    tokens after it"""
+    (s0, e0, n0), = blocks(ta)
+    tail = ta[n0 + 1:]
+    assert s0 == 0 and tb == ta[e0 + 1:n0] + tail, 'by hand: the Apex block does not head the script'
+    assert gt[0][0] == VAR_SWITCH_GU and gt[0][1] == 0x00, 'by hand: GU\'s script does not open with a variant switch'
+    depth, b0, b1, end = 0, None, None, None
+    for i, t in enumerate(gt):
+        if t[0] != VAR_SWITCH_GU: continue
+        if t[1] == 0x00:
+            depth += 1; continue
+        if depth == 1 and b0 is not None and b1 is None: b1 = i
+        if depth == 1 and b0 is None and (t[1] == 0x02 or t[1] == 0x01 and int.from_bytes(t[2:], 'little') == variant):
+            b0 = i + 1                                  # the variant's case, else the switch's else (GU: first match)
+        if t[1] == 0xff:
+            depth -= 1
+            if not depth:
+                end = i; break
+    assert b0 is not None and b1 is not None and end is not None, 'by hand: no body for variant %d in GU\'s switch' % (
+        variant)
+    assert gt[end + 1:] == tail, 'by hand: GU\'s script differs from 4U\'s after the switch'
+    return gt[:b0] + ta[s0:e0 + 1] + gt[b0:b1] + [ta[n0]] + gt[b1:]
+
+
 def refs(toks):
     nat = sorted({(t[1], t[2]) for t in toks if t[0] == 0x00 and len(t) >= 3 and t[1] < 14})
     calls = sorted({t[1] for t in toks if t[0] == 0x14 and len(t) >= 2})
     return nat, calls
 
 
-def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant):
-    """(EMC bytes of the Apex table, report dict). u4 = 4U's table, gu = the parent's GU table"""
+def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant, hand=()):
+    """(EMC bytes of the Apex table, report dict). u4 = 4U's table, gu = the parent's GU table, hand = the (group,
+    index) scripts placed by hand (module doc)"""
     _, u4 = emc.parse(u4_bytes)
     ver, gu = emc.parse(gu_bytes)
     tok = lambda s: emc.tokens(s, lens)
     out = [list(g) for g in gu]
-    rep = dict(same=[], grafted=[], review=[], present=[], differs=[], blocks=0, apex_cases=0, calls_changed=[],
-               resolved=[], gu_em=gu_em)
+    rep = dict(same=[], grafted=[], hand=[], review=[], present=[], differs=[], blocks=0, apex_cases=0,
+               calls_changed=[], resolved=[], gu_em=gu_em, variant=variant)
     changed1 = set()                                    # group-1 scripts whose GU body differs from 4U's base one
     for k, s in enumerate(u4[1] if len(u4) > 1 else []):
         if k < len(gu[1]):
@@ -169,6 +201,10 @@ def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant):
                 out[gi][si] = A
                 rep['same'].append(info); continue
             rep['differs'].append(info['script'])
+            if (gi, si) in hand:
+                out[gi][si] = b''.join(by_hand(gt, ta, tok(B), variant))
+                assert bytes(b''.join(plain(tok(out[gi][si])))) == G
+                rep['hand'].append(info); continue
             if A_plain != B:
                 rep['review'].append(dict(info, why='an Apex em %d case in a script GU changed' % em4_apex)); continue
             tb = tok(B)
@@ -204,15 +240,16 @@ def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant):
 
 
 def report_lines(name, rep):
-    L = ['%s: %d Apex blocks, %d Apex em cases; same %d, grafted %d, already in GU %d, review %d' % (
-        name, rep['blocks'], rep['apex_cases'], len(rep['same']), len(rep['grafted']), len(rep['present']),
-        len(rep['review']))]
+    L = ['%s: %d Apex blocks, %d Apex em cases; same %d, grafted %d, by hand %d, already in GU %d, review %d' % (
+        name, rep['blocks'], rep['apex_cases'], len(rep['same']), len(rep['grafted']), len(rep['hand']),
+        len(rep['present']), len(rep['review']))]
     fmt = lambda i: '%s (%d blocks%s; native %s; calls %s%s)' % (
         i['script'], i['blocks'], ', Apex em case' if i['apex_case'] else '',
         ' '.join('%d/%d' % x for x in i['native']) or '-', ' '.join(map(str, i['calls'])) or '-',
         '; 4U-only ops %s' % ' '.join('%#x' % o for o in i['four_u_only']) if i['four_u_only'] else '')
     for i in rep['same']: L.append('  same     ' + fmt(i))
     for i in rep['grafted']: L.append('  grafted  ' + fmt(i) + ' [GU differs around it]')
+    for i in rep['hand']: L.append('  by hand  ' + fmt(i) + ' [around GU\'s variant-%d body]' % rep['variant'])
     for i in rep['review']: L.append('  REVIEW   ' + fmt(i) + ': ' + i['why'])
     for s, h in rep['calls_changed']: L.append('  calls    %s calls group-1 scripts GU changed: %s' % (s, h))
     if rep['resolved']: L.append('  em       GU em switches (op 0x91) resolved to em %s: %s' % (rep['gu_em'], ' '.join(rep['resolved'])))

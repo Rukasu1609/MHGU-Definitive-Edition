@@ -24,6 +24,7 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
 int em007_01_moves_run(void *self);                         /* em007_01_moves.c: his ported 4U actions */
 int em007_02_act(void *self);                               /* monsters/black_diablos/module/em007_02.c */
+int em007_02_dive(void *self);                              /* the same: his 2/17 port */
 
 static void diag(void *self);
 
@@ -32,6 +33,10 @@ int em007_01_act_c(uint32_t *regs)
     void *self = (void *)regs[R0];
     /* the site's one hook serves every uEm007_00 port: Black Diablos (variant 2) has his own code */
     if (FIELD(uint16_t, self, EN_ID) == BLACK_DIABLOS_EM_ID) return em007_02_act(self);
+    /* Apex Diablos' dive (monsters/apex/module/apex_acts.c): GU's Diablos has no 2/17 */
+    if (FIELD(uint16_t, self, EN_ID) == APEX_DIABLOS_EM_ID && FIELD(uint8_t, self, EN_ACT_CAT) == 2 &&
+        FIELD(uint8_t, self, EN_ACT_NUM) == 17)
+        return em007_02_dive(self);
     if (FIELD(uint16_t, self, EN_ID) != MONOBLOS_EM_ID) return 0;
     diag(self);
     return em007_01_moves_run(self);                       /* 1: his port ran, GU's dispatch is skipped */

@@ -5,10 +5,10 @@ the `00 cat num` actions and calls = the `14 nn` scripts of the Apex parts. "REV
 "grafted" ones carry the Apex blocks in GU's changed script.
 
 ```
-apex_rajang: 1 Apex blocks, 1 Apex em cases; same 0, grafted 1, already in GU 0, review 1
+apex_rajang: 1 Apex blocks, 1 Apex em cases; same 0, grafted 1, by hand 0, already in GU 0, review 1
   grafted  g0 s2 (1 blocks; native -; calls -) [GU differs around it]
   REVIEW   g0 s8 (0 blocks, Apex em case; native -; calls -): an Apex em 112 case in a script GU changed
-apex_deviljho: 7 Apex blocks, 0 Apex em cases; same 6, grafted 1, already in GU 0, review 0
+apex_deviljho: 7 Apex blocks, 0 Apex em cases; same 6, grafted 1, by hand 0, already in GU 0, review 0
   same     g0 s26 (1 blocks; native -; calls -)
   same     g1 s3 (1 blocks; native 7/6 7/49; calls 71)
   same     g1 s8 (1 blocks; native 7/7 7/50; calls 71)
@@ -16,19 +16,20 @@ apex_deviljho: 7 Apex blocks, 0 Apex em cases; same 6, grafted 1, already in GU 
   same     g1 s32 (1 blocks; native 2/13 7/48; calls -)
   same     g1 s73 (1 blocks; native 2/13 7/48; calls -)
   grafted  g0 s3 (1 blocks; native -; calls -) [GU differs around it]
-apex_zinogre: 9 Apex blocks, 9 Apex em cases; same 4, grafted 1, already in GU 0, review 6
+apex_zinogre: 9 Apex blocks, 9 Apex em cases; same 4, grafted 1, by hand 4, already in GU 0, review 2
   same     g0 s14 (1 blocks; native -; calls -)
   same     g1 s18 (1 blocks, Apex em case; native 7/66; calls 1)
   same     g1 s19 (1 blocks, Apex em case; native 7/87; calls 1)
   same     g1 s74 (1 blocks, Apex em case; native 7/87; calls 1)
   grafted  g0 s3 (1 blocks; native -; calls -) [GU differs around it]
+  by hand  g1 s20 (1 blocks, Apex em case; native 7/33; calls 1) [around GU's variant-0 body]
+  by hand  g1 s31 (1 blocks, Apex em case; native 2/76; calls 1) [around GU's variant-0 body]
+  by hand  g1 s57 (1 blocks, Apex em case; native 7/34; calls 1) [around GU's variant-0 body]
+  by hand  g1 s80 (1 blocks, Apex em case; native 2/80; calls 1) [around GU's variant-0 body]
   REVIEW   g0 s0 (0 blocks, Apex em case; native -; calls -): an Apex em 114 case in a script GU changed
-  REVIEW   g1 s20 (1 blocks, Apex em case; native 7/33; calls 1): no unique place in GU's script for a block (GU changed it)
-  REVIEW   g1 s31 (1 blocks, Apex em case; native 2/76; calls 1): no unique place in GU's script for a block (GU changed it)
-  REVIEW   g1 s57 (1 blocks, Apex em case; native 7/34; calls 1): no unique place in GU's script for a block (GU changed it)
-  REVIEW   g1 s80 (1 blocks, Apex em case; native 2/80; calls 1): no unique place in GU's script for a block (GU changed it)
   REVIEW   g21 s0 (0 blocks, Apex em case; native 1/40 1/43; calls -): GU has no g21 s0 (4U's group 21, absent from GU's tables: its natives are frenzy / Apex start actions, S; the core's start chain)
-apex_gravios: 18 Apex blocks, 19 Apex em cases; same 5, grafted 1, already in GU 0, review 6
+  actions  g1 s31 2/76: monsters/stygian_zinogre/module/em057_01_moves.c em057_01_apex_act (its port of 4U 0x84383c)
+apex_gravios: 18 Apex blocks, 19 Apex em cases; same 5, grafted 1, by hand 0, already in GU 0, review 6
   same     g1 s65 (1 blocks, Apex em case; native 2/3 7/79; calls -)
   same     g1 s66 (1 blocks, Apex em case; native 2/3 7/79; calls -)
   same     g1 s67 (1 blocks, Apex em case; native 2/3 7/79; calls -)
@@ -42,7 +43,7 @@ apex_gravios: 18 Apex blocks, 19 Apex em cases; same 5, grafted 1, already in GU
   REVIEW   g1 s72 (3 blocks, Apex em case; native 2/3 7/79; calls -): no unique place in GU's script for a block (GU changed it)
   REVIEW   g21 s0 (0 blocks, Apex em case; native 1/12 1/42 1/45 3/1 3/7; calls 25): GU has no g21 s0 (4U's group 21, absent from GU's tables: its natives are frenzy / Apex start actions, S; the core's start chain)
   em       GU em switches (op 0x91) resolved to em 5: g0 s2 g1 s0 g1 s6 g1 s8 g1 s74 g1 s75 g1 s78 g1 s79
-apex_diablos: 41 Apex blocks, 1 Apex em cases; same 13, grafted 1, already in GU 0, review 10
+apex_diablos: 41 Apex blocks, 1 Apex em cases; same 13, grafted 1, by hand 0, already in GU 0, review 10
   same     g1 s9 (2 blocks; native 7/50; calls 50)
   same     g1 s17 (2 blocks; native 7/48; calls 50)
   same     g1 s19 (3 blocks; native 7/50 7/51 7/52 7/53 7/54; calls 50)
@@ -83,11 +84,29 @@ apex_diablos: 41 Apex blocks, 1 Apex em cases; same 13, grafted 1, already in GU
   calls    g1 s74 calls group-1 scripts GU changed: [50]
   calls    g1 s75 calls group-1 scripts GU changed: [50]
   calls    g5 s1 calls group-1 scripts GU changed: [21]
-apex_tidal_najarala: 5 Apex blocks, 1 Apex em cases; same 2, grafted 1, already in GU 0, review 0
+  OPEN     g1 s47 7/55 ends at once: 4U 0x8ce0a8(5, 0, 0, 0): kind 5, used by no base number; GU's twin 0xd3feb8 is never called with kind 5 and its kinds differ (C)
+  actions  g1 s17 7/48 -> base twin 7/15 (module/apex_acts.c), GU's case
+  actions  g1 s19 7/50 -> base twin 7/16 (module/apex_acts.c), GU's case
+  actions  g1 s19 7/51 -> base twin 7/17 (module/apex_acts.c), GU's case
+  actions  g1 s19 7/52 -> base twin 7/18 (module/apex_acts.c), GU's case
+  actions  g1 s19 7/53 -> base twin 7/19 (module/apex_acts.c), GU's case
+  actions  g1 s19 7/54 -> base twin 7/20 (module/apex_acts.c), GU's case
+  actions  g1 s21 7/48 -> base twin 7/15 (module/apex_acts.c), GU's case
+  actions  g1 s22 7/48 -> base twin 7/15 (module/apex_acts.c), GU's case
+  actions  g1 s47 7/48 -> base twin 7/15 (module/apex_acts.c), GU's case
+  actions  g1 s51 7/48 -> base twin 7/15 (module/apex_acts.c), GU's case
+  actions  g1 s69 7/50 -> base twin 7/16 (module/apex_acts.c), GU's case
+  actions  g1 s70 7/56 -> base twin 7/43 (module/apex_acts.c), GU's case
+  actions  g1 s71 7/49 -> base twin 7/40 (module/apex_acts.c), GU's case
+  actions  g1 s73 7/50 -> base twin 7/16 (module/apex_acts.c), GU's case
+  actions  g1 s74 7/56 -> base twin 7/43 (module/apex_acts.c), GU's case
+  actions  g1 s75 7/49 -> base twin 7/40 (module/apex_acts.c), GU's case
+  actions  g1 s9 7/50 -> base twin 7/16 (module/apex_acts.c), GU's case
+apex_tidal_najarala: 5 Apex blocks, 1 Apex em cases; same 2, grafted 1, by hand 0, already in GU 0, review 0
   same     g0 s14 (1 blocks; native 2/41 2/45; calls 2 56)
   same     g0 s15 (1 blocks; native 2/41 2/45; calls 2 56)
   grafted  g0 s18 (3 blocks, Apex em case; native -; calls -) [GU differs around it]
-apex_tigrex: 13 Apex blocks, 1 Apex em cases; same 11, grafted 0, already in GU 0, review 2
+apex_tigrex: 13 Apex blocks, 1 Apex em cases; same 11, grafted 0, by hand 0, already in GU 0, review 2
   same     g0 s3 (2 blocks; native -; calls -)
   same     g1 s11 (1 blocks; native 7/88; calls -)
   same     g1 s12 (1 blocks; native 7/86; calls -)
@@ -101,7 +120,17 @@ apex_tigrex: 13 Apex blocks, 1 Apex em cases; same 11, grafted 0, already in GU 
   same     g6 s0 (1 blocks; native 7/86; calls -)
   REVIEW   g0 s6 (1 blocks; native -; calls -): no unique place in GU's script for a block (GU changed it)
   REVIEW   g21 s0 (0 blocks, Apex em case; native 1/51 1/54; calls -): GU has no g21 s0 (4U's group 21, absent from GU's tables: its natives are frenzy / Apex start actions, S; the core's start chain)
-apex_seregios: 5 Apex blocks, 0 Apex em cases; same 0, grafted 1, already in GU 0, review 2
+  actions  g1 s11 7/88 -> base twin 7/0 (module/apex_acts.c), GU's case
+  actions  g1 s12 7/86 -> base twin 7/6 (module/apex_acts.c), GU's case
+  actions  g1 s21 7/86 -> base twin 7/6 (module/apex_acts.c), GU's case
+  actions  g1 s22 7/86 -> base twin 7/6 (module/apex_acts.c), GU's case
+  actions  g1 s36 7/86 -> base twin 7/6 (module/apex_acts.c), GU's case
+  actions  g1 s38 7/87 -> base twin 7/15 (module/apex_acts.c), GU's case
+  actions  g1 s63 7/86 -> base twin 7/6 (module/apex_acts.c), GU's case
+  actions  g1 s67 7/86 -> base twin 7/6 (module/apex_acts.c), GU's case
+  actions  g1 s73 7/86 -> base twin 7/6 (module/apex_acts.c), GU's case
+  actions  g6 s0 7/86 -> base twin 7/6 (module/apex_acts.c), GU's case
+apex_seregios: 5 Apex blocks, 0 Apex em cases; same 0, grafted 1, by hand 0, already in GU 0, review 2
   grafted  g0 s2 (1 blocks; native -; calls -) [GU differs around it]
   REVIEW   g0 s13 (3 blocks; native -; calls -): no unique place in GU's script for a block (GU changed it)
   REVIEW   g1 s25 (1 blocks; native 2/49 2/50; calls -): no unique place in GU's script for a block (GU changed it)
