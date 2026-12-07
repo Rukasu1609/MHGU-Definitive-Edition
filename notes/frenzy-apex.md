@@ -214,7 +214,7 @@ ptr +0x18 move speed table; f32 +0x1c move speed cap; ptr +0x20 attack speed tab
   infection ends; an infected hunter takes +0.25 x v from a virus hit. GU attack records keep 4U's "can infect" mark
   (byte 0x13 bit 6) on 28 of the 29 species; Deviljho's GU records have none (52 of 90 in 4U). GU attackEx has no
   promotion: one hook sets bit 3 (the Magalas' infecting bit) when bit 6 is set and the monster is frenzied / Apex.
-  Open: the writer of the hit's virus value (player +0x3246).
+  The hit's virus value: player +0x3246 = the attack slot's +80, written by 0x175ff4 at 0x176944 (C).
 - **No monster frenzy state** in GU (no W+0x53a counterpart, as far as read). GU's op 0x80 handler (0xc9b58) always
   takes the ELSE branch. GU's own EMC tables keep 4U's op 0x80 blocks for 22 of the 29 GU species (same counts as 4U);
   Congalala, Tetsucabra, Basarios, Gravios and Diablos have none, Zamtrios 4 of 5 (counted per table). GU's tables hold
@@ -399,8 +399,17 @@ created only by uEm028 (Gore, Shagaru, Chaotic Gore), and no 4U poster for a fre
   for Shagaru), on_ground 0: the ground under the point from 500 above via 0x183ad0, none if it is more than 500
   below).
 - The hunter (C): its tick 0x2a49c0 asks 0x6a008 whether it stands in a registered area of its map area (x / z within
-  the radius, y within 100); then it sets +0x2850 bit 28 and, if infected (+0x2990 > 0), its virus timer runs down
-  faster (0x2f4734). The area infects nobody itself; the bit's other readers were not traced (G).
+  the radius, y within 100); then it sets +0x2850 bit 28 and, while its overcome bonus runs (+0x2990 > 0: 3600 f set
+  by the overcome 0x2f58b4), that bonus runs down faster (0x2f4734). GU's area infects nobody itself; the bit's other
+  readers were not traced (G).
+- Hunter virus fields (C, GU 0x2f4648 = 4U 0xb24414): +0x2984 s16 gauge (0 clean, 1..100 infected, filled by the
+  tick: +1 each time the +0x2994 timer runs out); at 100 the virus holds for +0x2988 frames (3600, 2880 with skill
+  check 25); +0x298c / +0x298e the clear gauge and its max (the overcome 0x2f58b4 lowers +0x298c; at 0 the gauge and
+  +0x2988 are cleared, +0x2990 = 3600, max + 20 up to 200). An infecting hit (attack slot +0x48 bit 27) writes the
+  attack's status value (slot +80) to the hunter's +0x3246 (0x175ff4 at 0x176944); GU's hit apply 0x2f38f8 (=
+  4U 0xb37fe0, which calls 0xb24414(player, 1) there) inlines 0x2f4648's seed (gauge 1, +0x298c = +0x298e, +0x2994 =
+  108) when the gauge is 0 and neither +0x2988 nor +0x2990 runs, then an extra fill for 600 f (+0x2998, +0x29a0 =
+  value / 2, +0x299c) and, during the bonus, +0x2990 -= 0.25 x value x k.
 - Not the patch: family-01 kinds 12 / 13 (posted beside some of the areas, effects 31 / 30 of PEL c = cm200_040, no
   infect bit, HDS byte 0x1c 10), family-01 kinds 2..11 (eruptions and the line explosions), family 03 (the shells
   that lay an area at their end).
@@ -420,6 +429,16 @@ created only by uEm028 (Gore, Shagaru, Chaotic Gore), and no 4U poster for a fre
 - Multiplayer: every machine runs the rule from the synced action changes and frenzy state (action message byte 19)
   and keeps its own manager, so an area acts on the hunters local to each machine. The gap timer runs per machine, so
   an area right at its end may be laid on one machine only (G). Untested in game, LDN untested.
+- Infection (a second addition, the maintainer's decision of 2026-12-07: "stand in one, it infects you"): our areas
+  (not Gore's) infect a clean hunter. module/frenzy.c patch_infect, every frame while an area of ours lives: the
+  local hunter ([[0x2126f48]+0x58]) with gauge 0, in the area by 0x6a008's own test on our record (map area, y within
+  100, x / z within the radius; registered in the manager or not), past the tick's gate (hunter vt 0x270 == 0) gets
+  GU's 0x2f4648(hunter, 1): the seed an infecting hit gives, without the hit's extra fill (no attack, no status
+  value). Once per area: a hunter cured inside it is not infected again by it. Nothing while the virus holds or the
+  overcome bonus runs (0x2f4648's own guards, as a hit's seed). The fill follows from the fields as after a hit (C:
+  the tick), the HUD icon too (S: the gauge's readers were not traced). Multiplayer: each machine infects only its local hunter (each machine has the area, above); that the
+  virus state of a hunter belongs to its own machine is assumed (S), not traced. Log: `frenzy: <id> virus patch
+  infected the local hunter`. Untested in game.
 
 ## Music
 ### 4U

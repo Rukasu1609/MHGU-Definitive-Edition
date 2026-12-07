@@ -2,6 +2,10 @@
  * 4U uShell044 subtypes 5..9 (DTI 0x10bc1d0, the class of Stygian's pillar, em057_01_shell.c) and of the uShell003 207
  * burst they leave, on the core shell framework (module/shell.h, as apex_shells.c), with their poster from the orb
  * family 0x84c280 (GU efa930; the hooks are Stygian's, em057_01_posts.c, which hand Apex Zinogre to apex_zinogre_orbs).
+ * GU reaches efa930 only from variant 0's 7/211..7/213; his thunderbug shots 7/33 34 66 87 (every Apex block's
+ * natives) run f00c6c, a 5-step twin with the same two posts f03708(this, r8, 0 / 1) at frame 88 (0xf00d74) / 58
+ * (0xf00e64), r4 = this (C): apex_zinogre_shot1 / 2 below hook them the same way. The poster takes the aim, sound and
+ * angles from the unit (target slots, work+0x18), so it serves both functions unchanged.
  * Data: tools/orbs_apex.py (his em057_03_shell01, PEL u list-2 records). C = read in code, S = strong, G = guess.
  * 4U = MH4U v1.1, GU = MHGU 1.4.
  *
@@ -532,3 +536,13 @@ int apex_zinogre_orbs(void *self, uint32_t step)
     if (charged) orb_post(self, step ? 3 : 0, ofs, ang);
     return 1;
 }
+
+/* GU f00c6c 0xf00d50 / 0xf00e40 (r4 = this; atFrame 88 / 58 was true): MID_EXIT 0xf00d78 / 0xf00e68 = the `b` after
+ * GU's post, where its other variants go too */
+static int shot(uint32_t *regs, uint32_t step)
+{
+    void *self = (void *)regs[4];
+    return FIELD(uint16_t, self, EN_ID) == APEX_ZINOGRE_EM_ID ? apex_zinogre_orbs(self, step) : 0;
+}
+int apex_zinogre_shot1_c(uint32_t *regs) { return shot(regs, 0); }
+int apex_zinogre_shot2_c(uint32_t *regs) { return shot(regs, 1); }

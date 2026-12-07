@@ -198,6 +198,8 @@ HOOKS = [
     ('em057_01_vparams', 0xEFA930),  # orb family efa930 (= 4U 0x84c280) entry: keeps its 4U parameters, then mid hooks
     ('em057_01_volley1', 0xEFAA6C),  # at its frame-88 / frame-58 posts (GU posts no orb for variant 1): Stygian's orbs
     ('em057_01_volley2', 0xEFAAB4),  # (em057_01_posts.c, em057_01_shell046.c); Apex Zinogre's too (apex_orbs.c)
+    ('apex_zinogre_shot1', 0xF00D50),  # the same two posts in f00c6c, efa930's twin that runs his thunderbug shots
+    ('apex_zinogre_shot2', 0xF00E40),  # 7/33 34 66 87: Apex Zinogre's orbs (apex_orbs.c)
     ('em057_01_psl', 0x70028),     # uFestaEnemy slot 75 PSL post (uEm057_00's too): 4U's ground set for variant 1 (_efx.c)
     ('em005_01_beam', 0xD2E3EC),   # uEm004_00 beam handler d2e0b4, step 1 every frame: 4U Black Gravios' heat burst
                                    # (monsters/black_gravios/module/em005_01_beam.c)
@@ -467,6 +469,7 @@ MID_EXIT = {
     'em005_01_laser': 0xD2DFE8,  # b 0xd2e03c: GU's laser shell not posted (4U's capsule instead, em005_01_shell016.c)
     # apex_orbs.c: past GU's orb post f03708 (kind 0) when Apex Zinogre posts 4U's kind 5 instead
     'em057_01_volley1': 0xEFAA94, 'em057_01_volley2': 0xEFAADC,
+    'apex_zinogre_shot1': 0xF00D78, 'apex_zinogre_shot2': 0xF00E68,
     'intruder_came': 0x3A1814,   # ldrb r0, [r8, #0x55]: GU's intruder count skipped, the second intruder armed
     # seltas_shots.c: past GU's variant test (`cmp r0, #0; bne` skip) to its post, for the Desert Seltas / Queen
     'seltas_shot_a': 0xFD5328, 'seltas_shot_b': 0xFD613C, 'seltas_shot_c': 0xFD7F40, 'seltas_shot_d': 0xFD824C,
@@ -685,6 +688,9 @@ if 'MOTION_GUARD' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: 
     MID_EXIT['motion_guard'] = 0x88F4D4  # add r7, r7, #1: the update loop's next material, this one not evaluated
 if 'TEST_HEAP_LOG' in os.environ.get('GOG_DEFINES', '').split():   # test: the low-water mark of sEquipBox's heap
     HOOKS += [('heap_alloc', 0x7BC00C)]                               # MtScalableAllocator's allocation (equipbox.c)
+if 'TEST_FRENZY' in os.environ.get('GOG_DEFINES', '').split():   # test: Apex Rajang's unseen rock (its logs)
+    HOOKS += [('apex_rock_event', 0xDE5578),   # Rajang slot 129's event 57 (monsters/apex/module/apex_shells.c)
+              ('shellswap_made', 0x48C684)]    # the shell request's success path, r8 = the shell (shellswap.c)
 if 'TEST_QUEST_RANK' in os.environ.get('GOG_DEFINES', ''):   # test: Stygian's quests at that rank (em057_01_ai.c)
     HOOKS += [('em057_01_rank', 0x3A8D68)]                   # GU quest rank getter (4U 0x69ae70)
 # test TEST_NEXT_ACTION (the AI's next pick from tools/nextact.py): its nextact_pick_c runs from frenzy_pick's hook on

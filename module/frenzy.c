@@ -180,8 +180,8 @@
  * his attacks at a point near his body (on_ground 1, the point as given) and his family-03 shells' ends (0xfc62dc ->
  * 0xfc39b4: radius 400, life 600, on_ground 0: the ground under the point, found from 500 above and at most 500 below
  * by 0x183ad0, or none). The hunter (tick 0x2a49c0 -> 0x6a008, C): in a registered area of its map area (within the
- * radius in x / z, within 100 in y), it sets +0x2850 bit 28 and, when infected (+0x2990 > 0), its virus timer runs
- * down faster (0x2f4734): the area itself infects nobody (the field meanings: notes/frenzy-apex.md, GU side).
+ * radius in x / z, within 100 in y), it sets +0x2850 bit 28 and, while its overcome bonus runs (+0x2990 > 0: 3600 f
+ * from an overcome, 0x2f58b4), that bonus runs down faster (0x2f4734): GU's area itself infects nobody.
  * The rule as coded (stand-ins, labelled): when an attack action (category 7) of a frenzied or Apex monster ends (the
  * next action starts; not into our start / overcome / Apex actions, not dead), one area at its position, on the
  * ground found as 0xfc3764's on_ground 0 does (a monster higher than 500 above it lays none), PATCH_RADIUS /
@@ -193,7 +193,20 @@
  * synced action changes and frenzy state (action message byte 19) and keeps its own manager slots, so the area acts on
  * the hunters local to each machine; when both manager slots are taken (Gore's or another monster's areas), the area
  * shows and does nothing (GU ignores 0x69f8c's answer too; logged). An arc without the copy (a port's) lays none
- * (logged). Untested in game. */
+ * (logged).
+ * Infection, a SECOND LABELLED ADDITION (the maintainer's decision of 2026-12-07: "stand in one, it infects you"):
+ * patch_infect seeds a clean hunter (virus gauge +0x2984 == 0) standing in one of OUR areas, once per area, with GU's
+ * own infection function 0x2f4648(hunter, 1) (= 4U 0xb24414, C: the same gauge / guards), which 4U's hit apply 0xb37fe0
+ * calls for an infecting hit and GU's twin 0x2f38f8 inlines (0x2f3b90..0x2f3bf8: the same writes, C): gauge 1, clear
+ * gauge +0x298c = its max +0x298e, gauge tick +0x2994 = 108; nothing while the virus holds (+0x2988 > 0) or the
+ * overcome bonus runs (+0x2990 > 0). Not the hit's extra fill (+0x2998 / +0x29a0 / +0x299c from the attack's status
+ * value, attack slot +80: 0x175ff4 writes it to +0x3246 at 0x176944; an area has none). The rest follows those
+ * fields as after a hit (C: the tick fills the gauge; S: the HUD icon, whose gauge readers were not traced). The test is
+ * 0x6a008's on our record (map area, y within 100, x / z within the radius) behind the tick's own gate (hunter vt
+ * 0x270 == 0, 0x2a50bc), not the manager's slots: an unregistered area infects too. Multiplayer: every machine has the
+ * area and tests only its local hunter ([[0x2126f48]+0x58], as wystone.c), so each hunter is infected by its own
+ * machine (S: GU's hunter virus state is the owning machine's; not traced which machine applies a hit's). Untested in
+ * game. */
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
@@ -768,6 +781,7 @@ static struct { uint32_t t0; float dist, last[2]; } s_walk[FRZ_N];
 /* the virus patches' state per s_frz entry (header: Virus patches; outside struct frz too), reset at frenzy_dtor */
 static struct {
     uint8_t cat, live;          /* the action's category, s_area's record registered (1) or not */
+    uint8_t infected;           /* the local hunter was infected by this area (patch_infect) */
     uint16_t serial;            /* the action last seen (EN_ACT_SERIAL) */
     float gap;
 } s_patch[FRZ_N];
@@ -1196,6 +1210,11 @@ typedef int (*area_reg_t)(void *mgr, void *rec);
 #define areaAdd        FN(area_reg_t, 0x69f8c)            /* 1 = a free manager slot took it */
 #define areaRemove     FN(area_reg_t, 0x69fc8)
 #define GU_UNIT_MGR    (*(void **)MAIN(0x1851fe0))        /* GOT 0x1838bc0 */
+#define PL_POS         0xe0         /* float x, y, z: the hunter position 0x6a008 tests */
+#define PL_VIRUS       0x2984       /* s16 virus gauge: 0 clean, 1..100 infected (the HUD icon), 100 -> the virus */
+#define PL_VT_NOAREA   0x270        /* nonzero: the hunter tick skips its area test (0x2a50bc) */
+typedef void (*virus_add_t)(void *pl, int32_t n);
+#define virusAdd       FN(virus_add_t, 0x2f4648)
 
 /* GU 0xfb2490: the effect stops, the end record at the point, out of the manager */
 static void patch_end(struct frz *f, void *self)
@@ -1228,6 +1247,7 @@ static void patch_lay(struct frz *f, void *self)
         return;
     }
     if (s_patch[f - s_frz].live) patch_end(f, self);
+    s_patch[f - s_frz].infected = 0;
     *a = (struct virus_area){ .serial = 0, .area = area, .pos = { v[0], y, v[2], 0.0f }, .radius = PATCH_RADIUS,
                               .life = PATCH_LIFE };
     for (int k = 0; k < 3; k++) a->ang[k] = FIELD(uint32_t, self, 0xfe8 + 4 * k);
@@ -1240,6 +1260,24 @@ static void patch_lay(struct frz *f, void *self)
              reg ? "registered" : "not registered: both manager slots taken (it shows and does nothing)");
 }
 
+/* the addition (header: Virus patches, Infection): a clean local hunter in our area gets GU's infection */
+static void patch_infect(struct frz *f)
+{
+    typeof(s_patch[0]) *q = &s_patch[f - s_frz];
+    struct virus_area *a = &s_area[f - s_frz];
+    uint8_t *root = *(uint8_t **)PLAYER_ROOT, *pl = root ? *(uint8_t **)(root + 0x58) : 0;
+    if (q->infected || !pl || FIELD(int16_t, pl, PL_VIRUS) != 0 || FIELD(uint8_t, pl, UNIT_AREA) != a->area) return;
+    float dx = FIELD(float, pl, PL_POS) - a->pos[0], dy = FIELD(float, pl, PL_POS + 4) - a->pos[1],
+          dz = FIELD(float, pl, PL_POS + 8) - a->pos[2];
+    if (dy > 100.0f || dy < -100.0f || dx * dx + dz * dz >= a->radius * a->radius) return;
+    if (((int (*)(void *))(*(uint32_t **)pl)[PL_VT_NOAREA / 4])(pl)) return;
+    virusAdd(pl, 1);
+    if (FIELD(int16_t, pl, PL_VIRUS) == 0) return;      /* the virus holds or the overcome bonus runs: not now */
+    q->infected = 1;
+    static uint32_t s_n;
+    if (++s_n <= 40) logf("frenzy: %x virus patch infected the local hunter", f->id);
+}
+
 /* every frame, every machine: an attack's end lays an area, its life runs down */
 static void patch_frame(struct frz *f, void *self)
 {
@@ -1248,6 +1286,7 @@ static void patch_frame(struct frz *f, void *self)
     uint16_t serial = FIELD(uint16_t, self, EN_ACT_SERIAL);
     if (q->gap > 0.0f) timerDown(self, &q->gap, 1.0f);
     if (q->live && timerDown(self, &s_area[f - s_frz].life, 1.0f) == 1) patch_end(f, self);
+    if (q->live) patch_infect(f);
     if (serial != q->serial) {
         int ended = q->cat == 7;
         int ours = (cat == 10 && num == ACT_OVERCOME) || (cat == 1 && (num == ACT_START || num == ACT_APEX));

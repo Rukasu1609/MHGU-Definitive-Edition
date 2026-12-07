@@ -146,3 +146,18 @@ int apex_breath_line_c(uint32_t *regs)
     shell_start(&ad_breath, shell, param, "line hit");
     return 0;
 }
+
+#ifdef TEST_FRENZY
+/* test builds: Apex Rajang's rock is unseen in game, cause unknown. GU posts it from his slot 129 (de5384), event type 1
+ * code 57 (de5578, r4 = this, C): kind = work+0x15 (codes 54..56 / 63 set it; > 3: no post), row 174 for variant 5,
+ * else 170 (em023_00_shell22, file 0x89fd). module/shellswap.c logs that request's def and shell. */
+int apex_rock_event_c(uint32_t *regs)
+{
+    static uint32_t s_n;
+    void *self = (void *)regs[R4];
+    if (FIELD(uint16_t, self, EN_ID) != APEX_RAJANG_EM_ID || ++s_n > 20) return 0;
+    uint8_t v = FIELD(uint8_t, self, 0xb5f5), kind = FIELD(uint8_t, FIELD(uint8_t *, self, 0xcac0), 0x15);
+    logf("apex: rajang rock event 57: variant %u kind %u -> row %u", v, kind, kind > 3 ? 0 : v == 5 ? 174 : 170);
+    return 0;
+}
+#endif
