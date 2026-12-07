@@ -440,6 +440,7 @@
   "look: aura: MEF 1031 -> PEL u list 2 record 4031, em048_102 element -1, joint -1, every 0 f",
   "look: code: PEL u list 2 record 2900, qe008_024 element 0",
   "look: code: PEL u list 2 record 2901, qe008_024 element 1",
+  "look: code: PEL u list 2 record 2910, qe000_005 element -1",
   "look: aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
   "look: aura: MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
   "apex aura: MEF 1027 -> PEL u list 2 record 4027, em114_101 element -1, joint -1, every 0 f",
