@@ -21,6 +21,8 @@ An Apex arc = its parent's arc (GU's emNNN_00 for 7, the Tidal Najarala port's e
   shells    Apex Deviljho: his own copies of GU Deviljho's stomp family em043_00_shell04 (the Apex kinds 1 / 2) and
             breath family em043_00_shell01 (the Apex mouth hit, the line's hit data) (tools/shots_apex.py; swapped in
             by the core's module/shellswap.c, module/apex_shells.c), their defs own files after the fields' (EXTRA).
+            Apex Zinogre: his copy of GU Zinogre's em057_00_shell01 with the thunderbug orb and burst hits, and the
+            orbs' effects in PEL u list 2 (tools/orbs_apex.py; posted by module/apex_orbs.c, CODE_FX).
   carves    the hagi files s0..s4 (manifest fields 46..50): the 4U Apex em's carve / shiny tables in the parent's
             layout (tools/items_apex.py carves; filler where 4U has no table of that rank).
   tuning    dttune / dtbase = the parent's + the bytes where tools/dt_convert.py (donor = the parent's GU file) gives
@@ -44,7 +46,7 @@ import paths
 sys.path.insert(1, paths.GU_PY)
 from romfs import RomFS
 import alloc, arcpack, dt_convert, efl4u2gu, emc, emdata4u, frenzy_arc, guemu, gu_schema, lmt, portdata
-import apex_ai, items_apex, shots_apex
+import apex_ai, items_apex, orbs_apex, shots_apex
 
 # entry -> parent arc (GU id or port arc), 4U base em, 4U Apex em, GU em, the parent's variant (the alias), slot 125 of
 # the parent's GU class (vtable slot 125, the action dispatcher, C; Rajang's Apex parts pick no action, so none)
@@ -80,7 +82,12 @@ OWN_ORDER = [0, 3, 17, 32, 33, 37, 40, 41, 42, 43, 16, 46, 47, 48, 49, 50, 8, 22
 # file ID = the module's define, checked by shells_check)
 EXTRA = {'apex_deviljho': (shots_apex, [('AD_SHELL04_FILE', 'AD_FAM04_ID', shots_apex.FAM[0], shots_apex.SHELL_ID),
                                          ('AD_SHELL01_FILE', 'AD_FAM01_ID', shots_apex.FAM01[0], shots_apex.SHELL01_ID)],
-                          {'AD_KIND_MOUTH': shots_apex.KIND_MOUTH, 'AD_HDS_LINE': shots_apex.HDS_LINE})}
+                          {'AD_KIND_MOUTH': shots_apex.KIND_MOUTH, 'AD_HDS_LINE': shots_apex.HDS_LINE}),
+         'apex_zinogre': (orbs_apex, [('AZ_SHELL01_FILE', 'AZ_FAM01_ID', orbs_apex.FAM[0], orbs_apex.SHELL_ID)],
+                          {'AZ_HDS_ORB': orbs_apex.HDS_ORB, 'AZ_HDS_BURST': orbs_apex.HDS_BURST,
+                           'AZ_EFX_ORB': orbs_apex.EFX_ORB, 'AZ_EFX_BURST': orbs_apex.EFX_BURST})}
+# an entry's code-posted effects into PEL u list 2: f(4U Apex arc, ents, PEL u path, notes) -> ents
+CODE_FX = {'apex_zinogre': orbs_apex.effects}
 SHELL_TABLE_GOT = 0x48C404 + 0x13B1450   # GU shell table pointer (0x48c388: rows of 12 B {class, param DTI, file ID})
 HP = 0x38                         # dttune file offset of the base HP (u16; notes/data.md: obj+0x64 = 4U etd +0x10)
 REVIEW = os.path.join(MON, 'notes', 'ai-review.md')
@@ -413,20 +420,20 @@ def ai_table(entry, img=None, rom=None, parent=None):
 
 
 def shells_check(entry, img, fids):
-    """module/apex_shells.c names each copy by GU shell row and file ID, and the kind / HDS entry it posts: they
-    must be this build's"""
+    """the module (apex_shells.c, apex_orbs.c) names each copy by GU shell row and file ID, and the kind / HDS entry /
+    effect record it posts: they must be this build's"""
     mod, fams, nums = EXTRA[entry]
-    src = open(os.path.join(MON, 'module', 'apex_shells.c'), encoding='utf-8').read()
+    src = ''.join(open(os.path.join(MON, 'module', f), encoding='utf-8').read() for f in ('apex_shells.c', 'apex_orbs.c'))
     num = lambda name: int(re.search(r'#define %s\s+(0x[0-9a-f]+|\d+)u' % name, src).group(1), 0)
     tab = struct.unpack_from('<I', img, SHELL_TABLE_GOT)[0]
     for (fid_name, row_name, path, row), fid in zip(fams, fids, strict=True):
-        assert num(fid_name) == fid, 'apex_shells.c %s != 0x%x' % (fid_name, fid)
+        assert num(fid_name) == fid, 'module %s != 0x%x' % (fid_name, fid)
         assert num(row_name) == row
         gfid = struct.unpack_from('<3I', img, tab + 12 * row)[2]
         assert struct.unpack_from('<II', img, FILEID_TABLE + 8 * gfid) == (phash(path), mod.T_SHELL), \
             'GU shell table row %d is not %s' % (row, path)
     for name, v in nums.items():
-        assert num(name) == v, 'apex_shells.c %s != %d' % (name, v)
+        assert num(name) == v, 'module %s != %d' % (name, v)
 
 
 def build(entry, img, rom, review):
@@ -460,6 +467,7 @@ def build(entry, img, rom, review):
     ents = out
     b4 = bank4(sp, par, own_path, p4a, ents, pel, notes)
     if b4: ents = b4[0]
+    if entry in CODE_FX: ents = CODE_FX[entry](p4a, ents, pel, notes)
     # ---- AI, tuning
     table, rep = ai_table(entry, img, rom, par)
     review += apex_ai.report_lines(entry, rep) + actions_check(entry, rep, img)

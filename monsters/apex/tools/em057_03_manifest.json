@@ -3,7 +3,7 @@
  "id": "0x339",
  "registry_index": 155,
  "file_id_base": "0x10b40",
- "file_count": 13,
+ "file_count": 14,
  "manifest": [
   {
    "field": 0,
@@ -402,6 +402,12 @@
    "path": "enemy\\hagi\\hagi_s4_em057_03",
    "type": "0x33a84e14",
    "path_hash": "0xd58cbb10"
+  },
+  {
+   "file_id": "0x10b4d",
+   "path": "shell\\em\\em057_03_shell01\\em057_03_01",
+   "type": "0x4aa69872",
+   "path_hash": "0x3ebbbf49"
   }
  ],
  "notes": [
@@ -435,6 +441,7 @@
   "apex aura: MEF 1030 -> PEL u list 2 record 4030, em114_100 element -1, joint -1, every 18 f",
   "apex aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
   "apex aura: MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
+  "orbs: PEL u list 2 records [3300, 3301, 3302, 3303, 3310] (em114_000 k 0..3 on the shell, em114_001 k -1 at a point); 2 EFLs, 4 resources converted",
   "carves: apex_zinogre field 50: parent table 0 = 4U body",
   "carves: apex_zinogre field 50: parent table 1 = 4U tail",
   "carves: apex_zinogre field 50: parent table 2 = 4U shiny",
@@ -443,6 +450,7 @@
   "dttune +0xb4 (4U etd word 24, ailment block, S): bytes [2, 3, 4, 5, 8, 9] of 12 from the 4U Apex, [6, 7, 10, 11] kept as the parent's (retuned there)",
   "dtbase: the 4U em048 and em114 conversions are equal: the parent's file",
   "NOT converted: 4U emd sections differing Apex / base (word: bytes) [(45, 14)] (S: part / hitzone tables incl. the hardness records, Phase 5a)",
-  "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em057_00u']"
+  "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em057_00u']",
+  "shell family shell\\em\\em057_03_shell01\\em057_03_01: GU shell\\em\\em057_00_shell01\\em057_00_01 (row 247) + HDS 3 (4U uShell044 5..9, HTS r130) and 4 (4U uShell003 207, HTS r280) (59 files)"
  ]
 }

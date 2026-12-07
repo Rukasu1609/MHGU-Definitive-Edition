@@ -1,7 +1,8 @@
 /* em057_01_posts.c: Stygian Zinogre's shell posts from GU handlers that kept 4U's code without the posts
  * (notes/b5-shells.md 8f / 8g): the dragon pillars of the charge stance and charge walk (frame tables) and the dragon
  * orbs of the orb family (4U 0x84c280 = GU efa930). Mid hooks return 0 (the GU code then goes on unchanged), the
- * entry hook too. C = read in code, S = strong, G = guess. 4U = MH4U v1.1, GU = MHGU 1.4.
+ * entry hook too; the volley hooks return apex_zinogre_orbs' 1 for Apex Zinogre's (past GU's orb post, MID_EXIT).
+ * C = read in code, S = strong, G = guess. 4U = MH4U v1.1, GU = MHGU 1.4.
  * Multiplayer: GU runs these handlers on every machine (the synced action), as 4U, so each machine posts its own
  * shells; no controller test at any of the 4U sites (C). */
 #include "em057_01.h"
@@ -134,11 +135,15 @@ int em057_01_vparams_c(uint32_t *regs)
     return 0;
 }
 
+/* Apex Zinogre's orbs (monsters/apex/module/apex_orbs.c): 1 = posted, GU's own orb post skipped (MID_EXIT) */
+int apex_zinogre_orbs(void *self, uint32_t step);
+
 /* GU 0xefaa6c (r4 = this): atFrame 88 was true (step 1) */
 int em057_01_volley1_c(uint32_t *regs)
 {
     void *self = (void *)regs[R4];
     if (is_stygian(self)) orb_volley(self, 0, 0x84c6b0);
+    else if (self && FIELD(uint16_t, self, EN_ID) == APEX_ZINOGRE_EM_ID) return apex_zinogre_orbs(self, 0);
     return 0;
 }
 
@@ -147,6 +152,7 @@ int em057_01_volley2_c(uint32_t *regs)
 {
     void *self = (void *)regs[R4];
     if (is_stygian(self)) orb_volley(self, 1, 0x84cd60);
+    else if (self && FIELD(uint16_t, self, EN_ID) == APEX_ZINOGRE_EM_ID) return apex_zinogre_orbs(self, 1);
     return 0;
 }
 
