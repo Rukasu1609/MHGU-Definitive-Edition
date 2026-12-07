@@ -456,6 +456,7 @@
   "dttune: 22 bytes of the 4U em088 -> em122 differences applied",
   "dtbase: the 4U em088 and em122 conversions are equal: the parent's file",
   "NOT converted: 4U emd sections differing Apex / base (word: bytes) [(45, 50)] (S: part / hitzone tables incl. the hardness records, Phase 5a)",
-  "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em077_00u']"
+  "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em077_00u']",
+  "virus patches: GU shell\\em\\em071_00_shell01\\em071_00_01 kinds [8, 9, 10, 11] as shell\\em\\em071_15_shell01\\em071_15_01 (row 302, def 5186 -> 3260 bytes), PEL u list 2 records [210, 220, 230] (1 EFLs, 25 files), PTS ['em071_00u', 'em071_00c']; 26 files added, 38347 bytes"
  ]
 }

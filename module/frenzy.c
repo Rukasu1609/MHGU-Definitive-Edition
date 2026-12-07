@@ -154,7 +154,36 @@
  *    +0x44 bit 1 condition on the Wystone test (meaning G).
  *  - gates (frenzy_gate_1..9): GU's 9 `variant byte == 3` Apex tests take the variant of the full ID (EN_ID) instead,
  *    so an Apex whose variant byte holds its parent's (the alias) passes them (MID_EXIT into each test's variant-3
- *    path); hooks that need r6..r11 read them through HI_ENTRY. */
+ *    path); hooks that need r6..r11 read them through HI_ENTRY.
+ *
+ * Virus patches: a LABELLED ADDITION (the maintainer's decision of 2026-12-07 from 4U footage, which shows frenzied
+ * and Apex monsters leaving Gore's lingering virus patches): "GU Gore's rule, applied to frenzied and Apex monsters".
+ * The 4U trace found no poster for them: 4U's patch class uShell035 is created only by uEm028 (Gore, Shagaru, Chaotic
+ * Gore), C. GU Gore (C): 7/8 (0xfba418) posts his emitter em071_00_shell11 (row 304, uShellEm071_sp_11) kind 4 at
+ * frame 108, 7/42 and 7/107 (0xfbd664 -> 0xfbd8c8 / 0xfbd8e4) kind 3 at frame 138, at his position (rec+0x40..0x48)
+ * and angles (this+0xfe8), with no rank or rage test. The emitter posts family 01 through [owner+0xcac8] (vt90
+ * 0xfc6a30), which only Gore has, so patch_frame reproduces it and posts GU Gore's family-01 kinds itself:
+ *  - the emitter's setup (EmBase01 0x3fb104, default path 0x3fb2c8): start = the request position + its vector 4
+ *    turned by the yaw (pitch left out, G: 0 on the ground) x the owner's scale 0xbecf0; times 4..7 / the owner's
+ *    motion speed this+0x50c (0x403c44); event i once its age reaches time i (0x403cf8 -> vt90(i)).
+ *  - vt90 (C): yaw = the start's + float i degrees (x 182.0444, + 0.5, to int), the point steps its vector i (0, 0,
+ *    d) turned by that yaw (x += d sin, z += d cos), then family-01 kind 8 + i (table 0x16a86cc) there with that yaw,
+ *    group 0xffff (s_patch_layout = its sh003 / sh004, asserted by tools/frenzy_arc.py virus_patches).
+ *  - the patches (C, the copied data): family 01 (row 302, uShellEm071_sp_01: EmBase01 with its own param setup
+ *    0xfc5678, no slot reading Gore's fields; S for the base code) kinds 8..11 = HDS entries 5..8 (power 0, the
+ *    Magalas' infecting bit 3 of byte 0x13, so the hit infects through GU's own path, the bit FRZ_INFECT sets on
+ *    frenzied attacks), window 99, effects PEL u list 2 210 / 220 / 230 (em071_00_005), no sound. Their def is our copy
+ *    em071_15_shell01 in every frenzy and Apex arc (tools/frenzy_arc.py), found by path hash (port.c port_resource)
+ *    and handed to GU's request by module/shellswap.c (shellswap_def): GU caches one def per row for every monster.
+ * The rule as coded (stand-ins, labelled): when an attack action (category 7) of a frenzied or Apex monster ends (the
+ * next action starts; not into our start / overcome / Apex actions, not dead), one patch set at its position and
+ * facing: kind 3's layout (the patches run from 1000 ahead to its left: positive yaw = left, S: the y-up right-handed
+ * frame) when the hunter of target slot 0 stands on its left, kind 4's (from ahead-left across to its right) otherwise
+ * or without one; at most one set per FRZ_PATCH_GAP (a stand-in for GU Gore's three attacks). Every machine runs it
+ * from the synced action changes and frenzy state (action message byte 19): GU's shell request sends nothing over the
+ * network (no net call among 0x48c4f0's callees, S) and every machine posts its own shells from the synced actions
+ * (shellswap.c), so a patch hits the hunters local to each machine. An arc without the copy (a port's) posts none
+ * (logged). Untested in game. */
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
@@ -164,6 +193,8 @@
 #include "efx.h"
 #include "wystone.h"
 #include "se4u.h"
+#include "shell.h"
+#include "shellswap.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR, SP0 };
 #define STACK(regs) ((uint8_t *)&(regs)[8])   /* the hooked function's sp: the trampoline pushed 8 words */
@@ -726,6 +757,13 @@ static struct frz s_frz[FRZ_N];
  * (outside struct frz: its clear at frenzy_dtor stays inline) */
 static struct { uint32_t t0; float dist, last[2]; } s_walk[FRZ_N];
 #define STEP_MAX 300.0f         /* a longer step in one update is an area change, not ground covered */
+/* the virus patches' state per s_frz entry (header: Virus patches; outside struct frz too), reset at frenzy_dtor */
+static struct {
+    uint8_t kind, next, cat;    /* the set being laid (emitter kind 3 / 4, 0 = none), its next event, the action's category */
+    uint16_t serial;            /* the action last seen (EN_ACT_SERIAL) */
+    uint32_t yaw;               /* the set's start yaw (this+0xfec) */
+    float pos[3], age, speed, gap;
+} s_patch[FRZ_N];
 static void bgm_load(void);     /* frenzy_bgm, below */
 static void bgm_diag(struct frz *f);
 static uint32_t s_bgm_last;     /* frenzy_bgm's last answer, reset at a spawn: each quest logs its first pick */
@@ -1121,6 +1159,107 @@ int frenzy_speed_act_c(uint32_t *regs)
     return 0;
 }
 
+/* ---- virus patches (header) ---- */
+#define FRZ_PATCH_GAP  20.0f        /* s between two sets: a stand-in (GU Gore lays one per 7/8, 7/42, 7/107) */
+#define PATCH_ROW      302u         /* GU shell table row of em071_00_shell01 ([Gore+0xcac8], uShellEm071_sp_01) */
+#define PATCH_DEF_HASH 0xc60bee69u  /* path hash of our copy shell\em\em071_15_shell01\em071_15_01 (tools/frenzy_arc.py) */
+#define PATCH_KIND0    8u           /* event i posts family-01 kind 8 + i (0x16a86cc) */
+#define T_SHELL        0x4aa69872u  /* rShellInfo */
+#define DEG_U16        182.04444f   /* GU 0xfc6a70's literal */
+#define U16_RAD        9.5873802e-05f
+#define REC_SCALE      FN(float (*)(void *), 0xbecf0)   /* the owner's size scale (0x3fb398) */
+#define EN_MSPEED      0x50c        /* float motion speed (0xb09bc) */
+typedef void (*shell_request_t)(void *mgr, void *param, uint32_t a, uint32_t b);
+#define shellRequest   FN(shell_request_t, 0x48c4f0)
+#define GU_SHELL_MGR   (*(void **)MAIN(0x1892550))
+typedef void *(*tgtHunter_t)(void *self, uint32_t sub, uint32_t param);
+#define tgtHunter      FN(tgtHunter_t, 0xc2eb4)         /* target slot 0's hunter [4U 0x92c960] (apex_orbs.c) */
+/* GU's em071_00_shell11 sh003 / sh004 (tools/frenzy_arc.py asserts every number against GU's files) */
+static const struct patch_layout {
+    float ofs[3];               /* vector 4: the start from the request position, turned by the yaw, x the scale */
+    float deg[4];               /* floats 0..3: event i's yaw from the start's */
+    float step[4];              /* vectors 0..3 (0, 0, d): the step before event i's post */
+    float t[4];                 /* floats 4..7: event i's time */
+} s_patch_layout[2] = {
+    { { 0.0f, 0.0f, 1000.0f }, { 90.0f, 110.0f, 130.0f, 150.0f }, { 0.0f, 400.0f, 340.0f, 300.0f },
+      { 0.0f, 20.0f, 26.0f, 36.0f } },                                            /* kind 3 (7/42, 7/107) */
+    { { 300.0f, 160.0f, 800.0f }, { -67.5f, -83.5f, -99.5f, -115.5f }, { 0.0f, 400.0f, 340.0f, 300.0f },
+      { 0.0f, 20.0f, 26.0f, 32.0f } },                                            /* kind 4 (7/8) */
+};
+static const struct shell_family s_patch_fam = { 0, PATCH_ROW, "frenzy patch" };
+
+static void patch_post(struct frz *f, void *self, uint32_t i)
+{
+    static uint32_t s_n, s_none;
+    typeof(s_patch[0]) *q = &s_patch[f - s_frz];
+    const struct patch_layout *L = &s_patch_layout[q->kind == 4];
+    void *def = port_resource(PATCH_DEF_HASH, T_SHELL);
+    if (!def) {
+        if (++s_none <= 10) logf("frenzy: %x virus patch not posted: no copy of the family loaded (a port's arc)", f->id);
+        return;
+    }
+    uint32_t ang = q->yaw + ((uint32_t)(int32_t)(0.5f + L->deg[i] * DEG_U16) & 0xffff);
+    float a = (float)(ang & 0xffff) * U16_RAD;
+    q->pos[0] += L->step[i] * sinf_gu(a);
+    q->pos[2] += L->step[i] * cosf_gu(a);
+    uint8_t *p = shell_param(&s_patch_fam, self, "virus patch");
+    if (!p) return;
+    FIELD(uint32_t, p, 8) = PATCH_KIND0 + i;
+    for (int k = 0; k < 3; k++) FIELD(float, p, 0x10 + 4 * k) = q->pos[k];
+    FIELD(uint32_t, p, 0x34) = ang;
+    shellswap_def(def);
+    shellRequest(GU_SHELL_MGR, p, 0, 0);
+    if (++s_n <= 40)
+        logf("frenzy: %x virus patch kind %u at %d %d %d", f->id, PATCH_KIND0 + i, (int32_t)q->pos[0],
+             (int32_t)q->pos[1], (int32_t)q->pos[2]);
+}
+
+/* every frame, every machine: an attack's end starts a set, the set posts its events */
+static void patch_frame(struct frz *f, void *self)
+{
+    typeof(s_patch[0]) *q = &s_patch[f - s_frz];
+    uint8_t *rec = REC(self), cat = FIELD(uint8_t, self, EN_ACT_CAT), num = FIELD(uint8_t, self, EN_ACT_NUM);
+    uint16_t serial = FIELD(uint16_t, self, EN_ACT_SERIAL);
+    if (q->gap > 0.0f) timerDown(self, &q->gap, 1.0f);
+    if (serial != q->serial) {
+        int ended = q->cat == 7;
+        int ours = (cat == 10 && num == ACT_OVERCOME) || (cat == 1 && (num == ACT_START || num == ACT_APEX));
+        q->serial = serial;
+        q->cat = cat;
+        if (ended && !ours && ACTIVE(f) && !q->kind && q->gap <= 0.0f && FIELD(int32_t, rec, REC_HP) > 0) {
+            const uint8_t *k = rec + REC_TGT_KIND;
+            uint8_t *pl = k[0] == 1 && k[4] != 255 ? tgtHunter(self, k[2], k[4]) : 0;
+            float yaw = (float)(FIELD(uint32_t, self, 0xfec) & 0xffff) * U16_RAD, s = sinf_gu(yaw), c = cosf_gu(yaw);
+            float hp[4], side = 0.0f, scale = REC_SCALE(self), sp = FIELD(float, self, EN_MSPEED);
+            if (pl && FIELD(void *, pl, 0x494) && FIELD(void *, pl, 0x498)) {   /* em089_act.c hunter_ok: a model */
+                jointPos(pl, 0, hp);
+                side = (hp[0] - FIELD(float, rec, REC_POS_X)) * c - (hp[2] - FIELD(float, rec, REC_POS_Z)) * s;
+            }
+            q->kind = side > 0.0f ? 3 : 4;
+            const struct patch_layout *L = &s_patch_layout[q->kind == 4];
+            q->pos[0] = FIELD(float, rec, REC_POS_X) + (L->ofs[0] * c + L->ofs[2] * s) * scale;
+            q->pos[1] = FIELD(float, rec, REC_POS_X + 4) + L->ofs[1] * scale;
+            q->pos[2] = FIELD(float, rec, REC_POS_Z) + (L->ofs[2] * c - L->ofs[0] * s) * scale;
+            q->yaw = FIELD(uint32_t, self, 0xfec);
+            q->next = 0;
+            q->age = 0.0f;
+            q->speed = sp > 0.0f ? sp : 1.0f;
+            q->gap = FRZ_PATCH_GAP * 60.0f;
+            static uint32_t s_n;
+            if (++s_n <= 40)
+                logf("frenzy: %x virus patches: kind %u's layout after 7/%u (next %u/%u, hunter %s), scale %u/1000, "
+                     "speed %u/1000", f->id, q->kind, FIELD(uint8_t, self, EN_ACT_NUM + 2), cat, num,
+                     !pl ? "none" : side > 0.0f ? "left" : "right",
+                     (uint32_t)(scale * 1000.0f), (uint32_t)(q->speed * 1000.0f));
+        }
+    }
+    if (!q->kind) return;
+    const struct patch_layout *L = &s_patch_layout[q->kind == 4];
+    while (q->next < 4 && q->age >= L->t[q->next] / q->speed) patch_post(f, self, q->next++);
+    q->age += FIELD(float, self, EN_DT);
+    if (q->next == 4 || FIELD(int32_t, rec, REC_HP) <= 0) q->kind = 0;
+}
+
 int frenzy_frame_c(uint32_t *regs)
 {
     void *self = (void *)regs[R0];
@@ -1225,6 +1364,7 @@ int frenzy_frame_c(uint32_t *regs)
             }
         }
     }
+    patch_frame(f, self);
     if (f->look != (f->apex ? 2 : f->on)) {             /* 4U 0x94b154's transitions (header: Lv2 look) */
         static const char *const s_to[3][3] = {
             { 0, "Normal_to_VirusLv1", "Normal_to_VirusLv2" },
@@ -1793,6 +1933,8 @@ int frenzy_dtor_c(uint32_t *regs)
         logf("frenzy: %x gone (frenzied %u, overcome %u times, Apex %u, weakened %u times)", f->id, f->on, f->times,
              f->apex, f->weak_times);
         *f = (struct frz){ 0 };
+        s_patch[f - s_frz].kind = s_patch[f - s_frz].cat = 0;
+        s_patch[f - s_frz].gap = 0.0f;
     }
     return 0;
 }

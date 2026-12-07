@@ -490,6 +490,135 @@ def specular_map(m, cb_offsets, r4, h4):
     return mrl_anim.specular_relative(gu('fSpecularColor'), gu('fShininess')[0], normal4)
 
 
+# GU Gore Magala's lingering virus patches for frenzied and Apex monsters (a LABELLED ADDITION, the maintainer's
+# decision from 4U footage; no 4U code posts them for such a monster: module/frenzy.c "Virus patches"). The patches are
+# GU Gore's family-01 kinds 8..11 (em071_00_shell01, row PATCH_ROW, posted by his emitter em071_00_shell11 kinds 3 / 4,
+# whose schedule the module reproduces). One copy under our own paths, the same bytes in every frenzy and Apex arc, so
+# the module finds its def by path hash (port.c port_resource) whichever arc loaded it: no file ID (the frenzy arcs keep
+# GU's manifests and a shared package has no FILE section), allocations.toml untouched.
+PATCH_ARC = '/nativeNX/arc/enemy/em071_00.arc'
+PATCH_FAM = ('shell\\em\\em071_00_shell01\\em071_00_01', 'shell\\em\\em071_15_shell01\\em071_15_01')
+PATCH_EMIT = 'shell\\em\\em071_00_shell11\\em071_00_11'    # the emitter family: its kinds 3 / 4 hold the schedule
+PATCH_ROW = 302                    # GU shell table row of em071_00_shell01 ([Gore+0xcac8], uShellEm071_sp_01, C)
+PATCH_KINDS = (8, 9, 10, 11)       # the emitter's event i posts kind 8 + i (table 0x16a86cc, C)
+PATCH_PEL = {'effect\\pel\\em\\em071_00u': 'effect\\pel\\em\\em071_15u',   # the def's PEL refs -> ours: u with the
+             'effect\\pel\\em\\em071_00c': 'effect\\pel\\em\\em071_15c'}   # kinds' records, c empty
+PATCH_PTS = ('sound\\pts\\em\\em071_00u', 'sound\\pts\\em\\em071_00c')    # its sound tables, GU's paths and bytes
+                                   # (no path inside; the four kinds have no sound: empty snd params, asserted)
+PATCH_C = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'module', 'frenzy.c')
+
+
+def _phash(path):
+    import zlib
+    return zlib.crc32(path.encode('ascii')) ^ 0xFFFFFFFF
+
+
+def virus_patches(rom, ents):
+    """[(path, type, bytes)] to append to the arc ents (the patch family's copy, its PELs and effects, def last), notes;
+    files ents holds already with the same bytes are left out"""
+    sys.path.insert(0, os.path.join(os.path.dirname(PATCH_C), '..', 'monsters', 'azure_rathalos', 'tools'))
+    import shots_em002_01 as ar                     # the family def helpers (shots_apex.py's)
+    E = efl4u2gu
+    gore = arcpack.read(rom.read(PATCH_ARC))[1]
+    src, dst = PATCH_FAM
+    fam = [(p, t, d) for p, t, d in gore if p.startswith(src + '_') or p == src]
+    F = {(p[len(src):], t): d for p, t, d in fam}
+    assert fam[-1][:2] == (src, ar.T_SHELL) and sum(t == ar.T_SHELL for _, t, _ in fam) == 1, 'em071_00_shell01: def not last'
+    h, objs = ar.def_list(F[('', ar.T_SHELL)])
+    null = [k for k, o in enumerate(objs) if ar.is_null(o)]
+    assert len(objs) == 17 and null == [0, 1, 15, 16], ('GU family 01 slots', len(objs), null)
+    blank = lambda k: objs[0][:2] + struct.pack('<H', 2 + k) + objs[0][4:]
+    assert all(objs[k] == blank(k) for k in null), 'GU family 01: empty slots differ beyond their serial'
+    slots = {k: ar.kind_object(objs[k], src, dst, k, k) if k in PATCH_KINDS else blank(k)
+             for k in range(len(objs)) if k not in null}
+    d = ar.def_with(F[('', ar.T_SHELL)], slots).replace(src.encode(), dst.encode())
+    for a, b in PATCH_PEL.items():
+        assert len(a) == len(b) and d.count(a.encode() + b'\0') == 1, a
+        d = d.replace(a.encode() + b'\0', b.encode() + b'\0')
+    left = set(re.findall(rb'[ -~]*em071_0[0-9][ -~]*', d))
+    assert left == {p.encode() for p in PATCH_PTS}, left
+    # the kinds: hit = HDS entry 5 + i, the Magalas' infect bit (byte 0x13 bit 3) set, no sound, ef = PEL u list 2
+    hds = ar.hds_entries(F[('_hitdata', ar.T_HDS)])
+    recs = set()
+    for i, k in enumerate(PATCH_KINDS):
+        assert ar.fup_ints(F[('_hit%03d' % k, ar.T_FUP)]) == [5 + i] and hds[5 + i][0x13] & 0x08, ('kind %d hit' % k)
+        assert ar.fup_ints(F[('_snd%03d' % k, ar.T_FUP)]) == [], ('kind %d sound' % k)
+        ef = F[('_ef%03d' % k, ar.T_EF)]
+        assert struct.unpack_from('<i', ef, 409)[0] == 1, ('kind %d ef list' % k)     # cParam list 1 = PEL u list 2
+        recs.add(struct.unpack_from('<i', ef, 413)[0])
+    keep = ['_hitdata', '_hitsize'] + ['_%s%03d' % (s, k) for k in PATCH_KINDS for s in ('ef', 'snd', 'hit', 'sh')]
+    files = []
+    for p, t, data in fam[:-1]:
+        if p[len(src):] in keep:
+            assert b'em071' not in data and b'shell\\' not in data, p
+            files.append((dst + p[len(src):], t, data))
+    assert len(files) == len(keep)
+    files.append((dst, ar.T_SHELL, d))
+    named = set(x.decode() for x in re.findall(rb'shell\\[ -~]+', d))
+    assert named == {p for p, _, _ in files[:-1]}, sorted(named ^ {p for p, _, _ in files[:-1]})[:4]
+    # our PELs: u = GU Gore's list-2 records of the kinds (same ids: the file is ours), c = no record
+    G = {(p, t): data for p, t, data in gore}
+    pu, pc = G[('effect\\pel\\em\\em071_00u', E.T['PEL'])], G[('effect\\pel\\em\\em071_00c', E.T['PEL'])]
+    n2, body2 = E.pel_lists(pu)[2]
+    body, i, efl, found = b'', 0, set(), []
+    for _ in range(n2):
+        r = body2[i:i + 3 + body2[i] + 160]
+        if struct.unpack_from('<H', r, len(r) - 160 + 0x30)[0] in recs:
+            body += r
+            efl.add(r[1:1 + r[0]].decode('ascii'))
+            found.append(struct.unpack_from('<H', r, len(r) - 160 + 0x30)[0])
+        i += len(r)
+    assert sorted(found) == sorted(recs), ('GU Gore\'s PEL u list 2', sorted(found), sorted(recs))
+    pel_u = pu[:8] + struct.pack('<II', 0, 0) + struct.pack('<I', len(recs)) + body
+    pel_c = pc[:8] + struct.pack('<III', 0, 0, 0)
+    assert [n for n, _ in E.pel_lists(pel_u)] == [0, 0, len(recs)] and [n for n, _ in E.pel_lists(pel_c)] == [0, 0, 0]
+    # the effects: the EFLs and everything they name, as GU's (paths, types, bytes), in GU's arc order
+    paths_g = {p for p, _, _ in gore}
+    need, todo = set(), set(efl)
+    while todo:
+        p = todo.pop()
+        assert p in paths_g, ('Gore\'s arc lacks', p)
+        need.add(p)
+        for t2, data in [(t, x) for (q, t), x in G.items() if q == p]:
+            todo |= {x.decode() for x in re.findall(rb'effect\\[ -~]+?(?=\0)', data)} - need
+    fx = [(p, t, data) for p, t, data in gore if p in need]
+    pts = [(p, t, data) for p, t, data in gore if p in PATCH_PTS]
+    assert len(pts) == 2 and not any(re.search(rb'[a-z]+\\[ -~]{4,}', data) for _, _, data in pts)
+    out = fx + [(PATCH_PEL['effect\\pel\\em\\em071_00u'], E.T['PEL'], pel_u),
+                (PATCH_PEL['effect\\pel\\em\\em071_00c'], E.T['PEL'], pel_c)] + pts + files
+    # the module names the def's path hash, the row and the kinds; its emitter layout = GU's sh003 / sh004
+    csrc = open(PATCH_C, encoding='utf-8').read()
+    num = lambda name: int(re.search(r'#define %s\s+(0x[0-9a-f]+|\d+)u' % name, csrc).group(1), 0)
+    assert num('PATCH_DEF_HASH') == _phash(dst) and num('PATCH_ROW') == PATCH_ROW and num('PATCH_KIND0') == PATCH_KINDS[0]
+    img = open(paths.GU_MAIN, 'rb').read()
+    tab = struct.unpack_from('<I', img, 0x48C404 + 0x13B1450)[0]          # build_apex_arc.py SHELL_TABLE_GOT
+    gfid = struct.unpack_from('<3I', img, tab + 12 * PATCH_ROW)[2]
+    assert struct.unpack_from('<II', img, 0x15A0CE0 + 8 * gfid) == (_phash(src), ar.T_SHELL), 'GU row %d' % PATCH_ROW
+    em = {p[len(PATCH_EMIT):]: data for p, t, data in gore if p.startswith(PATCH_EMIT + '_') and t == ar.T_FUP}
+    gu_layout = []
+    for k in (3, 4):                                # FUP: ints (count, -1), floats (yaw degrees 0..3, times 4..7), vectors
+        sh = em['_sh%03d' % k]
+        ni, nf, nv = struct.unpack_from('<3I', sh, 8)
+        ints = struct.unpack_from('<%di' % ni, sh, 0x14)
+        fl = struct.unpack_from('<%df' % nf, sh, 0x14 + 4 * ni)
+        vec = [struct.unpack_from('<3f', sh, 0x14 + 4 * (ni + nf) + 12 * j) for j in range(nv)]
+        assert (ints[0], nf, nv) == (4, 8, 5) and all(v[:2] == (0.0, 0.0) for v in vec[:4]), 'em071_00_shell11 sh%03d' % k
+        gu_layout += list(vec[4]) + list(fl[:4]) + [v[2] for v in vec[:4]] + list(fl[4:])
+    block = re.search(r's_patch_layout\[2\] = \{(.*?)\};', csrc, re.S).group(1)
+    ours = [float(x) for x in re.findall(r'(-?\d+\.\d+)f', re.sub(r'/\*.*?\*/', '', block, flags=re.S))]
+    assert ours == gu_layout, 'module/frenzy.c s_patch_layout != GU em071_00_shell11 sh003 / sh004'
+    have = {(p, t): data for p, t, data in ents}
+    for p, t, data in out:
+        assert have.get((p, t), data) == data, 'the arc holds %s with other bytes' % p
+    add = [e for e in out if (e[0], e[1]) not in have]
+    notes = ['virus patches: GU %s kinds %s as %s (row %d, def %d -> %d bytes), PEL u list 2 records %s (%d EFLs, %d '
+             'files), PTS %s; %d files added, %d bytes' % (
+                 src, list(PATCH_KINDS), dst, PATCH_ROW, len(F[('', ar.T_SHELL)]), len(d), sorted(recs),
+                 len({p for p, t, _ in fx if t == E.T['EFL']}), len(fx), [p.split('\\')[-1] for p in PATCH_PTS],
+                 len(add), sum(len(e[2]) for e in add))]
+    return add, notes
+
+
 def build(gid, lv2=False):
     if gid not in SPECIES and gid not in AREA_ONLY:
         raise SystemExit('%s: not one of the 29 GU-native species 4U can frenzy (SPECIES) nor AREA_ONLY' % gid)
@@ -641,6 +770,10 @@ if __name__ == '__main__':
     gid = args[0]
     dst = args[1] if len(args) > 1 else os.path.join(paths.DUMP, 'frenzy_arcs', gid + '.arc')
     data, notes = build(gid, '--lv2' in sys.argv)
+    if gid in SPECIES:                  # the frenzy arcs (AREA_ONLY's Gore arc: area data only)
+        ents = arcpack.read(data)[1]
+        add, pn = virus_patches(RomFS(paths.GU_ROMFS), ents)
+        data, notes = arcpack.build(ents + add), notes + pn
     os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
     with open(dst, 'wb') as f:
         f.write(data)

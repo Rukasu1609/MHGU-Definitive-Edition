@@ -418,6 +418,7 @@
   "dttune: base HP 4400 -> 4800 (parent x 4U Apex 4800 / 4U base 4400; C: 4U etd +0x10); converted sizes differ from the parent's, so only the HP: 0 other converted bytes differ Apex / base, NOT applied",
   "dttune +0xb4 (4U etd word 24, ailment block, S): bytes [] of 12 from the 4U Apex, [8, 9, 10, 11] kept as the parent's (retuned there)",
   "dtbase: the 4U em040 and em115 conversions are equal: the parent's file",
-  "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em005_00u']"
+  "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em005_00u']",
+  "virus patches: GU shell\\em\\em071_00_shell01\\em071_00_01 kinds [8, 9, 10, 11] as shell\\em\\em071_15_shell01\\em071_15_01 (row 302, def 5186 -> 3260 bytes), PEL u list 2 records [210, 220, 230] (1 EFLs, 25 files), PTS ['em071_00u', 'em071_00c']; 26 files added, 38347 bytes"
  ]
 }

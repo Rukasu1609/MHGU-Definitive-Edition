@@ -379,6 +379,44 @@ s8, Shrouded g0 s2 (the old else-only transform of each new script gives the old
 - Recomp's interpreter has no NEON widening ops: a vectorised s16 sum crashed it. module/build.py fails the build on
   any (llvm-objdump scan of the final ELF).
 
+## Virus patches (addition)
+The maintainer's decision (2026-12-07): frenzied and Apex monsters leave Gore Magala's lingering virus patches, as
+the maintainer's 4U footage shows, with GU Gore's rule. This is an addition, not a port: 4U's patch class uShell035 is
+created only by uEm028 (Gore, Shagaru, Chaotic Gore), and no 4U poster for a frenzied or Apex monster was found.
+- GU Gore (C): 7/8 (0xfba418) posts his emitter em071_00_shell11 (row 304, uShellEm071_sp_11) kind 4 at frame 108,
+  7/42 and 7/107 (0xfbd664 -> 0xfbd8c8 / 0xfbd8e4) kind 3 at frame 138, at his record position and his angles; no
+  rank or rage test. The emitter's vt90 0xfc6a30 posts family 01 on [owner+0xcac8] (row 302, uShellEm071_sp_01), so it
+  cannot be posted for another monster.
+- Emitter (C): setup 0x3fb104 default path: start = request position + vector 4 of its sh file turned by the yaw x
+  the owner's scale (0xbecf0; the +0x160c angle offset is the zero vector); times = floats 4..7 / the owner's motion
+  speed this+0x50c (0x403c44); event i (0x403cf8 -> vt90(i)): yaw = start yaw + float i degrees, step vector i
+  (0, 0, d) along it, post family-01 kind 8 + i (table 0x16a86cc) there with that yaw, group 0xffff. sh003 (kind 3):
+  start (0, 0, 1000), yaws 90 / 110 / 130 / 150, steps 0 / 400 / 340 / 300, times 0 / 20 / 26 / 36; sh004 (kind 4):
+  start (300, 160, 800), yaws -67.5 / -83.5 / -99.5 / -115.5, same steps, times 0 / 20 / 26 / 32. Positive yaw =
+  the monster's left (S: the y-up right-handed frame): kind 3 lays its line from 1000 ahead to the left, kind 4 from ahead-left
+  across to the right.
+- Patches (C, GU's data): family-01 kinds 8..11 = HDS entries 5..8 (power 0, byte 0x13 bit 3 = the Magalas'
+  infecting bit, so the hit infects through GU's own path), window 99, effects PEL u list 2 records 210 / 220 / 230
+  (em071_00_005; the ef files' cParam list 1), no sound. uShellEm071_sp_01's own slots (setup 0xfc5678, 1, 5, 12,
+  93, 97) read no Gore field; the EmBase01 base code reads only generic owner fields (motion, speed, scale): S.
+- Data (tools/frenzy_arc.py virus_patches): one copy in every frenzy arc and every Apex arc, the same bytes: GU's
+  def with kinds 8..11 only (the other slots emptied) under shell\em\em071_15_shell01\em071_15_01, its PEL refs on
+  our em071_15u (GU's records 210 / 220 / 230, same ids: the file is ours) and an empty em071_15c, GU's PTS em071_00u
+  / em071_00c (no path inside) and em071_00_005 with every file it names, GU's paths and bytes. No file ID: the frenzy
+  arcs keep GU's manifests and a shared package has no FILE section, so the module finds the def by path hash
+  (port.c port_resource) and hands it to GU's request through module/shellswap.c shellswap_def. The builder asserts
+  GU's row 302, the kinds' hits / sounds / ef lists, and frenzy.c's s_patch_layout against GU's sh003 / sh004. A
+  port's arc has no copy: its frenzied monster posts none unless another arc of the quest loaded it.
+- Rule (module/frenzy.c patch_frame, stand-ins): when a category-7 action of a frenzied or Apex monster ends (the next
+  action starts, not our start / overcome / Apex action, HP > 0), one set at its position and facing: kind 3's layout
+  when target slot 0's hunter stands on its left, kind 4's otherwise or with no hunter target; at most one set per
+  FRZ_PATCH_GAP (20 s). Logs: `frenzy: <id> virus patches: kind <k>'s layout after 7/<n> (next <c>/<n>, hunter left /
+  right / none), scale, speed`, `virus patch kind <k> at <x> <y> <z>`, `virus patch not posted: no copy of the family loaded`.
+- Multiplayer: every machine runs the rule from the synced action changes and frenzy state (action message byte 19);
+  GU's request 0x48c4f0 makes no network call (S: none among its callees) and every machine posts its own shells, so a
+  patch hits the hunters local to each machine. The hunter side reads the local copy of that hunter's position (a
+  hunter right on the line may pick the other layout on another machine). Untested in game, LDN untested.
+
 ## Music
 ### 4U
 - Files (4U ROM sound/bgm): sound/bgm/battle/bgm_bat.stq sequence 38 = wav/bgm_Perfect (the Apex battle theme, -3.1

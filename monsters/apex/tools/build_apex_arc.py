@@ -24,6 +24,8 @@ An Apex arc = its parent's arc (GU's emNNN_00 for 7, the Tidal Najarala port's e
             the stomps' kind-2 effect (GU Savage's record 70) in his PEL u list 2 (shots_apex.effects, CODE_FX).
             Apex Zinogre: his copy of GU Zinogre's em057_00_shell01 with the thunderbug orb and burst hits, and the
             orbs' effects in PEL u list 2 (tools/orbs_apex.py; posted by module/apex_orbs.c, CODE_FX).
+            Every entry: the frenzy's virus patches, GU Gore's family 01 kinds 8..11 under em071_15 paths with their
+            PEL and effects (tools/frenzy_arc.py virus_patches, posted by module/frenzy.c), as in the frenzy arcs.
   carves    the hagi files s0..s4 (manifest fields 46..50): the 4U Apex em's carve / shiny tables in the parent's
             layout (tools/items_apex.py carves; filler where 4U has no table of that rank).
   tuning    dttune / dtbase = the parent's + the bytes where tools/dt_convert.py (donor = the parent's GU file) gives
@@ -510,6 +512,10 @@ def build(entry, img, rom, review):
         for fam in EXTRA[entry][0].families(rom, par.ents, notes):
             ents += fam
             extra.append(fam[-1][:2])
+    # ---- the frenzy's virus patches (GU Gore's family 01 under our paths, found by path hash: no file ID)
+    add, pn = frenzy_arc.virus_patches(rom, ents)
+    ents += add
+    notes += pn
     # ---- manifest
     manifest, new_files, src = list(par.man), [], {}
     assert set(own) <= set(OWN_ORDER), 'add new own fields at the end of OWN_ORDER: %s' % (set(own) - set(OWN_ORDER))
