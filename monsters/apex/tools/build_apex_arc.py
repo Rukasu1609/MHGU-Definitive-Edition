@@ -516,6 +516,7 @@ def build(entry, img, rom, review):
         data, fn = frenzy_arc.build(sp['parent'], lv2=True)
         ents = arcpack.read(data)[1]
         notes += ['look: ' + n for n in fn]
+    look = {(p, t): d for p, t, d in ents}
     # ---- the Apex MEF records into PEL u list 2 (+ 3000), their EFLs from the 4U Apex arc
     p4a, _ = arc_4u(sp['e4a'])
     res, pel, pel_out, an = frenzy_arc.aura(sp['parent'], sp['e4b'], p4a, ents, ids=APEX_MEF, need=APEX_MEF,
@@ -568,7 +569,10 @@ def build(entry, img, rom, review):
     named = {k for k in changed if any(k[0].encode('ascii') + b'\0' in d for p, t, d in renamed)}
     for k in sorted(named):                     # a kept file names the parent's path: the parent's file stays too
         kept_parent.append(k[0])
-    ents = [(p, t, P0[(p, t)]) for p, t in sorted(named)] + renamed
+    # the kept file takes the frenzy arc's bytes, not GU's: emNNN_15.arc ships its PEL u under the same GU path, one
+    # resource per path is resident, and GU's bytes resident first lost the frenzied parent its aura records (a frenzied
+    # Tigrex after an Apex Tigrex quest, 2026-12-07)
+    ents = [(p, t, look[(p, t)]) for p, t in sorted(named)] + renamed
     if kept_parent: notes.append('parent files kept beside their own copies (named by path): %s' % kept_parent)
     # ---- own shell family copies (their defs name the parent's PEL / sound files, kept above)
     extra = []
