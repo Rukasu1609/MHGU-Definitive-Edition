@@ -17,8 +17,7 @@
  * request of Rathalos' families 87 / 93 he owns, his copies with the kinds GU posts for variant 1), Pink Rathian
  * (monsters/pink_rathian/module/em001_01.c: every request of Rathian's family 90 she owns, her copy with Gold's kinds
  * 3..5 / 38..40), Apex Deviljho (monsters/apex/module/apex_shells.c: every request of Deviljho's stomp family 213 he
- * owns, his copy with the Apex kinds 1 / 2), the frenzy's virus patches (module/frenzy.c: GU Gore's family 01 for any
- * frenzied or Apex owner, so no port entry: shellswap_def hands the copy itself). Multiplayer: every
+ * owns, his copy with the Apex kinds 1 / 2). Multiplayer: every
  * machine runs GU's handlers and posts its own shells; the swap is local and lasts one call. Log: "mhgu-de: shell
  * swap". */
 #include <stdint.h>
@@ -42,7 +41,6 @@ typedef uint8_t *(*enemy_at_t)(void *mgr, uint32_t k);
 #define enemyAt FN(enemy_at_t, 0x5ceb4) /* the k-th of the 10 monster slots, or 0 */
 
 static void *s_mark;            /* the unit whose next shell request takes its copy */
-static void *s_def;             /* or the def the next shell request takes (shellswap_def) */
 static uint32_t *s_slot, s_saved;
 
 static const struct shellswap *port_of(void *owner)
@@ -65,7 +63,6 @@ static void note(const struct shellswap *p, const char *what, uint32_t id, uint3
 }
 
 void shellswap_mark(void *owner) { s_mark = owner; }
-void shellswap_def(void *def) { s_def = def; }
 
 static int is_monster(void *p)
 {
@@ -87,13 +84,6 @@ int shellswap_any_c(uint32_t *regs)         /* 0x48c4f8, the request's start aft
 
 int shellswap_req_c(uint32_t *regs)         /* 0x48c5e4, before the cache read: r1 = shell id, r4 = the manager */
 {
-    if (s_def) {
-        s_slot = (uint32_t *)(uintptr_t)(regs[R4] + 0x1c + 4 * regs[R1]);
-        s_saved = *s_slot;
-        *s_slot = (uint32_t)(uintptr_t)s_def;
-        s_def = 0;
-        return 0;
-    }
     void *owner = s_mark;
     if (!owner) return 0;
     s_mark = 0;
@@ -123,6 +113,6 @@ int shellswap_end_c(uint32_t *regs)         /* 0x48c54c, the request's exit (eve
                               p ? p->tag : "?", live);
     }
     if (s_slot) { *s_slot = s_saved; s_slot = 0; }
-    s_mark = s_def = 0;
+    s_mark = 0;
     return 0;
 }

@@ -15,5 +15,3 @@ extern const struct shellswap em076_01_shellswap, em069_01_shellswap, em013_06_s
     em003_01_shellswap, em002_01_shellswap, em001_01_shellswap, em043_03_shellswap;
 
 void shellswap_mark(void *owner);   /* the owner's next shell request takes its copy (its class's own post sites) */
-void shellswap_def(void *def);      /* the next shell request takes this def (a copy found by path: frenzy.c's virus
-                                       patches, whose owners are any frenzied or Apex species) */

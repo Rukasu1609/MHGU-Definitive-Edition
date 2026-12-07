@@ -17,6 +17,7 @@ typedef void (*efx_stop_t)(void *eff, uint32_t now);
 #define PEL_U_OBJ    0xb624   /* the monster's PEL u */
 #define PEL_SE_OBJ   0xb628   /* its PEL-tied sounds */
 #define REQ_SIZE     0x100u   /* request object ~0xd8 B */
+#define REQ_MODE     0x8
 #define REQ_FIELDS   0x14     /* body field-override bits */
 #define REQ_ROT      0x30     /* float[4] degrees, bit 1 */
 #define REQ_FLAGS    0x1c     /* 1: world position, 2: attach */
@@ -79,6 +80,26 @@ void *efx_self(void *owner, uint32_t id)
     if (!owner) return 0;
     FIELD(uint8_t, owner, EN_REQ + 0xc) = FIELD(uint8_t, owner, UNIT_AREA);
     return efx_post_u(owner, LIST_CODE, id, (uint8_t *)owner + EN_REQ);
+}
+
+void *efx_pel(void *owner, void *pel, void *tied, uint32_t id, uint32_t mode, const float *pos)
+{
+    uint32_t buf[REQ_SIZE / 4 + 4];
+    void *req = (void *)(((uint32_t)buf + 15u) & ~15u);
+    if (!owner || !pel || !pos) return 0;
+    if (FIELD(uint8_t, owner, EN_ACT_CAT) == 12 && FIELD(uint8_t, owner, EN_ACT_NUM) == 255) return 0;   /* 0xfc3c64 */
+    efx_req_ctor(req);
+    typedef void *(*attach_t)(void *);
+    FIELD(uint32_t, req, REQ_MODE) = mode;
+    FIELD(uint8_t, req, 0xc) = FIELD(uint8_t, owner, UNIT_AREA);
+    FIELD(void *, req, REQ_TARGET) = ((attach_t)((*(uint32_t **)owner)[VT_ATTACH / 4]))(owner);
+    FIELD(uint32_t, req, REQ_FLAGS) |= 3u;
+    for (int i = 0; i < 3; i++) FIELD(float, req, REQ_POS + 4 * i) = pos[i];
+    FIELD(float, req, REQ_POS + 12) = 0.0f;
+    void *eff = unitEfxPost(owner, pel, LIST_CODE, id, req, tied);
+    efx_req_dtor(req);
+    post_log(id, "from another PEL", eff);
+    return eff;
 }
 
 void efx_finish(void *eff)

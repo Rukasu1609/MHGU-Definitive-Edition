@@ -459,6 +459,6 @@
   "NOT converted: 4U emd sections differing Apex / base (word: bytes) [(45, 14)] (S: part / hitzone tables, Phase 5a)",
   "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em057_00u']",
   "shell family shell\\em\\em057_03_shell01\\em057_03_01: GU shell\\em\\em057_00_shell01\\em057_00_01 (row 247) + HDS 3 (4U uShell044 5..9, HTS r130) and 4 (4U uShell003 207, HTS r280) (59 files)",
-  "virus patches: GU shell\\em\\em071_00_shell01\\em071_00_01 kinds [8, 9, 10, 11] as shell\\em\\em071_15_shell01\\em071_15_01 (row 302, def 5186 -> 3260 bytes), PEL u list 2 records [210, 220, 230] (1 EFLs, 25 files), PTS ['em071_00u', 'em071_00c']; 28 files added, 300587 bytes"
+  "virus patches: GU Gore's PEL u list 2 records [30, 31] as effect\\pel\\em\\em071_15u (1 EFLs, 7 files), PTS em071_00u; 3 files added, 10301 bytes"
  ]
 }

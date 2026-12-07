@@ -170,31 +170,30 @@
  * Virus patches: a LABELLED ADDITION (the maintainer's decision of 2026-12-07 from 4U footage, which shows frenzied
  * and Apex monsters leaving Gore's lingering virus patches): "GU Gore's rule, applied to frenzied and Apex monsters".
  * The 4U trace found no poster for them: 4U's patch class uShell035 is created only by uEm028 (Gore, Shagaru, Chaotic
- * Gore), C. GU Gore (C): 7/8 (0xfba418) posts his emitter em071_00_shell11 (row 304, uShellEm071_sp_11) kind 4 at
- * frame 108, 7/42 and 7/107 (0xfbd664 -> 0xfbd8c8 / 0xfbd8e4) kind 3 at frame 138, at his position (rec+0x40..0x48)
- * and angles (this+0xfe8), with no rank or rage test. The emitter posts family 01 through [owner+0xcac8] (vt90
- * 0xfc6a30), which only Gore has, so patch_frame reproduces it and posts GU Gore's family-01 kinds itself:
- *  - the emitter's setup (EmBase01 0x3fb104, default path 0x3fb2c8): start = the request position + its vector 4
- *    turned by the yaw (pitch left out, G: 0 on the ground) x the owner's scale 0xbecf0; times 4..7 / the owner's
- *    motion speed this+0x50c (0x403c44); event i once its age reaches time i (0x403cf8 -> vt90(i)).
- *  - vt90 (C): yaw = the start's + float i degrees (x 182.0444, + 0.5, to int), the point steps its vector i (0, 0,
- *    d) turned by that yaw (x += d sin, z += d cos), then family-01 kind 8 + i (table 0x16a86cc) there with that yaw,
- *    group 0xffff (s_patch_layout = its sh003 / sh004, asserted by tools/frenzy_arc.py virus_patches).
- *  - the patches (C, the copied data): family 01 (row 302, uShellEm071_sp_01: EmBase01 with its own param setup
- *    0xfc5678, no slot reading Gore's fields; S for the base code) kinds 8..11 = HDS entries 5..8 (power 0, the
- *    Magalas' infecting bit 3 of byte 0x13, so the hit infects through GU's own path, the bit FRZ_INFECT sets on
- *    frenzied attacks), window 99, effects PEL u list 2 210 / 220 / 230 (em071_00_005), no sound. Their def is our copy
- *    em071_15_shell01 in every frenzy and Apex arc (tools/frenzy_arc.py), found by path hash (port.c port_resource)
- *    and handed to GU's request by module/shellswap.c (shellswap_def): GU caches one def per row for every monster.
+ * Gore), C. GU Gore's patch is no shell but a virus area of his own (C): 0xfc3764(Gore, slot, pos, angles, area,
+ * on_ground; s0 radius, s1 life) fills a 0x40-byte record of his work (+0xcac0, two slots taken in turn), registers it
+ * in one of the unit manager's two area slots (0x69f8c: GOT 0x1838bc0 -> 0x1851fe0, +0x25b4 / +0x25b8, shared by every
+ * monster) and posts its effect, code id 1001 = PEL u list 2 record 30 (em071_00_018; 0xfc3c64 through Gore's table
+ * 0x16a84d4, 0x6ff74 -> 0x53b500 with request mode 2, flags 3, his attach model). His update 0xfb199c counts the life
+ * down (timerDown, 1.0) and 0xfb2490 ends it: the effect stops (0x32a400(eff, 0)), code id 1002 = record 31 at the
+ * point (mode 1), the record leaves the manager (0x69fc8); his slot 16 0xfb07b8 takes both out. 21 post sites, most of
+ * his attacks at a point near his body (on_ground 1, the point as given) and his family-03 shells' ends (0xfc62dc ->
+ * 0xfc39b4: radius 400, life 600, on_ground 0: the ground under the point, found from 500 above and at most 500 below
+ * by 0x183ad0, or none). The hunter (tick 0x2a49c0 -> 0x6a008, C): in a registered area of its map area (within the
+ * radius in x / z, within 100 in y), it sets +0x2850 bit 28 and, when infected (+0x2990 > 0), its virus timer runs
+ * down faster (0x2f4734): the area itself infects nobody (the field meanings: notes/frenzy-apex.md, GU side).
  * The rule as coded (stand-ins, labelled): when an attack action (category 7) of a frenzied or Apex monster ends (the
- * next action starts; not into our start / overcome / Apex actions, not dead), one patch set at its position and
- * facing: kind 3's layout (the patches run from 1000 ahead to its left: positive yaw = left, S: the y-up right-handed
- * frame) after an odd action serial, kind 4's (from ahead-left across to its right) after an even one (GU Gore picks by
- * attack, which other monsters lack; the synced serial, not a hunter's side, so every machine lays the same set); at
- * most one set per FRZ_PATCH_GAP (a stand-in for GU Gore's three attacks). Every machine runs it from the synced action
- * changes and frenzy state (action message byte 19): GU's shell request sends nothing over the network (no net call
- * among 0x48c4f0's callees, S) and every machine posts its own shells from the synced actions (shellswap.c), so a patch
- * hits the hunters local to each machine. An arc without the copy (a port's) posts none (logged). Untested in game. */
+ * next action starts; not into our start / overcome / Apex actions, not dead), one area at its position, on the
+ * ground found as 0xfc3764's on_ground 0 does (a monster higher than 500 above it lays none), PATCH_RADIUS /
+ * PATCH_LIFE = GU Gore's most common pair (7 of the 21 sites); at most one per FRZ_PATCH_GAP (a stand-in for his
+ * attacks), one record per monster (the gap outlasts the life; a live one is ended first, as his slot reuse does).
+ * The record is ours (s_area), in GU's layout, since 0x6a008 reads it from the manager; the effect comes from our copy
+ * of his PEL u (records 30 / 31) with his PTS u, both found by path hash (port.c port_resource) in every frenzy and Apex
+ * arc (tools/frenzy_arc.py virus_patches): the monster's own PEL has no such record. Every machine runs it from the
+ * synced action changes and frenzy state (action message byte 19) and keeps its own manager slots, so the area acts on
+ * the hunters local to each machine; when both manager slots are taken (Gore's or another monster's areas), the area
+ * shows and does nothing (GU ignores 0x69f8c's answer too; logged). An arc without the copy (a port's) lays none
+ * (logged). Untested in game. */
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
@@ -204,8 +203,6 @@
 #include "efx.h"
 #include "wystone.h"
 #include "se4u.h"
-#include "shell.h"
-#include "shellswap.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR, SP0 };
 #define STACK(regs) ((uint8_t *)&(regs)[8])   /* the hooked function's sp: the trampoline pushed 8 words */
@@ -770,11 +767,21 @@ static struct { uint32_t t0; float dist, last[2]; } s_walk[FRZ_N];
 #define STEP_MAX 300.0f         /* a longer step in one update is an area change, not ground covered */
 /* the virus patches' state per s_frz entry (header: Virus patches; outside struct frz too), reset at frenzy_dtor */
 static struct {
-    uint8_t kind, next, cat;    /* the set being laid (emitter kind 3 / 4, 0 = none), its next event, the action's category */
+    uint8_t cat, live;          /* the action's category, s_area's record registered (1) or not */
     uint16_t serial;            /* the action last seen (EN_ACT_SERIAL) */
-    uint32_t yaw;               /* the set's start yaw (this+0xfec) */
-    float pos[3], age, speed, gap;
+    float gap;
 } s_patch[FRZ_N];
+/* GU Gore's area record (his work +0xcac0, 0x40 bytes; 0x6a008 reads serial, area, pos, radius from the manager) */
+static struct virus_area {
+    uint8_t serial, area, pad[14];  /* 0xff = free; the map area a hunter must be in */
+    float pos[4];               /* +0x10 the ground point */
+    uint32_t ang[3];            /* +0x20 the angles given (no reader found) */
+    float radius, life;         /* +0x2c, +0x30 */
+    uint32_t zero;
+    void *eff;                  /* +0x38 the record-30 effect */
+    uint32_t pad2;
+} s_area[FRZ_N];
+_Static_assert(sizeof(struct virus_area) == 0x40, "GU's area record");
 static void bgm_load(void);     /* frenzy_bgm, below */
 static void bgm_diag(struct frz *f);
 static uint32_t s_bgm_last;     /* frenzy_bgm's last answer, reset at a spawn: each quest logs its first pick */
@@ -1171,96 +1178,86 @@ int frenzy_speed_act_c(uint32_t *regs)
 }
 
 /* ---- virus patches (header) ---- */
-#define FRZ_PATCH_GAP  20.0f        /* s between two sets: a stand-in (GU Gore lays one per 7/8, 7/42, 7/107) */
-#define PATCH_ROW      302u         /* GU shell table row of em071_00_shell01 ([Gore+0xcac8], uShellEm071_sp_01) */
-#define PATCH_DEF_HASH 0xc60bee69u  /* path hash of our copy shell\em\em071_15_shell01\em071_15_01 (tools/frenzy_arc.py) */
-#define PATCH_KIND0    8u           /* event i posts family-01 kind 8 + i (0x16a86cc) */
-#define T_SHELL        0x4aa69872u  /* rShellInfo */
-#define DEG_U16        182.04444f   /* GU 0xfc6a70's literal */
-#define U16_RAD        9.5873802e-05f
-#define REC_SCALE      FN(float (*)(void *), 0xbecf0)   /* the owner's size scale (0x3fb398) */
-#define EN_MSPEED      0x50c        /* float motion speed (0xb09bc) */
-typedef void (*shell_request_t)(void *mgr, void *param, uint32_t a, uint32_t b);
-#define shellRequest   FN(shell_request_t, 0x48c4f0)
-#define GU_SHELL_MGR   (*(void **)MAIN(0x1892550))
-/* GU's em071_00_shell11 sh003 / sh004 (tools/frenzy_arc.py asserts every number against GU's files) */
-static const struct patch_layout {
-    float ofs[3];               /* vector 4: the start from the request position, turned by the yaw, x the scale */
-    float deg[4];               /* floats 0..3: event i's yaw from the start's */
-    float step[4];              /* vectors 0..3 (0, 0, d): the step before event i's post */
-    float t[4];                 /* floats 4..7: event i's time */
-} s_patch_layout[2] = {
-    { { 0.0f, 0.0f, 1000.0f }, { 90.0f, 110.0f, 130.0f, 150.0f }, { 0.0f, 400.0f, 340.0f, 300.0f },
-      { 0.0f, 20.0f, 26.0f, 36.0f } },                                            /* kind 3 (7/42, 7/107) */
-    { { 300.0f, 160.0f, 800.0f }, { -67.5f, -83.5f, -99.5f, -115.5f }, { 0.0f, 400.0f, 340.0f, 300.0f },
-      { 0.0f, 20.0f, 26.0f, 32.0f } },                                            /* kind 4 (7/8) */
-};
-static const struct shell_family s_patch_fam = { 0, PATCH_ROW, "frenzy patch" };
+#define FRZ_PATCH_GAP  20.0f        /* s between two areas: a stand-in (GU Gore lays them at most of his attacks) */
+#define PATCH_RADIUS   500.0f       /* GU Gore's most common 0xfc3764 pair (e.g. 0xfb5734, 0xfb9b00): a stand-in */
+#define PATCH_LIFE     480.0f
+#define UNIT_AREA     0x1054        /* u8 the unit's map area [4U W+0x14c] */
+#define PATCH_DROP     500.0f       /* 0xfc3764 on_ground 0: the ray from 500 above, the ground at most 500 below */
+#define PATCH_EFX_ON   30u          /* PEL u list 2: code id 1001 (0x16a84d4) */
+#define PATCH_EFX_OFF  31u          /* code id 1002 */
+#define PATCH_PEL_HASH 0x32703386u  /* path hash of our copy effect\pel\em\em071_15u (tools/frenzy_arc.py) */
+#define PATCH_PTS_HASH 0x64ebfae9u  /* sound\pts\em\em071_00u, GU Gore's, shipped beside it */
+#define T_PEL          0x5a525c16u
+#define T_PTS          0x4541367cu
+typedef float (*ground_at_t)(void *col, float *pos, uint32_t a, uint32_t area, uint8_t *hit, uint32_t b, uint32_t flags);
+#define groundAt       FN(ground_at_t, 0x183ad0)          /* 0xfc3970 */
+#define GU_COLLISION   (*(void **)MAIN(0x21270e0))        /* GOT 0x1839320 */
+typedef int (*area_reg_t)(void *mgr, void *rec);
+#define areaAdd        FN(area_reg_t, 0x69f8c)            /* 1 = a free manager slot took it */
+#define areaRemove     FN(area_reg_t, 0x69fc8)
+#define GU_UNIT_MGR    (*(void **)MAIN(0x1851fe0))        /* GOT 0x1838bc0 */
 
-static void patch_post(struct frz *f, void *self, uint32_t i)
+/* GU 0xfb2490: the effect stops, the end record at the point, out of the manager */
+static void patch_end(struct frz *f, void *self)
 {
-    static uint32_t s_n, s_none;
-    typeof(s_patch[0]) *q = &s_patch[f - s_frz];
-    const struct patch_layout *L = &s_patch_layout[q->kind == 4];
-    void *def = port_resource(PATCH_DEF_HASH, T_SHELL);
-    if (!def) {
-        if (++s_none <= 10) logf("frenzy: %x virus patch not posted: no copy of the family loaded (a port's arc)", f->id);
-        return;
-    }
-    uint32_t ang = q->yaw + ((uint32_t)(int32_t)(0.5f + L->deg[i] * DEG_U16) & 0xffff);
-    float a = (float)(ang & 0xffff) * U16_RAD;
-    q->pos[0] += L->step[i] * sinf_gu(a);
-    q->pos[2] += L->step[i] * cosf_gu(a);
-    uint8_t *p = shell_param(&s_patch_fam, self, "virus patch");
-    if (!p) return;
-    FIELD(uint32_t, p, 8) = PATCH_KIND0 + i;
-    for (int k = 0; k < 3; k++) FIELD(float, p, 0x10 + 4 * k) = q->pos[k];
-    FIELD(uint32_t, p, 0x34) = ang;
-    shellswap_def(def);
-    shellRequest(GU_SHELL_MGR, p, 0, 0);
-    if (++s_n <= 40)
-        logf("frenzy: %x virus patch kind %u at %d %d %d", f->id, PATCH_KIND0 + i, (int32_t)q->pos[0],
-             (int32_t)q->pos[1], (int32_t)q->pos[2]);
+    struct virus_area *a = &s_area[f - s_frz];
+    efx_finish(a->eff);
+    a->eff = 0;
+    efx_pel(self, port_resource(PATCH_PEL_HASH, T_PEL), port_resource(PATCH_PTS_HASH, T_PTS), PATCH_EFX_OFF, 1, a->pos);
+    areaRemove(GU_UNIT_MGR, a);
+    a->serial = 0xff;
+    s_patch[f - s_frz].live = 0;
 }
 
-/* every frame, every machine: an attack's end starts a set, the set posts its events */
+/* GU 0xfc3764 with on_ground 0, at the monster's position */
+static void patch_lay(struct frz *f, void *self)
+{
+    static uint32_t s_n, s_none;
+    struct virus_area *a = &s_area[f - s_frz];
+    void *pel = port_resource(PATCH_PEL_HASH, T_PEL), *pts = port_resource(PATCH_PTS_HASH, T_PTS);
+    if (!pel || !pts) {
+        if (++s_none <= 10) logf("frenzy: %x virus patch not laid: no copy of its effects loaded (a port's arc)", f->id);
+        return;
+    }
+    uint8_t *rec = REC(self), area = FIELD(uint8_t, self, UNIT_AREA), hit = 0;
+    float v[4] __attribute__((aligned(16))) = { FIELD(float, rec, REC_POS_X),
+        FIELD(float, rec, REC_POS_X + 4) + PATCH_DROP, FIELD(float, rec, REC_POS_Z), 0.0f };
+    float y = groundAt(GU_COLLISION, v, 0, area, &hit, 0, 0x40);
+    if (!hit || FIELD(float, rec, REC_POS_X + 4) - y > PATCH_DROP) {
+        if (++s_n <= 40) logf("frenzy: %x virus patch not laid: no ground within %u below", f->id, (uint32_t)PATCH_DROP);
+        return;
+    }
+    if (s_patch[f - s_frz].live) patch_end(f, self);
+    *a = (struct virus_area){ .serial = 0, .area = area, .pos = { v[0], y, v[2], 0.0f }, .radius = PATCH_RADIUS,
+                              .life = PATCH_LIFE };
+    for (int k = 0; k < 3; k++) a->ang[k] = FIELD(uint32_t, self, 0xfe8 + 4 * k);
+    a->eff = efx_pel(self, pel, pts, PATCH_EFX_ON, 2, a->pos);
+    int reg = areaAdd(GU_UNIT_MGR, a);
+    s_patch[f - s_frz].live = 1;
+    if (++s_n <= 40)
+        logf("frenzy: %x virus patch at %d %d %d (area %u), effect %x, %s", f->id, (int32_t)a->pos[0],
+             (int32_t)a->pos[1], (int32_t)a->pos[2], area, (uint32_t)a->eff,
+             reg ? "registered" : "not registered: both manager slots taken (it shows and does nothing)");
+}
+
+/* every frame, every machine: an attack's end lays an area, its life runs down */
 static void patch_frame(struct frz *f, void *self)
 {
     typeof(s_patch[0]) *q = &s_patch[f - s_frz];
-    uint8_t *rec = REC(self), cat = FIELD(uint8_t, self, EN_ACT_CAT), num = FIELD(uint8_t, self, EN_ACT_NUM);
+    uint8_t cat = FIELD(uint8_t, self, EN_ACT_CAT), num = FIELD(uint8_t, self, EN_ACT_NUM);
     uint16_t serial = FIELD(uint16_t, self, EN_ACT_SERIAL);
     if (q->gap > 0.0f) timerDown(self, &q->gap, 1.0f);
+    if (q->live && timerDown(self, &s_area[f - s_frz].life, 1.0f) == 1) patch_end(f, self);
     if (serial != q->serial) {
         int ended = q->cat == 7;
         int ours = (cat == 10 && num == ACT_OVERCOME) || (cat == 1 && (num == ACT_START || num == ACT_APEX));
         q->serial = serial;
         q->cat = cat;
-        if (ended && !ours && ACTIVE(f) && !q->kind && q->gap <= 0.0f && FIELD(int32_t, rec, REC_HP) > 0) {
-            float yaw = (float)(FIELD(uint32_t, self, 0xfec) & 0xffff) * U16_RAD, s = sinf_gu(yaw), c = cosf_gu(yaw);
-            float scale = REC_SCALE(self), sp = FIELD(float, self, EN_MSPEED);
-            /* the synced action serial, not a hunter's side: every machine lays the same set (header) */
-            q->kind = serial & 1 ? 3 : 4;
-            const struct patch_layout *L = &s_patch_layout[q->kind == 4];
-            q->pos[0] = FIELD(float, rec, REC_POS_X) + (L->ofs[0] * c + L->ofs[2] * s) * scale;
-            q->pos[1] = FIELD(float, rec, REC_POS_X + 4) + L->ofs[1] * scale;
-            q->pos[2] = FIELD(float, rec, REC_POS_Z) + (L->ofs[2] * c - L->ofs[0] * s) * scale;
-            q->yaw = FIELD(uint32_t, self, 0xfec);
-            q->next = 0;
-            q->age = 0.0f;
-            q->speed = sp > 0.0f ? sp : 1.0f;
+        if (ended && !ours && ACTIVE(f) && q->gap <= 0.0f && FIELD(int32_t, REC(self), REC_HP) > 0) {
             q->gap = FRZ_PATCH_GAP * 60.0f;
-            static uint32_t s_n;
-            if (++s_n <= 40)
-                logf("frenzy: %x virus patches: kind %u's layout after 7/%u (next %u/%u, serial %u), scale %u/1000, "
-                     "speed %u/1000", f->id, q->kind, FIELD(uint8_t, self, EN_ACT_NUM + 2), cat, num, serial,
-                     (uint32_t)(scale * 1000.0f), (uint32_t)(q->speed * 1000.0f));
+            patch_lay(f, self);
         }
     }
-    if (!q->kind) return;
-    const struct patch_layout *L = &s_patch_layout[q->kind == 4];
-    while (q->next < 4 && q->age >= L->t[q->next] / q->speed) patch_post(f, self, q->next++);
-    q->age += FIELD(float, self, EN_DT);
-    if (q->next == 4 || FIELD(int32_t, rec, REC_HP) <= 0) q->kind = 0;
 }
 
 int frenzy_frame_c(uint32_t *regs)
@@ -1717,7 +1714,6 @@ uint32_t frenzy_flag(void *self, uint32_t field)
 #define BGM_STQR_FILE "app:/nativeNX/mhgu_de/bgm_frenzy.stqr"
 #define RES_MGR       0x2126a64     /* sResource (behind GOT 0x1839450) */
 #define DTI_RSTQR     0x2125d40     /* rSoundStreamRequest (GOT 0x183e854; its DTI ctor at 0xb6d86c names it) */
-#define UNIT_AREA     0x1054        /* u8 the unit's map area [4U W+0x14c] */
 typedef uint32_t (*playerArea_t)(void);
 #define playerArea    FN(playerArea_t, 0x4971c)     /* the player's map area (0x4e4224's test) */
 typedef void *(*res_get_t)(void *mgr, void *dti, const char *path, uint32_t mode);
@@ -1935,9 +1931,9 @@ int frenzy_dtor_c(uint32_t *regs)
     if (f) {
         logf("frenzy: %x gone (frenzied %u, overcome %u times, Apex %u, weakened %u times)", f->id, f->on, f->times,
              f->apex, f->weak_times);
+        if (s_patch[f - s_frz].live) areaRemove(GU_UNIT_MGR, &s_area[f - s_frz]);   /* GU's slot 16 0xfb07b8 */
+        s_patch[f - s_frz] = (typeof(s_patch[0])){ 0 };
         *f = (struct frz){ 0 };
-        s_patch[f - s_frz].kind = s_patch[f - s_frz].cat = 0;
-        s_patch[f - s_frz].gap = 0.0f;
     }
     return 0;
 }

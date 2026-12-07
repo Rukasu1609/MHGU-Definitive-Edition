@@ -14,6 +14,10 @@ void *efx_on(void *owner, uint32_t id, void *unit);
 /* on the monster itself, as GU's own code posts (its request this+0xb640, through 0x6ff74, which attaches the effect to
  * the monster's model; the record's joint and tail place it). Not logged here: a caller posting on a timer logs */
 void *efx_self(void *owner, uint32_t id);
+/* at a world point from another PEL (one the monster's arc does not own) with its sound pair, as GU Gore posts his
+ * virus area's records (0xfc3764 / 0xfb2490: request mode 2 at the start, 1 at the end, flags 3 with the monster's
+ * attach model, its area): through 0x53b500 with that PEL. Logged as the others */
+void *efx_pel(void *owner, void *pel, void *tied, uint32_t id, uint32_t mode, const float *pos);
 void efx_finish(void *eff);         /* GU 0x32a400(eff, 0): stop emitting, it ends on its own (4U 0xc470dc) */
 void efx_kill(void *eff);           /* GU 0x32a400(eff, 1): at once */
 int efx_alive(void *eff);           /* unit state 1 / 2 */

@@ -464,6 +464,6 @@
   "hardness: 4U em122 hard records [0, 1, 2, 6, 7, 9, 10, 12, 13, 14, 15, 17, 18, 19, 20, 33] (16); GU records flagged [0, 1, 2, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 32] (GU had []); 4U hard volumes no GU record is: []; GU records with no 4U twin (left soft): []",
   "NOT converted: 4U emd sections differing Apex / base (word: bytes) [(45, 50)] (S: part / hitzone tables, Phase 5a)",
   "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em077_00u']",
-  "virus patches: GU shell\\em\\em071_00_shell01\\em071_00_01 kinds [8, 9, 10, 11] as shell\\em\\em071_15_shell01\\em071_15_01 (row 302, def 5186 -> 3260 bytes), PEL u list 2 records [210, 220, 230] (1 EFLs, 25 files), PTS ['em071_00u', 'em071_00c']; 26 files added, 38347 bytes"
+  "virus patches: GU Gore's PEL u list 2 records [30, 31] as effect\\pel\\em\\em071_15u (1 EFLs, 7 files), PTS em071_00u; 3 files added, 10301 bytes"
  ]
 }
