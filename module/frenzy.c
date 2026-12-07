@@ -29,8 +29,13 @@
  *    count nothing (S: 4U adds it only in the hunter calc). MV = the attack record's +56 (4U's s17 from the same
  *    field, S), the hunter and the attack kind from wystone.c's damage hooks in those two handlers (the same hit:
  *    they run before its 0x9d6f8 call), the bonus the hunter's best active slot (wystone_overcome_bonus); k = 1 (4U's
- *    0.5 cases test 4U weapon / motion IDs, G), kinds 25..29 none. frenzy_hit_0..4 mark the five call sites
- *    (s_sites); the three non-hunter marks end wystone.c's Apex status block.
+ *    0.5 cases test 4U weapon / motion IDs, G), kinds 25..29 none. Only while a Wystone slot of the hitting hunter
+ *    is active (wystone_any_active), else nothing, floor included (C): 4U's calc skips the value block (0x930518 case
+ *    16 at 0xbec4c8, the counter's only feed) unless the attack record's +0x44 bit 0 is set (0xbec264), which the
+ *    hunter attack builders 0xb21ee0 (0xb2249c) and 0xb327f4 (0xb32bc4) set only while [pl+0x29c]+0x1f8 & 0x300000,
+ *    the slot-active bits 0xb46708 reads. One difference: 4U latches the state when the attack is built, the port
+ *    tests it at the hit. frenzy_hit_0..4 mark the five call sites (s_sites); the three non-hunter marks end
+ *    wystone.c's Apex status block.
  *  - frenzy_attack 0x7dc98 (attackEx after its 32-byte copy of the attack record to sp+24): FRZ_INFECT: "can infect"
  *    byte 0x13 bit 6 -> the Magalas' infecting bit 3 (P1a, C; GU's hunter side does the rest, S); FRZ_POWER: the
  *    power class (4U record byte 18 bits 2..4, moved by GU to byte 31 bits 0..2: tools/emdata4u.py, S) + 1, up to 7.
@@ -117,9 +122,10 @@
  *    argument (poses 6 -> 7 -> 8 -> 9, Apex on at the rise, MEF 1027, SE 432, jingle 20), every later one the roar
  *    helper with argument 5 (pose 9; at its frame 0x939c00(this, 0x20) Apex on, 0x94c980 the 60-s window, MEF 1028,
  *    SE 432 but for Najarala).
- *  - weakening: every counted hit adds frenzy_hit's value to W+0x7aea instead of the overcome counter (0x93732c's Apex
- *    branch, same blocks and decay); at W+0x7ae8 (0x94c878: rank class 2 -> 115, else 0xffeea4[em]; + 140 per earlier
- *    weakening) reaction 8 (our ACT_OVERCOME topple) and 0x937664's Apex path: Apex off, normal for 130 s (0xffec86)
+ *  - weakening: every counted hit (a hunter's, with a Wystone active: frenzy_hit, 4U 0xbec264) adds frenzy_hit's
+ *    value to W+0x7aea instead of the overcome counter (0x93732c's Apex branch, same blocks and decay); at W+0x7ae8
+ *    (0x94c878: rank class 2 -> 115, else 0xffeea4[em]; + 140 per earlier weakening) reaction 8 (our ACT_OVERCOME
+ *    topple) and 0x937664's Apex path: Apex off, normal for 130 s (0xffec86)
  *    - 130 x factor[rank class] (table 0x10b87d0: bss, no writer found by its address: factor 0 here, G) - 15 s per
  *    earlier weakening (at least 60 s), W+0x548 = 0, SE 0x1ae (request 430, module/se4u.c), the
  *    0x8000 subquest; then the countdown, the Apex action again. Seregios at rank class 2: 180 s (C).
@@ -1390,10 +1396,16 @@ int frenzy_hit_c(uint32_t *regs)
 #endif
         return 0;
     }
+    /* 4U 0xbec264: no value without a Wystone active (header) */
+    if (!wystone_hit_take(f->self, &hunter, &mv, &kind) || !wystone_any_active(hunter)) {
+#ifdef TEST_FRENZY
+        logf("frenzy: %x hit %d from %s: not counted (no Wystone active)", f->id, d, s_sites[site].what);
+#endif
+        return 0;
+    }
     /* 4U 0xbec478: + MV x k x the hunter's Wystone bonus (k = 0.5 for some 4U weapon / motion IDs, 0xbec38c..0xbec44c,
      * which have no GU mapping: 1 here, G), none for attack kinds 25..29 */
-    if (wystone_hit_take(f->self, &hunter, &mv, &kind) && (kind < 25 || kind > 29))
-        bonus = (float)mv * wystone_overcome_bonus(hunter);
+    if (kind < 25 || kind > 29) bonus = (float)mv * wystone_overcome_bonus(hunter);
     v = (int32_t)(0.035f * (float)d + bonus);
     if (v < floor) v = floor;
     if (f->apex) {                                     /* 0x93732c: the Apex branch first */

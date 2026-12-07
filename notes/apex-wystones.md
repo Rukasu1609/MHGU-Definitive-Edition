@@ -239,7 +239,12 @@ Seregios 0.90 / 0.85), Seregios' slot-19 turn constants, Najarala's slot-127 act
     with attack +0x44 bit 0) and +0.05 to the same factor on another branch (0xbeab14, inferred: the shot branch).
   - Overcome / weaken bonus 0xb46708: the best active slot: Lv1 0.16, Lv2 0.28, **Proto 0.36**; value = 0.035 x
     damage + MV x k x bonus (0xbec478; MV = 0xbe9c64's r2, k = 0.5 for some attack kinds 0xbec44c, else 1; attack
-    kinds 25..29 get no bonus).
+    kinds 25..29 get no bonus). **Only with a stone active** (C): 0xbec264 skips the value block (0x930518 case 16
+    at 0xbec4c8, the overcome / weaken counter's only feed) unless attack +0x44 bit 0 is set, which the hunter attack
+    builders 0xb21ee0 (0xb2249c) and 0xb327f4 (0xb32bc4) set only while [pl+0x29c]+0x1f8 & 0x300000 (the slot-active
+    bits 0xb46708 reads): without a stone, hits never frenzy-overcome or weaken. A boot-time template table 0xae13cc
+    sets the bit on one template (use not traced). The port (frenzy_hit, wystone_any_active) tests the slots at the
+    hit; 4U latches them when the attack is built.
 - Effect and sounds: the activation ends in 0xb37294(pl, 0), and while a stone is active 4U's player update calls
   0xb37294(pl, 1) every 60 units (0xb362ac): SE 425 and 0xc088d8 group 1 file 118 of the flat EFL table 0xef895c =
   effect\efl\qe\qe008\qe008_024 on the hunter, element mask 1 << the argument (0xb372d0: 0 the use, 1 the pulse). SE
@@ -582,7 +587,7 @@ quest hooks:
 
 ### B10. Open
 - LDN sync of a remote hunter's stones beyond the marked action.
-- Drive's attack +0x44 bit 0 condition and +0.05 branch; the overcome k = 0.5 cases (4U weapon / motion IDs).
+- Drive's +0.05 branch; the overcome k = 0.5 cases (4U weapon / motion IDs).
 - 4U Wystone use / HUD / recipes / unlock writers were not traced (writers of save +0xd80 / +0xd82 in dump/mh4u.asm;
   references to items 1237..1240 / 1725 / 1813..1816 in 4U's shop, combine and request tables): not needed with
   everything unlocked.

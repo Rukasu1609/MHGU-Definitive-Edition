@@ -18,6 +18,10 @@ int wystone_sel(int slot, int *type, int *level) __attribute__((weak, visibility
  * 0xb485f8: pw+0x1f8 bit 0x100000 / 0x200000 (slot timer > 0) and the slot's type]; from the quest time of its use */
 int wystone_active(void *hunter, uint32_t type);
 
+/* 1 = a slot of the hunter is active, any type [4U 0xb21ee0 / 0xb327f4: pw+0x1f8 & 0x300000; the frenzy / Apex value
+ * gate, frenzy_hit] */
+int wystone_any_active(void *hunter);
+
 /* the appended item of a stone (the frenzy package's items after its crystal: Lv1 Brace .. Drive, then Lv2) */
 int wystone_item(int type, int level);
 /* the stone of an item ID: its type (0 = no stone) and *level (level may be a null pointer) */

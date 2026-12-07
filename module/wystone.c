@@ -244,6 +244,14 @@ int wystone_active(void *hunter, uint32_t type)
     return 0;
 }
 
+int wystone_any_active(void *hunter)
+{
+    struct hunter *h = find(hunter);
+    float now = quest_time();
+    for (int k = 0; h && k < 2; k++) if (state(h, k, now) == 1) return 1;
+    return 0;
+}
+
 float wystone_overcome_bonus(void *hunter)
 {
     struct hunter *h = find(hunter);
