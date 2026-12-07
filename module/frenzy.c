@@ -189,12 +189,12 @@
  * The rule as coded (stand-ins, labelled): when an attack action (category 7) of a frenzied or Apex monster ends (the
  * next action starts; not into our start / overcome / Apex actions, not dead), one patch set at its position and
  * facing: kind 3's layout (the patches run from 1000 ahead to its left: positive yaw = left, S: the y-up right-handed
- * frame) when the hunter of target slot 0 stands on its left, kind 4's (from ahead-left across to its right) otherwise
- * or without one; at most one set per FRZ_PATCH_GAP (a stand-in for GU Gore's three attacks). Every machine runs it
- * from the synced action changes and frenzy state (action message byte 19): GU's shell request sends nothing over the
- * network (no net call among 0x48c4f0's callees, S) and every machine posts its own shells from the synced actions
- * (shellswap.c), so a patch hits the hunters local to each machine. An arc without the copy (a port's) posts none
- * (logged). Untested in game. */
+ * frame) after an odd action serial, kind 4's (from ahead-left across to its right) after an even one (GU Gore picks by
+ * attack, which other monsters lack; the synced serial, not a hunter's side, so every machine lays the same set); at
+ * most one set per FRZ_PATCH_GAP (a stand-in for GU Gore's three attacks). Every machine runs it from the synced action
+ * changes and frenzy state (action message byte 19): GU's shell request sends nothing over the network (no net call
+ * among 0x48c4f0's callees, S) and every machine posts its own shells from the synced actions (shellswap.c), so a patch
+ * hits the hunters local to each machine. An arc without the copy (a port's) posts none (logged). Untested in game. */
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
@@ -1183,8 +1183,6 @@ int frenzy_speed_act_c(uint32_t *regs)
 typedef void (*shell_request_t)(void *mgr, void *param, uint32_t a, uint32_t b);
 #define shellRequest   FN(shell_request_t, 0x48c4f0)
 #define GU_SHELL_MGR   (*(void **)MAIN(0x1892550))
-typedef void *(*tgtHunter_t)(void *self, uint32_t sub, uint32_t param);
-#define tgtHunter      FN(tgtHunter_t, 0xc2eb4)         /* target slot 0's hunter [4U 0x92c960] (apex_orbs.c) */
 /* GU's em071_00_shell11 sh003 / sh004 (tools/frenzy_arc.py asserts every number against GU's files) */
 static const struct patch_layout {
     float ofs[3];               /* vector 4: the start from the request position, turned by the yaw, x the scale */
@@ -1238,15 +1236,10 @@ static void patch_frame(struct frz *f, void *self)
         q->serial = serial;
         q->cat = cat;
         if (ended && !ours && ACTIVE(f) && !q->kind && q->gap <= 0.0f && FIELD(int32_t, rec, REC_HP) > 0) {
-            const uint8_t *k = rec + REC_TGT_KIND;
-            uint8_t *pl = k[0] == 1 && k[4] != 255 ? tgtHunter(self, k[2], k[4]) : 0;
             float yaw = (float)(FIELD(uint32_t, self, 0xfec) & 0xffff) * U16_RAD, s = sinf_gu(yaw), c = cosf_gu(yaw);
-            float hp[4], side = 0.0f, scale = REC_SCALE(self), sp = FIELD(float, self, EN_MSPEED);
-            if (pl && FIELD(void *, pl, 0x494) && FIELD(void *, pl, 0x498)) {   /* em089_act.c hunter_ok: a model */
-                jointPos(pl, 0, hp);
-                side = (hp[0] - FIELD(float, rec, REC_POS_X)) * c - (hp[2] - FIELD(float, rec, REC_POS_Z)) * s;
-            }
-            q->kind = side > 0.0f ? 3 : 4;
+            float scale = REC_SCALE(self), sp = FIELD(float, self, EN_MSPEED);
+            /* the synced action serial, not a hunter's side: every machine lays the same set (header) */
+            q->kind = serial & 1 ? 3 : 4;
             const struct patch_layout *L = &s_patch_layout[q->kind == 4];
             q->pos[0] = FIELD(float, rec, REC_POS_X) + (L->ofs[0] * c + L->ofs[2] * s) * scale;
             q->pos[1] = FIELD(float, rec, REC_POS_X + 4) + L->ofs[1] * scale;
@@ -1258,9 +1251,8 @@ static void patch_frame(struct frz *f, void *self)
             q->gap = FRZ_PATCH_GAP * 60.0f;
             static uint32_t s_n;
             if (++s_n <= 40)
-                logf("frenzy: %x virus patches: kind %u's layout after 7/%u (next %u/%u, hunter %s), scale %u/1000, "
-                     "speed %u/1000", f->id, q->kind, FIELD(uint8_t, self, EN_ACT_NUM + 2), cat, num,
-                     !pl ? "none" : side > 0.0f ? "left" : "right",
+                logf("frenzy: %x virus patches: kind %u's layout after 7/%u (next %u/%u, serial %u), scale %u/1000, "
+                     "speed %u/1000", f->id, q->kind, FIELD(uint8_t, self, EN_ACT_NUM + 2), cat, num, serial,
                      (uint32_t)(scale * 1000.0f), (uint32_t)(q->speed * 1000.0f));
         }
     }

@@ -409,13 +409,13 @@ created only by uEm028 (Gore, Shagaru, Chaotic Gore), and no 4U poster for a fre
   port's arc has no copy: its frenzied monster posts none unless another arc of the quest loaded it.
 - Rule (module/frenzy.c patch_frame, stand-ins): when a category-7 action of a frenzied or Apex monster ends (the next
   action starts, not our start / overcome / Apex action, HP > 0), one set at its position and facing: kind 3's layout
-  when target slot 0's hunter stands on its left, kind 4's otherwise or with no hunter target; at most one set per
-  FRZ_PATCH_GAP (20 s). Logs: `frenzy: <id> virus patches: kind <k>'s layout after 7/<n> (next <c>/<n>, hunter left /
-  right / none), scale, speed`, `virus patch kind <k> at <x> <y> <z>`, `virus patch not posted: no copy of the family loaded`.
+  after an odd action serial, kind 4's after an even one (the synced serial, so every machine lays the same set); at
+  most one set per FRZ_PATCH_GAP (20 s). Logs: `frenzy: <id> virus patches: kind <k>'s layout after 7/<n> (next
+  <c>/<n>, serial <s>), scale, speed`, `virus patch kind <k> at <x> <y> <z>`, `virus patch not posted: no copy of the family loaded`.
 - Multiplayer: every machine runs the rule from the synced action changes and frenzy state (action message byte 19);
   GU's request 0x48c4f0 makes no network call (S: none among its callees) and every machine posts its own shells, so a
-  patch hits the hunters local to each machine. The hunter side reads the local copy of that hunter's position (a
-  hunter right on the line may pick the other layout on another machine). Untested in game, LDN untested.
+  patch hits the hunters local to each machine. The gap timer runs per machine, so a set right at its end may be laid
+  on one machine only (G). Untested in game, LDN untested.
 
 ## Music
 ### 4U
