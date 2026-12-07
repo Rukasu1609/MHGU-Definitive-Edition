@@ -204,6 +204,7 @@ em = 0x339
 entry = "apex_zinogre"
 actions = [
   { cat = 0, num = 0, name = "", needs = "" },
+  { cat = 0, num = 1, name = "", needs = "" },
   { cat = 0, num = 9, name = "", needs = "" },
   { cat = 0, num = 11, name = "", needs = "" },
   { cat = 0, num = 17, name = "", needs = "" },
@@ -495,6 +496,7 @@ actions = [
   { cat = 2, num = 24, name = "", needs = "" },
   { cat = 2, num = 36, name = "", needs = "" },
   { cat = 2, num = 255, name = "", needs = "" },
+  { cat = 4, num = 111, name = "", needs = "" },
   { cat = 5, num = 1, name = "", needs = "" },
   { cat = 6, num = 1, name = "", needs = "" },
   { cat = 6, num = 2, name = "", needs = "" },
@@ -981,6 +983,7 @@ actions = [
   { cat = 2, num = 45, name = "", needs = "" },
   { cat = 2, num = 47, name = "", needs = "" },
   { cat = 2, num = 48, name = "", needs = "" },
+  { cat = 2, num = 49, name = "", needs = "" },
   { cat = 3, num = 1, name = "", needs = "" },
   { cat = 3, num = 2, name = "", needs = "" },
   { cat = 3, num = 9, name = "", needs = "" },

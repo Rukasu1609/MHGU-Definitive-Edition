@@ -27,18 +27,28 @@ Per script that holds Apex differences (group, index as 4U's; 4U and GU number t
             notes/apex-wystones.md A3) whose cases hold that body as GU changed it; the block goes around the body
             GU runs for the alias variant (its case, else the switch's else: Zinogre's are `case 3 .. else ..`), so
             the Apex takes 4U's Apex body, else GU's own.
-  review    anything else (an Apex 0x46 case in a script GU changed, a block without a unique anchor, a GU script
-            missing): GU's script is kept, the script is listed for the maintainer (notes/ai-review.md).
+  placed    the rest (place()): anchored in N, mapped back to GU's tokens, so GU's switches inside a body stay. A
+            block goes around the GU body that holds its ELSE; an Apex em case (A plain != B) puts A's stretch, widened
+            to whole blocks and with its Apex blocks, in place of the same 4U tokens. Anchors: the smallest unique
+            context, also one-sided and with the script's start / end as context (GU changed the other side); a body
+            of whole blocks first by itself. The arc builder's rules: DROP (a block left out, why), EVERY (GU copied
+            the ELSE into each branch of its own test: the block goes around each copy).
+  module    4U's group 21 (the Apex action): GU's tables have no group 21, module/frenzy.c runs it (MODULE_G21).
+  review    anything else (GU emptied the script to `a6 ff`, no unique place, KEEP_GU with its reason): GU's script is
+            kept, the script is listed for the maintainer (notes/ai-review.md).
 Every script whose N != B is listed too (grafted or not), with the native actions (`00 cat num`) and script calls
 (`14 nn`) of its Apex parts, and Apex parts that call a group-1 script GU changed.
 """
-import os, sys
+import difflib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'tools'))
 import emc
 
 APEX_IF = 0x91                    # 4U: Apex test block (no case token); GU: em-number switch
 EM_SWITCH_4U, EM_SWITCH_GU, VAR_SWITCH_GU = 0x46, 0x91, 0x92
+MODULE_G21 = ('4U\'s group 21 (GU\'s tables end at group 20) = the Apex action (4U kind 21): module/frenzy.c runs it '
+              'itself (frenzy_pick -> (1, ACT_APEX), s_apex_start: the first chain / the later roar these natives start); '
+              'its `14 nn` lead-in and anything past the first / later native are not run')
 EMC_4U_ONLY = {0x03, 0x06, 0x07, 0x22, 0x2a, 0x36, 0x40, 0x41, 0x46, 0x49, 0x4a, 0x4d, 0x63, 0x8b}   # as the Tidal
 # port's builder (monsters/tidal_najarala/tools/build_em068_01_arc.py EMC_4U_ONLY, without 0x91): ops GU's language
 # runs differently (area / patrol / em switch)
@@ -146,20 +156,148 @@ def by_hand(gt, ta, tb, variant):
     return gt[:b0] + ta[s0:e0 + 1] + gt[b0:b1] + [ta[n0]] + gt[b1:]
 
 
+def kept(toks, val, op):
+    """indexes of the tokens emc.em_only(.., val, op) keeps (its reading, token by token)"""
+    out, frames = [], []
+    for i, t in enumerate(toks):
+        if t[0] == op:
+            if t[1] == 0x00: frames.append([False, False])
+            elif t[1] == 0x01: frames[-1][0] = t[2] == val and not frames[-1][1]; frames[-1][1] |= frames[-1][0]
+            elif t[1] == 0x02: frames[-1][0] = not frames[-1][1]; frames[-1][1] = True
+            else: frames.pop()
+            continue
+        if all(f[0] for f in frames): out.append(i)
+    return out
+
+
+def norm_idx(gt, gu_em, variant):
+    """for each token of norm_gu's output, its index in GU's tokens gt (the same three reductions)"""
+    idx = list(range(len(gt)))
+    for op, val in ((EM_SWITCH_GU, gu_em), (VAR_SWITCH_GU, variant), (EM_SWITCH_4U, 0)):
+        idx = [idx[k] for k in kept([gt[i] for i in idx], val, op)]
+    return idx
+
+
+def block_of(toks, lens):
+    """{token index: (open, close)} for every token of a block op (a length-table entry >= 0x80: `op 00` opens, `op 01`
+    cases, `op 02` else, `op ff` closes)"""
+    out, stack = {}, []
+    for i, t in enumerate(toks):
+        if t[0] >= len(lens) or lens[t[0]] < 0x80: continue
+        if t[1] == 0x00: stack.append([i])
+        else: stack[-1].append(i)
+        if t[1] == 0xff:
+            m = stack.pop()
+            out.update((k, (m[0], i)) for k in m)
+    return out
+
+
+def expand(toks, lo, hi, lens):
+    """the smallest span holding [lo, hi) and every block one of its tokens belongs to"""
+    blk = block_of(toks, lens)
+    while True:
+        a = min([lo] + [blk[i][0] for i in range(lo, hi) if i in blk])
+        b = max([hi] + [blk[i][1] + 1 for i in range(lo, hi) if i in blk])
+        if (a, b) == (lo, hi): return lo, hi
+        lo, hi = a, b
+
+
+def whole(toks, lo, hi, lens):
+    """[lo, hi) holds whole blocks only (and at least one)"""
+    return expand(toks, lo, hi, lens) == (lo, hi) and any(i in block_of(toks, lens) for i in range(lo, hi))
+
+
+def find(nt, before, body, after, alone, every=False):
+    """N positions for body, a stretch of B: the smallest unique context, one- or two-sided, the script's start and end
+    counting as context (so a body GU changed on one side still finds its place by the other); alone = body is whole
+    blocks, then the body by itself first (any unique context hit is that one anyway). every: all places of body by
+    itself (GU copied it into each branch of its own test). [] = no unique place"""
+    seq, before, after = [None] + nt + [None], [None] + before, after + [None]
+    hits = lambda pat: [i for i in range(len(seq) - len(pat) + 1) if seq[i:i + len(pat)] == pat]
+    if every:
+        return [h - 1 for h in hits(body)]
+    tries = [(0, 0)] if alone else []
+    tries += [x for k in range(1, 33) for x in ((k, k), (k, 0), (0, k)) if x[0] <= len(before) and x[1] <= len(after)]
+    for kb, ka in tries:
+        b = before[len(before) - kb:]
+        h = hits(b + body + after[:ka])
+        if len(h) == 1: return [h[0] + len(b) - 1]
+    return []
+
+
+def place(gt, nt, idx, ta, tb, ap, lens, drop=None, every=False):
+    """GU tokens gt with A's Apex parts placed where the anchors of tokens tb (4U's base script B) fall in nt (GU's
+    script normalised, nt[k] = gt[idx[k]]): each Apex block around the GU body that holds its ELSE, each Apex em case
+    difference (A plain != B: B's stretch -> A's, widened to whole blocks, with the Apex blocks inside it) in place of
+    the same 4U tokens in GU's script. drop: {block number: why} blocks left out. (tokens, None) or (None, why)"""
+    drop = drop or {}
+    bl = blocks(ta)
+    pidx = [i for i in range(len(ta)) if not any(s0 <= i <= e0 or i == n0 for s0, e0, n0 in bl)]
+    patches, used = [], set()
+    if ap != tb:                                        # the Apex em case: B's stretches -> A's
+        ops = difflib.SequenceMatcher(None, tb, ap, autojunk=False).get_opcodes()
+        lomap, himap = {}, {}                           # B -> A plain at a stretch's start / end: an insertion
+        for op, i1, i2, j1, j2 in ops:                  # between two equal runs starts after the first, ends at the next
+            if op != 'equal': continue
+            for i in range(i1, i2 + 1):
+                lomap.setdefault(i, j1 + i - i1); himap[i] = j1 + i - i1
+        sp = []
+        for op, i1, i2, j1, j2 in ops:
+            if op == 'equal': continue
+            lo, hi = expand(tb, i1, i2, lens) if i2 > i1 else (i1, i2)
+            if sp and lo <= sp[-1][1] and i2 > i1: sp[-1] = (min(sp[-1][0], lo), max(sp[-1][1], hi))
+            else: sp.append((lo, hi))
+        for lo, hi in sp:
+            if lo not in lomap or hi not in himap: return None, 'an Apex em case GU\'s script cannot hold whole'
+            j1, j2 = lomap[lo], himap[hi]
+            a_lo, a_hi = (pidx[j1], pidx[j2 - 1] + 1) if j2 > j1 else ((pidx[j1] if j1 < len(pidx) else len(ta)),) * 2
+            for b, (s0, e0, n0) in enumerate(bl):       # the Apex blocks whose ELSE the stretch holds come along
+                if a_lo <= e0 + 1 and n0 <= a_hi and (n0 > e0 + 1 or a_lo < n0 < a_hi):
+                    a_lo, a_hi = min(a_lo, s0), max(a_hi, n0 + 1); used.add(b)
+            patches.append((lo, hi, ta[a_lo:a_hi], False))
+    pb, k = 0, 0
+    for b, (s0, e0, n0) in enumerate(bl):
+        pb += s0 - k
+        n = n0 - e0 - 1
+        if b not in used and b not in drop:
+            if ap != tb: return None, 'an Apex block outside the Apex em case stretches'
+            patches.append((pb, pb + n, (ta[s0:e0 + 1], ta[n0]), True))
+        pb += n; k = n0 + 1
+    out = []
+    for lo, hi, rep, wrap in patches:
+        at = find(nt, tb[:lo], tb[lo:hi], tb[hi:], whole(tb, lo, hi, lens), every and wrap)
+        if not at: return None, 'no unique place in GU\'s script for a block (GU changed it)' if wrap else \
+            'no unique place in GU\'s script for an Apex em case'
+        for p in at:
+            g0, g1 = (idx[p], idx[p + hi - lo - 1] + 1) if hi > lo else ((idx[p] if p < len(idx) else len(gt)),) * 2
+            if hi > lo and not (expand(gt, g0, g1, lens) == (g0, g1)): return None, 'a block\'s place cuts a GU block'
+            if not wrap and gt[g0:g1] != nt[p:p + hi - lo]: return None, 'a GU switch inside an Apex em case stretch'
+            out.append((g0, g1, rep[0] + gt[g0:g1] + [rep[1]] if wrap else rep))
+    out.sort()
+    if any(out[i][1] > out[i + 1][0] for i in range(len(out) - 1)): return None, 'Apex parts overlap in GU\'s script'
+    new = list(gt)
+    for g0, g1, r in reversed(out):
+        new[g0:g1] = r
+    return new, None
+
+
 def refs(toks):
     nat = sorted({(t[1], t[2]) for t in toks if t[0] == 0x00 and len(t) >= 3 and t[1] < 14})
     calls = sorted({t[1] for t in toks if t[0] == 0x14 and len(t) >= 2})
     return nat, calls
 
 
-def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant, hand=()):
+def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant, hand=(), drop=None, every=(), keep=None):
     """(EMC bytes of the Apex table, report dict). u4 = 4U's table, gu = the parent's GU table, hand = the (group,
-    index) scripts placed by hand (module doc)"""
+    index) scripts placed by hand, drop = {(group, index): {block number: why}} Apex blocks left out, every = the
+    scripts whose block goes around each copy GU made of its ELSE (module doc, "placed"), keep = {(group, index): why}
+    scripts left as GU's"""
+    drop, keep = drop or {}, keep or {}
     _, u4 = emc.parse(u4_bytes)
     ver, gu = emc.parse(gu_bytes)
     tok = lambda s: emc.tokens(s, lens)
     out = [list(g) for g in gu]
-    rep = dict(same=[], grafted=[], hand=[], review=[], present=[], differs=[], blocks=0, apex_cases=0,
+    rep = dict(same=[], grafted=[], hand=[], placed=[], module=[], review=[], present=[], differs=[], blocks=0, apex_cases=0,
                calls_changed=[], resolved=[], gu_em=gu_em, variant=variant)
     changed1 = set()                                    # group-1 scripts whose GU body differs from 4U's base one
     for k, s in enumerate(u4[1] if len(u4) > 1 else []):
@@ -181,16 +319,17 @@ def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant, hand=())
             rep['apex_cases'] += len(cases)
             ta = tok(A)
             extra = [x for x in ta if x not in tok(B)] if A_plain != B else []
-            apex_part = sum((ta[s0 + 1:e0] for s0, e0, n0 in blocks(ta)), []) + extra
+            dr = drop.get((gi, si), {})
+            apex_part = sum((ta[s0 + 1:e0] for b, (s0, e0, n0) in enumerate(blocks(ta)) if b not in dr), []) + extra
             nat, calls = refs(apex_part)
             info = dict(script='g%d s%d' % (gi, si), blocks=nb, apex_case=bool(cases), native=nat, calls=calls,
                         four_u_only=sorted({x[0] for x in apex_part if x[0] in EMC_4U_ONLY and x[0] != EM_SWITCH_4U}))
             hit = sorted(set(calls) & changed1)
             if hit: rep['calls_changed'].append((info['script'], hit))
+            if gi == 21 and gi >= len(gu):
+                rep['module'].append(dict(info, why=MODULE_G21)); continue
             if gi >= len(gu) or si >= len(gu[gi]):
-                rep['review'].append(dict(info, why='GU has no g%d s%d%s' % (gi, si, ' (4U\'s group 21, absent from GU\'s '
-                    'tables: its natives are frenzy / Apex start actions, S; the core\'s start chain)' if gi == 21 else '')))
-                continue
+                rep['review'].append(dict(info, why='GU has no g%d s%d' % (gi, si))); continue
             G = gu[gi][si]
             gt = tok(G)
             if G == A:
@@ -201,17 +340,17 @@ def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant, hand=())
                 out[gi][si] = A
                 rep['same'].append(info); continue
             rep['differs'].append(info['script'])
+            if (gi, si) in keep:
+                rep['review'].append(dict(info, why=keep[(gi, si)])); continue
             if (gi, si) in hand:
                 out[gi][si] = b''.join(by_hand(gt, ta, tok(B), variant))
                 assert bytes(b''.join(plain(tok(out[gi][si])))) == G
                 rep['hand'].append(info); continue
-            if A_plain != B:
-                rep['review'].append(dict(info, why='an Apex em %d case in a script GU changed' % em4_apex)); continue
             tb = tok(B)
             bl, pos, k = blocks(ta), [], 0
             pb = 0                                      # position of the block's ELSE in B's tokens
-            ok = True
-            for s0, e0, n0 in bl:
+            ok = A_plain == B and not dr
+            for s0, e0, n0 in bl if ok else ():
                 pb += s0 - k
                 body = ta[e0 + 1:n0]
                 at = anchor(gt, tb[:pb], body, tb[pb + len(body):])
@@ -226,8 +365,18 @@ def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant, hand=())
                 out[gi][si] = b''.join(new)
                 assert bytes(b''.join(plain(tok(out[gi][si])))) == G
                 rep['grafted'].append(info)
-            else:
-                rep['review'].append(dict(info, why='no unique place in GU\'s script for a block (GU changed it)'))
+                continue
+            nt = tok(N)
+            if len(nt) == 2 and nt[0] == b'\xa6':
+                rep['review'].append(dict(info, why='GU emptied the script (`a6 ff`): no GU body to wrap')); continue
+            idx = norm_idx(gt, gu_em, variant)
+            assert [gt[i] for i in idx] == nt
+            new, why = place(gt, nt, idx, ta, tb, tok(A_plain), lens, dr, (gi, si) in every)
+            if why:
+                rep['review'].append(dict(info, why=why)); continue
+            out[gi][si] = b''.join(new)
+            if A_plain == B: assert bytes(b''.join(plain(tok(out[gi][si])))) == G
+            rep['placed'].append(dict(info, dropped=dr))
     for gi, g in enumerate(out):
         for si, s in enumerate(g):
             if any(t[0] == EM_SWITCH_GU for t in tok(s)):
@@ -240,9 +389,9 @@ def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant, hand=())
 
 
 def report_lines(name, rep):
-    L = ['%s: %d Apex blocks, %d Apex em cases; same %d, grafted %d, by hand %d, already in GU %d, review %d' % (
-        name, rep['blocks'], rep['apex_cases'], len(rep['same']), len(rep['grafted']), len(rep['hand']),
-        len(rep['present']), len(rep['review']))]
+    L = ['%s: %d Apex blocks, %d Apex em cases; same %d, grafted %d, by hand %d, placed %d, already in GU %d, module %d, '
+         'review %d' % (name, rep['blocks'], rep['apex_cases'], len(rep['same']), len(rep['grafted']), len(rep['hand']),
+                        len(rep['placed']), len(rep['present']), len(rep['module']), len(rep['review']))]
     fmt = lambda i: '%s (%d blocks%s; native %s; calls %s%s)' % (
         i['script'], i['blocks'], ', Apex em case' if i['apex_case'] else '',
         ' '.join('%d/%d' % x for x in i['native']) or '-', ' '.join(map(str, i['calls'])) or '-',
@@ -250,6 +399,10 @@ def report_lines(name, rep):
     for i in rep['same']: L.append('  same     ' + fmt(i))
     for i in rep['grafted']: L.append('  grafted  ' + fmt(i) + ' [GU differs around it]')
     for i in rep['hand']: L.append('  by hand  ' + fmt(i) + ' [around GU\'s variant-%d body]' % rep['variant'])
+    for i in rep['placed']:
+        L.append('  placed   ' + fmt(i) + ' [anchored in GU\'s normalised script]')
+        L += ['  dropped  %s block %d: %s' % (i['script'], b, w) for b, w in sorted(i['dropped'].items())]
+    for i in rep['module']: L.append('  module   ' + fmt(i) + ': ' + i['why'])
     for i in rep['review']: L.append('  REVIEW   ' + fmt(i) + ': ' + i['why'])
     for s, h in rep['calls_changed']: L.append('  calls    %s calls group-1 scripts GU changed: %s' % (s, h))
     if rep['resolved']: L.append('  em       GU em switches (op 0x91) resolved to em %s: %s' % (rep['gu_em'], ' '.join(rep['resolved'])))

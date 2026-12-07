@@ -79,9 +79,12 @@ The exact record lists are in each emNNN_03_manifest.json's notes.
 - GU's op 0x91 is an em switch (black_gravios notes; module/frenzy.c frenzy_op91). A grafted 4U block is a switch
   without a case, so GU runs ELSE until the core's op 0x91 hook answers the Apex test.
 - Result: same 41 scripts (GU = 4U base: the Apex view taken whole), grafted 7 (GU changed the script, the blocks
-  placed by unique anchors), review 27 (GU's body kept). Among the review ones: g21 s0 for 4 species (Zinogre,
-  Gravios, Diablos, Tigrex), 4U's group 21, absent from GU's 21-group tables; its natives are inferred to be the
-  frenzy / Apex start actions. Diablos' Apex blocks call g1 s50, which GU changed (15 scripts).
+  placed by unique anchors), by hand 4 (Zinogre), placed 7 (anchored in GU's normalised script: one-sided or
+  whole-block anchors, the Apex em cases of Zinogre g0 s0 / Gravios g0 s2; among them the combat selectors Diablos
+  g0 s3 and Tigrex g0 s6, whose Apex branches were unreachable before), module 4 (g21 s0 of Zinogre, Gravios,
+  Diablos, Tigrex: 4U's group 21 = the Apex action, absent from GU's 21-group tables, run by module/frenzy.c
+  ACT_APEX), review 12 (GU's body kept: 10 scripts GU emptied to `a6 ff`, Rajang's area script g0 s8, Seregios'
+  rewritten selector g0 s13; reasons in the list). Diablos' Apex blocks call g1 s50, which GU changed (15 scripts).
 
 ## Engine side (module/frenzy.c, module/build.py)
 1. Wire `apex_alias_setup` (monsters/apex/module/apex_alias.c: mid hook at 0x6FB48, returns 0; r5 = this, the ID
