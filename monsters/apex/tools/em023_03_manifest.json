@@ -3,7 +3,7 @@
  "id": "0x317",
  "registry_index": 153,
  "file_id_base": "0x10ac0",
- "file_count": 16,
+ "file_count": 17,
  "manifest": [
   {
    "field": 0,
@@ -187,10 +187,10 @@
   },
   {
    "field": 30,
-   "file_id": "0x7a3a",
-   "path": "enemy\\body_data\\em023_00_bodydata",
+   "file_id": "0x10ad0",
+   "path": "enemy\\body_data\\em023_03_bodydata",
    "type": "0x1ac7b52d",
-   "source": "shared (em023_00, its file ID)"
+   "source": "Apex (own)"
   },
   {
    "field": 31,
@@ -423,6 +423,12 @@
    "path": "effect\\psl\\enemy\\em023\\em023_03\\mot\\em023_03_4",
    "type": "0x254309c9",
    "path_hash": "0xb21fb7ba"
+  },
+  {
+   "file_id": "0x10ad0",
+   "path": "enemy\\body_data\\em023_03_bodydata",
+   "type": "0x1ac7b52d",
+   "path_hash": "0x70efe901"
   }
  ],
  "notes": [
@@ -462,7 +468,8 @@
   "dttune: 2 bytes of the 4U em019 -> em112 differences applied",
   "dttune +0xb4 (4U etd word 24, ailment block, S): bytes [8, 9] of 12 from the 4U Apex, [10, 11] kept as the parent's (retuned there)",
   "dtbase: the 4U em019 and em112 conversions are equal: the parent's file",
-  "NOT converted: 4U emd sections differing Apex / base (word: bytes) [(43, 82)] (S: part / hitzone tables incl. the hardness records, Phase 5a)",
+  "hardness: 4U em112 hard records [12, 13, 14, 15] (4); GU records flagged [12, 13, 14, 15] (GU had [11, 12, 13, 14, 15]); 4U hard volumes no GU record is: []; GU records with no 4U twin (left soft): []",
+  "NOT converted: 4U emd sections differing Apex / base (word: bytes) [(43, 82)] (S: part / hitzone tables, Phase 5a)",
   "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em023_00u']",
   "virus patches: GU shell\\em\\em071_00_shell01\\em071_00_01 kinds [8, 9, 10, 11] as shell\\em\\em071_15_shell01\\em071_15_01 (row 302, def 5186 -> 3260 bytes), PEL u list 2 records [210, 220, 230] (1 EFLs, 25 files), PTS ['em071_00u', 'em071_00c']; 24 files added, 19807 bytes"
  ]

@@ -49,9 +49,29 @@ Parent arc + frenzy layer + Apex look (frenzy_arc.build --lv2) + the Apex MEF re
   holds the 4U base's value: Rajang 2, Deviljho 4, Zinogre 6, Tidal 2; the rest keep GU's.
 - Not converted: emd sections differing outside dt_convert's blocks: Rajang word 43 (82 bytes), Deviljho 45 (92),
   Zinogre 45 (14), Diablos 44 (20), Tigrex 45 (24), Seregios 45 (50); Gravios none. Inferred to be part / hitzone
-  tables, including the flag-4 hardness records. GU's place for them is not decoded (Phase 5a).
+  tables. GU's place for them is not decoded (Phase 5a). The flag-4 hardness records are bodydata's (emd word 8):
+  "Hardness" below.
 - Gravios / Diablos: dt_convert's output size differs from GU's file, so the HP goes in through GU's loader / writer
   (no other converted byte differs Apex / base there).
+
+## Hardness (bodydata, manifest field 30; build_apex_arc.py hard_bodydata)
+4U's Apex bounce reads the hit record's +12 flag 4 (module/frenzy.c header, hardness). GU rebuilt these bodydata files
+(new record order, some volumes merged or dropped) and kept the flags only for Gravios, Diablos and Rajang. 4U marks
+hardness per volume, not per part, so each GU record takes the flag of the 4U Apex em's record with the same volume in
+the bind pose (model space; GU's and 4U's twins match to 0 units, Zinogre's three lower-leg records to 5 units).
+Skeletons: Rajang, Tigrex, Seregios, Gravios, Diablos identical bone for bone (ID, parent, local position); Deviljho
+(20 of 36) and Zinogre (16 of 44) differ in local positions only, the records' model-space volumes still match.
+| Apex | 4U hard records | GU records flagged | own file | 4U hard volume GU dropped |
+|---|---|---|---|---|
+| Rajang | 4 (arm / leg capsules, parts 5 / 6) | 12..15 (GU's own flag on 11, the body, cleared) | em023_03 | - |
+| Deviljho | 18 | 0..4, 6..9, 11..17, 28, 29 (GU had none) | em043_03 | - |
+| Zinogre | 11 | 0, 1, 6..12 (GU had none) | em057_03 | 4U 5, 8 (b16-17, b20-21) |
+| Tigrex | 24 | 24 (GU had none) | em032_03 | - |
+| Seregios | 16 | 16 (GU had none) | em077_03 | - |
+| Gravios | 21 | 20, as GU's | none | 4U 3 |
+| Diablos | 12 | 12, as GU's | none | - |
+| Tidal Najarala | 18 | 4U's: the port ships 4U em093's file, the same 18 as em120's | none | - |
+The exact record lists are in each emNNN_03_manifest.json's notes.
 
 ## AI (tools/apex_ai.py, list: notes/ai-review.md)
 - 4U Apex = the base's table read for the Apex em: op 0x91 blocks `91 00 BODY 91 02 ELSE 91 ff` (no case, never

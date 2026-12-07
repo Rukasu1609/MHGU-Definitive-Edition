@@ -151,7 +151,18 @@
  *    at 0x17836c, gunner 0x1748a8 at 0x174ae0; both then call 0x1720d4, as 4U). frenzy_bounce_b / _g: on an Apex
  *    monster's flag-4 record without wystone_active(hunter, 4 / 5), MID_EXIT to the conditional zeroing with the flags
  *    still NE from the trampoline's test (bounce), the skipped `mov r1, r4` done through regs. Not ported: 4U's attack
- *    +0x44 bit 1 condition on the Wystone test (meaning G).
+ *    +0x44 bit 1 condition on the Wystone test (meaning G). GU's own bodydata lost most flag-4 records: each Apex arc
+ *    carries its parent's with 4U's flags put back per volume (monsters/apex/tools/build_apex_arc.py hard_bodydata).
+ *  - Apex bounce mark (4U 0xbea0fc: attack +0x95 |= 0x40 with the bounce): 4U's bounce check 0xb1fb04 lets Mind's
+ *    Eye (skill effects 18 / 270, S) and the hunter state [+0xa29c]+0x800 (G) lift a bounce class 0 only while no
+ *    active attack record (+5 == 1, +6 != 255) holds the mark (0xb4440c, C). GU's twin 0x2a87a8 (hunter vt 0x26c,
+ *    called by 0x117d3f8 as 4U's 0xca2320 calls 0xb1fb04, C) dropped the mark test: Mind's Eye (GU skill effects 87 /
+ *    0x12f / 0x116 / 296, S) lifts it at 0x2a8844..0x2a888c. The records are the hunter's +0x3020 / +0x30d8 (stride
+ *    0xb8; GU +0xb5 = 4U +0x95: the +0xb5 & 2 test of 0x117d3f8 = 4U 0xca236c's +0x95 & 2, C); GU never writes or
+ *    tests +0xb5 bit 0x40 (scan, S). apex_bounce marks the attack; frenzy_mindseye skips the Mind's Eye block while a
+ *    marked record's class is 0 (MID_EXIT 0x2a8890). Not ported (G, no GU twin traced): the +0x800 state exemption;
+ *    hunter +0x2840 (4U 0xbf2108: hit spark kind 3 -> 7, a look only, set even when a Drive Wystone prevents the
+ *    bounce); hunter +0x2838 (its one reader 0xbea820 keeps class 0 past a part test GU's calc no longer has, C).
  *  - gates (frenzy_gate_1..9): GU's 9 `variant byte == 3` Apex tests take the variant of the full ID (EN_ID) instead,
  *    so an Apex whose variant byte holds its parent's (the alias) passes them (MID_EXIT into each test's variant-3
  *    path); hooks that need r6..r11 read them through HI_ENTRY.
@@ -2018,11 +2029,15 @@ HI_ENTRY(frenzy_op91)
 }
 
 /* hardness (header): the hit record's +12 flag 4 on an Apex monster, no Drive Wystone -> the bounce class 0 */
-static int apex_bounce(void *monster, const uint8_t *rec, void *hunter, const char *who)
+static int apex_bounce(void *monster, const uint8_t *rec, void *hunter, void *attack, const char *who)
 {
     struct frz *f = find(monster);
+    /* no traced GU writer clears the record's +0xb5 per attack (its zeroing stores 0x4cf764 / 0x4cfe74 are another
+     * struct's), so every class decision drops the mark: it only ever stands for this record's latest hit */
+    FIELD(uint8_t, attack, 0xb5) &= (uint8_t)~0x40;
     if (!f || !f->apex || !(FIELD(uint16_t, rec, 12) & 4)) return 0;
     if (hunter && (wystone_active(hunter, WYSTONE_DRIVE) || wystone_active(hunter, WYSTONE_PROTO_DRIVE))) return 0;
+    FIELD(uint8_t, attack, 0xb5) |= 0x40;               /* the Apex bounce mark (header): Mind's Eye can't lift it */
 #ifdef TEST_FRENZY
     logf("frenzy: %x Apex hardness: %s hit on part %u bounces", f->id, who, rec[6]);
 #else
@@ -2035,7 +2050,8 @@ static int apex_bounce(void *monster, const uint8_t *rec, void *hunter, const ch
  * first stack argument (sp+0x6c in its frame) */
 int frenzy_bounce_b_c(uint32_t *regs)
 {
-    if (!apex_bounce((void *)regs[R2], (const uint8_t *)regs[R3], *(void **)(STACK(regs) + 0x6c), "blade")) return 0;
+    if (!apex_bounce((void *)regs[R2], (const uint8_t *)regs[R3], *(void **)(STACK(regs) + 0x6c), (void *)regs[R4],
+                     "blade")) return 0;
     regs[R1] = regs[R4];
     return 1;                                           /* MID_EXIT 0x178374: movne r10, r9 (= 0) */
 }
@@ -2044,10 +2060,29 @@ int frenzy_bounce_b_c(uint32_t *regs)
  * second stack argument (sp+0x54) */
 int frenzy_bounce_g_c(uint32_t *regs)
 {
-    if (!apex_bounce((void *)regs[R2], (const uint8_t *)regs[R3], *(void **)(STACK(regs) + 0x54), "gunner")) return 0;
+    if (!apex_bounce((void *)regs[R2], (const uint8_t *)regs[R3], *(void **)(STACK(regs) + 0x54), (void *)regs[R4],
+                     "gunner")) return 0;
     regs[R1] = regs[R4];
     regs[R0] = 0;
     return 1;                                           /* MID_EXIT 0x174ae8: movne r0, #0 */
+}
+
+/* GU's bounce check 0x2a87a8 at 0x2a8844 (header: Apex bounce mark): r5 = the hunter, r6 = the class; 1 skips its
+ * Mind's Eye block while an active record (+5 != 0 as 0x2a87d8 tests, +6 != 255) holds the mark */
+HI_ENTRY(frenzy_mindseye)
+{
+    const uint8_t *hunter = (const uint8_t *)regs[R5];
+    if (hi[0] != 0) return 0;
+    for (int i = 0; i < 2; i++) {
+        const uint8_t *a = hunter + 0x3020 + 0xb8 * i;
+        if (a[5] && a[6] != 255 && (a[0xb5] & 0x40)) {
+#ifdef TEST_FRENZY
+            logf("frenzy: Apex bounce kept past Mind's Eye");
+#endif
+            return 1;
+        }
+    }
+    return 0;
 }
 
 /* the variant-3 gates (header): 1 = the monster's full ID is an Apex variant 3 (its variant byte may hold the alias) */

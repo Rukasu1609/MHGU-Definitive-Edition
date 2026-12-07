@@ -28,6 +28,10 @@ An Apex arc = its parent's arc (GU's emNNN_00 for 7, the Tidal Najarala port's e
             PEL and effects (tools/frenzy_arc.py virus_patches, posted by module/frenzy.c), as in the frenzy arcs.
   carves    the hagi files s0..s4 (manifest fields 46..50): the 4U Apex em's carve / shiny tables in the parent's
             layout (tools/items_apex.py carves; filler where 4U has no table of that rank).
+  hardness  bodydata (manifest field 30) = the parent's with the 4U Apex em's +12 flag 4 (the Apex hardness, read by
+            module/frenzy.c's bounce hooks) per volume: each GU record takes the flag of the 4U record whose volume it
+            is in the bind pose (model space; hard_bodydata). GU rebuilt these files and dropped most flags; the Tidal
+            port already ships 4U's file.
   tuning    dttune / dtbase = the parent's + the bytes where tools/dt_convert.py (donor = the parent's GU file) gives
             the 4U Apex != the 4U base (the Tidal port's rule for her own differences): HP, ailment and range blocks
             the vote maps. Where GU retuned a byte the Apex changes: the HP is GU's x (4U Apex / 4U base), anything
@@ -36,10 +40,11 @@ Layout (GU's own variant arcs, as the ports): the changed files under the Apex's
 (allocations.toml file_ids), every other file under the parent's path and file ID (GU's, or the Tidal port's, whose
 data file always ships in core: tools/portdata.py). The parent's replaced files are dropped unless a kept file names
 them by path.
-Not converted (listed in the notes): 4U emd words 43..45 (S: part / hitzone tables incl. the hardness records; dtbase
-maps only the first 56 bytes of word 43), which only the Apex data changes there.
+Not converted (listed in the notes): 4U emd words 43..45 (S: part / hitzone tables; the hardness flags are
+bodydata's, emd word 8, above; dtbase maps only the first 56 bytes of word 43), which only the Apex data changes there.
 """
 import json, os, re, struct, sys, zlib
+import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 MON = os.path.dirname(HERE)
 ROOT = os.path.dirname(os.path.dirname(MON))
@@ -49,6 +54,7 @@ import paths
 sys.path.insert(1, paths.GU_PY)
 from romfs import RomFS
 import alloc, arcpack, dt_convert, efl4u2gu, emc, emdata4u, frenzy_arc, guemu, gu_schema, lmt, portdata
+import mod as modlib
 import apex_ai, items_apex, orbs_apex, shots_apex
 
 # entry -> parent arc (GU id or port arc), 4U base em, 4U Apex em, GU em, the parent's variant (the alias), slot 125 of
@@ -81,6 +87,9 @@ FILES_TABLE, FILEID_TABLE = 0x1732A68, 0x15A0CE0
 T = dict(MOD=0x58A15856, MRL=0x2749C8A8, XFS=0x7CD0E77E, EMC=0x3AABBA02, PEL=0x5A525C16)
 # manifest fields that may hold an own file, in ID order (append only: IDs never move once shipped)
 OWN_ORDER = [0, 3, 17, 32, 33, 37, 40, 41, 42, 43, 16, 46, 47, 48, 49, 50, 8, 22]
+# own fields added after EXTRA had shipped: their IDs come after the EXTRA files' (append only)
+OWN_LATE = [30]
+BODY = 30                         # manifest field: bodydata (notes/assets.md)
 # own files without a manifest field, IDs after the fields' (append only): an entry's shell family copies (the def's
 # file ID = the module's define, checked by shells_check)
 EXTRA = {'apex_deviljho': (shots_apex, [('AD_SHELL04_FILE', 'AD_FAM04_ID', shots_apex.FAM[0], shots_apex.SHELL_ID),
@@ -439,6 +448,58 @@ def shells_check(entry, img, fids):
         assert num(name) == v, 'module %s != %d' % (name, v)
 
 
+def hard_bodydata(sp, par, notes):
+    """the parent's bodydata with flag 4 of +12 (4U's Apex hardness, 4U 0xbea088) set as on the 4U Apex em's record
+    whose volume each GU record is: both volumes in bind-pose model space (bone matrix = inverse of the model's inverse
+    bind; bone 255 = the model origin), twin = the 4U record nearest by endpoint distance + radius difference, taken
+    when that is under half the smaller radius. Hardness is per volume in 4U (one part mixes hard and soft volumes),
+    so no copy by part. GU records without a twin are listed and left soft."""
+    def volumes(mod_data, recs):
+        m = modlib.parse(mod_data)
+        W = {b['index']: np.linalg.inv(np.array(m['invbind'][i]).reshape(4, 4)) for i, b in enumerate(m['bone_list'])}
+        W[255] = np.eye(4)
+        out = []
+        for r in recs:
+            a, b, shape = struct.unpack_from('<3H', r, 0)
+            o1, o2 = (np.append(struct.unpack_from('<3f', r, o), 1.0) for o in (20, 32))
+            p = (o1 @ W[a])[:3]
+            q = p if shape == 0 else (o2 @ W[a if shape == 1 else b])[:3]
+            out.append((p, q, struct.unpack_from('<f', r, 16)[0]))
+        return out
+
+    def gap(x, A, B):
+        d = B - A
+        t = 0.0 if not d @ d else min(1.0, max(0.0, (x - A) @ d / (d @ d)))
+        return np.linalg.norm(x - A - t * d)
+
+    gu = bytearray(par.data(BODY))
+    n = struct.unpack_from('<I', gu, 8)[0]
+    g_recs = [bytes(gu[16 + 44 * i:60 + 44 * i]) for i in range(n)]
+    u = emdata4u.bodydata(emdata4u.load_4u('em%03d' % sp['e4a'])['emd'], 8)
+    u_recs = [u[16 + 44 * i:60 + 44 * i] for i in range(struct.unpack_from('<I', u, 8)[0])]
+    model4 = 'enemy\\em%03d\\mod\\em%03d' % (sp['e4b'], sp['e4b'])
+    m4 = next(d for p, t, d in arc_4u(sp['e4a'])[1] if (p, t) == (model4, T['MOD']))
+    G, U = volumes(par.data(0), g_recs), volumes(m4, u_recs)
+    hard = lambda r: struct.unpack_from('<H', r, 12)[0] & 4
+    twins, lone = {}, []
+    for i, (A, B, ra) in enumerate(G):
+        score = lambda k: max(gap(A, *U[k][:2]), gap(B, *U[k][:2]), gap(U[k][0], A, B), gap(U[k][1], A, B)) + abs(ra - U[k][2])
+        k = min(range(len(U)), key=score)
+        if score(k) < 0.5 * min(ra, U[k][2]): twins[i] = k
+        else: lone.append(i)
+    for i in range(n):
+        f = struct.unpack_from('<H', gu, 16 + 44 * i + 12)[0] & ~4
+        if i in twins and hard(u_recs[twins[i]]): f |= 4
+        struct.pack_into('<H', gu, 16 + 44 * i + 12, f)
+    u_hard = [k for k, r in enumerate(u_recs) if hard(r)]
+    on = [i for i in range(n) if hard(gu[16 + 44 * i:])]
+    was = [i for i in range(n) if hard(g_recs[i])]
+    notes.append('hardness: 4U em%03d hard records %s (%d); GU records flagged %s (GU had %s); 4U hard volumes no GU '
+                 'record is: %s; GU records with no 4U twin (left soft): %s' % (
+                     sp['e4a'], u_hard, len(u_hard), on, was, [k for k in u_hard if k not in twins.values()], lone))
+    return bytes(gu)
+
+
 def build(entry, img, rom, review):
     sp = SPECIES[entry]
     a = alloc.monster(entry)
@@ -485,9 +546,12 @@ def build(entry, img, rom, review):
     if tune != par.data(33): repl[par.field(33)] = tune
     dtb, ch = dt_delta('dtbase', d32, par.data(32), sp['e4b'], sp['e4a'], notes)
     if ch: repl[par.field(32)] = dtb
+    if 'port' not in sp:
+        bdd = hard_bodydata(sp, par, notes)
+        if bdd != par.data(BODY): repl[par.field(BODY)] = bdd
     um = emd_unmapped(sp['e4b'], sp['e4a'])
     if um: notes.append('NOT converted: 4U emd sections differing Apex / base (word: bytes) %s (S: part / hitzone '
-                        'tables incl. the hardness records, Phase 5a)' % um)
+                        'tables, Phase 5a)' % um)
     ents = [(p, t, repl.get((p, t), d)) for p, t, d in ents]
     # ---- own paths for every parent file whose bytes changed
     P0 = {(p, t): d for p, t, d in par.ents}
@@ -518,14 +582,18 @@ def build(entry, img, rom, review):
     notes += pn
     # ---- manifest
     manifest, new_files, src = list(par.man), [], {}
-    assert set(own) <= set(OWN_ORDER), 'add new own fields at the end of OWN_ORDER: %s' % (set(own) - set(OWN_ORDER))
-    for k in [k for k in OWN_ORDER if k in own]:
-        fid = base_id + len(new_files)
-        new_files.append((fid,) + own[k])
-        manifest[k], src[k] = fid, 'Apex (own)'
+    assert set(own) <= set(OWN_ORDER + OWN_LATE), 'add new own fields at the end of OWN_LATE: %s' % (
+        set(own) - set(OWN_ORDER + OWN_LATE))
+    def own_ids(order):
+        for k in [k for k in order if k in own]:
+            fid = base_id + len(new_files)
+            new_files.append((fid,) + own[k])
+            manifest[k], src[k] = fid, 'Apex (own)'
+    own_ids(OWN_ORDER)
     for p, t in extra:
         new_files.append((base_id + len(new_files), p, t))
     if extra: shells_check(entry, img, [f[0] for f in new_files[-len(extra):]])
+    own_ids(OWN_LATE)
     assert not new_files or new_files[-1][0] <= last_id, 'file IDs past the allocations.toml range'
     for k in range(51):
         if k not in own and manifest[k] != -1: src[k] = 'shared (%s, its file ID)' % sp['parent']

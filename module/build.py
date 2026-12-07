@@ -405,6 +405,7 @@ HOOKS = [
     ('frenzy_op91', 0x852BC),      # EMC dispatcher 0x82f80's op 0x91 case: 4U's Apex test for an Apex state (MID_EXIT)
     ('frenzy_bounce_b', 0x17836C), # blade hit class (0x178030) after its +10 & 0x2000 load: Apex hardness (MID_EXIT)
     ('frenzy_bounce_g', 0x174AE0), # gunner hit class (0x1748a8), the same (MID_EXIT)
+    ('frenzy_mindseye', 0x2A8844), # bounce check 0x2a87a8 before its Mind's Eye block: the Apex bounce mark (MID_EXIT)
     # GU's variant-3 Apex gates: the full ID's variant (MID_EXIT into each variant-3 path)
     ('frenzy_gate_1', 0xDE57DC), ('frenzy_gate_2', 0xDEFD1C), ('frenzy_gate_3', 0xE82200),
     ('frenzy_gate_4', 0xF7CCF8), ('frenzy_gate_5', 0xF7DFC8), ('frenzy_gate_6', 0xF8AF48),
@@ -497,6 +498,7 @@ MID_EXIT = {
     'wyb_near': 0x650FB0, 'wyb_form_near': 0x563354,
     'frenzy_bounce_b': 0x178374, # frenzy.c: movne r10, r9 with the trampoline's NE flags: hit class 0 (bounce)
     'frenzy_bounce_g': 0x174AE8, # frenzy.c: movne r0, #0, the same
+    'frenzy_mindseye': 0x2A8890, # frenzy.c: past the Mind's Eye block, the class (r6) kept at 0
     'frenzy_gate_1': 0xDE577C, 'frenzy_gate_2': 0xDEFD28, 'frenzy_gate_3': 0xE8220C,   # frenzy.c: the gates'
     'frenzy_gate_4': 0xF7CD04, 'frenzy_gate_5': 0xF7DFD4, 'frenzy_gate_6': 0xF8AF54,   # variant-3 paths
     'frenzy_gate_7': 0xFDDE04, 'frenzy_gate_8': 0xFE1164, 'frenzy_gate_9': 0xFEBCD8,

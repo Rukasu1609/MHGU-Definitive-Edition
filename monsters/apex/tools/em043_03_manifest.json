@@ -3,7 +3,7 @@
  "id": "0x32b",
  "registry_index": 154,
  "file_id_base": "0x10b00",
- "file_count": 12,
+ "file_count": 13,
  "manifest": [
   {
    "field": 0,
@@ -190,10 +190,10 @@
   },
   {
    "field": 30,
-   "file_id": "0x7bb6",
-   "path": "enemy\\body_data\\em043_00_bodydata",
+   "file_id": "0x10b0c",
+   "path": "enemy\\body_data\\em043_03_bodydata",
    "type": "0x1ac7b52d",
-   "source": "shared (em043_00, its file ID)"
+   "source": "Apex (own)"
   },
   {
    "field": 31,
@@ -402,6 +402,12 @@
    "path": "shell\\em\\em043_03_shell01\\em043_03_01",
    "type": "0x4aa69872",
    "path_hash": "0xcad39595"
+  },
+  {
+   "file_id": "0x10b0c",
+   "path": "enemy\\body_data\\em043_03_bodydata",
+   "type": "0x1ac7b52d",
+   "path_hash": "0x882da2b7"
   }
  ],
  "notes": [
@@ -431,7 +437,8 @@
   "dttune: the 4U em042 and em113 conversions are equal: the parent's file",
   "dttune +0xb4 (4U etd word 24, ailment block, S): bytes [4, 5, 8, 9] of 12 from the 4U Apex, [2, 3, 6, 7, 10, 11] kept as the parent's (retuned there)",
   "dtbase: the 4U em042 and em113 conversions are equal: the parent's file",
-  "NOT converted: 4U emd sections differing Apex / base (word: bytes) [(45, 92)] (S: part / hitzone tables incl. the hardness records, Phase 5a)",
+  "hardness: 4U em113 hard records [0, 1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 28, 29] (18); GU records flagged [0, 1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 28, 29] (GU had []); 4U hard volumes no GU record is: []; GU records with no 4U twin (left soft): []",
+  "NOT converted: 4U emd sections differing Apex / base (word: bytes) [(45, 92)] (S: part / hitzone tables, Phase 5a)",
   "parent files kept beside their own copies (named by path): ['effect\\\\pel\\\\em\\\\em043_00u']",
   "shell family shell\\em\\em043_03_shell04\\em043_03_04: GU shell\\em\\em043_00_shell04\\em043_00_04 (row 213) + kinds [1, 2] = 4U uShell026 kinds (sh float, HDS entry), snd of kind 0, ef = GU Savage's (PEL u 60 / 70), def on his PEL u (15 files, def 1752 -> 2180 bytes)",
   "shell family shell\\em\\em043_03_shell01\\em043_03_01: GU shell\\em\\em043_00_shell01\\em043_00_01 (row 212) + kind 5 = kind 4 hitting with HDS 4 (4U uShell003 241), HDS 5 (4U 200, HTS group 4 r300) for the module's line shell (27 files, def 2618 -> 2892 bytes)",
