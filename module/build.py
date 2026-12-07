@@ -8,7 +8,7 @@
 Hooks: (name, main offset of the hooked instruction). The two instructions at the site
 are moved into the trampoline, so they must not be pc-relative or branches (checked).
 """
-import glob, os, re, shutil, struct, subprocess, sys, tomllib, zlib
+import concurrent.futures, glob, os, re, shutil, struct, subprocess, sys, tomllib, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -1435,7 +1435,6 @@ def main():
     open(os.path.join(OUT, 'gear_hooks.inc'), 'w').write(           # gear.c: one wrapper per table class hook
         ''.join('GEAR_HOOK(%s)\n' % l.split()[0] for l in open(_GEAR_HOOKS) if l.strip()))
 
-    objs = []
     mods = [os.path.join(paths.monster(p), 'module') for p in alloc.packages()]   # once per package
     incs = ['-I', OUT, '-I', HERE] + [a for d in mods for a in ('-I', d)]
     srcs = [os.path.join(HERE, f) for f in ('crt0.S', 'main.c', 'util.c', 'port.c', 'quest.c', 'items.c', 'gear.c',
@@ -1446,10 +1445,9 @@ def main():
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]
-    for path in srcs:
-        o = os.path.join(OUT, os.path.basename(path) + '.o')
-        run('clang', *CFLAGS, *EXTRA_DEFINES, *incs, '-c', path, '-o', o)
-        objs.append(o)
+    objs = [os.path.join(OUT, os.path.basename(path) + '.o') for path in srcs]
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as ex:   # run()'s exit comes out in source order
+        list(ex.map(lambda path, o: run('clang', *CFLAGS, *EXTRA_DEFINES, *incs, '-c', path, '-o', o), srcs, objs))
     elf = os.path.join(OUT, 'subsdk1.elf')
     win_src, win_obj = os.path.join(OUT, 'hookwin.S'), os.path.join(OUT, 'hookwin.S.o')
 
