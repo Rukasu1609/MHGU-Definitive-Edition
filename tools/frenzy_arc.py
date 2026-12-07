@@ -379,6 +379,14 @@ AURA_PEL = 3000                   # PEL id = MEF id + 3000 (frenzy.c AURA_PEL): 
 WYSTONE_PEL = 2900
 WYSTONE_RECS = [('effect\\efl\\qe\\qe008\\qe008_024', dict(id=WYSTONE_PEL + k, joint=0, k=k, pos=(0.0, 0.0, 0.0),
                  rot=(0.0, 0.0, 0.0), scl=(1.0, 1.0, 1.0), follow=True, once=True)) for k in (0, 1)]
+# the Apex bounce spark (module/frenzy.c APEX_BOUNCE_PEL): on an Apex hard-part bounce 4U's hit effect functions
+# 0xbf203c / 0xbf14b4 post group 1 file 5 of the flat EFL table = qe000_005 at the hit point where a hit posts file 4
+# (qe000_004), while hunter +0x2838 holds the bounce (C). Their colour kind (0x92c740: 3 on a frenzied / Apex monster,
+# 7 with hunter +0x2840) picks a code colour, which qe000_005 does not take (no code-colour block, pel_colour; kinds 3
+# and 7 are the same (255, 0, 120) in 4U's table 0x10b9530 anyway, filled by 0xd34560, C). Apex arcs only (build lv2)
+APEX_BOUNCE_PEL = 2910
+APEX_BOUNCE_RECS = [('effect\\efl\\qe\\qe000\\qe000_005', dict(id=APEX_BOUNCE_PEL, joint=-1, k=-1, pos=(0.0, 0.0, 0.0),
+                     rot=(0.0, 0.0, 0.0), scl=(1.0, 1.0, 1.0), world=True))]
 
 
 # 4U species whose effects live in another species' family (their arc carries that family's MEF _0 and EFLs; C):
@@ -685,7 +693,7 @@ def build(gid, lv2=False):
             modlib.parse(mod_out)['meshes'] - mg['meshes'], groups, len(states)))
     mrl_out = gu_mrl(rgb, rg, [p for p, _ in new_tex], new_mats, anims)
     area = heavens_mount(rom, gid, e4, ents, ents4, notes) if gid in HEAVENS_MOUNT else {}
-    aura_res, pel, pel_out, aura_notes = aura(gid, e4, p4, ents, code=WYSTONE_RECS)
+    aura_res, pel, pel_out, aura_notes = aura(gid, e4, p4, ents, code=WYSTONE_RECS + (APEX_BOUNCE_RECS if lv2 else []))
     notes += aura_notes
     assert not {(p, t) for p, t, _ in ents} & {(p, t) for p, t, _ in aura_res}, '%s: GU has an aura resource path already' % gid
     out = []

@@ -160,9 +160,20 @@
  *    0x12f / 0x116 / 296, S) lifts it at 0x2a8844..0x2a888c. The records are the hunter's +0x3020 / +0x30d8 (stride
  *    0xb8; GU +0xb5 = 4U +0x95: the +0xb5 & 2 test of 0x117d3f8 = 4U 0xca236c's +0x95 & 2, C); GU never writes or
  *    tests +0xb5 bit 0x40 (scan, S). apex_bounce marks the attack; frenzy_mindseye skips the Mind's Eye block while a
- *    marked record's class is 0 (MID_EXIT 0x2a8890). Not ported (G, no GU twin traced): the +0x800 state exemption;
- *    hunter +0x2840 (4U 0xbf2108: hit spark kind 3 -> 7, a look only, set even when a Drive Wystone prevents the
- *    bounce); hunter +0x2838 (its one reader 0xbea820 keeps class 0 past a part test GU's calc no longer has, C).
+ *    marked record's class is 0 (MID_EXIT 0x2a8890). Not ported (G, no GU twin traced): the +0x800 state exemption.
+ *  - Apex bounce spark: with the bounce 4U sets hunter +0x2838 (0xbea0f8 / 0xbea534 / 0xbeadc8), which its hit effect
+ *    functions 0xbf203c (0xbf2154 / 0xbf2190) and 0xbf14b4 (0xbf15a0 / 0xbf15dc), called by the calc through
+ *    0xbedd10 at its hit point (the calc's r3), read: group 1 file 5 of the flat EFL table (qe000_005) where any other
+ *    hit posts file 4 (qe000_004), C. The hunter's recoil is the sharpness bounce's: 4U's per-class bounce handler
+ *    (0xca2320, after 0xb1fb04) picks it from the class without the mark or +0x2838 (S, one class read). Hunter
+ *    +0x2840 (0xbf2108: colour kind 3 -> 7, set even when a Drive Wystone prevents the bounce) changes nothing seen:
+ *    kinds 3 and 7 hold the same colour in 4U's table 0x10b9530 (filled by 0xd34560) and qe000_005 takes no code
+ *    colour (C). +0x2838's other reader 0xbea820 keeps class 0 past a part test GU's calc no longer has (C). The port
+ *    posts qe000_005 (the Apex arcs' world record APEX_BOUNCE_PEL, tools/frenzy_arc.py) at the hit point on top of
+ *    GU's own hit spark (GU's hit effect code, 4U 0xbf203c's twin, not traced: G). The hit point is the handler's r3,
+ *    which the class functions find saved by their push (apex_hit_point). Not ported: 4U's shot branch (0xbeacbc)
+ *    makes a deflected shot (class 6, hit kind 19, as Gogmazios' tar 0xbeac5c) where the gunner hook gives GU's
+ *    class 0 (GU's class-6 meaning not traced, G).
  *  - gates (frenzy_gate_1..9): GU's 9 `variant byte == 3` Apex tests take the variant of the full ID (EN_ID) instead,
  *    so an Apex whose variant byte holds its parent's (the alias) passes them (MID_EXIT into each test's variant-3
  *    path); hooks that need r6..r11 read them through HI_ENTRY.
@@ -2055,8 +2066,23 @@ HI_ENTRY(frenzy_op91)
     return 1;
 }
 
-/* hardness (header): the hit record's +12 flag 4 on an Apex monster, no Drive Wystone -> the bounce class 0 */
-static int apex_bounce(void *monster, const uint8_t *rec, void *hunter, void *attack, const char *who)
+#define APEX_BOUNCE_PEL 2910      /* tools/frenzy_arc.py APEX_BOUNCE_PEL: qe000_005, a world record of the Apex arcs */
+
+/* the hit point of the class functions' hit (header: Apex bounce spark): the handler's r3, kept in a callee-saved
+ * register its call site's return address names, which the class function pushed (lr at sp+lr_at, that register at
+ * sp+reg_at); 0 for another caller (the Palico's 0x174c0c) */
+static const float *apex_hit_point(const uint8_t *sp, uint32_t lr_at, const uint32_t (*sites)[2], int n)
+{
+    uint32_t lr = *(const uint32_t *)(sp + lr_at);
+    for (int i = 0; i < n; i++)
+        if (lr == MAIN(sites[i][0])) return *(const float *const *)(sp + sites[i][1]);
+    return 0;
+}
+
+/* hardness (header): the hit record's +12 flag 4 on an Apex monster, no Drive Wystone -> the bounce class 0 and 4U's
+ * bounce spark at the hit point */
+static int apex_bounce(void *monster, const uint8_t *rec, void *hunter, void *attack, const float *pos,
+                       const char *who)
 {
     struct frz *f = find(monster);
     /* no traced GU writer clears the record's +0xb5 per attack (its zeroing stores 0x4cf764 / 0x4cfe74 are another
@@ -2065,6 +2091,7 @@ static int apex_bounce(void *monster, const uint8_t *rec, void *hunter, void *at
     if (!f || !f->apex || !(FIELD(uint16_t, rec, 12) & 4)) return 0;
     if (hunter && (wystone_active(hunter, WYSTONE_DRIVE) || wystone_active(hunter, WYSTONE_PROTO_DRIVE))) return 0;
     FIELD(uint8_t, attack, 0xb5) |= 0x40;               /* the Apex bounce mark (header): Mind's Eye can't lift it */
+    if (pos) efx_world(monster, APEX_BOUNCE_PEL, pos, 0);
 #ifdef TEST_FRENZY
     logf("frenzy: %x Apex hardness: %s hit on part %u bounces", f->id, who, rec[6]);
 #else
@@ -2077,8 +2104,11 @@ static int apex_bounce(void *monster, const uint8_t *rec, void *hunter, void *at
  * first stack argument (sp+0x6c in its frame) */
 int frenzy_bounce_b_c(uint32_t *regs)
 {
+    /* the melee handler 0x176ad0 (its r10) and 0x170adc's branch (its r7) */
+    static const uint32_t sites[][2] = { { 0x176ddc, 0x5c }, { 0x171184, 0x50 } };
+    const float *pos = apex_hit_point(STACK(regs), 0x64, sites, 2);
     if (!apex_bounce((void *)regs[R2], (const uint8_t *)regs[R3], *(void **)(STACK(regs) + 0x6c), (void *)regs[R4],
-                     "blade")) return 0;
+                     pos, "blade")) return 0;
     regs[R1] = regs[R4];
     return 1;                                           /* MID_EXIT 0x178374: movne r10, r9 (= 0) */
 }
@@ -2087,8 +2117,11 @@ int frenzy_bounce_b_c(uint32_t *regs)
  * second stack argument (sp+0x54) */
 int frenzy_bounce_g_c(uint32_t *regs)
 {
+    /* the shot handler 0x173a24 (its r10) and 0x170adc's two branches (its r7) */
+    static const uint32_t sites[][2] = { { 0x173c60, 0x44 }, { 0x1710d8, 0x38 }, { 0x1711d8, 0x38 } };
+    const float *pos = apex_hit_point(STACK(regs), 0x4c, sites, 3);
     if (!apex_bounce((void *)regs[R2], (const uint8_t *)regs[R3], *(void **)(STACK(regs) + 0x54), (void *)regs[R4],
-                     "gunner")) return 0;
+                     pos, "gunner")) return 0;
     regs[R1] = regs[R4];
     regs[R0] = 0;
     return 1;                                           /* MID_EXIT 0x174ae8: movne r0, #0 */
