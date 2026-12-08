@@ -255,3 +255,13 @@ the full paths).
 - uUICave, uUINyanjiro, 0x199a58's category (0x550148) and 0x198da8 mode 1's caller path: what they are in game (G).
 - Without the mod, GU sees slots 0..2299; slots 2300.. stay in the mod's file and come back when the mod is
   installed again (format version 2: a release before it refuses that file and never overwrites it).
+
+## MHGU Recomp cost (2026-12-08)
+
+The patched words put every sItemBox method in MHGU Recomp's interpreter. A smithy frame drop on Recomp (a report
+on 4.1.0, absent on 3.x) measured with `MHGU_INTERP_STATS=1 MHGU_SLEEP_LIMITER_LOG=1` on the maintainer's save (4600
+slots): 0x199048 (total count) ran ~78000 instructions a call (4600 slots x 17, a native call of 0x525878 on each),
+up to 151 calls a second in the smithy, 556..563 frames per 5 s against 589..599 in town (C). `item_box_total`
+(itembox.c) replaces it: the same sum, the slot count read once (~7 instructions a slot). After it: ~32000
+instructions a call, the smithy at 596..601 frames (C). The Item Box screen's page draw 0x5b8014 (interpreted by its
+two patched words) costs ~59000 instructions a call at 120 calls a second without losing frames (C).

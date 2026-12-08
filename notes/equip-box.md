@@ -543,3 +543,16 @@ installer/core/src/saves.rs (notes/mod-save-format.md "The installer's view", no
 - Tests (saves.rs): the view and a write to the file not taken, the cleaning past 1999 and the backup of both files,
   a blocked pair, a Switch backup without a pair, no pair file for a character with nothing past 1999.
 - For the release that ships the box: `INSTALLER_MIN` (tools/release.py) set to its version.
+
+## MHGU Recomp cost (2026-12-08)
+
+Risk 3, measured with `MHGU_INTERP_STATS=1 MHGU_SLEEP_LIMITER_LOG=1` on the maintainer's save (4000 entries, see
+notes/item-box.md for the smithy run): 0x142a38 (empty entries) ran ~252000 instructions a call (4000 entries, the
+size trampoline on each), 18..38 calls a second in the smithy (C). `equip_box_empty` and `equip_box_first_empty`
+(0x142938) replace the two scans with the size read once (equipbox.c); after them 0x142a38 costs ~18000 a call (C).
+Still GU's, interpreted:
+- 0x142de4 (count of an item's copies, through each gear's methods): ~270000 a call, 19..33 calls a second on the
+  Equipment Box screen, no frames lost there (C).
+- The Melding Pot's list builder 0x6e0c44 (uUIAlchemy vt10's, interpreted by its C-array words) and the sort
+  0x142268 it calls: ~450000 + ~145000 instructions a call at 24 calls a second while scrolling, 563 frames per 5 s
+  against ~600 (C). Open.
