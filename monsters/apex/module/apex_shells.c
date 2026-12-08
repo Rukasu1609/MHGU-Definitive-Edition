@@ -1,5 +1,6 @@
 /* apex_shells.c: Apex Deviljho's own shell families (core module/shellswap.c, struct shellswap; tools/shots_apex.py)
- * and his breath's two Apex hits (issue #67); Apex Rajang's boulder (at the end). C = read in code, S = strong.
+ * and his breath's two Apex hits (issue #67); Apex Rajang's boulder and his own rock family (at the end). C = read in
+ * code, S = strong.
  * Stomps: GU's 7/49 / 7/50 (and 7/6 / 7/7) post family-04 kind 1 / 2 on [this+0xcacc] = 213 while Apex (4U's
  * uShell026 stomps, 0x80ebd0), which GU Deviljho's em043_00_shell04 lacks: the stomp hit nothing. GU caches one def
  * per shell id for every monster (0x48c388) and a GU Deviljho can share his quests, so rows 213 / 212 stay GU's: every
@@ -150,17 +151,39 @@ int apex_breath_line_c(uint32_t *regs)
 /* ---- Apex Rajang's boulder (retest 2026-12-08: none in 7/77 -> 7/78 -> 1/60..1/62) ----
  * 4U slot 47 0x73825c (C): 1/60's start sets the rock kind W+0x15 = 3 (0x7383dc); 1/61's posts the rock shell of that
  * kind (0x7383e8: 0x66238c, message 27 of 0x660e88, ctor 0xc7b230) at joint 8 + (62, -135, -378); 1/57's posts it at
- * joint 12 + (10, -90, -15). GU's slot 129 0xde5384 (C) kept 1/57's post (row 170, kind W+0x15, 0xde5578), moved
- * 1/60's kind store to 1/63 and has no 1/60 / 1/61 case: his leftover 1/60..1/62 ran without a rock. Kind 3 is the
- * boulder (PEL u 266 = em023_00_015, the big em023_00_000 rock, tools/efxpreview.py). For him 1/60 starts as 1/63 and
- * 1/61 as 1/57 here, GU's own bodies of the same work. Every machine posts it, as GU's 1/57 rock (slot 129 runs at each
- * machine's action start). DEVIATION (S): GU's def em023_00_shell22 holds every kind at 1/57's joint 12 and offset
- * (sh words 5, 15..17), so the boulder sits where GU's 1/57 holds it, not at 4U's joint 8 + offset. */
+ * joint 12 + (10, -90, -15). GU's slot 129 0xde5384 (C) kept 1/57's post (row 170, kind W+0x15, 0xde5578) and the
+ * kind stores 1/54 / 1/55 / 1/56 / 1/63 = 0 / 1 / 2 / 3, and has no 1/60 / 1/61 case: his 1/60..1/62 had no rock.
+ * Kind (C, tools/efxpreview.py, dump/efxpreview/rajang_rock_kinds.png): 4U's rock ctor reads EFL (group, id) and
+ * element mask per kind from 0x102dc00: kinds 0..2 em019_030 masks 4 / 1 / 2, kind 3 em112_003 (the Apex's own plain
+ * brown rock). GU's em023_00_015 holds 4U's three as masks 4 / 1 / 2 (PEL u 262 / 260 / 261) and gives its kind 3 a
+ * lava rock of its own (mask 8, PEL u 266; kind 0's sh physics, HDS entry 0 with 4 bytes changed), which GU's AI
+ * (em023_00_cmdtbl g1 s28, not in 4U's em019_cmd) starts as 1/63 on stage 8 (Volcano) areas 4 / 5 / 7 (ops 0x2a / 0x07:
+ * enemy+0x1053 / +0x1054) and as 1/54 (kind 0, 4U's base rock) everywhere else. So his 1/60 starts as that same pick:
+ * the Apex's plain rock is GU's kind 0, the lava rock where a GU Rajang lifts one. DEVIATION (S): 4U's em112_003 rock
+ * model (no GU file) is drawn as GU's kind-0 rock.
+ * 1/61 starts as 1/57 (GU's own post), marked (module/shellswap.c) so the request takes his copy of the family
+ * (tools/rock_apex.py): GU's sh FUPs hold every kind at 1/57's joint 12 + offset (S), his at 4U 1/61's joint 8 +
+ * (62, -135, -378) (GU's em023 skeleton = 4U em019's, C); his base 1/57 keeps GU's family. Multiplayer: every machine
+ * runs slot 129 at its action start and posts its own rock, as GU's 1/57 (the swap is local, one request). */
+#define AR_FAM22_ID     170u        /* GU shell table row em023_00_shell22 (0xde55f0, variant 0) */
+#define AR_SHELL22_FILE 0x10ad1u    /* his em023_03_shell22 def (the arc builder's EXTRA_LATE, after bodydata) */
+#define GU_VOLCANO      8u
+
+static uint32_t ar_fid(uint32_t id) { return id == AR_FAM22_ID ? AR_SHELL22_FILE : 0; }
+
+const struct shellswap em023_03_shellswap = { APEX_RAJANG_EM_ID, "apexr", ar_fid, 0 };
+
 int apex_rajang_rock_c(uint32_t *regs)       /* 0xde5384 entry: r0 = this, r1 = category, r2 = number */
 {
     void *self = (void *)regs[R0];
     if (regs[R1] != 1 || (regs[R2] != 60 && regs[R2] != 61) || FIELD(uint16_t, self, EN_ID) != APEX_RAJANG_EM_ID)
         return 0;
-    regs[R2] = regs[R2] == 60 ? 63 : 57;
+    if (regs[R2] == 61) {
+        shellswap_mark(self);
+        regs[R2] = 57;
+        return 0;
+    }
+    uint8_t area = FIELD(uint8_t, self, EN_AREA);
+    regs[R2] = FIELD(uint8_t, self, EN_STAGE) == GU_VOLCANO && (area == 4 || area == 5 || area == 7) ? 63 : 54;
     return 0;
 }

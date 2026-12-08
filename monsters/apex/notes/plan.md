@@ -110,9 +110,13 @@ The exact record lists are in each emNNN_03_manifest.json's notes.
 5. Apex Rajang's boulder (7/77 -> 7/78 -> 1/60..1/62, none in the 2026-12-08 retest): a shell, not an EFL unit (C).
    4U slot 47 0x73825c: 1/60's start sets the rock kind W+0x15 = 3, 1/61's posts the rock shell of that kind
    (0x66238c -> 0x660e88 message 27, ctor 0xc7b230) at joint 8 + (62, -135, -378). GU's slot 129 0xde5384 kept only
-   1/57's post (row 170) and moved the kind-3 store to 1/63, so nothing posted it. apex_shells.c apex_rajang_rock
-   starts his 1/60 / 1/61 as 1/63 / 1/57 there. Deviation (S): GU's em023_00_shell22 holds every kind at 1/57's joint
-   12 + (10, -90, -15). em112_000's grey model is not the boulder (4U preview: dust): issue #6's rule hides it again.
+   1/57's post (row 170) and stores kinds 0..3 at 1/54 / 1/55 / 1/56 / 1/63, so nothing posted it. 4U's kind 3 is
+   em112_003, a plain rock; GU's kind 3 is GU's own lava rock, which GU's AI (g1 s28) starts as 1/63 on the Volcano
+   (stage 8) areas 4 / 5 / 7 only, 1/54 (kind 0, 4U's base rock) elsewhere (dump/efxpreview/rajang_rock_kinds.png).
+   apex_shells.c apex_rajang_rock starts his 1/60 as that same pick and 1/61 as 1/57, marked so the post takes his
+   copy of em023_00_shell22 (tools/rock_apex.py, file 0x10ad1) held at 4U's joint 8 + (62, -135, -378) instead of
+   GU's 1/57 joint 12 + (10, -90, -15). Deviation (S): em112_003's own model (no GU file) is drawn as GU's kind-0
+   rock. em112_000's grey model is not the boulder (4U preview: dust): issue #6's rule hides it again.
 
 ## 11453 (Tidal package) as Apex Tidal when the apex package is installed
 Built: allocations.toml upgrade_in, main.c. 11453 names Najarala 0x44, swapped to Tidal 0x144 at spawn (main.c

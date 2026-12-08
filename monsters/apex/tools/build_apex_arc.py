@@ -25,6 +25,8 @@ An Apex arc = its parent's arc (GU's emNNN_00 for 7, the Tidal Najarala port's e
             the stomps' kind-2 effect (GU Savage's record 70) in his PEL u list 2 (shots_apex.effects, CODE_FX).
             Apex Zinogre: his copy of GU Zinogre's em057_00_shell01 with the thunderbug orb and burst hits, and the
             orbs' effects in PEL u list 2 (tools/orbs_apex.py; posted by module/apex_orbs.c, CODE_FX).
+            Apex Rajang: his copy of GU Rajang's rock family em023_00_shell22 held at 4U's Apex joint and offset
+            (tools/rock_apex.py; swapped in for his Apex lift by module/apex_shells.c).
             Every entry: the frenzy's virus patches, GU Gore's virus-area effects (his PEL u list 2 records 30 / 31
             under our em071_15u, their EFLs, his PTS u: tools/frenzy_arc.py virus_patches, posted by module/frenzy.c),
             as in the frenzy arcs.
@@ -57,7 +59,7 @@ sys.path.insert(1, paths.GU_PY)
 from romfs import RomFS
 import alloc, arcpack, dt_convert, efl4u2gu, emc, emdata4u, frenzy_arc, guemu, gu_schema, lmt, portdata
 import mod as modlib
-import apex_ai, items_apex, orbs_apex, shots_apex
+import apex_ai, items_apex, orbs_apex, rock_apex, shots_apex
 
 # entry -> parent arc (GU id or port arc), 4U base em, 4U Apex em, GU em, the parent's variant (the alias), slot 125 of
 # the parent's GU class (vtable slot 125, the action dispatcher, C; Rajang's Apex parts pick no action, so none)
@@ -118,7 +120,10 @@ EXTRA = {'apex_deviljho': (shots_apex, [('AD_SHELL04_FILE', 'AD_FAM04_ID', shots
                           {'AD_KIND_MOUTH': shots_apex.KIND_MOUTH, 'AD_HDS_LINE': shots_apex.HDS_LINE}),
          'apex_zinogre': (orbs_apex, [('AZ_SHELL01_FILE', 'AZ_FAM01_ID', orbs_apex.FAM[0], orbs_apex.SHELL_ID)],
                           {'AZ_HDS_ORB': orbs_apex.HDS_ORB, 'AZ_HDS_BURST': orbs_apex.HDS_BURST,
-                           'AZ_EFX_ORB': orbs_apex.EFX_ORB, 'AZ_EFX_BURST': orbs_apex.EFX_BURST})}
+                           'AZ_EFX_ORB': orbs_apex.EFX_ORB, 'AZ_EFX_BURST': orbs_apex.EFX_BURST}),
+         'apex_rajang': (rock_apex, [('AR_SHELL22_FILE', 'AR_FAM22_ID', rock_apex.FAM[0], rock_apex.SHELL_ID)], {})}
+# entries whose EXTRA came after OWN_LATE had shipped: their EXTRA IDs come after OWN_LATE's (append only)
+EXTRA_LATE = {'apex_rajang'}
 # an entry's code-posted effects into PEL u list 2: f(4U Apex arc, ents, PEL u path, notes) -> ents
 CODE_FX = {'apex_zinogre': orbs_apex.effects, 'apex_deviljho': shots_apex.effects}
 SHELL_TABLE_GOT = 0x48C404 + 0x13B1450   # GU shell table pointer (0x48c388: rows of 12 B {class, param DTI, file ID})
@@ -616,11 +621,14 @@ def build(entry, img, rom, review):
             fid = base_id + len(new_files)
             new_files.append((fid,) + own[k])
             manifest[k], src[k] = fid, 'Apex (own)'
+    def extra_ids():
+        for p, t in extra:
+            new_files.append((base_id + len(new_files), p, t))
+        if extra: shells_check(entry, img, [f[0] for f in new_files[-len(extra):]])
     own_ids(OWN_ORDER)
-    for p, t in extra:
-        new_files.append((base_id + len(new_files), p, t))
-    if extra: shells_check(entry, img, [f[0] for f in new_files[-len(extra):]])
+    if entry not in EXTRA_LATE: extra_ids()
     own_ids(OWN_LATE)
+    if entry in EXTRA_LATE: extra_ids()
     assert not new_files or new_files[-1][0] <= last_id, 'file IDs past the allocations.toml range'
     for k in range(51):
         if k not in own and manifest[k] != -1: src[k] = 'shared (%s, its file ID)' % sp['parent']
