@@ -3,7 +3,10 @@
 # version (tools/release.py). Bump on every published change of the module or of any data file.
 name = "core"
 title = "MHGU Definitive Edition core"
-version = "4.0.2"          # 4.0.2: the Equipment Box's 4000 entries on PC / emulators (the platform gate, the
+version = "4.1.0"          # 4.1.0: frenzied and Apex monsters' virus areas (GU Gore's, infecting), the Wystone
+                           #        gate on overcome / weakening counts, the Apex bounce (Mind's Eye, spark), Apex
+                           #        actions and orbs, Apex Rajang's boulder;
+                           # 4.0.2: the Equipment Box's 4000 entries on PC / emulators (the platform gate, the
                            #        mod file's equipment pair), LICENSE and CREDITS.md in the core package,
                            #        Heaven's Mount's battle theme ID, em089_tar_dmg one instruction later (the
                            #        module fits MHGU Recomp's code region again), MHGU Recomp load times (the clear-award
