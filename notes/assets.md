@@ -21,6 +21,10 @@ file-level round trips or decode comparisons, not in-game loads.
 
 The base RomFS also has a New 3DS texture copy `/snake/data/em089_.arc` (361 KB), not examined.
 
+Effect previews: `python3 tools/efxpreview.py ARC [EFL] [--rec PEL:LIST:ID] [--4u]` renders an EFL in headless Blender
+(3/4 and top views over its life, hunter-size capsule) to dump/efxpreview/, to pick or check effects from pictures
+before a game run; its docstring lists what it draws and what is approximate (Polygon units, emission timing).
+
 ## ARC
 
 Both: `'ARC\0'`, u16 version, u16 count, u32 0, count x 0x50 entries
