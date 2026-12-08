@@ -315,6 +315,8 @@ HOOKS = [
     # Apex Deviljho's breath hits (monsters/apex/module/apex_shells.c; mid hooks, return 0): uEm043_00 0xe7cb10
     # (r2 = its Apex flag) and its line stepper 0xe771dc past the ground stores
     ('apex_breath_mouth', 0xE7CB30), ('apex_breath_line', 0xE77410),
+    # Apex Rajang's boulder (apex_shells.c; entry hook, returns 0): uEm023_00 slot 129 starts 1/60 / 1/61 as 1/63 / 1/57
+    ('apex_rajang_rock', 0xDE5384),
     # G-rank Crimson Fatalis (uEm013_00 variant 6): variant 1's branch where GU switches on 0 / 1 / 2 only
     # (monsters/g_crimson_fatalis/module/em013_06_alias.c): slot 86's shell preload and slot 79's flags (MID_EXIT),
     # four shot posts (register rewrites, one MID_EXIT)

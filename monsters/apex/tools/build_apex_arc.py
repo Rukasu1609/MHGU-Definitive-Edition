@@ -102,11 +102,6 @@ MODULE_ACTS = {('apex_diablos', 2, 17): 'monsters/black_diablos/module/em007_02.
 # Apex picks that still end at once (no GU case, no base twin, no port yet): listed in notes/ai-review.md
 ENDS_AT_ONCE = {('apex_diablos', 7, 55): '4U 0x8ce0a8(5, 0, 0, 0): kind 5, used by no base number; GU\'s twin '
                                          '0xd3feb8 is never called with kind 5 and its kinds differ (C)'}
-# bank-4 EFLs whose grey model units stay drawn against issue #6's rule (bank4, hide_grey_models): em112_000 = 4U Apex
-# Rajang's 1/60 (motion 0x405, MEF 46); its one grey model, entry 2 (qe001_000), is most likely the rock he lifts (S):
-# hidden, the throw had no rock (retest 2026-12-08). qe001_000's materials are BSBlendAlpha, so no solid fill applies
-# (efl4u2gu solid_fill acts on BSSolid meshes): it may draw as washed out as issue #6's chunks
-SHOW_GREY = {'effect\\efl\\em\\em112\\em112_000'}
 BASE_END = (0xCA10C, 0xCA118)     # uFestaEnemy's end of an action no case runs (notes/port.md)
 APEX_MEF = (1027, 1028, 1030)     # group = the 4U Apex em in every Apex arc (C); 1028 = the Apex start (0x390f9c, C)
 FILES_TABLE, FILEID_TABLE = 0x1732A68, 0x15A0CE0
@@ -313,8 +308,7 @@ def bank4(sp, par, own_path, p4a, ents, pel, notes):
         if path in new or (path, E.T['EFL']) in have: continue
         d4 = S[(path, E.T['EFL'])]
         new[path] = E.convert_efl(d4, log)
-        if path not in SHOW_GREY:
-            new[path] = E.hide_grey_models(new[path], d4, log, E.CHUNK_MODELS)   # issue #6, every port
+        new[path] = E.hide_grey_models(new[path], d4, log, E.CHUNK_MODELS)   # issue #6, every port
         assert not E.check_efl(new[path])[1], path
         need |= set(E.efl_paths(d4))
     conv = {'TEX': {}, 'EAN': {}, 'MRL': {}, 'MOD': {}}

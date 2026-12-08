@@ -107,6 +107,12 @@ The exact record lists are in each emNNN_03_manifest.json's notes.
    parent's ID; apex_alias.c apex_gravios_s123 / _s124 send 0x305 to Gravios' (MID_EXIT). Others: Deviljho 0xe869b8
    compares with 0x2c (not its own ID). Framework paths the classes call: 0x9d4f4 / 0xac0ec pass the ID to the break
    list / item drop (rewards keyed by 0x3NN), 0xabe08 / 0xac0ec compare with 0x439 / 0x43c / 0x44f (other species).
+5. Apex Rajang's boulder (7/77 -> 7/78 -> 1/60..1/62, none in the 2026-12-08 retest): a shell, not an EFL unit (C).
+   4U slot 47 0x73825c: 1/60's start sets the rock kind W+0x15 = 3, 1/61's posts the rock shell of that kind
+   (0x66238c -> 0x660e88 message 27, ctor 0xc7b230) at joint 8 + (62, -135, -378). GU's slot 129 0xde5384 kept only
+   1/57's post (row 170) and moved the kind-3 store to 1/63, so nothing posted it. apex_shells.c apex_rajang_rock
+   starts his 1/60 / 1/61 as 1/63 / 1/57 there. Deviation (S): GU's em023_00_shell22 holds every kind at 1/57's joint
+   12 + (10, -90, -15). em112_000's grey model is not the boulder (4U preview: dust): issue #6's rule hides it again.
 
 ## 11453 (Tidal package) as Apex Tidal when the apex package is installed
 Built: allocations.toml upgrade_in, main.c. 11453 names Najarala 0x44, swapped to Tidal 0x144 at spawn (main.c

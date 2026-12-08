@@ -1,5 +1,5 @@
 /* apex_shells.c: Apex Deviljho's own shell families (core module/shellswap.c, struct shellswap; tools/shots_apex.py)
- * and his breath's two Apex hits (issue #67). C = read in code, S = strong.
+ * and his breath's two Apex hits (issue #67); Apex Rajang's boulder (at the end). C = read in code, S = strong.
  * Stomps: GU's 7/49 / 7/50 (and 7/6 / 7/7) post family-04 kind 1 / 2 on [this+0xcacc] = 213 while Apex (4U's
  * uShell026 stomps, 0x80ebd0), which GU Deviljho's em043_00_shell04 lacks: the stomp hit nothing. GU caches one def
  * per shell id for every monster (0x48c388) and a GU Deviljho can share his quests, so rows 213 / 212 stay GU's: every
@@ -144,5 +144,23 @@ int apex_breath_line_c(uint32_t *regs)
     FIELD(uint8_t, shell, L_AREA) = FIELD(uint8_t, self, EN_AREA);
     FIELD(uint16_t, shell, L_GROUP) = FIELD(uint16_t, (void *)regs[R0], 8);
     shell_start(&ad_breath, shell, param, "line hit");
+    return 0;
+}
+
+/* ---- Apex Rajang's boulder (retest 2026-12-08: none in 7/77 -> 7/78 -> 1/60..1/62) ----
+ * 4U slot 47 0x73825c (C): 1/60's start sets the rock kind W+0x15 = 3 (0x7383dc); 1/61's posts the rock shell of that
+ * kind (0x7383e8: 0x66238c, message 27 of 0x660e88, ctor 0xc7b230) at joint 8 + (62, -135, -378); 1/57's posts it at
+ * joint 12 + (10, -90, -15). GU's slot 129 0xde5384 (C) kept 1/57's post (row 170, kind W+0x15, 0xde5578), moved
+ * 1/60's kind store to 1/63 and has no 1/60 / 1/61 case: his leftover 1/60..1/62 ran without a rock. Kind 3 is the
+ * boulder (PEL u 266 = em023_00_015, the big em023_00_000 rock, tools/efxpreview.py). For him 1/60 starts as 1/63 and
+ * 1/61 as 1/57 here, GU's own bodies of the same work. Every machine posts it, as GU's 1/57 rock (slot 129 runs at each
+ * machine's action start). DEVIATION (S): GU's def em023_00_shell22 holds every kind at 1/57's joint 12 and offset
+ * (sh words 5, 15..17), so the boulder sits where GU's 1/57 holds it, not at 4U's joint 8 + offset. */
+int apex_rajang_rock_c(uint32_t *regs)       /* 0xde5384 entry: r0 = this, r1 = category, r2 = number */
+{
+    void *self = (void *)regs[R0];
+    if (regs[R1] != 1 || (regs[R2] != 60 && regs[R2] != 61) || FIELD(uint16_t, self, EN_ID) != APEX_RAJANG_EM_ID)
+        return 0;
+    regs[R2] = regs[R2] == 60 ? 63 : 57;
     return 0;
 }
