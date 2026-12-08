@@ -162,8 +162,8 @@ int apex_breath_line_c(uint32_t *regs)
  * the Apex's plain rock is GU's kind 0, the lava rock where a GU Rajang lifts one. DEVIATION (S): 4U's em112_003 rock
  * model (no GU file) is drawn as GU's kind-0 rock.
  * 1/61 starts as 1/57 (GU's own post), marked (module/shellswap.c) so the request takes his copy of the family
- * (tools/rock_apex.py): GU's sh FUPs hold every kind at 1/57's joint 12 + offset (S), his at 4U 1/61's joint 8 +
- * (62, -135, -378) (GU's em023 skeleton = 4U em019's, C); his base 1/57 keeps GU's family. Multiplayer: every machine
+ * (tools/rock_apex.py): GU's sh FUPs hold every kind at 1/57's joint 12 + offset (C), his at 4U 1/61's joint 8 (GU's
+ * em023 skeleton = 4U em019's, C), offset fitted to GU's smaller rock (S); his base 1/57 keeps GU's family. Multiplayer: every machine
  * runs slot 129 at its action start and posts its own rock, as GU's 1/57 (the swap is local, one request). */
 #define AR_FAM22_ID     170u        /* GU shell table row em023_00_shell22 (0xde55f0, variant 0) */
 #define AR_SHELL22_FILE 0x10ad1u    /* his em023_03_shell22 def (the arc builder's EXTRA_LATE, after bodydata) */
