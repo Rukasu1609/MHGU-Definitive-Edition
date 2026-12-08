@@ -3,7 +3,9 @@
 # version (tools/release.py). Bump on every published change of the module or of any data file.
 name = "core"
 title = "MHGU Definitive Edition core"
-version = "4.1.0"          # 4.1.0: frenzied and Apex monsters' virus areas (GU Gore's, infecting), the Wystone
+version = "4.1.1"          # 4.1.1: the box scans with the size read once (item count, empty entries), the
+                           #        Melding Pot's list past other equipment (MHGU Recomp frame drops);
+                           # 4.1.0: frenzied and Apex monsters' virus areas (GU Gore's, infecting), the Wystone
                            #        gate on overcome / weakening counts, the Apex bounce (Mind's Eye, spark), Apex
                            #        actions and orbs, Apex Rajang's boulder;
                            # 4.0.2: the Equipment Box's 4000 entries on PC / emulators (the platform gate, the
