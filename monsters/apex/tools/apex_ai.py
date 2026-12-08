@@ -36,6 +36,8 @@ Per script that holds Apex differences (group, index as 4U's; 4U and GU number t
   module    4U's group 21 (the Apex action): GU's tables have no group 21, module/frenzy.c runs it (MODULE_G21).
   review    anything else (GU emptied the script to `a6 ff`, no unique place, KEEP_GU with its reason): GU's script is
             kept, the script is listed for the maintainer (notes/ai-review.md).
+The arc builder's STAND_IN: a `14 nn` in an Apex block body calls a stand-in script instead (GU emptied nn; the stand-in
+does what 4U's nn does as far as the port runs it), before the script is placed.
 Every script whose N != B is listed too (grafted or not), with the native actions (`00 cat num`) and script calls
 (`14 nn`) of its Apex parts, and Apex parts that call a group-1 script GU changed.
 """
@@ -287,18 +289,19 @@ def refs(toks):
     return nat, calls
 
 
-def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant, hand=(), drop=None, every=(), keep=None):
+def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant, hand=(), drop=None, every=(), keep=None,
+          stand_in=None):
     """(EMC bytes of the Apex table, report dict). u4 = 4U's table, gu = the parent's GU table, hand = the (group,
     index) scripts placed by hand, drop = {(group, index): {block number: why}} Apex blocks left out, every = the
     scripts whose block goes around each copy GU made of its ELSE (module doc, "placed"), keep = {(group, index): why}
-    scripts left as GU's"""
-    drop, keep = drop or {}, keep or {}
+    scripts left as GU's, stand_in = {script: (its stand-in, why)} calls of the Apex block bodies redirected"""
+    drop, keep, stand_in = drop or {}, keep or {}, stand_in or {}
     _, u4 = emc.parse(u4_bytes)
     ver, gu = emc.parse(gu_bytes)
     tok = lambda s: emc.tokens(s, lens)
     out = [list(g) for g in gu]
     rep = dict(same=[], grafted=[], hand=[], placed=[], module=[], review=[], present=[], differs=[], blocks=0, apex_cases=0,
-               calls_changed=[], resolved=[], gu_em=gu_em, variant=variant)
+               calls_changed=[], resolved=[], gu_em=gu_em, variant=variant, stand_in=stand_in, calls_moved=[])
     changed1 = set()                                    # group-1 scripts whose GU body differs from 4U's base one
     for k, s in enumerate(u4[1] if len(u4) > 1 else []):
         if k < len(gu[1]):
@@ -314,6 +317,12 @@ def graft(u4_bytes, gu_bytes, lens, em4_base, em4_apex, gu_em, variant, hand=(),
             B = bytes(b''.join(plain(tok(emc.em_only(s, em4_base, lens, EM_SWITCH_4U)))))
             A_plain = bytes(b''.join(plain(tok(A))))
             if A == B: continue                         # the Apex em's case equals the base em's, no block
+            ta = tok(A)
+            moved = {i for s0, e0, n0 in blocks(ta) for i in range(s0 + 1, e0)
+                     if ta[i][0] == 0x14 and ta[i][1] in stand_in}
+            if moved:
+                A = b''.join(bytes([0x14, stand_in[t[1]][0]]) + t[2:] if i in moved else t for i, t in enumerate(ta))
+                rep['calls_moved'].append('g%d s%d' % (gi, si))
             nb = len(blocks(tok(A)))                    # those of the Apex em's view
             rep['blocks'] += nb
             rep['apex_cases'] += len(cases)
@@ -405,6 +414,8 @@ def report_lines(name, rep):
     for i in rep['module']: L.append('  module   ' + fmt(i) + ': ' + i['why'])
     for i in rep['review']: L.append('  REVIEW   ' + fmt(i) + ': ' + i['why'])
     for s, h in rep['calls_changed']: L.append('  calls    %s calls group-1 scripts GU changed: %s' % (s, h))
+    for c, (n, why) in sorted(rep['stand_in'].items()):
+        L.append('  call     s%d -> s%d in the Apex parts of %s: %s' % (c, n, ' '.join(rep['calls_moved']), why))
     if rep['resolved']: L.append('  em       GU em switches (op 0x91) resolved to em %s: %s' % (rep['gu_em'], ' '.join(rep['resolved'])))
     return L
 

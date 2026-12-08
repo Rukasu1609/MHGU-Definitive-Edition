@@ -84,7 +84,11 @@ The exact record lists are in each emNNN_03_manifest.json's notes.
   g0 s3 and Tigrex g0 s6, whose Apex branches were unreachable before), module 4 (g21 s0 of Zinogre, Gravios,
   Diablos, Tigrex: 4U's group 21 = the Apex action, absent from GU's 21-group tables, run by module/frenzy.c
   ACT_APEX), review 12 (GU's body kept: 10 scripts GU emptied to `a6 ff`, Rajang's area script g0 s8, Seregios'
-  rewritten selector g0 s13; reasons in the list). Diablos' Apex blocks call g1 s50, which GU changed (15 scripts).
+  rewritten selector g0 s13; reasons in the list). Diablos' Apex blocks call g1 s50 (15 scripts), which GU emptied
+  (`a6 ff`): with it she never dived and 7/50 (= 7/16, the emerge) started on the surface, sinking into the ground
+  (retest 2026-12-08). 4U s50 = s11 (the dive) byte for byte but 6/31 / 6/30 for 6/20 / 6/0 (0x8d04cc's second
+  argument, which only gates the 0x8d607c sand burst, not ported: module/apex_acts.c), so her Apex parts call s11
+  (build_apex_arc.py STAND_IN). Her g5 s1 block calls s21, which GU changed, as its ELSE does: no difference.
 
 ## Engine side (module/frenzy.c, module/build.py)
 1. Wire `apex_alias_setup` (monsters/apex/module/apex_alias.c: mid hook at 0x6FB48, returns 0; r5 = this, the ID

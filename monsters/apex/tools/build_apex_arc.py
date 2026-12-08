@@ -15,7 +15,7 @@ An Apex arc = its parent's arc (GU's emNNN_00 for 7, the Tidal Najarala port's e
   effects   the Apex MEF records 1027 / 1028 / 1030 (group = the 4U Apex em, files 100..102 in the 4U Apex arc, C) as
             PEL u list-2 records + 3000 (frenzy_arc.aura with groups), their EFLs and resources converted.
   AI        the parent's GU table with 4U's Apex blocks grafted in (tools/apex_ai.py; HAND: placed by hand, DROP /
-            EVERY / KEEP_GU: per-script rules of the "placed" ones); the
+            EVERY / KEEP_GU: per-script rules of the "placed" ones; STAND_IN: calls redirected); the
             build stops when an Apex part picks an action nothing runs (actions_check).
   motions   Apex Rajang / Diablos: 4U's Apex-only bank 4 (manifest field 8), its PSL (field 22) and PEL u list-1
             records (bank4()); the other six Apex arcs carry only the base's banks (C).
@@ -88,6 +88,11 @@ KEEP_GU = {'apex_rajang': {(0, 8): 'GU replaced 4U\'s area script (4U\'s area la
                                       '0x6a case 5 -> s12, case 2 -> s16, else GU\'s new s26; 4U\'s: case 6 -> s14 '
                                       '(Apex s15), case 5 -> s3 (Apex s12), else s16 (Apex s17). GU\'s base already runs '
                                       's12 (reworked: its g1 scripts 134..136) and has no s14 / s3 branch'}}
+# script calls of the Apex block bodies redirected (tools/apex_ai.py STAND_IN): entry -> {script: (stand-in, why)}
+STAND_IN = {'apex_diablos': {50: (11, '4U s50 = s11 (the dive) byte for byte but its 6/31 / 6/30 for 6/20 / 6/0, '
+                                      '4U 0x8d04cc(1, 1) / (0, 1) for (1, 0) / (0, 0), whose second argument only gates '
+                                      'the 0x8d607c sand-burst spawn (not ported); GU emptied s50 (`a6 ff`), so the Apex '
+                                      'would never dive and her underground actions (7/50 = 7/16) start on the surface')}}
 ACTS_C = os.path.join(MON, 'module', 'apex_acts.c')   # the Apex picks remapped to their base twins
 # actions our module code runs where the parent's GU class has no case: (entry, cat, num) -> the code
 MODULE_ACTS = {('apex_diablos', 2, 17): 'monsters/black_diablos/module/em007_02.c em007_02_dive (4U 0x8cbbc4(0))',
@@ -97,6 +102,11 @@ MODULE_ACTS = {('apex_diablos', 2, 17): 'monsters/black_diablos/module/em007_02.
 # Apex picks that still end at once (no GU case, no base twin, no port yet): listed in notes/ai-review.md
 ENDS_AT_ONCE = {('apex_diablos', 7, 55): '4U 0x8ce0a8(5, 0, 0, 0): kind 5, used by no base number; GU\'s twin '
                                          '0xd3feb8 is never called with kind 5 and its kinds differ (C)'}
+# bank-4 EFLs whose grey model units stay drawn against issue #6's rule (bank4, hide_grey_models): em112_000 = 4U Apex
+# Rajang's 1/60 (motion 0x405, MEF 46); its one grey model, entry 2 (qe001_000), is most likely the rock he lifts (S):
+# hidden, the throw had no rock (retest 2026-12-08). qe001_000's materials are BSBlendAlpha, so no solid fill applies
+# (efl4u2gu solid_fill acts on BSSolid meshes): it may draw as washed out as issue #6's chunks
+SHOW_GREY = {'effect\\efl\\em\\em112\\em112_000'}
 BASE_END = (0xCA10C, 0xCA118)     # uFestaEnemy's end of an action no case runs (notes/port.md)
 APEX_MEF = (1027, 1028, 1030)     # group = the 4U Apex em in every Apex arc (C); 1028 = the Apex start (0x390f9c, C)
 FILES_TABLE, FILEID_TABLE = 0x1732A68, 0x15A0CE0
@@ -302,7 +312,9 @@ def bank4(sp, par, own_path, p4a, ents, pel, notes):
         pel_recs.append(E.pel_record(path, r, S, motion=True))
         if path in new or (path, E.T['EFL']) in have: continue
         d4 = S[(path, E.T['EFL'])]
-        new[path] = E.hide_grey_models(E.convert_efl(d4, log), d4, log, E.CHUNK_MODELS)   # issue #6, every port
+        new[path] = E.convert_efl(d4, log)
+        if path not in SHOW_GREY:
+            new[path] = E.hide_grey_models(new[path], d4, log, E.CHUNK_MODELS)   # issue #6, every port
         assert not E.check_efl(new[path])[1], path
         need |= set(E.efl_paths(d4))
     conv = {'TEX': {}, 'EAN': {}, 'MRL': {}, 'MOD': {}}
@@ -444,7 +456,8 @@ def ai_table(entry, img=None, rom=None, parent=None):
     ca, cb = ([d for p, t, d in x if t == T['EMC']] for x in (a4, b4))
     assert len(ca) == len(cb) == 1 and ca == cb, '%s: 4U Apex AI table != the base\'s' % entry
     return apex_ai.graft(ca[0], parent.data(37), lens, sp['e4b'], sp['e4a'], sp['gu_em'], sp['variant'],
-                         HAND.get(entry, ()), DROP.get(entry), EVERY.get(entry, ()), KEEP_GU.get(entry))
+                         HAND.get(entry, ()), DROP.get(entry), EVERY.get(entry, ()), KEEP_GU.get(entry),
+                         STAND_IN.get(entry))
 
 
 def shells_check(entry, img, fids):

@@ -44,47 +44,33 @@ apex_gravios: 18 Apex blocks, 19 Apex em cases; same 5, grafted 1, by hand 0, pl
   REVIEW   g1 s71 (1 blocks, Apex em case; native 2/3 7/79; calls -): GU emptied the script (`a6 ff`): no GU body to wrap
   em       GU em switches (op 0x91) resolved to em 5: g0 s2 g1 s0 g1 s6 g1 s8 g1 s74 g1 s75 g1 s78 g1 s79
 apex_diablos: 41 Apex blocks, 1 Apex em cases; same 13, grafted 1, by hand 0, placed 2, already in GU 0, module 1, review 7
-  same     g1 s9 (2 blocks; native 7/50; calls 50)
-  same     g1 s17 (2 blocks; native 7/48; calls 50)
-  same     g1 s19 (3 blocks; native 7/50 7/51 7/52 7/53 7/54; calls 50)
-  same     g1 s22 (2 blocks; native 7/48; calls 50)
+  same     g1 s9 (2 blocks; native 7/50; calls 11)
+  same     g1 s17 (2 blocks; native 7/48; calls 11)
+  same     g1 s19 (3 blocks; native 7/50 7/51 7/52 7/53 7/54; calls 11)
+  same     g1 s22 (2 blocks; native 7/48; calls 11)
   same     g1 s47 (2 blocks; native 7/48 7/55; calls -)
-  same     g1 s51 (2 blocks; native 7/48; calls 50)
-  same     g1 s69 (2 blocks; native 7/50; calls 50)
-  same     g1 s70 (2 blocks; native 7/56; calls 50)
-  same     g1 s71 (2 blocks; native 7/49; calls 50)
-  same     g1 s73 (2 blocks; native 7/50; calls 50)
-  same     g1 s74 (2 blocks; native 7/56; calls 50)
-  same     g1 s75 (2 blocks; native 7/49; calls 50)
+  same     g1 s51 (2 blocks; native 7/48; calls 11)
+  same     g1 s69 (2 blocks; native 7/50; calls 11)
+  same     g1 s70 (2 blocks; native 7/56; calls 11)
+  same     g1 s71 (2 blocks; native 7/49; calls 11)
+  same     g1 s73 (2 blocks; native 7/50; calls 11)
+  same     g1 s74 (2 blocks; native 7/56; calls 11)
+  same     g1 s75 (2 blocks; native 7/49; calls 11)
   same     g5 s1 (1 blocks; native 2/3; calls 21 36 37)
-  grafted  g1 s21 (2 blocks; native 7/48; calls 50) [GU differs around it]
+  grafted  g1 s21 (2 blocks; native 7/48; calls 11) [GU differs around it]
   placed   g0 s3 (2 blocks; native -; calls -) [anchored in GU's normalised script]
   dropped  g0 s3 block 0: its ELSE (empty) sits in 4U's frenzy test `80 00 .. 80 02 [block] 80 ff`, which GU's script dropped with the `14 0a` after it (GU heads it with its own op-0x0c tests): no GU place; its body only sets an op-0x01 value at random (3 %)
-  placed   g1 s48 (2 blocks; native 7/49; calls 50) [anchored in GU's normalised script]
+  placed   g1 s48 (2 blocks; native 7/49; calls 11) [anchored in GU's normalised script]
   module   g21 s0 (0 blocks, Apex em case; native 1/24 1/29; calls 33): 4U's group 21 (GU's tables end at group 20) = the Apex action (4U kind 21): module/frenzy.c runs it itself (frenzy_pick -> (1, ACT_APEX), s_apex_start: the first chain / the later roar these natives start); its `14 nn` lead-in and anything past the first / later native are not run
-  REVIEW   g1 s52 (2 blocks; native 7/56; calls 50): GU emptied the script (`a6 ff`): no GU body to wrap
-  REVIEW   g1 s53 (2 blocks; native 7/49; calls 50): GU emptied the script (`a6 ff`): no GU body to wrap
+  REVIEW   g1 s52 (2 blocks; native 7/56; calls 11): GU emptied the script (`a6 ff`): no GU body to wrap
+  REVIEW   g1 s53 (2 blocks; native 7/49; calls 11): GU emptied the script (`a6 ff`): no GU body to wrap
   REVIEW   g1 s54 (1 blocks; native 2/18; calls -): GU emptied the script (`a6 ff`): no GU body to wrap
   REVIEW   g1 s55 (1 blocks; native 7/48; calls -): GU emptied the script (`a6 ff`): no GU body to wrap
   REVIEW   g1 s57 (1 blocks; native 7/48; calls -): GU emptied the script (`a6 ff`): no GU body to wrap
   REVIEW   g1 s58 (1 blocks; native 7/48; calls -): GU emptied the script (`a6 ff`): no GU body to wrap
   REVIEW   g1 s59 (1 blocks; native 7/48; calls -): GU emptied the script (`a6 ff`): no GU body to wrap
-  calls    g1 s9 calls group-1 scripts GU changed: [50]
-  calls    g1 s17 calls group-1 scripts GU changed: [50]
-  calls    g1 s19 calls group-1 scripts GU changed: [50]
-  calls    g1 s21 calls group-1 scripts GU changed: [50]
-  calls    g1 s22 calls group-1 scripts GU changed: [50]
-  calls    g1 s48 calls group-1 scripts GU changed: [50]
-  calls    g1 s51 calls group-1 scripts GU changed: [50]
-  calls    g1 s52 calls group-1 scripts GU changed: [50]
-  calls    g1 s53 calls group-1 scripts GU changed: [50]
-  calls    g1 s69 calls group-1 scripts GU changed: [50]
-  calls    g1 s70 calls group-1 scripts GU changed: [50]
-  calls    g1 s71 calls group-1 scripts GU changed: [50]
-  calls    g1 s73 calls group-1 scripts GU changed: [50]
-  calls    g1 s74 calls group-1 scripts GU changed: [50]
-  calls    g1 s75 calls group-1 scripts GU changed: [50]
   calls    g5 s1 calls group-1 scripts GU changed: [21]
+  call     s50 -> s11 in the Apex parts of g1 s9 g1 s17 g1 s19 g1 s21 g1 s22 g1 s48 g1 s51 g1 s52 g1 s53 g1 s69 g1 s70 g1 s71 g1 s73 g1 s74 g1 s75: 4U s50 = s11 (the dive) byte for byte but its 6/31 / 6/30 for 6/20 / 6/0, 4U 0x8d04cc(1, 1) / (0, 1) for (1, 0) / (0, 0), whose second argument only gates the 0x8d607c sand-burst spawn (not ported); GU emptied s50 (`a6 ff`), so the Apex would never dive and her underground actions (7/50 = 7/16) start on the surface
   OPEN     g1 s47 7/55 ends at once: 4U 0x8ce0a8(5, 0, 0, 0): kind 5, used by no base number; GU's twin 0xd3feb8 is never called with kind 5 and its kinds differ (C)
   actions  g1 s17 7/48 -> base twin 7/15 (module/apex_acts.c), GU's case
   actions  g1 s19 7/50 -> base twin 7/16 (module/apex_acts.c), GU's case

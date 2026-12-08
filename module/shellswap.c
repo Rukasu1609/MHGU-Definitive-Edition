@@ -25,10 +25,6 @@
 #include "util.h"
 #include "port.h"
 #include "shellswap.h"
-#ifdef TEST_FRENZY
-#include "alloc.h"
-#include "frenzy.h"     /* HI_ENTRY */
-#endif
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
@@ -46,10 +42,6 @@ typedef uint8_t *(*enemy_at_t)(void *mgr, uint32_t k);
 
 static void *s_mark;            /* the unit whose next shell request takes its copy */
 static uint32_t *s_slot, s_saved;
-#ifdef TEST_FRENZY
-/* test builds: Apex Rajang's rock requests (rows 170 / 174, apex_shells.c apex_rock_event): how far each one gets */
-static uint32_t s_rock, s_rock_n;   /* 1 = request seen, 2 = past GU's checks to the def read, 3 = shell made */
-#endif
 
 static const struct shellswap *port_of(void *owner)
 {
@@ -85,14 +77,6 @@ int shellswap_any_c(uint32_t *regs)         /* 0x48c4f8, the request's start aft
     if (!req) return 0;
     void *owner = FIELD(void *, req, 0xc);
     if (!owner || !is_monster(owner)) return 0;
-#ifdef TEST_FRENZY
-    uint32_t row = FIELD(uint32_t, req, 0x4);
-    if (FIELD(uint16_t, owner, EN_ID) == APEX_RAJANG_EM_ID && (row == 170 || row == 174) && s_rock_n < 20) {
-        s_rock = 1;
-        s_rock_n++;
-        logf("apex: rajang rock request row %u kind %u", row, FIELD(uint32_t, req, 0x8));
-    }
-#endif
     const struct shellswap *p = port_of(owner);
     if (p && p->any && p->any(FIELD(uint32_t, req, 0x4))) s_mark = owner;
     return 0;
@@ -100,13 +84,6 @@ int shellswap_any_c(uint32_t *regs)         /* 0x48c4f8, the request's start aft
 
 int shellswap_req_c(uint32_t *regs)         /* 0x48c5e4, before the cache read: r1 = shell id, r4 = the manager */
 {
-#ifdef TEST_FRENZY
-    if (s_rock) {
-        s_rock = 2;
-        logf("apex: rajang rock row %u: GU's cached def %x (0: no shell), file 0x89fd loaded at %x", regs[R1],
-             FIELD(uint32_t, (void *)(uintptr_t)regs[R4], 0x1c + 4 * regs[R1]), (uint32_t)fileResource(0, 0x89fd));
-    }
-#endif
     void *owner = s_mark;
     if (!owner) return 0;
     s_mark = 0;
@@ -123,26 +100,8 @@ int shellswap_req_c(uint32_t *regs)         /* 0x48c5e4, before the cache read: 
     return 0;
 }
 
-#ifdef TEST_FRENZY
-HI_ENTRY(shellswap_made)                    /* 0x48c684, the request's success path: r8 = the new shell */
-{
-    (void)regs;
-    if (s_rock) {
-        s_rock = 3;
-        logf("apex: rajang rock shell made %x", hi[2]);
-    }
-    return 0;
-}
-#endif
-
 int shellswap_end_c(uint32_t *regs)         /* 0x48c54c, the request's exit (every path) */
 {
-#ifdef TEST_FRENZY
-    if (s_rock && s_rock != 3)
-        logf("apex: rajang rock request ended without a shell (%s)", s_rock == 1
-             ? "refused before the def read: owner state, 144 shells live or the param class" : "no def or setup refused");
-    s_rock = 0;
-#endif
     if (s_mark) {   /* a marked request that never reached the def read (GU 0x48c4f0 exits first when the
                      * owner is dead, 144 shells live (mgr + 0x6d8c), or the param class is not the row's) */
         static uint32_t s_n;
