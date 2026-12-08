@@ -555,4 +555,6 @@ Still GU's, interpreted:
   Equipment Box screen, no frames lost there (C).
 - The Melding Pot's list builder 0x6e0c44 (uUIAlchemy vt10's, interpreted by its C-array words) and the sort
   0x142268 it calls: ~450000 + ~145000 instructions a call at 24 calls a second while scrolling, 563 frames per 5 s
-  against ~600 (C). Open.
+  against ~600 (C). Its loop over the box does nothing for an entry whose type is not 6 but fetch it:
+  `alchemy_skip` (equipbox.c, a hook at the loop's head 0x6e0fac) moves on to the next type-6 entry. After it:
+  ~230000 a call, 595..597 frames, the same list (C). The sort stays GU's (one per call).

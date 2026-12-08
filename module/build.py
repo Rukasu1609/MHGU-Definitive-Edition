@@ -101,6 +101,8 @@ HOOKS = [
     ('item_box_total', 0x199048),  # sItemBox's total count of an ID: the slot count read once (itembox.c)
     ('equip_box_empty', 0x142A38), ('equip_box_first_empty', 0x142938),  # sEquipBox's empty-entry scans: the size
                                                                           # read once (equipbox.c)
+    ('alchemy_skip', 0x6E0FAC),  # the Melding Pot's list builder 0x6e0c44, its loop over the box: entries of another
+                                 # type skipped (equipbox.c, MID_EXIT)
     ('equip_box_boot', 0x3D9280),  # the boot's creation of sEquipBox, before its ctor (r0 = the object, 0 = no room)
     ('equip_box_load', 0x14B0B0),  # sEquipBox's loader (one caller, in 0x3e77b0): entries 2000.. cleared, the pair's laid
     ('save_write', 0x877C58),    # 0x877c20 after the mount (r4 = the manager): the split, the mod's file written
@@ -466,6 +468,7 @@ REPLACE_HOOKS = {'name_index', 'item_box_sort', 'item_box_total', 'equip_box_emp
 # of ours on a function a plugin also hooks sits past those bytes.
 MID_EXIT = {
     'quest_unlocked': 0x3B219C,  # ldrb r0, [sp, #7]: returns the result byte quest_unlocked_c wrote
+    'alchemy_skip': 0x6E1324,    # add r5, r5, #1: the loop's next entry (none left: r5 = the size - 1)
     'quest_award_dup': 0x3B9770, # no later twin: the entry counts (GU's walk skipped)
     'tex_bind': 0xA4FB34,        # pop {r4, pc}: the bind is skipped, the sprite keeps its texture
     'notes_new_clear': 0x5B0AF4, # cmp r5, #7: the NEW mark of an entry past the save map is not written

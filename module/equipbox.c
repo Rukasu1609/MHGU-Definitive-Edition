@@ -17,6 +17,7 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define VT_SCALABLE 0x177e9d4u         /* MtScalableAllocator (ctor 0x152134) */
 #define ENTRY(box, k) ((box) + 0x1c + 44u * (k))   /* A: the hunter box, 44 B per entry, +4..+0x27 GU's 36 file bytes */
 #define PALICO 0x2af9cu                /* B: the Palico box (GU +0x157dc), 44 B per entry as A */
+#define SORTED 0x3fbf4u                /* C: the sort's copies (GU +0x203bc), 44 B per entry as A */
 
 typedef void *(*heap_alloc_t)(uint32_t heap, uint32_t size, uint32_t align, uint32_t id);
 typedef void (*entry_fn_t)(uint32_t entry);
@@ -160,6 +161,26 @@ int equip_box_first_empty_c(uint32_t *regs)
         if (k == size) k = 0xffff;
     }
     regs[R0] = k & 0xffff;
+    return 1;
+}
+
+/* The Melding Pot's list builder 0x6e0c44 (uUIAlchemy vt10's): its loop 0x6e0fac..0x6e1324 walks every hunter-box
+ * entry (r5, below the size r4), A's when its 4th argument (sp+0x1c, r10) is set (0x143894), else C's, sorted by the
+ * 0x14935c call before it, and does nothing for an entry whose type (+4 & 31) is not 6: no store, no call, only the
+ * fetch (0x143894 / 0x143994, both reads). The box's patched words put the builder in MHGU Recomp's interpreter, at
+ * ~450000 instructions a call at 4000 entries, 24 calls a second while its list scrolls (2026-12-08). The hook at
+ * the loop's head moves r5 on to the next type-6 entry; with none left, r5 = the size - 1 and the loop's increment
+ * at 0x6e1324 ends it. The trampoline's frame: GU's sp is regs + 8 words. */
+int alchemy_skip_c(uint32_t *regs)
+{
+    uint32_t size = regs[R4], k = regs[R5], box = box_global();
+    uint32_t base = FIELD(uint32_t, regs + 8, 0x1c) ? ENTRY(box, 0) : box + SORTED;
+    while (k < size && (FIELD(uint16_t, base + 44 * k, 4) & 31) != 6) k++;
+    if (k < size) {
+        regs[R5] = k;
+        return 0;
+    }
+    regs[R5] = size - 1;
     return 1;
 }
 
