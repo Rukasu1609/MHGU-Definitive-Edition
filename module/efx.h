@@ -16,7 +16,8 @@ void *efx_on(void *owner, uint32_t id, void *unit);
 void *efx_self(void *owner, uint32_t id);
 /* at a world point from another PEL (one the monster's arc does not own) with its sound pair, as GU Gore posts his
  * virus area's records (0xfc3764 / 0xfb2490: request mode 2 at the start, 1 at the end, flags 3 with the monster's
- * attach model, its area): through 0x53b500 with that PEL. Logged as the others */
+ * attach model, its area): through 0x53b500 with that PEL resource's slot handle (registered with the effect manager
+ * for the post, 0x3268d8 / 0x326c78, as uEnemy 0x70d88 registers its PEL u). Logged as the others */
 void *efx_pel(void *owner, void *pel, void *tied, uint32_t id, uint32_t mode, const float *pos);
 void efx_finish(void *eff);         /* GU 0x32a400(eff, 0): stop emitting, it ends on its own (4U 0xc470dc) */
 void efx_kill(void *eff);           /* GU 0x32a400(eff, 1): at once */

@@ -12,6 +12,11 @@ typedef void (*efx_req_t)(void *req);
 #define efx_req_dtor FN(efx_req_t, 0x40b50)
 typedef void (*efx_stop_t)(void *eff, uint32_t now);
 #define efx_stop     FN(efx_stop_t, 0x32a400)
+typedef void *(*pel_reg_t)(void *mgr, void *pel);
+#define pelRegister  FN(pel_reg_t, 0x3268d8)    /* the PEL's slot handle (+4 = slot, -1 none), slot ref +1 */
+typedef void (*pel_unreg_t)(void *mgr, void *handle);
+#define pelRelease   FN(pel_unreg_t, 0x326c78)  /* slot ref -1: at 0 the slot is freed */
+#define EFX_MGR      (*(void **)MAIN(0x18509e8))  /* GOT 0x1838be4: uEnemy's 0x70d88 / 0x6efc8 */
 
 #define LIST_CODE    2u       /* PEL list 2 = code posts */
 #define PEL_U_OBJ    0xb624   /* the monster's PEL u */
@@ -96,7 +101,11 @@ void *efx_pel(void *owner, void *pel, void *tied, uint32_t id, uint32_t mode, co
     FIELD(uint32_t, req, REQ_FLAGS) |= 3u;
     for (int i = 0; i < 3; i++) FIELD(float, req, REQ_POS + 4 * i) = pos[i];
     FIELD(float, req, REQ_POS + 12) = 0.0f;
-    void *eff = unitEfxPost(owner, pel, LIST_CODE, id, req, tied);
+    /* 0x40978 takes the PEL's slot handle, not the resource (its +4 = the slot 0x3267d0 reads), as this+0xb624
+     * holds; the effect takes its own reference to the resource (0x329308: +0x34, 0x887648), so the slot goes again */
+    void *h = pelRegister(EFX_MGR, pel);
+    void *eff = unitEfxPost(owner, h, LIST_CODE, id, req, tied);
+    pelRelease(EFX_MGR, h);
     efx_req_dtor(req);
     post_log(id, "from another PEL", eff);
     return eff;
