@@ -75,6 +75,7 @@ HOOKS = [
     ('quest_prep', 0x68A70),   # quest spawn prep: requests enemy\em%03d_%02d.arc for id r1
     ('em_arc_request', 0x15334C),  # (mgr, id): kind-48 arc request used by the quest loader (aQuest/sQuest)
     ('em_record', 0x69C258),   # (res, index): per-index record of the global resource [[g]+0x2590] -> enemy+0x7628
+    ('aat_record', 0x70C8C),   # enemy init after that call: a port's own area-move record (AATO, area_kinds.c)
     ('file_id', 0x152960),     # (_, fileId) -> resource: serves the monsters' file IDs (port.c, data file FILE)
     ('gear_pwl', 0x272910),    # rPlayerWeaponList load exit: Gogma HBG / SA motion sets (gear.c)
     ('stats_add', 0x3A75FC),   # quest-end tally: index from 0x50b64 (obj+0x114/0x116+index*8, no bound)
@@ -156,10 +157,25 @@ HOOKS = [
                                     # reach its exit flies after all (stage_alias.c)
     ('area4u_exit', 0xB3640),       # the area move's exit search (entry): 4U's own point of a picked AR4U entry
     ('area4u_entry', 0xB3E4C),      # the next area's entry search (entry): 4U's own entry point (module/area4u.c)
+    ('area4u_follow', 0x97130),     # GU's route follower (entry): a 4U route walk goes step by step from 4U's start
+                                    # step to its exit (AR4W, module/area4u.c)
     ('area4u_keep', 0xB5E74),       # the transfer's "move goes on" test: a weakened / hunger move 4U ends at the
                                     # first stay area on the way ends there (MID_EXIT, module/area4u.c)
     ('area4u_direct', 0x8F15C),     # the move setup before its vt+0x470 "next = destination" question: 4U's direct
                                     # moves (op 03 kind 6) take that path (MID_EXIT, module/area4u.c)
+    ('flyin4u_plane', 0xA4EF4),     # GU's walk-over a4e88 after its flag tests (r4 = enemy, r0 = record): a 4U fly-in
+                                    # crosses 4U's half-way plane between the area origins (MID_EXIT, module/flyin4u.c)
+    ('spots4u_sleep', 0xB29BC),     # GU's sleep spot search (entry, flags-0x40 point): 4U's own sleep spot of the
+                                    # monster's area from its SP4U record (module/spots4u.c)
+    ('spots4u_eat', 0xB3088),       # GU's point search (entry): flags 0x80 / variant 0 = the eat spot -> 4U's own (SP4U)
+    ('spots4u_exit', 0x8F7F4),      # the type-2 walker at the exit edge, before its walk-out: on a 4U exit it changes
+                                    # area at once as 4U does at route step 0 (MID_EXIT, module/spots4u.c)
+    ('area4u_arrive', 0x8F7C0),     # type 2 after the transfer: on a 4U entry no walk-in, it stands at 4U's point
+                                    # (MID_EXIT to GU's own phase-2 finish, module/area4u.c)
+    ('area4u_dig_far', 0x906C4),    # type 4 at the dig: on a 4U exit no burrowed walk-out (MID_EXIT, area4u.c)
+    ('area4u_dig9', 0x91D58),       # type 9 after the dive: on a 4U entry GU's "no entry record" branch (MID_EXIT)
+    ('area4u_dig_aim', 0x8FBF4),    # type 3 at the dig: aims along 4U's route (area4u.c)
+    ('area4u_leap_yaw', 0x95FB0),   # types 5 / 6 before the landing: 4U's arrival facing (area4u.c)
     ('stage_direct', 0xB317C),      # (enemy, area, next) "no direct exit" by the host map's table -> the map's links
     ('stage_ai_case', 0x857F8),     # EMC op 0x2a's stage: Red Khezu / Purple Gypceros read 4U 2's number on their alias
     ('stage_bit26', 0xA6FBC),       # wall contact search a6d28, before its vt slot 184 call: 4U's bit-26 rule on a
@@ -488,6 +504,12 @@ MID_EXIT = {
     'intruder_came': 0x3A1814,   # ldrb r0, [r8, #0x55]: GU's intruder count skipped, the second intruder armed
     'area4u_keep': 0xB5E8C,      # GU's "arrived" path of the transfer: the move is cleared (area4u.c)
     'area4u_direct': 0x8F170,    # the setup's direct path: the destination is the next area (area4u.c)
+    'spots4u_exit': 0x8F73C,     # GU's own transfer path (entry point 0xb3e4c, 0xb5d6c), as its phase 1 at 0x8f5f4
+    'area4u_arrive': 0x8F71C,    # GU's own phase-2 finish of type 2 (0x95ca0, same frame)
+    'area4u_dig_far': 0x90854,   # type 4's "no variant-2 record" path: phase 64, b 0x96208
+    'area4u_dig9': 0x91E80,      # type 9's "no entry record" branch: phase 64 -> 0x96208
+    'flyin4u_plane': 0xA4FE0,    # blt 0xa50a0 on the trampoline's cmp r0, #0: -1 = not crossed (to the end), +1 =
+                                 # crossed (on to GU's mapping and transfer 0xa4fe4, flyin4u.c)
     # seltas_shots.c: past GU's variant test (`cmp r0, #0; bne` skip) to its post, for the Desert Seltas / Queen
     'seltas_shot_a': 0xFD5328, 'seltas_shot_b': 0xFD613C, 'seltas_shot_c': 0xFD7F40, 'seltas_shot_d': 0xFD824C,
     'seltas_shot_e': 0xFD86F0, 'seltas_shot_q': 0xF987E0,
@@ -1456,7 +1478,8 @@ def main():
                                             'notes.c', 'stage_alias.c', 'bgm.c', 'icons.c', 'save.c',
                                             'modsave.c', 'savefile.c', 'b0gate.c', 'shell.c', 'efx.c',
                                             'shellswap.c', 'nextact.c', 'frenzy.c', 'wystone.c',
-                                            'wystone_ui.c', 'se4u.c', 'itembox.c', 'equipbox.c', 'area4u.c')]
+                                            'wystone_ui.c', 'se4u.c', 'itembox.c', 'equipbox.c', 'area4u.c',
+                                            'area_kinds.c', 'flyin4u.c', 'spots4u.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]

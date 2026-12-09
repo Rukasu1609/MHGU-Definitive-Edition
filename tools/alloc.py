@@ -501,7 +501,7 @@ def check_maps(reg, seen):
         if sorted(listed) != sorted(mp.get('quests', [])):
             errs.append('map %s: quests %s, its package.toml tours name %s' % (name, mp.get('quests'), listed))
         for t in ts:
-            extra = set(t) - {'quest', 'from_4u', 'template'}
+            extra = set(t) - {'quest', 'from_4u', 'template', 'drinks_4u', 'standin'}   # tools/tour4u.py
             if extra: errs.append('map %s: tour %s: unknown keys %s' % (name, t.get('quest'), sorted(extra)))
             for key in ('from_4u', 'template'):
                 if not isinstance(t.get(key), int): errs.append('map %s: tour %s: no %s' % (name, t.get('quest'), key))

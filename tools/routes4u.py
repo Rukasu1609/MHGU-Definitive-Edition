@@ -296,8 +296,11 @@ def select_4u(cases, e0, areas, a):
     becomes Next 255, the value GU's own pick writes when an area has no entry (0xb84e0; GU's pick 0xb84a4.. takes
     each Next with Rand >= 1, so 255 is picked with that share, C; GU then makes no move as with no entry, S). Until
     2026-12-06 that share went to the other destinations (G). Asserted: every other destination one of the monster's
-    areas here; a 4U area without cases has no 4U destination (asserted none here: say so first)"""
+    areas here; a 4U area without cases has no 4U destination (asserted none here: say so first). A case that sets no
+    destination (an empty `22` ELSE: 4U em099 / em100 / em101 / em119 night Dunes area 3, entered from none of 1 / 4 /
+    7, C: no `03` op in it, only the route call after the switch) is no move as well: Next 255 (2026-12-08)"""
     assert cases, (a, 'no 4U routing case in this area')
+    cases = {b: c or [(1.0, a)] for b, c in cases.items()}
     for c in cases.values():
         for w, z in c:
             assert z in areas or z == a, (a, z, 'a 4U destination outside its areas here')

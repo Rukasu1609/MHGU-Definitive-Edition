@@ -198,6 +198,10 @@ uint32_t port_ai_stage(const void *self, uint32_t stage);
 uint32_t area4u_pick(uint32_t en, uint32_t type);
 /* 1 = that move walks to a 4U point of its own before it leaves (area4u.c) */
 int area4u_walks(uint32_t en);
+int area4u_fly_in(uint32_t en);
+int area4u_walk_exit(uint32_t en);
+uint32_t area4u_where(uint32_t en);
+float spots4u_atan2_deg(float y, float x);
 /* 1 = the map's stage arc nativeNX/arc/stage/m<folder>d/m<folder>d.arc is present */
 int port_stage_installed(const struct port_stage *s);
 /* the stand-in ID monster m's quests[k] name (standin_alt where its mask has bit k, else standin_id; 0 = none) */

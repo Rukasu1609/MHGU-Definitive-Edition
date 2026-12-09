@@ -84,36 +84,51 @@ def need(t, P, a, b, g):
     raise AssertionError('move type %d: its points are not known' % t)
 
 
-def move_types(rom, gmap, gu_em, a, b):
-    """(normal, weakened) GU move type of a -> b (module docstring)"""
+def move_types(rom, gmap, gu_em, a, b, links=None):
+    """(normal, weakened) GU move type of a -> b (module docstring); links = a map alias's [stage] links as {area:
+    neighbours}: its direct-exit test (module/stage_alias.c stage_direct) instead of GU's resident rows of the host map
+    (the alias keeps the host's ceiling mask when its [stage] has no ceiling_areas)"""
     types, _ = routes_hm.gu_move(gu_em)
     rows, ceil = _resident(rom, gmap)
-    k = 0 if rows.get(a, {}).get(b) == 1 else 2
+    if links is not None:
+        k = 0 if b in links.get(a, ()) else 2
+    else:
+        k = 0 if rows.get(a, {}).get(b) == 1 else 2
     up = (lambda t: {0: 1, 6: 5}.get(t, t)) if ceil >> a & 1 else (lambda t: t)
     return up(types[k]), up(types[k + 1])
 
 
-def plan(rom, e4, stage, scripts, sleep, eat, gu_em, notes):
-    """routes_seltas' map plan of 4U em e4's stage on its GU map; hops without GU points left out (p['blocked'])"""
+def plan(rom, e4, stage, scripts, sleep, eat, gu_em, notes, links=None, routing=None):
+    """routes_seltas' map plan of 4U em e4's stage on its GU map; hops without GU points left out (p['blocked']);
+    links: an alias's direct exits (move_types); routing: (where, route) read by the caller (a class switch the
+    reader cannot resolve, maps/dunes_night/tools/routes_dunes_night.py), else routes_seltas.routing"""
     gmap = MAPS[stage]
     e = routes.emd_stage('em%03d' % e4, stage)
     areas = sorted(a for a in e['dist'] if a and e['dist'][a][a] == 0)   # rows past the stage's areas are other data
     assert areas, ('no 4U stage data', e4, stage)                       # (no 0 on the diagonal: routes_hm)
-    assert not e['stay'] or set(e['stay']) <= set(areas), ('stay list outside the hop rows', e4, stage, e['stay'])
+    lone = sorted(set(e['stay']) - set(areas))       # a stay area with no hop row and no stay timer: no 4U way in or
+    assert not any(a in e['timers'] for a in lone), ('stay list outside the hop rows', e4, stage, e['stay'])
+    if lone:                                         # out (4U em107 Dunes 5, C); GU's files use the hop rows only
+        notes.append('4U em%03d stage %d: stay area(s) %s without a hop row or a stay timer: not one of its areas here'
+                     % (e4, stage, lone))
     assert set(sleep) | set(eat) <= set(areas), ('sleep / eat area not one of its areas', e4, stage, sleep, eat, areas)
     adj = {a: [b for b, v in enumerate(e['dist'][a]) if v == 1 and b != a and b in areas] for a in areas}
     _, g = routes_hm.gu_move(gu_em)
     P = _points(rom, gmap)
     import leave4u
     ar4u = leave4u.records(0, 0, 'em%03d' % e4, stage, [])
-    gap = [(a, b) for a in areas for b in adj[a] if not all(need(t, P, a, b, g) for t in move_types(rom, gmap, gu_em, a, b))]
-    own = [h for h in gap if covered(ar4u, h[0], h[1], move_types(rom, gmap, gu_em, *h))]
+    gap = [(a, b) for a in areas for b in adj[a]
+           if not all(need(t, P, a, b, g) for t in move_types(rom, gmap, gu_em, a, b, links))]
+    own = [h for h in gap if covered(ar4u, h[0], h[1], move_types(rom, gmap, gu_em, *h, links=links))]
     blocked = sorted(set(gap) - set(own))
     links = {a: [b for b in adj[a] if (a, b) not in blocked] for a in areas}
     assert all(set(routes.hops(links, a)) == set(areas) for a in areas), ('areas not connected', e4, stage, links)
-    where, route = routes.routing(scripts, stage)
-    if not route and stage == 17:
-        where, route = routes.routing(scripts, 18)
+    if routing is not None:
+        where, route = routing
+    else:
+        where, route = routes.routing(scripts, stage)
+        if not route and stage == 17:
+            where, route = routes.routing(scripts, 18)
     return dict(stage=stage, map=gmap, areas=areas, adj=adj, links=links, hops={a: routes.hops(links, a) for a in areas},
                 dist=e['dist'], route=route, timers=e['timers'], where=where, stay=sorted(e['stay']), sleep=sleep,
                 eat=eat, blocked=blocked, own=sorted(own))
@@ -139,15 +154,17 @@ def leave4u_no_cond():
     return leave4u.NO_COND
 
 
-def area_files(rom, e4, cmd, files, maps, gu_em, notes, donor=DONOR, scripts=None):
+def area_files(rom, e4, cmd, files, maps, gu_em, notes, donor=DONOR, scripts=None, links=None, routing=None):
     """{kind: data}: GU's area files of the port (files = {kind: data}, the four of FILES; others are passed through)
     with each map of maps = [(4U stage, sleep areas, eating areas)] from 4U em e4's data; cmd = its 4U em_cmd (EMC),
     or scripts = its scripts already reduced to em e4; gu_em = the GU species whose move types run it (its donor).
+    links: a map alias's direct exits (move_types; maps/dunes_night: the night Dunes on GU's map 5); routing: the
+    caller's (where, route) for every map of maps (plan).
     Returns (files, blocked hops per map)"""
     if scripts is None:
         lens = open(paths.GU_MAIN, 'rb').read()[emc.LEN_TABLE:emc.LEN_TABLE + emc.LEN_COUNT]
         scripts = [[emc.em_only(s, e4, lens) for s in g] for g in emc.parse(cmd)[1]]
-    Ps = [plan(rom, e4, st, scripts, sl, ea, gu_em, notes) for st, sl, ea in maps]
+    Ps = [plan(rom, e4, st, scripts, sl, ea, gu_em, notes, links, routing) for st, sl, ea in maps]
     for p in Ps:
         notes.append('GU map %d from 4U em%03d stage %d: areas %s, 4U links %s, move types of %s %s; without GU points '
                      '(left out, the user decides): %s; without GU points but with the 4U exit / entry points '

@@ -21,11 +21,14 @@ A hop-state (hop a -> b, normal or weakened) is taken only when EVERY trace of i
 (one_target); hop-states with two or more possible targets, or a target in some traces and none in others, depend on
 a condition or chance that is read per class before they are added (alternatives()).
 
-Section AR4U (format 1): u32 n, n x {u16 em_id, u8 where (GU stage number of a native map, or the alias's folder,
+Section AR4U: u32 n, n x {u16 em_id, u8 where (GU stage number of a native map, or the alias's folder,
 port_stages[].folder), u8 from, u8 to, u8 state (bit 0 normal, bit 1 weakened, bits 2 / 3 the same for a move that
-passes the area (run_traces transit); bits 4..7 the posture, op 0x0c: GU
-rec+0x1ba at the move's start must match), u8 kind (1 point, 2 route), u8 steps
-(the route's step count, for the log), f32 exit[3], f32 entry[3] (route only; 0 for a point)} = 32 B.
+passes the area (run_traces transit), STATE_HUNGER 0x10 a direct hunger move), u8 flags (1 own point / 2 route exit,
+4 entry point, FLAG_WALKOVER 8: 4U crosses by its walk-over), u8 steps (the route's step count, for the log), u8 cond
+(NO_COND or the class condition), u8 way (WAY_*), u16 arrival yaw (NO_YAW = none), u32 cond mask, f32 exit[3],
+f32 entry[3]} = 40 B (ENTRY). Ways: 0 GU's, 1 dig where it stands, 2 dig at the exit, 3 walk to the exit then fly
+over 4U's plane, 4 leap from the exit, 5 leave where it stands (no walk; with FLAG_WALKOVER: fly / leap off over 4U's
+plane to the fly-in point), 6 instant area change (no action, no walk).
 """
 import os, struct, sys
 
@@ -34,7 +37,16 @@ sys.path.insert(0, HERE)
 import paths, emc, emdata4u, routes4u
 
 TAG, KIND_POINT, KIND_ROUTE, FLAG_ENTRY, NO_COND = 'AR4U', 1, 2, 4, 0xff
-ENTRY = struct.Struct('<HBBBBBBB3xI3f3f')
+ENTRY = struct.Struct('<HBBBBBBBBHI3f3f')      # byte 9 = way (dig_way, 2026-12-08); u16 at 10 = arrival yaw (2026-12-08)
+# Arrival yaw (AR4U bytes 10..11, C unless marked): 4U's route end 0x930264 (head not 250 / 252 / 254, stage not 13)
+# puts the monster on the entry own point (0x936894, route w8) and stores the route's u16 +10 (w10) raw to W+0x1ac
+# (0x9302c4..0x9302cc); 0x918a30 (the area change) does not write W+0x1ac. W+0x1ac is a u16 binary angle (65536 = one
+# turn): read with uxth into the sin / cos helper 0x568bf0 (0x91931c..0x919328) and compared with uxth(atan2 + 0x8000)
+# (0x9186ec..0x91870c). Its sense = GU's rec+0x54 (atan2(dx, dz) * 32768 / pi, build_heavens_mount's face): S, the
+# non-zero w10 of the ports' cross-area routes point toward the next area's origin from the entry point in that sense
+# (62 of 86 within 33 degrees). w10 = 0 (175 of 261 such routes) is stored as it is (4U faces angle 0 there). An entry
+# whose point is not a route end (fly-in, Desert Seltas' arrival own point 0, warp) has none: NO_YAW.
+NO_YAW = 0xffff
 assert ENTRY.size == 40
 KNOWN = {0x2a: 'stage', 0x07: 'area', 0x49: 'next', 0x40: 'reason', 0x0c: 'posture'}   # switches known for a hop
 POSTURES = (0, 4)      # op 0x0c = the monster's state (GU rec+0x1ba, 4U W+0x1c8: the same handler, C): 0 on the
@@ -50,7 +62,12 @@ START = (0, 0)         # g0 s0, the script 4U's think starts each pass in (0x94f
 # W+0x1c0 1 / 3 / 5 (Rathian, Pink, Gold), else 1; GU's slot 133 case 9 (0xcf4950) the same by its em id byte
 # this+0xb5f4 == 1. Taken as the case here, so a hop-state that depends on it and on another condition (k 12) can still
 # be split by that other one.
-CLASS_CONST = {'em001': {'6f:09': 0}, 'em003': {'6f:09': 0}, 'em002': {'6f:09': 1}, 'em004': {'6f:09': 1}}
+CLASS_CONST = {'em001': {'6f:09': 0, '6f:0d': 0}, 'em003': {'6f:09': 0, '6f:0d': 0}, 'em002': {'6f:09': 1, '6f:0d': 0},
+               'em004': {'6f:09': 1, '6f:0d': 0}}
+# op 0x6f k 13 of the same handler (4U 0x6ec00c's jump table -> 0x6ec2f0, C): 1 only while the global word at
+# [0x6ec330] + 0xad50 is 821 (the slot-66 code 0x6ec5c0 tests the same word; S: the running 4U quest's number), else
+# 0. It appears only under these classes' stage-18 cases (the night Dunes, C: every script read), where it picks the
+# night routing: 0 for every quest the mod ports (2026-12-08, maps/dunes_night)
 # op 0x35 IF (4U 0x9517ec): true when the HP ratio is at or below the class's weakened threshold (0x90f9a0, the table
 # and compare of the weakened move 0x93e0ac, C); GU's op 0x35 (0x84a70 -> 0x87898) asks 0x817a4(enemy): rec+880 /
 # rec+884 <= 0xbeecc() (C). In a weakened move (reason 1) it is true (C: the same threshold started it). A hop-state that
@@ -66,6 +83,66 @@ COND_HP = 0xf5
 # target the CASE leads to is own point p itself), mask = v. Both answered by module/area4u.c from GU's own enemy
 # fields; an entry list split by them is ordered floor, near, none (find() takes the first that holds).
 COND_FLOOR, COND_NEAR = 0xf3, 0xf4
+# Classes that dive BEFORE their walk (2026-12-07, Tigerstripe's user test: quest 11493, 6-7 minutes running into a
+# wall on the Dunes' 10 -> 7): 4U em092's leave from areas 4 and 10 runs ACT 1/51 (its dive, `00 01 33`) and only
+# then `06 n 00`, so it travels that route under the sand (C: every start / run trace of those hops, 1/51 before the
+# route; area 7's leave runs the route first, then 1/51 = walk then dive). GU's type 3 walks to the target ON the
+# ground before its dive, and a point 4U reaches under the sand can lie behind a wall up there. A hop-state whose last
+# target follows such a dive keeps 4U's entry point only, no walk: module/area4u.c then turns the walk-and-dive type 3
+# into the dive in place (4), as 4U starts it. Deviation (S): the swim under the sand to the route's end is not shown
+# (GU's dive in place leaves at once).
+DIVE_FIRST = {'em092': {(1, 51)}}
+# 4U's way (2026-12-08, the night Dunes' proof: side-session notes dunes-night-way-diggers.md / -walkers.md, C unless
+# marked): a route step's byte +8 is the group-2 script (op 06 0x9411a8 -> 0x93d584(this, 2, n)) the class runs on the
+# way TO that step (from the step before it, or from where it stands at the start step); for these classes the scripts
+# below dig in, then travel burrowed to the step and on (step 0, route end 0x930264 -> entry own point 0x936894):
+#   Diablos class em099 / em100 / em101 / em119: s1 (turn, ONE walk 2/24, g1 s11 dig in 6/0 / 6/20, burrowed 6/18 +
+#     6/42), s0 (g1 s42: dig in 6/21 / 6/22 if still on the surface, 6/18 6/42), normal and weakened;
+#   Cephadrome em105: s0 = s1 (weakened 2/6 2/7 first, then the leap 5/44 into the sand, swim 5/26 + 5/43);
+#   Seltas Queen em026 / Desert Seltas Queen em095: s0 (walk 2/0, 1/26, dig in 6/0, 6/1, 6/2); weakened also s1
+#     (2/24 2/28 1/26 dig in 6/0; normal s1 = a surface walk only);
+#   Daimyo Hermitaur em107: s1 (2/46 turn, dig in 6/0, 6/1, burrowed 6/4 to the step); s0 / s2 / s3 walk.
+#   Gravios class em041 / em115 (2026-12-08, audit-ways-other-maps.md 2.9, its 4U st15 sub hops): s0 (on the ground
+#     6/0, then 6/2 `5d` 6/3 burrowed to the step; s1 = the surface walk 2/3 2/14). S: that 6/0 digs (no posture
+#     write read; the script's burrowed branch and GU's same-id dig kind say so).
+# Not digging (C): the Queen's s2 / s4 (burrowed: surface 6/3; else a surface walk) and s3 (surface, walk).
+# dig_way: the highest step whose script digs; it digs after reaching the step above it (WAY_DIG_AT: that step's own
+# point is the exit), or where it stands when that is the route's first step (WAY_DIG_START). S: a route started at a
+# lower step (the visibility start 0x92ef9c) digs at its start in 4U, ours walks to the dig step.
+WAY_GU, WAY_DIG_START, WAY_DIG_AT = 0, 1, 2
+WAY_FLY_IN = 3             # module/area4u.c: 4U's walk-over fly-in (tools/flyin4u.py): entry = its fly-in own point
+WAY_JUMP_AT = 4            # module/area4u.c: leaps (GU's take-off) from the step its route's jump script starts at
+# Jumps (2026-12-08, audit-ways-heavens-mount.md, C): the Zinogre class em048 / em049 / em114 (uEm048) g2 s3 = turn
+# 2/33, then the jump 3/7 (0x8421cc: motion 40, 41 with forward offset and up speed; no walk-over, W+0x1f0 untouched)
+# toward the step; the route end then puts it at the entry own point. 4U jumps from the step above it (C).
+JUMP_STEP_SCRIPTS = {'em048': {3}, 'em049': {3}, 'em114': {3}}
+JUMP_TYPES = (1, 5, 0, 6)  # GU move types with take-off kind scripts
+_DIABLOS = ({0, 1}, {0, 1})
+DIG_STEP_SCRIPTS = {'em099': _DIABLOS, 'em100': _DIABLOS, 'em101': _DIABLOS, 'em119': _DIABLOS,
+                    'em105': ({0, 1}, {0, 1}), 'em026': ({0}, {0, 1}), 'em095': ({0}, {0, 1}), 'em107': ({1}, {1}),
+                    'em041': ({0}, {0}), 'em115': ({0}, {0})}
+DIG_TYPES = (3, 4, 9)      # GU move types with dig kind scripts (a species whose area_act_tbl types have none: GU's)
+# Desert Seltas em094 (2026-12-08, side-session recipe desert-seltas-dig-recipe.md, C): every route of his on stages
+# 1 / 2 / 17 / 18 is an in-area walk (head 252), then g1 s34 digs in, `05 ff` changes the area, and the arrival script
+# g20 s0 (event bit 16 of 0x918a30) runs `01 00 05 08 00` (target = his own point 0 of the new area), 6/2 under
+# ground there and 6/1 out. So each of his hop-states enters at own point 0 of the next area (FLAG_ENTRY); his walk
+# exit stays the in-area route's step 0 (target()). His dig itself is his own area-move record (section AATO, core
+# module/area_kinds.c, monsters/desert_seltas/tools/build_seltas_arc.py area_kinds), not dig_way.
+ENTRY_OWN_POINT_0 = {'em094'}
+
+
+def dig_way(em, r, weak):
+    """(way, own point of the step it digs / jumps after or None) of route r for 4U em (normal / weakened)"""
+    jump = [i for i, g in enumerate(r['g2']) if g in JUMP_STEP_SCRIPTS.get(em, ())]
+    if jump and r['head'] < 250:
+        k = max(jump)
+        assert k < len(r['g2']) - 1, (em, r, 'a jump script at the first step')
+        return (WAY_JUMP_AT, r['steps'][k + 1][0])
+    dig = DIG_STEP_SCRIPTS.get(em, ((), ()))[weak]
+    ks = [i for i, g in enumerate(r['g2']) if g in dig]
+    if not ks or r['head'] >= 250: return (WAY_GU, None)
+    k = max(ks)
+    return (WAY_DIG_START, None) if k == len(r['g2']) - 1 else (WAY_DIG_AT, r['steps'][k + 1][0])
 _G = {}
 
 
@@ -80,6 +157,8 @@ class _Runner:
     takes the same branch within one trace), calls (0x14 g1 script, 0x20 g0 selector) are followed"""
     def __init__(self, em, ctx):
         self.G, self.ctx, self.out, self.const = _groups(em), ctx, [], CLASS_CONST.get(em, {})
+        self.dives = DIVE_FIRST.get(em, set())
+        self.b05 = set()          # ids of `05 00` blocks' bodies (flyin4u: an action inside one runs after `05 00`)
 
     def run(self, start):
         self._exec([(self.G[start[0]][start[1]], 0)], {}, (), frozenset(), 0)
@@ -115,6 +194,7 @@ class _Runner:
                     if t: trace += (('gate', op),)
                     stack = stack + [(cs[0][1] if t else next((s for l, s in cs if l == 'ELSE'), []), 0)]
                     continue
+                if op == 0x05: self.b05.update(id(s) for l, s in cs if l == 'IF')
                 alts = [(l, s) for l, s in cs if not (l == 'IF' and switch and not s)]
                 if switch and not any(l == 'ELSE' for l, _ in alts): alts.append(('none', []))
                 if not switch and not any(l == 'ELSE' for l, _ in alts): alts.append(('ELSE', []))
@@ -152,6 +232,9 @@ class _Runner:
             if op == 0x01 and a[:3] == bytes([0, 5, 8]): trace += (('point', a[3]),)
             elif op == 0x06: trace += (('route', a[0]),)
             elif op == 0x03: trace += (('dest', a[0], a[1] if len(a) > 1 else None),)
+            elif op == 0x00:
+                if tuple(a[:2]) in self.dives: trace += (('dive',),)
+                trace += (('act', a[0], a[1], any(id(x) in self.b05 for x, _ in stack)),)   # flyin4u (in a `05` body)
         self._done(trace)
 
     def _done(self, trace):
@@ -160,14 +243,16 @@ class _Runner:
         if any(e[0] == 'gate' for e in trace): self.out.append(trace)
 
 
-def run_traces(em, stage, a, b, weak, posture=0, conds=False, transit=False, reason=None):
+def run_traces(em, stage, a, b, weak, posture=0, conds=False, transit=False, reason=None, acts=False):
     """every target sequence of the hop: a start trace followed by a run trace (the run goes on from the target the
     start set; a condition both test may take different branches here, which can only add alternatives), each as the
     tuple of its target events ((kind, n), ...), with conds also its conditions ('?', key, label); transit = a move
     that began in another area and passes area a: 4U runs only the run script there (C: g0 s0's `61 IF` is true while
     W+0x1ee is set, and the area change 0x918a30 keeps the move when its destination W+0x202 lies further on,
-    0x918c60), so the start phase gives no target; reason: the move reason W+0x1f3 (default 1 weakened / 0)"""
-    keep = ('point', 'route', '?', '?ne') if conds else ('point', 'route')
+    0x918c60), so the start phase gives no target; reason: the move reason W+0x1f3 (default 1 weakened / 0); acts:
+    also its actions ('act', cat, num, inside a `05 00` body) (tools/flyin4u.py)"""
+    keep = ('point', 'route', '?', '?ne', 'dive') if conds else ('point', 'route')
+    if acts: keep += ('act',)
     ph = {'start': {()}} if transit else {}
     for phase in ('run',) if transit else ('start', 'run'):
         ctx = dict(stage=stage, area=a, next=b, reason=(1 if weak else 0) if reason is None else reason, phase=phase,
@@ -193,14 +278,15 @@ def emd_routes(em, stage):
         area, cnt, _, rp = struct.unpack_from('<BbHI', d, p)
         rs = []
         for i in range(cnt):
-            head, sp, w8 = d[rp + 12 * i], struct.unpack_from('<I', d, rp + 12 * i + 4)[0], \
-                struct.unpack_from('<H', d, rp + 12 * i + 8)[0]
-            steps = []
+            head, sp = d[rp + 12 * i], struct.unpack_from('<I', d, rp + 12 * i + 4)[0]
+            w8, w10 = struct.unpack_from('<HH', d, rp + 12 * i + 8)
+            steps, g2 = [], []
             while struct.unpack_from('<H', d, sp)[0] != 0xffff:
                 pt, _, rad = struct.unpack_from('<HHf', d, sp)
                 steps.append((pt, rad))
+                g2.append(d[sp + 8])        # the step's group-2 script (dig_way)
                 sp += 12
-            rs.append(dict(head=head, next=w8 >> 8, entry=w8 & 0xff, steps=steps))
+            rs.append(dict(head=head, next=w8 >> 8, entry=w8 & 0xff, yaw=w10, steps=steps, g2=g2))
         out[area] = rs
         p += 8
     return out
@@ -227,15 +313,15 @@ def hops(em, stage):
     return [(a, b) for a in areas for b, v in enumerate(dist[a]) if v == 1 and b != a and b in areas]
 
 
-def target(em, stage, a, b, ev, R):
+def target(em, stage, a, b, ev, R, weak=0):
     """one target event of a hop a -> b as (kind, exit own point of area a, (next area, entry own point) or None,
-    steps): a point; a route of the area = its step 0, where 4U leaves (C: the walk 0x954058 counts the step index
+    steps, (way, dig own point) of dig_way): a point; a route of the area = its step 0, where 4U leaves (C: the walk 0x954058 counts the step index
     down, 0x9541dc, and the leave 0x927958 needs index 0 and step 0's radius; the list is stored exit-first; until
     2026-12-06 the last step was taken here), with the entry when its head is the next area (head 252 / 254 / 250: a
     walk inside the area before the class's own leave, no entry)"""
     k, n = ev
     if k == 'point':
-        return (KIND_POINT, n, None, 0)
+        return (KIND_POINT, n, None, 0, (WAY_GU, None))
     rs = R.get(a, [])
     if n == 255:
         r = next((x for x in rs if x['head'] == b), None)
@@ -245,17 +331,31 @@ def target(em, stage, a, b, ev, R):
         r = rs[n]
     assert r['steps'], (em, stage, a, b, 'route without steps')
     if r['head'] >= 250:
-        return (KIND_ROUTE, r['steps'][0][0], None, len(r['steps']))
+        return (KIND_ROUTE, r['steps'][0][0], None, len(r['steps']), (WAY_GU, None))
     assert r['head'] == r['next'] == b, (em, stage, a, b, 'route to', r)
-    return (KIND_ROUTE, r['steps'][0][0], (r['next'], r['entry']), len(r['steps']))
+    return (KIND_ROUTE, r['steps'][0][0], (r['next'], r['entry'], r['yaw']), len(r['steps']), dig_way(em, r, weak))
+
+
+# A point the monster flies up to (2026-12-08, round 2, checklist W4; C): the Rath class's stage-17 area-5 start
+# selector (Pink Rathian, 6f:0c CASE 1) walks in-area route 0 (pt 1 -> pt 0), takes off there (3/1), then sets own
+# point 9 (y 20000, in the sky) and only then `05 00` 3/1 3/17 3/12 3/9 (some traces 3/17 3/96 first: up toward point
+# 9). A target set after the class's take-off action is reached in the air, not on foot: the walk before the leave is
+# the target before it (TAKEOFF: the class's take-off actions, C for the order in every trace; S that 3/1 is the
+# take-off: the same action GU's Rath kind 7 starts with, gu-types-exit-arrival.md).
+TAKEOFF = {'em001': {(3, 1)}, 'em002': {(3, 1)}, 'em003': {(3, 1)}, 'em004': {(3, 1)}}
 
 
 def finals(em, stage, a, b, weak, posture, R, transit=False, reason=None):
-    """[(target or None, {condition key: set of labels})] over every trace of the hop-state (its last target event),
-    the start and run traces paired only where they answer each condition the same way"""
-    out = []
-    for t in run_traces(em, stage, a, b, weak, posture, conds=True, transit=transit, reason=reason):
-        ev = [e for e in t if e[0] in ('point', 'route')]
+    """[(target or None, {condition key: set of labels})] over every trace of the hop-state (its last target event,
+    or the one before it when the last is set after a TAKEOFF action), the start and run traces paired only where they
+    answer each condition the same way"""
+    out, up = [], TAKEOFF.get(em, set())
+    for t in run_traces(em, stage, a, b, weak, posture, conds=True, transit=transit, reason=reason, acts=bool(up)):
+        pos = [i for i, e in enumerate(t) if e[0] in ('point', 'route')]
+        if up and posture == 0 and pos and t[pos[-1]][0] == 'point' and                 any(e[0] == 'act' and (e[1], e[2]) in up for e in t[(pos[-2] if len(pos) > 1 else -1) + 1:pos[-1]]):
+            pos = pos[:-1]      # flies up to that point (TAKEOFF): the walk ends at the target before the take-off
+        t = tuple(e for e in t if e[0] != 'act')
+        ev = [e for e in t if e[0] in ('point', 'route')][:len(pos)]
         c, ne = {}, {}
         for e in t:
             if e[0] == '?': c.setdefault(e[1], set()).add(e[2])
@@ -265,7 +365,10 @@ def finals(em, stage, a, b, weak, posture, R, transit=False, reason=None):
         if any(int(l.split()[1]) in ne.get(k, ()) for k, ls in c.items() for l in ls if l.startswith('CASE')):
             continue        # the same with a switch's ELSE (its value none of that switch's cases) and a CASE of one
                             # of them (since 2026-12-06: the Rath class's `6f 0c` CASE 1 in one phase, ELSE in the other)
-        out.append((target(em, stage, a, b, ev[-1], R) if ev else None, c))
+        tg = target(em, stage, a, b, ev[-1], R, weak) if ev else None
+        if tg and posture == 0 and ('dive',) in t[:t.index(ev[-1])]:
+            tg = (tg[0], None, tg[2], tg[3], tg[4])     # DIVE_FIRST: dived before this target -> its entry only, no walk
+        out.append((tg, c))
     return out
 
 
@@ -338,24 +441,143 @@ def hop_states(em, stage, transit=False):
     return out
 
 
+class FlyIn(tuple):
+    """a hop-state's 4U fly-in entry (next area, fly-in own point n or None = the area's origin), .xyz its position"""
+    def __new__(cls, b, n, xyz):
+        o = tuple.__new__(cls, (b, n))
+        o.xyz = xyz
+        return o
+
+
+def walk_areas(where):
+    """[stage] walk_areas of the map alias at `where` (an area move out of or into one walks: no flight under its rock,
+    module/stage_alias.c stage_walk_c), an empty set elsewhere"""
+    for name, (w, _) in MAP_ALIASES.items():
+        if w == where:
+            return set(paths.package_toml(name).get('stage', {}).get('walk_areas', []))
+    return set()
+
+
+# Leaving where it stands (2026-12-08, round 2: checklist L1, D1, W3; side-session notes leave4u-round2.md; C unless
+# marked). A hop-state whose every 4U trace sets no walk target (no own point, no route) and runs the class's take-off /
+# leap after `05 00` leaves from where the monster stands: `05 00` sets W+0x1ee / W+0x1ef and the kind-9 target (the
+# fly-in own point, flyin4u), the arming action sets W+0x1f0, and the walk-over 0x927748 (W+0x1ee, W+0x1ef, W+0x1f0
+# all 1, target kind not 8, area != W+0x201) moves it at the half-way plane. Such entries carry WAY_IN_PLACE and
+# FLAG_WALKOVER (no exit, entry = the fly-in own point); the existing WAY_FLY_IN entries without an exit are the same
+# move and are written so too (way 3 now always has an exit = the walk before the take-off).
+WAY_IN_PLACE = 5
+WAY_WARP = 6               # op 06 finds no route for the hop: 0x9411a8 -> 0x9412e8 -> 0x941300 0x918a30(this, 2): the
+                           # area changes at once, no action, no walk-over, no position write (W+0x198 kept, C;
+                           # 4U's areas have their own local frames, S: own points of every area lie around 0, 0, 0)
+FLAG_WALKOVER = 8          # AR4U flags bit 3: 4U crosses by its walk-over (4U's half-way plane, entry = fly-in point)
+# Gore Magala (uEm028, em097): its stage scripts run 3/0 after `05 00`; 3/0 (cat-3 table 0x7ad290 on W+0x1cb, num 0 ->
+# 0x7a9d38(this, 0, 0)) ends by 0x94ef9c(this, 3, 1) (r2 0) or (this, 3, 16) (0x7a9ff8..0x7aa028: the next action),
+# and slot 47 0x7bb010 stores 1 to W+0x1f0 for cat 3 num 1 / 16 (0x7bb114 -> 0x7bb21c -> 0x7bb244). So 3/0 leads into
+# an arming flight (C; that 0x94ef9c queues the next action: S, it stores cat / num to W+0x1d0 / W+0x1d1).
+CHAIN_ARM = {'em097': {(3, 0)}}
+LEAPERS = ('uEm017', 'uEm019')   # Congalala, Rajang: leaps (passing: whether the leap repeats is not read, D1)
+
+
+_FLIES = {}
+
+
+def flies_in(em, stage, a, b, weak, transit=False, reason=None):
+    """tools/flyin4u.flies_in with CHAIN_ARM's actions counted as arming (cached)"""
+    key = (em, stage, a, b, weak, transit, reason)
+    if key not in _FLIES: _FLIES[key] = _flies_in(*key)
+    return _FLIES[key]
+
+
+def _flies_in(em, stage, a, b, weak, transit, reason):
+    import flyin4u
+    arm = flyin4u.ARM.get(flyin4u.EM_CLASS.get(em), set()) | CHAIN_ARM.get(em, set())
+    if not arm: return False
+    res = set()
+    for t in run_traces(em, stage, a, b, weak, 0, conds=True, transit=transit, reason=reason, acts=True):
+        f = flyin4u._flies(t, arm, int(em[2:]))
+        if f is not None: res.add(f)
+    return True if res == {True} else None if True in res else False
+
+
+def warps(em, stage, a, b, weak, R, transit=False):
+    """1 when every 4U trace of the hop-state ends in `06 ff 00` and area a has no route whose head is b (0x9459c4
+    finds none: W+0xb58 = 0 -> the instant change 0x941300, WAY_WARP)"""
+    ts = run_traces(em, stage, a, b, weak, 0, transit=transit)
+    return bool(ts) and all(t and t[-1] == ('route', 255) for t in ts) and \
+        not any(r['head'] == b for r in R.get(a, []))
+
+
+def kind9_into(em, stage, a, weak):
+    """1 when every 4U one-hop move into area a (x -> a, not passing) flies in by the walk-over: a move that passes a
+    then still holds target kind 9 (W+0x278), which 0x918a30 aims at the next hop's fly-in point (0x918c8c..0x918cb0)"""
+    ins = [x for x, y in hops(em, stage) if y == a]
+    return bool(ins) and all(flies_in(em, stage, x, a, weak) is True for x in ins)
+
+
+def fly_in(em, stage, a, b, weak, P, gu=(), walk=(), transit=False, reason=None):
+    """4U's fly-in of hop-state a -> b (tools/flyin4u.py): None when 4U does not fly it in over the walk-over (or not in
+    every trace: a str then), a str why ours leaves it to GU (GU's move type gu (main, for a passing move also sub)
+    does not fly: not MOVE_FREE; a or b in walk_areas; the fly-in own point past area b's list), else FlyIn (entry =
+    the fly-in own point of area b, or b's origin when its table has none)"""
+    import flyin4u
+    f = flies_in(em, stage, a, b, weak, transit, reason)
+    if f is False: return None
+    if f is None: return 'some 4U traces fly in, some do not'
+    if any(t not in MOVE_FREE for t in gu): return 'GU move type %s walks' % '/'.join(map(str, gu))
+    if a in walk or b in walk: return 'walk_areas: GU walks'
+    pt = flyin4u.point(em, stage, b, P)
+    if pt is None: return 'fly-in point past the own points of area %d' % b
+    return FlyIn(b, pt[0], pt[1])
+
+
 def records(em_id, where, em, stage, notes, skip=()):
     """AR4U entries of 4U em on stage for GU em_id at `where`: [(em_id, where, a, b, state, flags, steps, cond, mask,
     exit, entry)] (normal / weakened / passing merged: state bit 0 normal, 1 weakened, 2 / 3 the same for a move that
     passes area a, module/area4u.c), every left-out hop-state named in notes"""
-    P = own_points(em, stage)
-    merged, alt, gu, conds, unreach = {}, [], [], set(), []
+    P, R = own_points(em, stage), emd_routes(em, stage)
+    merged, alt, gu, conds, unreach, nodig, here = {}, [], [], set(), [], [], []
+    jumps = em in JUMP_STEP_SCRIPTS and (not em_id or any(t in JUMP_TYPES for t in gu_types(em_id)))
+    digs = em in DIG_STEP_SCRIPTS and (not em_id or any(t in DIG_TYPES for t in gu_types(em_id)))   # em_id 0: points only
     hs = [((a, b, weak, tr), v) for tr in (0, 1) for (a, b, weak), v in hop_states(em, stage, bool(tr)).items()]
+    types, walk, flys, nofly = (gu_types(em_id) if em_id else None), walk_areas(where), [], []
     for (a, b, weak, tr), v in sorted(hs):
         name = '%d->%d %s%s' % (a, b, 'weak' if weak else 'normal', ' passing' if tr else '')
         if (a, b) in skip: continue
+        fly = fly_in(em, stage, a, b, weak, P, (types[weak], types[2 + weak]) if tr and types else
+                     (types[weak],) if types else (), walk, bool(tr))     # 4U flies in over the walk-over (flyin4u)
+        if isinstance(fly, str): nofly.append('%s (%s)' % (name, fly))
+        if isinstance(fly, FlyIn):
+            if v is None or all(t is None and ent is None for t, ent, _, _ in v):
+                v = [(None, None, None, 0)]      # no 4U walk GU can follow: the fly-in entry only (GU's take-off)
+            if any(ent or (t and t[4][0] != WAY_GU) for t, ent, _, _ in v):
+                nofly.append('%s (a 4U route entry / dig / jump)' % name)
+            else:
+                flys.append(name)
+                v = [(t, fly, k, m) for t, _, k, m in v]
         if v is None:
             alt.append(name)
             continue
+        force = None
         if all(t is None and ent is None for t, ent, _, _ in v):
-            gu.append(name)
-            continue
+            ip = leave_here(em, stage, a, b, weak, bool(tr), P, R)     # in place / warp (round 2), else GU's way
+            if isinstance(ip, str) or ip is None:
+                gu.append(name + (' (%s)' % ip if ip else ''))
+                continue
+            force, ent0, why = ip
+            v = [(None, ent0, None, 0)]
+            here.append('%s (%s)' % (name, why))
         for t, ent, k, m in v:
-            kind, ex, steps = (t[0], t[1], t[3]) if t else (0, None, 0)
+            kind, ex, steps, (way, dpt) = (t[0], t[1], t[3], t[4]) if t else (0, None, 0, (WAY_GU, None))
+            if way == WAY_JUMP_AT and not jumps:
+                nodig.append(name + ' (jump)')
+                way = WAY_GU
+            if way not in (WAY_GU, WAY_JUMP_AT) and not digs:
+                nodig.append(name)      # 4U digs, GU's species has no dig move type: GU's way
+                way = WAY_GU
+            if way in (WAY_DIG_AT, WAY_JUMP_AT) and ex is not None: ex = dpt
+            if em in ENTRY_OWN_POINT_0: ent = (b, 0, NO_YAW)    # his arrival script's own point 0 (ENTRY_OWN_POINT_0)
+            if isinstance(ent, FlyIn): way = WAY_FLY_IN
+            if force is not None: way = force
             exit_ = entry = (0.0, 0.0, 0.0)
             if ex is not None and ex >= len(P.get(a, [])):
                 # a class script shared by several species (the Rath class's condition 9: Rathalos' area-6 point 7,
@@ -365,29 +587,73 @@ def records(em_id, where, em, stage, notes, skip=()):
                 continue
             if ex is not None:
                 exit_ = P[a][ex][:3]
-            if ent and ent[1] >= len(P.get(b, [])):
+            if ent and not isinstance(ent, FlyIn) and ent[1] >= len(P.get(b, [])):
                 # the route's entry point past the next area's list (the Seltas Queen's stage-1 route 4 -> 2: point 9
                 # of 9): 4U would read past the list there, GU's entry stays
                 unreach.append('%s: entry point %d past the %d of area %d' % (name, ent[1], len(P.get(b, [])), b))
                 ent = None
-            if ent:
+            if isinstance(ent, FlyIn):
+                entry = ent.xyz
+            elif ent:
                 assert ent[0] == b, (em, stage, a, b, 'entry', ent)
                 entry = P[b][ent[1]][:3]
             if k is not None: conds.add(k)
             flags = (kind if ex is not None else 0) | (FLAG_ENTRY if ent else 0)
-            key = (a, b, flags, steps, NO_COND if k is None else k, m, exit_, entry)
+            way, flags = in_place_way(way, flags, ex is None, isinstance(ent, FlyIn))
+            yaw = ent[2] if ent and not isinstance(ent, FlyIn) else NO_YAW     # a route end's w10 (NO_YAW above)
+            # own points walked before the route (walk_records): hop-states that walk different ones stay apart
+            pre = (pre_points(em, stage, a, b, weak) if flags & 3 == KIND_ROUTE and not tr else ()) or ()
+            key = (a, b, flags, steps, NO_COND if k is None else k, m, exit_, entry, way, yaw, pre)
             merged[key] = merged.get(key, 0) | (1 << (weak + 2 * tr))
-    out = [(em_id, where, a, b, st, fl, steps, k, m, ex, en) for (a, b, fl, steps, k, m, ex, en), st in
-           sorted(merged.items())]
+    out = [(em_id, where, a, b, st, fl, steps, k, m, ex, en, way, yaw) for (a, b, fl, steps, k, m, ex, en, way, yaw, _),
+           st in sorted(merged.items())]
     n = lambda f: len({(r[2], r[3], w) for r in out if f(r) for w in range(4) if r[4] >> w & 1})
     notes.append('4U area moves of em%03x at %d from 4U %s stage %d: %d hop-states with a 4U walk before the leave, %d '
                  'with a 4U entry point, %d of them by class condition %s (op 0x6f); GU\'s own way (4U none): %s; two '
                  'or more 4U targets by another condition (left to GU): %s; branches to an own point the species\' '
-                 'data lacks (left out): %s' % (
+                 'data lacks (left out): %s; 4U digs or jumps (dig_way): %d hop-states (dig at the start %d, dig at a step %d), GU\'s species '
+                 'cannot (its way kept): %s; 4U flies in over the walk-over (WAY_FLY_IN, tools/flyin4u.py): %d '
+                 'hop-states (%s); 4U flies in, left to GU: %s; leaves where it stands / warps (WAY_IN_PLACE / '
+                 'WAY_WARP, round 2): %s' % (
                      em_id, where, em, stage, n(lambda r: r[5] & 3), n(lambda r: r[5] & FLAG_ENTRY),
                      n(lambda r: r[7] != NO_COND), sorted(conds) or 'none', ', '.join(gu) or 'none',
-                     ', '.join(alt) or 'none', ', '.join(unreach) or 'none'))
+                     ', '.join(alt) or 'none', ', '.join(unreach) or 'none',
+                     n(lambda r: r[11] in (WAY_DIG_START, WAY_DIG_AT, WAY_JUMP_AT)),
+                     n(lambda r: r[11] == WAY_DIG_START), n(lambda r: r[11] == WAY_DIG_AT), ', '.join(nodig) or 'none',
+                     len(flys), ', '.join(flys) or 'none', ', '.join(nofly) or 'none', ', '.join(here) or 'none'))
     return out
+
+
+def in_place_way(way, flags, no_exit, walkover):
+    """(way, flags) as written: a fly-in with no 4U walk before it leaves where it stands (WAY_IN_PLACE); every
+    WAY_IN_PLACE entry with a fly-in point crosses by 4U's walk-over (FLAG_WALKOVER)"""
+    if way == WAY_FLY_IN and no_exit: way = WAY_IN_PLACE
+    if way == WAY_IN_PLACE and walkover: flags |= FLAG_WALKOVER
+    return way, flags
+
+
+def leave_here(em, stage, a, b, weak, transit, P, R):
+    """for a hop-state with no 4U walk target: (WAY_WARP, None, why) when 4U changes the area at once (warps), else
+    (WAY_IN_PLACE, FlyIn, why) when 4U flies / leaps off where it stands by its walk-over (not passing: flies_in;
+    passing: the class flies (not a leaper) and every hop into area a flies in, so target kind 9 is re-aimed at area
+    b's fly-in point, kind9_into); a str why not built; None = nothing found (GU's own way)"""
+    import flyin4u
+    if warps(em, stage, a, b, weak, R, transit):
+        return (WAY_WARP, None, 'no route to %d: instant change 0x941300' % b)
+    cls = flyin4u.EM_CLASS.get(em)
+    if transit:
+        if not (flyin4u.ARM.get(cls) or CHAIN_ARM.get(em)): return None
+        if cls in LEAPERS: return 'passing leap: whether 4U leaps again is not read'
+        if not kind9_into(em, stage, a, weak): return 'passing: not every move into %d flies in' % a
+        why = 'passing: keeps flying, kind 9 re-aimed (0x918c8c)'
+    else:
+        f = flies_in(em, stage, a, b, weak)
+        if f is None: return 'some 4U traces fly off, some do not'
+        if not f: return None
+        why = 'takes off / leaps where it stands'
+    pt = flyin4u.point(em, stage, b, P)
+    if pt is None: return 'fly-in point past the own points of area %d' % b
+    return (WAY_IN_PLACE, FlyIn(b, pt[0], pt[1]), why)
 
 
 TAG_STOP = 'AR4S'
@@ -503,6 +769,7 @@ def direct_records(em_id, where, em, stage, types, notes):
     dist = e['dist']
     areas = sorted(a for a in dist if a and dist[a][a] == 0)
     recs, dl, gu = [], [], []
+    walk, flys, nofly = walk_areas(where), [], []
     for reason, starts, k, m in directs(em, stage, notes):
         weak = reason == 1
         st = 2 if weak else STATE_HUNGER
@@ -523,21 +790,39 @@ def direct_records(em_id, where, em, stage, types, notes):
                     sp = _split(fs)
                     v = None if sp is None else sp
                 far = dist[a][z] > 1
+                fly = fly_in(em, stage, a, z, weak, P, (sub if far else types[1 if weak else 0],), walk,
+                             reason=reason)     # 4U flies in over the walk-over (flyin4u)
+                if isinstance(fly, str): nofly.append('%d->%d reason %d (%s)' % (a, z, reason, fly))
+                if isinstance(fly, FlyIn):
+                    if v is None or all(t is None for t, _, _ in v): v = [(None, None, 0)]
+                    if under or any(t and (t[2] or t[4][0] != WAY_GU) for t, _, _ in v):
+                        nofly.append('%d->%d reason %d (a 4U route entry / dig / jump)' % (a, z, reason))
+                        fly = None
+                    else:
+                        flys.append('%d->%d reason %d' % (a, z, reason))
                 if v is None:
                     if far and sub not in MOVE_FREE: fine = False
                     gu.append('%d->%d reason %d: two or more 4U targets (GU\'s way)' % (a, z, reason))
                     continue
                 for t, ck, cm in v:
-                    ent = (t[2] if t else None) or under
+                    ent = (z, 0, NO_YAW) if em in ENTRY_OWN_POINT_0 else (t[2] if t else None) or under
                     ex = t[1] if t else None
+                    way = t[4][0] if t else WAY_GU
+                    if isinstance(fly, FlyIn): ent, way = fly, WAY_FLY_IN
+                    if way == WAY_JUMP_AT and not any(x in JUMP_TYPES for x in types): way = WAY_GU
+                    if way in (WAY_DIG_START, WAY_DIG_AT) and not (em in DIG_STEP_SCRIPTS and
+                                                                   any(x in DIG_TYPES for x in types)): way = WAY_GU
+                    if way in (WAY_DIG_AT, WAY_JUMP_AT) and ex is not None: ex = t[4][1]
                     if ex is not None and ex >= len(P.get(a, [])): ex = None
-                    if ent and ent[1] >= len(P.get(z, [])): ent = None
+                    if ent and not isinstance(ent, FlyIn) and ent[1] >= len(P.get(z, [])): ent = None
                     if far and sub not in MOVE_FREE and (ex is None or not ent): fine = False
                     if ex is None and not ent: continue
                     flags = (t[0] if ex is not None else 0) | (FLAG_ENTRY if ent else 0)
+                    way, flags = in_place_way(way, flags, ex is None, isinstance(ent, FlyIn))
                     rs.append((em_id, where, a, z, st, flags, t[3] if t else 0, NO_COND if ck is None else ck, cm,
                                P[a][ex][:3] if ex is not None else (0.0, 0.0, 0.0),
-                               P[z][ent[1]][:3] if ent else (0.0, 0.0, 0.0)))
+                               ent.xyz if isinstance(ent, FlyIn) else P[z][ent[1]][:3] if ent else (0.0, 0.0, 0.0),
+                               way, ent[2] if ent and not isinstance(ent, FlyIn) else NO_YAW))
             if fine:
                 ok.append(a)
                 recs += rs
@@ -545,9 +830,11 @@ def direct_records(em_id, where, em, stage, types, notes):
                 gu.append('from %d reason %d: GU\'s sub move type %d needs the map\'s points and 4U gives none for '
                           'a hop (GU passes the areas on the way)' % (a, reason, sub))
         if ok: dl.append((em_id, where, reason, ok, k, m))
-    notes.append('4U direct moves of em%03x at %d from 4U %s stage %d: %s; AR4U entries %d; left to GU: %s' % (
+    notes.append('4U direct moves of em%03x at %d from 4U %s stage %d: %s; AR4U entries %d; left to GU: %s; 4U flies '
+                 'in over the walk-over (WAY_FLY_IN, tools/flyin4u.py; a start area left to GU drops its own): %s; 4U '
+                 'flies in, left to GU: %s' % (
         em_id, where, em, stage, ', '.join('reason %d from %s' % (r, s_) for _, _, r, s_, _, _ in dl) or 'none',
-        len(recs), '; '.join(gu) or 'none'))
+        len(recs), '; '.join(gu) or 'none', ', '.join(flys) or 'none', ', '.join(nofly) or 'none'))
     return recs, dl
 
 
@@ -602,32 +889,188 @@ def _split_floor_near(by):
 def section(recs):
     """the AR4U section bytes of records()"""
     b = struct.pack('<I', len(recs))
-    for em_id, where, a, b_, st, fl, steps, k, m, ex, en in recs:
-        b += ENTRY.pack(em_id, where, a, b_, st, fl, steps, k, m, *ex, *en)
+    for r in recs:
+        em_id, where, a, b_, st, fl, steps, k, m, ex, en = r[:11]
+        b += ENTRY.pack(em_id, where, a, b_, st, fl, steps, k, r[11] if len(r) > 11 else WAY_GU,
+                        r[12] if len(r) > 12 else NO_YAW, m, *ex, *en)
+    return b
+
+
+# 4U's route steps (2026-12-08, route-steps-build.md in the side-session notes; C unless marked): a route walk goes
+# step by step, not straight to step 0. Start (0x92ef9c, after op 06's 0x9459c4): the first step in list order
+# (exit first) whose byte +0xa is not 1 ("never a start") and that the monster sees: GU-twin ray 0x2b9904 from its
+# position to the step's own point, both raised 300 (0 in postures 1 / 2 / 5 / 6), kind 3 when byte +0xa is 2, else
+# 2; no hit (or the same point) = start there; none: step 0. Each pass of a step's g2 script ends in 0x954058: pass
+# counter W+0xb4d + 1, at 10 the step counts as reached; else reached when the ground-plane distance (y term 0.0) to
+# the target is at most the step's radius (+4); reached: the next lower step whose tag (+0xb) is 0 or the reached
+# step's tag (0x954198..0x95424c; none: the next lower one), at step 0 the route end 0x930264. Section AR4W carries,
+# per AR4U entry that walks a route (flags exit kind 2, way not WAY_DIG_START: that one digs where it stands), every
+# step of that route, exit first, and the index of the step that is the entry's exit (0, or for WAY_DIG_AT /
+# WAY_JUMP_AT the step its dig / jump script starts at): u32 n, n x {u16 em_id, u8 where, u8 from, u8 to, u8 state,
+# u8 cond, u8 count, u8 exit step, u8 way, u8 pre, 1 pad, u32 mask} (16 B, the AR4U entry's own values; count = route steps
+# + pre, pre = own points walked before the route, the last pre steps, start flag PRE_POINT, walk_records) + count x {f32 x, y, z
+# (own point), f32 radius, u8 start flag (+0xa), u8 tag (+0xb), 2 pad} (20 B). module/area4u.c area4u_follow.
+TAG_WALK = 'AR4W'
+WALK_HEAD = struct.Struct('<HBBBBBBBBBxI')     # byte 10 = pre-points (round 2, W5): the last n steps of the record
+WALK_STEP = struct.Struct('<4fBB2x')
+assert WALK_HEAD.size == 16 and WALK_STEP.size == 20
+
+
+def route_step_flags(em, stage):
+    """{area: [[(start flag +0xa, tag +0xb) per step] per route]} in emd_routes' order (emd word 19, the same walk)"""
+    d = emdata4u.load_4u(em)['emd']
+    w = struct.unpack_from('<I', d, 4 * 19)[0]
+    lst = struct.unpack_from('<I', d, w)[0] if w else 0
+    st = {}
+    while lst and d[lst] != 0xff:
+        st[d[lst]] = struct.unpack_from('<I', d, lst + 4)[0]
+        lst += 8
+    out, p = {}, st.get(stage)
+    while p and d[p] != 0xff:
+        area, cnt, _, rp = struct.unpack_from('<BbHI', d, p)
+        rs = []
+        for i in range(cnt):
+            sp, fl = struct.unpack_from('<I', d, rp + 12 * i + 4)[0], []
+            while struct.unpack_from('<H', d, sp)[0] != 0xffff:
+                fl.append((d[sp + 10], d[sp + 11]))
+                sp += 12
+            rs.append(fl)
+        out[area] = rs
+        p += 8
+    return out
+
+
+def way_step(em, r, weak):
+    """the index of the step dig_way's point belongs to (WAY_JUMP_AT / WAY_DIG_AT: the step after the highest jump /
+    dig script), else None; the same rule as dig_way, asserted against it"""
+    way, pt = dig_way(em, r, weak)
+    if way not in (WAY_DIG_AT, WAY_JUMP_AT): return None
+    jump = [i for i, g in enumerate(r['g2']) if g in JUMP_STEP_SCRIPTS.get(em, ())]
+    if way == WAY_JUMP_AT:
+        k = max(jump) + 1
+    else:
+        k = max(i for i, g in enumerate(r['g2']) if g in DIG_STEP_SCRIPTS.get(em, ((), ()))[weak]) + 1
+    assert r['steps'][k][0] == pt, (em, r, weak, k, pt)
+    return k
+
+
+# Own points before the route (2026-12-08, round 2, checklist W5; C unless marked): a start selector may walk the
+# monster to its own point(s) first (`01 00 05 08 n`, then walk actions toward it) and only then set the route (op 06:
+# 0x9411a8 loads the step script and starts it, 0x941278 / 0x941294, so the route walk follows the point walk; S that
+# the g0 think does not run again until the route ends). pre_points gives those own points, in walk order, when every
+# start trace of the hop-state walks the same ones (a point counts as walked when an action follows it before the next
+# target op; a point overwritten at once is not walked, S); AR4W then carries them as its LAST steps (start flag
+# PRE_POINT, radius 0 = no 4U radius: 4U's walk actions end by their own passed-target test 0x92dd04, not read), the
+# first to walk at the highest index, and head byte 10 = their count; the route's own steps keep indices 0..n-1.
+PRE_POINT = 3
+
+
+def pre_points(em, stage, a, b, weak):
+    """the own points 4U em walks to before its route on hop a -> b (normal / weakened), in walk order, or None when the
+    start traces disagree (a condition or chance picks them: left out, named)"""
+    ctx = dict(stage=stage, area=a, next=b, reason=1 if weak else 0, phase='start', posture=0)
+    res = set()
+    for t in _Runner(em, ctx).run(START):
+        ev = [e for e in t if e[0] in ('point', 'route', 'act')]
+        rts = [i for i, e in enumerate(ev) if e[0] == 'route']
+        last = rts[-1] if rts else len(ev)
+        res.add(tuple(e[1] for i, e in enumerate(ev[:last]) if e[0] == 'point' and i + 1 < len(ev) and
+                      ev[i + 1][0] == 'act'))
+    return next(iter(res)) if len(res) == 1 else None
+
+
+def walk_records(em, stage, recs, notes):
+    """AR4W records for the AR4U entries recs (records() + direct_records() of 4U em on stage): [(head tuple, [step
+    tuples])]; an entry whose route cannot be told apart from another of the area (same length, exit and entry, other
+    steps) is left out and named in notes; own points 4U walks before the route (pre_points) are appended"""
+    P, R, F = own_points(em, stage), emd_routes(em, stage), route_step_flags(em, stage)
+    out, odd, pres, nopre = [], [], [], []
+    for rec in recs:
+        em_id, where, a, b, st, fl, count, k, m, ex, en = rec[:11]
+        way = rec[11] if len(rec) > 11 else WAY_GU
+        if fl & 3 != KIND_ROUTE or way == WAY_DIG_START: continue
+        weaks = {w for w in (0, 1) if st & ((1 << w) | (4 << w))} | ({0} if st & STATE_HUNGER else set())
+        found = []
+        for i, r in enumerate(R.get(a, [])):
+            if len(r['steps']) != count or not (r['head'] == b or r['head'] >= 250): continue
+            if fl & FLAG_ENTRY and r['head'] == b and em not in ENTRY_OWN_POINT_0 and \
+                    (r['entry'] >= len(P.get(b, [])) or tuple(P[b][r['entry']][:3]) != tuple(en)):
+                continue
+            if way in (WAY_DIG_AT, WAY_JUMP_AT):
+                es = {way_step(em, r, w) for w in weaks}
+                if len(es) != 1 or None in es: continue
+                e = es.pop()
+            else:
+                e = 0
+            if r['steps'][e][0] >= len(P.get(a, [])) or tuple(P[a][r['steps'][e][0]][:3]) != tuple(ex): continue
+            steps = [(P[a][pt][:3], rad) + F[a][i][j] for j, (pt, rad) in enumerate(r['steps'])
+                     if pt < len(P.get(a, []))]
+            if len(steps) != count: continue        # a step past the area's own points: 4U would read past its list
+            found.append((e, tuple(steps)))
+        if len(set(found)) != 1:
+            odd.append('%d->%d state %x: %d routes' % (a, b, st, len(set(found))))
+            continue
+        e, steps = found[0]
+        pre, own = (), {w for w in (0, 1) if st & (1 << w)}   # a passing / hunger move runs no start selector here
+        if own and not st & STATE_HUNGER:
+            ps = {pre_points(em, stage, a, b, w) for w in own}
+            if len(ps) != 1 or None in ps:
+                nopre.append('%d->%d state %x (%s)' % (a, b, st, 'a condition or chance picks the point' if None in ps
+                                                       else 'normal and weakened differ'))
+            else:
+                pre = ps.pop()
+                if pre and st & 12:                  # records() keeps them apart; asserted here
+                    nopre.append('%d->%d state %x: merged with a passing move' % (a, b, st))
+                    pre = ()
+                if any(n >= len(P.get(a, [])) for n in pre):
+                    nopre.append('%d->%d state %x: point past the list' % (a, b, st))
+                    pre = ()
+        if pre:
+            pres.append('%d->%d state %x: own point(s) %s' % (a, b, st, list(pre)))
+        steps = list(steps) + [(P[a][n][:3], 0.0, PRE_POINT, 0) for n in reversed(pre)]
+        out.append(((em_id, where, a, b, st, k, len(steps), e, way, len(pre), m), steps))
+    notes.append('4U route steps of %s stage %d: %d AR4W records (walks step by step from 4U\'s start step); left out '
+                 '(route not told apart): %s; own points walked before the route (AR4W pre-points, W5): %s; not built '
+                 '(the start traces walk different points, or the entry is merged with a passing move): %s' % (
+                     em, stage, len(out), ', '.join(odd) or 'none', '; '.join(pres) or 'none',
+                     ', '.join(nopre) or 'none'))
+    return out
+
+
+def walk_section(walks):
+    """the AR4W section bytes of walk_records()"""
+    b = struct.pack('<I', len(walks))
+    for head, steps in walks:
+        b += WALK_HEAD.pack(*head)
+        for xyz, rad, start, tag in steps:
+            b += WALK_STEP.pack(*xyz, rad, start, tag)
     return b
 
 
 # Who carries which moves (data entry -> [(GU em ID, where, 4U em, 4U stage)]): each port its own on every map its
 # quests use (the area-move audit's 61 combinations, C by its quest list), the GU monsters on a map alias that map's
-# package ([monsters_4u]: their 4U class). where = the alias's folder (31 Sunken Hollow, 30 Heaven's Mount) or GU's
+# package ([monsters_4u]: their 4U class). where = the alias's folder (31 Sunken Hollow, 30 Heaven's Mount, 32 the night
+# Dunes: its quests since 2026-12-08, maps/dunes_night) or GU's
 # stage number of a native map (routes_native.MAPS: 4U 1 -> 11, 3 -> 13, 4 -> 14, 15 -> 12, 17 -> 5).
-SH, HM = 31, 30
+SH, HM, DN = 31, 30, 32
 PORTS = {
     'red_khezu': [(0x103, SH, 'em037', 2), (0x103, 14, 'em037', 4)],
     'purple_gypceros': [(0x109, SH, 'em010', 2), (0x109, 13, 'em010', 3)],
-    'pink_rathian': [(0x101, SH, 'em003', 2), (0x101, HM, 'em003', 5), (0x101, 5, 'em003', 17)],
-    'desert_seltas': [(0x14c, SH, 'em094', 2), (0x14c, 5, 'em094', 17), (0x14c, 11, 'em094', 1)],
-    'desert_seltas_queen': [(0x145, 5, 'em095', 17), (0x145, 11, 'em095', 1)],
+    'pink_rathian': [(0x101, SH, 'em003', 2), (0x101, HM, 'em003', 5), (0x101, 5, 'em003', 17),
+                     (0x101, DN, 'em003', 18)],
+    'desert_seltas': [(0x14c, SH, 'em094', 2), (0x14c, 5, 'em094', 17), (0x14c, 11, 'em094', 1),
+                      (0x14c, DN, 'em094', 18)],
+    'desert_seltas_queen': [(0x145, 5, 'em095', 17), (0x145, 11, 'em095', 1), (0x145, DN, 'em095', 18)],
     'apex_tigrex': [(0x320, SH, 'em121', 2)],
     'stygian_zinogre': [(0x139, HM, 'em049', 5), (0x139, 12, 'em049', 15), (0x139, 14, 'em049', 4)],
     'azure_rathalos': [(0x102, HM, 'em004', 5), (0x102, 12, 'em004', 15)],
     'apex_zinogre': [(0x339, HM, 'em114', 5)],
     'tigerstripe_zamtrios': [(0x143, 5, 'em092', 17)],
-    'monoblos': [(0x107, 5, 'em101', 17)],
-    'black_diablos': [(0x207, 5, 'em100', 17)],
-    'shrouded_nerscylla': [(0x146, 5, 'em096', 17)],
+    'monoblos': [(0x107, 5, 'em101', 17), (0x107, DN, 'em101', 18)],
+    'black_diablos': [(0x207, 5, 'em100', 17), (0x207, DN, 'em100', 18)],
+    'shrouded_nerscylla': [(0x146, 5, 'em096', 17), (0x146, DN, 'em096', 18)],
     'apex_seregios': [(0x34d, 5, 'em122', 17)],
-    'apex_diablos': [(0x307, 5, 'em119', 17)],
+    'apex_diablos': [(0x307, 5, 'em119', 17), (0x307, DN, 'em119', 18)],
     'black_gravios': [(0x105, 12, 'em041', 15), (0x105, 13, 'em041', 3)],
     'blue_yian_kut_ku': [(0x108, 11, 'em008', 1)],
     'apex_rajang': [(0x317, 11, 'em112', 1)],
@@ -635,7 +1078,7 @@ PORTS = {
     'apex_deviljho': [(0x32b, 13, 'em113', 3)],
     'tidal_najarala': [(0x144, 14, 'em093', 4)],
 }
-MAP_ALIASES = {'sunken_hollow': (SH, 2), 'heavens_mount': (HM, 5)}
+MAP_ALIASES = {'sunken_hollow': (SH, 2), 'heavens_mount': (HM, 5), 'dunes_night': (DN, 18)}
 
 
 def places(name):
@@ -652,14 +1095,19 @@ def write_for(name):
     import portdata
     pl = places(name)
     if not pl: return None
-    notes, recs, cuts, dl = [], [], [], []
+    notes, recs, cuts, dl, walks = [], [], [], [], []
     for em_id, where, e4, stage in pl:
-        recs += records(em_id, where, e4, stage, notes)
+        r0 = records(em_id, where, e4, stage, notes)
+        recs += r0
         cuts += [(em_id, where) + c for c in stops(e4, stage, notes)]
         r, d = direct_records(em_id, where, e4, stage, gu_types(em_id), notes)
         recs += r
         dl += d
+        walks += walk_records(e4, stage, r0 + r, notes)     # AR4W: 4U's route steps of those entries
     for n in notes: print(n)
+    sec = portdata.Section(TAG_WALK)
+    sec.raw(walk_section(walks))
+    portdata.write_section(name, sec)
     sec = portdata.Section(TAG_STOP)
     sec.raw(stop_section(cuts))
     portdata.write_section(name, sec)
