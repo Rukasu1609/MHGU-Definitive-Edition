@@ -4,7 +4,9 @@
 name = "sunken_hollow"
 kind = "map"
 title = "Sunken Hollow"
-version = "0.4.7"          # bump on every published change of the map's files
+version = "0.4.8"          # bump on every published change of the map's files
+                           # 0.4.8 (2026-12-08, core 4.2.0): AR4U names 4U's way of each area move (digs, fly-in
+                           # points, C) and AR4W 4U's in-area route steps; the walk_areas rule stays (user's choice)
                            # 0.4.7 (2026-12-06, area moves as in 4U): area_select names 4U's destination itself, and
                            # GU walks the areas on the way without stopping (its move setup keeps the destination,
                            # 0x8f14c / 0xb5e74), at random among the nearest at each step as 4U does; before, it named
@@ -56,7 +58,7 @@ version = "0.4.7"          # bump on every published change of the map's files
                            # 0.4.0 (2026-11-11): a map package on core 3.0.0 (PR #35's map rework): stage alias, map UI,
                            # routes and its three Harvest Tours (tools/tour4u.py); the other quests are not in it (#14)
                            # 0.3.1 and before: a [[stage]] entry with 48 quests in the core (the 1.9.0 test builds)
-requires_core = "4.0.2"    # 4.0.2: [port_routes] own = true (Apex Tigrex em032_03's own route copies), the
+requires_core = "4.2.0"    # 4.2.0 (the area-move core, #77; main's 4.1.0 lacks it): [port_routes] own = true (Apex Tigrex em032_03's own route copies), the
                            # new route hashes of 0.4.5 and walk_exit (no exit: take off in place). Before: map packages (2.0.0), tours (2.2.0), plus this map's
                            # routes, ceiling, area links, Khezu
                            # sound and its own data file (module/port.c, module/stage_alias.c): first shipped in 3.2.0.
