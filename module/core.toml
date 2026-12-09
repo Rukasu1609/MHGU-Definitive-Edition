@@ -3,7 +3,19 @@
 # version (tools/release.py). Bump on every published change of the module or of any data file.
 name = "core"
 title = "MHGU Definitive Edition core"
-version = "4.1.0"          # 4.1.0 (2026-12-06): 4U's own exit / entry points of the area moves (module/area4u.c,
+version = "4.2.0"          # 4.2.0 (2026-12-06 .. 08): 4U's WAY of the area moves, from 4U's code and data (the user's rule:
+                           #        every area move as in 4U and provable; side-session notes audit-ways-*.md); also 4U's own
+                           #        sleep / eat spots (SP4U, tools/spots4u.py, module/spots4u.c @0xb29bc / 0xb3088:
+                           #        no more sleeping at the entrance on our 4U maps) and 4U's area change on reaching
+                           #        the exit (no GU walk-out turn, @0x8f7f4; the user's Stygian report):
+                           #        diggers dig where 4U's route-step scripts dig (AR4U byte 9, tools/leave4u.py
+                           #        dig_way: Diablos class / Cephadrome / weakened Queen at the start, Daimyo / Queen /
+                           #        Black Gravios at the step before), the Zinogre class leaps from 4U's jump step
+                           #        (3/7), flyers cross 4U's half-way plane between the area origins and fly to 4U's
+                           #        fly-in own point (module/flyin4u.c, tools/flyin4u.py), walks follow 4U's route
+                           #        steps in order (section AR4W, area4u_follow), Desert Seltas digs (module/
+                           #        area_kinds.c: a port's own area_act_tbl record, section AATO);
+                           #        and 4U's own exit / entry points of the area moves (module/area4u.c,
                            #        the packages' AR4U sections, tools/leave4u.py): at a move's setup the entry for the
                            #        monster, map, hop, normal / weakened state and, where 4U's targets depend on one,
                            #        its class condition (GU's own op-0x6f evaluator 0x81ff8) is picked; GU's exit search
@@ -42,6 +54,11 @@ version = "4.1.0"          # 4.1.0 (2026-12-06): 4U's own exit / entry points of
                            #        Najarala weakened from 2 / 3) takes the destination as its next area (section
                            #        AR4D, hook area4u_direct at the setup's vt+0x470 question 0x8f15c); class
                            #        condition op 0x35 (HP low) asked through GU's 0x817a4;
+                           # 4.1.1: the box scans with the size read once (item count, empty entries), the
+                           #        Melding Pot's list past other equipment (MHGU Recomp frame drops);
+                           # 4.1.0: frenzied and Apex monsters' virus areas (GU Gore's, infecting), the Wystone
+                           #        gate on overcome / weakening counts, the Apex bounce (Mind's Eye, spark), Apex
+                           #        actions and orbs, Apex Rajang's boulder;
                            # 4.0.2: the Equipment Box's 4000 entries on PC / emulators (the platform gate, the
                            #        mod file's equipment pair), LICENSE and CREDITS.md in the core package,
                            #        Heaven's Mount's battle theme ID, em089_tar_dmg one instruction later (the

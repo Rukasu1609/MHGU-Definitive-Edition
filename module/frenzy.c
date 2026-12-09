@@ -15,8 +15,9 @@
  *  - frenzy_frame 0xadb3c (uEnemy update, every frame, every machine): timers, arming and the overcome request on the
  *    machine that controls the monster (EN_CONTROLLED), the material animations on every machine.
  *  - frenzy_pick 0x85a10 (the AI selector's setAction of an EMC pick, controller only: module/nextact.c): a pending
- *    frenzy swaps the pick for the start action. An attack pick (category 7) stands for 4U's in-combat (W+0x34c) and
- *    hunter range (0x91f8bc) tests (G); a pending Apex takes any pick in combat (REC_ALERT, header: Apex).
+ *    frenzy swaps the pick for the start action; an Apex pick of a number its GU class has no case for becomes its
+ *    base twin first (monsters/apex/module/apex_acts.c). An attack pick (category 7) stands for 4U's in-combat
+ *    (W+0x34c) and hunter range (0x91f8bc) tests (G); a pending Apex takes any pick in combat (REC_ALERT, header: Apex).
  *  - frenzy_act 0xa5cb0 (0xa5c40 before its slot-125 call, every machine): our two actions, which no GU class has:
  *    the start (1, ACT_START) plays the species' 4U start motions, the overcome (10, ACT_OVERCOME) runs the 4U topple
  *    script through GU's reaction runner 0xa134c (S: pair of 4U 0x9197c0, same script words; records with float blend
@@ -150,10 +151,73 @@
  *    at 0x17836c, gunner 0x1748a8 at 0x174ae0; both then call 0x1720d4, as 4U). frenzy_bounce_b / _g: on an Apex
  *    monster's flag-4 record without wystone_active(hunter, 4 / 5), MID_EXIT to the conditional zeroing with the flags
  *    still NE from the trampoline's test (bounce), the skipped `mov r1, r4` done through regs. Not ported: 4U's attack
- *    +0x44 bit 1 condition on the Wystone test (meaning G).
+ *    +0x44 bit 1 condition on the Wystone test (meaning G). GU's own bodydata lost most flag-4 records: each Apex arc
+ *    carries its parent's with 4U's flags put back per volume (monsters/apex/tools/build_apex_arc.py hard_bodydata).
+ *  - Apex bounce mark (4U 0xbea0fc: attack +0x95 |= 0x40 with the bounce): 4U's bounce check 0xb1fb04 lets Mind's
+ *    Eye (skill effects 18 / 270, S) and the hunter state [+0xa29c]+0x800 (G) lift a bounce class 0 only while no
+ *    active attack record (+5 == 1, +6 != 255) holds the mark (0xb4440c, C). GU's twin 0x2a87a8 (hunter vt 0x26c,
+ *    called by 0x117d3f8 as 4U's 0xca2320 calls 0xb1fb04, C) dropped the mark test: Mind's Eye (GU skill effects 87 /
+ *    0x12f / 0x116 / 296, S) lifts it at 0x2a8844..0x2a888c. The records are the hunter's +0x3020 / +0x30d8 (stride
+ *    0xb8; GU +0xb5 = 4U +0x95: the +0xb5 & 2 test of 0x117d3f8 = 4U 0xca236c's +0x95 & 2, C); GU never writes or
+ *    tests +0xb5 bit 0x40 (scan, S). apex_bounce marks the attack; frenzy_mindseye skips the Mind's Eye block while a
+ *    marked record's class is 0 (MID_EXIT 0x2a8890). Not ported (G, no GU twin traced): the +0x800 state exemption.
+ *  - Apex bounce spark: with the bounce 4U sets hunter +0x2838 (0xbea0f8 / 0xbea534 / 0xbeadc8), which its hit effect
+ *    functions 0xbf203c (0xbf2154 / 0xbf2190) and 0xbf14b4 (0xbf15a0 / 0xbf15dc), called by the calc through
+ *    0xbedd10 at its hit point (the calc's r3), read: group 1 file 5 of the flat EFL table (qe000_005) where any other
+ *    hit posts file 4 (qe000_004), C. The hunter's recoil is the sharpness bounce's: 4U's per-class bounce handler
+ *    (0xca2320, after 0xb1fb04) picks it from the class without the mark or +0x2838 (S, one class read). Hunter
+ *    +0x2840 (0xbf2108: colour kind 3 -> 7, set even when a Drive Wystone prevents the bounce) changes nothing seen:
+ *    kinds 3 and 7 hold the same colour in 4U's table 0x10b9530 (filled by 0xd34560) and qe000_005 takes no code
+ *    colour (C). +0x2838's other reader 0xbea820 keeps class 0 past a part test GU's calc no longer has (C). The port
+ *    posts qe000_005 (the Apex arcs' world record APEX_BOUNCE_PEL, tools/frenzy_arc.py) at the hit point on top of
+ *    GU's own hit spark (GU's hit effect code, 4U 0xbf203c's twin, not traced: G). The hit point is the handler's r3,
+ *    which the class functions find saved by their push (apex_hit_point). Not ported: 4U's shot branch (0xbeacbc)
+ *    makes a deflected shot (class 6, hit kind 19, as Gogmazios' tar 0xbeac5c) where the gunner hook gives GU's
+ *    class 0 (GU's class-6 meaning not traced, G).
  *  - gates (frenzy_gate_1..9): GU's 9 `variant byte == 3` Apex tests take the variant of the full ID (EN_ID) instead,
  *    so an Apex whose variant byte holds its parent's (the alias) passes them (MID_EXIT into each test's variant-3
- *    path); hooks that need r6..r11 read them through HI_ENTRY. */
+ *    path); hooks that need r6..r11 read them through HI_ENTRY.
+ *
+ * Virus patches: a LABELLED ADDITION (the maintainer's decision of 2026-12-07 from 4U footage, which shows frenzied
+ * and Apex monsters leaving Gore's lingering virus patches): "GU Gore's rule, applied to frenzied and Apex monsters".
+ * The 4U trace found no poster for them: 4U's patch class uShell035 is created only by uEm028 (Gore, Shagaru, Chaotic
+ * Gore), C. GU Gore's patch is no shell but a virus area of his own (C): 0xfc3764(Gore, slot, pos, angles, area,
+ * on_ground; s0 radius, s1 life) fills a 0x40-byte record of his work (+0xcac0, two slots taken in turn), registers it
+ * in one of the unit manager's two area slots (0x69f8c: GOT 0x1838bc0 -> 0x1851fe0, +0x25b4 / +0x25b8, shared by every
+ * monster) and posts its effect, code id 1001 = PEL u list 2 record 30 (em071_00_018; 0xfc3c64 through Gore's table
+ * 0x16a84d4, 0x6ff74 -> 0x53b500 with request mode 2, flags 3, his attach model). His update 0xfb199c counts the life
+ * down (timerDown, 1.0) and 0xfb2490 ends it: the effect stops (0x32a400(eff, 0)), code id 1002 = record 31 at the
+ * point (mode 1), the record leaves the manager (0x69fc8); his slot 16 0xfb07b8 takes both out. 21 post sites, most of
+ * his attacks at a point near his body (on_ground 1, the point as given) and his family-03 shells' ends (0xfc62dc ->
+ * 0xfc39b4: radius 400, life 600, on_ground 0: the ground under the point, found from 500 above and at most 500 below
+ * by 0x183ad0, or none). The hunter (tick 0x2a49c0 -> 0x6a008, C): in a registered area of its map area (within the
+ * radius in x / z, within 100 in y), it sets +0x2850 bit 28 and, while its overcome bonus runs (+0x2990 > 0: 3600 f
+ * from an overcome, 0x2f58b4), that bonus runs down faster (0x2f4734): GU's area itself infects nobody.
+ * The rule as coded (stand-ins, labelled): when an attack action (category 7) of a frenzied or Apex monster ends (the
+ * next action starts; not into our start / overcome / Apex actions, not dead), one area at its position, on the
+ * ground found as 0xfc3764's on_ground 0 does (a monster higher than 500 above it lays none), PATCH_RADIUS /
+ * PATCH_LIFE = GU Gore's most common pair (7 of the 21 sites); at most one per FRZ_PATCH_GAP (a stand-in for his
+ * attacks), one record per monster (the gap outlasts the life; a live one is ended first, as his slot reuse does).
+ * The record is ours (s_area), in GU's layout, since 0x6a008 reads it from the manager; the effect comes from our copy
+ * of his PEL u (records 30 / 31) with his PTS u, both found by path hash (port.c port_resource) in every frenzy and Apex
+ * arc (tools/frenzy_arc.py virus_patches): the monster's own PEL has no such record. Every machine runs it from the
+ * synced action changes and frenzy state (action message byte 19) and keeps its own manager slots, so the area acts on
+ * the hunters local to each machine; when both manager slots are taken (Gore's or another monster's areas), the area
+ * shows and does nothing (GU ignores 0x69f8c's answer too; logged). An arc without the copy (a port's) lays none
+ * (logged).
+ * Infection, a SECOND LABELLED ADDITION (the maintainer's decision of 2026-12-07: "stand in one, it infects you"):
+ * patch_infect seeds a clean hunter (virus gauge +0x2984 == 0) standing in one of OUR areas, once per area, with GU's
+ * own infection function 0x2f4648(hunter, 1) (= 4U 0xb24414, C: the same gauge / guards), which 4U's hit apply 0xb37fe0
+ * calls for an infecting hit and GU's twin 0x2f38f8 inlines (0x2f3b90..0x2f3bf8: the same writes, C): gauge 1, clear
+ * gauge +0x298c = its max +0x298e, gauge tick +0x2994 = 108; nothing while the virus holds (+0x2988 > 0) or the
+ * overcome bonus runs (+0x2990 > 0). Not the hit's extra fill (+0x2998 / +0x29a0 / +0x299c from the attack's status
+ * value, attack slot +80: 0x175ff4 writes it to +0x3246 at 0x176944; an area has none). The rest follows those
+ * fields as after a hit (C: the tick fills the gauge; S: the HUD icon, whose gauge readers were not traced). The test is
+ * 0x6a008's on our record (map area, y within 100, x / z within the radius) behind the tick's own gate (hunter vt
+ * 0x270 == 0, 0x2a50bc), not the manager's slots: an unregistered area infects too. Multiplayer: every machine has the
+ * area and tests only its local hunter ([[0x2126f48]+0x58], as wystone.c), so each hunter is infected by its own
+ * machine (S: GU's hunter virus state is the owning machine's; not traced which machine applies a hit's). Untested in
+ * game. */
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
@@ -725,6 +789,24 @@ static struct frz s_frz[FRZ_N];
  * (outside struct frz: its clear at frenzy_dtor stays inline) */
 static struct { uint32_t t0; float dist, last[2]; } s_walk[FRZ_N];
 #define STEP_MAX 300.0f         /* a longer step in one update is an area change, not ground covered */
+/* the virus patches' state per s_frz entry (header: Virus patches; outside struct frz too), reset at frenzy_dtor */
+static struct {
+    uint8_t cat, live;          /* the action's category, s_area's record registered (1) or not */
+    uint8_t infected;           /* the local hunter was infected by this area (patch_infect) */
+    uint16_t serial;            /* the action last seen (EN_ACT_SERIAL) */
+    float gap;
+} s_patch[FRZ_N];
+/* GU Gore's area record (his work +0xcac0, 0x40 bytes; 0x6a008 reads serial, area, pos, radius from the manager) */
+static struct virus_area {
+    uint8_t serial, area, pad[14];  /* 0xff = free; the map area a hunter must be in */
+    float pos[4];               /* +0x10 the ground point */
+    uint32_t ang[3];            /* +0x20 the angles given (no reader found) */
+    float radius, life;         /* +0x2c, +0x30 */
+    uint32_t zero;
+    void *eff;                  /* +0x38 the record-30 effect */
+    uint32_t pad2;
+} s_area[FRZ_N];
+_Static_assert(sizeof(struct virus_area) == 0x40, "GU's area record");
 static void bgm_load(void);     /* frenzy_bgm, below */
 static void bgm_diag(struct frz *f);
 static uint32_t s_bgm_last;     /* frenzy_bgm's last answer, reset at a spawn: each quest logs its first pick */
@@ -1120,6 +1202,114 @@ int frenzy_speed_act_c(uint32_t *regs)
     return 0;
 }
 
+/* ---- virus patches (header) ---- */
+#define FRZ_PATCH_GAP  20.0f        /* s between two areas: a stand-in (GU Gore lays them at most of his attacks) */
+#define PATCH_RADIUS   500.0f       /* GU Gore's most common 0xfc3764 pair (e.g. 0xfb5734, 0xfb9b00): a stand-in */
+#define PATCH_LIFE     480.0f
+#define UNIT_AREA     0x1054        /* u8 the unit's map area [4U W+0x14c] */
+#define PATCH_DROP     500.0f       /* 0xfc3764 on_ground 0: the ray from 500 above, the ground at most 500 below */
+#define PATCH_EFX_ON   30u          /* PEL u list 2: code id 1001 (0x16a84d4) */
+#define PATCH_EFX_OFF  31u          /* code id 1002 */
+#define PATCH_PEL_HASH 0x32703386u  /* path hash of our copy effect\pel\em\em071_15u (tools/frenzy_arc.py) */
+#define PATCH_PTS_HASH 0x64ebfae9u  /* sound\pts\em\em071_00u, GU Gore's, shipped beside it */
+#define T_PEL          0x5a525c16u
+#define T_PTS          0x4541367cu
+typedef float (*ground_at_t)(void *col, float *pos, uint32_t a, uint32_t area, uint8_t *hit, uint32_t b, uint32_t flags);
+#define groundAt       FN(ground_at_t, 0x183ad0)          /* 0xfc3970 */
+#define GU_COLLISION   (*(void **)MAIN(0x21270e0))        /* GOT 0x1839320 */
+typedef int (*area_reg_t)(void *mgr, void *rec);
+#define areaAdd        FN(area_reg_t, 0x69f8c)            /* 1 = a free manager slot took it */
+#define areaRemove     FN(area_reg_t, 0x69fc8)
+#define GU_UNIT_MGR    (*(void **)MAIN(0x1851fe0))        /* GOT 0x1838bc0 */
+#define PL_POS         0xe0         /* float x, y, z: the hunter position 0x6a008 tests */
+#define PL_VIRUS       0x2984       /* s16 virus gauge: 0 clean, 1..100 infected (the HUD icon), 100 -> the virus */
+#define PL_VT_NOAREA   0x270        /* nonzero: the hunter tick skips its area test (0x2a50bc) */
+typedef void (*virus_add_t)(void *pl, int32_t n);
+#define virusAdd       FN(virus_add_t, 0x2f4648)
+
+/* GU 0xfb2490: the effect stops, the end record at the point, out of the manager */
+static void patch_end(struct frz *f, void *self)
+{
+    struct virus_area *a = &s_area[f - s_frz];
+    efx_finish(a->eff);
+    a->eff = 0;
+    efx_pel(self, port_resource(PATCH_PEL_HASH, T_PEL), port_resource(PATCH_PTS_HASH, T_PTS), PATCH_EFX_OFF, 1, a->pos);
+    areaRemove(GU_UNIT_MGR, a);
+    a->serial = 0xff;
+    s_patch[f - s_frz].live = 0;
+}
+
+/* GU 0xfc3764 with on_ground 0, at the monster's position */
+static void patch_lay(struct frz *f, void *self)
+{
+    static uint32_t s_n, s_none;
+    struct virus_area *a = &s_area[f - s_frz];
+    void *pel = port_resource(PATCH_PEL_HASH, T_PEL), *pts = port_resource(PATCH_PTS_HASH, T_PTS);
+    if (!pel || !pts) {
+        if (++s_none <= 10) logf("frenzy: %x virus patch not laid: no copy of its effects loaded (a port's arc)", f->id);
+        return;
+    }
+    uint8_t *rec = REC(self), area = FIELD(uint8_t, self, UNIT_AREA), hit = 0;
+    float v[4] __attribute__((aligned(16))) = { FIELD(float, rec, REC_POS_X),
+        FIELD(float, rec, REC_POS_X + 4) + PATCH_DROP, FIELD(float, rec, REC_POS_Z), 0.0f };
+    float y = groundAt(GU_COLLISION, v, 0, area, &hit, 0, 0x40);
+    if (!hit || FIELD(float, rec, REC_POS_X + 4) - y > PATCH_DROP) {
+        if (++s_n <= 40) logf("frenzy: %x virus patch not laid: no ground within %u below", f->id, (uint32_t)PATCH_DROP);
+        return;
+    }
+    if (s_patch[f - s_frz].live) patch_end(f, self);
+    s_patch[f - s_frz].infected = 0;
+    *a = (struct virus_area){ .serial = 0, .area = area, .pos = { v[0], y, v[2], 0.0f }, .radius = PATCH_RADIUS,
+                              .life = PATCH_LIFE };
+    for (int k = 0; k < 3; k++) a->ang[k] = FIELD(uint32_t, self, 0xfe8 + 4 * k);
+    a->eff = efx_pel(self, pel, pts, PATCH_EFX_ON, 2, a->pos);
+    int reg = areaAdd(GU_UNIT_MGR, a);
+    s_patch[f - s_frz].live = 1;
+    if (++s_n <= 40)
+        logf("frenzy: %x virus patch at %d %d %d (area %u), effect %x, %s", f->id, (int32_t)a->pos[0],
+             (int32_t)a->pos[1], (int32_t)a->pos[2], area, (uint32_t)a->eff,
+             reg ? "registered" : "not registered: both manager slots taken (it shows and does nothing)");
+}
+
+/* the addition (header: Virus patches, Infection): a clean local hunter in our area gets GU's infection */
+static void patch_infect(struct frz *f)
+{
+    typeof(s_patch[0]) *q = &s_patch[f - s_frz];
+    struct virus_area *a = &s_area[f - s_frz];
+    uint8_t *root = *(uint8_t **)PLAYER_ROOT, *pl = root ? *(uint8_t **)(root + 0x58) : 0;
+    if (q->infected || !pl || FIELD(int16_t, pl, PL_VIRUS) != 0 || FIELD(uint8_t, pl, UNIT_AREA) != a->area) return;
+    float dx = FIELD(float, pl, PL_POS) - a->pos[0], dy = FIELD(float, pl, PL_POS + 4) - a->pos[1],
+          dz = FIELD(float, pl, PL_POS + 8) - a->pos[2];
+    if (dy > 100.0f || dy < -100.0f || dx * dx + dz * dz >= a->radius * a->radius) return;
+    if (((int (*)(void *))(*(uint32_t **)pl)[PL_VT_NOAREA / 4])(pl)) return;
+    virusAdd(pl, 1);
+    if (FIELD(int16_t, pl, PL_VIRUS) == 0) return;      /* the virus holds or the overcome bonus runs: not now */
+    q->infected = 1;
+    static uint32_t s_n;
+    if (++s_n <= 40) logf("frenzy: %x virus patch infected the local hunter", f->id);
+}
+
+/* every frame, every machine: an attack's end lays an area, its life runs down */
+static void patch_frame(struct frz *f, void *self)
+{
+    typeof(s_patch[0]) *q = &s_patch[f - s_frz];
+    uint8_t cat = FIELD(uint8_t, self, EN_ACT_CAT), num = FIELD(uint8_t, self, EN_ACT_NUM);
+    uint16_t serial = FIELD(uint16_t, self, EN_ACT_SERIAL);
+    if (q->gap > 0.0f) timerDown(self, &q->gap, 1.0f);
+    if (q->live && timerDown(self, &s_area[f - s_frz].life, 1.0f) == 1) patch_end(f, self);
+    if (q->live) patch_infect(f);
+    if (serial != q->serial) {
+        int ended = q->cat == 7;
+        int ours = (cat == 10 && num == ACT_OVERCOME) || (cat == 1 && (num == ACT_START || num == ACT_APEX));
+        q->serial = serial;
+        q->cat = cat;
+        if (ended && !ours && ACTIVE(f) && q->gap <= 0.0f && FIELD(int32_t, REC(self), REC_HP) > 0) {
+            q->gap = FRZ_PATCH_GAP * 60.0f;
+            patch_lay(f, self);
+        }
+    }
+}
+
 int frenzy_frame_c(uint32_t *regs)
 {
     void *self = (void *)regs[R0];
@@ -1224,6 +1414,7 @@ int frenzy_frame_c(uint32_t *regs)
             }
         }
     }
+    patch_frame(f, self);
     if (f->look != (f->apex ? 2 : f->on)) {             /* 4U 0x94b154's transitions (header: Lv2 look) */
         static const char *const s_to[3][3] = {
             { 0, "Normal_to_VirusLv1", "Normal_to_VirusLv2" },
@@ -1345,6 +1536,7 @@ int frenzy_act_c(uint32_t *regs)
 #ifdef TEST_NEXT_ACTION
 int nextact_pick_c(uint32_t *regs);   /* module/nextact.c: one hook per site */
 #endif
+void apex_act_pick(uint32_t *regs);   /* monsters/apex/module/apex_acts.c: the same site */
 
 int frenzy_pick_c(uint32_t *regs)
 {
@@ -1352,6 +1544,7 @@ int frenzy_pick_c(uint32_t *regs)
 #ifdef TEST_NEXT_ACTION
     nextact_pick_c(regs);
 #endif
+    apex_act_pick(regs);                                /* an Apex pick GU's class has no case for -> its base twin */
     f = find((void *)regs[R0]);
     if (f && f->apex_pending && !f->apex) {   /* 4U 0x945e60 asks 0x94ca24 at every think, in combat -> kind 21 */
         uint8_t alert = REC(f->self)[REC_ALERT];
@@ -1571,7 +1764,6 @@ uint32_t frenzy_flag(void *self, uint32_t field)
 #define BGM_STQR_FILE "app:/nativeNX/mhgu_de/bgm_frenzy.stqr"
 #define RES_MGR       0x2126a64     /* sResource (behind GOT 0x1839450) */
 #define DTI_RSTQR     0x2125d40     /* rSoundStreamRequest (GOT 0x183e854; its DTI ctor at 0xb6d86c names it) */
-#define UNIT_AREA     0x1054        /* u8 the unit's map area [4U W+0x14c] */
 typedef uint32_t (*playerArea_t)(void);
 #define playerArea    FN(playerArea_t, 0x4971c)     /* the player's map area (0x4e4224's test) */
 typedef void *(*res_get_t)(void *mgr, void *dti, const char *path, uint32_t mode);
@@ -1789,6 +1981,8 @@ int frenzy_dtor_c(uint32_t *regs)
     if (f) {
         logf("frenzy: %x gone (frenzied %u, overcome %u times, Apex %u, weakened %u times)", f->id, f->on, f->times,
              f->apex, f->weak_times);
+        if (s_patch[f - s_frz].live) areaRemove(GU_UNIT_MGR, &s_area[f - s_frz]);   /* GU's slot 16 0xfb07b8 */
+        s_patch[f - s_frz] = (typeof(s_patch[0])){ 0 };
         *f = (struct frz){ 0 };
     }
     return 0;
@@ -1872,12 +2066,32 @@ HI_ENTRY(frenzy_op91)
     return 1;
 }
 
-/* hardness (header): the hit record's +12 flag 4 on an Apex monster, no Drive Wystone -> the bounce class 0 */
-static int apex_bounce(void *monster, const uint8_t *rec, void *hunter, const char *who)
+#define APEX_BOUNCE_PEL 2910      /* tools/frenzy_arc.py APEX_BOUNCE_PEL: qe000_005, a world record of the Apex arcs */
+
+/* the hit point of the class functions' hit (header: Apex bounce spark): the handler's r3, kept in a callee-saved
+ * register its call site's return address names, which the class function pushed (lr at sp+lr_at, that register at
+ * sp+reg_at); 0 for another caller (the Palico's 0x174c0c) */
+static const float *apex_hit_point(const uint8_t *sp, uint32_t lr_at, const uint32_t (*sites)[2], int n)
+{
+    uint32_t lr = *(const uint32_t *)(sp + lr_at);
+    for (int i = 0; i < n; i++)
+        if (lr == MAIN(sites[i][0])) return *(const float *const *)(sp + sites[i][1]);
+    return 0;
+}
+
+/* hardness (header): the hit record's +12 flag 4 on an Apex monster, no Drive Wystone -> the bounce class 0 and 4U's
+ * bounce spark at the hit point */
+static int apex_bounce(void *monster, const uint8_t *rec, void *hunter, void *attack, const float *pos,
+                       const char *who)
 {
     struct frz *f = find(monster);
+    /* no traced GU writer clears the record's +0xb5 per attack (its zeroing stores 0x4cf764 / 0x4cfe74 are another
+     * struct's), so every class decision drops the mark: it only ever stands for this record's latest hit */
+    FIELD(uint8_t, attack, 0xb5) &= (uint8_t)~0x40;
     if (!f || !f->apex || !(FIELD(uint16_t, rec, 12) & 4)) return 0;
     if (hunter && (wystone_active(hunter, WYSTONE_DRIVE) || wystone_active(hunter, WYSTONE_PROTO_DRIVE))) return 0;
+    FIELD(uint8_t, attack, 0xb5) |= 0x40;               /* the Apex bounce mark (header): Mind's Eye can't lift it */
+    if (pos) efx_world(monster, APEX_BOUNCE_PEL, pos, 0);
 #ifdef TEST_FRENZY
     logf("frenzy: %x Apex hardness: %s hit on part %u bounces", f->id, who, rec[6]);
 #else
@@ -1890,7 +2104,11 @@ static int apex_bounce(void *monster, const uint8_t *rec, void *hunter, const ch
  * first stack argument (sp+0x6c in its frame) */
 int frenzy_bounce_b_c(uint32_t *regs)
 {
-    if (!apex_bounce((void *)regs[R2], (const uint8_t *)regs[R3], *(void **)(STACK(regs) + 0x6c), "blade")) return 0;
+    /* the melee handler 0x176ad0 (its r10) and 0x170adc's branch (its r7) */
+    static const uint32_t sites[][2] = { { 0x176ddc, 0x5c }, { 0x171184, 0x50 } };
+    const float *pos = apex_hit_point(STACK(regs), 0x64, sites, 2);
+    if (!apex_bounce((void *)regs[R2], (const uint8_t *)regs[R3], *(void **)(STACK(regs) + 0x6c), (void *)regs[R4],
+                     pos, "blade")) return 0;
     regs[R1] = regs[R4];
     return 1;                                           /* MID_EXIT 0x178374: movne r10, r9 (= 0) */
 }
@@ -1899,10 +2117,32 @@ int frenzy_bounce_b_c(uint32_t *regs)
  * second stack argument (sp+0x54) */
 int frenzy_bounce_g_c(uint32_t *regs)
 {
-    if (!apex_bounce((void *)regs[R2], (const uint8_t *)regs[R3], *(void **)(STACK(regs) + 0x54), "gunner")) return 0;
+    /* the shot handler 0x173a24 (its r10) and 0x170adc's two branches (its r7) */
+    static const uint32_t sites[][2] = { { 0x173c60, 0x44 }, { 0x1710d8, 0x38 }, { 0x1711d8, 0x38 } };
+    const float *pos = apex_hit_point(STACK(regs), 0x4c, sites, 3);
+    if (!apex_bounce((void *)regs[R2], (const uint8_t *)regs[R3], *(void **)(STACK(regs) + 0x54), (void *)regs[R4],
+                     pos, "gunner")) return 0;
     regs[R1] = regs[R4];
     regs[R0] = 0;
     return 1;                                           /* MID_EXIT 0x174ae8: movne r0, #0 */
+}
+
+/* GU's bounce check 0x2a87a8 at 0x2a8844 (header: Apex bounce mark): r5 = the hunter, r6 = the class; 1 skips its
+ * Mind's Eye block while an active record (+5 != 0 as 0x2a87d8 tests, +6 != 255) holds the mark */
+HI_ENTRY(frenzy_mindseye)
+{
+    const uint8_t *hunter = (const uint8_t *)regs[R5];
+    if (hi[0] != 0) return 0;
+    for (int i = 0; i < 2; i++) {
+        const uint8_t *a = hunter + 0x3020 + 0xb8 * i;
+        if (a[5] && a[6] != 255 && (a[0xb5] & 0x40)) {
+#ifdef TEST_FRENZY
+            logf("frenzy: Apex bounce kept past Mind's Eye");
+#endif
+            return 1;
+        }
+    }
+    return 0;
 }
 
 /* the variant-3 gates (header): 1 = the monster's full ID is an Apex variant 3 (its variant byte may hold the alias) */

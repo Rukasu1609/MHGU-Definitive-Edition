@@ -16,6 +16,8 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define SIZE 0x73828u                  /* the object at 4000 entries (build.py EQUIP_BOX_SIZE) */
 #define VT_SCALABLE 0x177e9d4u         /* MtScalableAllocator (ctor 0x152134) */
 #define ENTRY(box, k) ((box) + 0x1c + 44u * (k))   /* A: the hunter box, 44 B per entry, +4..+0x27 GU's 36 file bytes */
+#define PALICO 0x2af9cu                /* B: the Palico box (GU +0x157dc), 44 B per entry as A */
+#define SORTED 0x3fbf4u                /* C: the sort's copies (GU +0x203bc), 44 B per entry as A */
 
 typedef void *(*heap_alloc_t)(uint32_t heap, uint32_t size, uint32_t align, uint32_t id);
 typedef void (*entry_fn_t)(uint32_t entry);
@@ -130,6 +132,56 @@ int equip_box_load_c(uint32_t *regs)
     logf("mhgu-de: equip box: entries %u..%u cleared, %u laid from the pair%s (last %u)", MS_EQ_N, 2 * MS_EQ_N - 1, n,
          m ? "" : " (none merged)", last);
     return 0;
+}
+
+/* The hunter box (kind 0) or the Palico box (kind 1): an entry is empty when the low 5 bits of its +4 byte are 0.
+ * GU's two scans below recompute the size on every entry (the hunter box's through equip_size_c's trampoline); once
+ * the box's patched words put them in MHGU Recomp's interpreter, 0x142a38 cost ~250000 instructions a call at 4000
+ * entries, many times a second in the smithy (2026-12-08). Both are replaced with the size read once. */
+static uint32_t entry_first(uint32_t box, uint32_t kind) { return kind ? box + PALICO : ENTRY(box, 0); }
+
+/* 0x142a38(box, kind): the empty entries, 0 for any other kind */
+int equip_box_empty_c(uint32_t *regs)
+{
+    uint32_t box = regs[R0], kind = regs[R1], n = 0;
+    if (kind <= 1)
+        for (uint32_t k = 0, size = box_size(box, kind), e = entry_first(box, kind); k < size; k++, e += 44)
+            n += !(FIELD(uint8_t, e, 4) & 31);
+    regs[R0] = n & 0xffff;
+    return 1;
+}
+
+/* 0x142938(box, kind): the first empty entry, 0xffff for none or any other kind */
+int equip_box_first_empty_c(uint32_t *regs)
+{
+    uint32_t box = regs[R0], kind = regs[R1], k = 0xffff;
+    if (kind <= 1) {
+        uint32_t size = box_size(box, kind), e = entry_first(box, kind);
+        for (k = 0; k < size && FIELD(uint8_t, e + 44 * k, 4) & 31; k++) {}
+        if (k == size) k = 0xffff;
+    }
+    regs[R0] = k & 0xffff;
+    return 1;
+}
+
+/* The Melding Pot's list builder 0x6e0c44 (uUIAlchemy vt10's): its loop 0x6e0fac..0x6e1324 walks every hunter-box
+ * entry (r5, below the size r4), A's when its 4th argument (sp+0x1c, r10) is set (0x143894), else C's, sorted by the
+ * 0x14935c call before it, and does nothing for an entry whose type (+4 & 31) is not 6: no store, no call, only the
+ * fetch (0x143894 / 0x143994, both reads). The box's patched words put the builder in MHGU Recomp's interpreter, at
+ * ~450000 instructions a call at 4000 entries, 24 calls a second while its list scrolls (2026-12-08). The hook at
+ * the loop's head moves r5 on to the next type-6 entry; with none left, r5 = the size - 1 and the loop's increment
+ * at 0x6e1324 ends it. The trampoline's frame: GU's sp is regs + 8 words. */
+int alchemy_skip_c(uint32_t *regs)
+{
+    uint32_t size = regs[R4], k = regs[R5], box = box_global();
+    uint32_t base = FIELD(uint32_t, regs + 8, 0x1c) ? ENTRY(box, 0) : box + SORTED;
+    while (k < size && (FIELD(uint16_t, base + 44 * k, 4) & 31) != 6) k++;
+    if (k < size) {
+        regs[R5] = k;
+        return 0;
+    }
+    regs[R5] = size - 1;
+    return 1;
 }
 
 /* a pack (savefile.c): entries 2000..3999 of the live box in GU's file layout, 36 B each */

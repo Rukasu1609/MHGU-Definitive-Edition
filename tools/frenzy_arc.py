@@ -380,6 +380,14 @@ AURA_PEL = 3000                   # PEL id = MEF id + 3000 (frenzy.c AURA_PEL): 
 WYSTONE_PEL = 2900
 WYSTONE_RECS = [('effect\\efl\\qe\\qe008\\qe008_024', dict(id=WYSTONE_PEL + k, joint=0, k=k, pos=(0.0, 0.0, 0.0),
                  rot=(0.0, 0.0, 0.0), scl=(1.0, 1.0, 1.0), follow=True, once=True)) for k in (0, 1)]
+# the Apex bounce spark (module/frenzy.c APEX_BOUNCE_PEL): on an Apex hard-part bounce 4U's hit effect functions
+# 0xbf203c / 0xbf14b4 post group 1 file 5 of the flat EFL table = qe000_005 at the hit point where a hit posts file 4
+# (qe000_004), while hunter +0x2838 holds the bounce (C). Their colour kind (0x92c740: 3 on a frenzied / Apex monster,
+# 7 with hunter +0x2840) picks a code colour, which qe000_005 does not take (no code-colour block, pel_colour; kinds 3
+# and 7 are the same (255, 0, 120) in 4U's table 0x10b9530 anyway, filled by 0xd34560, C). Apex arcs only (build lv2)
+APEX_BOUNCE_PEL = 2910
+APEX_BOUNCE_RECS = [('effect\\efl\\qe\\qe000\\qe000_005', dict(id=APEX_BOUNCE_PEL, joint=-1, k=-1, pos=(0.0, 0.0, 0.0),
+                     rot=(0.0, 0.0, 0.0), scl=(1.0, 1.0, 1.0), world=True))]
 
 
 # 4U species whose effects live in another species' family (their arc carries that family's MEF _0 and EFLs; C):
@@ -489,6 +497,78 @@ def specular_map(m, cb_offsets, r4, h4):
     std = [v for n, t, v in m4['params'] if t == 1 and n == 'CBMaterialStd'][0]
     normal4 = mrl_anim.static_constants(m4['block'][std:])[('$Globals', 'fSpecularColor')]
     return mrl_anim.specular_relative(gu('fSpecularColor'), gu('fShininess')[0], normal4)
+
+
+# GU Gore Magala's lingering virus patches for frenzied and Apex monsters (a LABELLED ADDITION, the maintainer's
+# decision from 4U footage; no 4U code posts them for such a monster: module/frenzy.c "Virus patches"). A patch is GU
+# Gore's virus area (0xfc3764), no shell: the module lays it and posts its effect, PEL u list 2 record PATCH_RECS[0]
+# while it lasts and PATCH_RECS[1] at its end (Gore's code-effect ids 1001 / 1002 through his table 0x16a84d4). One
+# copy of the PEL under our own path (GU's two records, same ids) with GU's EFLs and Gore's PTS u (his PEL's sound
+# pair, GU's path and bytes), the same bytes in every frenzy and Apex arc, so the module finds both by path hash
+# (port.c port_resource) whichever arc loaded them: no file ID (the frenzy arcs keep GU's manifests and a shared
+# package has no FILE section), allocations.toml untouched.
+PATCH_ARC = '/nativeNX/arc/enemy/em071_00.arc'
+PATCH_PEL = ('effect\\pel\\em\\em071_00u', 'effect\\pel\\em\\em071_15u')    # GU Gore's PEL u -> ours (two records)
+PATCH_PTS = 'sound\\pts\\em\\em071_00u'     # its sound pair (0xb628 beside 0xb624), GU's path and bytes (no path inside)
+PATCH_FX_TABLE = 0x16a84d4                  # Gore's code-effect table: id 1000 + k -> PEL u list 2 record [k] (0xfc3c64)
+PATCH_RECS = (30, 31)                       # ids 1001 (0xfc3764, the area's start) / 1002 (0xfb2490, its end)
+PATCH_C = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'module', 'frenzy.c')
+
+
+def _phash(path):
+    import zlib
+    return zlib.crc32(path.encode('ascii')) ^ 0xFFFFFFFF
+
+
+def virus_patches(rom, ents):
+    """[(path, type, bytes)] to append to the arc ents (the patch effects, our PEL, Gore's PTS u), notes; files ents
+    holds already with the same bytes are left out"""
+    E = efl4u2gu
+    gore = arcpack.read(rom.read(PATCH_ARC))[1]
+    img = open(paths.GU_MAIN, 'rb').read()
+    assert struct.unpack_from('<3i', img, PATCH_FX_TABLE) == (-1,) + PATCH_RECS, 'GU Gore\'s code-effect table'
+    # our PEL u: GU Gore's list-2 records PATCH_RECS (same ids: the file is ours), lists 0 / 1 empty
+    G = {(p, t): data for p, t, data in gore}
+    pu = G[(PATCH_PEL[0], E.T['PEL'])]
+    n2, body2 = E.pel_lists(pu)[2]
+    body, i, efl, found = b'', 0, set(), []
+    for _ in range(n2):
+        r = body2[i:i + 3 + body2[i] + 160]
+        if struct.unpack_from('<H', r, len(r) - 160 + 0x30)[0] in PATCH_RECS:
+            body += r
+            efl.add(r[1:1 + r[0]].decode('ascii'))
+            found.append(struct.unpack_from('<H', r, len(r) - 160 + 0x30)[0])
+        i += len(r)
+    assert found == list(PATCH_RECS), ('GU Gore\'s PEL u list 2', found)
+    pel_u = pu[:8] + struct.pack('<II', 0, 0) + struct.pack('<I', len(found)) + body
+    assert [n for n, _ in E.pel_lists(pel_u)] == [0, 0, len(found)]
+    # the effects: the EFLs and everything they name, as GU's (paths, types, bytes), in GU's arc order
+    paths_g = {p for p, _, _ in gore}
+    need, todo = set(), set(efl)
+    while todo:
+        p = todo.pop()
+        assert p in paths_g, ('Gore\'s arc lacks', p)
+        need.add(p)
+        for t2, data in [(t, x) for (q, t), x in G.items() if q == p]:
+            todo |= {x.decode() for x in re.findall(rb'effect\\[ -~]+?(?=\0)', data)} - need
+    fx = [(p, t, data) for p, t, data in gore if p in need]
+    pts = [(p, t, data) for p, t, data in gore if p == PATCH_PTS]
+    assert len(pts) == 1 and not re.search(rb'[a-z]+\\[ -~]{4,}', pts[0][2])
+    out = fx + [(PATCH_PEL[1], E.T['PEL'], pel_u)] + pts
+    # the module names the two path hashes, their types and the records
+    csrc = open(PATCH_C, encoding='utf-8').read()
+    num = lambda name: int(re.search(r'#define %s\s+(0x[0-9a-f]+|\d+)u' % name, csrc).group(1), 0)
+    assert (num('PATCH_PEL_HASH'), num('T_PEL')) == (_phash(PATCH_PEL[1]), E.T['PEL']), 'module/frenzy.c PEL'
+    assert (num('PATCH_PTS_HASH'), num('T_PTS')) == (_phash(PATCH_PTS), pts[0][1]), 'module/frenzy.c PTS'
+    assert (num('PATCH_EFX_ON'), num('PATCH_EFX_OFF')) == PATCH_RECS, 'module/frenzy.c records'
+    have = {(p, t): data for p, t, data in ents}
+    for p, t, data in out:
+        assert have.get((p, t), data) == data, 'the arc holds %s with other bytes' % p
+    add = [e for e in out if (e[0], e[1]) not in have]
+    notes = ['virus patches: GU Gore\'s PEL u list 2 records %s as %s (%d EFLs, %d files), PTS %s; %d files added, '
+             '%d bytes' % (found, PATCH_PEL[1], len({p for p, t, _ in fx if t == E.T['EFL']}), len(fx),
+                           PATCH_PTS.split('\\')[-1], len(add), sum(len(e[2]) for e in add))]
+    return add, notes
 
 
 def build(gid, lv2=False):
@@ -614,7 +694,7 @@ def build(gid, lv2=False):
             modlib.parse(mod_out)['meshes'] - mg['meshes'], groups, len(states)))
     mrl_out = gu_mrl(rgb, rg, [p for p, _ in new_tex], new_mats, anims)
     area = heavens_mount(rom, gid, e4, ents, ents4, notes) if gid in HEAVENS_MOUNT else {}
-    aura_res, pel, pel_out, aura_notes = aura(gid, e4, p4, ents, code=WYSTONE_RECS)
+    aura_res, pel, pel_out, aura_notes = aura(gid, e4, p4, ents, code=WYSTONE_RECS + (APEX_BOUNCE_RECS if lv2 else []))
     notes += aura_notes
     assert not {(p, t) for p, t, _ in ents} & {(p, t) for p, t, _ in aura_res}, '%s: GU has an aura resource path already' % gid
     out = []
@@ -642,6 +722,10 @@ if __name__ == '__main__':
     gid = args[0]
     dst = args[1] if len(args) > 1 else os.path.join(paths.DUMP, 'frenzy_arcs', gid + '.arc')
     data, notes = build(gid, '--lv2' in sys.argv)
+    if gid in SPECIES:                  # the frenzy arcs (AREA_ONLY's Gore arc: area data only)
+        ents = arcpack.read(data)[1]
+        add, pn = virus_patches(RomFS(paths.GU_ROMFS), ents)
+        data, notes = arcpack.build(ents + add), notes + pn
     os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
     with open(dst, 'wb') as f:
         f.write(data)

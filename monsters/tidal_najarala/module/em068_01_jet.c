@@ -8,6 +8,9 @@
  *   W+0x218, 0x76c1bc(this, 0, r10). Motion end in step 3: step 1, motion 0x402 from frame 90, so the second shot comes at frame 105 again.
  *   7/48 (1, 0) 7/49 (2, 2) 7/50 (0, 0) 7/51 (1, 1) 7/62 (1, 0) 7/63 (2, 2) 7/64 (0, 0) 7/65 (1, 1). f861b0 does all of it but 0x76c1bc (it writes "no scale": work+0x34
  *   = 4, work+0x80 = 0) and the shot.
+ * - Apex Tidal Najarala (monsters/apex): GU's leftover Apex remap (0xf7cd4c, gate 4 in module/frenzy.c) turns 7/48-51 / 62-65 into 7/68-71 / 72-75 while she is
+ *   Apex. Both games run those through the same handler with the same modes and [sp] = 1 (dispatch tables GU 0xf868e0, 4U 0x7676c4); in 4U that flag changes
+ *   only her turns and the step-3 end, which GU's f861b0 reads too, not the shot. Until 0.2.17 the jet was missing while she was Apex.
  * - 0x76c1bc(this, 0, mode): work+0x2c = 4, work+0x70 = 0; mode 0 ends there. Else the first of her four scale shells that is out (0xc69ccc), of a water kind (4U 9..18:
  *   all she fires), not claimed (+0x2f1), within +-60 degrees of her yaw and over 1100 away (xz): target = its position, claimed, work+0x70 = 1; mode 2: the next
  *   other shell that is out and not claimed goes to work+0x2c, claimed too.
@@ -568,7 +571,8 @@ static void shoot(void *self, uint32_t mode)
 void em068_01_jet_frame(void *self)
 {
     static const struct { uint8_t num, first, second; } rows[] = {
-        {48, 1, 0}, {49, 2, 2}, {50, 0, 0}, {51, 1, 1}, {62, 1, 0}, {63, 2, 2}, {64, 0, 0}, {65, 1, 1}};
+        {48, 1, 0}, {49, 2, 2}, {50, 0, 0}, {51, 1, 1}, {62, 1, 0}, {63, 2, 2}, {64, 0, 0}, {65, 1, 1},
+        {68, 1, 0}, {69, 2, 2}, {70, 0, 0}, {71, 1, 1}, {72, 1, 0}, {73, 2, 2}, {74, 0, 0}, {75, 1, 1}};   /* Apex (header) */
     static void *s_self;
     static uint32_t s_act;
     static uint8_t s_done;

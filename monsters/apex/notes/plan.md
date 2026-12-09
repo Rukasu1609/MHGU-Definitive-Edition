@@ -49,9 +49,29 @@ Parent arc + frenzy layer + Apex look (frenzy_arc.build --lv2) + the Apex MEF re
   holds the 4U base's value: Rajang 2, Deviljho 4, Zinogre 6, Tidal 2; the rest keep GU's.
 - Not converted: emd sections differing outside dt_convert's blocks: Rajang word 43 (82 bytes), Deviljho 45 (92),
   Zinogre 45 (14), Diablos 44 (20), Tigrex 45 (24), Seregios 45 (50); Gravios none. Inferred to be part / hitzone
-  tables, including the flag-4 hardness records. GU's place for them is not decoded (Phase 5a).
+  tables. GU's place for them is not decoded (Phase 5a). The flag-4 hardness records are bodydata's (emd word 8):
+  "Hardness" below.
 - Gravios / Diablos: dt_convert's output size differs from GU's file, so the HP goes in through GU's loader / writer
   (no other converted byte differs Apex / base there).
+
+## Hardness (bodydata, manifest field 30; build_apex_arc.py hard_bodydata)
+4U's Apex bounce reads the hit record's +12 flag 4 (module/frenzy.c header, hardness). GU rebuilt these bodydata files
+(new record order, some volumes merged or dropped) and kept the flags only for Gravios, Diablos and Rajang. 4U marks
+hardness per volume, not per part, so each GU record takes the flag of the 4U Apex em's record with the same volume in
+the bind pose (model space; GU's and 4U's twins match to 0 units, Zinogre's three lower-leg records to 5 units).
+Skeletons: Rajang, Tigrex, Seregios, Gravios, Diablos identical bone for bone (ID, parent, local position); Deviljho
+(20 of 36) and Zinogre (16 of 44) differ in local positions only, the records' model-space volumes still match.
+| Apex | 4U hard records | GU records flagged | own file | 4U hard volume GU dropped |
+|---|---|---|---|---|
+| Rajang | 4 (arm / leg capsules, parts 5 / 6) | 12..15 (GU's own flag on 11, the body, cleared) | em023_03 | - |
+| Deviljho | 18 | 0..4, 6..9, 11..17, 28, 29 (GU had none) | em043_03 | - |
+| Zinogre | 11 | 0, 1, 6..12 (GU had none) | em057_03 | 4U 5, 8 (b16-17, b20-21) |
+| Tigrex | 24 | 24 (GU had none) | em032_03 | - |
+| Seregios | 16 | 16 (GU had none) | em077_03 | - |
+| Gravios | 21 | 20, as GU's | none | 4U 3 |
+| Diablos | 12 | 12, as GU's | none | - |
+| Tidal Najarala | 18 | 4U's: the port ships 4U em093's file, the same 18 as em120's | none | - |
+The exact record lists are in each emNNN_03_manifest.json's notes.
 
 ## AI (tools/apex_ai.py, list: notes/ai-review.md)
 - 4U Apex = the base's table read for the Apex em: op 0x91 blocks `91 00 BODY 91 02 ELSE 91 ff` (no case, never
@@ -59,9 +79,16 @@ Parent arc + frenzy layer + Apex look (frenzy_arc.build --lv2) + the Apex MEF re
 - GU's op 0x91 is an em switch (black_gravios notes; module/frenzy.c frenzy_op91). A grafted 4U block is a switch
   without a case, so GU runs ELSE until the core's op 0x91 hook answers the Apex test.
 - Result: same 41 scripts (GU = 4U base: the Apex view taken whole), grafted 7 (GU changed the script, the blocks
-  placed by unique anchors), review 27 (GU's body kept). Among the review ones: g21 s0 for 4 species (Zinogre,
-  Gravios, Diablos, Tigrex), 4U's group 21, absent from GU's 21-group tables; its natives are inferred to be the
-  frenzy / Apex start actions. Diablos' Apex blocks call g1 s50, which GU changed (15 scripts).
+  placed by unique anchors), by hand 4 (Zinogre), placed 7 (anchored in GU's normalised script: one-sided or
+  whole-block anchors, the Apex em cases of Zinogre g0 s0 / Gravios g0 s2; among them the combat selectors Diablos
+  g0 s3 and Tigrex g0 s6, whose Apex branches were unreachable before), module 4 (g21 s0 of Zinogre, Gravios,
+  Diablos, Tigrex: 4U's group 21 = the Apex action, absent from GU's 21-group tables, run by module/frenzy.c
+  ACT_APEX), review 12 (GU's body kept: 10 scripts GU emptied to `a6 ff`, Rajang's area script g0 s8, Seregios'
+  rewritten selector g0 s13; reasons in the list). Diablos' Apex blocks call g1 s50 (15 scripts), which GU emptied
+  (`a6 ff`): with it she never dived and 7/50 (= 7/16, the emerge) started on the surface, sinking into the ground
+  (retest 2026-12-08). 4U s50 = s11 (the dive) byte for byte but 6/31 / 6/30 for 6/20 / 6/0 (0x8d04cc's second
+  argument, which only gates the 0x8d607c sand burst, not ported: module/apex_acts.c), so her Apex parts call s11
+  (build_apex_arc.py STAND_IN). Her g5 s1 block calls s21, which GU changed, as its ELSE does: no difference.
 
 ## Engine side (module/frenzy.c, module/build.py)
 1. Wire `apex_alias_setup` (monsters/apex/module/apex_alias.c: mid hook at 0x6FB48, returns 0; r5 = this, the ID
@@ -80,6 +107,19 @@ Parent arc + frenzy layer + Apex look (frenzy_arc.build --lv2) + the Apex MEF re
    parent's ID; apex_alias.c apex_gravios_s123 / _s124 send 0x305 to Gravios' (MID_EXIT). Others: Deviljho 0xe869b8
    compares with 0x2c (not its own ID). Framework paths the classes call: 0x9d4f4 / 0xac0ec pass the ID to the break
    list / item drop (rewards keyed by 0x3NN), 0xabe08 / 0xac0ec compare with 0x439 / 0x43c / 0x44f (other species).
+5. Apex Rajang's boulder (7/77 -> 7/78 -> 1/60..1/62, none in the 2026-12-08 retest): a shell, not an EFL unit (C).
+   4U slot 47 0x73825c: 1/60's start sets the rock kind W+0x15 = 3, 1/61's posts the rock shell of that kind
+   (0x66238c -> 0x660e88 message 27, ctor 0xc7b230) at joint 8 + (62, -135, -378). GU's slot 129 0xde5384 kept only
+   1/57's post (row 170) and stores kinds 0..3 at 1/54 / 1/55 / 1/56 / 1/63, so nothing posted it. 4U's kind 3 is
+   em112_003, a plain rock; GU's kind 3 is GU's own lava rock, which GU's AI (g1 s28) starts as 1/63 on the Volcano
+   (stage 8) areas 4 / 5 / 7 only, 1/54 (kind 0, 4U's base rock) elsewhere (dump/efxpreview/rajang_rock_kinds.png).
+   apex_shells.c apex_rajang_rock starts his 1/60 as that same pick and 1/61 as 1/57, marked so the post takes his
+   copy of em023_00_shell22 (tools/rock_apex.py, file 0x10ad1) held at 4U's joint 8 (left wrist) instead of GU's
+   1/57 joint 12 + (10, -90, -15). The offset is joint-local (C: 0x40be20 / 4U 0xc79b04): 4U's (62, -135, -378) fits
+   em112_003, about twice GU's rock, which floated about 130 units off his hand there (2026-12-08 retest;
+   dump/efxpreview/rajang_rock_hold.png, tools/study/rockhold.py), so his is (30, -113, -160): 4U's line, the hand as
+   deep in the rock as GU's own 1/57 hold (S). Deviation (S): em112_003's own model (no GU file) is drawn as GU's
+   kind-0 rock. em112_000's grey model is not the boulder (4U preview: dust): issue #6's rule hides it again.
 
 ## 11453 (Tidal package) as Apex Tidal when the apex package is installed
 Built: allocations.toml upgrade_in, main.c. 11453 names Najarala 0x44, swapped to Tidal 0x144 at spawn (main.c

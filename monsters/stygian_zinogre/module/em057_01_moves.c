@@ -182,16 +182,28 @@ static const struct move s_moves[] = {
     {7, 115, szmv_84dd44, {3, 7}},
 };
 
-int em057_01_moves_run(void *self)
+static int run_row(void *self, uint8_t cat, uint8_t num)
 {
-    if (!is_sz(self)) return 0;
-    uint8_t cat = FIELD(uint8_t, self, EN_ACT_CAT), num = FIELD(uint8_t, self, EN_ACT_NUM);
     for (uint32_t i = 0; i < sizeof s_moves / sizeof s_moves[0]; i++)
         if (s_moves[i].cat == cat && s_moves[i].num == num) {
             s_moves[i].run(self, s_moves[i].p);
             return 1;
         }
     return 0;
+}
+
+int em057_01_moves_run(void *self)
+{
+    if (!is_sz(self)) return 0;
+    return run_row(self, FIELD(uint8_t, self, EN_ACT_CAT), FIELD(uint8_t, self, EN_ACT_NUM));
+}
+
+/* Apex Zinogre's 2/76 (monsters/apex/module/apex_acts.c): GU's Zinogre has no case for it; 4U runs it through the
+ * same 0x843d58 stub and 0x84383c as the row above, with no em test in either (C) */
+int em057_01_apex_act(void *self)
+{
+    if (FIELD(uint8_t, self, EN_ACT_CAT) != 2 || FIELD(uint8_t, self, EN_ACT_NUM) != 76) return 0;
+    return run_row(self, 2, 76);
 }
 
 /* ---- 4U's remap (slot 46 0x856a44) on GU slot 127 0xeef31c(this, u8 *cat, u8 *num) */

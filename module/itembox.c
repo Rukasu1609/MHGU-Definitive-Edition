@@ -36,6 +36,23 @@ int item_box_load_c(uint32_t *regs)
     return 0;
 }
 
+/* 0x199048(box, id), the total count of id, replaced: GU's loop recomputes the slot count (a call of 0x525878) on every
+ * slot. The Item Box's patched words put the method in MHGU Recomp's interpreter, where each of those calls crosses
+ * back into native code: ~78000 instructions a call at 4600 slots, and the smithy asks it for every material it
+ * shows (its frame drop, 2026-12-08). The same sum (s16 counts of the slots whose u16 ID equals r1) with the count
+ * read once */
+int item_box_total_c(uint32_t *regs)
+{
+    const uint8_t *s = (const uint8_t *)regs[R0] + BOX;
+    uint32_t id = regs[R1], n = FN(box_slots_t, 0x198f04)();
+    int32_t sum = 0;
+#pragma clang loop vectorize(disable) interleave(disable)   /* no NEON widening adds: MHGU Recomp cannot run them */
+    for (uint32_t k = 0; k < n; k++)
+        if (FIELD(uint16_t, s, 4 * k) == id) sum += FIELD(int16_t, s, 4 * k + 2);
+    regs[R0] = (uint32_t)sum;
+    return 1;
+}
+
 /* 0x198da8(box, mode) entry, GU's new-character init (one caller, 0x5217d0): mode != 1 clears GU's 2300 slots, mode
  * 1 works on the box as it is (sells rarity 3+). Slots 2300.. still hold the last character's stacks: cleared, as
  * GU's box never had them, and the live box is the new character's (savefile.c) */

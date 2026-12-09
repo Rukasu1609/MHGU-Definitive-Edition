@@ -98,6 +98,11 @@ HOOKS = [
     ('item_box_load', 0x19A4EC),  # sItemBox's loader (one caller, in 0x3e77b0): slots 2300.. cleared, the file's laid
     ('item_box_new', 0x198DA8),   # sItemBox's new-character init (one caller, 0x5217d0): slots 2300.. cleared
     ('item_box_sort', 0x199AE4),  # sItemBox's sort: 4600 slots, its sorted copy's new place (items.c)
+    ('item_box_total', 0x199048),  # sItemBox's total count of an ID: the slot count read once (itembox.c)
+    ('equip_box_empty', 0x142A38), ('equip_box_first_empty', 0x142938),  # sEquipBox's empty-entry scans: the size
+                                                                          # read once (equipbox.c)
+    ('alchemy_skip', 0x6E0FAC),  # the Melding Pot's list builder 0x6e0c44, its loop over the box: entries of another
+                                 # type skipped (equipbox.c, MID_EXIT)
     ('equip_box_boot', 0x3D9280),  # the boot's creation of sEquipBox, before its ctor (r0 = the object, 0 = no room)
     ('equip_box_load', 0x14B0B0),  # sEquipBox's loader (one caller, in 0x3e77b0): entries 2000.. cleared, the pair's laid
     ('save_write', 0x877C58),    # 0x877c20 after the mount (r4 = the manager): the split, the mod's file written
@@ -204,7 +209,9 @@ HOOKS = [
     ('em057_01_pwalk2', 0xEF6338),   # 1 / 2 (ef62e4) (em057_01_posts.c)
     ('em057_01_vparams', 0xEFA930),  # orb family efa930 (= 4U 0x84c280) entry: keeps its 4U parameters, then mid hooks
     ('em057_01_volley1', 0xEFAA6C),  # at its frame-88 / frame-58 posts (GU posts no orb for variant 1): Stygian's orbs
-    ('em057_01_volley2', 0xEFAAB4),  # (em057_01_posts.c, em057_01_shell046.c)
+    ('em057_01_volley2', 0xEFAAB4),  # (em057_01_posts.c, em057_01_shell046.c); Apex Zinogre's too (apex_orbs.c)
+    ('apex_zinogre_shot1', 0xF00D50),  # the same two posts in f00c6c, efa930's twin that runs his thunderbug shots
+    ('apex_zinogre_shot2', 0xF00E40),  # 7/33 34 66 87: Apex Zinogre's orbs (apex_orbs.c)
     ('em057_01_psl', 0x70028),     # uFestaEnemy slot 75 PSL post (uEm057_00's too): 4U's ground set for variant 1 (_efx.c)
     ('em005_01_beam', 0xD2E3EC),   # uEm004_00 beam handler d2e0b4, step 1 every frame: 4U Black Gravios' heat burst
                                    # (monsters/black_gravios/module/em005_01_beam.c)
@@ -320,6 +327,8 @@ HOOKS = [
     # Apex Deviljho's breath hits (monsters/apex/module/apex_shells.c; mid hooks, return 0): uEm043_00 0xe7cb10
     # (r2 = its Apex flag) and its line stepper 0xe771dc past the ground stores
     ('apex_breath_mouth', 0xE7CB30), ('apex_breath_line', 0xE77410),
+    # Apex Rajang's boulder (apex_shells.c; entry hook, returns 0): uEm023_00 slot 129 starts 1/60 / 1/61 as 1/63 / 1/57
+    ('apex_rajang_rock', 0xDE5384),
     # G-rank Crimson Fatalis (uEm013_00 variant 6): variant 1's branch where GU switches on 0 / 1 / 2 only
     # (monsters/g_crimson_fatalis/module/em013_06_alias.c): slot 86's shell preload and slot 79's flags (MID_EXIT),
     # four shot posts (register rewrites, one MID_EXIT)
@@ -412,6 +421,7 @@ HOOKS = [
     ('frenzy_op91', 0x852BC),      # EMC dispatcher 0x82f80's op 0x91 case: 4U's Apex test for an Apex state (MID_EXIT)
     ('frenzy_bounce_b', 0x17836C), # blade hit class (0x178030) after its +10 & 0x2000 load: Apex hardness (MID_EXIT)
     ('frenzy_bounce_g', 0x174AE0), # gunner hit class (0x1748a8), the same (MID_EXIT)
+    ('frenzy_mindseye', 0x2A8844), # bounce check 0x2a87a8 before its Mind's Eye block: the Apex bounce mark (MID_EXIT)
     # GU's variant-3 Apex gates: the full ID's variant (MID_EXIT into each variant-3 path)
     ('frenzy_gate_1', 0xDE57DC), ('frenzy_gate_2', 0xDEFD1C), ('frenzy_gate_3', 0xE82200),
     ('frenzy_gate_4', 0xF7CCF8), ('frenzy_gate_5', 0xF7DFC8), ('frenzy_gate_6', 0xF8AF48),
@@ -458,19 +468,23 @@ if os.path.exists(_GEAR_HOOKS):
     HOOKS += [(l.split()[0], int(l.split()[1], 16)) for l in open(_GEAR_HOOKS) if l.strip()]
 # hooks whose C function always returns nonzero: the hooked function is replaced, its first two instructions
 # are never replayed (0x55bda4 is `mov r0, r1; b 0x50b64`: the branch cannot be displaced)
-REPLACE_HOOKS = {'name_index', 'item_box_sort'}
+REPLACE_HOOKS = {'name_index', 'item_box_sort', 'item_box_total', 'equip_box_empty', 'equip_box_first_empty'}
 # mid-function hooks whose C function may return nonzero: the trampoline then jumps to this main offset (a point of
 # the same function, same stack frame) instead of returning to the caller. Third-party Forge plugins check the first
 # 0x20 bytes of the GU functions they hook against v1.4 (Key Quest Markers: 0x3b2174, 0xa4faf0; issue #10), so a hook
 # of ours on a function a plugin also hooks sits past those bytes.
 MID_EXIT = {
     'quest_unlocked': 0x3B219C,  # ldrb r0, [sp, #7]: returns the result byte quest_unlocked_c wrote
+    'alchemy_skip': 0x6E1324,    # add r5, r5, #1: the loop's next entry (none left: r5 = the size - 1)
     'quest_award_dup': 0x3B9770, # no later twin: the entry counts (GU's walk skipped)
     'tex_bind': 0xA4FB34,        # pop {r4, pc}: the bind is skipped, the sprite keeps its texture
     'notes_new_clear': 0x5B0AF4, # cmp r5, #7: the NEW mark of an entry past the save map is not written
     'notes_em_unlocked': 0x524794,  # bx lr: returns the r0 notes_em_unlocked_c wrote
     'b0gate': 0x7016C,           # mov r0, #0; return: the PSL slot posts nothing (GU's own no-post path)
     'em005_01_laser': 0xD2DFE8,  # b 0xd2e03c: GU's laser shell not posted (4U's capsule instead, em005_01_shell016.c)
+    # apex_orbs.c: past GU's orb post f03708 (kind 0) when Apex Zinogre posts 4U's kind 5 instead
+    'em057_01_volley1': 0xEFAA94, 'em057_01_volley2': 0xEFAADC,
+    'apex_zinogre_shot1': 0xF00D78, 'apex_zinogre_shot2': 0xF00E68,
     'intruder_came': 0x3A1814,   # ldrb r0, [r8, #0x55]: GU's intruder count skipped, the second intruder armed
     'area4u_keep': 0xB5E8C,      # GU's "arrived" path of the transfer: the move is cleared (area4u.c)
     'area4u_direct': 0x8F170,    # the setup's direct path: the destination is the next area (area4u.c)
@@ -504,6 +518,7 @@ MID_EXIT = {
     'wyb_near': 0x650FB0, 'wyb_form_near': 0x563354,
     'frenzy_bounce_b': 0x178374, # frenzy.c: movne r10, r9 with the trampoline's NE flags: hit class 0 (bounce)
     'frenzy_bounce_g': 0x174AE8, # frenzy.c: movne r0, #0, the same
+    'frenzy_mindseye': 0x2A8890, # frenzy.c: past the Mind's Eye block, the class (r6) kept at 0
     'frenzy_gate_1': 0xDE577C, 'frenzy_gate_2': 0xDEFD28, 'frenzy_gate_3': 0xE8220C,   # frenzy.c: the gates'
     'frenzy_gate_4': 0xF7CD04, 'frenzy_gate_5': 0xF7DFD4, 'frenzy_gate_6': 0xF8AF54,   # variant-3 paths
     'frenzy_gate_7': 0xFDDE04, 'frenzy_gate_8': 0xFE1164, 'frenzy_gate_9': 0xFEBCD8,

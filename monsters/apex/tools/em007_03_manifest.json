@@ -3,7 +3,7 @@
  "id": "0x307",
  "registry_index": 157,
  "file_id_base": "0x10bc0",
- "file_count": 11,
+ "file_count": 13,
  "manifest": [
   {
    "field": 0,
@@ -60,7 +60,10 @@
   },
   {
    "field": 8,
-   "file_id": -1
+   "file_id": "0x10bc8",
+   "path": "enemy\\em007\\em007_03\\mot\\em007_03_4",
+   "type": "0x76820d81",
+   "source": "Apex (own)"
   },
   {
    "field": 9,
@@ -149,7 +152,10 @@
   },
   {
    "field": 22,
-   "file_id": -1
+   "file_id": "0x10bc9",
+   "path": "effect\\psl\\enemy\\em007\\em007_03\\mot\\em007_03_4",
+   "type": "0x254309c9",
+   "source": "Apex (own)"
   },
   {
    "field": 23,
@@ -254,7 +260,7 @@
   },
   {
    "field": 40,
-   "file_id": "0x10bc8",
+   "file_id": "0x10bca",
    "path": "enemy\\area_link\\em007_03",
    "type": "0x4bf84f6f",
    "source": "Apex (own, 4U area data)"
@@ -268,14 +274,14 @@
   },
   {
    "field": 42,
-   "file_id": "0x10bc9",
+   "file_id": "0x10bcb",
    "path": "enemy\\map_info\\em007_03",
    "type": "0x197e4d7a",
    "source": "Apex (own, 4U area data)"
   },
   {
    "field": 43,
-   "file_id": "0x10bca",
+   "file_id": "0x10bcc",
    "path": "enemy\\area_select\\em007_03",
    "type": "0x15e98d21",
    "source": "Apex (own, 4U area data)"
@@ -381,18 +387,30 @@
   },
   {
    "file_id": "0x10bc8",
+   "path": "enemy\\em007\\em007_03\\mot\\em007_03_4",
+   "type": "0x76820d81",
+   "path_hash": "0x17603d0d"
+  },
+  {
+   "file_id": "0x10bc9",
+   "path": "effect\\psl\\enemy\\em007\\em007_03\\mot\\em007_03_4",
+   "type": "0x254309c9",
+   "path_hash": "0x73409e7f"
+  },
+  {
+   "file_id": "0x10bca",
    "path": "enemy\\area_link\\em007_03",
    "type": "0x4bf84f6f",
    "path_hash": "0x9f8fa919"
   },
   {
-   "file_id": "0x10bc9",
+   "file_id": "0x10bcb",
    "path": "enemy\\map_info\\em007_03",
    "type": "0x197e4d7a",
    "path_hash": "0xb9dd69dd"
   },
   {
-   "file_id": "0x10bca",
+   "file_id": "0x10bcc",
    "path": "enemy\\area_select\\em007_03",
    "type": "0x15e98d21",
    "path_hash": "0x28e3ff05"
@@ -416,6 +434,7 @@
   "look: aura: MEF 1031 -> PEL u list 2 record 4031, em099_102 element -1, joint -1, every 0 f",
   "look: code: PEL u list 2 record 2900, qe008_024 element 0",
   "look: code: PEL u list 2 record 2901, qe008_024 element 1",
+  "look: code: PEL u list 2 record 2910, qe000_005 element -1",
   "look: aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
   "look: aura: MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
   "apex aura: MEF 1027 -> PEL u list 2 record 4027, em119_101 element -1, joint -1, every 0 f",
@@ -423,16 +442,19 @@
   "apex aura: MEF 1030 -> PEL u list 2 record 4030, em119_100 element -1, joint -1, every 18 f",
   "apex aura: MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
   "apex aura: MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
+  "motions bank 4: 4U enemy\\em119\\mot\\em119_4 (slots [20, 21, 24, 25, 26, 30, 31, 33, 34, 36, 37]) in field 8, its PSL in field 22; MEF [5, 500, 501, 512, 513, 4000, 4001, 4002, 4003, 4004, 4005] -> PEL u list 1 (5 EFLs, 3 resources converted)",
   "carves: apex_diablos field 50: parent table 0 = 4U body",
   "carves: apex_diablos field 50: parent table 1 = 4U tail",
   "carves: apex_diablos field 50: parent table 2 = 4U shiny",
   "dttune: base HP 4500 -> 4186 (parent x 4U Apex 4000 / 4U base 4300; C: 4U etd +0x10); converted sizes differ from the parent's, so only the HP: 0 other converted bytes differ Apex / base, NOT applied",
   "dtbase: the 4U em099 and em119 conversions are equal: the parent's file",
-  "NOT converted: 4U emd sections differing Apex / base (word: bytes) [(44, 20)] (S: part / hitzone tables incl. the hardness records, Phase 5a)",
+  "hardness: 4U em119 hard records [2, 3, 4, 5, 7, 9, 10, 11, 13, 14, 15, 24] (12); GU records flagged [2, 3, 4, 5, 7, 9, 10, 11, 13, 14, 15, 24] (GU had [2, 3, 4, 5, 7, 9, 10, 11, 13, 14, 15, 24]); 4U hard volumes no GU record is: []; GU records with no 4U twin (left soft): []",
+  "NOT converted: 4U emd sections differing Apex / base (word: bytes) [(44, 20)] (S: part / hitzone tables, Phase 5a)",
   "GU map 5 from 4U em119 stage 17: areas [1, 2, 3, 4, 5, 7, 10], 4U links {1: [3, 4], 2: [7], 3: [1, 4], 4: [1, 3, 5, 10], 5: [4], 7: [2, 10], 10: [4, 7]}, move types of em007_00 ([9, 9, 9, 9], 14); without GU points (left out, the user decides): none; without GU points but with the 4U exit / entry points (module/area4u.c, kept): none; routing g0 s1, sleep [5], eat [7]",
   "area_link map 5 (its own, kinds [1, 2, 4]): its 4U hops over the links {1: [3, 4], 2: [7], 3: [1, 4], 4: [1, 3, 5, 10], 5: [4], 7: [2, 10], 10: [4, 7]}; the weak way to area 5: {1: [1, 4, 5], 2: [2, 7, 10, 4, 5], 3: [3, 4, 5], 4: [4, 5], 5: [5], 7: [7, 10, 4, 5], 10: [10, 4, 5]}",
   "area_eat map 5: GU's record of the species kept",
   "map_info block 5 (GU's species: masks 04be 0080 0020): areas [1, 2, 3, 4, 5, 7, 10], eat [7], sleep [5], stay timers its 4U (s) {1: (120, 90, 180), 2: (180, 150, 240), 3: (90, 60, 210), 4: (120, 90, 210), 5: (120, 120, 210), 7: (180, 150, 270), 10: (60, 60, 90)}",
-  "area_select map 5 (its own) from its 4U routing (g0 s1), sleep [5]: {1: [(2, 4, [(3, 30), (4, 70)]), (0, 255, [(3, 70), (4, 30)])], 2: [(0, 255, [(7, 100)])], 3: [(2, 1, [(1, 30), (4, 70)]), (0, 255, [(1, 70), (4, 30)])], 4: [(0, 255, [(5, 50), (1, 16), (3, 15), (10, 19)])], 5: [(0, 255, [(4, 100)])], 7: [(4, 255, [(2, 70), (10, 30)]), (2, 2, [(2, 30), (10, 70)]), (2, 10, [(2, 70), (10, 30)]), (0, 255, [(2, 70), (10, 30)])], 10: [(2, 4, [(4, 30), (7, 70)]), (0, 255, [(4, 70), (7, 30)])]}"
+  "area_select map 5 (its own) from its 4U routing (g0 s1), sleep [5]: {1: [(2, 4, [(3, 30), (4, 70)]), (0, 255, [(3, 70), (4, 30)])], 2: [(0, 255, [(7, 100)])], 3: [(2, 1, [(1, 30), (4, 70)]), (0, 255, [(1, 70), (4, 30)])], 4: [(0, 255, [(5, 50), (1, 16), (3, 15), (10, 19)])], 5: [(0, 255, [(4, 100)])], 7: [(4, 255, [(2, 70), (10, 30)]), (2, 2, [(2, 30), (10, 70)]), (2, 10, [(2, 70), (10, 30)]), (0, 255, [(2, 70), (10, 30)])], 10: [(2, 4, [(4, 30), (7, 70)]), (0, 255, [(4, 70), (7, 30)])]}",
+  "virus patches: GU Gore's PEL u list 2 records [30, 31] as effect\\pel\\em\\em071_15u (1 EFLs, 7 files), PTS em071_00u; 3 files added, 10301 bytes"
  ]
 }

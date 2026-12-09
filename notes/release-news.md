@@ -4,6 +4,25 @@ tools/release.py puts the section of the core version being packaged into the re
 groups, **New** (something added) and **Fixed** (what works now, not what was broken), one short plain line each,
 written for players; write the section before `release.py package`.
 
+## v4.1.1
+**Fixed**
+- Fixed FPS drops at smithy and Melding Pot
+
+## v4.1.0
+**New**
+- Frenzied and Apex monsters leave virus puddles that infect hunters standing in them.
+- Installer updates download only the files that changed.
+
+**Fixed**
+- The frenzy overcome and Apex weakening count only while a Wystone is active.
+- Apex monsters' hard parts deflect attacks again, Mind's Eye included.
+- Apex Rajang no longer gets stuck in the floor and lifts his boulder.
+- Apex Diablos dives and bursts out with her Apex attacks.
+- Apex Tigrex uses his Apex attacks.
+- Apex Zinogre fires his Apex thunderbug orbs.
+- Apex Deviljho's big stomp shows its long quake.
+- Frenzied monsters keep their frenzy effects after an Apex quest of the same species.
+
 ## v4.0.2
 **New**
 - The Equipment Box holds 4000 pieces on PC and emulators (the Switch keeps 2000).

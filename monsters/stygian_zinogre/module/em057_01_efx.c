@@ -428,6 +428,15 @@ static void *gjoint_post(void *self, uint32_t list, uint32_t row, uint32_t groun
 int em057_01_psl_c(uint32_t *regs)
 {
     void *self = (void *)regs[R0], *req = (void *)regs[8];
+#ifdef TEST_FRENZY
+    /* test builds: Apex Rajang's rock is his bank-4 PSL's MEF 46 (em112_000) in motion 0x405 (1/60), every monster's
+     * PSL post runs here: whether GU asks for it (46..48, monsters/apex/tools/build_apex_arc.py bank4) */
+    if (self && regs[2] && regs[3] < 32 && FIELD(uint16_t, self, EN_ID) == APEX_RAJANG_EM_ID) {
+        static uint32_t s_n;
+        uint32_t id = FIELD(uint16_t, (const uint8_t *)regs[2], 4 + 2 * regs[3]);
+        if (id >= 46 && id <= 48 && s_n++ < 12) logf("apex: rajang PSL post effect %u (list %u)", id, regs[R1]);
+    }
+#endif
     if (!self || !req || FIELD(uint16_t, self, EN_ID) != STYGIAN_ZINOGRE_EM_ID) return 0;
     /* PSL entry data = {u32 mask, u16 ids[32], u32 kinds[32], ..} (tools/efl4u2gu.py build_psl), slot = regs[3] */
     const uint8_t *ent = (const uint8_t *)regs[2];
