@@ -500,7 +500,10 @@ def guest_add_check(R, guest, owner_arc, qid, q4, em4u, gu_ref, log=print):
     have built it into the owner's quest (the first empty intruder slot after the owner's, 4U's weight, area, angle,
     position and size, the GU record gu_ref = (GU quest, slot) of an intruder of the guest's species and the quest's
     rank), asserted against module/quest.c, module/frenzy.c (4U's state +0xF on the slot), allocations.toml guest_in and
-    the owner's built file (slot empty, its chance = 4U's kept share without the guest). Returns the row."""
+    the owner's built file (slot empty, its chance = 4U's kept share without the guest). Returns the row.
+    gu_ref = (GU quest, slot, kin): where GU has no intruder of the guest's species at that rank, the record of kin, a
+    species of the same GU intruder row group (GU splits its intruder rows by species into groups at every star:
+    monsters/purple_gypceros/tools/build_em009_01_quest.py, Boss records); the caller says why."""
     import alloc
     g = alloc.monster(guest)
     assert qid in g.get('guest_in', []), (guest, qid, 'not in its guest_in')
@@ -527,7 +530,7 @@ def guest_add_check(R, guest, owner_arc, qid, q4, em4u, gu_ref, log=print):
     d = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % gu_ref[0]))[
         'loc\\quest\\questData\\questData_%07d' % gu_ref[0]][1]
     b = struct.unpack_from('<HBBBBBBBHBB', d, 0x64 + 13 * gu_ref[1])
-    assert gu_ref[1] in INTRUDER_SLOTS and b[0] == g['standin_id'] and \
+    assert gu_ref[1] in INTRUDER_SLOTS and b[0] == (gu_ref[2] if len(gu_ref) > 2 else g['standin_id']) and \
         struct.unpack_from('<H', d, 0x16F)[0] & INTRUDER_FLAG and (d[0x12], d[0x13]) == (qd[0x12], qd[0x13]), \
         ('not a GU intruder of the guest species and this rank', gu_ref, hex(b[0]))
     size = struct.unpack_from('<H', q4, STATS_4U + 8 * e['block'])[0] or 100

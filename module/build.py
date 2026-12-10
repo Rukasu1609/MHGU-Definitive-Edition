@@ -301,6 +301,15 @@ HOOKS = [
     # pick and query (0x6ffa74 / 0x701aa8) answered by em009_01.c (MID_EXIT): stage 2 on his alias, stage 3 on GU's
     # own Primal Forest
     ('em009_01_cond0', 0xD569E0),
+    # Emerald Congalala (uEm021_00 variant 1; monsters/emerald_congalala/module/em021_01_moves.c): 4U's em-18 lines of
+    # the remapper dd1f88 (entry) and his category-7 actions GU sends to the no-case thunk (dispatcher dd95b0, entry)
+    ('em021_01_remap', 0xDD1F88), ('em021_01_act7', 0xDD95B0),
+    # his own shots on his copy of family 161 (em021_01_shots.c): 7/20 / 7/65's gas at dd7f84's step change, 7/64's at
+    # dd81e8's, 7/23 / 7/62 / 7/63 (dd7a78: its r2 gate and the kind), the death gas past GU's variant exit (MID_EXIT),
+    # the dung's side balls after dd8418's post and their yaw in the shell's param reader, the frame-33 fan of 7/0 / 7/1
+    ('em021_01_fart', 0xDD8180), ('em021_01_gas64', 0xDD8340), ('em021_01_gas23', 0xDD7AD0),
+    ('em021_01_gaskind', 0xDD7B7C), ('em021_01_death', 0xDD2B88), ('em021_01_dung', 0xDD853C),
+    ('em021_01_yaw', 0xDDC1F4), ('em021_01_fan', 0xDD79E4),
     # his charged crest (em009_01.c section 6): slot 132 d61514 before its light countdown (MID_EXIT past it while
     # charged), slot 129 d565f8's entry (the light set again at an action start), slot 130 d60680 at its charged
     # tail (d613b4: the unit) and at its 12-frame reset (d61468: his 4U effect posted)
@@ -384,6 +393,21 @@ HOOKS = [
     ('seltas_dsq_call', 0xBE5EC), ('seltas_ds_stay', 0xFC768C), ('seltas_ds_popout', 0xFD4594),
     # her hold points (seltas_hold.c, 0.1.19): her action dispatcher and GU's twin of 4U 0x798fe0 in her 16/5
     ('seltas_dsq_hold', 0xF9C8B4), ('seltas_dsq_hold3', 0xF9BAF4),
+    ('berserk_act', 0xF662F8),     # uEm066_00 slot 125: Berserk Tetsucabra (variant 1) log (monsters/berserk_tetsucabra/module/berserk.c)
+    ('berserk_cond', 0xF660BC),    # uEm066_00 slot 133, the AI condition switch: its 4U conditions 14 (tusk level) and 15 (is it
+                                   # Berserk Tetsucabra) (monsters/berserk_tetsucabra/module/berserk.c)
+    ('berserk_tusk_pick', 0xF615E0),  # uEm066_00's tusk attack choice: its 4U tusk hits 50 / 52 (berserk.c)
+    ('berserk_tusk_swing1', 0xF61038), ('berserk_tusk_swing2', 0xF62840),  # the tusk swings: its hit 51 (berserk.c)
+    ('berserk_tusk_g122', 0xF631FC), ('berserk_tusk_g121', 0xF632E4),  # 7/121 / 7/122 step 0: 4U's G-rank second hit 48 / 49 (berserk.c)
+    ('berserk_pick_atk', 0xF5D16C), ('berserk_pick_end', 0xF5D234), ('berserk_pick_wait', 0xF5D11C),  # 1/82, 7/117: 4U's pick-up (berserk.c)
+    ('berserk_tired', 0x816F0),    # GU's AI tired test (only caller: EMC op 0x24 handler 0x87068 at 0x87090): 4U's rule for it (berserk.c)
+    ('berserk_slam', 0xF60BA8),    # 7/13 frame 26: 4U's tremor uShell005 5 (berserk_blast.c)
+    ('berserk_throw', 0xF61AC4),   # rock throw 0xf61a1c frame 124: 4U's thrown rocks (uShell001 98 / 99, berserk_throw.c)
+    ('berserk_rock_n1', 0xF61AD0), ('berserk_rock_n2', 0xF61B60),  # its GU rock counts (berserk_shots.c; not reached for it since 0.3.6)
+    ('berserk_look_n1', 0xF66994), ('berserk_look_n2', 0xF669EC),  # slot 132 0xf6681c: 4U's tusk look counts (berserk_shots.c)
+    ('berserk_ev', 0xF5B104), ('berserk_ev_state', 0xF5BE3C), ('berserk_ev_post', 0xF5BF48),  # its boulders (berserk_boulder.c)
+    ('berserk_rockfx', 0xF67384),  # uEm066_00 slot 116, its PEL list-2 post by index: not GU's held rock 1001 / 1002 for it (berserk_rock.c)
+    ('berserk_hit_a', 0x171B4C), ('berserk_hit_b', 0x173398), ('berserk_hit_c', 0x1741E8), ('berserk_hit_d', 0x17775C),  # contact points (berserk_rock.c)
     ('gear_listed_set', 0x524980), ('gear_listed_get', 0x5249F4),  # the smithy's armor "listed" save bits: a record past their 576 is kept in the mod's store (gear.c)
     ('enemy_drop_log', 0xAC0EC),   # the item drop (shiny), entry: log only, ported monsters (port.c)
     ('dala_dmg_end', 0x98E44),     # enemy damage update 0x97ddc, after the rage add, before the reaction dispatcher
@@ -514,6 +538,13 @@ MID_EXIT = {
     'seltas_shot_a': 0xFD5328, 'seltas_shot_b': 0xFD613C, 'seltas_shot_c': 0xFD7F40, 'seltas_shot_d': 0xFD824C,
     'seltas_shot_e': 0xFD86F0, 'seltas_shot_q': 0xF987E0,
     'seltas_mark': 0x4E4B20,     # seltas.c: past sSoundControl's clear of the unit's announce mark (it stays set)
+    # berserk_boulder.c: past GU's rock state (not taken since Berserk 0.3.4: GU's rock state runs as 4U's); past GU's
+    # shell16 post for 119 / 137
+    'berserk_ev_state': 0xF5BE78, 'berserk_ev_post': 0xF5C094,
+    'berserk_throw': 0xF61FEC,
+    'berserk_tusk_g122': 0xF63324, 'berserk_tusk_g121': 0xF63324,   # berserk.c: 0xf63184's pop
+    'berserk_pick_atk': 0xF5D278, 'berserk_pick_end': 0xF5D278, 'berserk_pick_wait': 0xF5D278,   # berserk.c: 0xf5d0fc's epilogue      # berserk_throw.c: past GU's rock posts to the throw's turn + motion-end tail
+    'em021_01_death': 0xDD2C5C,     # em021_01_shots.c: GU's death-gas pop (his post done by the hook)
     'stage_bit26': 0xA6FD0,         # a6d28's slot-184 "1" path: the contact's attribute bit 26 decides (4U 0x943c50)
     'stage_noclimb_wall': 0xA6FF4,  # a6d28's "no match" path (r9 = 1 from a6f90): the contact is not taken
     # em013_06_alias.c: variant 1's branch for variant 6

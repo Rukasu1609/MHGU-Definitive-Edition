@@ -54,6 +54,14 @@ version = "4.2.0"          # 4.2.0 (2026-12-06 .. 08): 4U's WAY of the area move
                            #        Najarala weakened from 2 / 3) takes the destination as its next area (section
                            #        AR4D, hook area4u_direct at the setup's vt+0x470 question 0x8f15c); class
                            #        condition op 0x35 (HP low) asked through GU's 0x817a4;
+                           #        and (issue #75): Emerald Congalala (uEm021_00 variant 1, em021_01: his 4U
+                           #        remapper lines, category-7 actions and gas / dung shots, shellswap, frenzy
+                           #        start / aura rows and quests 11261 / 11262) and Berserk Tetsucabra (uEm066_00
+                           #        variant 1: log, AI conditions 14 / 15, tusk hits, rock / boulder counts and
+                           #        posts, b0gate and shellswap rows, frenzy rows incl. its guest_in 11397 and
+                           #        guest_add 11142; hook sites shared with Tidal Najarala (pslc / psl) and
+                           #        Tigerstripe Zamtrios (category-7 end)); registry indexes up to 166
+                           #        (allocations.toml pool);
                            # 4.1.1: the box scans with the size read once (item count, empty entries), the
                            #        Melding Pot's list past other equipment (MHGU Recomp frame drops);
                            # 4.1.0: frenzied and Apex monsters' virus areas (GU Gore's, infecting), the Wystone
