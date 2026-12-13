@@ -43,6 +43,7 @@ import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
 import hagi_em090, items_em090                     # this package's carve / item tools (tools/)
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 import alloc, arcpack, efl4u2gu, emc, emdata4u, hagi4u, lcm4u2gu, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, \
     portdata, snd4u2gu, tex
 
@@ -266,7 +267,7 @@ def model(S, rom, em4, p, gu, notes):
 
     def tex_path(src_tex, spec):                       # 4U texture -> GU path (+ its GU specular map)
         if src_tex not in gu_tex:
-            t = tex.decode(S[(src_tex, T['TEX'])])
+            t = hdtex.get(tex.decode(S[(src_tex, T['TEX'])]), src_tex)
             path = p + 'mod\\%s_%s' % (gu, src_tex.split(em4 + '_')[-1])
             out.append((path, T['TEX'], tex.encode_gu(t, 'bc3')))
             if spec:   # GU specular map '<BM>+A' = the BM alpha (4U specular mask) in R, G, B (build_em089_arc.py)

@@ -43,6 +43,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 import alloc, arcpack, emc, emdata4u, frenzy_arc, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, portdata, tex
 import ai4u
 
@@ -118,12 +119,12 @@ def textures(S, r4, slots, out, gu_tex, spec_type=1):
         src = r4['textures'][v - 1][1]
         name = src.split('\\')[-1]
         if src not in gu_tex:
-            t = tex.decode(S[(src, T['TEX'])])
+            t = hdtex.get(tex.decode(S[(src, T['TEX'])]), src)
             path = P + 'mod\\em007_01_' + name.split('em101_')[-1]
             if slot == 'tAlbedoMap':
                 m = t[..., 3]
                 if nm_src:
-                    n = tex.decode(S[(nm_src, T['TEX'])])
+                    n = hdtex.get(tex.decode(S[(nm_src, T['TEX'])]), nm_src)
                     assert n.shape[0] == t.shape[0] and n.shape[1] == 2 * t.shape[1], (src, nm_src, n.shape, t.shape)
                     m = n[:, :t.shape[1], 3]
                 s = np.empty_like(t); s[..., 0] = s[..., 1] = s[..., 2] = m; s[..., 3] = 255

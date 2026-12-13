@@ -58,7 +58,8 @@ sys.path.insert(0, HERE)
 import paths
 sys.path.insert(1, paths.GU_PY)
 from romfs import RomFS
-import alloc, arcpack, dt_convert, efl4u2gu, emc, emdata4u, frenzy_arc, guemu, gu_schema, lmt, portdata
+import alloc, arcpack, dt_convert, efl4u2gu, emc, emdata4u, frenzy_arc, guemu, gu_schema, lmt, portdata, tex
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 import mod as modlib
 import apex_ai, items_apex, orbs_apex, rock_apex, routes_native, shots_apex
 
@@ -108,7 +109,7 @@ ENDS_AT_ONCE = {('apex_diablos', 7, 55): '4U 0x8ce0a8(5, 0, 0, 0): kind 5, used 
 BASE_END = (0xCA10C, 0xCA118)     # uFestaEnemy's end of an action no case runs (notes/port.md)
 APEX_MEF = (1027, 1028, 1030)     # group = the 4U Apex em in every Apex arc (C); 1028 = the Apex start (0x390f9c, C)
 FILES_TABLE, FILEID_TABLE = 0x1732A68, 0x15A0CE0
-T = dict(MOD=0x58A15856, MRL=0x2749C8A8, XFS=0x7CD0E77E, EMC=0x3AABBA02, PEL=0x5A525C16)
+T = dict(MOD=0x58A15856, MRL=0x2749C8A8, XFS=0x7CD0E77E, EMC=0x3AABBA02, PEL=0x5A525C16, TEX=0x241F5DEB)
 # manifest fields that may hold an own file, in ID order (append only: IDs never move once shipped)
 OWN_ORDER = [0, 3, 17, 32, 33, 37, 40, 41, 42, 43, 16, 46, 47, 48, 49, 50, 8, 22]
 # own fields added after EXTRA had shipped: their IDs come after the EXTRA files' (append only)
@@ -162,6 +163,19 @@ class Parent:
                 raise SystemExit('%s: build the %s package first (python3 monsters/<game>/%s/build.py arc)' % (
                     self.arc, sp['port'], sp['port']))
             self.ents = arcpack.read(open(self.arc, 'rb').read())[1]
+            # the port's own textures are in this arc at the HD mode it was built in: one built in the other mode
+            # would put Apex Tidal and Tidal Najarala at different resolutions in one pack
+            t4 = {p.split('\\')[-1]: d for p, t, d in arc_4u(sp['e4b'])[1] if t == T['TEX']}
+            scale, seen = hdtex.SCALE if hdtex.active() else 1, 0
+            for p, t, d in self.ents:
+                n = 'em%03d_%s' % (sp['e4b'], p.split('\\')[-1].split(self.gid + '_')[-1])
+                if t == T['TEX'] and n in t4:
+                    seen += 1
+                    if tex.parse(d)['width'] != scale * tex.decode(t4[n]).shape[1]:
+                        raise SystemExit('%s: built with HD_TEX %s, this build has it %s: rebuild it first (python3 '
+                                         'monsters/%s/build.py arc)' % (self.arc, 'off' if scale > 1 else 'on',
+                                                                        'on' if scale > 1 else 'off', sp['port']))
+            assert seen, 'no 4U em%03d texture found in %s' % (sp['e4b'], self.arc)
             j = json.load(open(os.path.join(paths.monster(sp['port']), 'tools', self.gid + '_manifest.json'),
                                encoding='utf-8'))
             self.man = [int(f['file_id'], 16) if f['file_id'] != -1 else -1 for f in j['manifest']]

@@ -42,6 +42,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, frenzy_arc, lcm4u2gu, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, \
     mrl_build, portdata, snd4u2gu, tex
 
@@ -107,7 +108,7 @@ def model(S, rom, notes):
         src_tex = r4['textures'][albedo - 1][1]
         if src_tex not in gu_tex:
             # GU specular map '<BM>+A' = the BM alpha (4U specular mask) in R, G, B, alpha 255 (build_em089_arc.py)
-            t = tex.decode(S[(src_tex, T['TEX'])])
+            t = hdtex.get(tex.decode(S[(src_tex, T['TEX'])]), src_tex)
             s = np.empty_like(t); s[..., 0] = s[..., 1] = s[..., 2] = t[..., 3]; s[..., 3] = 255
             path = P + 'mod\\em067_01_' + src_tex.split('em092_')[-1]
             out += [(path, T['TEX'], tex.encode_gu(t, 'bc3')), (path + '+A', T['TEX'], tex.encode_gu(s, 'bc3'))]
@@ -131,7 +132,7 @@ def model(S, rom, notes):
             ext_tex = r4['textures'][ext[0] - 1][1]
             if ext_tex not in gu_tex:
                 path = P + 'mod\\em067_01_' + ext_tex.split('em092_')[-1]
-                out.append((path, T['TEX'], tex.encode_gu(tex.decode(S[(ext_tex, T['TEX'])]), 'bc3')))
+                out.append((path, T['TEX'], tex.encode_gu(hdtex.get(tex.decode(S[(ext_tex, T['TEX'])]), ext_tex), 'bc3')))
                 gu_tex[ext_tex] = path
             if gu_tex[ext_tex] not in tex_index:
                 tex_paths.append(gu_tex[ext_tex]); tex_index[gu_tex[ext_tex]] = len(tex_paths)

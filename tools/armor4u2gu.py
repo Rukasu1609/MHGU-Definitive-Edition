@@ -63,6 +63,7 @@ sys.path.insert(0, HERE)
 import paths
 sys.path.insert(0, paths.GU_PY)
 import arc, arcpack, mod as modlib, mod4u2gu, mrl, mrl_build, tex
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 
 GU_ROMFS = paths.GU_ROMFS
 T_TEX, T_MRL, T_MOD, T_CTC, T_XFS = 0x241f5deb, 0x2749c8a8, 0x58a15856, 0x535d969f, 0x66c89ed2
@@ -277,7 +278,7 @@ def convert(src, idx, ctc=True, xfs_from=354, edges=True, opaque_tint=False, log
     own = [p for p in tex4 if '\\common\\' not in p]
     gtex = []                                                 # [(path, data)] in output order
     for p in own:
-        img = tex.decode(tex4[p])
+        img = hdtex.get(tex.decode(tex4[p]), p)
         gtex.append((p, tex.encode_gu(img, 'bc3')))
         a = img[..., 3:4].repeat(4, -1)
         gtex.append((p + '+A', tex.encode_gu(np.ascontiguousarray(a), 'bc4')))

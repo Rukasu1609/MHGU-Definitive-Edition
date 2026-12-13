@@ -49,6 +49,7 @@ import paths
 sys.path.insert(1, paths.GU_PY)
 from romfs import RomFS
 import arcpack, efl4u2gu, emdata4u, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, routes_hm, tex
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 
 T = dict(MOD=0x58A15856, MRL=0x2749C8A8, TEX=0x241F5DEB, XFS=0x7CD0E77E)
 # GU id -> 4U em of the 29 GU-native species 4U can frenzy (notes/frenzy-apex.md "Which species", list C)
@@ -691,7 +692,7 @@ def build(gid, lv2=False, ids=AURA_IDS + START_IDS + OVERCOME_IDS):
                 path = path[:-3] + '_frenzy_BM' if path.endswith('_BM') else path + '_frenzy'
             assert path not in arc_names, '%s: GU has a texture %s already' % (gid, path)
             if path not in [p for p, _ in new_tex]:
-                new_tex.append((path, tex.encode_gu(tex.decode(F4[(src, T['TEX'])]), 'bc3')))
+                new_tex.append((path, tex.encode_gu(hdtex.get(tex.decode(F4[(src, T['TEX'])]), src), 'bc3')))
             return len(rg['textures']) + 1 + [p for p, _ in new_tex].index(path), path
 
         for name, gi in gmats:

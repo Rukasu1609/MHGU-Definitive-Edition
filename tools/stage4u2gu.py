@@ -41,6 +41,7 @@ import mrl as mrllib
 import mrl_anim, mrl_build
 import arcpack
 import tex as texlib
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 
 U4 = os.path.join(ROOT, 'dump', '4u', 'm19_unpacked')
 U4_MAIN = 'm19'         # u4_find searches this unpacked arc first (the stage-wide 4U arc)
@@ -480,15 +481,17 @@ def convert_texture(path4):
     """4U texture (by arc path) -> GU TEX bytes, cached in dump/stage_cache under a hash of the 4U file and
     _tex_salt(): a changed source or encoder is converted again."""
     os.makedirs(CACHE, exist_ok=True)
+    hd = hdtex.active() or hdtex.grabbing()          # the cache holds 4U-size textures and skips get()
     src = open(tex4_index()[path4], 'rb').read()
     key = os.path.join(CACHE, hashlib.sha256(_tex_salt() + src).hexdigest()[:32] + '.tex')
-    if os.path.exists(key): return open(key, 'rb').read()
+    if os.path.exists(key) and not hd: return open(key, 'rb').read()
     h = texlib.parse(src)
-    img = texlib.decode_3ds(h, 0)
+    img = hdtex.get(texlib.decode_3ds(h, 0), path4)
     fmt = 'bc3' if h['fmt'] == 0x0C else 'bc1'
     out = texlib.encode_gu(img, fmt)
-    open(key + '.%d' % os.getpid(), 'wb').write(out)    # whole or absent for a parallel build reading it
-    os.replace(key + '.%d' % os.getpid(), key)
+    if not hd:
+        open(key + '.%d' % os.getpid(), 'wb').write(out)    # whole or absent for a parallel build reading it
+        os.replace(key + '.%d' % os.getpid(), key)
     return out
 
 

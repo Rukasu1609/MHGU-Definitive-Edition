@@ -42,6 +42,7 @@ sys.path.insert(0, HERE)
 import paths
 sys.path.insert(0, paths.GU_PY)
 import arcpack, tex, mod as modlib, mod4u2gu, mrl, mrl_build, ctr
+import hdtex
 
 ROM_4U = paths.ROM_4U
 SRC_EM089 = os.path.join(ROOT, 'dump/4u/romfs/data/em089.arc')
@@ -394,6 +395,8 @@ def convert_efl(d, log=None, soil=M19A03_AREA_SOIL, intensity=False):
         blk = d[o:o + size]
         if k and k[0] == 1:
             blk = unit_4u_to_gu(blk, k[1], area, block_area, intensity)
+            if k[1] in (0, 1, 2) and hdtex.has_efx(blk[0x70:blk.index(b'\0', 0x70)].decode('ascii')):
+                blk = hd_unit(blk, k[1])
         if k == (1, 9):
             assert size == 0xC0, size
             blk = filter_4u_to_gu(blk)
@@ -447,11 +450,75 @@ def efl_paths(d):
 
 def convert_ean(d):
     assert d[:4] == b'EAN\0' and struct.unpack_from('<I', d, 4)[0] == 0x20100924
-    return d[:4] + struct.pack('<I', GU_EAN_VER) + d[8:]
+    d = d[:4] + struct.pack('<I', GU_EAN_VER) + d[8:]
+    return hd_ean(d) if hdtex.active() else d
 
 
-def convert_tex(d):
-    return tex.encode_gu(tex.decode(d), 'rgba8', mips=1)
+# HD effect textures (hdtex, hd-textures branch test). GU draws a billboard from the EAN frame's integer texels (C,
+# 0xa7e768): UV corners x, x + w - 1 / y, y + h - 1 (texels of the texture as loaded), quad corners +-w / 8, +-h / 8 as
+# signed bytes, times the particle size (particle +0x70 = unit +0x28 / +0x2c value + range, +0x30 / +0x34 growth per
+# frame, or the curve at u16 +0x3a: 0xa6a2d0, 0xa7d870). A 4x texture with 4U texels samples a quarter of each cell
+# (test 2026-12-13: flat squares). So the EAN texels scale with the texture and billboard sizes by the inverse; the
+# polyline passes the entry's texels (+0x10 x / y, +0x1c cell w, cols / rows) to its renderer (0xab1bec) and the
+# polygon reads unit +0x60 / +0x64 (0xa9c690): texels only, their geometry assumed texel-free (G, not traced).
+def hd_ean(d):
+    s, out = hdtex.SCALE, bytearray(d)
+    for i in range(struct.unpack_from('<I', d, 0xc)[0] & 0xFFFFFF):
+        e = 0x10 + 32 * i
+        off, n = struct.unpack_from('<2I', d, e)
+        for o in (e + 8, e + 12, e + 16, e + 20):
+            struct.pack_into('<I', out, o, struct.unpack_from('<I', d, o)[0] * s)
+        struct.pack_into('<2H', out, e + 28, *(v * s for v in struct.unpack_from('<2H', d, e + 28)))
+        for k in range(n & 0xFFFF):
+            f = 0x10 + off + 24 * k
+            x, y, w, h = (v * s for v in struct.unpack_from('<4H', d, f))
+            if max(w, h) // 8 > 127:
+                raise SystemExit('HD_TEX: EAN frame %dx%d at %#x: the quad corner w / 8 overflows its byte' % (w, h, f))
+            struct.pack_into('<4H', out, f, x, y, w, h)
+    return bytes(out)
+
+
+def hd_check(conv):
+    """HD_TEX: every unit drawing an upscaled texture (all of conv['TEX'] are) is a billboard / polyline / polygon
+    (hd_unit) or a model (normalised UVs), and its EAN is a converted one (rescaled by hd_ean), and the other way round."""
+    bad = []
+    for p, d in conv['EFL'].items():
+        for o, size, k in efl_parse(d)['blocks']:
+            if not k or k[0] != 1 or k[1] in (5, 9):
+                continue
+            blk = d[o:o + size]
+            hd = any(q in conv['TEX'] for q in efl_paths(blk))
+            ean = blk[0x130:blk.index(b'\0', 0x130)].decode('ascii') if k[1] in (0, 1, 2) else ''
+            if hd and k[1] not in (0, 1, 2):
+                bad.append('%s unit %#x type %d draws an upscaled texture (no rescale known)' % (p, o, k[1]))
+            elif ean and hd != (ean in conv['EAN']):
+                bad.append('%s unit %#x: texture %s, EAN %s %s' % (p, o, 'upscaled' if hd else 'GU', ean,
+                                                                     'rescaled' if ean in conv['EAN'] else 'GU'))
+    if bad:
+        raise SystemExit('HD_TEX: effects the rescale does not cover:\n  ' + '\n  '.join(bad))
+
+
+def hd_unit(blk, utype):
+    """a unit drawing an HD effect texture (see hd_ean): texel pivot x / y (+0x60 / +0x64) times hdtex.SCALE, and a
+    billboard's sizes (+0x28..+0x34, size curve keys {frame, value, range}) divided by it."""
+    s, out = hdtex.SCALE, bytearray(blk)
+    for o in (0x60, 0x64):
+        struct.pack_into('<I', out, o, struct.unpack_from('<I', blk, o)[0] * s)
+    if utype == 0:
+        for o in (0x28, 0x2c, 0x30, 0x34):
+            struct.pack_into('<f', out, o, struct.unpack_from('<f', blk, o)[0] / s)
+        a = struct.unpack_from('<H', blk, 0x3a)[0]
+        if a:
+            h = struct.unpack_from('<I', blk, a)[0]
+            assert (h >> 8) & 0xFF == 2 and h >> 24 == 0x40, 'unexpected size curve header %#x' % h
+            for i in range(h & 0xFF):
+                for o in (a + 8 + 12 * i, a + 12 + 12 * i):
+                    struct.pack_into('<f', out, o, struct.unpack_from('<f', blk, o)[0] / s)
+    return bytes(out)
+
+
+def convert_tex(d, path):
+    return tex.encode_gu(hdtex.get(tex.decode(d), path, 'efx', clamp=True), 'rgba8', mips=1)
 
 
 _ROM = None
@@ -1039,7 +1106,7 @@ def resources(S, need, conv, log, spec):
         if not found:
             log.append('MISSING resource %s (named by an EFL)' % p); continue
         for t in found:
-            if t == T['TEX']: conv['TEX'][p] = convert_tex(S[(p, t)])
+            if t == T['TEX']: conv['TEX'][p] = convert_tex(S[(p, t)], p)
             elif t == T['EAN']: conv['EAN'][p] = convert_ean(S[(p, t)])
             elif t == T['MOD']:
                 mrl4 = S.get((p, T['MRL']))
@@ -1052,7 +1119,7 @@ def resources(S, need, conv, log, spec):
                 conv['MOD'][p], conv['MRL'][p] = gmod, gmrl
                 for tp in mtex:
                     if tp not in conv['TEX'] and (tp, T['TEX']) in S:
-                        conv['TEX'][tp] = convert_tex(S[(tp, T['TEX'])])
+                        conv['TEX'][tp] = convert_tex(S[(tp, T['TEX'])], tp)
                     elif (tp, T['TEX']) not in S:
                         log.append('MISSING texture %s (material of %s)' % (tp, p))
                 log.append('MODEL %s: %d materials' % (p, len(modlib.parse(gmod)['material_names'])))
@@ -1116,6 +1183,8 @@ def effect_set(spec, log):
         need |= set(efl_paths(d4))
     need |= set(spec.get('models', []))      # effect models the module creates itself (no EFL names them)
     resources(S, need, conv, log, spec)
+    if hdtex.active():
+        hd_check(conv)
     for p in spec.get('model_renderer', ()):
         import stage4u2gu
         gmod, mats = stage4u2gu.convert_models([(S[(p, T['MOD'])], '')])

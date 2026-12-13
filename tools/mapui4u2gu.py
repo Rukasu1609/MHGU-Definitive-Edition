@@ -37,6 +37,7 @@ sys.path.insert(0, HERE)
 import paths
 sys.path.insert(0, paths.GU_PY)
 import arcpack, sis, tex
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 
 GU_ROMFS = paths.GU_ROMFS
 MEM4U = os.path.join(ROOT, 'dump/4u/exefs_v11/mem.bin')       # 4U v1.1, flat from 0x100000
@@ -439,6 +440,8 @@ def main(preview=None):
         img, labels = compose(alias, a4, MAPREC[alias])
         print('area %d (4U a%02d): record scale %g off %s, labels %s' % (
             alias, a4, MAPREC[alias][0], MAPREC[alias][1:], [(round(x, 1), round(y, 1), t) for x, y, t in labels]))
+        # HD: 2x the GU texture, as Monkbreh's HD UI minimaps (its GUIs unchanged)
+        img = hdtex.get(img, 'ui\\map\\m28a%02d' % alias, 'ui', scale=2)
         tex_img = tex.encode_gu(img, 'bc3', mips=1)
         # GUI px from the texture centre (0x61cacc frame): 2 * (4U px - 64)
         lab = {t: (2 * (x - 64), 2 * (y - 64)) for x, y, t in labels}
@@ -463,7 +466,7 @@ def main(preview=None):
             for p, t, d in ents:
                 base = p.split('\\')[-1]
                 if base == 'HD_m26a%02ddn_BM_NOMIP' % alias:
-                    assert len(d) == len(tex_img); d = tex_img
+                    assert hdtex.active() or len(d) == len(tex_img); d = tex_img   # HD: 2x GU, GUI unchanged as in Monkbreh's pack
                 elif base == 'HD_gmk_m26_BM_NOMIP':
                     d = blank_like(d)
                 elif base == 'm26a%02ddn' % alias and t == TYPE_GUI:

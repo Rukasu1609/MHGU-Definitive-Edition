@@ -24,6 +24,7 @@ sys.path.insert(0, HERE)
 import alloc, paths
 sys.path.insert(0, paths.GU_PY)
 import arcpack, tex
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 
 SRC_4U = os.path.join(paths.ROOT, 'dump/4u/romfs/eng/data/core_common.arc')
 ATLASES = (('micon_sd.tex', 512, 72), ('micon_hd.tex', 1024, 144))   # module/icons.c s_atlas
@@ -72,7 +73,9 @@ def build(out_dir):
         img = np.zeros((size, size, 4), np.uint8)
         for k, i in want.items():
             x, y = (k % 7) * cell, (k // 7) * cell
-            img[y:y + cell, x:x + cell] = icon_4u(src, i).repeat(cell // 36, 0).repeat(cell // 36, 1)
+            art = icon_4u(src, i)
+            img[y:y + cell, x:x + cell] = (hdtex.ui_art(art, 'ui\\micon\\%d' % i, cell // 36) if name == 'micon_hd.tex'
+                                           else art.repeat(cell // 36, 0).repeat(cell // 36, 1))
         with open(os.path.join(out_dir, name), 'wb') as f:
             f.write(tex.encode_gu(img, 'bc3', mips=1))
     qst = tex.decode([d for p, _, d in e if p.endswith('qst_icon_BM_MQ_NOMIP')][0])
@@ -81,7 +84,8 @@ def build(out_dir):
     for name, size, s in HUD_ATLASES:
         img = np.zeros((size, size, 4), np.uint8)
         x, y = (HUD_WEB_CELL % 10) * 12 * s, (HUD_WEB_CELL // 10) * 16 * s
-        img[y:y + 16 * s, x:x + 12 * s] = art.repeat(s, 0).repeat(s, 1)
+        img[y:y + 16 * s, x:x + 12 * s] = (hdtex.ui_art(art, 'ui\\hud\\tar', s) if name == 'hudicon_hd.tex'
+                                           else art.repeat(s, 0).repeat(s, 1))
         with open(os.path.join(out_dir, name), 'wb') as f:
             f.write(tex.encode_gu(img, 'bc3', mips=1))
     v = tex.decode([d for p, _, d in e if p.endswith('cmn_icon_GSM_NOMIP')][0])[..., 0]   # tex.py reads it as L8
@@ -90,7 +94,9 @@ def build(out_dir):
         img = np.zeros((512 * s, 256 * s, 4), np.uint8)
         for c, spots in ITEM_SPOTS:
             for x, y in spots:
-                img[y * s:(y + c) * s, x * s:(x + c) * s] = la[y:y + c, x:x + c].repeat(s, 0).repeat(s, 1)
+                cell = la[y:y + c, x:x + c]
+                img[y * s:(y + c) * s, x * s:(x + c) * s] = (
+                    hdtex.ui_art(cell, 'ui\\item\\%d_%d' % (x, y), s) if name == 'itemicon_hd.tex' else cell.repeat(s, 0).repeat(s, 1))
         with open(os.path.join(out_dir, name), 'wb') as f:
             f.write(tex.encode_gu(img, fmt, mips=1))
     return FILES

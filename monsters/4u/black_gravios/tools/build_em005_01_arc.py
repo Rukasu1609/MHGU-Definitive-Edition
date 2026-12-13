@@ -43,6 +43,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 import alloc, arcpack, efl4u2gu, emc, emdata4u, frenzy_arc, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, portdata, \
     tex
 
@@ -122,7 +123,7 @@ def model(S, rom, src_name, dst_name, gu_tex, notes):
         """GU path of a 4U texture, converted on first use: albedo -> BC3 + its '+A' specular map (the BM alpha, the
         4U specular mask, in R, G, B; alpha 255); other maps -> BC3 as they are"""
         if src_tex not in gu_tex:
-            t = tex.decode(S[(src_tex, T['TEX'])])
+            t = hdtex.get(tex.decode(S[(src_tex, T['TEX'])]), src_tex)
             path = P + 'mod\\em005_01_' + src_tex.split('em041_')[-1]
             out.append((path, T['TEX'], tex.encode_gu(t, 'bc3')))
             if spec:

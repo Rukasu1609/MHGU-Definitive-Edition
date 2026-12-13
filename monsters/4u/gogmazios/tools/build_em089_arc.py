@@ -33,6 +33,7 @@ import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
 import arcpack, mod as modlib, mod4u2gu, tex, mrl, mrl_build, mrl_anim, emdata4u, portdata, emc
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 import lcm4u2gu                   # 4U camera list (LCM v4) -> GU v5 (behaviour agent, field 11)
 
 GU_ROMFS = paths.GU_ROMFS
@@ -340,7 +341,7 @@ def main():
               'em089_04_BM': ('04_BM', 'bc3'), 'em089_05_BM': ('05_BM', 'bc3'), 'em089_04_NM': ('04_NM', 'bc5')}
     gu_tex = {}
     for name, (suffix, fmt) in TEXMAP.items():
-        t = tex.decode(S[('enemy\\em089\\mod\\' + name, T['TEX'])])
+        t = hdtex.get(tex.decode(S[('enemy\\em089\\mod\\' + name, T['TEX'])]), 'enemy\\em089\\mod\\' + name)
         path = P + 'mod\\em089_00_' + suffix
         entries.append((path, T['TEX'], tex.encode_gu(t, fmt)))
         gu_tex[name] = path

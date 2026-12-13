@@ -55,6 +55,7 @@ import paths
 sys.path.insert(0, paths.GU_PY)
 import armor4u2gu as A
 import arc, arcpack, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, tex
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 
 T_TEX, T_MRL, T_MOD = A.T_TEX, A.T_MRL, A.T_MOD
 PFX = {0: 'two', 1: 'one', 2: 'ham', 3: 'lan', 4: 'hbg', 6: 'lbg', 7: 'swo', 8: 'axe', 9: 'gun', 10: 'bow',
@@ -374,7 +375,7 @@ def convert(nn, src, idx, model=None, log=print, alpha=False, anim=False, shield
     own = [p for p in tex4 if '\\common\\' not in p]
     gtex = []
     for p in own:
-        img = tex.decode(tex4[p])
+        img = hdtex.get(tex.decode(tex4[p]), p)
         gtex.append((gpath(p), tex.encode_gu(img, 'bc3')))
         a = img[..., 3:4].repeat(4, -1)
         gtex.append((gpath(p) + '+A', tex.encode_gu(np.ascontiguousarray(a), 'bc4')))

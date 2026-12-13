@@ -29,6 +29,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import paths                                         # noqa: E402
 sys.path.insert(0, paths.GU_PY)
 import alloc, arcpack, sis, tex, tomllib             # noqa: E402
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 import mapui4u2gu as mu                              # noqa: E402
 sys.path.insert(0, os.path.join(ROOT, 'maps', '4u', 'heavens_mount', 'tools'))
 import build_heavens_mount_ui as hmu                 # noqa: E402  (generic map helpers)
@@ -183,6 +184,8 @@ def main():
             from PIL import Image
             os.makedirs(a.preview, exist_ok=True)
             Image.fromarray(img).save(os.path.join(a.preview, 'm%02da%02d_map.png' % (FOLDER, area)))
+        # HD: 2x the GU texture, as Monkbreh's HD UI minimaps (its GUIs unchanged)
+        img = hdtex.get(img, 'ui\\map\\m%02da%02d' % (FOLDER, area), 'ui', scale=2)
         tex_img = tex.encode_gu(img, 'bc3', mips=1)
         for lang in LANGS:
             ents = arcpack.read(gu_arc('%s/arc/stage/mapUI/%sd/a%02d_ui_%s.arc' % (lang, G, area, lang)))[1]
@@ -190,7 +193,7 @@ def main():
             for p, t, d in ents:
                 base = p.split('\\')[-1]
                 if base == 'HD_%sa%02ddn_BM_NOMIP' % (G, area):
-                    assert len(d) == len(tex_img); d = tex_img; hit += 1
+                    assert hdtex.active() or len(d) == len(tex_img); d = tex_img; hit += 1   # HD: 2x GU, GUI unchanged as in Monkbreh's pack
                 elif base == '%sa%02ddn' % (G, area) and t == T_GUI:
                     _, items = mu.gui_items(d)
                     e = {k: (OFFSCREEN, -OFFSCREEN) for k in items
