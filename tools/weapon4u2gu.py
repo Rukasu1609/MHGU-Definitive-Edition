@@ -375,9 +375,11 @@ def convert(nn, src, idx, model=None, log=print, alpha=False, anim=False, shield
     own = [p for p in tex4 if '\\common\\' not in p]
     gtex = []
     for p in own:
-        img = hdtex.get(tex.decode(tex4[p]), p)
+        # HD: Monkbreh's HD Textures rule for gear: albedo (_BM) of 128 px and up 2x, the rest and +A as they are
+        src = tex.decode(tex4[p])
+        img = hdtex.get(src, p, scale=2) if p.endswith('_BM') and src.shape[1] >= 128 else src
         gtex.append((gpath(p), tex.encode_gu(img, 'bc3')))
-        a = img[..., 3:4].repeat(4, -1)
+        a = src[..., 3:4].repeat(4, -1)
         gtex.append((gpath(p) + '+A', tex.encode_gu(np.ascontiguousarray(a), 'bc4')))
     common = sorted({p for d in mrls.values() for th, p in mrl.read(d)['textures'] if th and '\\common\\' in p})
     gc = gu_common(common)

@@ -95,7 +95,7 @@ def effects(p4a, ents, pel, notes):
         assert not E.check_efl(new[path])[1], path
         need |= set(E.efl_paths(d4))
     conv = {'TEX': {}, 'EAN': {}, 'MRL': {}, 'MOD': {}}
-    E.resources(S, need, conv, log, {})
+    E.resources(S, need, conv, log, {}, new)
     assert not [l for l in log if 'MISSING' in l or 'NOT converted' in l], log
     res = [(p, E.T[k], conv[k][p]) for k in ('TEX', 'EAN', 'MRL', 'MOD') for p in sorted(conv[k])]
     res = [e for e in res if e[:2] not in have] + [(p, E.T['EFL'], d) for p, d in sorted(new.items())]

@@ -278,9 +278,11 @@ def convert(src, idx, ctc=True, xfs_from=354, edges=True, opaque_tint=False, log
     own = [p for p in tex4 if '\\common\\' not in p]
     gtex = []                                                 # [(path, data)] in output order
     for p in own:
-        img = hdtex.get(tex.decode(tex4[p]), p)
+        # HD: Monkbreh's HD Textures rule for gear: albedo (_BM) of 128 px and up 2x, the rest and +A as they are
+        src = tex.decode(tex4[p])
+        img = hdtex.get(src, p, scale=2) if p.endswith('_BM') and src.shape[1] >= 128 else src
         gtex.append((p, tex.encode_gu(img, 'bc3')))
-        a = img[..., 3:4].repeat(4, -1)
+        a = src[..., 3:4].repeat(4, -1)
         gtex.append((p + '+A', tex.encode_gu(np.ascontiguousarray(a), 'bc4')))
     common = [p for th, p in r4['textures'] if th and '\\common\\' in p]
     gc = gu_common(common, where=common_dir)

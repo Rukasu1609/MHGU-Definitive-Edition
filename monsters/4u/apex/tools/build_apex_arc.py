@@ -166,16 +166,19 @@ class Parent:
             # the port's own textures are in this arc at the HD mode it was built in: one built in the other mode
             # would put Apex Tidal and Tidal Najarala at different resolutions in one pack
             t4 = {p.split('\\')[-1]: d for p, t, d in arc_4u(sp['e4b'])[1] if t == T['TEX']}
-            scale, seen = hdtex.SCALE if hdtex.active() else 1, 0
+            seen = 0
             for p, t, d in self.ents:
                 n = 'em%03d_%s' % (sp['e4b'], p.split('\\')[-1].split(self.gid + '_')[-1])
                 if t == T['TEX'] and n in t4:
+                    img = tex.decode(t4[n])
+                    scale = hdtex.body_scale(img)
+                    if scale == 1: continue                  # its size in both modes
                     seen += 1
-                    if tex.parse(d)['width'] != scale * tex.decode(t4[n]).shape[1]:
+                    if tex.parse(d)['width'] != (scale if hdtex.active() else 1) * img.shape[1]:
                         raise SystemExit('%s: built with HD_TEX %s, this build has it %s: rebuild it first (python3 '
-                                         'monsters/%s/build.py arc)' % (self.arc, 'off' if scale > 1 else 'on',
-                                                                        'on' if scale > 1 else 'off', sp['port']))
-            assert seen, 'no 4U em%03d texture found in %s' % (sp['e4b'], self.arc)
+                                         'monsters/%s/build.py arc)' % (self.arc, 'on' if not hdtex.active() else 'off',
+                                                                        'on' if hdtex.active() else 'off', sp['port']))
+            assert seen, 'no 4U em%03d texture below the HD cap in %s' % (sp['e4b'], self.arc)
             j = json.load(open(os.path.join(paths.monster(sp['port']), 'tools', self.gid + '_manifest.json'),
                                encoding='utf-8'))
             self.man = [int(f['file_id'], 16) if f['file_id'] != -1 else -1 for f in j['manifest']]
@@ -342,7 +345,7 @@ def bank4(sp, par, own_path, p4a, ents, pel, notes):
         assert not E.check_efl(new[path])[1], path
         need |= set(E.efl_paths(d4))
     conv = {'TEX': {}, 'EAN': {}, 'MRL': {}, 'MOD': {}}
-    E.resources(S, need, conv, log, {})
+    E.resources(S, need, conv, log, {}, new)
     assert not [l for l in log if 'MISSING' in l or 'NOT converted' in l], log
     res = [(p, E.T[k], conv[k][p]) for k in ('TEX', 'EAN', 'MRL', 'MOD') for p in sorted(conv[k])]
     res = [e for e in res if e[:2] not in have] + [(p, E.T['EFL'], d) for p, d in sorted(new.items())]

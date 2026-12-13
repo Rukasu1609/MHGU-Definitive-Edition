@@ -486,7 +486,7 @@ def convert_texture(path4):
     key = os.path.join(CACHE, hashlib.sha256(_tex_salt() + src).hexdigest()[:32] + '.tex')
     if os.path.exists(key) and not hd: return open(key, 'rb').read()
     h = texlib.parse(src)
-    img = hdtex.get(texlib.decode_3ds(h, 0), path4)
+    img = hdtex.get(texlib.decode_3ds(h, 0), path4, scale=2)   # HD: 2x, as Monkbreh's gear (GU's stages he left as they are)
     fmt = 'bc3' if h['fmt'] == 0x0C else 'bc1'
     out = texlib.encode_gu(img, fmt)
     if not hd:

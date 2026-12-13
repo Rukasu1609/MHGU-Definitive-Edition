@@ -448,10 +448,11 @@ def efl_paths(d):
 # ------------------------------------------------------------------ EAN / TEX / MOD+MRL
 
 
-def convert_ean(d):
+def convert_ean(d, hd=False):
+    """hd: rescaled for its upscaled texture (hd_ean; hd_eans picks them)"""
     assert d[:4] == b'EAN\0' and struct.unpack_from('<I', d, 4)[0] == 0x20100924
     d = d[:4] + struct.pack('<I', GU_EAN_VER) + d[8:]
-    return hd_ean(d) if hdtex.active() else d
+    return hd_ean(d) if hd else d
 
 
 # HD effect textures (hdtex, hd-textures branch test). GU draws a billboard from the EAN frame's integer texels (C,
@@ -478,22 +479,36 @@ def hd_ean(d):
     return bytes(out)
 
 
+def hd_eans(efls):
+    """the EANs of the billboard / polyline / polygon units drawing an upscaled texture (hdtex.has_efx): rescaled"""
+    out = set()
+    for d in efls.values():
+        for o, size, k in efl_parse(d)['blocks']:
+            if k and k[0] == 1 and k[1] in (0, 1, 2):
+                blk = d[o:o + size]
+                if hdtex.has_efx(blk[0x70:blk.index(b'\0', 0x70)].decode('ascii')):
+                    out.add(blk[0x130:blk.index(b'\0', 0x130)].decode('ascii'))
+    out.discard('')
+    return out
+
+
 def hd_check(conv):
-    """HD_TEX: every unit drawing an upscaled texture (all of conv['TEX'] are) is a billboard / polyline / polygon
-    (hd_unit) or a model (normalised UVs), and its EAN is a converted one (rescaled by hd_ean), and the other way round."""
-    bad = []
+    """HD_TEX: every unit drawing an upscaled texture (hdtex.has_efx) is a billboard / polyline / polygon (hd_unit) or
+    a model (normalised UVs), and its EAN is rescaled (hd_eans), and the other way round: an EAN shared by units of an
+    upscaled and of a 4U-size texture has no right scale."""
+    bad, rescaled = [], hd_eans(conv['EFL'])
     for p, d in conv['EFL'].items():
         for o, size, k in efl_parse(d)['blocks']:
             if not k or k[0] != 1 or k[1] in (5, 9):
                 continue
             blk = d[o:o + size]
-            hd = any(q in conv['TEX'] for q in efl_paths(blk))
+            hd = any(q in conv['TEX'] and hdtex.has_efx(q) for q in efl_paths(blk))
             ean = blk[0x130:blk.index(b'\0', 0x130)].decode('ascii') if k[1] in (0, 1, 2) else ''
             if hd and k[1] not in (0, 1, 2):
                 bad.append('%s unit %#x type %d draws an upscaled texture (no rescale known)' % (p, o, k[1]))
-            elif ean and hd != (ean in conv['EAN']):
-                bad.append('%s unit %#x: texture %s, EAN %s %s' % (p, o, 'upscaled' if hd else 'GU', ean,
-                                                                     'rescaled' if ean in conv['EAN'] else 'GU'))
+            elif ean and hd != (ean in rescaled):
+                bad.append('%s unit %#x: texture %s, EAN %s %s' % (p, o, 'upscaled' if hd else 'as is', ean,
+                                                                     'rescaled' if ean in rescaled else 'as is'))
     if bad:
         raise SystemExit('HD_TEX: effects the rescale does not cover:\n  ' + '\n  '.join(bad))
 
@@ -1099,15 +1114,17 @@ def em089_set(log):
     return effect_set(em089_spec(), log)
 
 
-def resources(S, need, conv, log, spec):
-    """the textures, animations and effect models of `need` (paths an EFL names) into conv[kind][path]"""
+def resources(S, need, conv, log, spec, efls=None):
+    """the textures, animations and effect models of `need` (paths an EFL names) into conv[kind][path]; efls = the
+    converted EFLs naming them {path: bytes} (default conv['EFL']): their units pick the EANs to rescale (hd_eans)"""
+    rescale = hd_eans(conv['EFL'] if efls is None else efls)
     for p in sorted(need):
         found = [t for (q, t) in S if q == p]
         if not found:
             log.append('MISSING resource %s (named by an EFL)' % p); continue
         for t in found:
             if t == T['TEX']: conv['TEX'][p] = convert_tex(S[(p, t)], p)
-            elif t == T['EAN']: conv['EAN'][p] = convert_ean(S[(p, t)])
+            elif t == T['EAN']: conv['EAN'][p] = convert_ean(S[(p, t)], p in rescale)
             elif t == T['MOD']:
                 mrl4 = S.get((p, T['MRL']))
                 try:

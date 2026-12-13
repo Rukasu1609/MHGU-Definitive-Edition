@@ -130,14 +130,14 @@ def textures(S, r4, slots, out, gu_tex, spec_type):
         src = r4['textures'][v - 1][1]
         name = src.split('\\')[-1]
         if src not in gu_tex:
-            t = hdtex.get(tex.decode(S[(src, T['TEX'])]), src)
+            t0 = tex.decode(S[(src, T['TEX'])]); t = hdtex.get(t0, src)
             path = P + 'mod\\em013_06_' + name.split('em117_')[-1]
             if slot == 'tAlbedoMap':
                 m = t[..., 3]
                 if nm_src:
-                    n = hdtex.get(tex.decode(S[(nm_src, T['TEX'])]), nm_src)
-                    assert 2 * n.shape[0] == t.shape[0] and n.shape[1] == t.shape[1], (src, nm_src, n.shape, t.shape)
-                    m = np.repeat(n[..., 3], 2, axis=0)
+                    n = tex.decode(S[(nm_src, T['TEX'])])          # its alpha only: 4U size, then t's (HD)
+                    assert 2 * n.shape[0] == t0.shape[0] and n.shape[1] == t0.shape[1], (src, nm_src, n.shape, t0.shape)
+                    m = hdtex.mask(np.repeat(n[..., 3], 2, axis=0), t)
                 s = np.empty_like(t); s[..., 0] = s[..., 1] = s[..., 2] = m; s[..., 3] = 255
                 out += [(path, T['TEX'], tex.encode_gu(t, 'bc3')), (path + '+A', T['TEX'], tex.encode_gu(s, 'bc3'))]
                 gu_tex[('spec', src)] = nm_src

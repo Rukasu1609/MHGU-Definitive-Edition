@@ -1,11 +1,17 @@
-"""hdtex.py : AI-upscaled port textures, a test switch of the hd-textures branch (nothing ships with it yet).
+"""hdtex.py : AI-upscaled port textures and the HD pack built from them (module/hd.c switches it on in game).
 
   HD_TEX=<dir>        the converters take each 4U texture from <dir>/<kind>/<name>.png instead (name = the 4U path,
                       or the ui key, with '\\' -> '__'), made 4x by `upscale`; unset: the build is unchanged.
+                      Scales as Monkbreh's HD Project: monsters and effects 4x (GU's monster size), stages and
+                      minimaps 2x, gear 2x for its albedo of 128 px and up only (each converter's hdtex.get call).
   HD_TEX_GRAB=<dir>   the converters save each 4U texture they use as <dir>/<kind>/<name>.png (the build is unchanged)
 
   python3 tools/hdtex.py grab [OUT]               every package's texture steps with HD_TEX_GRAB=OUT (default
                                                   dump/hd/src), plus the icon atlases of tools/ui_icons.py
+  python3 tools/hdtex.py pack HD OUT              the HD pack: every package's texture steps with HD_TEX=HD (the
+                                                  upscale's OUT); each arc that changes -> OUT/romfs/<path>_hd.arc,
+                                                  the HD icon atlases -> <name>_hd.tex (module/hd.c, icons.c); then
+                                                  the normal build again, checked to give back every file
   PYTHON tools/hdtex.py upscale SRC OUT MODEL     SRC/<kind>/*.png -> OUT/<kind>/*.png at 4x through MODEL (a 4x
                                                   spandrel model file, e.g. 4x-UltraSharpV2.safetensors); PYTHON = one
                                                   with torch + spandrel (chaiNNer's bundled python has both). Resumes:
@@ -20,6 +26,9 @@ import os, sys
 import numpy as np
 
 SCALE = 4
+MAX_BODY = 1024                   # largest side of an HD model texture (get)
+MAX_EFX = 256                     # effect textures up to this side go 4x, larger ones stay (get, has_efx): GU's
+                                  # 1024 cap; an EAN's rescale is all-or-nothing (efl4u2gu.hd_ean)
 KINDS = ('body', 'efx', 'ui')
 
 
@@ -36,8 +45,16 @@ def _file(d, kind, path):
 
 
 def has_efx(path):
-    """whether HD_TEX holds an upscaled effect texture for path (efl4u2gu rescales the units drawing it)"""
-    return active() and os.path.exists(_file(os.environ['HD_TEX'], 'efx', path))
+    """whether the build uses an upscaled effect texture for path (efl4u2gu rescales the units drawing it and their
+    EANs): HD_TEX holds one, of a 4U texture up to MAX_EFX"""
+    if not active():
+        return False
+    f = _file(os.environ['HD_TEX'], 'efx', path)
+    if not os.path.exists(f):
+        return False
+    from PIL import Image
+    with Image.open(f) as im:
+        return max(im.size) <= MAX_EFX * SCALE
 
 
 def _lanczos(img, w, h):
@@ -49,11 +66,34 @@ def _lanczos(img, w, h):
     return np.dstack([np.asarray(rgb), np.asarray(a)])
 
 
+def body_scale(img):
+    """the most get scales a model texture: GU's model textures stop at 1024 (its monsters; Monkbreh's HD Monsters
+    keeps that size), so 4U's big sheets (Gogmazios' 1024x512 body) stay as they are"""
+    return min(SCALE, max(1, MAX_BODY // max(img.shape[:2])))
+
+
+def mask(m, like):
+    """a single-channel map (a specular mask read off a 4U normal map) resized to the texture like's size (Lanczos,
+    as get does a model texture's alpha); unchanged when the sizes match"""
+    if m.shape == like.shape[:2]:
+        return m
+    from PIL import Image
+    lz = getattr(Image, "Resampling", Image).LANCZOS
+    return np.asarray(Image.fromarray(np.ascontiguousarray(m)).resize((like.shape[1], like.shape[0]), lz))
+
+
 def get(img, path, kind='body', clamp=False, scale=SCALE):
     """img = a decoded 4U texture (h, w, 4), path = its 4U path (or a ui key). HD_TEX: its upscale at `scale` x
     (Lanczos from the 4x file when scale differs); HD_TEX_GRAB: saved, img returned; neither: img.
     clamp: keep every texel inside the range of the 2x2 4U texels it is filtered from (see below)."""
     from PIL import Image
+    h, w = img.shape[:2]
+    if kind == 'body':
+        scale = min(scale, body_scale(img))
+        if scale == 1:
+            return img
+    elif kind == 'efx' and max(h, w) > MAX_EFX:
+        return img
     g = os.environ.get('HD_TEX_GRAB')
     if g:
         f = _file(g, kind, path)
@@ -71,7 +111,6 @@ def get(img, path, kind='body', clamp=False, scale=SCALE):
     if not os.path.exists(f):
         raise SystemExit('HD_TEX: no upscaled texture %s (tools/hdtex.py grab + upscale)' % f)
     hd = np.asarray(Image.open(f).convert('RGBA'))
-    h, w = img.shape[:2]
     if hd.shape[:2] != (h * SCALE, w * SCALE):
         raise SystemExit('HD_TEX: %s is %dx%d, expected %dx the 4U %dx%d' % (f, hd.shape[1], hd.shape[0], SCALE, w, h))
     if clamp:
@@ -99,15 +138,18 @@ def ui_art(img, key, s):
 TEX_STEPS = ('arc', 'arcs', 'armor', 'weapons', 'stage', 'mapui', 'ui')   # the steps that convert 4U textures
 
 
-def grab(out):
-    import importlib.util, subprocess, tempfile
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    env = dict(os.environ, HD_TEX_GRAB=os.path.abspath(out))
-    env.pop('HD_TEX', None)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GROUPS = ('maps', 'monsters', 'shared')
+
+
+def _build_all(env):
+    """every package's texture steps under env; apex last (Apex Tidal copies Tidal Najarala's built arc, and
+    build_apex_arc.py refuses one built in the other HD mode). Returns the packages that failed."""
+    import importlib.util, subprocess
     failed = []
-    for group in ('maps', 'monsters', 'shared'):
-        for pkg in sorted(os.listdir(os.path.join(root, group))):
-            b = os.path.join(root, group, pkg, 'build.py')
+    for group in GROUPS:
+        for pkg in sorted(os.listdir(os.path.join(ROOT, group)), key=lambda n: (n == 'apex', n)):
+            b = os.path.join(ROOT, group, pkg, 'build.py')
             if not os.path.exists(b):
                 continue
             spec = importlib.util.spec_from_file_location('build_' + pkg, b)
@@ -117,8 +159,16 @@ def grab(out):
             if not steps:
                 continue
             print('%s/%s: %s' % (group, pkg, ' '.join(steps)), flush=True)
-            if subprocess.run([sys.executable, b] + steps, env=env, cwd=root).returncode:
+            if subprocess.run([sys.executable, b] + steps, env=env, cwd=ROOT).returncode:
                 failed.append(pkg)
+    return failed
+
+
+def grab(out):
+    import tempfile
+    env = dict(os.environ, HD_TEX_GRAB=os.path.abspath(out))
+    env.pop('HD_TEX', None)
+    failed = _build_all(env)
     os.environ['HD_TEX_GRAB'] = env['HD_TEX_GRAB']
     import ui_icons
     with tempfile.TemporaryDirectory() as t:
@@ -128,6 +178,74 @@ def grab(out):
         print('%s: %d textures' % (k, len(os.listdir(p)) if os.path.isdir(p) else 0))
     if failed:
         raise SystemExit('grab: build failed in %s (logs: $BUILD_LOGS/<package>/)' % ', '.join(failed))
+
+
+# ------------------------------------------------------------------ pack
+
+def _snapshot():
+    """{file under a package's romfs/: md5}"""
+    import hashlib
+    snap = {}
+    for group in GROUPS:
+        for pkg in sorted(os.listdir(os.path.join(ROOT, group))):
+            top = os.path.join(ROOT, group, pkg, 'romfs')
+            for r, _, fs in os.walk(top):
+                for f in fs:
+                    p = os.path.join(r, f)
+                    snap[p] = hashlib.md5(open(p, 'rb').read()).hexdigest()
+    return snap
+
+
+def pack(hd, out):
+    """HD_TEX=hd build of every package's texture steps: each arc that differs from the normal build goes to
+    out/romfs/<its path>_hd.arc (module/hd.c loads it while an HD texture mod is installed), the HD icon atlases to
+    out/romfs/nativeNX/mhgu_de/<name>_hd.tex (module/icons.c); then the normal build again, which must give back
+    every package file as it was."""
+    import shutil, tempfile
+    hd = os.path.abspath(hd)
+    for k in KINDS:
+        if not os.path.isdir(os.path.join(hd, k)):
+            raise SystemExit('pack: no %s (tools/hdtex.py upscale first)' % os.path.join(hd, k))
+    base = _snapshot()
+    env = dict(os.environ, HD_TEX=hd)
+    env.pop('HD_TEX_GRAB', None)
+    failed = _build_all(env)
+    if failed:
+        raise SystemExit('pack: HD build failed in %s (logs: $BUILD_LOGS/<package>/); package outputs are now '
+                         'mixed: rebuild them' % ', '.join(failed))
+    now = _snapshot()
+    if set(now) != set(base):
+        raise SystemExit('pack: the HD build added or removed files: %s' % sorted(set(now) ^ set(base))[:8])
+    changed = sorted(p for p in now if now[p] != base[p])
+    other = [p for p in changed if not p.endswith('.arc')]
+    if other:
+        raise SystemExit('pack: the HD build changed files other than arcs: %s' % other[:8])
+    if os.path.isdir(out):
+        shutil.rmtree(out)
+    for p in changed:
+        rel = os.path.relpath(p, os.path.join(p[:p.index(os.sep + 'romfs' + os.sep)], 'romfs'))
+        dst = os.path.join(out, 'romfs', rel[:-len('.arc')] + '_hd.arc')
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(p, dst)
+    os.environ['HD_TEX'] = hd
+    import ui_icons
+    icons = os.path.join(out, 'romfs', 'nativeNX', 'mhgu_de')
+    os.makedirs(icons, exist_ok=True)
+    with tempfile.TemporaryDirectory() as t:
+        ui_icons.build(t)
+        for name in sorted(os.listdir(t)):
+            if name.endswith('_hd.tex'):
+                shutil.copyfile(os.path.join(t, name), os.path.join(icons, name[:-len('.tex')] + '_hd.tex'))
+    del os.environ['HD_TEX']
+    print('pack: %d HD arcs + icon atlases in %s; normal build again' % (len(changed), out), flush=True)
+    env.pop('HD_TEX')
+    failed = _build_all(env)
+    back = _snapshot()
+    diff = sorted(p for p in base if back.get(p) != base[p])
+    if failed or diff:
+        raise SystemExit('pack: the normal rebuild %s: package outputs differ from before the pack: %s' % (
+            'failed in ' + ', '.join(failed) if failed else 'ran', diff[:8]))
+    print('pack: package outputs back as they were')
 
 
 # ------------------------------------------------------------------ upscale
@@ -206,6 +324,9 @@ if __name__ == '__main__':
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         grab(a[1] if len(a) > 1 else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                                     'dump', 'hd', 'src'))
+    elif a[:1] == ['pack'] and len(a) == 3:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        pack(*a[1:])
     elif a[:1] == ['upscale'] and len(a) == 4:
         upscale(*a[1:])
     else:

@@ -468,7 +468,7 @@ def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS + OVERCOME_IDS, need=AURA_I
         body2 += E.pel_record(path, r, S)
         notes.append('code: PEL u list 2 record %d, %s element %d' % (r['id'], path.split('\\')[-1], r['k']))
     conv, log = {'TEX': {}, 'EAN': {}, 'MRL': {}, 'MOD': {}}, []
-    E.resources(S, need, conv, log, {})
+    E.resources(S, need, conv, log, {}, {p: d for p, (t, d) in new.items() if t == E.T['EFL']})
     assert not [l for l in log if 'MISSING' in l or 'NOT converted' in l], (gid, log)
     notes += ['aura: ' + l for l in log if l.startswith('MODEL')]
     res = [(p, E.T[k], conv[k][p]) for k in ('TEX', 'EAN', 'MRL', 'MOD') for p in sorted(conv[k])]   # effect_set's load order

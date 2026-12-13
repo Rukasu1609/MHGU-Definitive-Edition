@@ -22,6 +22,7 @@
 #include "game.h"
 #include "util.h"
 #include "icons.h"
+#include "hd.h"
 
 enum { R0, R1, R2, R3, R4 };
 
@@ -48,6 +49,12 @@ static const struct { uint32_t w, h; const char *path; } s_atlas[ATLAS_N][2] = {
     { { 512, 1024, "mhgu_de\\itemicon_sd" },    /* GU's HD_cmn_icon size */
       { 1024, 2048, "mhgu_de\\itemicon_hd" } }, /* HD UI v4's */
 };
+/* the HD pack's upscaled art for the HD-size atlases (hd.c), used while an HD texture mod is installed */
+static const struct { const char *path, *file; } s_hd[ATLAS_N] = {
+    { "mhgu_de\\micon_hd_hd", "app:/nativeNX/mhgu_de/micon_hd_hd.tex" },
+    { "mhgu_de\\hudicon_hd_hd", "app:/nativeNX/mhgu_de/hudicon_hd_hd.tex" },
+    { "mhgu_de\\itemicon_hd_hd", "app:/nativeNX/mhgu_de/itemicon_hd_hd.tex" },
+};
 static void *s_tex[ATLAS_N][2];
 static uint8_t s_tried[ATLAS_N][2];
 static uint8_t s_pool[POOL][64];            /* entry copies: kept for good, sprites point at them */
@@ -65,8 +72,9 @@ static void *atlas(uint32_t set, const uint8_t *ref)
             s_tried[set][k] = 1;
             void *mgr = *(void **)MAIN(RES_MGR);
             res_get_t get = (*(res_get_t **)mgr)[0x30 / 4];
-            s_tex[set][k] = get(mgr, (void *)MAIN(DTI_RTEXTURE), s_atlas[set][k].path, 1);
-            logf("mhgu-de: icon atlas %s -> %x", s_atlas[set][k].path, (uint32_t)(uintptr_t)s_tex[set][k]);
+            const char *path = k == 1 && hd_on() && hd_file(s_hd[set].file) ? s_hd[set].path : s_atlas[set][k].path;
+            s_tex[set][k] = get(mgr, (void *)MAIN(DTI_RTEXTURE), path, 1);
+            logf("mhgu-de: icon atlas %s -> %x", path, (uint32_t)(uintptr_t)s_tex[set][k]);
         }
         uint8_t *t = s_tex[set][k];
         return t && FIELD(uint32_t, t, 0xdc) == w && FIELD(uint32_t, t, 0xe0) == h && FIELD(void *, t, 0xd0) ? t : 0;

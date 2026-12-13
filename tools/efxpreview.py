@@ -91,7 +91,7 @@ def load_4u(arc, efl_path):
     d4, log = S[(efl_path, E.T['EFL'])], []
     G = {(efl_path, E.T['EFL']): E.convert_efl(d4, log)}
     conv = {'TEX': {}, 'EAN': {}, 'MRL': {}, 'MOD': {}}
-    E.resources(S, set(E.efl_paths(d4)), conv, log, {})
+    E.resources(S, set(E.efl_paths(d4)), conv, log, {}, {efl_path: G[(efl_path, E.T['EFL'])]})
     for k, files in conv.items():
         for p, d in files.items(): G[(p, E.T[k])] = d
     return G
