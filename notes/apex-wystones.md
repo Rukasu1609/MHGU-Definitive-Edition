@@ -269,8 +269,9 @@ weakening, recharge cuts by hits while the monster is knocked out of Apex (modul
   (96.., 144) next to it (inferred: same shapes as the 24-unit ones).
 
 ### B3. Decisions for GU
-- Chosen like Hunter Arts: a Wystone selection linked to the hunter like gear, in a new Item Box menu entry "Manage
-  Wystones" (not inside GU's Hunter Arts screen). Proto Drive is left out (not choosable in 4U). A level per slot
+- Chosen like Hunter Arts: a Wystone selection linked to the hunter like gear, in an entry "Manage Wystones" of the
+  Item Box's Manage Equipment list (not inside GU's Hunter Arts screen; 4.0.0 .. 4.1.1 a tenth row of the Item Box
+  menu, moved for issue #80). Proto Drive is left out (not choosable in 4U). A level per slot
   (each slot picks its own Lv1 / Lv2; 4U shared one level).
 - Used from the item bar: the chosen stone(s) sit after the last pouch item, before the quest's fixed items (where the
   bar starts), never in the pouch, never consumed; a use plays the Whetstone motion (shortened), then the entry shows
@@ -304,6 +305,14 @@ weakening, recharge cuts by hits while the monster is knocked out of Apex (modul
   (element 15, 0x5c2610) and the cursor frame (cUIOListWindow 0x5c56e8) sit at the cursor row x the row spacing. The
   bottom help line: 0x714e34 -> 0x65e5bc(4, 1, 22, string) -> 0x6429a4 (cached by slot / string at help+0x54..0x5a),
   not for entries past 8.
+- Manage Equipment's list (C): 0x714b20 sets the sub-cursor (6 rows), 0x5c4108(menu, 3, 6) and the six row flags menu
+  +0xad..+0xb2 by entry (0x5c4160, then +0xae View Talismans off without talismans (0x148880), +0xb0 Kinsect Swap off
+  below 2 (0x142b5c(_, 0, 0x14))). Its update 0x718084 stores the cursor row to +0x84 (0x7180fc) and sets the help
+  line 0x714e34(box, 1) from +0x84 (the box caches what it set at +0x354..+0x35c and skips an unchanged text unless the
+  byte +0x360 is set); A switches on +0x84 (0x718168, `cmp #5; bhi`), refuses entries 1 and 3 by the same tests (SE
+  3), runs the entry's screen with +0x58 = 2; 0x720f28 brings the list back after a screen (cursor and rows kept, the
+  two flags set again). The six sub rows are coloured by those flags and the list's cursor (0x5c2140: [menu +0xb4]
+  vt+0x64, its vt+0x38).
 - The GUI is menu_left.gui (eng\GUI\04_lobby\common\menu_left in village\common_<lang>.arc). Its row objects 3, 4, 5,
   6, 9, 10, 11, 13, 31 are Anm_mesM_00..08 (32 instances; 31 is the last, probably added for the ninth row when GU
   added Provision Division), the sub rows 18..21, 29, 30 are Anm_mesS_00..05; 9 separator instances Pol_line00..08 at
@@ -327,58 +336,53 @@ weakening, recharge cuts by hits while the monster is knocked out of Apex (modul
   strings +0x104. The rows Anm_mesM_00..08 have 22 params each, the last ones in the file (0x435..0x44a), placed by
   their own PosY param (0, 36, .., 288), no keyframes. Pol_line00..08 are animation objects of the animation 'line'
   (11 objects, 9 sequences) that the instance Anm_line (12) plays.
-- gui_patch adds 7 instances (index 32 + k, s_add): the tenth row and line below, then the picker's right column
-  (four copies of Anm_mesS_00..03 chained after Anm_mesS_05, a copy of Anm_line_s after it), each insertion zero
-  padded to 16 bytes. Checked offline (host build of the module's gui_patch on GU's 7 languages and HD UI v4's
-  English): GU's instances, the tenth row and line decode as the one-row patch made them, the copies' params, tracks
-  and keys equal their sources'.
+- gui_patch adds 13 instances (index 32 + k, s_add), each insertion zero padded to 16 bytes: column 0's rows 6 and 7
+  (copies of Anm_mesS_05 one and two rows lower; the first is also Manage Equipment's seventh row), column 1's eight
+  rows (copies of the six, then Anm_mesS_05 + 1 and + 2 rows), chained after Anm_mesS_05, and three Anm_line_s copies
+  chained after it. Until 4.1.1 two more came first: the main menu's tenth row and line (copies of Anm_mesM_08 and
+  Anm_line). Checked offline (a host build of the module's gui_patch on GU's 7 languages, 2026-12-13): 32 -> 45
+  instances, GU's 32 unchanged but for the sibling links 30 -> 32 and 24 -> 42, each copy's params, PosY, track and
+  key as its source's.
 - gui_patch (slot 16 of each rGUI's own copy of the vtable, before GU's fixup: the hook gui_new at the factory's
   vptr store 0xb7f218 gives it; 0xb7f988's bytes, whose first 0x10 Switch Axe Amped checks (issue #70), stay GU's;
-  once per .gui load: a name test on the last instance first): menu_left with GU's
-  layout (32 instances, Anm_mesM_00 / 07 / 08 at 3 / 13 / 31, Anm_line at 12, 22 params each, PosY floats) gets
-  instance 32 = a copy of Anm_mesM_08 at PosY + 36 (the 08 - 07 spacing) and instance 33 = a copy of Anm_line at PosY
-  + 9 x 36: Anm_line plays 'line' sequence 0 (its SequenceId value 0xf4263 = line01), which shows Pol_line00 alone, so
-  the copy draws the line at the top of row 9; GU toggles Pol_line01..08 of Anm_line itself by code (cUIOListWindow
-  setCount 0x5c5500: list+0x80 = local object indexes 3..10 (0x1632914), shown while index < count), so no tenth
-  sequence or animation object is needed. Params go after the last param and instances after the last instance (no
-  existing index moves), the two PosY floats and names at the file's end (pool / string offsets are unbounded),
-  sibling links 31 -> 32 and 12 -> 33, the next ID + 2, every section offset past an insertion moved. Each new
-  instance also gets an instance track and its key, copies of its original's after the last track / key (counts
-  +0x3c, +0x40, +0x8c + 2). Every GU GUI file (394 checked) has exactly one instance track per instance (+0x8c of them
-  from track index +0x11c; in menu_left the 32 tracks of the file, keys 0..31): the cGUI build binds each to its
-  instance by ID (0x91aec0, 0xa34570) and the flow's start applies it (0x91bb58 -> 0xb349c0), setting the instance's
-  Execute (bit 3 of +0x54, setter 0xa33b5c, property "Execute", value 1); GU's code sets Execute on the instances it
-  creates itself (0x91b718). Issue #67 (4.0.0): without these tracks the tenth row stayed non-executing and drew no
-  text (cursor, help line and window right). Checked offline:
-  the same patch in Python and the module's C (host build) give identical bytes on GU's 7 languages and HD UI v4's
-  English, and every index of the patched file stays in its table. Another layout: a log line, the file untouched, no
-  entry.
+  once per .gui load: a name test on the last instance first): menu_left with GU's layout (32 instances, Anm_mesM_00 /
+  07 / 08 at 3 / 13 / 31, Anm_line at 12, the sub rows and Anm_line_s where s_layout names them, PosY floats) gets the
+  copies, each at its source's PosY + k x 36 (the Anm_mesM_08 - 07 spacing). Params go after the last param and
+  instances after the last instance (no existing index moves), the PosY floats and names at the file's end (pool /
+  string offsets are unbounded), the next ID + 13, every section offset past an insertion moved. Each new instance
+  also gets an instance track and its key, copies of its source's after the last track / key (counts +0x3c, +0x40,
+  +0x8c + 13). Every GU GUI file (394 checked) has exactly one instance track per instance (+0x8c of them from track
+  index +0x11c; in menu_left the 32 tracks of the file, keys 0..31): the cGUI build binds each to its instance by ID
+  (0x91aec0, 0xa34570) and the flow's start applies it (0x91bb58 -> 0xb349c0), setting the instance's Execute (bit 3
+  of +0x54, setter 0xa33b5c, property "Execute", value 1); GU's code sets Execute on the instances it creates itself
+  (0x91b718). Issue #67 (4.0.0): without these tracks the then tenth row stayed non-executing and drew no text
+  (cursor, help line and window right). Another layout: a log line, the file untouched, no entry.
 - The window background: list+0x6c = the descriptor's r3 = instance 1 Anm_Window_main (window_main.gui); setCount
   0x5c5500 -> 0x570468 -> 0x5460ec writes its +0xa4 (0xa368dc) = base + (count - 1) x 1.8, base its own value at init
-  (0x546124), so it grows linearly with ten rows (inferred: window_main.gui has no keyframed geometry, 2 bool tracks
+  (0x546124), so it grows linearly with the row count (inferred: window_main.gui has no keyframed geometry, 2 bool tracks
   only). Rows >= count are hidden (0x54533c).
-- wui_init (0x5c1d7c): a menu whose GUI has 34 instances gets 10 rows (rows table + instance 32) and a 9-entry line
-  table; wui_menu_setup puts list+0x60 back to GU's 8 lines, adds the entry to the village menu and shows instance 33
-  with ten village rows only.
-- uUIItemBox: the entry is the 7th of ten rows, all on screen. +0x70 keeps the ENTRY (wui_entry 0x714040: rows 0..5 ->
-  0..5, row 6 -> 9 = the Wystone entry, rows 7..9 -> GU's 6..8; wui_restore_a 0x713be8 / _b 0x7145dc map it back to
-  the cursor row), so GU's confirm (0x714154), its refusal of greyed entries 4..7 (0x7141a8, SE 3) and its help line
-  (0x714e34) see GU's entries; wui_grey (0x713cac) moves GU's greyed-row bytes menu+0xa4.. one row down from row 6
-  (the Wystone row enabled); wui_row writes the label on row 6, GU's labels one row lower and draws row 9's text and
-  colour itself (the loop 0x5c20b0 stops at a fixed 9 rows, 0x5c212c) using the element wui_init stores in s_rows[9]
-  (s_gui_n - 2). Pitfall: GU's fixed 9-entry row table 0x16328f0 read at [9] gives the next table 0x1632914's first
-  word 3 = row 0's instance (row 9's label landed on row 0). `grey[9]` / `g[9]` are menu+0xad, also the sub-list's
-  first row flag (0x5c4160 writes +0xad..+0xb2): harmless while row 9 exists only with Provision Division unlocked
-  (inferred). With Provision Division locked: 9 entries, rows 0..8.
-- Sub-list: confirm opens a 2-row sub-list (wui_open 0x71416c, MID_EXIT 0x714298; subtype 6, which GU's text switch
-  skips; texts wui_subtext 0x5c25cc; update wui_sub 0x7140fc in state 3 with +0x74 = 9, past GU's cases), one row per
-  slot with its stone's item name. A slot opens the picker in the same window (0x5c4108 with 8 rows): 2 columns x 8
+- The entry: the second of seven rows of Manage Equipment's list while menu_left is patched. wui_me_cursor (0x714b60)
+  and wui_me_list (0x714b88) give 0x714b20's sub-cursor and list 7 rows; +0x84 keeps GU's ENTRY (wui_me_entry
+  0x7180fc: row 0 -> 0, row 1 -> 6 = ours, rows 2..6 -> GU's 1..5), so GU's help line, refusals, screens and 0x720f28
+  see GU's entries; on our row wui_me_entry shows our help line and sets box +0x360, so GU writes its own again once
+  the cursor leaves. wui_subtext (0x5c25cc, past GU's texts) writes our label on row 1 and GU's labels (17, 18, 19,
+  222, 20, 21) one row lower, row 6 on the first copy (Anm_mesS_06) with the first line copy's line 0 above it, each
+  coloured by its entry's flag (ours enabled) and GU's highlight. Playtest 2026-12-13 (MHGU Recomp): GU's sub-cursor
+  reaches all seven rows, down and up, wrapping from row 6 to row 0, each row logged with its mapped entry; the slots
+  open from row 1 and B returns to the list on it. 4.0.0 .. 4.1.1: the entry was the 7th of ten rows of
+  the main menu (entry 9 in +0x70, hooks wui_init / menu_setup / count / entry / restore / grey / row / open), the row
+  and entry mhgu-sdk's Extended Equipment Box takes (issue #80).
+- Sub-list: A on our row opens a 2-row sub-list in the same window (wui_me_open 0x718168, MID_EXIT 0x7182d0 =
+  0x718084 returning 1; subtype 6, which GU's text switch skips; texts wui_subtext 0x5c25cc; update wui_sub 0x7140fc
+  in state 3 with +0x74 = 15, past GU's cases; not 9, a tenth main entry's, issue #80), one row per slot with its
+  stone's item name. A slot opens the picker in the same window (0x5c4108 with 8 rows): 2 columns x 8
   rows (the maintainer's choice after the 4 x 4 grid covered the screen, 2026-12-10), No Wystone then the 15 stones
   column by column. Up / down are the module's own (wrapping), not GU's sub-cursor: an earlier 5-row build never
   reached the fifth row through it, never settled. Left / right (pad 0x80 / 0x20, stick 0x80000 / 0x20000; up / down
   0x10 / 0x40 and 0x10000 / 0x40000: the cursor's direction table 0x162d0c0, rows 1, 2) change the column; confirm
   picks (the other slot's type is refused with GU's refusal SE 3, a greyed entry's, 0x7141a8 -> 0x714060, and a log
-  line), back returns to the slots, then to the top list.
+  line), back returns to the slots, then to Manage Equipment's list on our row (0x714b20 again; that frame ends at
+  wui_sub's MID_EXIT 0x714298, where GU's switch sends cases past 8, so 0x718084 does not take the same B).
 - Picker layout (C): the sub window Anm_Window_sub is window_main.gui, a 9-slice whose background Pol_Bg is 20 x 20
   scaled by the instance's SclX / SclY (corners and edges keep their size: ReferenceScale 1), so the window is 20 x SclX
   wide (11.5: 230 px) and the row height 20 x 1.8 = 36 px is its SclY step (setCount 0x5c5500 -> 0x570468: +0xa4 is
@@ -393,8 +397,8 @@ weakening, recharge cuts by hits while the monster is knocked out of Apex (modul
   list +0x58) on the cursor's column, colours each cell by the cursor cell (the copies take GU's first sub-row flag
   menu+0xad: 0x5c4160 gives the six the same byte, and +0xb3 / +0xb4 are no row flags), and every other frame restores
   GU's SclX / PosX and hides the copies. The window sits at Null_sub (element 15) PosY = menu +0xc0 + the main cursor
-  row x +0x58, set every frame at 0x5c2650 (0x545ac0): wui_subpos (mid hook 0x5c2640, s0) lifts it OUR_ROW (6) rows
-  while the picker is open, its top on the menu's first row. Playtest 4 (2026-12-10): looks right.
+  row x +0x58, set every frame at 0x5c2650 (0x545ac0): wui_subpos (mid hook 0x5c2640, s0) lifts it by the main cursor
+  row (5, Manage Equipment) while the picker is open, its top on the menu's first row. Playtest 4 (2026-12-10): looks right.
 - Help line: the highlighted stone's item description, own text on the entry and on "No Wystone": GU's help object =
   object 4 of 0x55d2b4([0x1899458], 0) (0x65e5bc), its text setter vt+0x64 (0x6429a4's), its cache +0x54 (u8) /
   +0x56 (u16) cleared so GU's next help text goes through (inferred).
@@ -405,8 +409,7 @@ weakening, recharge cuts by hits while the monster is knocked out of Apex (modul
 - Options not taken: GU's item window (i_box.gui list + detail pane, data source not traced) and the Hunter Arts screen
   (menu_style.gui; many accessors, style-dependent slot counts); a scrolling 9-row menu (the scroll hooks wui_panel
   0x5c2610 / wui_frame 0x5c5700 are gone).
-- Open (inferred / not verified): that the menu's open animation leaves instance 33's visibility as wui_menu_setup set
-  it; that cGUI+0x298 is the instance count (icons.c reads it so).
+- Open (inferred / not verified): that cGUI+0x298 is the instance count (icons.c reads it so).
 
 ### B6. Item bar, use and timers (module/wystone.c)
 #### GU's item bar
@@ -541,9 +544,8 @@ were replaced. Counts from dump/gu/ghidra/functions.tsv; runs per town load / fr
 | wystone_whet_* | the Whetstone action (case of 0x2cbfcc) | action 90 only | 0 | during a use |
 | wystone_dmg_m / _s, brace, status | 0x1769f8 / 0x17394c (132 B), 0x178b00 (408 B), 0x9d8b4 (80 B, 94) | hits / damage | 0 | per hit |
 | gui_new | 0xb7f218 in the rGUI factory 0xb7f1d4 (vptr store; gui_patch runs from the vtable copy) | each rGUI created | one per GUI loaded (a name test) | 0 |
-| wui_init | 0x5c1ce0 cUIOLeftMenu init | a left menu's creation | 0 | 0 |
-| wui_row / wui_subtext | 0x5c1fa4 left-menu draw (7840 B, 1) | rows / sub-list texts | 0 | 1 per open left menu |
-| wui_menu_setup / count / entry / restore_* / grey / open / sub | 0x5c3fac, 0x714598, 0x713b74.., 0x713db8 | the box | 0 | box only |
+| wui_subtext / wui_subpos | 0x5c1fa4 left-menu draw (7840 B, 1) | sub-list texts, window | 0 | 1 per open left menu |
+| wui_me_cursor / list, wui_me_entry / open, wui_sub | 0x714b20, 0x718084 (Manage Equipment), 0x713db8 | the box | 0 | box only |
 
 Also possibly costly at loads (another area): `quest_award_star` 0x3b87ec sits in a loop of ~1500 quests per call
 (when it is called: not traced). Measure town -> town on the Recomp with MHGU_JIT=0 and MHGU_INTERP_STATS=1 against
@@ -590,13 +592,14 @@ quest hooks:
   board and tour placements as before; the frames lost per 5 s window at loading screens stay within noise.
 
 ### B9. Expected behaviour and logs
-- Item Box (village): ten rows on screen, "Manage Wystones" the 7th (after Manage Equipment), separator lines under
-  every row; Equipment Set, Change Style/Arts and Provision Division one row lower, each opening its own screen; a
-  greyed entry still greyed on its new row. Help line: "Choose the Wystones you take on quests." Log (once per
-  menu_left load): `wystone ui: menu_left patched: 32 -> 34 instances, 1099 -> 1143 params, row 32 at y 324, line 33
-  at y 324, 29808 -> 30864 bytes` and `wystone ui: frenzy package installed ...`. Without the frenzy package: GU's 9
-  rows, no entry (`... missing: the Item Box entry hidden`); with another UI mod's layout: `menu_left has another
-  layout ...`, GU's rows.
+- Item Box (village): GU's nine rows; Manage Equipment's list has seven rows, "Manage Wystones" the second (after
+  Select Equip.), View Talismans .. Sell Equipment one row lower, each opening its own screen, View Talismans / Kinsect
+  Swap greyed and refused (SE 3) as in GU. Help line on ours: "Choose the Wystones you take on quests." B on the slots
+  returns to that list on Manage Wystones. Log (once per menu_left load): `wystone ui: menu_left patched: 32 -> 45
+  instances, 1099 -> 1385 params, picker rows 32..41, lines 42..44, 29808 -> 36640 bytes` and `wystone ui: frenzy
+  package installed ...`; per cursor move in that list `wystone ui: manage equipment row r = entry e`. Without the
+  frenzy package: GU's six rows, no entry (`... missing: the Manage Wystones entry hidden`); with another UI mod's
+  layout: `menu_left has another layout ...`, GU's rows.
 - Menu: `wystone ui: open (slots t0 / t1)`, `wystone ui: slot k = type t level l`, `... is the other slot's`, `wystone
   ui: picker row r: cursor rows 5, total 5, page 0 of 1, count 5`.
 - Quest: `wystone: hunter X: stones t0 Lvl0 / t1 Lvl1`; the first time each stone is on screen and at each state change

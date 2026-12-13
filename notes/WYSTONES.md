@@ -64,7 +64,7 @@ value: the maintainer tunes them, and they live in one table in `module/wystone.
 
 ## Choosing and using stones
 
-As in 4U: two slots, picked before the quest from the Wystone entry of the Item Box menu (`module/wystone_ui.c`),
+As in 4U: two slots, picked before the quest from Item Box > Manage Equipment > Manage Wystones (`module/wystone_ui.c`),
 never the same stone twice. The picker is a 4 × 4 grid: No Wystone and the 15 stones. At quest start they become
 fixed item-bar entries, and using one plays the Whetstone motion. A stone is usable when it is neither active nor
 recharging.

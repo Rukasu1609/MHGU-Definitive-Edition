@@ -1,4 +1,4 @@
-/* wystone_ui.c: the Wystone selection as an entry of GU's Item Box menu (notes/apex-wystones.md "Wystone selection UI"
+/* wystone_ui.c: the Wystone selection as an entry of the Item Box's Manage Equipment list (notes/apex-wystones.md "Wystone selection UI"
  * and "The Item Box menu"). C = read in code / data, S = strong, G = guess. GU = MHGU 1.4 main offsets.
  *
  * GU's Item Box menu (C): uUIItemBox (ctor 0x712584, update vt9 0x713db8) owns a cUIOLeftMenu (object 0, a
@@ -15,27 +15,29 @@
  * slot, 0x55bac0 resolves it to the char * that 0x547564 sets, 0x545630 shows the element). The sub-list window
  * (element 15) and the cursor frame (cUIOListWindow 0x5c56e8) sit at the cursor row x the row spacing.
  *
- * Ours: the 7th of ten rows (after Manage Equipment), all on screen, only while the frenzy package is installed (its
- * first frenzy arc, the package that brings the stones) and menu_left.gui has GU's layout (else GU's rows as
- * shipped, no entry). menu_left has 9 row instances: gui_patch adds a tenth (a copy of Anm_mesM_08, one row spacing
- * lower) and a tenth separator line (a copy of the Anm_line instance, which plays the one-line sequence 0, nine
- * rows lower) to the loaded file before GU's fixup, in a larger copy from the resource's allocator (notes "1. Ten
- * rows at once"). wui_init gives such a menu ten rows (its list descriptor), wui_menu_setup one more entry in the
- * village menu, GU's 8 lines and our line with ten rows only; the window background grows by GU's own rule (its
- * instance 1 +0xa4 = base + (count - 1) x 1.8, cUIOListWindow 0x5c5500, C). The box keeps the ENTRY in +0x70
- * (row 6 = ours = 9, rows 7..9 = GU's 6..8; wui_entry, wui_restore_a / _b map it back to the cursor row), so GU's
- * confirm, greyed-entry refusal and help line see GU's entries; wui_grey moves GU's greyed rows, wui_row writes our
- * label and GU's labels one row lower and draws the tenth row the loop (fixed 0..8) leaves out. Confirming ours
- * opens a sub-list (subtype 6, which GU's text switch skips) of two rows, one per slot, showing the slot's stone; A
- * on a slot opens a picker in the same window, twice as wide (its SclX x 2) and moved up: the 2 x 8 grid below,
- * column 0 on GU's six sub rows and two copies, column 1 on gui_patch's copies; left / right change the column; A
- * picks (a type the other slot holds is refused with GU's refusal SE 3: 4U never equips one type twice), B goes
- * back to the slots, B there back to the top list. The bottom help line shows the highlighted stone's item
- * description (our own text on the entry and on "No Wystone"): GU's help object (the UI manager
- * [0x1899458] -> 0x55d2b4(_, 0) -> object 4, 0x65e5bc) takes it through its text setter vt+0x64 (0x6429a4's), and its
- * cache (+0x54 / +0x56) is cleared so GU's next help text is set again. Names and descriptions are the appended
- * items' itemData strings (items.c wystone_ui_items). Each change is written to the character at once (saved with
- * it, like gear). Village box (mode 0) only.
+ * Ours: the second of seven rows of GU's Manage Equipment list (between Select Equip. and View Talismans; issue #80:
+ * a tenth main-menu row took the spot another mod's entry uses), only while the frenzy package is installed (its first
+ * frenzy arc, the package that brings the stones) and menu_left.gui has GU's layout (else GU's six rows, no entry).
+ * Manage Equipment (C): 0x714b20 opens it (the sub-cursor +0x150 with 6 rows, 0x5c4108(menu, 3, 6), the row flags
+ * menu +0xad.. by GU's entry, +0xae View Talismans and +0xb0 Kinsect Swap greyed by their conditions); 0x718084
+ * updates it (the cursor row to +0x84 at 0x7180fc, then the help line 0x714e34(box, 1) from +0x84; A: switch(+0x84)
+ * 0..5, `cmp #5; bhi` past them; B: the top menu); 0x720f28 brings it back after a sub-screen (cursor and rows kept);
+ * 0x5c23e4 writes its labels, Lb_ItemBoxMsg 17, 18, 19, 222, 20, 21. gui_patch adds copies of GU's sub rows to the
+ * loaded menu_left before GU's fixup, in a larger copy from the resource's allocator: the list's seventh row is the
+ * first (Anm_mesS_06, one row below Anm_mesS_05), the line above it the first line copy's line 0. wui_me_cursor /
+ * wui_me_list give the list seven rows; +0x84 keeps GU's ENTRY (wui_me_entry: row 1 = ours = 6, rows 2..6 = GU's
+ * 1..5), so GU's confirm, refusals, help line and sub-screens see GU's entries; wui_subtext writes our label and GU's
+ * labels one row lower with their flags and the highlight. A on ours (wui_me_open) opens a sub-list (subtype 6,
+ * which GU's text switch skips) of two rows in the same window, one per slot, showing the slot's stone; A on a slot
+ * opens a picker in the same window, twice as wide (its SclX x 2) and moved up: the 2 x 8 grid below, column 0 on
+ * GU's six sub rows and two copies, column 1 on gui_patch's copies; left / right change the column; A picks (a type
+ * the other slot holds is refused with GU's refusal SE 3: 4U never equips one type twice), B goes back to the slots,
+ * B there back to Manage Equipment's list (0x714b20 again), the cursor on our row. The bottom help line shows the
+ * highlighted stone's item description (our own text on the entry and on "No Wystone"): GU's help object (the UI
+ * manager [0x1899458] -> 0x55d2b4(_, 0) -> object 4, 0x65e5bc) takes it through its text setter vt+0x64 (0x6429a4's),
+ * and its cache (+0x54 / +0x56) is cleared so GU's next help text is set again. Names and descriptions are the
+ * appended items' itemData strings (items.c wystone_ui_items). Each change is written to the character at once (saved
+ * with it, like gear). Village box (mode 0) only.
  *
  * The selection (sUserInfo reserved block, notes/save-store.md): +0x3694 / +0x3695 the slot types (4U types 1..4),
  * +0x3696 / +0x3697 their levels (1 / 2) before the Wystone rework (WYSTONES.md: no levels; now unread); a type of 0 =
@@ -46,7 +48,8 @@
  * (Anm_mesS_00..05, 36 px apart) and two copies of Anm_mesS_05 one and two rows lower; column 1 is eight copies one
  * window width further right; the lines past GU's five are copies of Anm_line_s five rows lower. Up / down are ours
  * (GU's sub-cursor never reached a fifth row in an earlier build, notes "Not settled"), and the sub window (Null_sub,
- * element 15) sits six rows higher while the picker is open, its top on the menu's first row (wui_subpos). */
+ * element 15) sits the main cursor's row higher while the picker is open, its top on the menu's first row
+ * (wui_subpos). */
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
@@ -63,11 +66,13 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define PAD_REPEAT  0x6c34
 #define BTN_OK      0x2000       /* 0x718084: confirm */
 #define BTN_BACK    0x4000       /* 0x718084: back */
-#define PROVISION   0x18581c8u   /* the object 0x191688 asks (GOT 0x1838d98): 1 = Provision Division unlocked */
 #define MSG_SLOT    22           /* Lb_ItemBoxMsg's message slot (0x5c20c4) */
 #define SE_REFUSE   3            /* GU's refusal of a greyed Item Box entry (0x7141a8 -> 0x714060) */
-#define OUR_ROW     6            /* ours: the 7th of 10 rows, after Manage Equipment */
-#define OUR_ENTRY   9            /* box +0x70 on our row: past GU's entries 0..8 (their cases skip it) */
+#define ME_CASE     5            /* box +0x74: Manage Equipment's case (0x7141b4) */
+#define ME_SUBTYPE  3            /* menu +0x9c: its list (0x714b20) */
+#define ME_ROWS     7            /* its rows with ours (GU's 6) */
+#define ME_OUR_ROW  1            /* ours: the second, after Select Equip. */
+#define ME_OUR_ENTRY 6           /* box +0x84 on our row: past GU's entries 0..5 (0x718084's `cmp #5; bhi` skips it) */
 #define LIST_LINES  0x60         /* cUIOListWindow: the separator lines it shows / hides (0x5c5578) */
 #define GUI_LIST_N  0x298        /* cGUI: its instance count (0x5460ec) */
 #define RES_ALLOC   0x50         /* rGUI vt: allocate (0xb81274), free (0xb812a4), as rGUI_vt15 0xb7f77c frees */
@@ -96,19 +101,18 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define GU_INSTS    32           /* menu_left's instances (GU's, HD UI v4's) */
 #define LINE_INST   12           /* Anm_line, the separator lines' animation (list +0x7c) */
 #define NONE        0xffffffffu
-#define OUR_CASE    9            /* +0x74 while our sub-list is open: past GU's cases 0..8 (their bhi skips it) */
+#define OUR_CASE    15           /* +0x74 while our sub-list is open: past GU's cases 0..8 (their bhi skips it); not 9,
+                                  * the case of a tenth main-menu entry (another mod's, issue #80) */
 #define OUR_SUBTYPE 6            /* +0x9c: GU's subtypes are 1..5 (0x5c22d8) */
 #define GRID_ROWS   8            /* the picker's grid (header) */
 #define GRID_COLS   2
 #define SUB_ROWS    6            /* GU's sub rows */
 #define LINE_ROWS   5            /* a line copy's offset: GU's lines end between rows 4 and 5 */
-#define ADD_N       15           /* the instances gui_patch adds (s_add) */
-#define ROW9_INST   GU_INSTS          /* its copies: the tenth row, */
-#define LINE9_INST  (GU_INSTS + 1)    /* the tenth line, */
-#define COL0_INST   (GU_INSTS + 2)    /* column 0's rows 6, 7, */
-#define COL1_INST   (GU_INSTS + 4)    /* column 1's rows 0..7, */
-#define COL0_LINE   (GU_INSTS + 12)   /* column 0's lines past GU's, */
-#define COL1_LINE   (GU_INSTS + 13)   /* column 1's lines (GU's five, then the rest) */
+#define ADD_N       13           /* the instances gui_patch adds (s_add) */
+#define COL0_INST   GU_INSTS          /* its copies: column 0's rows 6, 7 (row 6 also Manage Equipment's seventh), */
+#define COL1_INST   (GU_INSTS + 2)    /* column 1's rows 0..7, */
+#define COL0_LINE   (GU_INSTS + 10)   /* column 0's lines past GU's, */
+#define COL1_LINE   (GU_INSTS + 11)   /* column 1's lines (GU's five, then the rest) */
 #define BTN_UP      0x10010u     /* d-pad / stick up (the cursor table 0x162d0c0 row 1) */
 #define BTN_DOWN    0x40040u
 #define WINDOW_UNIT 20.0f        /* window_main.gui: Pol_Bg's Size 20 x 20, scaled by the instance's SclX / SclY */
@@ -125,7 +129,6 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define HELP_CACHE  0x54         /* u8 slot, u16 string, u16 at +0x56: the last text 0x6429a4 set */
 #define FRENZY_ARC  "app:/nativeNX/arc/enemy/em001_15.arc"
 
-typedef uint32_t (*provision_t)(void *);
 typedef void (*cursor_setup_t)(void *cursor, uint32_t rows, uint32_t cols, uint32_t z);
 typedef void (*cursor_mode_t)(void *cursor, uint32_t mode);
 typedef void (*cursor_move_t)(void *cursor, uint32_t buttons);
@@ -133,7 +136,7 @@ typedef void *(*ui_obj_t)(void *unit, uint32_t index);
 typedef void (*menu_sub_t)(void *menu, uint32_t subtype, uint32_t rows);
 typedef void (*menu_sub_flags_t)(void *menu, uint32_t on);
 typedef void (*se_t)(uint32_t z, uint32_t se);
-typedef void (*box_top_t)(void *box);
+typedef void (*box_fn_t)(void *box);
 typedef void (*msg_set_t)(void *menu, uint32_t elem, uint32_t a, uint32_t b, uint32_t slot, uint32_t str);
 typedef void (*gui_text_t)(void *gui, uint32_t elem, uint32_t a, const char *text);
 typedef void (*gui_show_t)(void *gui, uint32_t elem, uint32_t a, uint32_t on);
@@ -146,7 +149,6 @@ typedef float (*gui_getf_t)(void *gui, uint32_t elem);
 #define gui_get_x      FN(gui_getf_t, 0x545a78)
 #define gui_set_sclx   FN(gui_setf_t, 0x54606c)          /* SclX, +0xa0 (0xa368b0); GU never calls it in its menus */
 #define gui_get_sclx   FN(gui_getf_t, 0x5460a4)
-#define provision_open FN(provision_t, 0x191688)
 #define ui_mgr         FN(ui_mgr_t, 0x55d2b4)
 #define fs_entry_type  FN(fs_entry_type_t, 0x13f049c)   /* nn::fs::GetEntryType (port.c) */
 typedef void (*row_show_t)(void *gui, uint32_t elem, uint32_t on);
@@ -162,7 +164,7 @@ typedef void (*ui_colour_t)(void *menu, uint32_t elem, uint32_t a, uint32_t colo
 #define menu_sub       FN(menu_sub_t, 0x5c4108)
 #define menu_sub_flags FN(menu_sub_flags_t, 0x5c4160)
 #define play_se        FN(se_t, 0x54f260)
-#define box_top        FN(box_top_t, 0x714598)
+#define me_open        FN(box_fn_t, 0x714b20)            /* Manage Equipment's list (case 5) */
 #define msg_set        FN(msg_set_t, 0x56fc58)
 #define gui_text       FN(gui_text_t, 0x547564)
 #define gui_show       FN(gui_show_t, 0x545630)
@@ -191,9 +193,9 @@ static const uint8_t s_order[WYSTONE_TYPES] = {
 };
 _Static_assert(GRID_ROWS * GRID_COLS == WYSTONE_TYPES + 1, "a cell per stone and No Wystone");
 static const uint8_t s_sub_elem[SUB_ROWS] = { 18, 19, 20, 21, 29, 30 };   /* the sub-list rows (0x5c22d8) */
+static const uint8_t s_me_label[SUB_ROWS] = { 17, 18, 19, 222, 20, 21 };  /* Manage Equipment's, by GU's entry (0x5c23e4) */
 
 static uint32_t s_lang;          /* items.c LANGS index */
-static uint32_t s_count;         /* menu entries with ours (GU's count + 1), 0 = no entry */
 static uint32_t s_gui_n;         /* menu_left's instances once patched (gui_patch), 0 = not patched */
 static int s_pick = -1;          /* the slot the picker edits, -1 = the slot list */
 static int s_row, s_col;         /* the picker's cursor cell */
@@ -221,7 +223,7 @@ static int frenzy_installed(void)
     uint32_t type = 0;
     if (!s_state) {
         s_state = !fs_entry_type(&type, FRENZY_ARC) && type == 1 ? 1 : 2;
-        logf("wystone ui: frenzy package %s: the Item Box entry %s", s_state == 1 ? "installed" : "missing",
+        logf("wystone ui: frenzy package %s: the Manage Wystones entry %s", s_state == 1 ? "installed" : "missing",
              s_state == 1 ? "shown" : "hidden");
     }
     return s_state == 1;
@@ -351,8 +353,6 @@ static void gui_insert(uint8_t *out, uint32_t *size, uint32_t at, const uint8_t 
  * name), its sibling link from instance link (a copy's index when that one is a copy), its PosY rows main-menu rows
  * lower (0: its own); the picker columns' PosX is set at run time (wui_subtext, the window's width) */
 static const struct { uint8_t src, link, rows; char name[12]; } s_add[ADD_N] = {
-    { 31, 31, 1, "Anm_mesM_09" },                 /* the tenth row (Anm_mesM_08's copy) */
-    { LINE_INST, LINE_INST, 9, "Anm_line_09" },   /* the tenth line (Anm_line plays the one-line sequence 0) */
     /* the picker's rows: column 0's 6 and 7 (Anm_mesS_05 one and two rows lower), column 1's 0..7, chained after
      * mesS_05 */
     { 30, 30, 1, "Anm_mesS_06" }, { 30, COL0_INST, 2, "Anm_mesS_07" },
@@ -466,9 +466,8 @@ static void gui_patch(uint8_t *res)
     ((void (*)(void *, void *))(*(uint32_t **)res)[RES_FREE / 4])(res, f);
     FIELD(uint8_t *, res, 0x64) = out;
     s_gui_n = n + ADD_N;
-    logf("wystone ui: menu_left patched: %u -> %u instances, %u -> %u params, row %u, line %u, picker rows %u..%u, "
-         "lines %u..%u, %u -> %u bytes", n, n + ADD_N, P, P + np, ROW9_INST, LINE9_INST, COL0_INST, COL1_INST + 7,
-         COL0_LINE, COL1_LINE + 1, G32(f, 8), size);
+    logf("wystone ui: menu_left patched: %u -> %u instances, %u -> %u params, picker rows %u..%u, lines %u..%u, "
+         "%u -> %u bytes", n, n + ADD_N, P, P + np, COL0_INST, COL1_INST + 7, COL0_LINE, COL1_LINE + 1, G32(f, 8), size);
 }
 
 /* The fixup runs once per .gui load, and a hook inside it kept the whole 4.7 KB function in MHGU Recomp's interpreter:
@@ -507,118 +506,76 @@ int gui_new_c(uint32_t *regs)
     return 0;
 }
 
-static int row2entry(uint32_t r) { return r < OUR_ROW ? (int)r : r == OUR_ROW ? OUR_ENTRY : (int)r - 1; }
-static uint32_t entry2row(uint32_t e) { return e == OUR_ENTRY ? OUR_ROW : e < OUR_ROW ? e : e + 1; }
-
-/* the menu's GUI got our two instances (gui_patch) */
-static int ten(const uint8_t *menu)
+/* the menu's GUI got gui_patch's instances */
+static int patched(const uint8_t *menu)
 {
     const uint8_t *gui = FIELD(const uint8_t *, menu, 0x24);
     return s_gui_n && gui && FIELD(uint32_t, gui, GUI_LIST_N) == s_gui_n;
 }
 
-/* 0x5c1d7c (cUIOLeftMenu init 0x5c1ce0 at its list descriptor 0x5c4cb4(desc, 9 rows, .., [sp] rows, [sp+0xc]
- * lines), r4 the menu): a patched GUI gets ten rows */
-int wui_init_c(uint32_t *regs)
+/* Manage Equipment's row r -> GU's entry: ours ME_OUR_ENTRY, GU's from row 2 one row lower */
+static uint32_t me_entry(uint32_t r) { return r < ME_OUR_ROW ? r : r == ME_OUR_ROW ? ME_OUR_ENTRY : r - 1; }
+
+/* 0x714b60 (Manage Equipment's open 0x714b20 at its sub-cursor setup 0x54edec(box +0x150, r1 rows, 1, 0), r4 the box)
+ * and 0x714b88 (at its list 0x5c4108(r0 the menu, 3, r2 rows)): seven rows with a patched menu_left */
+int wui_me_cursor_c(uint32_t *regs)
 {
-    static uint32_t s_rows[10];
-    static const uint32_t s_lines[9] = { 3, 4, 5, 6, 7, 8, 9, 10, 10 };   /* GU's 8 (0x1632914); list+0x60 = 8 */
-    if (!ten((uint8_t *)regs[R4])) return 0;
-    const uint32_t *gu = (const uint32_t *)regs[8];
-    for (int i = 0; i < 9; i++) s_rows[i] = gu[i];
-    s_rows[9] = ROW9_INST;
-    regs[R1] = 10;
-    regs[8] = (uint32_t)(uintptr_t)s_rows;
-    regs[8 + 3] = (uint32_t)(uintptr_t)s_lines;
+    if (patched(ui_obj((void *)regs[R4], 0))) regs[R1] = ME_ROWS;
     return 0;
 }
 
-/* 0x5c3fac (cUIOLeftMenu setup: r0 menu, r1 type, r2 entries): our entry in the village menu; GU's 8 lines; the
- * tenth line shown with ten village rows only */
-int wui_menu_setup_c(uint32_t *regs)
+int wui_me_list_c(uint32_t *regs)
 {
-    uint8_t *menu = (uint8_t *)regs[R0];
-    if (!ten(menu)) return 0;
-    FIELD(uint32_t, menu, LIST_LINES) = 8;
-    if (regs[R1] == 0) {
-        s_count = regs[R2] + 1;
-        regs[R2] = s_count;
-    }
-    row_show(FIELD(void *, menu, 0x24), LINE9_INST, regs[R1] == 0 && regs[R2] >= 10);
+    if (patched((const uint8_t *)regs[R0])) regs[R2] = ME_ROWS;
     return 0;
 }
 
-/* 0x7145d4 (0x714598, the box's top cursor, r4 the box, r5 GU's entry count): one more entry */
-int wui_count_c(uint32_t *regs)
+/* 0x7180fc (0x718084 stores the cursor row r0 to +0x84, r5 the box): +0x84 keeps GU's entry, so the help line
+ * 0x714e34(box, 1) that follows, GU's refusals and sub-screens see GU's entries; our row shows our help line and sets
+ * +0x360, without which 0x714e34 skips the text it set last (GU's own back once the cursor leaves our row) */
+int wui_me_entry_c(uint32_t *regs)
 {
-    if (FIELD(uint32_t, regs[R4], 0x3c) != 0 || !s_count) return 0;
-    s_count = regs[R5] + 1;
-    regs[R5]++;
+    static uint32_t s_last = NONE;
+    uint8_t *box = (uint8_t *)regs[R5];
+    if (!patched(ui_obj(box, 0))) return 0;
+    if (regs[R0] != s_last) logf("wystone ui: manage equipment row %u = entry %u", regs[R0], me_entry(regs[R0]));
+    s_last = regs[R0];
+    regs[R0] = me_entry(regs[R0]);
+    if (regs[R0] == ME_OUR_ENTRY) {
+        help(s_text[s_lang].entry_help);
+        box[0x360] = 1;
+    } else if (s_help == s_text[s_lang].entry_help) s_help = 0;     /* GU's again */
     return 0;
 }
 
-/* 0x714040 (the box's state 1 after the cursor moved: r0 the cursor row, stored to +0x70): +0x70 keeps the entry */
-int wui_entry_c(uint32_t *regs)
-{
-    if (s_count && FIELD(uint32_t, regs[R4], 0x3c) == 0) regs[R0] = (uint32_t)row2entry(regs[R0]);
-    return 0;
-}
-
-/* the cursor row back from +0x70 (0x713be8 in the box setup, r5 the box; 0x7145dc in 0x714598, r4 the box): GU's
- * two loads, the entry mapped to its row (MID_EXIT past them) */
-static int restore(uint32_t *regs, const uint8_t *box)
-{
-    uint32_t e = FIELD(uint16_t, box, 0x70);
-    regs[R0] = box[0x13a];
-    regs[R1] = s_count && FIELD(uint32_t, box, 0x3c) == 0 ? entry2row(e) : e;
-    return 1;
-}
-int wui_restore_a_c(uint32_t *regs) { return restore(regs, (const uint8_t *)regs[R5]); }   /* -> 0x713bf0 */
-int wui_restore_b_c(uint32_t *regs) { return restore(regs, (const uint8_t *)regs[R4]); }   /* -> 0x7145e4 */
-
-/* 0x713cac (the box setup's greyed rows, menu +0xa4.. one byte per row; r4 = menu +0xa8): GU's two stores, then our
- * row 6 enabled and GU's rows 6..8 one lower (MID_EXIT 0x713cb4) */
-int wui_grey_c(uint32_t *regs)
-{
-    uint8_t *g = (uint8_t *)regs[R4] - 4;
-    g[5] = (uint8_t)regs[R1], g[8] = (uint8_t)regs[R0];
-    if (s_count)
-        for (int r = 9; r >= (int)OUR_ROW; r--) g[r] = r == (int)OUR_ROW ? 1 : g[r - 1];
-    return 1;
-}
-
-/* 0x5c20f8 (the menu's row loop 0..8 past a row's text, r4 row, r5 element, r6 GU's 9 rows 0x16328f0, r7 the greyed
- * bytes, r8 menu, r9 the highlighted row, r10 the message slot, r11 the labels): our row 6, GU's rows 6..8 one lower,
- * the tenth row (past the loop's fixed 9), the help line on our row */
-HI_ENTRY(wui_row)
-{
-    uint8_t *menu = (uint8_t *)hi[2];
-    const uint8_t *labels = (const uint8_t *)hi[5], *grey = (const uint8_t *)hi[1];
-    uint32_t row = regs[R4], hl = hi[3];
-    if (!s_count || FIELD(uint32_t, menu, 0x98) != 0) return 0;
-    if (row == OUR_ROW && row < s_count) set_text(menu, regs[R5], s_text[s_lang].entry);
-    else if (row > OUR_ROW && row < s_count) msg_set(menu, regs[R5], 1, 1, hi[4], labels[row - 1]);
-    if (row == 8 && s_count > 9) {
-        uint32_t e9 = ROW9_INST;        /* our row instance (wui_init); r6's table has 9 rows, its [9] is row 0's 3 */
-        msg_set(menu, e9, 1, 1, hi[4], labels[8]);
-        ui_colour(menu, e9, 1, row_colour(grey[9], hl == 9, 0, 0));
-    }
-    if (row == 0) {
-        if (hl == OUR_ROW && !FIELD(uint32_t, menu, 0x9c)) help(s_text[s_lang].entry_help);   /* no sub-list open */
-        else if (s_help == s_text[s_lang].entry_help) s_help = 0;                          /* GU's again */
-    }
-    return 0;
-}
-
-/* the line copy l (COL0_LINE.., its base row b): line k between rows b + k and b + k + 1, as GU shows its own */
-static void line_show(void *gui, const uint8_t *list, uint32_t l, uint32_t b, int on)
+/* the line copy l (COL0_LINE.., its base row b): line k between rows b + k and b + k + 1, as GU shows its own, in a
+ * list of n rows */
+static void line_show(void *gui, const uint8_t *list, uint32_t l, uint32_t b, uint32_t n)
 {
     for (uint32_t k = 0; k < FIELD(uint32_t, list, LIST_LINES); k++)
-        gui_show(gui, l, FIELD(uint32_t *, list, LIST_LINE_OBJ)[k], on && b + k + 1 < GRID_ROWS);
+        gui_show(gui, l, FIELD(uint32_t *, list, LIST_LINE_OBJ)[k], b + k + 1 < n);
 }
 
-/* 0x5c25cc (the menu's sub-list texts done, r8 the menu; every frame, any sub-list or none): our sub-list's rows; the
- * picker's window GRID_COLS wide with its cells (GU's sub rows and gui_patch's copies, column 1 one window width to
+/* Manage Equipment's seven rows (GU wrote rows 0..5): our label on row 1, GU's labels from row 2 one row lower (row 6
+ * on column 0's first copy, its line on the first line copy), each coloured by GU's flag of its entry (ours enabled)
+ * and the highlight GU takes from the list's cursor (0x5c2140: list vt+0x64, its vt+0x38) */
+static void me_rows(uint8_t *menu, void *gui, uint8_t *list)
+{
+    void *cur = ((void *(*)(void *))(*(uint32_t **)list)[0x64 / 4])(list);
+    uint32_t hl = cur ? ((uint32_t (*)(void *))(*(uint32_t **)cur)[0x38 / 4])(cur) : NONE;
+    for (uint32_t r = ME_OUR_ROW; r < ME_ROWS; r++) {
+        uint32_t i = r < SUB_ROWS ? s_sub_elem[r] : COL0_INST, e = me_entry(r);
+        if (e == ME_OUR_ENTRY) set_text(menu, i, s_text[s_lang].entry);
+        else msg_set(menu, i, 1, 1, MSG_SLOT, s_me_label[e]);
+        ui_colour(menu, i, 1, row_colour(e == ME_OUR_ENTRY ? 1 : menu[0xad + e], hl == r, 0, 0));
+    }
+    row_show(gui, COL0_INST, 1);
+    row_show(gui, COL0_LINE, 1);
+    line_show(gui, list, COL0_LINE, LINE_ROWS, ME_ROWS);
+}
+
+/* 0x5c25cc (the menu's sub-list texts done, r8 the menu; every frame, any sub-list or none): Manage Equipment's
+ * seven rows; our sub-list's rows; the picker's window GRID_COLS wide with its cells (GU's sub rows and gui_patch's copies, column 1 one window width to
  * the right, the lines past GU's, the cursor frame on the cursor's column, each cell coloured by the cursor cell);
  * any other time GU's width and cursor frame back and the copies hidden */
 HI_ENTRY(wui_subtext)
@@ -627,7 +584,7 @@ HI_ENTRY(wui_subtext)
     void *gui = FIELD(void *, menu, 0x24);
     int ours = FIELD(uint32_t, menu, 0x98) == 0 && FIELD(uint32_t, menu, 0x9c) == OUR_SUBTYPE;
     (void)regs;
-    if (!ten(menu) || !list) return 0;
+    if (!patched(menu) || !list) return 0;
     if (!ours || s_pick < 0) {
         if (s_wide) {
             gui_set_sclx(gui, FIELD(uint32_t, list, LIST_WINDOW), s_sclx);
@@ -637,6 +594,8 @@ HI_ENTRY(wui_subtext)
         for (uint32_t i = COL0_INST; i <= COL1_LINE + 1; i++) row_show(gui, i, 0);
         if (ours)
             for (int r = 0; r < 2; r++) set_text(menu, s_sub_elem[r], slot_text(r, 0));
+        else if (FIELD(uint32_t, menu, 0x98) == 0 && FIELD(uint32_t, menu, 0x9c) == ME_SUBTYPE)
+            me_rows(menu, gui, list);
         return 0;
     }
     if (!s_wide) {
@@ -665,19 +624,19 @@ HI_ENTRY(wui_subtext)
     gui_set_x(gui, COL1_LINE + 1, w);
     for (uint32_t l = COL0_LINE; l <= COL1_LINE + 1; l++) {
         row_show(gui, l, 1);
-        line_show(gui, list, l, l == COL1_LINE ? 0 : LINE_ROWS, 1);
+        line_show(gui, list, l, l == COL1_LINE ? 0 : LINE_ROWS, GRID_ROWS);
     }
     return 0;
 }
 
-/* 0x5c2640 (the sub window Null_sub's PosY in s0 = menu +0xc0 + the cursor row x the row spacing +0x58, before
- * 0x545ac0 sets it; r8 the menu): the picker's window OUR_ROW rows higher, its top on the menu's first row, so its
- * eight rows end inside the menu's ten */
+/* 0x5c2640 (the sub window Null_sub's PosY in s0 = menu +0xc0 + the main cursor row ([menu +0x54] +0xd) x the row
+ * spacing +0x58, before 0x545ac0 sets it; r8 the menu): the picker's window that many rows higher, its top on the
+ * menu's first row, so its eight rows end inside the menu's nine */
 HI_ENTRY(wui_subpos)
 {
     const uint8_t *menu = (const uint8_t *)hi[2];
     if (s_pick < 0 || FIELD(uint32_t, menu, 0x98) != 0 || FIELD(uint32_t, menu, 0x9c) != OUR_SUBTYPE) return 0;
-    ((float *)(regs - 16))[0] -= (float)OUR_ROW * FIELD(float, menu, 0x58);
+    ((float *)(regs - 16))[0] -= (float)FIELD(const uint8_t *, menu, 0x54)[0xd] * FIELD(float, menu, 0x58);
     return 0;
 }
 
@@ -692,20 +651,16 @@ static void sub_open(uint8_t *box, uint32_t n, uint32_t r)
     s_help = 0;
 }
 
-/* 0x71416c (the box's confirm in state 1: r4 the box, r5 the entry): ours opens its sub-list like 0x714b20 (Manage
- * Equipment) and the frame ends at 0x714298, past GU's cases */
-int wui_open_c(uint32_t *regs)
+/* 0x718168 (0x718084's A, r5 the box): A on our row opens our sub-list in the same window; the frame ends at
+ * 0x7182d0 (returns 1: the box stays in state 3), and +0x74 = OUR_CASE leaves the box's state 3 to wui_sub */
+int wui_me_open_c(uint32_t *regs)
 {
-    uint8_t *box = (uint8_t *)regs[R4];
-    if (FIELD(uint32_t, box, 0x3c) != 0 || !s_count || regs[R5] != OUR_ENTRY) return 0;
+    uint8_t *box = (uint8_t *)regs[R5];
+    if (FIELD(uint32_t, box, 0x84) != ME_OUR_ENTRY) return 0;
     FIELD(uint32_t, box, 0x74) = OUR_CASE;
-    FIELD(uint32_t, box, 0x58) = 1;
-    FIELD(uint32_t, box, 0x88) = 0;
     s_pick = -1;
-    cursor_mode(box + 0x12c, 1);
     sub_open(box, 2, 0);
     menu_sub_flags(ui_obj(box, 0), 1);
-    FIELD(uint32_t, box, 0x40) = 3;
     play_se(0, 1);
     logf("wystone ui: open (slots %u / %u)", userinfo() ? userinfo()[SEL_TYPE] : 0, userinfo() ? userinfo()[SEL_TYPE + 1] : 0);
     return 1;
@@ -751,9 +706,9 @@ static int pick(int r)
 }
 
 /* 0x7140fc (the box's state 3 before its case switch, r4 the box): our sub-list's update, as 0x718084's: A opens
- * the picker / picks, left / right change the picker's column (no wrap), B goes
- * back (the slot list, then the top list: 0x713db8's path when the case returns 0), else the cursor moves; the help
- * line follows the cursor */
+ * the picker / picks, left / right change the picker's column (no wrap), B goes back (the slot list, then Manage
+ * Equipment's list on our row: its frame ends at 0x714298, where GU's switch sends cases past 8, so 0x718084 does not
+ * see the same B), else the cursor moves; the help line follows the cursor */
 int wui_sub_c(uint32_t *regs)
 {
     uint8_t *box = (uint8_t *)regs[R4], *pad = *(uint8_t **)MAIN(PAD);
@@ -778,13 +733,12 @@ int wui_sub_c(uint32_t *regs)
             sub_open(box, 2, (uint32_t)k);
             return 0;
         }
-        FIELD(uint32_t, box, 0x58) = 0;
-        cursor_mode(box + 0x12c, 0);
-        cursor_mode(box + 0x150, 2);
-        box_top(box);
-        FIELD(uint32_t, box, 0x40) = 1;
+        FIELD(uint32_t, box, 0x74) = ME_CASE;
+        me_open(box);
+        box[0x15d] = ME_OUR_ROW;                          /* the cursor row, as 0x718084 reads it back */
+        FIELD(uint32_t, box, 0x84) = ME_OUR_ENTRY;
         s_help = 0;
-        return 0;
+        return 1;
     } else if (s_pick >= 0 && (rep & (BTN_LEFT | BTN_RIGHT))) {
         int c = s_col + (rep & BTN_RIGHT ? 1 : -1);
         if (c >= 0 && c < GRID_COLS) {

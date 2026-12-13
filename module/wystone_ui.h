@@ -1,4 +1,4 @@
-/* wystone_ui.h: the Wystone selection, an entry of GU's Item Box menu (module/wystone_ui.c, notes/apex-wystones.md
+/* wystone_ui.h: the Wystone selection, an entry of the Item Box's Manage Equipment list (module/wystone_ui.c, notes/apex-wystones.md
  * "Wystone selection UI") */
 #pragma once
 #include <stdint.h>

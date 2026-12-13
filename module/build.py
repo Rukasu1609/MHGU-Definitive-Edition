@@ -459,21 +459,16 @@ HOOKS = [
     ('wystone_dmg_m', 0x1774F8),   # hunter melee handler 0x176ad0 at raw + element: Force / Element / Drive, Apex rule
     ('wystone_dmg_s', 0x173F9C),   # hunter shot handler 0x173a24, the same
     ('wystone_status', 0x9D8C0),   # monster status add 0x9d8b4 (vt+0x40c): none on an Apex hit without Element (MID_EXIT)
-    # the Wystone selection in the Item Box menu (wystone_ui.c)
+    # the Wystone selection in the Item Box's Manage Equipment list (wystone_ui.c)
     ('gui_new', 0xB7F218),         # rGUI factory 0xb7f1d4's vptr store: a vtable copy whose fixup slot 16 gives
-                                   # menu_left its tenth row and line first (raw file), then runs GU's
-    ('wui_init', 0x5C1D7C),        # cUIOLeftMenu init at its list descriptor: ten rows for a patched GUI
-    ('wui_menu_setup', 0x5C3FAC),  # cUIOLeftMenu setup (r1 type, r2 entries): our entry, GU's 8 lines, our tenth line
-    ('wui_count', 0x7145D4),       # the box's top cursor setup 0x714598 (r5 GU's entry count): one more entry
-    ('wui_entry', 0x714040),       # the box's cursor row -> +0x70: the entry (ours 9, GU's 6..8 on rows 7..9)
-    ('wui_restore_a', 0x713BE8),   # the box setup's row from +0x70: the entry's row (MID_EXIT)
-    ('wui_restore_b', 0x7145DC),   # 0x714598's row from +0x70, the same (MID_EXIT)
-    ('wui_grey', 0x713CAC),        # the box setup's greyed rows: GU's rows 6..8 one lower (MID_EXIT)
-    ('wui_row', 0x5C20F8),         # the menu's row loop past each row's text: our row, GU's lower rows, the tenth row
-    ('wui_subtext', 0x5C25CC),     # the menu's sub-list texts done: our two slot rows / the picker's cells
-    ('wui_subpos', 0x5C2640),      # the sub window's PosY: the picker's six rows higher
-    ('wui_open', 0x71416C),        # the box's confirm (r5 the entry): ours opens its sub-list (MID_EXIT)
-    ('wui_sub', 0x7140FC),         # the box's state 3 before its case switch: our sub-list's update
+                                   # menu_left its row copies first (raw file), then runs GU's
+    ('wui_me_cursor', 0x714B60),   # Manage Equipment's open 0x714b20, its sub-cursor setup (r1 rows): seven rows
+    ('wui_me_list', 0x714B88),     # the same, its list 0x5c4108 (r2 rows): seven rows
+    ('wui_me_entry', 0x7180FC),    # its update 0x718084's cursor row -> +0x84: the entry (ours 6, GU's 1..5 on rows 2..6)
+    ('wui_me_open', 0x718168),     # 0x718084's A (+0x84 the entry): ours opens its sub-list (MID_EXIT)
+    ('wui_subtext', 0x5C25CC),     # the menu's sub-list texts done: Manage Equipment's rows / our slot rows / the picker
+    ('wui_subpos', 0x5C2640),      # the sub window's PosY: the picker's at the menu's top
+    ('wui_sub', 0x7140FC),         # the box's state 3 before its case switch: our sub-list's update (MID_EXIT)
     # the chosen Wystones at the end of the item bar (wystone.c "The item bar")
     ('wyb_classify', 0x2F80F8),    # item-use classifier vt+0x5b8 entry: a stone -> the Whetstone's action 90 when ready
     ('wyb_slot', 0x287FEC),        # the local player's slot by index (entry): our indices 50 / 51 -> our slot
@@ -534,9 +529,8 @@ MID_EXIT = {
     'wystone_whet_se': 0x2D69B4,   # past the frame-274 sound: the motion end test
     'wystone_status': 0x9DB10,     # 0x9d8b4's epilogue: no status added
     'wystone_roll': 0x2CFABC,      # the plain roll's Evade Distance branch
-    'wui_open': 0x714298,          # wystone_ui.c: the frame's end past the cases (0x713db8's common tail)
-    'wui_restore_a': 0x713BF0, 'wui_restore_b': 0x7145E4,   # wystone_ui.c: past GU's two loads of +0x13a / +0x70
-    'wui_grey': 0x713CB4,          # wystone_ui.c: past GU's last two greyed-row stores (done in C)
+    'wui_me_open': 0x7182D0,       # wystone_ui.c: 0x718084's return of r4 = 1 (the box stays in Manage Equipment)
+    'wui_sub': 0x714298,           # wystone_ui.c: the frame's end, where GU's switch sends cases past 8 (0x713db8's tail)
     'wyb_sel': 0x650F08, 'wyb_hud': 0x60F350, 'wyb_form': 0x563294,   # wystone.c: past the slot call, r0 = our slot
     'wyb_near': 0x650FB0, 'wyb_form_near': 0x563354,
     'frenzy_bounce_b': 0x178374, # frenzy.c: movne r10, r9 with the trampoline's NE flags: hit class 0 (bounce)
