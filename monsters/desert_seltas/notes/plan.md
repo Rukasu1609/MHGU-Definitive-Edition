@@ -434,8 +434,8 @@ seltas_alert, seltas_snd, seltas_dsq_act (hooks 0xF9C8B4 0xBCB9C 0x4E34AC 0x2F1C
 ## Deviations
 - Shell / code effects GU's where 4U's differ; frenzy (m10818, m10928) left out (GU has none); 4U's night Dunes -> GU's
   Dunes; m10928's frenzy subquest -> her tail subquest.
-- Seltas Z waist resists; recipe substitutes (T.Najarala Splasher -> Najarala Ampsounder, D.Mohran Allbrace -> Lrg
-  ElderDragon Bone, S.Queen Concentrate -> D.S.QueenConcentrate); raw / element on GU's balance (weapons4u.gu_scale, as
+- Seltas Z waist resists; recipe substitutes (D.Mohran Allbrace -> Lrg ElderDragon Bone, S.Queen Concentrate ->
+  D.S.QueenConcentrate; Tidal Najarala's T.Najarala Splasher is hers since 2026-12-14); raw / element on GU's balance (weapons4u.gu_scale, as
   Shrouded Nerscylla's).
 - Her reactions 99..102 / 105 on GU's normal-Queen tables.
 - A new Desert Seltas without his Queen in his area keeps GU's fly-in; the new male's pull timer 3600 frames (4U's

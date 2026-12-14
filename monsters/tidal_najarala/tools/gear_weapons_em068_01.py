@@ -24,8 +24,9 @@ Stand-ins (records copied, then every 4U field set): as Tigerstripe's and Monobl
 kept from it since issue #51: crouching fire, internal ammo, recoil, reload, deviation from 4U, weapons4u), LS 81, SA 14, HH 43, IG 23.
 Kinsect (C): 4U extra 1 = Impact on all three Medusa -> GU mInsectType 12 Mauldrone (insectData_eng 12; GU's own IGs are 1 Culldrone x 42, 12
 Mauldrone x 38, 3 special ones).
-Recipe items GU lacks (SUBSTITUTES, G, listed for review), the rules of the earlier ports: Desert Seltas Queen -> Seltas Queen, Black Diablos ->
-Diablos, Brute Tigrex -> Tigrex, Meaty Piel -> Meaty Hide+, Stygian's items -> Zinogre's.
+Recipe items GU lacks (SUBSTITUTES, G, listed for review), the rules of the earlier ports: Brute Tigrex -> Tigrex, Meaty Piel -> Meaty
+Hide+. The other ports' materials are theirs (OTHER_PORTS, 2026-12-14), but Monoblos' Twisted Stouthorn, which only the Apex package
+appends: Diablos Hardhorn.
 Models (C): 4U's numbers (allocations.toml weapon_models, free in GU), arcs tools/weapon4u2gu.py (build.py weapons).
 Sounds (C): each 4U arc's own set (sound_set_4u, checked).
 """
@@ -38,16 +39,20 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 sys.path.insert(0, HERE)
 import paths
 sys.path.insert(0, paths.GU_PY)
-import arcpack, gear4u, items_em068_01, portdata, weapons4u   # noqa: E402
+import arcpack, gear4u, importlib, items_em068_01, portdata, weapons4u   # noqa: E402
 from gear4u import EXE, EXE_BASE, RomFS, gu_arc       # noqa: E402
 
 NAME = 'tidal_najarala'
 STATUS = {}
-SUBSTITUTES = {'D.S.Queen Pectus+': 'S.Queen Pectus+', 'D.S.Queen Cortex': 'S.Queen Cortex',
-               'B.Diablos Cortex': 'Diablos Cortex', 'Brutal Biter': 'Tigrex Hardfang', 'S.Zinogre Cortex': 'Zinogre Cortex',
-               'S.Zinogre Lash': 'Zinogre Lash', 'Meaty Piel': 'Meaty Hide+', 'B.Tetsucabra Gnawrl': 'Tetsucabra Gnawrl',
+SUBSTITUTES = {'Brutal Biter': 'Tigrex Hardfang', 'Meaty Piel': 'Meaty Hide+', 'B.Tetsucabra Gnawrl': 'Tetsucabra Gnawrl',
                'Earth Dragonsphire': 'Lrg Wyvern Gem', 'Lagombi Auricle': 'Lagombi Ear+',
-               'Twisted Stouthorn': 'Diablos Hardhorn'}  # Monoblos' G horn: his appended item needs his package (Tigerstripe's rule)
+               'Twisted Stouthorn': 'Diablos Hardhorn'}  # Monoblos' G horn: only the Apex package appends it
+# the other ports whose appended materials 4U's recipes name (their data files ship with the core, installed or not;
+# the project's rule 2026-11-29, applied here 2026-12-14):
+# Desert Seltas Queen (Azure Buster: D.S.Queen Cortex; Hyddra+, Naja Alluvion: D.S.Queen Pectus+), Black Diablos
+# (Grootslang: B.Diablos Cortex), Stygian Zinogre (Jingana+: S.Zinogre Cortex; Illuyanka: S.Zinogre Lash)
+OTHER_PORTS = (('desert_seltas', 'items_seltas', ('desert_seltas_queen',)), ('black_diablos', 'items_em007_02', ()),
+               ('stygian_zinogre', 'items_em057_01', ()))
 # GU NN, GU stand-in ID, 4U IDs (first weapon from its create recipe, then each upgrade of the previous one)
 LINES = [(1, 44, (157, 158)),                  # Lepis Prism .. Grootslang
          (3, 52, (147, 148, 149)),             # Jingana .. Caduceus
@@ -103,6 +108,15 @@ def check_pwl(R, exe):
         assert '/nativeNX/arc/weapon/w%02d/snd/%03d.arc' % (nn, s) in R.files, (nn, s)
 
 
+def other_materials(R, exe):
+    """the OTHER_PORTS' Materials (their items tools, by path; the Desert Seltas' takes the entry's name first)"""
+    out = []
+    for pkg, mod, entry in OTHER_PORTS:
+        sys.path.insert(0, os.path.join(ROOT, 'monsters', pkg, 'tools'))
+        out.append(importlib.import_module(mod).materials(*entry, R, exe))
+    return out
+
+
 def spec(R):
     exe = open(EXE, 'rb').read()
     classes, kire = [], []
@@ -122,7 +136,7 @@ def spec(R):
                             **({'insect': IG_INSECT, 'insect_4u': IG_INSECT_4U} if nn == 13 else {})))
         for w in ws:
             if 'sharp' in w and w['sharp'] not in kire: kire.append(w['sharp'])
-    return dict(name=NAME, materials=items_em068_01.materials(R, exe), classes=classes, status=STATUS, kire_4u=kire,
+    return dict(name=NAME, materials=[items_em068_01.materials(R, exe)] + other_materials(R, exe), classes=classes, status=STATUS, kire_4u=kire,
                 kire_reuse=True, kire_near=KIRE_NEAR, pwl_fix=PWL_FIX, substitutes=SUBSTITUTES)
 
 

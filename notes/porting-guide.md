@@ -792,10 +792,11 @@ Notes: monsters/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-a
   never by English name. Search GU's whole armor series list for every 4U set name: the first survey compared one
   look-alike set (XR) and missed that GU already ships 4U's GX Fatalis Crimson itself (series 1076 / 1077, Capcom's
   conversion: Arcana -> Elemental), so a port of it duplicated a GU set and was dropped after test 1.
-- Package-split substitutes (all packages are planned to ship later as one mod): a recipe item that
-  only another of the project's packages appends (B.Gravios Pallium, Black Gravios') gets a GU substitute so the package stays
-  standalone; mark each one "PACKAGE-SPLIT" in the builder, so the merge can put the real item back. A ported
-  skill two packages need (Arcana: Gogmazios' armor, today the only one) is one shared builder
+- Other packages' materials (the project's rule since 2026-11-29, applied to every earlier port 2026-12-14): every
+  package's data files ship with the core, installed or not, so a recipe that names an item another port appends
+  (B.Gravios Pallium, Black Gravios') names that item: the builder lists the port in OTHER_PORTS and adds its
+  Materials. GU substitutes are left for items no monster port appends (the Apex package's Twisted Stouthorn stays
+  Diablos Hardhorn). A ported skill two packages need (Arcana: Gogmazios' armor, today the only one) is one shared builder
   (tools/gear4u.py arcana) whose records each package ships at the same IDs: module/gear.c appends a TBLA / TXTA
   block only while the table still has the block's base count, so the first package loaded adds it and the copy is
   skipped.

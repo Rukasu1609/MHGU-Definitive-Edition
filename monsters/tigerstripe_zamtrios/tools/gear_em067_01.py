@@ -24,7 +24,8 @@ Weapons (choices, user 2026-10-20): the 17 Kiranico lists + the Lance line its 4
   Sword, Meaty Press, Omnivicious, Notched Tyrant, Deepbuster, Ice Cold Alighter, Cool Cleavers); IG Deep Blue
   Glaive, CB Akantor C. Blade (GU has no Zamtrios IG / CB line). Bows (kiranico page data, 2026-10-20): no element,
   arc shot Blast, charges Spread / Spread / Rapid / Rapid (levels from the 4U record), coatings Power, Poison, Para,
-  Paint. IG: Cutting kinsect (GU Culldrone). Recipe items GU lacks -> same-monster GU items (SUBSTITUTES).
+  Paint. IG: Cutting kinsect (GU Culldrone). Recipe items GU lacks -> same-monster GU items (SUBSTITUTES); the other
+  ports' materials are theirs (OTHER_PORTS, 2026-12-14).
 """
 import os, sys
 
@@ -33,7 +34,7 @@ MON = os.path.dirname(HERE)                         # monsters/tigerstripe_zamtr
 ROOT = os.path.dirname(os.path.dirname(MON))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 sys.path.insert(0, HERE)
-import gear4u, items_em067_01, portdata, weapons4u   # noqa: E402
+import gear4u, importlib, items_em067_01, portdata, weapons4u   # noqa: E402
 from gear4u import EXE, RomFS, gu_arc, gmd, text4u   # noqa: E402
 
 NAME = 'tigerstripe_zamtrios'
@@ -42,9 +43,13 @@ TEMPLATE = (851, 852)                    # GU Zamtrios Helm X / Cap X
 TEMPLATE_DEF = (102, 61)
 DROPPED_TREES = {'FreeElemnt'}
 ARMOR_SUBST = {'Meaty Piel': 'Meaty Hide+'}
-SUBSTITUTES = {'Rhenoplos Bone': 'Large Herbivore Bone', 'B.Diablos Cortex': 'Diablos Cortex',
-               'D.S.Queen Pectus+': 'S.Queen Pectus+', 'Blackcurl Stouthorn': 'Diablos Hardhorn',
-               'B.Tigrex Hardfang': 'Tigrex Hardfang', 'Dire Blastheart': 'Tigrex Mantle'}
+SUBSTITUTES = {'Rhenoplos Bone': 'Large Herbivore Bone', 'B.Tigrex Hardfang': 'Tigrex Hardfang',
+               'Dire Blastheart': 'Tigrex Mantle'}
+# the other ports whose appended materials 4U's recipes name (their data files ship with the core, installed or not;
+# the project's rule 2026-11-29, applied here 2026-12-14):
+# Black Diablos (Pufferpounder, Psammophages: B.Diablos Cortex; Desert Rose: Blackcurl Stouthorn), Desert Seltas Queen
+# (Zamtreacherous Maw, Crystal Lode: D.S.Queen Pectus+)
+OTHER_PORTS = (('black_diablos', 'items_em007_02', ()), ('desert_seltas', 'items_seltas', ('desert_seltas_queen',)))
 # GU NN, GU stand-in ID, 4U IDs (create weapon first, then each upgrade of the previous one)
 LINES = [(1, 44, (175, 176)),            # Agate Saw -> Zamtrista Saw
          (2, 40, (177, 178)),            # Puffer Smash -> Pufferpounder
@@ -96,8 +101,18 @@ def armor_spec(R):
                 template_word='Zamtrios')
 
 
+def other_materials(R, exe):
+    """the OTHER_PORTS' Materials (their items tools, by path; the Desert Seltas' takes the entry's name first)"""
+    out = []
+    for pkg, mod, entry in OTHER_PORTS:
+        sys.path.insert(0, os.path.join(ROOT, 'monsters', pkg, 'tools'))
+        out.append(importlib.import_module(mod).materials(*entry, R, exe))
+    return out
+
+
 def weapon_spec():
     exe = open(EXE, 'rb').read()
+    R = RomFS(gear4u.GU_ROMFS)
     classes, kire = [], []
     for nn, sid, ids4u in LINES:
         c = dict(nn=nn, standin=sid, ids4u=ids4u, srqr=SRQR[nn])
@@ -110,7 +125,7 @@ def weapon_spec():
                 w = weapons4u.weapon_4u(exe, nn, weapons4u.CLASS_INFO[nn][2], i)
                 assert w['status'] == 2, (nn, i, w)         # every Tigerstripe melee weapon: paralysis
                 if w['sharp'] not in kire: kire.append(w['sharp'])
-    return dict(name=NAME, materials=items_em067_01.MATERIALS, classes=classes, status={2: PARA}, kire_4u=kire,
+    return dict(name=NAME, materials=[items_em067_01.MATERIALS] + other_materials(R, exe), classes=classes, status={2: PARA}, kire_4u=kire,
                 pwl_fix=[], substitutes=SUBSTITUTES)
 
 

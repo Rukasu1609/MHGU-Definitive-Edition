@@ -27,7 +27,8 @@ in KIRX (weapons4u exact; module/gear.c answers GU's sharpness getter 0xf4724 wi
 the fallback, a DEVIATION at the bars' end only with a core that lacks that hook.
 Stand-ins (records copied, then every 4U field set): GU's own parent weapon where GU has its name, else the earlier ports' per class.
 Kinsect (C): 4U extra of the three IGs -> GU mInsectType as Tidal's (12 Mauldrone for Impact, 1 Culldrone for Cutting).
-Recipe items GU lacks (SUBSTITUTES, G, listed for review): Tidal's and Monoblos' rules.
+Recipe items GU lacks (SUBSTITUTES, G, listed for review): Tidal's and Monoblos' rules. The other ports' materials are
+theirs (OTHER_PORTS).
 Models (C): 4U's numbers (allocations.toml weapon_models, free in GU), arcs tools/weapon4u2gu.py (build.py weapons).
 Sounds (C): each 4U arc's own set (sound_set_4u, checked): GU's arc of that number when GU ships it (SRQR_MODEL), else the 4U arc's converted.
 """
@@ -40,14 +41,19 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 sys.path.insert(0, HERE)
 import paths
 sys.path.insert(0, paths.GU_PY)
-import arcpack, gear4u, items_em070_01, portdata, weapons4u   # noqa: E402
+import arcpack, gear4u, importlib, items_em070_01, portdata, weapons4u   # noqa: E402
 from gear4u import EXE, EXE_BASE, RomFS, gu_arc       # noqa: E402
 
 NAME = 'shrouded_nerscylla'
 STATUS = {3: 8}                          # 4U Sleep -> GU mElement 8 (Gogmazios' spec, C)
-SUBSTITUTES = {'D.S.Queen Moonlash': 'S.Queen Moonlash', 'B.Diablos Chine': 'Diablos Chine', 'B.Gravios Pallium': 'Gravios Pallium',
-               'B.Gravios Cortex': 'Gravios Cortex', 'B.Gravios Crown': 'Gravios Crown', 'B.Tigrex Hardclaw': 'Tigrex Hardclaw',
-               'R.Basarios Fellwing': 'Basarios Fellwing', 'Cephalos Purpscale': 'Cephalos Shard'}
+SUBSTITUTES = {'B.Tigrex Hardclaw': 'Tigrex Hardclaw', 'R.Basarios Fellwing': 'Basarios Fellwing',
+               'Cephalos Purpscale': 'Cephalos Shard'}
+# the other ports whose appended materials 4U's recipes name (their data files ship with the core, installed or not;
+# the project's rule 2026-11-29, applied here 2026-12-14):
+# Desert Seltas Queen (Webbonscylla: D.S.Queen Moonlash), Black Diablos (Silent Eye+: B.Diablos Chine), Black Gravios
+# (Dark Matter: B.Gravios Pallium; Schwarzschlum+: B.Gravios Cortex / Crown)
+OTHER_PORTS = (('desert_seltas', 'items_seltas', ('desert_seltas_queen',)), ('black_diablos', 'items_em007_02', ()),
+               ('black_gravios', 'items_em005_01', ()))
 # GU NN, GU stand-in ID, 4U parent, 4U IDs (first weapon from its 4U upgrade recipe, then each upgrade of the previous one)
 LINES = [(0, 9, 185, (186, 187)),              # Ebonscylla .. Webbonscylla
          (1, 44, 194, (195, 196)),             # Cold Blood .. Mortal Heart
@@ -113,6 +119,15 @@ def sound_arcs(R):
     return out
 
 
+def other_materials(R, exe):
+    """the OTHER_PORTS' Materials (their items tools, by path; the Desert Seltas' takes the entry's name first)"""
+    out = []
+    for pkg, mod, entry in OTHER_PORTS:
+        sys.path.insert(0, os.path.join(ROOT, 'monsters', pkg, 'tools'))
+        out.append(importlib.import_module(mod).materials(*entry, R, exe))
+    return out
+
+
 def spec(R):
     exe = open(EXE, 'rb').read()
     t4 = gear4u.text4u('eng')
@@ -144,7 +159,7 @@ def spec(R):
         classes.append(c)
         for w in ws:
             if 'sharp' in w and w['sharp'] not in kire: kire.append(w['sharp'])
-    return dict(name=NAME, materials=items_em070_01.materials(R, exe), classes=classes, status=STATUS, kire_4u=kire,
+    return dict(name=NAME, materials=[items_em070_01.materials(R, exe)] + other_materials(R, exe), classes=classes, status=STATUS, kire_4u=kire,
                 kire_reuse=True, kire_near=KIRE_NEAR, pwl_fix=PWL_FIX, substitutes=SUBSTITUTES)
 
 

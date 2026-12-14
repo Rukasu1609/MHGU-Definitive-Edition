@@ -48,16 +48,17 @@ from gear4u import EXE, EXE_BASE, RomFS, gu_arc, gmd   # noqa: E402
 NAME = 'red_khezu'
 STATUS = {}
 # recipe items GU lacks (listed for review; Dalamadur's / Stygian Zinogre's / Stygian's quest rules): Cosmicite Ore (4U
-# top regular G ore) -> Meldspar Ore (GU's, G), A.Rathalos Wing (Azure Rathalos: no GU monster) -> Rath Wingtalon+
-# (GU Rathalos' HR wing, G), Ioprey Piel (4U G Ioprey hide) -> Ioprey Shard (GU's G Ioprey material, G)
-SUBSTITUTES = {'Cosmicite Ore': 'Meldspar Ore', 'A.Rathalos Wing': 'Rath Wingtalon+', 'Ioprey Piel': 'Ioprey Shard'}
+# top regular G ore) -> Meldspar Ore (GU's, G), Ioprey Piel (4U G Ioprey hide) -> Ioprey Shard (GU's G Ioprey
+# material, G)
+SUBSTITUTES = {'Cosmicite Ore': 'Meldspar Ore', 'Ioprey Piel': 'Ioprey Shard'}
 # the other ports whose appended materials 4U's recipes name (their data files ship with the core, installed or not;
 # the project's rule, 2026-11-29: the ported monsters count): Purple Gypceros (Thor Indora / Rigindora), Black Diablos
 # (Blood Thunder: B.Diablos Chine), Black Gravios (Blood Flute, Brute Flute, Bloodied Dynamo: B.Gravios Carapace /
 # Crown),
-# Stygian Zinogre (Bleeding Basher: S.Zinogre Carapace)
+# Stygian Zinogre (Bleeding Basher: S.Zinogre Carapace), Azure Rathalos (Thor Indora: A.Rathalos Wing, since 2026-12-14)
 OTHER_PORTS = (('purple_gypceros', 'items_em009_01'), ('black_diablos', 'items_em007_02'),
-               ('black_gravios', 'items_em005_01'), ('stygian_zinogre', 'items_em057_01'))
+               ('black_gravios', 'items_em005_01'), ('stygian_zinogre', 'items_em057_01'),
+               ('azure_rathalos', 'items_em002_01'))
 # GU NN, GU stand-in ID, 4U parent (checked: its children include the line's first weapon), 4U IDs (first weapon, then
 # each upgrade of the previous one), first weapon forged from its 4U upgrade recipe
 LINES = [(0, 7, 13, (144, 145), False),             # Blood Sword (its create recipe) .. Blood Shock

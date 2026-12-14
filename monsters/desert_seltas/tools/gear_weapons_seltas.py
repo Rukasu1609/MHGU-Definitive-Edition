@@ -39,8 +39,8 @@ least sum of absolute differences over GU's own rows), the fallback, a DEVIATION
 Stand-ins (records copied, then every 4U field set): GU's own parent weapon where GU has its name (34, 47, 48), else the earlier ports'
 per class (SnS 44, Hammer 40, Bow 27: Shrouded Nerscylla's; DB 23: Black Gravios').
 Recipe items GU lacks (SUBSTITUTES, G, listed for review): S.Queen Concentrate -> D.S.QueenConcentrate (items_seltas.SUBSTITUTES);
-T.Najarala Splasher (Tidal Najarala's, her package) -> Najarala Ampsounder (Tidal's armor swaps the two); D.Mohran Allbrace (GU has no
-Dah'ren Mohran) -> Lrg ElderDragon Bone.
+D.Mohran Allbrace (GU has no Dah'ren Mohran) -> Lrg ElderDragon Bone. Tidal Najarala's T.Najarala Splasher (Monsieur Gore+) is her
+package's item (OTHER_PORTS).
 Models (C): 4U's numbers. The own models (allocations.toml weapon_models, free in GU) get arcs from tools/weapon4u2gu.py (build.py
 weapons); the GU models (50, 80, 84) are GU's own arcs of the same 4U model (GU kept 4U's numbers, C: GU's weapons of that model).
 Sounds (C): each 4U arc's own set (sound_set_4u, checked): GU's arc of that number when GU ships it, else the 4U arc's converted.
@@ -54,14 +54,16 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 sys.path.insert(0, HERE)
 import paths
 sys.path.insert(0, paths.GU_PY)
-import arcpack, gear4u, items_seltas, portdata, weapons4u   # noqa: E402
+import arcpack, gear4u, importlib, items_seltas, portdata, weapons4u   # noqa: E402
 from gear4u import EXE, EXE_BASE, RomFS, gu_arc, gmd   # noqa: E402
 
 STATUS = {}                              # no status weapon in their lines (C)
 SUBSTITUTES = {'S.Queen Concentrate': 'D.S.QueenConcentrate',
-               'T.Najarala Splasher': 'Najarala Ampsounder',   # Tidal Najarala's appended item needs her package (Tigerstripe's rule):
-                                                               # the GU Najarala part her armor's level rows swap it for (C)
                'D.Mohran Allbrace': 'Lrg ElderDragon Bone'}    # GU has no Dah'ren Mohran: an elder dragon's G part (G)
+# the other ports whose appended materials 4U's recipes name (their data files ship with the core, installed or not;
+# the project's rule 2026-11-29, applied here 2026-12-14):
+# Tidal Najarala (Monsieur Gore+: T.Najarala Splasher)
+OTHER_PORTS = (('tidal_najarala', 'items_em068_01'),)
 # per entry: GU NN, GU stand-in ID, 4U parent, 4U IDs (first weapon from its 4U upgrade recipe, then each upgrade of the previous one),
 # GU model (True: GU ships the model's arc)
 LINES = {
@@ -155,6 +157,15 @@ def kire_near(exe, res, kire4):
     return out
 
 
+def other_materials(R, exe):
+    """the OTHER_PORTS' Materials (their items tools, by path)"""
+    out = []
+    for pkg, mod in OTHER_PORTS:
+        sys.path.insert(0, os.path.join(ROOT, 'monsters', pkg, 'tools'))
+        out.append(importlib.import_module(mod).materials(R, exe))
+    return out
+
+
 def spec(R, name):
     exe = open(EXE, 'rb').read()
     t4 = gear4u.text4u('eng')
@@ -179,7 +190,7 @@ def spec(R, name):
         classes.append(c)
         for w in ws:
             if 'sharp' in w and w['sharp'] not in kire: kire.append(w['sharp'])
-    mats = [items_seltas.materials(n, R, exe) for n in (name,) + tuple(o for o in LINES if o != name)]
+    mats = [items_seltas.materials(n, R, exe) for n in (name,) + tuple(o for o in LINES if o != name)] + other_materials(R, exe)
     return dict(name=name, materials=mats, classes=classes, status=STATUS, kire_4u=kire, kire_reuse=True,
                 kire_near=kire_near(exe, res, kire), pwl_fix=PWL_FIX, substitutes=SUBSTITUTES)
 

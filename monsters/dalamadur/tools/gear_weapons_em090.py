@@ -41,16 +41,19 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 sys.path.insert(0, HERE)
 import paths
 sys.path.insert(0, paths.GU_PY)
-import arcpack, gear4u, items_em090, portdata, weapons4u   # noqa: E402
+import arcpack, gear4u, importlib, items_em090, portdata, weapons4u   # noqa: E402
 from gear4u import EXE, EXE_BASE, RomFS, gu_arc       # noqa: E402
 
 NAME = 'dalamadur'
 STATUS = {2: 7, 4: 9}                    # 4U status -> GU mElement: Para, Blast
-# recipe items GU lacks (G, for review): Black Gravios -> Gravios (as Tigerstripe's B.Diablos / B.Tigrex), ores by tier
-# and description (GU itemData +5: Meldspar 7 = G like 4U Cosmicite, Fucium 5 = HR like 4U Yoldspar), the 4U honour
-# seal -> GU's (Hero's Seal: "a true symbol of the art of hunting")
-SUBSTITUTES = {'B.Gravios Cortex': 'Gravios Cortex', 'B.Gravios Crown': 'Gravios Crown', 'Cosmicite Ore': 'Meldspar Ore',
-               'Yoldspar Ore': 'Fucium Ore', "Conqueror's Seal G": "Hero's Seal"}
+# recipe items GU lacks (G, for review): ores by tier and description (GU itemData +5: Meldspar 7 = G like 4U
+# Cosmicite, Fucium 5 = HR like 4U Yoldspar), the 4U honour seal -> GU's (Hero's Seal: "a true symbol of the art of
+# hunting")
+SUBSTITUTES = {'Cosmicite Ore': 'Meldspar Ore', 'Yoldspar Ore': 'Fucium Ore', "Conqueror's Seal G": "Hero's Seal"}
+# the other ports whose appended materials 4U's recipes name (their data files ship with the core, installed or not;
+# the project's rule 2026-11-29, applied here 2026-12-14):
+# Black Gravios (Krasnojarsk the Mad: B.Gravios Cortex / Crown)
+OTHER_PORTS = (('black_gravios', 'items_em005_01'),)
 # GU NN, GU stand-in ID, 4U IDs (create weapon first, then each upgrade of the previous one)
 LINES = [(0, 71, (104, 105, 212, 213, 214)),         # Swordscale Shard .. Dreaming Dalamadur
          (1, 63, (103, 104, 217, 218, 219)),         # Eviscerator & Scutum .. Bescaled Dalamadur
@@ -110,6 +113,15 @@ def check_pwl(R):
             assert (nn, m) in fixed or garc(nn, struct.unpack_from('<I', pwl, 8 + 16 * m)[0]), (nn, m)
 
 
+def other_materials(R, exe):
+    """the OTHER_PORTS' Materials (their items tools, by path)"""
+    out = []
+    for pkg, mod in OTHER_PORTS:
+        sys.path.insert(0, os.path.join(ROOT, 'monsters', pkg, 'tools'))
+        out.append(importlib.import_module(mod).materials(R, exe))
+    return out
+
+
 def spec(R):
     exe = open(EXE, 'rb').read()
     classes, kire = [], []
@@ -126,7 +138,7 @@ def spec(R):
         classes.append(c)
         for w in ws:
             if 'sharp' in w and w['sharp'] not in kire: kire.append(w['sharp'])
-    return dict(name=NAME, materials=items_em090.materials(R, exe), classes=classes, status=STATUS, kire_4u=kire,
+    return dict(name=NAME, materials=[items_em090.materials(R, exe)] + other_materials(R, exe), classes=classes, status=STATUS, kire_4u=kire,
                 pwl_fix=PWL_FIX, substitutes=SUBSTITUTES)
 
 

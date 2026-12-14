@@ -80,9 +80,9 @@ or data unless marked "inferred" (strong reading, not proven) or "guess".
     +19 (gold 0x36; the Zamtrios X template's icy 0x0b made it silver; Gogma -> 4U's 0x29).
   - 19 weapons (Kiranico's 17 + Carnelian Lance -> Crystalis), own lines (create, then upgrades); Paralysis (Lance's
     hidden 4U value made visible); bows from Kiranico's page data (Blast arc shot, Spread/Rapid charges, coatings Power
-    / Poison / Para / Paint); IG Culldrone; recipe substitutes: Rhenoplos Bone -> Large Herbivore Bone, B.Diablos
-    Cortex -> Diablos Cortex, D.S.Queen Pectus+ -> S.Queen Pectus+, Blackcurl Stouthorn -> Diablos Hardhorn, B.Tigrex
-    Hardfang -> Tigrex Hardfang, Dire Blastheart -> Tigrex Mantle; 13 4U sharpness bars appended.
+    / Poison / Para / Paint); IG Culldrone; recipe substitutes: Rhenoplos Bone -> Large Herbivore Bone, B.Tigrex
+    Hardfang -> Tigrex Hardfang, Dire Blastheart -> Tigrex Mantle (Black Diablos' and the Desert Seltas Queen's
+    materials are theirs since 2026-12-14: gear_em067_01.py OTHER_PORTS); 13 4U sharpness bars appended.
   - sounds: each 4U weapon arc holds its line's parent set (Lance 90: lan049), GU ships them all: mSrqrNo = that set (44
     / 55 / 49 / 35 / 43 / 30 / 38 / 21 / 12), no sound arc written (GU's unused snd/090.arc left alone).
   - motion sets (pl_wNN at the 9 model numbers) all point at existing gNN arcs: no PWLF fix.

@@ -42,12 +42,12 @@ from gear4u import EXE, EXE_BASE, RomFS, gu_arc, gmd   # noqa: E402
 NAME = 'purple_gypceros'
 STATUS = {1: 6}                          # 4U status -> GU mElement: Poison (Black Gravios' map)
 # recipe items GU lacks (listed for review, the earlier ports' rules): B.Tigrex Scale+ (Brute Tigrex: no GU monster) ->
-# Tigrex Scale+ (Monoblos' / Shrouded Nerscylla's B.Tigrex -> Tigrex), A.Rathalos Lash (Azure Rathalos: no GU monster)
-# -> Rathalos Lash (Stygian Zinogre's Azure -> Rathalos rule)
-SUBSTITUTES = {'B.Tigrex Scale+': 'Tigrex Scale+', 'A.Rathalos Lash': 'Rathalos Lash'}
+# Tigrex Scale+ (Monoblos' / Shrouded Nerscylla's B.Tigrex -> Tigrex)
+SUBSTITUTES = {'B.Tigrex Scale+': 'Tigrex Scale+'}
 # the other ports whose appended materials 4U's recipes name (their data files ship with the core, installed or not; the
-# project's rule 2026-11-29): Black Gravios (Mortal Miasma: B.Gravios Carapace)
-OTHER_PORTS = (('black_gravios', 'items_em005_01'),)
+# project's rule 2026-11-29): Black Gravios (Mortal Miasma: B.Gravios Carapace), Azure Rathalos (Triple Crown (4U):
+# A.Rathalos Lash, since 2026-12-14)
+OTHER_PORTS = (('black_gravios', 'items_em005_01'), ('azure_rathalos', 'items_em002_01'))
 # GU NN, GU stand-in ID, 4U parent (checked: its children include the line's first weapon), 4U IDs (first weapon, then
 # each upgrade of the previous one), first weapon forged from its 4U upgrade recipe
 LINES = [(1, 47, 39, (40, 41, 165, 166), True),     # Upper Battleaxe .. Gypcer Francisca+ (165 / 166: G)
