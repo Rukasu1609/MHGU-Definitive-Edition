@@ -41,10 +41,14 @@ tool's docstring. C = confirmed, S = strong, G = guess.
   count and lists the rows whose listed bit is set, as u16 row indexes at this+116 (0x41e bytes cleared to 0xff: 527
   entries; it stops once the count passes 526, C). GU has 23 armor rows that are DUMMY or blank and never listed, so
   503 + the 4 ported rows fit.
-- Listed bits: 0x524b04(user, kind, row) reads user + 0x27a8 + 204 x kind, kind = category - 22 (0 head, 1 body,
-  2 weapon: 3 x 204 B end at the next array 0x2a0c, S); each kind holds three 68-byte arrays (0x27a8, 0x27ec, 0x2830):
-  544 rows. The ported rows (armor 526..529, weapons 508..511) fit in GU's arrays; room is left for 14 more armor and
-  32 more weapon rows before the mod's store would be needed (module/gear.c LISTED_BITS for hunter armor).
+- Listed bits: 0x524b04(user, kind, row) reads user + 0x27a8 + 204 x kind, kind 0 weapon, 1 head, 2 body (C: GU's saves
+  set 508 rows in kind 0 and 526 in kinds 1 and 2; 3 x 204 B end at the next array 0x2a0c, S); each kind holds three
+  68-byte arrays (0x27a8, 0x27ec, 0x2830): 544 rows. The forge sets them as it builds its list (0x73e858): a row not
+  listed yet that passes the unlock check 0x740448 gets its listed bit, and the first time also 0x27ec and 0x2830 (C).
+  0x2830 is the NEW mark, by create row (the list entry's +0x10d6), cleared when the row is picked (0x73f8a4, C). GU's
+  save keeps 0x27a8 and 0x2830 of each kind (serializer 0x51d764, loader 0x51e27c), at slot 0x4447 + 136 x kind; 0x27ec
+  is not saved (C). The ported rows (armor 526..529, weapons 508..511) fit in GU's arrays; room is left for 14 more
+  armor and 32 more weapon rows before the mod's store would be needed (module/gear.c LISTED_BITS for hunter armor).
 - Counts written in the forge code: `movw #0x20e` at 0x73f12c and 0x73f1cc is the list's bound, not a table count.
   0x3e8db4 and 0x4e6528 (`movw #0x1fd`) return fixed prize gear IDs; the `movw #0x20f` / `#0x20e` / `#0x20d`
   arguments of 0x55bc4c are text lookups.
@@ -79,7 +83,10 @@ tool's docstring. C = confirmed, S = strong, G = guess.
   swing sounds, no waves of its own, played by no GU weapon): the palico package's 063 replaces it, 092 and 094 are
   new.
 
-## Still to do
+## Save
 
-Before the sets can ship: the save split for Palico gear (the Palico box, types 22..24; Palico sets; each Palico's
-worn gear; the forge bits past GU's rows: notes/mod-save-format.md).
+Ported Palico gear lives in the mod's own save file, as the hunter's does (notes/mod-save-format.md): the split takes
+the Palico box's added pieces (kind 9 records), sets the Palicoes' and the Palico sets' references to them to none,
+zeroes them on the card and in a Prowler slot's header copies, and clears the Palico Smithy bits past GU's rows. GU
+alone then shows each such part as its empty piece. The merge puts the pieces back and the references follow a piece
+that had to move to another Palico box entry.

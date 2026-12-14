@@ -19,6 +19,7 @@ behind, and they are added too):
 | Item | ID 2977 and up (2977..2990 the DUMMY materials, 2991.. appended), 2889..2899 (DUMMY decorations) |
 | Armor (box entry types 1..5, layered looks) | ID 1287 and up (armorSeriesData) |
 | Weapon (box types 7..21 = class 0..14) | ID at or past GU's count of the class: 137 129 132 127 109 0 110 127 110 115 108 126 112 83 81 |
+| Palico gear (Palico box types 22 weapon, 23 head, 24 body) | weapon ID 509 and up (otWeaponData), armor ID 527 and up (otArmorData) |
 | Quest | the renamed GU slots (allocations.toml `quest_slots`, at their quest_group index) and the appended block from index 1509 |
 | Smithy and other bit maps | bits at or past GU's count (table below) |
 
@@ -31,9 +32,13 @@ behind, and they are added too):
 | 0x62EE | equipment box, 2000 x 36 B | gear (an added piece) / bytes (a vanilla piece with added jewels or look) | zeroed / the piece without them (jewels kept packed, own look) |
 | 0x23B39 | worn gear, 7 box indexes | bytes | an added armor piece: none (0xFFFF); an added weapon: a vanilla weapon of the box, same class first, else a starter weapon (class 1, ID 1) in the first entry that was empty |
 | 0x240, 0x23B47 | the current weapon class (slot header, player record) | bytes | the replacement weapon's class |
-| 0x10C + 44 k + 4 | the slot header's copies of the worn pieces (the slot select, per MHGU_Editor) | bytes | the replacement's entry; an added armor or talisman piece: an empty piece of the part's kind (type code k, the rest zero, as GU saves a part not worn: loader 0x2756cc; a zero copy left the slot select's hunter unfinished); else the piece without its added jewels |
+| 0x10C + 44 k + 4 | the slot header's copies of the worn pieces (the slot select, per MHGU_Editor; filled from the active player data by the pack 0x3e0ea4, so a Prowler slot holds the Palico's pieces) | bytes | the replacement's entry; an added armor or talisman piece: an empty piece of the part's kind (type code k, the rest zero, as GU saves a part not worn: loader 0x2756cc; a zero copy left the slot select's hunter unfinished); an added Palico piece: its type (22..24), ID 0, the rest zero, the piece sOtomo's loader gives a part with no reference; else the piece without its added jewels |
 | 0x208C8 | My Sets, 40 x 0x88: box indexes at +0x30, jewel copies at +0x3E | bytes | an added piece's index none, its jewel copies zero; added jewels out |
 | 0xC7211 | the own Guild Card's equipment snapshot, 7 x 44 B (shown to other players) | bytes | an added piece zeroed; added jewels and looks out |
+| 0xC7455 + 580 p + 44 k | the card's Palicoes (Prowler, buddy 1, buddy 2), 7 x 44-B equipment entries each | bytes | an added piece zeroed |
+| 0x17C2E | the Palico box, 1000 x 36 B | Palico gear | zeroed |
+| 0x23BB6 + 324 k + 0x100 | the Palicoes (84 x 324 B): 7 Palico box indexes (weapon, head, body, then 4 always none) | bytes | an added piece's index none (0xFFFF): sOtomo's loader (0x2633b4) gives the part's empty piece, type 22..24 with ID 0 (C) |
+| 0x21E0E + 68 s + 0x2A | the Palico sets (24 x 68 B): 3 Palico box indexes | bytes | an added piece's index none |
 | 0xC7AD5 | the card's quest history, 10 x 160 B (+0x06 quest ID) | bytes | a record of one of the mod's quests zeroed (GU is expected to show an all-zero record as empty; not verified) |
 | 0x11D05A, 0x11D05E | the Item Register touch panels, 2 + 4 u16 item IDs | bytes | zero |
 | 0x227A7 + 420 k + 4 | the Melding Pot orders' talismans, 3 x 36 B | bytes | without added jewels |
@@ -54,10 +59,12 @@ behind, and they are added too):
 | Smithy decorations listed / NEW | 0x31A7 / 0x31CB (288 bits) | 275 |
 | Hunter's Notes large monsters / NEW | 0x32B7 / 0x32C7 (128 bits) | 123 |
 | Meownster hunts per rank | 0x11CFD4 + 12 k (96 bits) | 89 |
+| Palico Smithy listed / NEW, kind k (0 weapon, 1 head, 2 body) | 0x4447 + 136 k / + 68 (544 bits) | the create rows: 508 weapons, 526 armor (GU's saves set every bit below them, none past) |
 
 Not split (other players' data, or nothing of the mod can be there today): stored Guild Cards and the inbox (0x2C6BD,
-0xC9BA5) and Hunters for Hire (0x11B693), which come from other players; the Palico box (no added Palico gear yet);
-the card's weapon-usage and per-class counters (no class-5 column); the shared blocks outside the slots.
+0xC9BA5) and Hunters for Hire (0x11B693), which come from other players; the Palicoes for hire (0x2A606, 24 x 324 B:
+their references are always none); the card's weapon-usage and per-class counters (no class-5 column); the shared
+blocks outside the slots (the DLC Palicoes among them).
 
 ## The file
 
@@ -85,13 +92,15 @@ Little-endian, created once at 32 KiB (`FILE_SIZE`) and never grown; only the by
 | 5 bits | u32 offset, u16 first bit, u16 count: that run was all set (GU's slot got it clear) |
 | 6 quests | u8 map (0 cleared, 1 seen, 2 failed), u16 n, n x u32 quest ID |
 | 7 aside | a whole record (kind, flags, length, payload) the last merge found no place for |
+| 9 Palico gear | u16 Palico box index, the 36-B entry |
 | 8 extension | the Item Box's slots 2300..4599 (notes/item-box.md): u16 N (the last stack holding anything + 1, at most 2300), then N stacks as GU's own 19-bit stream (u12 ID, u7 count, LSB first), padded to a byte: 5,465 bytes at most |
 
 A kind this core doesn't know is kept and written back (as aside). The extension record comes first and only when
 slots 2300.. hold anything: no GU byte holds those slots, so the budget never cuts it. Then the records are written
 in this order, and the budget cuts the list there: worn gear and its fallout (the starter weapon, the weapon class), the slot header's copies, the
-card's equipment, the history, the Item Register, the Melding Pot, the tallies, My Sets, the reserved block, the bit
-maps, quests, gear, then items. A record past the budget is not written and
+card's equipment (the hunter's, then the Palicoes'), the history, the Item Register, the Melding Pot, the tallies, My
+Sets, the Palicoes' and the Palico sets' references, the reserved block, the bit maps, quests, gear, Palico gear, then
+items. A record past the budget is not written and
 its thing stays in GU's slot (logged): every record's change is independent of the others, and the worn gear comes
 first, so a piece left in the box by the budget is just not worn.
 
@@ -116,6 +125,7 @@ One algorithm for every case. Gear first, so that references follow a piece that
 | Record | Goes back when | Otherwise |
 |---|---|---|
 | gear | its entry is empty, or already holds it | the first empty entry (the worn gear and My Sets follow it); else aside |
+| Palico gear | the same in the Palico box | the first empty Palico box entry (the Palicoes and the Palico sets follow it); else aside |
 | bytes | GU's slot still holds the bytes it got (or already the original) | left as GU has it (the player changed it without the mod) |
 | region | GU's slot is zero there (or already holds it) | left as GU has it |
 | bits, quests | always (set) | a quest not in this release's list: aside |

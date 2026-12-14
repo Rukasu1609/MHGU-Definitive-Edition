@@ -10,6 +10,8 @@ code under unicorn on a synthetic slot and on every slot of the GU `system` file
 - a file cut short, a wrong check word and a full journal are refused, the slot untouched;
 - the installer's Rust code (mhgu-de-cli modsave, built with cargo when it is there) writes the same file and cleaned
   slot, merges it back exactly, and makes the same careful merge;
+- Palico gear (the Palico box, the Palicoes' and the Palico sets' references, the card, a Prowler's header copy, the
+  Palico Smithy) goes like the hunter's, and a careful merge moves the Palicoes' references with their piece;
 - the equipment pair (ms_eq_split, ms_eq_merge, ms_eq_pick and Rust's): the same pair file and cleaned slot (worn gear
   and My Sets past 1999, each worn weapon fallback), the main split on top of it as Python's, both merged back give the
   slot and the entries, a short journal is refused, GU's change wins, and every pick case of tools/modsave.py.
@@ -219,13 +221,17 @@ def main(paths):
         recs = M.parse(cf)[1]
         it = next((p for k, fl, p in recs if k == M.K_ITEM and p[0] == 0), None)
         ge = next((p for k, fl, p in recs if k == M.K_GEAR), None)
+        og = next((p for k, fl, p in recs if k == M.K_OTGEAR), None)
+        if og:
+            i = struct.unpack_from('<H', og, 0)[0]
+            struct.pack_into('<HH', van, M.OT_BOX + M.ENTRY * i, 22, 2)
         if it:
             i = struct.unpack_from('<H', it, 1)[0]
             M.setbits(van, M.BOX, 19 * i, 12, 100); M.setbits(van, M.BOX, 19 * i + 12, 7, 1)
         if ge:
             i = struct.unpack_from('<H', ge, 0)[0]
             struct.pack_into('<HH', van, M.EQBOX + M.ENTRY * i, 1, 5)
-        if it or ge:
+        if it or ge or og:
             pv = bytearray(van)
             pst = M.merge(pv, cf, quests)
             uc.mem_write(SLOT, bytes(van))
@@ -251,6 +257,7 @@ def main(paths):
     h = synthetic(quests)                            # the worn added helm in the slot header's copy too
     h[M.WORN_CACHE + 48:M.WORN_CACHE + 48 + M.ENTRY] = h[M.EQBOX + M.ENTRY * 3:M.EQBOX + M.ENTRY * 4]
     one('an added helm in the header copy', h)
+    one('Palico gear', M.palico_case(synthetic(quests)))   # worn, in a set, on the card, in a Prowler's header copy
     w = synthetic(quests)                            # the worn added weapon with nothing to replace it
     for j in range(M.EQBOX_N):
         if not any(w[M.EQBOX + M.ENTRY * j: M.EQBOX + M.ENTRY * (j + 1)]):

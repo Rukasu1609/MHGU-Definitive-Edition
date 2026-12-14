@@ -44,6 +44,12 @@ MELDING, MELDING_N, MELDING_SZ = 0x227A7, 10, 420     # Melding Pot orders: +4 3
 TALLIES = ((0x5EA6, 2), (0x5FB8, 2), (0x60CA, 4))     # hunts, captures, sizes (137 entries each): GU's dummy entries
 DUMMIES = (105, 7)                                    # 105..111 hold the six oldest monsters' numbers (D2)
 MYSETS, MYSET_N, MYSET = 0x208C8, 40, 0x88   # +0x30 7 x u16 box index, +0x3E 7 x 3 x u16 decoration copies
+OT_BOX, OT_BOX_N = 0x17C2E, 1000              # the Palico box: 36-B entries, type 22 weapon, 23 head, 24 body
+OT_SETS, OT_SET_N, OT_SET = 0x21E0E, 24, 68   # Palico sets: +0x2A 3 x u16 Palico box index
+OT_RECS, OT_REC_N, OT_REC = 0x23BB6, 84, 324  # the Palicoes: +0x100 7 x u16 Palico box index (weapon, head, body, 4 x
+                                              # none); 0xFFFF = the part's empty piece (sOtomo's loader 0x2633b4)
+CARD_OT = 0xC7455               # the own card's Palicoes (Prowler, buddy 1, buddy 2): 3 x 580 B, 7 x 44-B entries each
+OT_SMITHY = 0x4447              # the Palico Smithy: weapon, head, body x {listed 68 B, NEW 68 B}, bit = create row
 QUEST_MAPS = (0x2C77, 0x2D77, 0x2E77)        # cleared, seen, failed: bit = quest list index, 0x100 bytes each
 QUEST_MAP_BITS = 0x800
 SMITHY_ARMOR = 0x3907           # 5 parts x {listed 288 B, NEW 288 B}
@@ -57,6 +63,8 @@ NONE = 0xFFFF
 GU_ITEM_FIRST_ADDED = 2977      # 2977..2990 DUMMY materials, 2991.. appended
 GU_DECO_DUMMY = (2889, 2899)    # DUMMY decorations
 GU_ARMOR = 1287                 # armorSeriesData records (box entry ID of armor)
+GU_OT_WEAPON, GU_OT_ARMOR = 509, 527                # otWeaponData, otArmorData records (Palico box entry ID)
+GU_OT_WEAPON_CREATE, GU_OT_ARMOR_CREATE = 508, 526  # otWeaponCreate, otArmorCreate rows
 GU_WEAPONS = (137, 129, 132, 127, 109, 0, 110, 127, 110, 115, 108, 126, 112, 83, 81)   # weaponNNBaseData; 05 has none
 GU_ARMOR_CREATE = (563, 554, 538, 517, 548)                                           # armorCreateA00..A04
 GU_WEAPON_CREATE = (95, 82, 84, 86, 84, 0, 98, 82, 81, 80, 90, 86, 75, 66, 63)       # weaponCreateW00..W14
@@ -74,9 +82,9 @@ FILE_SIZE = 0x8000              # each file is created once at this size and nev
 LINK_MAGIC = b'MHDL'
 SPLIT, FULL = 1, 2              # link states: the slot is clean and its file holds the rest / the slot holds everything
 FULL_EXT = 3                    # full, and the file of the link's generation holds the item box's slots 2300.. as packed
-K_ITEM, K_GEAR, K_BYTES, K_REGION, K_BITS, K_QUESTS, K_ASIDE, K_EXT = 1, 2, 3, 4, 5, 6, 7, 8
+K_ITEM, K_GEAR, K_BYTES, K_REGION, K_BITS, K_QUESTS, K_ASIDE, K_EXT, K_OTGEAR = 1, 2, 3, 4, 5, 6, 7, 8, 9
 KIND_NAMES = {K_ITEM: 'item', K_GEAR: 'gear', K_BYTES: 'bytes', K_REGION: 'region', K_BITS: 'bits',
-              K_QUESTS: 'quests', K_ASIDE: 'aside', K_EXT: 'ext'}
+              K_QUESTS: 'quests', K_ASIDE: 'aside', K_EXT: 'ext', K_OTGEAR: 'otgear'}
 STORES = ('box', 'pouch', 'loadout')
 
 # the equipment box's entries 2000..3999 (notes/equip-box.md): two alternating files per character,
@@ -122,13 +130,15 @@ def kind_of(e):
     if 1 <= c <= 5: return 'armor', c
     if c == 6: return 'talisman', 0
     if 7 <= c <= 21: return 'weapon', c - 7
+    if 22 <= c <= 24: return 'palico', c - 22
     return 'other', c
 
 
 def entry_added(e):
     k, c = kind_of(e)
     i = u16(e, 2)
-    return (k == 'armor' and i >= GU_ARMOR) or (k == 'weapon' and i >= GU_WEAPONS[c])
+    return (k == 'armor' and i >= GU_ARMOR) or (k == 'weapon' and i >= GU_WEAPONS[c]) or \
+        (k == 'palico' and i >= (GU_OT_ARMOR if c else GU_OT_WEAPON))
 
 
 def entry_clean(e):
@@ -166,6 +176,8 @@ def bit_ranges():
           (0x31A7, GU_DECO_CREATE, 288), (0x31CB, GU_DECO_CREATE, 288),           # decorations listed / NEW
           (0x32B7, 123, 128), (0x32C7, 123, 128)]                                 # Hunter's Notes, large / NEW
     r += [(0x11CFD4 + 12 * k, 89, 96) for k in range(3)]                          # Meownster hunts per rank, by em
+    r += [(OT_SMITHY + 136 * k + a, GU_OT_ARMOR_CREATE if k else GU_OT_WEAPON_CREATE, 544)    # Palico Smithy
+          for k in range(3) for a in (0, 68)]
     return r
 
 
@@ -228,6 +240,7 @@ def records_of(slot, quests):
     out = []
     # gear first decides what the worn gear and My Sets lose
     added = [entry_added(s[EQBOX + ENTRY * i: EQBOX + ENTRY * (i + 1)]) for i in range(EQBOX_N)]
+    ot_added = [entry_added(s[OT_BOX + ENTRY * i: OT_BOX + ENTRY * (i + 1)]) for i in range(OT_BOX_N)]
     empty0 = [not any(s[EQBOX + ENTRY * i: EQBOX + ENTRY * (i + 1)]) for i in range(EQBOX_N)]
     # worn
     worn = [u16(s, WORN + 2 * k) for k in range(7)]
@@ -268,7 +281,9 @@ def records_of(slot, quests):
         e = bytes(s[o:o + ENTRY])
         if not any(e): continue
         if entry_added(e):
-            if k == 0 and placeholder is not None:
+            if kind_of(e)[0] == 'palico':       # a Prowler's piece: the part's empty piece, as GU's loader makes it
+                v = struct.pack('<H', u16(e, 0) & 0x1F) + bytes(ENTRY - 2)
+            elif k == 0 and placeholder is not None:
                 p = EQBOX + ENTRY * placeholder
                 v = starter_entry() if not any(s[p:p + ENTRY]) else entry_clean(bytes(s[p:p + ENTRY]))
             else:   # GU's own empty piece of the part (0x2756cc): a zero copy left the slot select's hunter unfinished
@@ -294,6 +309,11 @@ def records_of(slot, quests):
             v = bytes(c)
         if v != bytes(s[o:o + 44]):
             out.append((rec(K_BYTES, struct.pack('<IH', o, 44) + bytes(s[o:o + 44]) + v), [(o, v)]))
+    # the card's Palicoes' equipment: an added piece zeroed, as the hunter's
+    for k in range(21):
+        o = CARD_OT + 580 * (k // 7) + 44 * (k % 7)
+        if entry_added(bytes(s[o:o + 4]) + bytes(ENTRY - 4)):
+            out.append((rec(K_BYTES, struct.pack('<IH', o, 44) + bytes(s[o:o + 44]) + bytes(44)), [(o, bytes(44))]))
     # the card's quest history: a record of one of the mod's quests goes whole
     mine = {q for _, q in quests}
     for k in range(HISTORY_N):
@@ -334,6 +354,15 @@ def records_of(slot, quests):
             struct.pack_into('<3H', v, 0x3E + 6 * j, *keep[:3])
         if bytes(v) != bytes(s[o:o + MYSET]):
             out.append((rec(K_BYTES, struct.pack('<IH', o, MYSET) + bytes(s[o:o + MYSET]) + bytes(v)), [(o, bytes(v))]))
+    # the Palicoes' gear and the Palico sets: an added piece's index none
+    for o0, n_, sz, at, n in ((OT_RECS, OT_REC_N, OT_REC, 0x100, 7), (OT_SETS, OT_SET_N, OT_SET, 0x2A, 3)):
+        for k in range(n_):
+            o = o0 + sz * k + at
+            refs = [u16(s, o + 2 * j) for j in range(n)]
+            van = [NONE if i != NONE and i < OT_BOX_N and ot_added[i] else i for i in refs]
+            if van != refs:
+                vb = struct.pack('<%dH' % n, *van)
+                out.append((rec(K_BYTES, struct.pack('<IH', o, 2 * n) + bytes(s[o:o + 2 * n]) + vb), [(o, vb)]))
     # the reserved block past the link record: runs of non-zero bytes (gaps under 8 zero bytes stay inside a run)
     lo, hi = RESERVED + LINK_N, RESERVED + RESERVED_N
     i = lo
@@ -373,6 +402,11 @@ def records_of(slot, quests):
             c = entry_clean(e)
             if c != e:
                 out.append((rec(K_BYTES, struct.pack('<IH', o, ENTRY) + e + c), [(o, c)]))
+    # the Palico box: added pieces whole
+    for i in range(OT_BOX_N):
+        o = OT_BOX + ENTRY * i
+        if ot_added[i]:
+            out.append((rec(K_OTGEAR, struct.pack('<H', i) + bytes(s[o:o + ENTRY])), [(o, bytes(ENTRY))]))
     # items: box, pouch, loadouts
     for st, (o, n) in enumerate(((BOX, BOX_N), (POUCH, POUCH_N))):
         for i in range(n):
@@ -513,16 +547,18 @@ def merge(slot, f, quests):
     rs = [(k, fl, p) if k != K_ASIDE else (p[0], p[1], p[4:4 + struct.unpack_from('<H', p, 2)[0]]) for k, fl, p in rs]
     exact = fnv(bytes(slot)) == hd['slot_hash']
     st = dict(exact=exact, placed=0, moved=0, kept=0, aside=[], ext=bytes(EXT_BYTES))
-    moved = {}
-    def entry(i): return bytes(slot[EQBOX + ENTRY * i: EQBOX + ENTRY * (i + 1)])
+    moved = {K_GEAR: {}, K_OTGEAR: {}}
     for k, fl, p in rs:                                           # gear first: the references follow it
-        if k != K_GEAR: continue
+        if k not in moved: continue
+        box, n = (EQBOX, EQBOX_N) if k == K_GEAR else (OT_BOX, OT_BOX_N)
+        def entry(i): return bytes(slot[box + ENTRY * i: box + ENTRY * (i + 1)])
         i, e = struct.unpack_from('<H', p, 0)[0], p[2:2 + ENTRY]
-        if entry(i) == e: moved[i] = i; continue
-        j = i if not any(entry(i)) else next((x for x in range(EQBOX_N) if not any(entry(x))), None)
+        if i >= n: st['aside'].append(rec(k, p, fl)); continue
+        if entry(i) == e: moved[k][i] = i; continue
+        j = i if not any(entry(i)) else next((x for x in range(n) if not any(entry(x))), None)
         if j is None: st['aside'].append(rec(k, p, fl)); continue
-        slot[EQBOX + ENTRY * j: EQBOX + ENTRY * (j + 1)] = e
-        moved[i] = j
+        slot[box + ENTRY * j: box + ENTRY * (j + 1)] = e
+        moved[k][i] = j
         st['placed'] += 1
         st['moved'] += j != i
     for k, fl, p in rs:
@@ -535,11 +571,16 @@ def merge(slot, f, quests):
             if o == WORN:
                 for x in range(7):
                     i = u16(orig, 2 * x)
-                    if i in moved: struct.pack_into('<H', orig, 2 * x, moved[i])
+                    if i in moved[K_GEAR]: struct.pack_into('<H', orig, 2 * x, moved[K_GEAR][i])
             elif MYSETS <= o < MYSETS + MYSET * MYSET_N:
                 for x in range(7):
                     i = u16(orig, 0x30 + 2 * x)
-                    if i in moved: struct.pack_into('<H', orig, 0x30 + 2 * x, moved[i])
+                    if i in moved[K_GEAR]: struct.pack_into('<H', orig, 0x30 + 2 * x, moved[K_GEAR][i])
+            elif (OT_RECS <= o < OT_RECS + OT_REC * OT_REC_N and (o - OT_RECS) % OT_REC == 0x100 and n == 14) or \
+                    (OT_SETS <= o < OT_SETS + OT_SET * OT_SET_N and (o - OT_SETS) % OT_SET == 0x2A and n == 6):
+                for x in range(n // 2):
+                    i = u16(orig, 2 * x)
+                    if i in moved[K_OTGEAR]: struct.pack_into('<H', orig, 2 * x, moved[K_OTGEAR][i])
             slot[o:o + n] = orig
             st['placed'] += 1
         elif k == K_REGION:
@@ -585,7 +626,7 @@ def merge(slot, f, quests):
                 struct.pack_into('<HH', ext, 4 * i, getbits(p, 2, 19 * i, 12), getbits(p, 2, 19 * i + 12, 7))
             st['ext'], st['ext_seen'] = bytes(ext), True
             st['placed'] += 1
-        elif k != K_GEAR:
+        elif k not in moved:
             st['aside'].append(rec(k, p, fl))                     # a kind this version doesn't know: kept
     return st
 
@@ -759,10 +800,10 @@ def describe(k, fl, p):
     if k == K_ITEM:
         s_, i, iid, cnt = struct.unpack_from('<BHHB', p, 0)
         return 'item %s %d: %d x %d' % (STORES[s_] if s_ < 3 else s_, i, iid, cnt)
-    if k == K_GEAR:
+    if k in (K_GEAR, K_OTGEAR):
         i = struct.unpack_from('<H', p, 0)[0]
         kd, c = kind_of(p[2:])
-        return 'gear %d: %s %d id %d raw %s' % (i, kd, c, u16(p, 4), p[2:].hex())
+        return '%s %d: %s %d id %d raw %s' % (KIND_NAMES[k], i, kd, c, u16(p, 4), p[2:].hex())
     if k == K_BYTES:
         o, n = struct.unpack_from('<IH', p, 0)
         return 'bytes %#x %d: %s -> %s' % (o, n, p[6:6 + n].hex(), p[6 + n:6 + 2 * n].hex())
@@ -790,8 +831,9 @@ def undescribe(line):
     if w[0] == 'item':
         cnt = int(w[5])
         return K_ITEM, 0, struct.pack('<BHHB', STORES.index(w[1]), int(w[2].rstrip(':')), int(w[3]), cnt)
-    if w[0] == 'gear':
-        return K_GEAR, 0, struct.pack('<H', int(w[1].rstrip(':'))) + bytes.fromhex(w[-1])
+    if w[0] in ('gear', 'otgear'):
+        return (K_GEAR if w[0] == 'gear' else K_OTGEAR), 0, struct.pack('<H', int(w[1].rstrip(':'))) + \
+            bytes.fromhex(w[-1])
     if w[0] == 'bytes':
         o, n = int(w[1], 16), int(w[2].rstrip(':'))
         return K_BYTES, 0, struct.pack('<IH', o, n) + bytes.fromhex(w[3]) + bytes.fromhex(w[5])
@@ -884,9 +926,38 @@ def test(path=None):
     split(hc, quests, 0x1234, 1)
     if hc[WORN_CACHE + 48: WORN_CACHE + 48 + ENTRY] != struct.pack('<H', 1) + bytes(ENTRY - 2):
         print('FAIL the header copy of an added helm is not an empty helm'); bad += 1
+    ot = palico_case(syn)
+    roundtrip('synthetic + Palico gear', ot)
+    s = bytearray(ot)
+    f, _ = split(s, quests, 0x1234, 1)
+    if s[WORN_CACHE + 4: WORN_CACHE + 4 + ENTRY] != struct.pack('<H', 22) + bytes(ENTRY - 2) or \
+            u16(s, OT_RECS + OT_REC * 2 + 0x100) != NONE or any(s[CARD_OT + 580 + 44: CARD_OT + 580 + 88]):
+        print('FAIL Palico gear: the Prowler copy, the Palico\'s reference or the card entry not cleaned'); bad += 1
+    struct.pack_into('<HH', s, OT_BOX + ENTRY * 1, 22, 2)       # GU's slot took the added weapon's entry meanwhile
+    merge(s, f, quests)
+    j = next(x for x in range(OT_BOX_N) if u16(s, OT_BOX + ENTRY * x + 2) == GU_OT_WEAPON)
+    if u16(s, OT_RECS + OT_REC * 2 + 0x100) != j or u16(s, OT_SETS + OT_SET + 0x2A) != j:
+        print('FAIL Palico gear: the references did not follow the weapon to entry %d' % j); bad += 1
+    else:
+        print('ok Palico gear: the moved weapon (entry 1 -> %d) is still worn and in its set' % j)
     bad += test_ext(syn, quests)
     bad += test_eq(quests)
     return bad
+
+
+def palico_case(syn):
+    """syn + Palico gear: an added weapon and helm worn by Palico 2 and in Palico set 1, buddy 1's card helm, a
+    Prowler's header copy of the weapon, Palico Smithy bits"""
+    ot = bytearray(syn)
+    for i, (t, x) in enumerate(((22, 1), (22, GU_OT_WEAPON), (23, GU_OT_ARMOR + 1), (24, 100))):
+        struct.pack_into('<HH', ot, OT_BOX + ENTRY * i, t, x)
+    struct.pack_into('<7H', ot, OT_RECS + OT_REC * 2 + 0x100, 1, 2, 3, NONE, NONE, NONE, NONE)
+    struct.pack_into('<3H', ot, OT_SETS + OT_SET + 0x2A, 1, NONE, 3)
+    struct.pack_into('<HH', ot, CARD_OT + 580 + 44, 23, GU_OT_ARMOR + 1)
+    struct.pack_into('<HH', ot, WORN_CACHE + 4, 22, GU_OT_WEAPON)
+    setbits(ot, OT_SMITHY, GU_OT_WEAPON_CREATE, 2, 3)
+    setbits(ot, OT_SMITHY + 136 + 68, GU_OT_ARMOR_CREATE + 1, 1, 1)
+    return ot
 
 
 # split(slot, OLD_QUESTS, 7, 1) of the slots old_cases() makes, by the release before the extension record (file +

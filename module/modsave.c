@@ -28,6 +28,17 @@
 #define MELDING_N 10u
 #define MELDING_SZ 420u
 #define RESERVED_N 3444u
+#define OT_BOX 0x17C2Eu                 /* the Palico box: 36-B entries, type 22 weapon, 23 head, 24 body */
+#define OT_BOX_N 1000u
+#define OT_SETS 0x21E0Eu                /* Palico sets: +0x2A 3 x u16 Palico box index */
+#define OT_SET_N 24u
+#define OT_SET 68u
+#define OT_RECS 0x23BB6u                /* the Palicoes: +0x100 7 x u16 Palico box index (0xFFFF: the part's empty
+                                           piece) */
+#define OT_REC_N 84u
+#define OT_REC 324u
+#define CARD_OT 0xC7455u                /* the own card's Palicoes: 3 x 580 B, 7 x 44-B entries each */
+#define OT_SMITHY 0x4447u               /* the Palico Smithy: weapon, head, body x {listed 68 B, NEW 68 B} */
 #define QUEST_MAP_BITS 0x800u
 #define NONE 0xFFFFu
 
@@ -35,11 +46,15 @@
 #define GU_DECO_LO 2889u
 #define GU_DECO_HI 2899u
 #define GU_ARMOR 1287u
+#define GU_OT_WEAPON 509u
+#define GU_OT_ARMOR 527u
+#define GU_OT_WEAPON_CREATE 508u
+#define GU_OT_ARMOR_CREATE 526u
 #define GU_DECO_CREATE 275u
 #define STARTER_CLASS 1u
 #define STARTER_ID 1u
 
-enum { K_ITEM = 1, K_GEAR, K_BYTES, K_REGION, K_BITS, K_QUESTS, K_ASIDE, K_EXT };
+enum { K_ITEM = 1, K_GEAR, K_BYTES, K_REGION, K_BITS, K_QUESTS, K_ASIDE, K_EXT, K_OTGEAR };
 #define VERSION_EXT 2u                  /* a file with the extension record: its check word inverted (version 1 readers
                                            refuse it) */
 
@@ -88,7 +103,8 @@ static void setbits(uint8_t *s, uint32_t o, uint32_t b, uint32_t n, uint32_t v)
 
 static int item_added(uint32_t i) { return i >= GU_ITEM_FIRST_ADDED || (i >= GU_DECO_LO && i <= GU_DECO_HI); }
 
-/* entry kind: 0 empty, 1 armor (part in *c), 2 talisman, 3 weapon (class in *c), 4 other */
+/* entry kind: 0 empty, 1 armor (part in *c), 2 talisman, 3 weapon (class in *c), 4 other, 5 Palico (0 weapon, 1 head,
+ * 2 body in *c) */
 static int kind_of(const uint8_t *e, uint32_t *c)
 {
     uint32_t t = rd16(e) & 0x1Fu;
@@ -97,6 +113,7 @@ static int kind_of(const uint8_t *e, uint32_t *c)
     if (t <= 5) { *c = t; return 1; }
     if (t == 6) return 2;
     if (t <= 21) { *c = t - 7; return 3; }
+    if (t <= 24) { *c = t - 22; return 5; }
     *c = t;
     return 4;
 }
@@ -104,7 +121,8 @@ static int kind_of(const uint8_t *e, uint32_t *c)
 static int entry_added(const uint8_t *e)
 {
     uint32_t c, k = (uint32_t)kind_of(e, &c), i = rd16(e + 2);
-    return (k == 1 && i >= GU_ARMOR) || (k == 3 && i >= GU_WEAPONS[c]);
+    return (k == 1 && i >= GU_ARMOR) || (k == 3 && i >= GU_WEAPONS[c]) ||
+           (k == 5 && i >= (c ? GU_OT_ARMOR : GU_OT_WEAPON));
 }
 
 static void jewels_clean(uint8_t *j)            /* 3 x u16: the vanilla ones kept packed from the first */
@@ -166,9 +184,12 @@ static uint32_t bit_range(uint32_t k, uint32_t *o, uint32_t *first)
     case 4: *o = 0x32C7u; *first = 123; return 128;
     case 5: case 6: case 7: *o = 0x11CFD4u + 12u * (k - 5); *first = 89; return 96;
     }
-    return 0;
+    k -= 8;
+    *o = OT_SMITHY + 136u * (k / 2) + (k & 1 ? 68u : 0);
+    *first = k / 2 ? GU_OT_ARMOR_CREATE : GU_OT_WEAPON_CREATE;
+    return 544;
 }
-#define BIT_RANGES (1u + 10u + 45u + 8u)
+#define BIT_RANGES (1u + 10u + 45u + 8u + 6u)
 
 /* ---------------------------------------------------------------------------------------------- split */
 
@@ -228,7 +249,7 @@ static int put_ext(struct out *w, const uint8_t *ext)
     return 1;
 }
 
-static uint8_t s_added[EQBOX_N], s_empty0[EQBOX_N];
+static uint8_t s_added[EQBOX_N], s_empty0[EQBOX_N], s_ot_added[OT_BOX_N];
 
 int ms_split(uint8_t *slot, const uint8_t *ext, const struct ms_quest *q, uint32_t qn, uint32_t link, uint32_t gen,
              const uint8_t *aside, uint32_t aside_n, uint8_t *file, uint32_t cap, int clean, uint32_t *left)
@@ -241,6 +262,7 @@ int ms_split(uint8_t *slot, const uint8_t *ext, const struct ms_quest *q, uint32
         s_added[i] = (uint8_t)entry_added(slot + EQBOX + ENTRY * i);
         s_empty0[i] = (uint8_t)!any(slot + EQBOX + ENTRY * i, ENTRY);
     }
+    for (i = 0; i < OT_BOX_N; i++) s_ot_added[i] = (uint8_t)entry_added(slot + OT_BOX + ENTRY * i);
     /* first, so the budget never cuts it (GU's slot never holds those slots: nothing to clean) */
     int has_ext = put_ext(&w, ext);
     /* the worn gear */
@@ -292,7 +314,10 @@ int ms_split(uint8_t *slot, const uint8_t *ext, const struct ms_quest *q, uint32
         uint32_t o = WORN_CACHE + 44 * k + 4;
         if (!any(slot + o, ENTRY)) continue;
         if (entry_added(slot + o)) {
-            if (k == 0 && placeholder != NONE) {
+            if (kind_of(slot + o, &c) == 5) {   /* a Prowler's piece: the part's empty piece, as GU's loader makes it */
+                zero(e, ENTRY);
+                wr16(e, rd16(slot + o) & 0x1Fu);
+            } else if (k == 0 && placeholder != NONE) {
                 const uint8_t *p = slot + EQBOX + ENTRY * placeholder;
                 if (!any(p, ENTRY)) starter_entry(e); else entry_clean(p, e);
             } else {
@@ -317,6 +342,13 @@ int ms_split(uint8_t *slot, const uint8_t *ext, const struct ms_quest *q, uint32
             if (kind_of(e36, &c) == 1 && rd16(cg + 0x28) >= GU_ARMOR) wr16(cg + 0x28, 0);
         }
         if (!same(cg, slot + o, 44)) put_bytes(&w, o, 44, cg);
+    }
+    /* the card's Palicoes' equipment: an added piece zeroed, as the hunter's */
+    for (k = 0; k < 21; k++) {
+        uint32_t o = CARD_OT + 580u * (k / 7) + 44u * (k % 7);
+        uint8_t z[44];
+        zero(z, 44);
+        if (entry_added(slot + o)) put_bytes(&w, o, 44, z);
     }
     /* the card's quest history */
     for (k = 0; k < HISTORY_N; k++) {
@@ -361,6 +393,17 @@ int ms_split(uint8_t *slot, const uint8_t *ext, const struct ms_quest *q, uint32
             jewels_clean(v + 0x3E + 6 * j);
         }
         if (!same(v, slot + o, MYSET)) put_bytes(&w, o, MYSET, v);
+    }
+    /* the Palicoes' gear, then the Palico sets: an added piece's index none */
+    for (k = 0; k < OT_REC_N + OT_SET_N; k++) {
+        uint32_t n = k < OT_REC_N ? 7 : 3, hit = 0;
+        uint32_t o = k < OT_REC_N ? OT_RECS + OT_REC * k + 0x100 : OT_SETS + OT_SET * (k - OT_REC_N) + 0x2A;
+        for (j = 0; j < n; j++) {
+            uint32_t b = rd16(slot + o + 2 * j);
+            if (b != NONE && b < OT_BOX_N && s_ot_added[b]) b = NONE, hit = 1;
+            wr16(v + 2 * j, b);
+        }
+        if (hit) put_bytes(&w, o, 2 * n, v);
     }
     /* the reserved block past the link record: runs of non-zero bytes, gaps under 8 zeros inside a run */
     {
@@ -417,6 +460,15 @@ int ms_split(uint8_t *slot, const uint8_t *ext, const struct ms_quest *q, uint32
             entry_clean(slot + o, e);
             if (!same(e, slot + o, ENTRY)) put_bytes(&w, o, ENTRY, e);
         }
+    }
+    /* the Palico box */
+    for (i = 0; i < OT_BOX_N; i++) {
+        uint32_t o = OT_BOX + ENTRY * i;
+        if (!s_ot_added[i] || !put(&w, K_OTGEAR, 2 + ENTRY)) continue;
+        wr16(PAY(&w), i);
+        cpy(PAY(&w) + 2, slot + o, ENTRY);
+        DONE(&w, 2 + ENTRY);
+        if (clean) zero(slot + o, ENTRY);
     }
     /* items */
     for (k = 0; k < 2; k++) {
@@ -528,7 +580,7 @@ static void aside_put(struct asd *a, uint32_t kind, uint32_t flags, const uint8_
     a->n += 4 + len;
 }
 
-static uint16_t s_moved[EQBOX_N];
+static uint16_t s_moved[EQBOX_N], s_ot_moved[OT_BOX_N];
 
 /* record r of the file (aside records unwrapped): kind, flags, payload, length; 0 when past the end */
 static uint32_t rec_at(const uint8_t *f, uint32_t used, uint32_t *o, uint32_t *kind, uint32_t *flags,
@@ -583,18 +635,21 @@ int ms_merge(uint8_t *slot, uint8_t *ext, const uint8_t *f, uint32_t len, const 
     if (ms_parse(f, len, &used, &link, &gen, &h)) return -1;
     st->exact = ms_fnv(slot, MS_SLOT_SIZE, 0x811C9DC5u) == h;
     for (i = 0; i < EQBOX_N; i++) s_moved[i] = NONE;
-    /* gear first: the references follow a piece that had to move */
+    for (i = 0; i < OT_BOX_N; i++) s_ot_moved[i] = NONE;
+    /* gear first (the hunter's box, the Palico box): the references follow a piece that had to move */
     for (o = MS_HEADER; rec_at(f, used, &o, &kind, &fl, &p, &n);) {
-        if (kind != K_GEAR || n < 2 + ENTRY) continue;
+        if ((kind != K_GEAR && kind != K_OTGEAR) || n < 2 + ENTRY) continue;
+        uint32_t box = kind == K_GEAR ? EQBOX : OT_BOX, bn = kind == K_GEAR ? EQBOX_N : OT_BOX_N;
+        uint16_t *mv = kind == K_GEAR ? s_moved : s_ot_moved;
         i = rd16(p);
-        if (i >= EQBOX_N) { aside_put(&as, kind, fl, p, n); continue; }
-        if (same(slot + EQBOX + ENTRY * i, p + 2, ENTRY)) { s_moved[i] = (uint16_t)i; continue; }
-        if (!any(slot + EQBOX + ENTRY * i, ENTRY)) j = i;
-        else for (j = 0; j < EQBOX_N && any(slot + EQBOX + ENTRY * j, ENTRY); j++) ;
-        if (j == EQBOX_N) { aside_put(&as, kind, fl, p, n); continue; }
-        if (!jsave(&jr, slot, EQBOX + ENTRY * j, ENTRY)) break;
-        cpy(slot + EQBOX + ENTRY * j, p + 2, ENTRY);
-        s_moved[i] = (uint16_t)j;
+        if (i >= bn) { aside_put(&as, kind, fl, p, n); continue; }
+        if (same(slot + box + ENTRY * i, p + 2, ENTRY)) { mv[i] = (uint16_t)i; continue; }
+        if (!any(slot + box + ENTRY * i, ENTRY)) j = i;
+        else for (j = 0; j < bn && any(slot + box + ENTRY * j, ENTRY); j++) ;
+        if (j == bn) { aside_put(&as, kind, fl, p, n); continue; }
+        if (!jsave(&jr, slot, box + ENTRY * j, ENTRY)) break;
+        cpy(slot + box + ENTRY * j, p + 2, ENTRY);
+        mv[i] = (uint16_t)j;
         st->placed++;
         st->moved += j != i;
     }
@@ -616,6 +671,14 @@ int ms_merge(uint8_t *slot, uint8_t *ext, const uint8_t *f, uint32_t len, const 
                 for (uint32_t x = 0; x < 7; x++) {
                     uint32_t b = rd16(orig + 0x30 + 2 * x);
                     if (b < EQBOX_N && s_moved[b] != NONE) wr16(slot + at + 0x30 + 2 * x, s_moved[b]);
+                }
+            } else if ((at >= OT_RECS && at < OT_RECS + OT_REC * OT_REC_N && (at - OT_RECS) % OT_REC == 0x100 &&
+                        m == 14) ||
+                       (at >= OT_SETS && at < OT_SETS + OT_SET * OT_SET_N && (at - OT_SETS) % OT_SET == 0x2A &&
+                        m == 6)) {
+                for (uint32_t x = 0; x < m / 2; x++) {
+                    uint32_t b = rd16(orig + 2 * x);
+                    if (b < OT_BOX_N && s_ot_moved[b] != NONE) wr16(slot + at + 2 * x, s_ot_moved[b]);
                 }
             }
             st->placed++;
@@ -676,7 +739,7 @@ int ms_merge(uint8_t *slot, uint8_t *ext, const uint8_t *f, uint32_t len, const 
         } else if (kind == K_EXT && !got_ext && ext_get(p, n, ext)) {
             got_ext = 1;
             st->placed++;
-        } else if (kind != K_GEAR) {
+        } else if (kind != K_GEAR && kind != K_OTGEAR) {
             aside_put(&as, kind, fl, p, n);                 /* a kind this core doesn't know: kept */
         }
     }
