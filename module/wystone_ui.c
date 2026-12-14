@@ -70,6 +70,7 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define BTN_BACK    0x4000       /* 0x718084: back */
 #define MSG_SLOT    22           /* Lb_ItemBoxMsg's message slot (0x5c20c4) */
 #define SE_REFUSE   3            /* GU's refusal of a greyed Item Box entry (0x7141a8 -> 0x714060) */
+#define SE_MOVE     4            /* GU's cursor step, up / down and left / right (cursor table 0x162d0c0 +0xc) */
 #define ME_CASE     5            /* box +0x74: Manage Equipment's case (0x7141b4) */
 #define ME_SUBTYPE  3            /* menu +0x9c: its list (0x714b20) */
 #define ME_ROWS     7            /* its rows with ours (GU's 6) */
@@ -817,13 +818,13 @@ static int sub_update(void)
         int c = s_col + (rep & BTN_RIGHT ? 1 : -1);
         if (c >= 0 && c < GRID_COLS) {
             pick_cursor(c, r);
-            play_se(0, 6);
+            play_se(0, SE_MOVE);
         }
     } else if (s_pick >= 0) {
         if (rep & (BTN_UP | BTN_DOWN)) {
             r = (r + (rep & BTN_DOWN ? 1 : GRID_ROWS - 1)) % GRID_ROWS;
             pick_cursor(s_col, r);
-            play_se(0, 6);
+            play_se(0, SE_MOVE);
         }
     } else {
         cursor_move(cur, rep);
