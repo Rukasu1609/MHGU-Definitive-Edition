@@ -272,7 +272,7 @@ def check():
                 bad.append('%s: no %s map UI (its builder copies the English, as GU does)' % (name, ' / '.join(zh)))
         rf = p['romfs']
         files = [os.path.relpath(os.path.join(d, f), rf) for d, _, fs in os.walk(rf) for f in fs]
-        if not files:
+        if not files and not (p.get('kind') == 'utility' and p['data']):    # shared/palico: its data files only
             bad.append('%s: empty romfs %s' % (name, rf))
         for rel in files:
             if rel in owner:

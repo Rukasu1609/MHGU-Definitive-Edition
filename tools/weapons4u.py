@@ -56,8 +56,8 @@ Rules (notes section 8; port choices made for Gogmazios, kept for every monster)
     class may hold several lines (one class spec each, in order; allocations.toml [monster.append.weapon_lines]
     wNN = their count, default 1): they follow each other in every table, one create row per line.
   - One level per weapon (mMaxLv 1, mMaxLvForLimit 0, one LevelData row); a weapon with a child derives at level 1.
-  - Every record is a copy of the stand-in's with fields set; the stand-in's final level row for LevelData; a
-    stand-in without a create recipe lends the table's first plain one.
+  - Every record is a copy of the stand-in's with fields set; the stand-in's final level row for LevelData; create
+    records are built whole (create_record).
   - mModelID = mSrqrNo = the 4U record's model number (GU kept 4U's numbers; arcs from tools/weapon4u2gu.py, sounds
     from tools/wsnd4u2gu.py); mSndMaterial 1; mRare = 4U rarity - 1; mPrice = the 4U price; mPriceChangeLv 0,
     mColorIndex 0, mNamed 0, mSpecialSkill 0, mSortID = after GU's and the earlier monsters'.
@@ -69,8 +69,11 @@ Rules (notes section 8; port choices made for Gogmazios, kept for every monster)
     nearest GU row; with build(spec, exact) those weapons also get the 4U row itself (KIRX: the core answers GU's
     sharpness getter with it, the GU row in mKireType stays the fallback for a core without that hook).
   - Recipes: the 4U exe's, items by English name in GU itemData_eng (our materials included; spec substitutes for 4U
-    items GU lacks); create: mLv 1, mKey[0] 2, no provision, no scraps; process: one level-1 record per weapon,
-    all-zero for a create weapon, no provision, no scraps.
+    items GU lacks); create: mLv 1, mKey[0] 2, no provision; process: one level-1 record per weapon, all-zero for a
+    create weapon, no provision.
+  - Scraps (GU's rule, notes/gear-weapons.md "Scraps"): a create record and a level-1 record with upgrade materials
+    give SCRAP_NUM of the weapon's monster's family at the tier of its GU rarity, 4..7 "+", 8..10 "H" (the plain
+    tier, 1..3, no port needs): scrap_family; a variant's (SCRAP_VARIANT) where the recipe holds its material.
   - Bowguns: ammo in section 2's slot order (n -> count n enabled, (n) -> count n disabled), from the 4U record
     (ammo_4u). 4U's loadable Slicing / Demon / Armor / WyvernFire / Blast (no GU ammo slot) = GU internal ammo
     (mUniqueShell), clip = the 4U count, quest supply = the 4U item's carry limit. Crouching fire (HBG mDownShot) =
@@ -230,6 +233,44 @@ def link_ids(res, links):
         ids = [i for l in importlib.import_module(mod).LINES if l[0] == nn for i in l[3]]
         out.setdefault(nn, {})[parent] = [(child, gu_weapon_id(res, pkg, nn, ids.index(child)))]
     return out
+
+
+# Scrap families GU or a port's own materials hold (by English name); every other one is the palico package's
+SCRAP_FAMILY = {'dalamadur': {'+': 'Dalamadur Scrap+'},            # 4U's, the Dalamadur package appends it
+                'g_crimson_fatalis': {'H': 'Heavy C.Fatalis Scrap'}}  # GU's Crimson Fatalis family
+SCRAP_NUM = 2                                    # GU: 2 of one scrap (4401 records; 1 + 1 of two: 116)
+# A variant within an entry's lines: a recipe holding its material (English name prefix) gives its family, as GU gives
+# a variant its own (Dreadking apart from Rathalos; the maintainer's decision, 2026-12-14)
+SCRAP_VARIANT = {'dalamadur': ('S.Dalamadur', 'shah_dalamadur')}  # the 4U Shah materials 1377..1381
+
+
+def scrap_family(name):
+    """{'+' / 'H': GU item ID, or the English name of one} of the scraps entry `name`'s weapons give"""
+    sys.path.insert(0, os.path.join(paths.ROOT, 'shared', 'palico', 'tools'))
+    return dict(importlib.import_module('items_palico').families().get(name, {}), **SCRAP_FAMILY.get(name, {}))
+
+
+def scrap_id(fam, rare, item):
+    """GU item ID of the scrap of family fam (scrap_family) a weapon of GU rarity rare (1-based) gives (item: English
+    name -> ID)"""
+    tier = 'H' if rare >= 8 else '+'
+    if rare < 4 or tier not in fam:
+        sys.exit('no %s scrap for GU rarity %d in family %s' % (tier, rare, fam))
+    return item(fam[tier]) if isinstance(fam[tier], str) else fam[tier]
+
+
+def create_record(no, recipe, item, scrap):
+    """a weaponCreate record, every field set: weapon `no` at level 1 from recipe [(item name, count)] (item: name ->
+    GU ID), listed from the start (mDispFlag 0) once its first material is held (mKey 2), giving SCRAP_NUM of item
+    scrap"""
+    c = dict(mLv=1, mNo=no, mDispFlag=0, mCategory=0, mRank=0)
+    for j in range(4):
+        nm, cnt = recipe[j] if j < len(recipe) else (None, 0)
+        c.update({'mItem[%d]' % j: item(nm) if nm else 0, 'mNum[%d]' % j: cnt, 'mKey[%d]' % j: 2 if j == 0 else 0})
+    for j in range(3):
+        c['mPiece[%d]' % j] = c['mPieceNum[%d]' % j] = 0
+    c['mPiece[0]'], c['mPieceNum[0]'] = scrap, SCRAP_NUM
+    return c
 
 
 def u32(exe, a):
@@ -464,6 +505,12 @@ def build(spec, exact=None):
     mats = spec['materials']
     our = gu_item_names(R, list(mats) if isinstance(mats, (list, tuple)) else [mats])
     misses, tables, texts, hooks, summary, log = [], [], [], [], [], []
+    fam, var = scrap_family(name), SCRAP_VARIANT.get(name)
+    vfam = scrap_family(var[1]) if var else None
+
+    def scrap(rare, recipe):                     # the entry's family, or its variant's (SCRAP_VARIANT)
+        v = var and any(nm.startswith(var[0]) for nm, _ in recipe)
+        return scrap_id(vfam if v else fam, rare, gu_item)
 
     def gu_item(nm):
         if nm in subst:
@@ -709,18 +756,9 @@ def build(spec, exact=None):
         texts.append(('weapon%02dMsgData' % nn, 6 * (n + off), strs))
         # recipes: create (first weapon), process (one level-1 record per weapon)
         cd, pd = bs['table\\weaponCreateW%02d' % nn], bs['table\\weaponProcessW%02d' % nn]
-        cn, crt = table(cd, CREATE)
+        cn = table(cd, CREATE)[0]
         pn, prc = table(pd, PROCESS)
-        tpl = [c for c in crt if c['mNo'] == sid] or [c for c in crt if c['mLv'] == 1 and c['mDispFlag'] == 0 and
-                                                       c['mKey[0]'] == 2]
-        if not any(c['mNo'] == sid for c in crt):
-            log.append('%s: stand-in %d has no create recipe; template = the recipe of weapon %d' % (short, sid, tpl[0]['mNo']))
-        c = dict(tpl[0], mLv=1, mNo=ids[0], mDispFlag=0, mCategory=0, mRank=0)
-        for j in range(4):
-            nm, cnt = rec4[0][j] if j < len(rec4[0]) else (None, 0)
-            c.update({'mItem[%d]' % j: gu_item(nm) if nm else 0, 'mNum[%d]' % j: cnt, 'mKey[%d]' % j: 2 if j == 0 else 0})
-        for j in range(3):
-            c['mPiece[%d]' % j] = c['mPieceNum[%d]' % j] = 0
+        c = create_record(ids[0], rec4[0], gu_item, scrap(w4[0]['rare'], rec4[0]))
         ptpl = [p for p in prc if p['mNo'] == sid and p['mLv'] == 1]
         assert len(ptpl) == 1
         up0 = []
@@ -736,6 +774,8 @@ def build(spec, exact=None):
                 p.update({'mItem[%d]' % j: gu_item(nm) if nm else 0, 'mNum[%d]' % j: cnt})
             for j in range(3):
                 p['mPiece[%d]' % j] = p['mPieceNum[%d]' % j] = 0
+            if mats:                                     # GU: no scraps on a level-1 record without materials
+                p['mPiece[0]'], p['mPieceNum[0]'] = scrap(w4[k]['rare'], mats), SCRAP_NUM
             pout.append(PROCESS.enc(p))
         tables.append(('table\\weaponCreateW%02d' % nn, None, CREATE.size, cn + lines, [CREATE.enc(c)]))
         tables.append(('table\\weaponProcessW%02d' % nn, None, PROCESS.size, pn + off, pout))

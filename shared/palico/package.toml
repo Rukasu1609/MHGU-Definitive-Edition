@@ -1,0 +1,25 @@
+name = "palico"
+kind = "utility"           # a shared package (shared/<name>) with no files of its own: its data files (its
+                           # allocations.toml [[shared]] entries) ship in core, so the installer has nothing to install
+                           # (no card, nothing requires it)
+title = "Palico"
+version = "0.1.0"          # bump on every published change of its data files
+requires_core = "5.0.0"
+
+[titles]                   # per installer language: GU's own word (its Palico Ticket item names)
+en = "Palico"
+fr = "Palico"
+de = "Kamerad"
+it = "Compagno"
+es = "Camarada"
+zh_TW = "隨從"
+zh_CN = "随从"
+
+[subtitles]                # the second line per installer language
+en = "Palico scraps of the ported monsters' weapons"
+fr = "Débris Palico des armes des monstres portés"
+de = "Kameraden-Reste der Waffen der portierten Monster"
+it = "Scarti per il compagno dalle armi dei mostri portati"
+es = "Restos de camarada de las armas de los monstruos portados"
+zh_TW = "移植怪物武器的隨從餘料"
+zh_CN = "移植怪物武器的随从余料"

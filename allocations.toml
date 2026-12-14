@@ -1535,3 +1535,14 @@ items = [3101, 3111]
 
 [shared.append]
 items = 11
+
+[[shared]]
+name = "palico"                         # shared/palico: Palico materials of the ported monsters; so far the scraps their
+                                        # weapons give (GU's rule, notes/gear-weapons.md "Scraps"; the maintainer's
+                                        # decision of 2026-12-14): 4U 1696 Monoblos Scrap+, then the mod's own families
+                                        # (shared/palico/tools/items_palico.py SCRAPS). The ported Palico gear is to come
+append_after = "azure_rathalos"         # after the last monster entry: no shipped item ID moves
+items = [3112, 3136]
+
+[shared.append]
+items = 25

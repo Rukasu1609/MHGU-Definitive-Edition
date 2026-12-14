@@ -198,6 +198,26 @@ Which records a weapon needs (verified, checked on GS 1/3/8/11/12/95/136):
 - A forgeable weapon also has one create record.
 - No zenny field in either table: zenny = BaseData mPrice (not verified).
 
+### Scraps
+
+GU gives scraps (Palico materials) back for a forge or an upgrade; no GU weapon recipe needs one. Code (C): 0x6f53e4
+copies a create record's mPiece / mPieceNum into the smithy (+0x28f8..0x2902; it tests categories 6 and 21, weapons
+pass); 0x6fbcfc adds each non-zero pair to the item box (0x1990dc, room from 0x199390), checked beforehand by 0x6fd690
+(0x1999b4). Process records likewise through 0x6ffd40 / 0x70181c (strong). GU's rule, from its tables:
+- Family: the line's monster (93% of the monster-scrap records hold a material of that monster), else a generic one
+  (Ore, Bone, Wood, Insect, Fur, Chaotic). A variant has its own family and colour (Dreadking, Crystalbeard, C.Fatalis).
+- Tier: the weapon's GU rarity, 1..3 "X Scrap", 4..7 "X Scrap+", 8..10 "Heavy X Scrap".
+- 2 of one scrap (4401 records), 1 + 1 of two (116).
+- On create records (888 of 1152) and on level-1 process records with upgrade materials (781 of 799); a level-1
+  record without materials gives none (793 of 793); ticket and event weapons none.
+
+The ports follow it (tools/weapons4u.py scrap_family, the maintainer's decision of 2026-12-14): every create record
+and every level-1 record with upgrade materials gives 2 of the weapon's monster's family at its tier. 4U has no
+subspecies family and no G-rank tier, so each port gets its own from the palico package (shared/palico/tools/
+items_palico.py); Dalamadur's Scrap+ is the 4U one its package appends, a Dalamadur weapon whose recipe holds a Shah
+material gives Shah Dalamadur's own family (weapons4u SCRAP_VARIANT), the G-rank Crimson Fatalis gives GU's Heavy
+C.Fatalis Scrap. Ported armor is not covered here (tools/gear4u.py).
+
 ## 5. Names (eng\table\weaponNNMsgData_eng.gmd in eng/arc/resident_eng.arc, every language)
 
 - **6 strings per weapon**: GMD entries 6*ID .. 6*ID+5 = [name A, desc A, name B, desc B, name C, desc C] (verified: entry count = 6n in all 14 classes). Ruled out: 3*k (an earlier script's assumption).
@@ -379,11 +399,11 @@ Common to all 28 entries:
 - mSlotCount as in 4U. mKireLevel 12. mKireType 164 (idx 88), 165 (idx 100), 166 (Messenger's).
 - Create weapon:
   - mDeriveLv[0] 1, mDeriveID[0] = upgrade ID.
-  - A create record: mLv 1, mNo, mDispFlag 0, the 4U materials, mKey[0] 2, no provision, no scraps.
+  - A create record: mLv 1, mNo, mDispFlag 0, the 4U materials, mKey[0] 2, no provision, scraps (section 4).
   - An all-zero process record for level 1.
 - Upgrade weapon:
   - No create record.
-  - A process record for level 1 with the 4U upgrade materials (Wartorn Dragonsphire 1 + listed).
+  - A process record for level 1 with the 4U upgrade materials (Wartorn Dragonsphire 1 + listed), scraps (section 4).
 - A 4U link into another package's line (the release installs every package): the parent's next mDeriveLv / mDeriveID
   slot, in 4U's child order, names the other package's weapon (weapons4u `links`, the parent tool's LINKS); that
   weapon keeps its create record and its level-1 process record holds its 4U upgrade recipe (`upgrade_4u`), as GU's
