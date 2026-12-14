@@ -73,11 +73,13 @@ tool's docstring. C = confirmed, S = strong, G = guess.
   (tools/palico4u2gu.py docstring). Checked with headless Blender renders of each set beside 4U's base cat with its
   masks: the same fur shows; GU's coat and tail models are GU's.
 - 4U keeps a weapon's sounds in its o_weNNN.arc (otm_wpNNN up / down waves, SBK, SRQ); GU puts them in
-  otomo/wp_se/NNN.arc (neko_wpNNN waves, SBKR, SRQR). GU still ships wp_se/063.arc (generic swing sounds, used by no GU
-  weapon); 092 and 094 are missing.
+  otomo/wp_se/NNN.arc (neko_wpNNN waves, the hit waves of a material class, SBKR, SRQR; the rules and the rebuild of
+  GU's own arcs: tools/palico4u2gu.py docstring, `soundtest`). A ported weapon's arc is its pair weapon's (Akantor 019,
+  Diablos 009: shared/palico/build.py SOUNDS) with 4U's two waves. GU ships a placeholder wp_se/063.arc (generic
+  swing sounds, no waves of its own, played by no GU weapon): the palico package's 063 replaces it, 092 and 094 are
+  new.
 
 ## Still to do
 
-Before the sets can ship: the sound banks wp_se/092 and 094 (tools/wsnd4u2gu.py with a Palico template) and the
-save split for Palico gear (the Palico box, types 22..24; Palico sets; each Palico's worn gear; the forge bits past
-GU's rows: notes/mod-save-format.md).
+Before the sets can ship: the save split for Palico gear (the Palico box, types 22..24; Palico sets; each Palico's
+worn gear; the forge bits past GU's rows: notes/mod-save-format.md).

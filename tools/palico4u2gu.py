@@ -3,11 +3,13 @@
 
   palico4u2gu.py convert IN.arc OUT.arc IDX.pkl    IDX: tools/armor4u2gu.py's material index (the player one)
   palico4u2gu.py check OUT.arc                     tools/armor4u2gu.py check
+  palico4u2gu.py sound IN.arc OUT.arc TPL          4U o_we<N>.arc -> GU otomo/wp_se/<N>.arc on GU's wp_se/<TPL>.arc
+  palico4u2gu.py soundtest DIR4U                   rebuild GU's wp_se arcs from 4U's (DIR4U/o_we<N>.arc), report
 
 The piece: tools/armor4u2gu.convert (textures, MRL, MOD with edge meshes). GU's Palico models are remakes, not
 conversions (no material name and few skeletons in common with 4U's same-number models), so they give no 4U -> GU
 material pairs: the materials come from the player armor index, the common textures from GU's Palico arcs. The
-weapon's sounds stay out (otomo/wp_se, tools/wsnd4u2gu.py).
+weapon's sounds go to their own arc (sound).
 
 The cat under a helm or body (C, the 4U and GU files): 4U draws a whole base cat (data/otomoNNN.arc, one per coat)
 under every piece and hides parts of it with two u16 masks per model in the v1.1 exe (MASK_4U, models 0..113,
@@ -20,8 +22,18 @@ same bones and rest pose), and an XFS of GU model 001's layout with every entry 
 bit 0 = 4U bit 11 (ears), mDispFlag1 bit 1 = 4U bit 13 (eyes), body mDispFlag0 bit 2 = 4U bit 12 (tail). S: on the
 models both games have, Capcom's flags follow 4U's masks (ears on 49 of 49 helms, eyes 19 of 20, tail 15 of 15
 bodies). 4U's own base mesh does not fit GU's coats: their textures are laid out differently (no correlation).
+
+Weapon sounds (C, soundtest): 4U keeps them in the weapon's arc (waves otm_wp<N>_down / _up, a bank and a request),
+GU in otomo/wp_se/<N>.arc (175 arcs): waves neko_wp<N>_down / _up (4U's, bit for bit outside the wave's build stamp,
+on 60 of the 61 weapons both games have; 084 re-encoded, 063 a placeholder without them, 090 plays 001's), GU's hit
+waves of a material class (nyan_<normal|bone|metal|wood|leather>_down / _up and nyan_wp_whoosh: one class per weapon,
+no 4U source, 4U has no hit waves), then the class's bank (the number masked: 161 of 175 arcs; the others GU-only
+weapons, 047 and 063) and request. So an arc is GU's template arc TPL renamed to N with 4U's two waves in place of
+its own: that rebuilds 46 of the 61 from their class majority; 13 differ in GU's request volumes (word 9, set per
+weapon, while 4U's requests do not vary there), 047 in its bank, 084 in its waves. TPL = the pair weapon's bank
+(shared/palico/build.py SOUNDS), the class majority in both of its classes.
 """
-import os, re, struct, sys
+import collections, os, re, struct, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,6 +41,7 @@ sys.path.insert(0, HERE)
 import paths
 sys.path.insert(0, paths.GU_PY)
 import arcpack, armor4u2gu, items4u, mod as modlib, mod4u2gu, mrl, xfs
+import snd4u2gu as S4
 
 T_TEX, T_MRL, T_MOD, T_XFS = armor4u2gu.T_TEX, armor4u2gu.T_MRL, armor4u2gu.T_MOD, armor4u2gu.T_XFS
 ARC_RE = re.compile(r'o_(helm|body|we)(\d+)\.arc$')
@@ -42,6 +55,7 @@ BASE_4U = 'otomo001.arc'           # the 4U base cat (coat 1; the coats differ o
 XFS_FROM = 1                       # the GU model whose XFS (32 entries) the pieces take
 BONES_AT = {mod4u2gu.GU_FMT: 16, mod4u2gu.EDGE_FMT: 8}     # the converted piece's formats: bone bytes
 MESH = '<HHIIIIIIIIBBHHHI'         # GU mesh record (mod4u2gu.convert)
+WP_SE = '/nativeNX/arc/otomo/wp_se/%03d.arc'
 
 
 def gu_entries(path):
@@ -230,6 +244,50 @@ def convert(src, idx, log=print):
     return arcpack.build(out)
 
 
+def sound(src, n, tpl):
+    """4U o_we<n>.arc bytes -> GU wp_se/<n>.arc bytes: GU's wp_se/<tpl>.arc renamed to n, its own waves 4U's"""
+    w4 = {p.rsplit('_', 1)[1]: S4.gu_wave(S4.madp_parse(d)) for p, th, d in arcpack.read(src)[1]
+          if th == S4.T4['WAVE']}
+    old, new = 'neko_wp%03d' % tpl, 'neko_wp%03d' % n
+    out = []
+    for p, th, d in gu_entries(WP_SE % tpl):
+        name = p.rsplit('\\', 1)[1]
+        if th == S4.TG['WAVE'] and name.startswith(old):
+            d = w4.pop(name.rsplit('_', 1)[1])
+        elif th != S4.TG['WAVE']:
+            d = d.replace(old.encode(), new.encode())
+        out.append((p.replace(old, new), th, d))
+    assert not w4, '4U waves the template lacks: %s' % sorted(w4)
+    return arcpack.build(out)
+
+
+def soundtest(dir4u):
+    rom = armor4u2gu.rom()
+    gu = {int(f[-7:-4]): arcpack.read(rom.read(f))[1] for f in rom.files if f.startswith(WP_SE[:-8])}
+    cls = lambda es: tuple(p for p, th, d in es if '\\nyan_' in p)
+    key = {n: (cls(es), b''.join(d.replace(b'neko_wp%03d' % n, b'') for p, th, d in es if th != S4.TG['WAVE']))
+           for n, es in gu.items()}
+    count = collections.Counter(key.values())
+    tpl = {}
+    for n in sorted(gu):
+        if count[key[n]] > count[key.get(tpl.get(key[n][0]), ())]: tpl[key[n][0]] = n
+    res = collections.Counter()
+    for n, es in sorted(gu.items()):
+        src = os.path.join(dir4u, 'o_we%03d.arc' % n)
+        if not os.path.exists(src) or not any(th == S4.TG['WAVE'] and 'neko_wp%03d_' % n in p for p, th, d in es):
+            continue                # 063: no waves of its own; 090: 001's
+        ours = arcpack.read(sound(open(src, 'rb').read(), n, tpl[cls(es)]))[1]
+        if [e[:2] for e in ours] != [e[:2] for e in es]:
+            res['entries differ'] += 1; continue
+        bad = [p.rsplit('\\', 1)[1] + (' bank' if th == S4.TG['BANK'] else ' request' if th == S4.TG['REQ'] else '')
+               for (p, th, d), (_, _, g) in zip(ours, es)
+               if (d[:0x10] + d[0x18:] != g[:0x10] + g[0x18:] if th == S4.TG['WAVE'] else d != g)]
+        res['rebuilt' if not bad else 'differ: ' + bad[0].split('_', 1)[1].replace('wp%03d' % n, 'wpN')] += 1
+    print('class templates (class: arc, arcs with its bank and request):', {c[0].rsplit('_', 2)[0].rsplit('\\', 1)[1] +
+          '_' + c[0].rsplit('_', 2)[1]: (n, count[key[n]]) for c, n in tpl.items() if c})
+    for k, v in sorted(res.items()): print('%4d  %s' % (v, k))
+
+
 if __name__ == '__main__':
     cmd = sys.argv[1]
     if cmd == 'convert':
@@ -239,3 +297,10 @@ if __name__ == '__main__':
         print(len(data), 'bytes ->', sys.argv[3])
     elif cmd == 'check':
         sys.exit(0 if armor4u2gu.check(sys.argv[2]) else 1)
+    elif cmd == 'sound':
+        n = int(re.search(r'o_we(\d+)\.arc$', sys.argv[2]).group(1))
+        data = sound(open(sys.argv[2], 'rb').read(), n, int(sys.argv[4]))
+        open(sys.argv[3], 'wb').write(data)
+        print(len(data), 'bytes ->', sys.argv[3], '(template wp_se/%03d)' % int(sys.argv[4]))
+    elif cmd == 'soundtest':
+        soundtest(sys.argv[2])
