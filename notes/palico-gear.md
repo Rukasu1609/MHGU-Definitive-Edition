@@ -37,10 +37,16 @@ tool's docstring. C = confirmed, S = strong, G = guess.
 
 ## The forge
 
-- List builder 0x73f0e4: walks the create rows of the armor (this+0xd60) or weapon (this+0xd64) table up to the loaded
-  count and lists the rows whose listed bit is set, as u16 row indexes at this+116 (0x41e bytes cleared to 0xff: 527
-  entries; it stops once the count passes 526, C). GU has 23 armor rows that are DUMMY or blank and never listed, so
-  503 + the 4 ported rows fit.
+- List builder 0x73f0e4: walks the create rows of the weapon (this+0xd60, mode this+0x3e = 0) or armor (this+0xd64,
+  mode 1 head, 2 body) table up to the loaded count and lists, in row order, the rows whose listed bit is set, as u16
+  row indexes at this+0x74 (0x41e bytes cleared to 0xff: 527 entries; it stops once the count this+0x5c passes 526, C).
+  The list's only readers are the page fills (weapons 0x73f3e0, armor 0x73f5fc: 8 entries at this+0x74 + 16 x page,
+  bounded by the count; a row without a recipe for the part is skipped and its slot stays blank) and the pager widget
+  at this+0x744, which gets the count (0x73f2d8, C). GU's unlock pass lists a part only with a recipe (0x73ec34, C),
+  so a GU-made save lists at most 501 head and 523 body rows. A save with every bit set (a save editor's) lists all
+  526 armor rows, which fill the list: GU then shows blank slots for its body-only sets under Head, and only the first
+  ported row fits. The module replaces the builder (module/gear.c ot_forge_list) with the same walk into its own list
+  of 544 entries, the rows a kind's listed bits hold, and points both page fills at it (ot_forge_wpage / apage).
 - Listed bits: 0x524b04(user, kind, row) reads user + 0x27a8 + 204 x kind, kind 0 weapon, 1 head, 2 body (C: GU's saves
   set 508 rows in kind 0 and 526 in kinds 1 and 2; 3 x 204 B end at the next array 0x2a0c, S); each kind holds three
   68-byte arrays (0x27a8, 0x27ec, 0x2830): 544 rows. The forge sets them as it builds its list (0x73e858): a row not

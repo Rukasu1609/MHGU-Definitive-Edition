@@ -420,6 +420,51 @@ GEAR_HOOK(gear_ot_weapon)        /* 0x12e31c rOtWeaponData: the Palico weapons *
 GEAR_HOOK(gear_ot_create)        /* 0x4c5834 rOtEquipCreate: otArmorCreate and otWeaponCreate (one class, two files) */
 #include "gear_hooks.inc"        /* build.py: GEAR_HOOK(name) for each line of gear_hooks.txt */
 
+/* The Palico forge's list (notes/palico-gear.md "The forge"). GU's builder 0x73f0e4 lists the create rows of the weapon
+ * (this+0xd60) or armor (this+0xd64) table whose listed bit is set (0x524b04, kind = category - 22) as u16 rows at
+ * this+0x74 and stops at 527 entries: a save with every GU row listed (not GU's doing: its unlock pass 0x73ec34 skips a
+ * part without a recipe) fills that with GU's 526 armor rows, and the ported sets past them are cut. This replaces the
+ * builder with the same walk into the module's own list, up to the 544 rows a kind's listed bits hold (GU's 527 still
+ * written), and GU's two page fills (weapons 0x73f3e0, armor 0x73f5fc: the list's only readers, C) read this forge's
+ * pages from it. The count this+0x5c is the pager's (0x73f2d8). */
+#define OT_FORGE_LIST    0x74
+#define OT_FORGE_COUNT   0x5c
+#define OT_FORGE_MODE    0x3e           /* 0 weapons, 1 head, 2 body */
+#define OT_FORGE_CAT     0x42           /* category 22..24 */
+#define OT_FORGE_GU_MAX  527u
+#define OT_FORGE_MAX     544u
+#define USERINFO         0x1897f78u     /* sUserInfo, as GU's builder reaches it (its GOT slot 0x1838d88) */
+typedef void *(*ot_create_row_t)(void *table, uint32_t row);
+typedef uint32_t (*ot_listed_t)(void *user, uint32_t kind, uint32_t row);
+static uint16_t s_ot_list[OT_FORGE_MAX];
+static uint8_t *s_ot_forge;
+
+int ot_forge_list_c(uint32_t *regs)
+{
+    uint8_t *self = (uint8_t *)regs[R0], *user = *(uint8_t **)MAIN(USERINFO);
+    void *table = FIELD(void *, self, FIELD(uint16_t, self, OT_FORGE_MODE) ? 0xd64 : 0xd60);
+    uint32_t kind = FIELD(uint16_t, self, OT_FORGE_CAT) - 22u, rows = table ? FIELD(uint32_t, table, 0x64) : 0, n = 0;
+    for (uint32_t i = 0; i < OT_FORGE_GU_MAX; i++) FIELD(uint16_t, self, OT_FORGE_LIST + 2 * i) = 0xffff;
+    for (uint32_t r = 0; r < rows && r < OT_FORGE_MAX; r++) {
+        if (!FN(ot_create_row_t, 0x4c59e8)(table, r) || FN(ot_listed_t, 0x524b04)(user, kind, r) != 1) continue;
+        if (n < OT_FORGE_GU_MAX) FIELD(uint16_t, self, OT_FORGE_LIST + 2 * n) = (uint16_t)r;
+        s_ot_list[n++] = (uint16_t)r;
+    }
+    FIELD(uint32_t, self, OT_FORGE_COUNT) = n;
+    s_ot_forge = self;
+    return 1;
+}
+
+/* a page fill: r0 = this + 16 x page; its `add sb / sl, r0, #0x74`, displaced, runs after this */
+static void ot_forge_page(uint32_t *regs, uint32_t page)
+{
+    if ((uint8_t *)(regs[R0] - 16u * page) == s_ot_forge)
+        regs[R0] = (uint32_t)s_ot_list + 16u * page - OT_FORGE_LIST;
+}
+
+int ot_forge_wpage_c(uint32_t *regs) { ot_forge_page(regs, regs[R1]); return 0; }
+int ot_forge_apage_c(uint32_t *regs) { ot_forge_page(regs, regs[R5]); return 0; }
+
 /* names: rGUIMessage string pointers [m+0x98], count m+0x88 (items.c); the larger array comes from the resource's
  * own allocator (vt+0x40, as the load uses), the old one stays allocated (a few KB, resident tables) */
 typedef void *(*res_alloc_t)(void *res, uint32_t size);

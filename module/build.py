@@ -188,6 +188,8 @@ HOOKS = [
     ('gear_deco', 0x191A20), ('gear_deco_create', 0x4C0CB0),   # rDecoData / rDecoCreateData: the Arcane jewels
     ('gear_item_category', 0x191EA4),   # rItemCategoryTypeData: Gogmazios' and Dalamadur's material categories
     ('gear_ot_armor', 0x12DE48), ('gear_ot_weapon', 0x12E31C), ('gear_ot_create', 0x4C5834),   # Palico gear tables
+    ('ot_forge_list', 0x73F0E4),   # the Palico forge's list builder, replaced: the module's list, past GU's 527 (gear.c)
+    ('ot_forge_wpage', 0x73F404), ('ot_forge_apage', 0x73F638),   # its weapon / armor page fills read that list
     ('gear_has_skill', 0xE0DA0),   # (skills, id) -> has skill: Enlightened Blade counts as Element / Status Atk Up
     ('em067_01_act', 0xF78F98),    # uEm067_00 slot 125 action dispatcher: Tigerstripe (variant 1) action / motion
                                    # log (monsters/tigerstripe_zamtrios/module/em067_01_diag.c)
@@ -489,7 +491,8 @@ if os.path.exists(_GEAR_HOOKS):
     HOOKS += [(l.split()[0], int(l.split()[1], 16)) for l in open(_GEAR_HOOKS) if l.strip()]
 # hooks whose C function always returns nonzero: the hooked function is replaced, its first two instructions
 # are never replayed (0x55bda4 is `mov r0, r1; b 0x50b64`: the branch cannot be displaced)
-REPLACE_HOOKS = {'name_index', 'item_box_sort', 'item_box_total', 'equip_box_empty', 'equip_box_first_empty'}
+REPLACE_HOOKS = {'name_index', 'item_box_sort', 'item_box_total', 'equip_box_empty', 'equip_box_first_empty',
+                 'ot_forge_list'}
 # mid-function hooks whose C function may return nonzero: the trampoline then jumps to this main offset (a point of
 # the same function, same stack frame) instead of returning to the caller. Third-party Forge plugins check the first
 # 0x20 bytes of the GU functions they hook against v1.4 (Key Quest Markers: 0x3b2174, 0xa4faf0; issue #10), so a hook
