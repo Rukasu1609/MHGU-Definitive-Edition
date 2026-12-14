@@ -156,6 +156,16 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define RALLY_BELOW    0.3f     /* of max health: heal to RALLY_TO */
 #define RALLY_TO       0.6f
 #define RALLY_STAMINA  150.0f   /* max stamina -25 (GU's internal unit is 6 per displayed point, S) */
+/* a Prowler (WYSTONES.md "Prowlers", the maintainer 2026-12-14): no sharpness, stamina or Hunter Arts, so these
+ * stones take the Support Gauge or health instead */
+#define PROWLER_FOCUS_RECHARGE 1.5f
+#define PROWLER_FORCE_GAUGE    0.5f     /* Support Gauge fills: Force's malus, Focus, Impact's malus */
+#define PROWLER_FOCUS_GAUGE    1.5f
+#define PROWLER_IMPACT_GAUGE   0.75f
+#define PROWLER_RALLY_HP       25
+#define PL_WEAPON      0x13c4   /* the weapon object; its +0x4d4 = the weapon type, 15 = Prowler (C: 0x170adc tests
+                                   13 there; the mod's log reads 15 as a Prowler) */
+#define WEAPON_PROWLER 15
 #define OVERDRIVE_HP   4.0f     /* per second */
 #define BREAKER_PART   1.3f     /* part damage */
 #define IMPACT_RATE    1.5f     /* stun and exhaust */
@@ -228,6 +238,7 @@ struct hunter {
     float aura;                 /* quest time of the next SE 425 */
     uint8_t rallied[2];         /* Rally's heal used in this activation */
     float stam_cut;             /* Rally's max stamina cut now applied */
+    uint8_t prowler;            /* a Prowler: its own picks and stone versions */
     float drain, siphon;        /* Overdrive / Siphon HP not yet whole */
 };
 #define HUNTERS 4
@@ -282,6 +293,12 @@ static struct hunter *add(void *pl)
     return 0;
 }
 
+int wystone_is_prowler(const void *pl)
+{
+    const uint8_t *w = pl ? FIELD(const uint8_t *, pl, PL_WEAPON) : 0;
+    return w && w[0x4d4] == WEAPON_PROWLER;
+}
+
 static void *local_hunter(void)
 {
     uint8_t *root = *(uint8_t **)PLAYER_ROOT;
@@ -302,17 +319,19 @@ static struct hunter *local(void)
     void *pl = local_hunter();
     struct hunter *h = find(pl);
     if (h || !pl || !(h = add(pl))) return h;
+    h->prowler = (uint8_t)wystone_is_prowler(pl);
     for (int k = 0; k < 2; k++) {
         int t = 0;
 #ifdef TEST_WYSTONE
         t = k ? WYSTONE_ELEMENT : WYSTONE_FORCE;             /* test: Force, Element */
 #else
-        if (!wystone_sel || !wystone_sel(k, &t)) continue;
+        if (h->prowler ? !wystone_sel_ot || !wystone_sel_ot(k, &t) : !wystone_sel || !wystone_sel(k, &t)) continue;
 #endif
         if (t < 1 || t > WYSTONE_TYPES || (k && t == h->type[0])) continue;
         h->type[k] = (uint8_t)t;
     }
-    logf("wystone: hunter %x: stones %u / %u", (uint32_t)(uintptr_t)pl, h->type[0], h->type[1]);
+    logf("wystone: %s %x: stones %u / %u", h->prowler ? "Prowler" : "hunter", (uint32_t)(uintptr_t)pl, h->type[0],
+         h->type[1]);
     return h;
 }
 
@@ -374,7 +393,11 @@ static void local_frame(struct hunter *h, float dt)
             logf("wystone: Rally: health %d +%d", *hp, n);
             hpAdd(pl, n, 0);
         }
-        if (h->stam_cut == 0.0f) {
+        if (h->prowler) {                               /* no stamina: max health -25 while active */
+            int16_t cap = (int16_t)(max - PROWLER_RALLY_HP);
+            if (*hp > cap) *hp = cap;
+            if (FIELD(int16_t, pl, PL_HP_RED) > cap) FIELD(int16_t, pl, PL_HP_RED) = cap;
+        } else if (h->stam_cut == 0.0f) {
             h->stam_cut = *smax - STAM_MIN < RALLY_STAMINA ? *smax - STAM_MIN : RALLY_STAMINA;
             *smax -= h->stam_cut;
             if (FIELD(float, pl, PL_STAM) > *smax) FIELD(float, pl, PL_STAM) = *smax;
@@ -406,10 +429,12 @@ static void tick(struct hunter *h, float now)
     for (int k = 0; k < 2; k++) {
         float d = dt;
         if (h->st[k] == ACTIVE) {
-            h->left[k] -= FIELD(uint32_t, h->pl, PL_FLAGS_HI) & FLAG_DRAWN ? d : d * RULE_SHEATHED;
+            /* a Prowler has no sheathed state (G) */
+            h->left[k] -= h->prowler || FIELD(uint32_t, h->pl, PL_FLAGS_HI) & FLAG_DRAWN ? d : d * RULE_SHEATHED;
             if (h->left[k] > 0) continue;
             h->st[k] = RECHARGING;
-            h->left[k] += s_stone[h->type[k]].recharge; /* the active overshoot already counts toward it */
+            h->left[k] += s_stone[h->type[k]].recharge *                /* the active overshoot already counts */
+                          (h->prowler && h->type[k] == WYSTONE_FOCUS ? PROWLER_FOCUS_RECHARGE : 1.0f);
             d = 0;
             if (h->pl == local_hunter())
                 logf("wystone: stone %u (slot %u) recharging at %d s", h->type[k], k, (int)now);
@@ -854,6 +879,23 @@ int wystone_arts_c(uint32_t *regs)
     if (!wystone_active((void *)regs[R0], WYSTONE_FOCUS)) return 0;
     TLOG(4, "wystone: Focus: arts gauge %d -> %d", (int32_t)regs[R1], (int32_t)scaled(regs[R1], FOCUS_ARTS));
     regs[R1] = scaled(regs[R1], FOCUS_ARTS);
+    return 0;
+}
+
+/* the Support Gauge's fill 0x11e3690(pl, points, source) at 0x11e39d8, r4 = the Prowler, r5 = the gain before GU's
+ * minimum of 1; its payments (source -1) join at 0x11e39e0, past it (C) */
+int wystone_ot_gauge_c(uint32_t *regs)
+{
+    void *pl = (void *)regs[R4];
+    float k = 1.0f;
+    if (wystone_active(pl, WYSTONE_FORCE)) k *= PROWLER_FORCE_GAUGE;
+    if (wystone_active(pl, WYSTONE_FOCUS)) k *= PROWLER_FOCUS_GAUGE;
+    if (wystone_active(pl, WYSTONE_IMPACT)) k *= PROWLER_IMPACT_GAUGE;
+    static uint8_t s_n;
+    if (k == 1.0f) return 0;
+    if (s_n < 6 && ++s_n)
+        logf("wystone: Prowler gauge %d -> %d", (int32_t)regs[R5], (int32_t)scaled(regs[R5], k));
+    regs[R5] = scaled(regs[R5], k);
     return 0;
 }
 

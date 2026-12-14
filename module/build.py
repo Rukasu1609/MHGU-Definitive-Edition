@@ -445,6 +445,7 @@ HOOKS = [
     ('wystone_heal', 0x2A4804),    # heal with recovery skills (player, amount): Brace malus on item heals
     ('wystone_arts', 0x2A2720),    # Hunter Arts gauge add (player, points): Focus x1.5
     ('wystone_stamina', 0x2A3E50), # every stamina change (player, flag, s0): Focus recovery, Impact costs
+    ('wystone_ot_gauge', 0x11E39D8), # the Prowler's Support Gauge fill (r4 player, r5 gain): Force / Focus / Impact
     ('wystone_guard', 0x2A5EBC),   # guard stamina cost (player, r1, s0): Bulwark x0.5
     ('wystone_part', 0x9D800),     # part damage add 0x9d6f8 at its float value: Breaker x1.3
     ('wystone_ko', 0x9DB54),       # monster stun add (monster, part, _, value): Impact x1.5
