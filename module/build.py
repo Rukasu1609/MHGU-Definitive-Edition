@@ -510,6 +510,7 @@ REPLACE_HOOKS = {'name_index', 'item_box_sort', 'item_box_total', 'equip_box_emp
 MID_EXIT = {
     'ot_air': 0x1206238,         # the Furlask action's epilogue: past GU's id cases (wystone_ot.c)
     'ot_icon': 0x63BA7C,         # the icon's draw from its record, r1 = the id
+    'ot_icon_own': 0x63BAD8,     # the icon's epilogue: past GU's cross show / hide (wystone_ot.c)
     'quest_unlocked': 0x3B219C,  # ldrb r0, [sp, #7]: returns the result byte quest_unlocked_c wrote
     'alchemy_skip': 0x6E1324,    # add r5, r5, #1: the loop's next entry (none left: r5 = the size - 1)
     'quest_award_dup': 0x3B9770, # no later twin: the entry counts (GU's walk skipped)

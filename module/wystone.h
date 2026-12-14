@@ -31,7 +31,7 @@ int wystone_is_prowler(const void *pl);
 void wystone_activate(void *pl, int t);
 int wystone_ot_type(void *pl, int slot);
 int wystone_state(int t);
-void wystone_icon_draw(uint8_t *ui, uint32_t a, uint32_t obj, uint8_t *spr, int t, const float *r);
+int wystone_icon_draw(uint8_t *ui, uint32_t a, uint32_t obj0, uint32_t obj1, int t, uint32_t kind);
 int wystone_icon_rect(int t, uint32_t kind, float *r);
 uint32_t wystone_colour(int t);
 /* a stone's item name (module/wystone_ui.c), 0 = no text loaded */

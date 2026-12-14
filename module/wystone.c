@@ -1228,25 +1228,41 @@ static int look(int t, uint32_t base, int *j, float *f, float *top, uint32_t *li
     return st;
 }
 
-/* the Prowler's support icon (wystone_ot.c): stone t (0: a GU move, its sprite back to GU's) on sprite spr of
- * object obj, in our item atlas's cell r, as the item window's lit part; the icon has no second sprite for the dimmed
- * rest (0x63b998: +0x54 the icon, +0x58 the cross) */
-void wystone_icon_draw(uint8_t *ui, uint32_t a, uint32_t obj, uint8_t *spr, int t, const float *r)
+/* the Prowler's support icon (wystone_ot.c) ui, objects obj0 (the move's icon) and obj1 (GU's cross: the icon has no
+ * other sprite, 0x63b998) of group a, its rect kind `kind`: stone t as the item window draws it, obj1 the dimmed
+ * layer; t = 0 (a GU move) gives both sprites back to GU. 1 = obj1 is ours this frame (GU must not show or hide it) */
+int wystone_icon_draw(uint8_t *ui, uint32_t a, uint32_t obj0, uint32_t obj1, int t, uint32_t kind)
 {
-    int i, j, free = -1;
-    for (i = 2 * WIN_ENTRIES; i < 2 * WIN_ENTRIES + 2 * OT_ICONS && s_gu[i].spr != spr; i += 2)
+    uint32_t none = *(uint32_t *)MAIN(NO_SPRITE), obj[2] = { obj0, obj1 };
+    uint8_t *spr[2] = { obj0 != none ? icons_sprite((uint32_t)(uintptr_t)ui, a, obj0) : 0,
+                        obj1 != none ? icons_sprite((uint32_t)(uintptr_t)ui, a, obj1) : 0 };
+    int i, j, k, free = -1, dim;
+    float r[4], f, top;
+    if (!spr[0]) return 0;
+    for (i = 2 * WIN_ENTRIES; i < 2 * WIN_ENTRIES + 2 * OT_ICONS && s_gu[i].spr != spr[0]; i += 2)
         if (!s_gu[i].spr && free < 0) free = i;
-    if (!t) {
-        if (i < 2 * WIN_ENTRIES + 2 * OT_ICONS) restore(ui, a, obj, spr, i);
-        return;
+    if (!t || !icons_item_own(spr[0], 1) || !wystone_icon_rect(t, kind, r)) {
+        for (k = 0; k < 2 && i < 2 * WIN_ENTRIES + 2 * OT_ICONS; k++) restore(ui, a, obj[k], spr[k], i + k);
+        icons_item_own(spr[0], 0);
+        if (spr[1]) icons_item_own(spr[1], 0);
+        return 0;
     }
     if (i == 2 * WIN_ENTRIES + 2 * OT_ICONS) i = free >= 0 ? free : 2 * WIN_ENTRIES;
-    float f, top;
     uint32_t lit, base = colour_of(*(void **)MAIN(COLOURS), wystone_colour(t), 1);
+    uint32_t dimmed = tint(base, 0, 0.0f, 1.0f - DIM);
     int st = look(t, base, &j, &f, &top, &lit);
-    if (st == ACTIVE) part(ui, a, obj, spr, i, r, 1, top, lit);
-    else if (st == RECHARGING) part(ui, a, obj, spr, i, r, 0, 1.0f - top, lit);
-    else part(ui, a, obj, spr, i, r, 1, 1.0f, lit);
+    dim = spr[1] && icons_item_own(spr[1], 1);
+    if (st == ACTIVE) {
+        part(ui, a, obj0, spr[0], i, r, 1, top, lit);
+        if (dim) part(ui, a, obj1, spr[1], i + 1, r, 0, 1.0f - top, dimmed);
+    } else if (st == RECHARGING) {
+        part(ui, a, obj0, spr[0], i, r, 0, 1.0f - top, lit);
+        if (dim) part(ui, a, obj1, spr[1], i + 1, r, 1, top, dimmed);
+    } else {
+        part(ui, a, obj0, spr[0], i, r, 1, 1.0f, lit);
+        if (dim) ui_show(ui, a, obj1, 0);
+    }
+    return dim;
 }
 
 /* 0x562f34 in cUIOFormItemWindow vt19 0x562e2c, after its 0x54e96c calls of its 6 entries (r4 the window): the bar's

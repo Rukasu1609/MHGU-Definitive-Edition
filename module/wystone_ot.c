@@ -21,7 +21,6 @@
 #include "util.h"
 #include "game.h"
 #include "wystone.h"
-#include "icons.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
@@ -113,7 +112,7 @@ int ot_state_c(uint32_t *regs)
     int t = ot_type(regs[R1]);
     if (!t) return 0;
     int st = wystone_state(t);
-    regs[R0] = st == 0 ? 0 : st == 1 ? 4 : 8;      /* the cross only while recharging, as the item window's */
+    regs[R0] = st == 0 ? 0 : st == 1 ? 4 : 8;      /* the cross only while recharging, if it cannot draw our dimmed layer */
     return 1;
 }
 
@@ -166,23 +165,19 @@ int ot_air_c(uint32_t *regs)
     return 1;
 }
 
-typedef void (*ui_rect_t)(void *panel, uint32_t a, uint32_t b, const float *rect);
-#define ui_rect FN(ui_rect_t, 0x56eec8)
-
-/* the icon 0x63b9f4 past its draw 0x550d9c (0x63bac0, r4 the icon: +0x4c id, +0x50 / +0x54 its sprite, +0x60 the
- * rect kind): GU draws a move's icon from the item atlas (0x56e6a8 -> 0x560918), so ours take the stone's 4U icon
- * from our item atlas as the item window does (wystone.c wyb_window); and its timer as the item window's;
- * GU's moves get their texture back */
+/* the icon 0x63b9f4 past its draw 0x550d9c (0x63bac0, r4 the icon: +0x4c id, +0x50 its group, +0x54 the move's
+ * sprite, +0x58 the cross, +0x60 the rect kind): GU draws a move's icon from the item atlas (0x56e6a8 -> 0x560918), so
+ * ours take the stone's 4U icon and timer from our item atlas as the item window does (wystone.c wyb_window), the
+ * cross sprite as its dimmed layer; then GU's cross code is skipped (MID_EXIT 0x63bad8, the epilogue). GU's moves get
+ * their textures back */
 int ot_icon_own_c(uint32_t *regs)
 {
     uint8_t *icon = (uint8_t *)regs[R4];
-    uint32_t a = FIELD(uint32_t, icon, 0x50), obj = FIELD(uint32_t, icon, 0x54);
-    uint8_t *spr = icons_sprite((uint32_t)(uintptr_t)icon, a, obj);
-    int t = ot_type(FIELD(uint32_t, icon, 0x4c));
-    float r[4];
-    if (!spr) return 0;
-    if (t && icons_item_own(spr, 1) && wystone_icon_rect(t, FIELD(uint32_t, icon, 0x60), r))
-        wystone_icon_draw(icon, a, obj, spr, t, r);
-    else if (!t) wystone_icon_draw(icon, a, obj, spr, 0, 0), icons_item_own(spr, 0);
-    return 0;
+    static uint8_t s_logged;
+    int dim = wystone_icon_draw(icon, FIELD(uint32_t, icon, 0x50), FIELD(uint32_t, icon, 0x54),
+                                FIELD(uint32_t, icon, 0x58), ot_type(FIELD(uint32_t, icon, 0x4c)),
+                                FIELD(uint32_t, icon, 0x60));
+    if (dim && !s_logged++) logf("wystone: Prowler bar icon %x: the cross sprite draws the dimmed layer",
+                                 (uint32_t)(uintptr_t)icon);
+    return dim;
 }
