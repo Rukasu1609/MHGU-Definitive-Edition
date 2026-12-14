@@ -177,7 +177,7 @@ int ot_icon_own_c(uint32_t *regs)
     int dim = wystone_icon_draw(icon, FIELD(uint32_t, icon, 0x50), FIELD(uint32_t, icon, 0x54),
                                 FIELD(uint32_t, icon, 0x58), ot_type(FIELD(uint32_t, icon, 0x4c)),
                                 FIELD(uint32_t, icon, 0x60));
-    if (dim && !s_logged++) logf("wystone: Prowler bar icon %x: the cross sprite draws the dimmed layer",
+    if (dim && !s_logged) s_logged = 1, logf("wystone: Prowler bar icon %x: the cross sprite draws the dimmed layer",
                                  (uint32_t)(uintptr_t)icon);
     return dim;
 }
