@@ -446,6 +446,10 @@ HOOKS = [
     ('wystone_arts', 0x2A2720),    # Hunter Arts gauge add (player, points): Focus x1.5
     ('wystone_stamina', 0x2A3E50), # every stamina change (player, flag, s0): Focus recovery, Impact costs
     ('wystone_ot_gauge', 0x11E39D8), # the Prowler's Support Gauge fill (r4 player, r5 gain): Force / Focus / Impact
+    # the Prowler's two stone moves past its eight (wystone_ot.c): the bar's entries 9 / 10 and its step over 11,
+    # their records, state, use (the Furlask's action) and activation in the air, the window's name and icon
+    ('ot_entry', 0x1217D34), ('ot_cycle', 0x1217EFC), ('ot_record', 0x25608C), ('ot_state', 0x12188DC),
+    ('ot_classify', 0x1218204), ('ot_air', 0x1206380), ('ot_name', 0x550B54), ('ot_icon', 0x63BA18),
     ('wystone_guard', 0x2A5EBC),   # guard stamina cost (player, r1, s0): Bulwark x0.5
     ('wystone_part', 0x9D800),     # part damage add 0x9d6f8 at its float value: Breaker x1.3
     ('wystone_ko', 0x9DB54),       # monster stun add (monster, part, _, value): Impact x1.5
@@ -497,12 +501,14 @@ if os.path.exists(_GEAR_HOOKS):
 # hooks whose C function always returns nonzero: the hooked function is replaced, its first two instructions
 # are never replayed (0x55bda4 is `mov r0, r1; b 0x50b64`: the branch cannot be displaced)
 REPLACE_HOOKS = {'name_index', 'item_box_sort', 'item_box_total', 'equip_box_empty', 'equip_box_first_empty',
-                 'ot_forge_list'}
+                 'ot_forge_list', 'ot_cycle'}
 # mid-function hooks whose C function may return nonzero: the trampoline then jumps to this main offset (a point of
 # the same function, same stack frame) instead of returning to the caller. Third-party Forge plugins check the first
 # 0x20 bytes of the GU functions they hook against v1.4 (Key Quest Markers: 0x3b2174, 0xa4faf0; issue #10), so a hook
 # of ours on a function a plugin also hooks sits past those bytes.
 MID_EXIT = {
+    'ot_air': 0x1206238,         # the Furlask action's epilogue: past GU's id cases (wystone_ot.c)
+    'ot_icon': 0x63BA7C,         # the icon's draw from its record, r1 = the id
     'quest_unlocked': 0x3B219C,  # ldrb r0, [sp, #7]: returns the result byte quest_unlocked_c wrote
     'alchemy_skip': 0x6E1324,    # add r5, r5, #1: the loop's next entry (none left: r5 = the size - 1)
     'quest_award_dup': 0x3B9770, # no later twin: the entry counts (GU's walk skipped)
@@ -1478,7 +1484,8 @@ def main():
                                             'notes.c', 'stage_alias.c', 'bgm.c', 'icons.c', 'save.c',
                                             'modsave.c', 'savefile.c', 'b0gate.c', 'shell.c', 'efx.c',
                                             'shellswap.c', 'nextact.c', 'frenzy.c', 'wystone.c',
-                                            'wystone_ui.c', 'se4u.c', 'itembox.c', 'equipbox.c', 'apex_tab.c')]
+                                            'wystone_ui.c', 'wystone_ot.c', 'se4u.c', 'itembox.c', 'equipbox.c',
+                                            'apex_tab.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]

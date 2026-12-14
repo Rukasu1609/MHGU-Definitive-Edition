@@ -28,6 +28,11 @@ int wystone_sel(int slot, int *type) __attribute__((weak, visibility("hidden")))
 /* a Prowler's own pair (the Prowler Manage Wystones menu) */
 int wystone_sel_ot(int slot, int *type) __attribute__((weak, visibility("hidden")));
 int wystone_is_prowler(const void *pl);
+void wystone_activate(void *pl, int t);
+int wystone_ot_type(void *pl, int slot);
+int wystone_ready(int t);
+/* a stone's item name (module/wystone_ui.c), 0 = no text loaded */
+const char *wystone_name(int type) __attribute__((weak, visibility("hidden")));
 
 /* 1 = the hunter (GU player object) has a Wystone of that type active now [4U 0xb485b0 / 0xb4820c / 0xb46f90 /
  * 0xb485f8: pw+0x1f8 bit 0x100000 / 0x200000 (slot timer > 0) and the slot's type]; from the quest time of its use */

@@ -263,6 +263,8 @@ static const char *item_text(int type, int k)
     return FIELD(const char **, s_items, 0x98)[i];
 }
 
+const char *wystone_name(int type) { return item_text(type, 0); }
+
 /* the slot list's row k (k = 0 name, 1 help) */
 static const char *slot_text(int slot, int k)
 {

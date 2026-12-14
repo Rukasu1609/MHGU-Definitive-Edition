@@ -566,15 +566,14 @@ static void stone_fx(void *pl, uint32_t element)
     else if (++s_n <= 5) logf("wystone: no monster with a frenzy state loaded: no effect");
 }
 
-int wystone_whet_use_c(uint32_t *regs)
+/* a use of stone type t by a hunter or Prowler, on every machine: the slot holding it becomes active (header) */
+void wystone_activate(void *pl, int t)
 {
-    void *pl = (void *)regs[R4];
-    int t = wystone_of(FIELD(uint16_t, pl, PL_ITEM)), k;
-    struct hunter *h;
-    if (!t) return 0;
-    h = pl == local_hunter() ? local() : find(pl) ? find(pl) : add(pl);
+    int k;
+    struct hunter *h = pl == local_hunter() ? local() : find(pl) ? find(pl) : add(pl);
     if (h) tick(h, quest_time());
-    if (!h) return 1;
+    if (!h) return;
+    if (pl != local_hunter()) h->prowler = (uint8_t)wystone_is_prowler(pl);
     k = h->type[0] == t ? 0 : h->type[1] == t ? 1 : -1;
     if (k < 0 && pl != local_hunter()) {                /* a remote hunter's stone: its slot from the use */
         k = !h->type[0] ? 0 : 1;
@@ -589,7 +588,32 @@ int wystone_whet_use_c(uint32_t *regs)
              (uint32_t)s_stone[t].active, (int)h->last);
         stone_fx(pl, 0);
     }
+}
+
+int wystone_whet_use_c(uint32_t *regs)
+{
+    void *pl = (void *)regs[R4];
+    int t = wystone_of(FIELD(uint16_t, pl, PL_ITEM));
+    if (!t) return 0;
+    wystone_activate(pl, t);
     return 1;                                           /* MID_EXIT 0x2d68b8: no item use, no sharpness */
+}
+
+/* the Prowler pl's stone of a slot (0 / 1), the local one's only: 0 = none */
+int wystone_ot_type(void *pl, int slot)
+{
+    struct hunter *h = pl == local_hunter() ? local() : 0;
+    return h && h->prowler ? h->type[slot] : 0;
+}
+
+/* the local player's stone t is ready to use */
+int wystone_ready(int t)
+{
+    struct hunter *h = local();
+    if (!h) return 0;
+    tick(h, quest_time());
+    for (int k = 0; k < 2; k++) if (h->type[k] == t) return h->st[k] == READY;
+    return 0;
 }
 
 int wystone_whet_se_c(uint32_t *regs)
