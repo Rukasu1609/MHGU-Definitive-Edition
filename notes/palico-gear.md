@@ -49,18 +49,35 @@ tool's docstring. C = confirmed, S = strong, G = guess.
   0x3e8db4 and 0x4e6528 (`movw #0x1fd`) return fixed prize gear IDs; the `movw #0x20f` / `#0x20e` / `#0x20d`
   arguments of 0x55bc4c are text lookups.
 
-## Models and sounds
+## Models
 
-- GU keeps 4U's Palico model numbers (C: armor +6, weapon +4 as above; the MHGU-Modding wiki's Palico-IDs page). GU
-  dropped models 63 (Dalamadur), 92 (Monoblos) and 94 (Gogmazios): no otomo/mod/063, 092 or 094 folder, so the ports
-  use 4U's numbers.
+- GU's Palico models are remakes of 4U's, not conversions (C: on the 80 same-number pairs of each kind no material
+  name is shared; 72 of 80 bodies have another skeleton): they give no 4U -> GU material pairs, so the ports take
+  their materials from the player armor index (tools/armor4u2gu.py). The skeletons agree: 4U's bone IDs, parents and
+  rest positions are a subset of GU's (GU adds the feet, 11 and 13; rest positions differ by 0.01).
+- GU keeps 4U's model numbers (armor +6, weapon +4), and dropped 63 (Dalamadur), 92 (Monoblos) and 94 (Gogmazios):
+  no otomo/mod/063, 092 or 094 folder, so the ports use 4U's numbers.
+- 4U draws a whole base cat under every piece: data/otomo001..006.arc, one per coat (C: mesh groups 0..10 body and
+  head regions, 20..22 ears, 30..65 eyes, 70..72 tails, 100 a proxy). Two u16 tables right after the helm records
+  hide parts of it per model: 0xf5af60 (helm) and 0xf5b044 (body), models 0..113, 0x3fff for model 0 (no piece) in
+  both (C: the layout; S: the meaning). Bits 0..10 = groups 0..10, bit 11 the ears, bit 12 the tail, bit 13 the eyes.
+- GU has no base cat (C: otomo/mod/skin/NNN.arc holds a coat's texture and MRL, no model). Each helm draws the face
+  and each body the fur with coat-tinted materials (type 2, common\o_skin000_BM); model 000 "(None)" is the bare cat
+  (h: the face, b: the fur). Ears, eyes and tail are separate models (otomo/mod/ear, eye, tail) shown per the piece's
+  XFS (InfoType 1 helm / 2 body, 32 entries of mDispFlag0 / 1; the entries are per ear or tail type, S: model 110's
+  and bodies 12, 27, ... differ only in entries 0..4, GU's five ear and five tail models). mDispFlag0 bit 0 = ears,
+  bit 2 = tail, mDispFlag1 bit 1 = eyes (S: on the models both games have, Capcom's flags follow 4U's masks: ears on
+  49 of 49 helms, eyes on 19 of 20, tail on 15 of 15 bodies with no false positive).
+- The 4U base mesh does not fit GU's coats (C: 4U's and GU's coat textures are laid out differently, no
+  correlation), so a ported helm carries 000/h's face and a ported body 000/b's fur, less what 4U's mask hides
+  (tools/palico4u2gu.py docstring). Checked with headless Blender renders of each set beside 4U's base cat with its
+  masks: the same fur shows; GU's coat and tail models are GU's.
 - 4U keeps a weapon's sounds in its o_weNNN.arc (otm_wpNNN up / down waves, SBK, SRQ); GU puts them in
   otomo/wp_se/NNN.arc (neko_wpNNN waves, SBKR, SRQR). GU still ships wp_se/063.arc (generic swing sounds, used by no GU
   weapon); 092 and 094 are missing.
 
 ## Still to do
 
-The sets and weapons are data only. Before they can ship: the model arcs otomo/mod/{063,092,094}/{h,b,w}.arc (a
-converter on tools/armor4u2gu.py's rules with a Palico template index from Capcom's same-number pairs), the sound
-banks wp_se/092 and 094 (tools/wsnd4u2gu.py with a Palico template), and the save split for Palico gear (the Palico
-box, types 22..24; Palico sets; each Palico's worn gear; the forge bits past GU's rows: notes/mod-save-format.md).
+Before the sets can ship: the sound banks wp_se/092 and 094 (tools/wsnd4u2gu.py with a Palico template) and the
+save split for Palico gear (the Palico box, types 22..24; Palico sets; each Palico's worn gear; the forge bits past
+GU's rows: notes/mod-save-format.md).

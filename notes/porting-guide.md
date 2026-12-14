@@ -448,6 +448,8 @@ testable alone (a smithy check or one quest).
   the texture sheet); the flag converts the 4U animation instead when every track maps. Gogmazios and Tigerstripe
   were built without both flags.
   The helm XFS (hair shown per hairstyle) has no derivable rule: copy a GU helm's and check hair in game.
+  Palico gear: tools/palico4u2gu.py, the armor pipeline plus the cat GU's Palico pieces draw themselves (GU has no
+  base cat: model 000's face / fur, cut and the XFS set by 4U's per-model masks, notes/palico-gear.md "Models").
 - **Weapon sounds.** tools/wsnd4u2gu.py `gogma <4U pl_*.arc dir>` -> arc/weapon/wNN/snd/<model>.arc, then mSrqrNo =
   mModelID in the weapon record. GU banks / requests are class templates: only the waves, key -> wave and the
   request IDs come from 4U. mSndMaterial (bone / iron hit set) has no 4U source. `check` / `selftest` verify.

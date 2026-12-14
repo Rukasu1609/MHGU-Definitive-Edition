@@ -21,7 +21,8 @@ DUMP = os.path.join(ROOT, 'dump')
 GS = os.path.join(DUMP, 'gear_src')          # 4U armor / weapon arcs (tools/ctr.py x) + the MRL template indexes
 VENV_PY = os.path.join(ROOT, '.venv', 'Scripts', 'python.exe') if os.name == 'nt' else \
     os.path.join(ROOT, '.venv', 'bin', 'python')
-CONVERTERS = {os.path.join('tools', n) for n in ('armor4u2gu.py', 'weapon4u2gu.py', 'wsnd4u2gu.py', 'frenzy_arc.py')}
+CONVERTERS = {os.path.join('tools', n) for n in ('armor4u2gu.py', 'weapon4u2gu.py', 'wsnd4u2gu.py', 'frenzy_arc.py',
+                                                 'palico4u2gu.py')}
 
 
 def py(script, *args, flags=(), timeout=None, venv=False):

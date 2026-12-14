@@ -234,13 +234,14 @@ def _nearest(idx, m, fl):
 
 # ---------------------------------------------------------------- conversion
 
-def gu_common(paths):
-    """GU's own copies of common textures (player\\mod\\common\\...), searched in the GU armor arcs."""
+def gu_common(paths, where='/arc/player/com/'):
+    """GU's own copies of common textures (player\\mod\\common\\..., otomo\\mod\\common\\...), searched in the
+    GU arcs under `where`."""
     r = rom(); out = {}
     want = set(paths)
     for k in sorted(r.files):
         if not want - set(out): break
-        if '/arc/player/com/' not in k or not k.endswith('.arc'): continue
+        if where not in k or not k.endswith('.arc'): continue
         for p, th, d in entries(r.read(k)):
             if th == T_TEX and p in want and p not in out: out[p] = d
     return out
@@ -257,9 +258,13 @@ def ctc4u2gu(a):
     return bytes(out + a[p:])
 
 
-def convert(src, idx, ctc=True, xfs_from=354, edges=True, opaque_tint=False, log=print, alpha=False):
+def convert(src, idx, ctc=True, xfs_from=354, edges=True, opaque_tint=False, log=print, alpha=False,
+            common_dir='/arc/player/com/', extra_mats=(), extra_tex=()):
+    """common_dir: the GU folder whose arcs hold the common textures; extra_mats [(name, GU template (arc, MRL path,
+    material index), {slot: texture path})] and extra_tex [(path, data)]: GU materials and textures added as they
+    are (tools/palico4u2gu.py: GU's coat material). A source not named like a player arc gets no XFS."""
     mm = ARC_RE.search(src)
-    sex, part, n = mm.group(1), mm.group(2), int(mm.group(3))
+    sex, part, n = (mm.group(1), mm.group(2), int(mm.group(3))) if mm else (None, None, None)
     e4 = entries(open(src, 'rb').read())
     by = {th: (p, d) for p, th, d in e4 if th != T_TEX}
     tex4 = {p: d for p, th, d in e4 if th == T_TEX}
@@ -275,7 +280,7 @@ def convert(src, idx, ctc=True, xfs_from=354, edges=True, opaque_tint=False, log
         a = img[..., 3:4].repeat(4, -1)
         gtex.append((p + '+A', tex.encode_gu(np.ascontiguousarray(a), 'bc4')))
     common = [p for th, p in r4['textures'] if th and '\\common\\' in p]
-    gc = gu_common(common)
+    gc = gu_common(common, where=common_dir)
     for p in common:
         if p in gc:
             gtex.append((p, gc[p]))
@@ -283,6 +288,7 @@ def convert(src, idx, ctc=True, xfs_from=354, edges=True, opaque_tint=False, log
             if p not in tex4: raise SystemExit('GU has no %s and the 4U arc does not carry it' % p)
             gtex.append((p, tex.encode_gu(tex.decode(tex4[p]), 'bc3')))
             log('  %s: not in GU, converted from 4U' % p)
+    gtex += list(extra_tex)
     tpath = [p for p, _ in gtex]
     ti = lambda p: tpath.index(p) + 1
     mats = []
@@ -334,6 +340,10 @@ def convert(src, idx, ctc=True, xfs_from=354, edges=True, opaque_tint=False, log
         mats.append((names[m['name']], key, slots, states, {}, extra))
         log('  %-34s <- %s %s mat %d  [%s] type %d' % (names[m['name']], t['gu'][0].split('com/')[1], t['gu'][1].split('\\')[-1],
                                                      t['gu'][2], how, mtype))
+    for name, tpl, slots in extra_mats:
+        key = 'extra_%s' % name
+        mrl_build.TEMPLATES[key] = tpl
+        mats.append((name, key, {k: ti(v) for k, v in slots.items()}))
     mrl_out = mrl_build.build(rom(), mats, tpath)
     out = [(p, T_TEX, d) for p, d in gtex]
     out.append((by[T_MRL][0], T_MRL, mrl_out))

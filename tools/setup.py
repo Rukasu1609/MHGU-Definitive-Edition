@@ -102,6 +102,11 @@ def s_gear():
          os.path.join(g, 'weapons', 'out', 'wpn_mrl_index.pkl'))
 
 
+def s_palico():
+    tool('ctr.py', 'x', paths.ROM_4U, r'^/data/(o_(helm|body|we)\d+|otomo\d+)\.arc$',
+         os.path.join(D, 'gear_src', 'palico', '4u'))
+
+
 def gu_main_nso():
     for d in (paths.GU_EXEFS, os.path.join(paths.GU_EXEFS, 'exefs')):
         if os.path.isfile(os.path.join(d, 'main')): return os.path.join(d, 'main')
@@ -226,6 +231,7 @@ STEPS = [
                   for d, _ in GU_STAGE_UNPACKED], s_gu_stage),
     ('gear', [('dump/gear_src/armor/out/mrl_index.pkl', None, 'armor material index'),
               ('dump/gear_src/weapons/out/wpn_mrl_index.pkl', None, 'weapon material index')], s_gear),
+    ('palico', [('dump/gear_src/palico/4u/data/otomo001.arc', None, '4U Palico arcs')], s_palico),
     ('dt_em089', [('dump/converted/em089/dtbase.bin', None, 'Gogmazios dtbase'),
                   ('dump/converted/em089/dttune.bin', None, 'Gogmazios dttune')], s_dt_em089),
 ]
