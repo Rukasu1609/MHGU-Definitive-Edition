@@ -73,3 +73,22 @@ recharging.
 
 Each machine runs its own hunter's stones: the damage its hunter deals and takes, its timers and its recharge cuts.
 Other hunters' stones are known from the use action GU already sends, for their look and sound.
+
+## Prowlers
+
+A Prowler has its own two stones, picked from Palico Board > Manage Equipment > Manage Wystones (saved apart from the
+hunter's pair). In a quest they are two extra Support Moves after the Prowler's own eight: they take no slot and cost
+no Support Gauge, the stone's timers alone decide when they can be used. Using one plays the Furlask of Healing's jump
+with its effect in the air, then the stone's own aura and sound; it heals no one.
+
+A Prowler has no sharpness, stamina or Hunter Arts, so five stones work differently (the maintainer's table):
+
+| Stone | Prowler version |
+|---|---|
+| Force | raw ×1.2; malus: Support Gauge fills ×0.5 |
+| Focus | Support Gauge fills ×1.5 and the stone recharges ×1.5 slower (instead of the stamina malus) |
+| Impact | stun and exhaust build-up ×1.5; malus: Support Gauge fills ×0.75 |
+| Rally | once per activation: below 30 % health, heal to 60 %; malus: max health −25 |
+| Bulwark | as the hunter's (Prowlers guard too) |
+
+The other stones work as for hunters. The active timer never slows for a Prowler (it has no sheathed state).

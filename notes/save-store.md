@@ -56,7 +56,7 @@ multipliers, and other objects (0x55f238 writes +0x36cc.. of [mgr+0x45e8], 0x6e3
 register flow was not followed through every function, so this is not fully verified. The core already keeps the items-obtained bits of
 IDs 3008.. at +0x3700..+0x38ff (module/items.c), the save link record at +0x3684..+0x3693 (core 3.0.0,
 notes/mod-save-format.md), the Wystone selection at +0x3694..+0x3697 (module/wystone_ui.c: the two slot types,
-then their levels), and module/notes.c reads +0x36fc, in the unused part between them, as a word that is always zero.
+then their levels), the Prowler's pair at +0x3698 / +0x3699 (module/wystone_ui.c), and module/notes.c reads +0x36fc, in the unused part between them, as a word that is always zero.
 
 ## What the core does
 

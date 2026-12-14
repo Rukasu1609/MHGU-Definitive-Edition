@@ -546,6 +546,11 @@ were replaced. Counts from dump/gu/ghidra/functions.tsv; runs per town load / fr
 | gui_new | 0xb7f218 in the rGUI factory 0xb7f1d4 (vptr store; gui_patch runs from the vtable copy) | each rGUI created | one per GUI loaded (a name test) | 0 |
 | wui_subtext / wui_subpos | 0x5c1fa4 left-menu draw (7840 B, 1) | sub-list texts, window | 0 | 1 per open left menu |
 | wui_me_cursor / list, wui_me_entry / open, wui_sub | 0x714b20, 0x718084 (Manage Equipment), 0x713db8 | the box | 0 | box only |
+| wbd_cursor / list / relist / pick / help / sub | the Palico Board's update 0x746050, 0x75467c, 0x747328 | the board | 0 | board only |
+| wbd_draw / wbd_pos | 0x5c2d20 left-menu draw, type 3 | sub-list texts, window | 0 | 1 per open board |
+| ot_record | 0x25608c Palico move record getter (36 B, 15 callers, 28 more through 0x260ebc / 0x25d448) | the Prowler's bar, the AI Palicos' moves | ~0 | a few per bar frame |
+| ot_entry / ot_cycle / ot_state / ot_icon / ot_name | 0x1217d34, 0x1217efc, 0x12188dc, 0x63b9f4, 0x550ad0 | the Prowler's bar | 0 | ~6 each per bar frame |
+| ot_classify / ot_air / wystone_ot_gauge | 0x1218204, the Furlask action 0x1205e40, the gauge add 0x11e3690 | a move use / a gauge change | 0 | a use / per hit |
 
 Also possibly costly at loads (another area): `quest_award_star` 0x3b87ec sits in a loop of ~1500 quests per call
 (when it is called: not traced). Measure town -> town on the Recomp with MHGU_JIT=0 and MHGU_INTERP_STATS=1 against
@@ -592,6 +597,12 @@ quest hooks:
   board and tour placements as before; the frames lost per 5 s window at loading screens stay within noise.
 
 ### B9. Expected behaviour and logs
+- Prowlers (B11): Palico Board > Manage Equipment has six rows, "Manage Wystones" the second; its sub-list and picker
+  as the Item Box's, the Prowler's pair. Logs: `wystone ui: board manage equipment row r = GU row e`, `wystone ui: open
+  Prowler (slots t0 / t1)`, `wystone ui: Prowler slot k = type t`. Quest: `wystone: Prowler X: stones t0 / t1`,
+  `wystone: Prowler bar entry 9 = stone t`, once `wystone: Prowler move record for id ..`; a use `wystone: Prowler X
+  uses stone t`, then `... stone t in the air` and the activation line on every machine; with Force / Focus / Impact
+  active `wystone: Prowler gauge a -> b` (first six).
 - Item Box (village): GU's nine rows; Manage Equipment's list has seven rows, "Manage Wystones" the second (after
   Select Equip.), View Talismans .. Sell Equipment one row lower, each opening its own screen, View Talismans / Kinsect
   Swap greyed and refused (SE 3) as in GU. Help line on ours: "Choose the Wystones you take on quests." B on the slots
@@ -613,8 +624,44 @@ quest hooks:
   its hunter address; nothing is consumed on either side.
 
 ### B10. Open
+- Prowlers: the Furlask motion's own sounds / effects (keyed in motion 0xae's data, shared by 8 moves, not traced);
+  whether effect 0x72 is the in-air splash or a lasting aura; a remote copy whose action 0x25 message is lost never
+  activates the stone.
 - LDN sync of a remote hunter's stones beyond the marked action.
 - Drive's +0.05 branch; the overcome k = 0.5 cases (4U weapon / motion IDs).
 - 4U Wystone use / HUD / recipes / unlock writers were not traced (writers of save +0xd80 / +0xd82 in dump/mh4u.asm;
   references to items 1237..1240 / 1725 / 1813..1816 in 4U's shop, combine and request tables): not needed with
   everything unlocked.
+
+### B11. Prowlers (module/wystone_ot.c, wystone.c, wystone_ui.c)
+A Prowler is a player of weapon type 15 ([[pl+0x13c4]+0x4d4], C); its hits take the hunter handlers, so the damage,
+status, knockout and bounce rules apply unchanged once it holds stones. Its pair is sUserInfo +0x3698 / +0x3699
+(notes/save-store.md), picked in the Palico Board; WYSTONES.md "Prowlers" has the stone versions. GU sites (C unless
+marked):
+- Support Move bar (cUIOSupportWindow 0x63c0e8, the Prowler's only: hunters' vt+0x5ec / +0x5fc return none): the
+  selected index u16 pl+0x3336 (vt+0x5ec 0x2b6c3c); entry vt+0x5fc 0x1217d34 = 0xff for 0, else the equipped id
+  [[pl+0x13c4]+0x247 + index] (1..8; +0x250.. are the Palico skills); 0x1217efc steps over 9 entries (callers the input
+  0x1217d68, the window, the touch panel 0x655528). ot_entry answers 9 / 10 (the local Prowler's stones, ids 0xc0 +
+  type), ot_cycle (replace) steps over 11.
+- Records rOtSupportActionBase (32 B: +4 name index, +0xa cost / 10, +0x17 icon, +0x18 colour) through 0x25608c(res,
+  id), NULL past res+0x64; ot_record gives ours a copy of the Furlask of Healing's (id 0x30, S: spt_act_base text
+  order) with cost 0. State bits 0x12188dc (8 not now, 4 gauge low): ot_state, 8 until the stone is ready. Window
+  name 0x550ad0 (ot_name at 0x550b54: the stone's item name), icon 0x63b9f4 (ids >= 0x39 hidden; ot_icon at 0x63ba18).
+- Use: request 242 of the generic handler 0x2e9d54 -> 0x2eb7e0 -> classifier vt+0x5f0 = 0x1218204(pl, kind*, action*,
+  flags*, _, id): GU's tail stores the id with vt+0x308 (u16 pl+0x3334) and sets pl+0x3330 bit 0, which makes the
+  action message carry it (vt+0x700 0x11e1894 -> 0x1ffe7c; the receiver 0x2092a8 writes +0x2520 and vt+0x308).
+  ot_classify: ours -> the Furlask's (4, 0x23) while ready.
+- The Furlask's action 0x1205e40 (kind 4 -> vt+0x33c 0x1202a18; 0x23 = half 0, 0x25 = half 1 from frame 80, started
+  locally at 0x1205fcc, S for the remote's): motion 0xae, the air until the ground and frame >= 100, motion 0x8f to
+  land. Payment 0x1218ca8, Camouflage clear and the heal timer f32 pl+0x336c (0x11e3b5c -> 0x29ec84: regen 1200 to
+  hunters and Palicos in the radius) are its id's case 0x120630c only. ot_air at 0x1206380 (frame 80, both machines):
+  ours activate and post effect 0x72 in slot 9 of the effect shell (0x28272c, Camouflage's slot), MID_EXIT 0x1206238.
+- Support Gauge: s32 pl+0x2780, max +0x333c; fills through vt+0x474 0x11e3690(pl, points, source), its gain in r5 at
+  0x11e39d8 (payments, source -1, join at 0x11e39e0): wystone_ot_gauge scales it.
+- Palico Board (uUIOtomoBoard, update 0x746050, state +0x3c, main entry +0x40; its left menu is cUIOLeftMenu type 3 on
+  the same menu_left, so gui_patch's copies are there, S): Manage Equipment = entry 4, sub-list subtype 7 (cursor
+  board+0x8c, laid out as the box's +0x150). wbd_cursor 0x7466cc / wbd_list 0x746708 / wbd_relist 0x75472c: six
+  rows; wbd_pick 0x746418 (state 2's A, r0 the row): ours opens our sub-list (subtype 9: the type-3 draw uses 6..8),
+  GU's rows one lower; wbd_help 0x7473a0 (GU's help table 0x7473bc, its cache +0xc80); wbd_sub 0x746174 (state 2
+  before the pad, MID_EXIT 0x746314: the frame's end); B on the slot list remakes the list with 0x75467c(board, 7).
+  The type-3 draw 0x5c2d20: wbd_draw 0x5c327c (texts done, r4 the menu), wbd_pos 0x5c32fc (Null_sub's PosY in s0).
