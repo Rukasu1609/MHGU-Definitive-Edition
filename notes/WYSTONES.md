@@ -92,3 +92,7 @@ A Prowler has no sharpness, stamina or Hunter Arts, so five stones work differen
 | Bulwark | as the hunter's (Prowlers guard too) |
 
 The other stones work as for hunters. The active timer never slows for a Prowler (it has no sheathed state).
+
+On the Support Move bar a stone shows its 4U icon and its timers as on the hunter's item window (the glow, the
+dimmed layer, the white flash), without the red cross while recharging: the icon has two sprites, and the cross's
+draws the dimmed layer. The picker's descriptions give the Prowler's lines of the four stones above.

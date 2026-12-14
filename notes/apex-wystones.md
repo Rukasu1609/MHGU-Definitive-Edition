@@ -645,8 +645,13 @@ marked):
   type), ot_cycle (replace) steps over 11.
 - Records rOtSupportActionBase (32 B: +4 name index, +0xa cost / 10, +0x17 icon, +0x18 colour) through 0x25608c(res,
   id), NULL past res+0x64; ot_record gives ours a copy of the Furlask of Healing's (id 0x30, S: spt_act_base text
-  order) with cost 0. State bits 0x12188dc (8 not now, 4 gauge low): ot_state, 8 until the stone is ready. Window
-  name 0x550ad0 (ot_name at 0x550b54: the stone's item name), icon 0x63b9f4 (ids >= 0x39 hidden; ot_icon at 0x63ba18).
+  order) with cost 0 and the stone's item colour. State bits 0x12188dc (8 not now, 4 gauge low; the icon's +0x5c):
+  ot_state, 4 while active, 8 while recharging. Window name 0x550ad0 (ot_name at 0x550b54: the stone's item name).
+- Icon 0x63b9f4 (+0x4c id, +0x50 group, +0x54 the move's sprite, +0x58 the cross, +0x60 rect kind; ids >= 0x39
+  hidden): ot_icon at 0x63ba18 draws ours as GU's (0x550d9c: the item atlas through 0x56e6a8 -> 0x560918);
+  ot_icon_own at 0x63bac0 puts our atlas cell and wyb_window's timer look on it (wystone_icon_draw, look()), the
+  cross sprite the dimmed layer, then skips GU's cross show / hide at 0x63bae0 (MID_EXIT 0x63bad8). Confirmed on
+  Recomp: the cross takes the item atlas (log "the cross sprite draws the dimmed layer").
 - Use: request 242 of the generic handler 0x2e9d54 -> 0x2eb7e0 -> classifier vt+0x5f0 = 0x1218204(pl, kind*, action*,
   flags*, _, id): GU's tail stores the id with vt+0x308 (u16 pl+0x3334) and sets pl+0x3330 bit 0, which makes the
   action message carry it (vt+0x700 0x11e1894 -> 0x1ffe7c; the receiver 0x2092a8 writes +0x2520 and vt+0x308).
