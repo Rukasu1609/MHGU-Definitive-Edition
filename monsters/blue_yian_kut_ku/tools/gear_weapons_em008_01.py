@@ -17,9 +17,10 @@ the first weapon forged from the materials of its 4U upgrade recipe (the parent 
 G ends (186, 122, 145, 146; C, 2026-11-29, helpers gear-g + verify-gear-g): crafted from his G materials (Blue Kut-Ku
 Shard / Cortex). ADDITION (the user, 2026-11-29): no 4U quest file has a G-rank quest of his (his 4U G materials come
 from the Everwood, left out); here they come from the added hub G2 quest 11255, a quest 4U does not have. They use their
-line's models (63 / 13 / 27, already converted) and only GU items. DEVIATION: Stave III also has its own 4U create
-recipe (Blue Kut-Ku Cortex 7, Kut-Ku Cortex 7, Kut-Ku Luckear 5, Conflagrant Sac 5); weapons4u forges a line at its
-first weapon only, so here Stave III is the upgrade of Stave II.
+line's models (63 / 13 / 27, already converted) and only GU items. Stave III also has its own 4U create recipe (Blue
+Kut-Ku Cortex 7, Kut-Ku Cortex 7, Kut-Ku Luckear 5, Conflagrant Sac 5); weapons4u forges a line at its first weapon
+only, so here Stave III is the upgrade of Stave II, and that create row is the palico package's (shared/palico/tools/
+forge_4u.py).
 Left out: the other monsters' lines with one Blue Kut-Ku part (SnS Odyssey Blade / Master Odyssey, SA Qurupexspander(+),
 HH Wolf / Pox Shamisen, Heavy Facemelter).
 Names (prompt point 38; C, GU MsgData in the five languages, every level name: check_names): GU's Kut-Ku Pair (48) is

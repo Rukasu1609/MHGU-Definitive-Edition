@@ -528,8 +528,11 @@ def check_shared(reg, seen):
                 errs.append('shared %s: bgm_id %#x outside the pool' % (name, v))
             if ('bgm_ids', v) in seen: errs.append('shared %s: bgm_id %#x already taken by %s' % (name, v, seen['bgm_ids', v]))
             seen['bgm_ids', v] = name
-        if set(e.get('append', {})) - {'items'}:        # only items so far: the core appends nothing else of theirs
-            errs.append('shared %s: [shared.append] takes items only' % name)
+        if set(e.get('append', {})) - {'items', 'weapon_create'}:   # the core appends any TBLA; the tools these only
+            errs.append('shared %s: [shared.append] takes items and weapon_create only' % name)
+        for c, v in e.get('append', {}).get('weapon_create', {}).items():   # create rows of weapons ported elsewhere
+            if c not in ['w%02d' % k for k in range(15) if k != 5] or not (isinstance(v, int) and v >= 1):
+                errs.append('shared %s: weapon_create.%s %r: a GU class w00..w14 (no w05) and a row count' % (name, c, v))
         n_app = e.get('append', {}).get('items', 0)     # appended items: right after those of append_after
         first = GU_ITEMS + offset(name, 'items', reg=reg) if n_app and e.get('append_after') in names else None
         if (n_app or 'items' in e) and e.get('items') != [first, (first or 0) + n_app - 1]:
@@ -544,9 +547,9 @@ def check_shared(reg, seen):
             if q not in reg['pools']['quests']: errs.append('shared %s: quest %d not in the pool' % (name, q))
             if ('quests', q) in seen: errs.append('shared %s: quest %d already taken by %s' % (name, q, seen['quests', q]))
             seen['quests', q] = name
-        if package(e) != name:                         # a package's second entry: items only, its quests the first's
+        if package(e) != name:                         # a package's second entry: appends only, its quests the first's
             if e.get('quests') or e.get('bgm_ids') or not e.get('append'):
-                errs.append('shared %s: a second entry of package %s takes appended items only' % (name, package(e)))
+                errs.append('shared %s: a second entry of package %s takes [shared.append] only' % (name, package(e)))
             continue
         pk = paths.package_toml(name)
         qs = pk.get('quest', [])

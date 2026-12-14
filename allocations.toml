@@ -1546,3 +1546,14 @@ items = [3112, 3136]
 
 [shared.append]
 items = 25
+
+[[shared]]
+name = "forge4u"                        # the palico package's second entry (data file forge4u.bin, from
+package = "palico"                      # shared/palico/tools/forge_4u.py): create rows of 6 ported weapons 4U also
+                                        # forges outright, which their packages reach by upgrading only (a create row
+                                        # inserted in their shipped blocks would move the later rows' listed save bits,
+                                        # module/gear.c)
+append_after = "azure_rathalos"
+
+[shared.append]
+weapon_create = {w01 = 2, w02 = 2, w10 = 2}   # SnS, Hammer, Bow

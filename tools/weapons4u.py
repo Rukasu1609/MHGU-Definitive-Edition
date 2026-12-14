@@ -25,6 +25,8 @@ first weapon has no 4U create recipe: it is forged from its own 4U upgrade recip
 links={4U ID: [(4U child, GU weapon ID)]} (4U children in another package, gu_weapon_id: derive slots with the
 line's own next weapon in 4U's child order), upgrade_4u=True (the first weapon's 4U parent is another package's that
 links it: its level-1 process record holds its 4U upgrade recipe, the create record stays)).
+forge_rows: create rows of an entry of its own (a shared entry's [shared.append.weapon_create]) for ported weapons
+that 4U also forges outright, deep in a line another package ships (its create rows can take no row in between).
 
 Sources:
   - GU base RomFS tables (loc/arc/resident.arc, arc/facility/blacksmith.arc, <lang>/arc/resident_<lang>.arc).
@@ -223,15 +225,20 @@ def gu_weapon_id(res, name, nn, k):
     return table(res['table\\weapon%02dBaseData' % nn], base_layout(nn))[0] + alloc.offset(name, 'weapons', 'w%02d' % nn) + k
 
 
+def port_weapon_id(res, nn, pkg, mod, i4):
+    """GU weapon ID of 4U weapon i4 of class nn in package pkg (gu_weapon_id): its weapons tool `mod`'s LINES (nn,
+    stand-in, parent, ids4u, ...) give its place among the package's weapons of the class"""
+    sys.path.insert(0, os.path.join(paths.ROOT, 'monsters', pkg, 'tools'))
+    ids = [i for l in importlib.import_module(mod).LINES if l[0] == nn for i in l[3]]
+    return gu_weapon_id(res, pkg, nn, ids.index(i4))
+
+
 def link_ids(res, links):
     """class spec `links` per GU class from a tool's LINKS {(nn, 4U parent): (package, its weapons tool, 4U child)}: the
-    child's GU weapon ID (gu_weapon_id; that tool's LINES (nn, stand-in, parent, ids4u, ...) give its place among the
-    package's weapons of the class)"""
+    child's GU weapon ID (port_weapon_id)"""
     out = {}
     for (nn, parent), (pkg, mod, child) in links.items():
-        sys.path.insert(0, os.path.join(paths.ROOT, 'monsters', pkg, 'tools'))
-        ids = [i for l in importlib.import_module(mod).LINES if l[0] == nn for i in l[3]]
-        out.setdefault(nn, {})[parent] = [(child, gu_weapon_id(res, pkg, nn, ids.index(child)))]
+        out.setdefault(nn, {})[parent] = [(child, port_weapon_id(res, nn, pkg, mod, child))]
     return out
 
 
@@ -271,6 +278,38 @@ def create_record(no, recipe, item, scrap):
         c['mPiece[%d]' % j] = c['mPieceNum[%d]' % j] = 0
     c['mPiece[0]'], c['mPieceNum[0]'] = scrap, SCRAP_NUM
     return c
+
+
+def forge_rows(name, rows, materials):
+    """the create rows of shared entry `name` ([shared.append.weapon_create]): rows [(class, package, its weapons
+    tool, 4U weapon)], each that weapon's own 4U create recipe (items by English name: GU's, then the Materials
+    lists `materials`) -> (tables for sections(), [(class, GU weapon ID, 4U name, recipe)]); per class the rows
+    follow the earlier entries' (weapon_lines)"""
+    R = RomFS(GU_ROMFS)
+    exe = open(EXE, 'rb').read()
+    res = gu_arc(R.read('/nativeNX/loc/arc/resident.arc'))
+    bs = gu_arc(R.read('/nativeNX/arc/facility/blacksmith.arc'))
+    t4 = text4u('eng')
+    names = gu_item_names(R, materials)
+    prior = alloc.data_entries()[:[m['name'] for m in alloc.data_entries()].index(name)]
+    recs, done = {}, []
+    for nn, pkg, mod, i4 in rows:
+        short, txt, ptab, ctype = CLASS_INFO[nn]
+        recipe = recipes_4u(exe, t4, ctype, [i4], nn)[0]
+        missing = [nm for nm, _ in recipe if nm not in names]
+        if missing:
+            sys.exit('%s %d: recipe items in no GU itemData_eng or given materials: %s' % (short, i4, missing))
+        no = port_weapon_id(res, nn, pkg, mod, i4)
+        scrap = scrap_id(scrap_family(pkg), weapon_4u(exe, nn, ptab, i4)['rare'], names.__getitem__)
+        recs.setdefault(nn, []).append(CREATE.enc(create_record(no, recipe, names.get, scrap)))
+        done.append((short, no, t4[txt + 'Name'][i4], recipe))
+    own = alloc.data_entry(name)['append']['weapon_create']
+    assert {'w%02d' % nn: len(v) for nn, v in recs.items()} == own, 'allocations.toml weapon_create %s' % own
+    cc = gu_class('rWeaponCreateData', bs['table\\weaponCreateW00'][:4])
+    base = lambda nn: table(bs['table\\weaponCreateW%02d' % nn], CREATE)[0] + sum(weapon_lines(m, 'w%02d' % nn)
+                                                                               for m in prior)
+    tables = [('table\\weaponCreateW%02d' % nn, cc, CREATE.size, base(nn), v) for nn, v in sorted(recs.items())]
+    return tables, done
 
 
 def u32(exe, a):
@@ -461,8 +500,10 @@ def gu_class(name, version):
 
 def weapon_lines(m, wkey):
     """create rows (lines) an allocations.toml entry appends to class wkey: [monster.append.weapon_lines] for a class
-    with several lines, else 1 for a class it has weapons of"""
+    with several lines, else 1 for a class it has weapons of; a shared entry's [shared.append.weapon_create]"""
     a = m.get('append', {})
+    if 'weapon_create' in a:
+        return a['weapon_create'].get(wkey, 0)
     if not a.get('weapons', {}).get(wkey):
         return 0
     return a.get('weapon_lines', {}).get(wkey, 1)
@@ -494,7 +535,7 @@ def build(spec, exact=None):
     name, classes, status = spec['name'], spec['classes'], spec['status']
     kire_4u, subst = list(spec['kire_4u']), spec.get('substitutes', {})
     m_alloc = alloc.monster(name)
-    prior = alloc.monsters()[:[m['name'] for m in alloc.monsters()].index(name)]
+    prior = alloc.data_entries()[:[m['name'] for m in alloc.data_entries()].index(name)]   # shared ones too
     R = RomFS(GU_ROMFS)
     exe = open(EXE, 'rb').read()
     res = gu_arc(R.read('/nativeNX/loc/arc/resident.arc'))

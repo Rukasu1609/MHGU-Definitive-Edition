@@ -172,7 +172,8 @@ money q10411 (1200 / 120 / 10); no gate (hub). ID 10450: free (no file, no quest
   Bow 129 / 130).
 - Substitutes in Kut-Ku Z (GU's own choices in its Kut-Ku X port): Kut-Ku Fellwing -> Kut-Ku Weave, Velocidrome
   Hardclaw -> Maccao Shard (the kind match would be Velocidrome Talon: for review).
-- Deviation: Stave III's own 4U create recipe is not offered (weapons4u forges a line at its first weapon only).
+- Stave III's own 4U create recipe: a create row of the palico package's forge4u entry (shared/palico/tools/
+  forge_4u.py, 2026-12-14; weapons4u forges a line at its first weapon only, so it was a deviation until then).
 - Chinese: proposals (GU has none of these names): 怪鳥Z頭盔.. (護裙 for Tassets as GU, Kut-Ku U's 腰甲 changed to 護裙
   too), 神秘之顎, 怪鳥連擊改, 青怪鳥幣弓III / IV.
 - Helm XFS: each helm takes its template model's XFS (build.py XFS_FROM). With GU 354's XFS (male face flags 0x01ff),

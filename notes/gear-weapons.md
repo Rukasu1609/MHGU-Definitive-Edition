@@ -408,6 +408,11 @@ Common to all 28 entries:
   slot, in 4U's child order, names the other package's weapon (weapons4u `links`, the parent tool's LINKS); that
   weapon keeps its create record and its level-1 process record holds its 4U upgrade recipe (`upgrade_4u`), as GU's
   362 weapons with both a parent and a create record. Titania -> Auberon, Executioner (4U) -> Cera Cigil (2026-12-14).
+- A weapon 4U forges outright deep in a ported line (weapons4u forges a line at its first weapon): a create row of
+  its own in the palico package's forge4u entry (shared/palico/tools/forge_4u.py, weapons4u `forge_rows`), after the
+  last monster's rows; its package's shipped create block cannot take a row in between, as every later row's listed
+  save bit would move (module/gear.c). Blue Kut-Ku Stave III, Gypcer Francisca, Gypcer Rammer, Thor Rigindora,
+  Bleeding Basher+, Bloodcurdler+ (2026-12-14).
 - Names: A = B = C = the 4U name. MsgData index appended.
 - **IG hidden sleep:** GU has no Awaken. Options: (a) visible Sleep 8/10/11 (proposed), (b) mElement 0.
 
