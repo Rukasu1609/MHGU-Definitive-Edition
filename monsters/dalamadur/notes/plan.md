@@ -251,8 +251,9 @@ Shattered Omen is mined from the fallen meteor scales during the fight.
   use a Dalamadur part in an upgrade (e.g. LS 186 Barwell the Swift, Chameleos); SA 186 "Shah Bloodseeker" upgrades
   from Machalite / Earth Crystal / Monster Fluid (no Dalamadur material, inferred).
 - Materials: every appended material has a source at its rank (carves HR / G / Shah G, break rewards r2 / r3, quest
-  rows A / B / sub; Shattered Omen from mining). Dalamadur Scrap / Scrap+ have none: Palico-side items, no 4U armor /
-  weapon recipe uses them (create table checked); 4U's scrap source (Palico rewards) has no GU counterpart (inferred).
+  rows A / B / sub; Shattered Omen from mining). Dalamadur Scrap has none: a Palico-side item, no 4U armor / weapon
+  recipe uses it (create table checked); 4U's scrap source (Palico rewards) has no GU counterpart (inferred). Dalamadur
+  Scrap+ comes from the ported armor and weapons (GU's scrap rule, notes/gear-weapons.md "Scraps").
 - Moves: the 4U dispatchers' number tables against the port's: head category 0 (0/1), 1 (0-11, 50-55, 60-92; 56-59
   default in both), 2 (0-5), 7 (0-4, 20-26, 40-46, 60-62, 65-88), 10 / 11; tail 1 (0-8, 50-52), 7 (0-3, 20, 21, 40,
   60-85), 10 / 11. Every number has a handler. Remaining module stubs: head cond 3 floor-7 player state, 11.x 0x926014,

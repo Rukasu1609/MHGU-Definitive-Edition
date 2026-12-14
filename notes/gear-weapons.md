@@ -216,7 +216,9 @@ and every level-1 record with upgrade materials gives 2 of the weapon's monster'
 subspecies family and no G-rank tier, so each port gets its own from the palico package (shared/palico/tools/
 items_palico.py); Dalamadur's Scrap+ is the 4U one its package appends, a Dalamadur weapon whose recipe holds a Shah
 material gives Shah Dalamadur's own family (weapons4u SCRAP_VARIANT), the G-rank Crimson Fatalis gives GU's Heavy
-C.Fatalis Scrap. Ported armor is not covered here (tools/gear4u.py).
+C.Fatalis Scrap. Ported armor follows the same rule (tools/gear4u.py, weapons4u.gear_scrap): each part's create
+record gives 2 of its monster's family at the tier of the series' rarity, its level rows none (as GU's, but for Hyper
+scraps).
 
 ## 5. Names (eng\table\weaponNNMsgData_eng.gmd in eng/arc/resident_eng.arc, every language)
 

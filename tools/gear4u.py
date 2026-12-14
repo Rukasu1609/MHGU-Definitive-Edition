@@ -8,7 +8,7 @@ spec); also the 4U text / item helpers the weapon tool (tools/weapons4u.py) uses
 spec = dict(name=allocations.toml name, materials=[items4u.Materials], template=(GU Blademaster, Gunner series),
 model=(Blademaster, Gunner model), parts=[4U Blademaster ID of head, body, arms, waist, legs] (Gunner = ID + 1),
 defense={4U defense: GU defense}, tree=f(4U tree ID, 4U tree name) -> GU tree (None: dropped),
-recipes=[[(item name, count)] x 4] per part, scrap=GU item given back (None: the template's), level_swap={template
+recipes=[[(item name, count)] x 4] per part, level_swap={template
 level-row material: ours}, template_word=a word no level-row material may keep (the template monster's name),
 res_majority=True when one 4U part's resists differ: the series takes the other four parts' (GU's series holds one set;
 optional, default: all five equal, asserted)).
@@ -39,6 +39,9 @@ Rules (port choices made for Gogmazios, kept for every monster):
     it (Zamtrios Z 0x36 = ff 91 41 gold; the template's 0x0b turned it icy silver, test 2026-10-21), so the default
     is 4U's index (spec colour='template' keeps the template's).
   - Levels: the template's level rows (spheres), its monster materials swapped for ours.
+  - Scraps (GU's rule, as the weapons, notes/gear-weapons.md "Scraps"): each part's create record gives
+    weapons4u.SCRAP_NUM of the monster's family at the tier of the series' rarity (weapons4u.gear_scrap; a variant's
+    family where the part's recipe holds its material); the template's level rows give none.
 """
 import os, struct, sys
 
@@ -107,7 +110,7 @@ def armor(spec, R=None, exe=None):
 
 def armors(name, materials, specs, R=None, exe=None):
     """the same for several series pairs: specs = [the per-pair keys of armor's spec (template, model, parts,
-    defense, tree, recipes, scrap, level_swap, template_word, colour)], IDs in list order (pair s = first + 2 s);
+    defense, tree, recipes, level_swap, template_word, colour)], IDs in list order (pair s = first + 2 s);
     one TBLA block per table (allocations.toml armor_series = 2 x pairs, armor_create = pairs)"""
     a = alloc.monster(name)['append']
     R = R or RomFS(GU_ROMFS)
@@ -175,6 +178,7 @@ def armors(name, materials, specs, R=None, exe=None):
     texts.append(('armorSeriesData', first * 10, text))
 
     # ---- create recipes, one per part and pair
+    import weapons4u                                # here: weapons4u imports this module
     off = alloc.offset(name, 'armor_create')
     for part in range(5):
         t = bs['table\\armorCreateA%02d' % part]
@@ -189,8 +193,9 @@ def armors(name, materials, specs, R=None, exe=None):
             for k in range(4):
                 nm, c = spec['recipes'][part][k]
                 struct.pack_into('<HB', r, 10 + 4 * k, names[nm], c)       # the flag byte (+13 on the first) stays
-            if spec.get('scrap') is not None:
-                struct.pack_into('<H', r, 30, spec['scrap'])
+            rare = armor_4u(exe, PARTS[0][1], spec['parts'][0])['rare']     # the series' (asserted equal above)
+            struct.pack_into('<HB', r, 30, weapons4u.gear_scrap(name, rare, spec['recipes'][part], names.__getitem__),
+                             weapons4u.SCRAP_NUM)
             recs.append(bytes(r))
         tables.append(dict(path='table\\armorCreateA%02d' % part, cls=CLS_ARMOR_CREATE, rec_bytes=42, base=n + off,
                            records=b''.join(recs)))

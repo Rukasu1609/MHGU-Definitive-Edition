@@ -60,7 +60,6 @@ ARMOR = dict(
              [('Gogmazios Offenders', 5), ('Gogmazios Fiberwing', 2), ('Gogmazios Fortress', 5), ('Meldspar Ore', 3)],
              [('Gogmazios Fiberwing', 2), ('Gogmazios Fortress', 5), ('Seregios Dissenter', 1), ('Gogmazios Briartail', 1)],
              [('Gogmazios Fortress', 5), ('Gogmazios Battlement', 4), ('Gogmazios Offenders', 5), ('Lrg ElderDragon Bone', 6)]],
-    scrap=2985,                          # Gogmazios Scrap+ (items_em089), given back like the template's scraps
     level_swap={'Great Wyvern Crystal': 'Wartorn Dragonsphire'},   # template level-row materials -> Gogmazios
     template_word='Akantor')             # default dye = 4U Gogma's 0x29 (user 2026-10-21; was Akantor X's 0x0a)
 # Arcane jewels. 4U decoration table 0xf578dc: 8-B records {u16 item, u8 size, u8 tree, s8 points, u8 tree, s8 points,

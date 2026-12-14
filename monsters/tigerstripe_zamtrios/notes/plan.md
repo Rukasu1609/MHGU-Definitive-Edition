@@ -76,8 +76,9 @@ or data unless marked "inferred" (strong reading, not proven) or "guess".
   gear_hooks.txt byte-identical after the move):
   - armor Zamtrios Z (series 1289 / 1290, template GU Zamtrios X 851 / 852): defense 86 / 46 scaled like Zamtrios X ->
     104 / 62; FreeElemnt (no GU tree) dropped; Meaty Piel -> Meaty Hide+; level-row Hyper Zamtrios Piel -> T.Zamtrios
-    Piel; template scraps (Heavy Zamtrios Scrap) kept; models 436 / 437 (tools/armor4u2gu.py). Armor dye = 4U record
-    +19 (gold 0x36; the Zamtrios X template's icy 0x0b made it silver; Gogma -> 4U's 0x29).
+    Piel; scraps Heavy T.Zamtrios Scrap (GU's rule, tools/gear4u.py; was the template's Heavy Zamtrios Scrap); models
+    436 / 437 (tools/armor4u2gu.py). Armor dye = 4U record +19 (gold 0x36; the Zamtrios X template's icy 0x0b made
+    it silver; Gogma -> 4U's 0x29).
   - 19 weapons (Kiranico's 17 + Carnelian Lance -> Crystalis), own lines (create, then upgrades); Paralysis (Lance's
     hidden 4U value made visible); bows from Kiranico's page data (Blast arc shot, Spread/Rapid charges, coatings Power
     / Poison / Para / Paint); IG Culldrone; recipe substitutes: Rhenoplos Bone -> Large Herbivore Bone, B.Tigrex

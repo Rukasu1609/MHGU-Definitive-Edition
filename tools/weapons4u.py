@@ -266,6 +266,15 @@ def scrap_id(fam, rare, item):
     return item(fam[tier]) if isinstance(fam[tier], str) else fam[tier]
 
 
+def gear_scrap(name, rare, recipe, item):
+    """GU item ID of the scrap a ported piece of entry `name` gives (scrap_id): the entry's family, or its variant's
+    (SCRAP_VARIANT) where the piece's recipe [(item name, count)] holds the variant's material; tools/gear4u.py's
+    armor too"""
+    var = SCRAP_VARIANT.get(name)
+    v = var and any(nm.startswith(var[0]) for nm, _ in recipe)
+    return scrap_id(scrap_family(var[1] if v else name), rare, item)
+
+
 def create_record(no, recipe, item, scrap):
     """a weaponCreate record, every field set: weapon `no` at level 1 from recipe [(item name, count)] (item: name ->
     GU ID), listed from the start (mDispFlag 0) once its first material is held (mKey 2), giving SCRAP_NUM of item
@@ -546,12 +555,6 @@ def build(spec, exact=None):
     mats = spec['materials']
     our = gu_item_names(R, list(mats) if isinstance(mats, (list, tuple)) else [mats])
     misses, tables, texts, hooks, summary, log = [], [], [], [], [], []
-    fam, var = scrap_family(name), SCRAP_VARIANT.get(name)
-    vfam = scrap_family(var[1]) if var else None
-
-    def scrap(rare, recipe):                     # the entry's family, or its variant's (SCRAP_VARIANT)
-        v = var and any(nm.startswith(var[0]) for nm, _ in recipe)
-        return scrap_id(vfam if v else fam, rare, gu_item)
 
     def gu_item(nm):
         if nm in subst:
@@ -799,7 +802,7 @@ def build(spec, exact=None):
         cd, pd = bs['table\\weaponCreateW%02d' % nn], bs['table\\weaponProcessW%02d' % nn]
         cn = table(cd, CREATE)[0]
         pn, prc = table(pd, PROCESS)
-        c = create_record(ids[0], rec4[0], gu_item, scrap(w4[0]['rare'], rec4[0]))
+        c = create_record(ids[0], rec4[0], gu_item, gear_scrap(name, w4[0]['rare'], rec4[0], gu_item))
         ptpl = [p for p in prc if p['mNo'] == sid and p['mLv'] == 1]
         assert len(ptpl) == 1
         up0 = []
@@ -816,7 +819,7 @@ def build(spec, exact=None):
             for j in range(3):
                 p['mPiece[%d]' % j] = p['mPieceNum[%d]' % j] = 0
             if mats:                                     # GU: no scraps on a level-1 record without materials
-                p['mPiece[0]'], p['mPieceNum[0]'] = scrap(w4[k]['rare'], mats), SCRAP_NUM
+                p['mPiece[0]'], p['mPieceNum[0]'] = gear_scrap(name, w4[k]['rare'], mats, gu_item), SCRAP_NUM
             pout.append(PROCESS.enc(p))
         tables.append(('table\\weaponCreateW%02d' % nn, None, CREATE.size, cn + lines, [CREATE.enc(c)]))
         tables.append(('table\\weaponProcessW%02d' % nn, None, PROCESS.size, pn + off, pout))

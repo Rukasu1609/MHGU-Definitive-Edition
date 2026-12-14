@@ -64,7 +64,7 @@ def armor_specs(R, exe, mats):
             recipes.append([(SUBSTITUTES.get(n, n), c) for n, c in r])
         defs = [gear4u.armor_4u(exe, 33, parts[0] + g)['defense'] for g in range(2)]
         specs.append(dict(template=tpl, model=model, parts=parts, defense=defense_map(exe, series, defs),
-                          tree=tree, recipes=recipes, scrap=None, level_swap=swap, template_word=TEMPLATE_WORD))
+                          tree=tree, recipes=recipes, level_swap=swap, template_word=TEMPLATE_WORD))
     return specs
 
 
