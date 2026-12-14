@@ -1,5 +1,5 @@
 """cli_test.py : the installer end to end, without a window and without game data: a fake release (dummy files in one
-zip made as tools/release.py makes it, a manifest of schema 3) installed by mhgu-de-cli into every kind of place.
+zip made as tools/release.py makes it, a manifest of schema 4) installed by mhgu-de-cli into every kind of place.
 
   python3 installer/tests/cli_test.py [CLI]      CLI default: installer/target/debug/mhgu-de-cli(.exe)
 
@@ -20,7 +20,7 @@ TID = '0100770008DD8000'
 MOD = 'MHGU Definitive Edition'
 
 PACKAGES = [   # name, kind, requires, files
-    ('core', 'core', [], ['exefs/subsdk1', 'exefs/FB08F1D2.ips', 'romfs/nativeNX/mhgu_de/alpha.bin',
+    ('core', 'core', [], ['mod.json', 'exefs/subsdk1', 'exefs/FB08F1D2.ips', 'romfs/nativeNX/mhgu_de/alpha.bin',
                           'romfs/nativeNX/mhgu_de/beta.bin', 'romfs/nativeNX/mhgu_de/LICENSE',
                           'romfs/nativeNX/mhgu_de/CREDITS.md']),
     ('alpha', 'monster', ['arena'], ['romfs/nativeNX/arc/enemy/em100_00.arc', 'romfs/nativeNX/loc/quest/q1.ext']),
@@ -86,7 +86,7 @@ def make_release(root, tag, version, pre=False, change=(), migrations=(), cleani
             if kind == 'map': p['folder'] = 28
             pkgs.append(p)
     zb = open(os.path.join(d, zname), 'rb').read()
-    m = dict(schema=3, release=version, prerelease=pre, installer_min='4.0.0', title_id=TID, mod_folder=MOD,
+    m = dict(schema=4, release=version, prerelease=pre, installer_min='4.0.0', title_id=TID, mod_folder=MOD,
              zips=[dict(name=zname, size=len(zb), sha256=sha(zb))], packages=pkgs, migrations=list(migrations),
              cleaning=cleaning or {}, warnings=[])
     if base:
@@ -164,13 +164,16 @@ def main():
         cli('install', *places, '--monsters', 'alpha', '--yes')
         for k, d in mods.items():
             check(read(os.path.join(d, 'romfs/nativeNX/arc/stage/m28d/m28d.arc')) == 'arena 1.0.0 romfs/nativeNX/arc/stage/m28d/m28d.arc'
-                  and os.path.isfile(os.path.join(d, 'exefs/subsdk1')) and os.path.isfile(os.path.join(d, 'mhgu-de-install.json')),
-                  '%s: core, alpha and its map, the record' % k)
+                  and os.path.isfile(os.path.join(d, 'exefs/subsdk1')) and os.path.isfile(os.path.join(d, 'mhgu-de-install.json'))
+                  and os.path.isfile(os.path.join(d, 'mod.json')),
+                  '%s: core, alpha and its map, the record, mod.json' % k)
         a = os.path.join(sd, 'atmosphere')
         check(os.path.isfile(os.path.join(a, 'exefs_patches', MOD, 'FB08F1D2.ips'))
               and os.path.isfile(os.path.join(a, 'contents', TID, 'exefs/subsdk1'))
               and os.path.isfile(os.path.join(a, 'contents', TID, 'romfs/nativeNX/arc/enemy/em100_00.arc'))
-              and os.path.isfile(os.path.join(a, 'contents', TID, 'mhgu-de-install.json')), 'sdcard: Atmosphère folders')
+              and os.path.isfile(os.path.join(a, 'contents', TID, 'mhgu-de-install.json'))
+              and os.path.isfile(os.path.join(a, 'contents', TID, 'romfs/nativeNX/mhgu_de/mod.json'))
+              and not os.path.exists(os.path.join(a, 'contents', TID, 'mod.json')), 'sdcard: Atmosphère folders')
         r = cli('install', *places, '--monsters', 'alpha')
         check(r.stdout.count('up to date') == 5, 'installed again: up to date everywhere')
         # beta shares the map; alpha leaves, the map stays; then gamma alone, the map leaves

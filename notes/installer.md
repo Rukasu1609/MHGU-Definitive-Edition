@@ -11,8 +11,12 @@ and repaired, removed again, with the saves of those places migrated. Code map i
   `Zip-MHGU-Definitive-Edition-<release>-all-in-one.zip` (4.0.3 on; 4.0.0 to 4.0.2 without `Zip-`; 2.0.0 to 3.1.1:
   `core-<v>.zip`, `<monster>-<v>.zip`, `map-<map>-<v>.zip`, one per package), with `Zip-icons-<release>.zip` (4.0.2
   and before: `icons-<release>.zip`; one 72 x 72 PNG per monster, the 4U icon at 2x,
-  and each map's minimap: release asset only, never in git), `manifest.json` and NOTES.md as its text. The zip
-  extracts into one `MHGU Definitive Edition` folder, by hand as by the installer. Past GitHub's 2 GiB per release
+  and each map's minimap: release asset only, never in git), `manifest.json`, `mod.json` and NOTES.md as its text. The zip
+  extracts into one `MHGU Definitive Edition` folder, by hand as by the installer.
+- `mod.json` (schema 4 on): the manifest of the dreamSort mod manager (github.com/RTHKKona/dreamSort, MANIFEST.md),
+  a core file at the mod folder's root beside `romfs/` (on an SD card in the data folder, `contents/<title>` being
+  every mod's), and a release file of its own. Its `id` never changes; its `version` is the release (`release.py
+  publish` refuses one that is not). Past GitHub's 2 GiB per release
   file it comes in parts, `...-all-in-one.part1.zip`, `.part2.zip`... (tools/release.py write_all_in_one: sorted
   members, a new part before the next file could pass the limit): each a whole zip of whole files, not split volumes,
   so every part extracts on its own, by any unzip tool, into the same folder.
@@ -21,7 +25,7 @@ and repaired, removed again, with the saves of those places migrated. Code map i
   newest X.Y.0 and the newest X.0.0, each once; X.Y.0 and X.0.0 from 4.0.3 on, so 4.1.0 and 5.0.0 are the first
   (tools/release.py update_bases, write_updates; the release's text warns against extracting one by hand). One past
   2 GiB is left out.
-- `manifest.json` schema 3 (`installer/core/src/manifest.rs`): the release, `prerelease`, `installer_min`, its zip
+- `manifest.json` schema 4 (`installer/core/src/manifest.rs`; 4: the core's `mod.json`, a path older installers refuse): the release, `prerelease`, `installer_min`, its zip
   or its parts (`zips`: name, size, sha256 each), its update zips (`updates`: the same, with `files`, their paths;
   installers before 4.0.3 ignore them), every package (name, kind core / monster / map, title, subtitle, version, `since`
   (the release that first shipped it: what is new to a place), requires, every file with size and sha256 (the

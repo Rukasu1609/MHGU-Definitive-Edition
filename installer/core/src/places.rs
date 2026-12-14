@@ -181,9 +181,13 @@ impl Place {
 }
 
 /// SD card: `exefs/<id>.ips` -> `atmosphere/exefs_patches/<mod>/<id>.ips`, other exefs files ->
-/// `atmosphere/contents/<title>/exefs/`, `romfs/...` -> `atmosphere/contents/<title>/romfs/...`.
+/// `atmosphere/contents/<title>/exefs/`, `romfs/...` -> `atmosphere/contents/<title>/romfs/...`, `mod.json` -> our data
+/// folder (every mod shares `contents/<title>`).
 pub fn atmosphere_target(root: &Path, mod_folder: &str, rel: &str) -> PathBuf {
     let a = root.join("atmosphere");
+    if rel == crate::manifest::MOD_JSON {
+        return a.join("contents").join(TITLE_ID).join(DATA_DIR).join(rel);
+    }
     match rel.strip_prefix("exefs/") {
         Some(f) if f.to_ascii_lowercase().ends_with(".ips") => a.join("exefs_patches").join(mod_folder).join(f),
         _ => a.join("contents").join(TITLE_ID).join(rel),
@@ -432,6 +436,10 @@ mod tests {
         assert_eq!(
             p.target(m, "romfs/nativeNX/mhgu_de/a.bin"),
             PathBuf::from("/sd/atmosphere/contents/0100770008DD8000/romfs/nativeNX/mhgu_de/a.bin")
+        );
+        assert_eq!(
+            p.target(m, "mod.json"),
+            PathBuf::from("/sd/atmosphere/contents/0100770008DD8000/romfs/nativeNX/mhgu_de/mod.json")
         );
         assert_eq!(p.record_path(m), PathBuf::from("/sd/atmosphere/contents/0100770008DD8000/mhgu-de-install.json"));
     }

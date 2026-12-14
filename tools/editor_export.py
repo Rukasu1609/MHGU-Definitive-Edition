@@ -3,7 +3,7 @@ tools/build_assets.py takes the output as 4th argument: names, icons, rarity of 
 
   editor_export.py RELEASE [OUT]   RELEASE like 3.1.1; OUT default dump/editor/mhgu-de-<RELEASE>.json
 
-Only what players have: manifest.json (schema 3, 4.0.0 and later) of the release v<RELEASE> of release.REPO, and
+Only what players have: manifest.json (schema 3 or 4, 4.0.0 and later) of the release v<RELEASE> of release.REPO, and
 core's data files read in place from the release's zip(s) by HTTP ranges (a draft's assets can't be downloaded
 without signing in), each checked against that manifest's sha256. Nothing of this tree is read, so local builds and
 unreleased packages never get in.
@@ -90,8 +90,8 @@ def blocks(found, what):
 
 def main(rel, out):
     m = json.loads(fetch(url(rel, 'manifest.json')))
-    if m.get('schema') != 3:
-        sys.exit('manifest.json of v%s: schema %s, not 3 (release 4.0.0 and later)' % (rel, m.get('schema')))
+    if m.get('schema') not in (3, 4):     # 4 adds only the core's mod.json
+        sys.exit('manifest.json of v%s: schema %s, not 3 or 4 (release 4.0.0 and later)' % (rel, m.get('schema')))
     if m.get('release') != rel:
         sys.exit('manifest.json of v%s is release %s' % (rel, m.get('release')))
     fmt = m.get('save_format') or {}

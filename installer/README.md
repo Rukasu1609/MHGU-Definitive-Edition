@@ -11,7 +11,7 @@ same releases. Rust + Slint (Fluent), like MHGU_Editor.
 
 | Path | What |
 |---|---|
-| `core/` | everything without a window: `manifest.rs` (schema 3), `source.rs` (GitHub or a local folder), `places.rs`, `record.rs` (`mhgu-de-install.json`), `plan.rs`, `apply.rs` (download, check, extract, swap), `zipread.rs`, `selfupdate.rs`, `settings.rs`; `src/bin/cli.rs` = `mhgu-de-cli` |
+| `core/` | everything without a window: `manifest.rs` (schema 4), `source.rs` (GitHub or a local folder), `places.rs`, `record.rs` (`mhgu-de-install.json`), `plan.rs`, `apply.rs` (download, check, extract, swap), `zipread.rs`, `selfupdate.rs`, `settings.rs`; `src/bin/cli.rs` = `mhgu-de-cli` |
 | `gui/` | the window: `ui/app.slint` (its icons in `assets/icons/`), `src/main.rs`, `src/report.rs` (Report a problem: the repository's bug report form, the game's log zipped), `src/i18n.rs`, `src/desktop.rs` (the menu entry / Start Menu shortcut), `src/fonts.rs` (the AppImage's own fonts when the system has none), `src/fit.rs` (the window cut to a small or scaled screen, the UI scale), `lang/` (gettext catalogs) |
 | `tools/i18n.py` | keeps `gui/lang/` in step with the strings (`@tr` in .slint, `tr` / `trf` / `trn` in Rust) |
 | `tools/window_matrix.py` | the window on small and scaled screens under headless KWin (Wayland, X11), Hyprland, sway, GNOME and Wine (Linux): where it goes, whether it fits and floats |

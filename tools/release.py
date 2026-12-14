@@ -5,8 +5,8 @@ main).
   release.py build           every monster's build.py (all steps), then the module, both without test switches
   release.py check           release checks on the current outputs (exit 1 on any failure)
   release.py package [DIR] [--pre N]
-                             check, then the all-in-one zip(s), the update zips, the icons zip, manifest.json and
-                             NOTES.md into DIR
+                             check, then the all-in-one zip(s), the update zips, the icons zip, manifest.json,
+                             mod.json and NOTES.md into DIR
                              (default dump/release/v<release>); --pre N: pre-release <core version>-pre.N. The
                              installer's version (installer/Cargo.toml) must be the release's: one tag for both. The
                              release goes first in the bug report form's release list
@@ -14,7 +14,8 @@ main).
   release.py all [DIR] [--pre N]   build + package
   release.py publish [DIR] [--yes]
                              REPO's draft v<release> (drafted by .github/workflows/installer.yml on the tag, with the
-                             installer's files) gets DIR's zip(s), update zips, icons zip and manifest.json, NOTES.md
+                             installer's files) gets DIR's zip(s), update zips, icons zip, manifest.json and mod.json
+                             (refused when mod.json's version is not the release), NOTES.md
                              as its text, the title "MHGU Definitive Edition <release>" and for a pre-release the
                              pre-release mark (gh CLI); asks first unless --yes. A published release is left alone: the
                              maintainer publishes the draft
@@ -29,13 +30,14 @@ so that a place on one of them downloads only that; the release's text warns aga
 extracts into the game's mod directory ('<mods>/contents/<title>/' for Ryujinx, '<load>/<TITLE>/' for the yuzu family)
 as one 'MHGU Definitive Edition' folder, the files of every package: core = exefs/{subsdk1, <build id>.ips} +
 romfs/nativeNX/mhgu_de/<every monster>.bin and <every shared package appending items>.bin (tools/alloc.py data_entries)
-+ the icon atlases micon_sd/hd.tex and hudicon_sd/hd.tex + the sounds se4u.* (tools/se4u.py) + LICENSE and CREDITS.md; a
++ the icon atlases micon_sd/hd.tex and hudicon_sd/hd.tex + the sounds se4u.* (tools/se4u.py) + LICENSE and CREDITS.md
++ mod.json at the folder's root (mod_json(): the dreamSort mod manager's manifest, also a release file); a
 monster = its romfs assets; a map = a map package's RomFS (maps/<map>: a ported arena); a shared package = its RomFS
 (shared/<name>, kind "utility"; shared/frenzy = the frenzy arcs); a bundle (bundles/<name>) = no files. NOTES.md (the
 release's text, the page players land on): what the mod is, What's new (notes/release-news.md, one section per core
 version: write it before packaging), the monsters and their quests (read from the quest files), how to install (the
 installer's four files, or the zip by hand), online play and removing the mod.
-manifest.json (schema 3) is what the MHGU Definitive Edition Installer reads (installer/core/src/manifest.rs,
+manifest.json (schema 4) is what the MHGU Definitive Edition Installer reads (installer/core/src/manifest.rs,
 notes/installer.md): the release, its zip (name, size, sha256), its update zips (the same, with their files), every
 package with its requires, the release that first shipped it (since: the packaged releases in dump/release) and every
 file (path below 'MHGU Definitive Edition/', size, sha256), its name in each installer language as the game shows it
@@ -54,8 +56,10 @@ import alloc, paths, portdata, se4u, ui_icons
 ROOT = paths.ROOT
 TITLE_ID = '0100770008DD8000'
 MOD_NAME = 'MHGU Definitive Edition'
-MANIFEST_SCHEMA = 3        # bump on a change an older installer would misread (installer/core/src/manifest.rs);
-                           # 2: save_format, the mod's own save files (core 3.0.0); 3: the release's one zip (4.0.0)
+MANIFEST_SCHEMA = 4        # bump on a change an older installer would misread (installer/core/src/manifest.rs);
+                           # 2: save_format, the mod's own save files (core 3.0.0); 3: the release's one zip (4.0.0);
+                           # 4: the core's mod.json, outside exefs/ and romfs/ (older installers refuse that path)
+MOD_JSON = 'mod.json'      # the dreamSort manifest (mod_json()), installer/core/src/manifest.rs MOD_JSON
 INSTALLER_MIN = '4.0.2'    # oldest installer that installs this release (it asks for its own update otherwise);
                            # 4.0.1: the mod file's box record (format version 2, older installers refuse the file);
                            # 4.0.2: the Equipment Box's pair files (mhgu_de_<slot>_eq0/1.bin)
@@ -582,6 +586,14 @@ def manifest(rel, pre, c, pk, out, icons, files, zips, updates):
                 warnings_i18n=[{'en': w} if isinstance(w, str) else w for w in c.get('warnings', [])])
 
 
+def mod_json(rel):
+    """the dreamSort mod manager's manifest (github.com/RTHKKona/dreamSort, MANIFEST.md, manifest_version 3): read at
+    the mod folder's root, beside romfs/; the id never changes between releases"""
+    return dict(manifest_version=3, id='scrimas/mhgu-definitive-edition', version=rel, name=MOD_NAME,
+                authors=['Scrimas'],
+                description='Monster Hunter Generations Ultimate, the birthday opus we all deserved')  # the repo's
+
+
 def package(out, pre=None):
     bad = check()
     if bad:
@@ -593,15 +605,19 @@ def package(out, pre=None):
         sys.exit('installer/Cargo.toml is %s, the release %s: one tag for both (bump the installer)'
                  % (installer_version(), rel))
     os.makedirs(out, exist_ok=True)
-    members = [('exefs/subsdk1', os.path.join(MODULE_OUT, 'subsdk1')),
+    with open(os.path.join(out, MOD_JSON), 'w', encoding='utf-8') as f:
+        json.dump(mod_json(rel), f, indent=1, ensure_ascii=False)
+        f.write('\n')
+    members = [(MOD_JSON, os.path.join(out, MOD_JSON)),
+               ('exefs/subsdk1', os.path.join(MODULE_OUT, 'subsdk1')),
                ('exefs/' + build_id(), os.path.join(MODULE_OUT, build_id()))]
     members += [('romfs/nativeNX/mhgu_de/%s.bin' % m['name'], os.path.join(paths.gen(m['name']), m['name'] + '.bin'))
                 for p in pk for m in p['data']]
     members += [('romfs/nativeNX/mhgu_de/' + name, os.path.join(MODULE_OUT, name))
                 for name in ui_icons.FILES + se4u.FILES]
     # the GPL's license text and copyright notice travel with the binaries. In the data folder, not the mod folder's
-    # root: the installer takes only exefs/ and romfs/ paths (installer/core/src/manifest.rs safe_path), and on an SD
-    # card every mod shares one romfs, where mhgu_de is ours alone
+    # root: the installer takes only exefs/ and romfs/ paths and mod.json (installer/core/src/manifest.rs safe_path),
+    # and on an SD card every mod shares one romfs, where mhgu_de is ours alone
     members += [('romfs/nativeNX/mhgu_de/' + name, os.path.join(ROOT, name)) for name in ('LICENSE', 'CREDITS.md')]
     by = {'core': [(MOD_NAME + '/' + a, s) for a, s in members]}
     for p in pk:
@@ -738,8 +754,11 @@ def publish(out, yes):
     m = json.load(open(mf, encoding='utf-8'))
     tag = 'v' + m['release']
     files = [os.path.join(out, n) for n in [z['name'] for z in m['zips'] + m.get('updates', [])] +
-             [m['icons'], 'manifest.json']]
+             [m['icons'], 'manifest.json', MOD_JSON]]
     assert all(os.path.exists(f) for f in files), 'package %s again' % out
+    v = json.load(open(os.path.join(out, MOD_JSON), encoding='utf-8'))['version']
+    if v != m['release']:
+        sys.exit('%s: version %s, the release is %s: package %s again' % (MOD_JSON, v, m['release'], out))
     r = subprocess.run(['gh', 'release', 'view', tag, '--repo', REPO, '--json', 'isDraft'], capture_output=True,
                        text=True)
     if r.returncode:

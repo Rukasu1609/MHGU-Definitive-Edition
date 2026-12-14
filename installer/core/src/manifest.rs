@@ -1,4 +1,4 @@
-//! `manifest.json`, the release asset tools/release.py writes (schema 3, release 4.0.0: the release's zips): the
+//! `manifest.json`, the release asset tools/release.py writes (schema 4: the core's `mod.json`): the
 //! release, its zips (every package's files: name, size, sha256), its update zips (4.0.3 on: the files changed since
 //! an earlier release), every package (core, monsters, maps, shared utility packages) with its requirements and every
 //! file it installs.
@@ -8,8 +8,13 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// The newest manifest schema this installer reads; a newer one asks for an installer update. 3: the release's zips
-/// (`zips`: the whole mod, in one zip or in parts) instead of one per package.
-pub const SCHEMA: u32 = 3;
+/// (`zips`: the whole mod, in one zip or in parts) instead of one per package; 4: the core's `MOD_JSON`, a file outside
+/// `exefs/` and `romfs/` that older installers refuse.
+pub const SCHEMA: u32 = 4;
+
+/// The dreamSort manifest (github.com/RTHKKona/dreamSort, MANIFEST.md) at the mod folder's root, beside `romfs/`:
+/// that mod manager reads it there.
+pub const MOD_JSON: &str = "mod.json";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -192,8 +197,11 @@ pub struct Manifest {
     pub warnings_i18n: Vec<BTreeMap<String, String>>,
 }
 
-/// A path the installer may write: relative, below `exefs/` or `romfs/`, plain components only.
+/// A path the installer may write: `MOD_JSON`, or relative, below `exefs/` or `romfs/`, plain components only.
 pub fn safe_path(p: &str) -> bool {
+    if p == MOD_JSON {
+        return true;
+    }
     let mut parts = p.split('/');
     matches!(parts.next(), Some("exefs") | Some("romfs"))
         && !p.contains('\\')
@@ -428,10 +436,23 @@ pub(crate) mod tests {
 
     #[test]
     fn unsafe_paths_are_refused() {
-        for p in ["../x", "romfs/../../x", "/romfs/x", "romfs\\x", "C:/x", "romfs", "romfs//x", "save/x", "exefs/./x"] {
+        for p in [
+            "../x",
+            "romfs/../../x",
+            "/romfs/x",
+            "romfs\\x",
+            "C:/x",
+            "romfs",
+            "romfs//x",
+            "save/x",
+            "exefs/./x",
+            "x.json",
+        ] {
             assert!(!safe_path(p), "{p}");
         }
-        assert!(safe_path("romfs/nativeNX/arc/stage/m28d/m28d.arc") && safe_path("exefs/subsdk1"));
+        assert!(
+            safe_path("romfs/nativeNX/arc/stage/m28d/m28d.arc") && safe_path("exefs/subsdk1") && safe_path(MOD_JSON)
+        );
         let mut m = sample();
         m.packages[1].files.push(file("romfs/../../../.bashrc"));
         assert!(m.validate().is_err());
