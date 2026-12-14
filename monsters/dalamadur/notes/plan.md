@@ -245,15 +245,17 @@ Shattered Omen is mined from the fallen meteor scales during the fight.
 - Quests: every 4U quest with em 24 / 83 / 110 / 111 among its bosses, ROM quest00 / quest01 + the DLC extdata:
   m10709, m10721, m11030 (ROM), m60131, m60209, m60213 (extdata) = the six ported. All spawn records are plain (area
   1, origin, byte +8 0xff): no quest starts Dalamadur in another state.
-- Armor (phase0 gear scan): Rebellion / Riot HR, EX, X, Z(Shah) = 8 series, 40 pieces, all built. Palico gear: 4U's
-  Palico name tables (OtHelm / OtArmor / OtWeapon) hold only Gogmazios' pieces; none for Dalamadur / Shah.
+- Armor (phase0 gear scan): Rebellion / Riot HR, EX, X, Z(Shah) = 8 series, 40 pieces, all built. Palico gear: 4U
+  has two Dalamadur sets, F Spartan Helm / Mail with F Kitty Cornerer (High Rank, Dalamadur Scrap) and F Olympian Helm
+  / Mail with F King Catpetter (G, Dalamadur Scrap+), model 63 (an earlier scan of the name tables missed them); none
+  for Shah. Ported in the palico package (notes/palico-gear.md).
 - Weapons: 71 = one line in each of the 14 classes (gear_weapons_em090.py). Out of scope: other monsters' lines that
   use a Dalamadur part in an upgrade (e.g. LS 186 Barwell the Swift, Chameleos); SA 186 "Shah Bloodseeker" upgrades
   from Machalite / Earth Crystal / Monster Fluid (no Dalamadur material, inferred).
 - Materials: every appended material has a source at its rank (carves HR / G / Shah G, break rewards r2 / r3, quest
-  rows A / B / sub; Shattered Omen from mining). Dalamadur Scrap has none: a Palico-side item, no 4U armor / weapon
-  recipe uses it (create table checked); 4U's scrap source (Palico rewards) has no GU counterpart (inferred). Dalamadur
-  Scrap+ comes from the ported armor and weapons (GU's scrap rule, notes/gear-weapons.md "Scraps").
+  rows A / B / sub; Shattered Omen from mining). Dalamadur Scrap has none: 4U's High Rank Palico recipes use it, and the
+  ported ones take Dalamadur Scrap+ instead (GU's tier for High Rank, the maintainer's decision of 2026-12-14).
+  Dalamadur Scrap+ comes from the ported armor and weapons (GU's scrap rule, notes/gear-weapons.md "Scraps").
 - Moves: the 4U dispatchers' number tables against the port's: head category 0 (0/1), 1 (0-11, 50-55, 60-92; 56-59
   default in both), 2 (0-5), 7 (0-4, 20-26, 40-46, 60-62, 65-88), 10 / 11; tail 1 (0-8, 50-52), 7 (0-3, 20, 21, 40,
   60-85), 10 / 11. Every number has a handler. Remaining module stubs: head cond 3 floor-7 player state, 11.x 0x926014,

@@ -232,6 +232,7 @@ def offset(name, table, sub=None, reg=None):
 
 
 GU_ITEMS = 2991                          # GU's item records (IDs 0..2990), notes/items-append.md
+OT_TABLES = ('ot_armor', 'ot_weapon', 'ot_armor_create', 'ot_weapon_create')   # Palico gear (notes/palico-gear.md)
 NAME_DUMMY = ((105, 111), (221, 227))    # monsterName's entries 'dummy1'..'dummy7': first list, second list
 # Entries GU leaves empty in all five languages (C, 2026-11-28): 249, the second list's twin of the nameless registry
 # index 133 (em087, a quest object); 133 itself is that object's own entry and stays out. 222 was the last dummy, so the
@@ -528,8 +529,9 @@ def check_shared(reg, seen):
                 errs.append('shared %s: bgm_id %#x outside the pool' % (name, v))
             if ('bgm_ids', v) in seen: errs.append('shared %s: bgm_id %#x already taken by %s' % (name, v, seen['bgm_ids', v]))
             seen['bgm_ids', v] = name
-        if set(e.get('append', {})) - {'items', 'weapon_create'}:   # the core appends any TBLA; the tools these only
-            errs.append('shared %s: [shared.append] takes items and weapon_create only' % name)
+        # the core appends any TBLA; the tools these only
+        if set(e.get('append', {})) - {'items', 'weapon_create'} - set(OT_TABLES):
+            errs.append('shared %s: [shared.append] takes items, weapon_create and %s only' % (name, ', '.join(OT_TABLES)))
         for c, v in e.get('append', {}).get('weapon_create', {}).items():   # create rows of weapons ported elsewhere
             if c not in ['w%02d' % k for k in range(15) if k != 5] or not (isinstance(v, int) and v >= 1):
                 errs.append('shared %s: weapon_create.%s %r: a GU class w00..w14 (no w05) and a row count' % (name, c, v))

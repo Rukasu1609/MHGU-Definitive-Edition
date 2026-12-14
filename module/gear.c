@@ -415,6 +415,9 @@ GEAR_HOOK(gear_deco)             /* 0x191a20 rDecoData: record k = item 2638 + k
                                     the loaded count 0x191bd4; the decoration lists loop over that count 0x195264) */
 GEAR_HOOK(gear_deco_create)      /* 0x4c0cb0 rDecoCreateData (the smithy's decoration bits: save, 288) */
 GEAR_HOOK(gear_item_category)    /* 0x191ea4 rItemCategoryTypeData (notes/items-append.md "Categories") */
+GEAR_HOOK(gear_ot_armor)         /* 0x12de48 rOtArmorData: the Palico sets (notes/palico-gear.md) */
+GEAR_HOOK(gear_ot_weapon)        /* 0x12e31c rOtWeaponData: the Palico weapons */
+GEAR_HOOK(gear_ot_create)        /* 0x4c5834 rOtEquipCreate: otArmorCreate and otWeaponCreate (one class, two files) */
 #include "gear_hooks.inc"        /* build.py: GEAR_HOOK(name) for each line of gear_hooks.txt */
 
 /* names: rGUIMessage string pointers [m+0x98], count m+0x88 (items.c); the larger array comes from the resource's

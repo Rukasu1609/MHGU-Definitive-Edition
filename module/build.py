@@ -187,6 +187,7 @@ HOOKS = [
     ('gear_skill_type', 0x4CEE64), ('gear_skill', 0x4CE98C),   # table load exits (r4 = res): Gogma records appended
     ('gear_deco', 0x191A20), ('gear_deco_create', 0x4C0CB0),   # rDecoData / rDecoCreateData: the Arcane jewels
     ('gear_item_category', 0x191EA4),   # rItemCategoryTypeData: Gogmazios' and Dalamadur's material categories
+    ('gear_ot_armor', 0x12DE48), ('gear_ot_weapon', 0x12E31C), ('gear_ot_create', 0x4C5834),   # Palico gear tables
     ('gear_has_skill', 0xE0DA0),   # (skills, id) -> has skill: Enlightened Blade counts as Element / Status Atk Up
     ('em067_01_act', 0xF78F98),    # uEm067_00 slot 125 action dispatcher: Tigerstripe (variant 1) action / motion
                                    # log (monsters/tigerstripe_zamtrios/module/em067_01_diag.c)

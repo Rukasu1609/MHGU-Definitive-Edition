@@ -1542,7 +1542,7 @@ items = 11
 name = "palico"                         # shared/palico: Palico materials of the ported monsters; so far the scraps their
                                         # weapons give (GU's rule, notes/gear-weapons.md "Scraps"; the maintainer's
                                         # decision of 2026-12-14): 4U 1696 Monoblos Scrap+, then the mod's own families
-                                        # (shared/palico/tools/items_palico.py SCRAPS). The ported Palico gear is to come
+                                        # (shared/palico/tools/items_palico.py SCRAPS); its Palico gear: palico_gear
 append_after = "azure_rathalos"         # after the last monster entry: no shipped item ID moves
 items = [3112, 3136]
 
@@ -1559,3 +1559,16 @@ append_after = "azure_rathalos"
 
 [shared.append]
 weapon_create = {w01 = 2, w02 = 2, w10 = 2}   # SnS, Hammer, Bow
+
+[[shared]]
+name = "palico_gear"                    # the palico package's third entry (data file palico_gear.bin, from
+package = "palico"                      # shared/palico/tools/gear_palico.py): 4U's Palico sets and weapons of Dalamadur
+                                        # (High Rank and G), Monoblos and Gogmazios (the maintainer's decision of
+                                        # 2026-12-14), appended after GU's in 4U order
+append_after = "azure_rathalos"
+
+[shared.append]
+ot_armor = 4                            # otArmorData sets 527..530 (a set: head and body)
+ot_weapon = 4                           # otWeaponData 509..512
+ot_armor_create = 4                     # otArmorCreate rows 526..529
+ot_weapon_create = 4                    # otWeaponCreate rows 508..511

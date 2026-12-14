@@ -106,7 +106,7 @@ installer/            MHGU Definitive Edition Installer (Rust + Slint): core/ (r
                       saves), gui/, vendor/mhgu-save (MHGU_Editor's save parser), tests/, packaging/
                       (notes/installer.md)
 notes/                Project docs: porting-guide (start here), port, api-map, data, enemy-class,
-                      registry, gear-weapons, items-append, assets, installer, release-news
+                      registry, gear-weapons, items-append, palico-gear, assets, installer, release-news
 .github/workflows/    ci.yml (checks without game data), installer.yml (installer tests; builds and a draft
                       release on v* tags). A mod release cannot be built in CI: it needs ~15 GB of dumps
 ```
