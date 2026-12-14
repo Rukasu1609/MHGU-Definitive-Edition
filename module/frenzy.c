@@ -1964,7 +1964,11 @@ static const struct look_row s_look[] = {
     { 0x42, 0, 1 }, { 0x43, 0, 1 }, { 0x143, 0, 1 },  /* Tetsucabra, Zamtrios, Tigerstripe */
     { 0x44, 0, 10 }, { 0x144, 0, 10 },          /* Najarala, Tidal */
     { 0x12, 0, 11 },                            /* Yian Garuga: 4U's 12 (G, above) */
-    { 0x05, 0, 9 }, { 0x105, 0, 9 },            /* Gravios, Black Gravios: the broken-part mesh 9 */
+    { 0x05, 0, 19 },                            /* Gravios: 4U's row names 9, the broken-chest mesh (a typo, S:
+                                                 19 is the eye the frenzy eye copies); hiding 9 opened the
+                                                 broken chest (#87) */
+    { 0x105, 0, 0 },                            /* Black Gravios: 4U em041's eye shares group 0 with the body,
+                                                 so both eyes draw, as on Congalala (same 9 typo, #87) */
     { 0x3f, 0, 19 },                            /* Brachydios */
     { 0x3d, 0, 4 },                             /* Lagombi */
     { 0x39, 0, 26 }, { 0x139, 52, 26 },         /* Zinogre, Stygian (light_01 shown) */

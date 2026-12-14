@@ -566,7 +566,10 @@ created only by uEm028 (Gore, Shagaru, Chaotic Gore), and no 4U poster for a fre
 - Occlusion: 4U hides the normal eye under cond 10 (mode 0) where s_look does (Rathian / Rathalos 9, Basarios 9,
   Diablos 5, Kut-Ku 4, Gypceros 7, the dromes 3, Garuga 11, Rajang 14, Zinogre 26, Lagombi 4, Brachydios 19,
   Tetsucabra / Zamtrios 1, Najarala 10, Seregios 2: each the GU group of the mesh coplanar with the frenzy eye).
-  Gravios' 4U row hides group 9, a 64-vertex body mesh, not his eye (group 19); Congalala, Kecha Wacha, Seltas, Seltas
+  Gravios' 4U row hides group 9, the 64-vertex broken-chest mesh GU's chest-break state 10 shows, not his eye
+  (group 19, `m02_eye` 38 vertices as his frenzy eye): a typo (S); s_look hides 19, as hiding 9 opened the broken
+  chest while frenzied or Apex (#87); Black Gravios (4U em041) has the same row, but his eye shares group 0 with
+  the body, so s_look hides nothing there; Congalala, Kecha Wacha, Seltas, Seltas
   Queen and the Desert pair have no hide row: 4U draws their normal and frenzy eyes together, coplanar, as the port
   does. In the GU-native arcs the frenzy eye lies ~4e-5 of the cube side (one s16 step) from GU's own eye (quantization
   of 4U's positions vs GU's), in the ports at the same positions; both eye materials DSZTestWrite, the frenzy one drawn
