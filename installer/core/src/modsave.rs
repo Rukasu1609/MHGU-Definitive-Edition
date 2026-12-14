@@ -314,6 +314,10 @@ impl Out<'_> {
     }
 }
 
+/// What `split` writes back for the worn gear: the 7 worn pieces' box indices (u16 each), the box entry given the
+/// starter weapon, and the weapon-class bytes to set (offset, class).
+type WornRecord = ([u8; 14], Option<usize>, Vec<(usize, u8)>);
+
 /// The split of one slot: the mod file (its bytes in use: pad to `FILE_SIZE` to write it) and the records the budget
 /// left in the slot, or None when the slot cannot be split (the hunter holds an added weapon and the box has neither
 /// a vanilla weapon nor an empty entry) and `ext` is empty; with something in `ext`, such a slot gets a file of the
@@ -343,7 +347,7 @@ pub fn split(
     let worn: Vec<u32> = (0..7).map(|k| rd16(slot, WORN + 2 * k)).collect();
     let mut van = worn.clone();
     let mut placeholder = NONE;
-    let mut worn_rec: Option<([u8; 14], Option<usize>, Vec<(usize, u8)>)> = None;
+    let mut worn_rec: Option<WornRecord> = None;
     let mut stuck = false;
     if worn.iter().any(|&b| is_added(b)) {
         let mut starter_at = None;
@@ -926,8 +930,7 @@ pub fn merge(slot: &mut [u8], f: &[u8], q: &[Quest]) -> Option<(Stats, Vec<u8>, 
                     continue;
                 }
                 let (s_, at, id, cnt) = (p[0], rd16(p, 1), rd16(p, 3), p[5] as u32);
-                let j;
-                if s_ < 2 {
+                let j = if s_ < 2 {
                     let (base, cap) = if s_ == 1 { (POUCH, POUCH_N as u32) } else { (BOX, BOX_N as u32) };
                     if at >= cap {
                         aside_put(&mut aside, kind, fl, p);
@@ -947,7 +950,7 @@ pub fn merge(slot: &mut [u8], f: &[u8], q: &[Quest]) -> Option<(Stats, Vec<u8>, 
                     };
                     setbits(slot, base, 19 * f, 12, id);
                     setbits(slot, base, 19 * f + 12, 7, cnt);
-                    j = f;
+                    f
                 } else {
                     if s_ != 2 || at >= 32 * LOADOUT_N as u32 {
                         aside_put(&mut aside, kind, fl, p);
@@ -963,8 +966,8 @@ pub fn merge(slot: &mut [u8], f: &[u8], q: &[Quest]) -> Option<(Stats, Vec<u8>, 
                     }
                     wr16(slot, lo, id);
                     wr16(slot, lo + 2, cnt);
-                    j = at;
-                }
+                    at
+                };
                 st.placed += 1;
                 st.moved += (j != at) as u32;
             }
@@ -1085,8 +1088,8 @@ pub fn eq_split(slot: &mut [u8], entries: Option<&[u8]>, link_id: u32, seq: u32,
     if past(worn[0]) {
         w.bytes(WORN, &(got as u16).to_le_bytes());
     }
-    for k in 1..7 {
-        if past(worn[k]) {
+    for (k, &b) in worn.iter().enumerate().skip(1) {
+        if past(b) {
             w.bytes(WORN + 2 * k, &none);
         }
     }
