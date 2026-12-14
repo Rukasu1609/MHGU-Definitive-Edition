@@ -43,7 +43,7 @@ Sources:
     five special-fire slots, 0xff empty (C: getter 0x2f5e10, read by the clip size 0x28200c): HBG crouching fire = a
     4U ammo index, LBG rapid fire = a row of RAPID_4U (Bethorned Dystopia: kiranico's Pierce 2 x3, Pellet 1 x3,
     Sleep 1 x2); melee +17 SA / CB phial = GU mBinType (S; SA types 2..5 too, C: Assault Axe / Flickaxe 2, Rough Edge
-    3, Axe Semper Tyrannis 4 in both games; GU gives those a value 4U lacks: spec phial), GL (level - 1) * 3 + type =
+    3, Axe Semper Tyrannis 4 in both games; their strength: PHIAL_4U), GL (level - 1) * 3 + type =
     GU mShootType / mShootLevel + 1 (S), HH note set = an index into NOTES_4U, byte-equal to GU fueMusicData (C;
     identity on most HH pairs). 4U elements +12 1..5 (fire, water, thunder, dragon, ice) = GU mElement 1..5 (C).
     Bow arc shot: not in the 40-B record (searched; G: another table).
@@ -113,6 +113,10 @@ RAPID_4U = 0xe05f54     # LBG rapid-fire rows, 12 B: u32 4U ammo index, f32 powe
 # bow coating mask bit -> GU mLoadEnableBottle indexes (4U Power = GU Power Lv1 + Lv2, as the Gogmazios / Tigerstripe
 # specs; [2] / [3] element coatings: GU only; [11]: set on every GU row)
 COATING_4U = {1: (0, 1), 2: (5,), 3: (6,), 4: (7,), 5: (4,), 6: (10,), 7: (8,), 8: (9,)}
+# SA status phial types 2..5 = Para, Dragon, Exhaust, Poison (4U's numbers = GU's): 4U keeps the phial's strength as the
+# record's hidden (negative) status or element of that kind (C: every 4U SA of these types), GU in mBinElementValue
+# with mElement 0 (C: all its 202 rows of these types; mElementValue = the same value on 154, 0 on the rest)
+PHIAL_4U = {2: (0, 2), 3: (4, 0), 4: (0, 0), 5: (0, 1)}    # phial type -> the record's (element +12, status +14)
 SND_MATERIAL = 1
 # GU NN -> short name, 4U text class, 4U equipment pointer-table index, 4U create-recipe type
 CLASS_INFO = {0: ('GS', 'Lsword', 0, 7), 1: ('SnS', 'Sword', 1, 8), 2: ('Hammer', 'Hammer', 2, 9),
@@ -630,14 +634,15 @@ def build(spec, exact=None):
                 if nn in (8, 14):
                     if w['extra'] in (0, 1):                     # SA Power / Element phial, CB Impact / Element
                         b['mBinType'], r['mBinElementValue'] = w['extra'], 0
-                    else:
-                        # SA types 2.. (4U's numbers = GU's, C: every SA both games have by name with such a type)
-                        # carry a value in GU that 4U's record lacks: the monster's spec phial gives it (a choice)
-                        assert nn == 8 and (nn, i4) in spec.get('phial', {}), (
-                            '4U phial type %d needs a GU value: spec phial[(%d, 4U ID %d)]' % (w['extra'], nn, i4))
-                        b['mBinType'], r['mBinElementValue'] = w['extra'], spec['phial'][nn, i4]
-                        log.append('%s %d %s: 4U phial type %d, GU value %d (spec phial)' % (
-                            short, ids[k], t4['eng'][txt + 'Name'][i4], w['extra'], r['mBinElementValue']))
+                    else:                                        # SA status phial: PHIAL_4U
+                        hidden = w['elem_value'] or w['value']
+                        if nn != 8 or PHIAL_4U.get(w['extra']) != (w['elem'], w['status']) or hidden >= 0:
+                            sys.exit('%s %d: 4U phial type %d with element %d / status %d, value %d: not a status '
+                                     'phial of PHIAL_4U' % (short, i4, w['extra'], w['elem'], w['status'], hidden))
+                        val = -hidden
+                        if 'elem_scale' in cs: val = round(val * cs['elem_scale'])
+                        b['mBinType'], b['mElement'] = w['extra'], 0
+                        r['mElementValue'] = r['mBinElementValue'] = val
                 elif nn == 9:                                    # 4U (level - 1) * 3 + type (Normal, Long, Wide)
                     b['mShootType'], r['mShootLevel'] = w['extra'] % 3, w['extra'] // 3
                 elif nn == 12 and 'hh' in cs:

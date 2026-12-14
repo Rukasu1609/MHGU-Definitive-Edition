@@ -241,4 +241,3 @@ Recipes of the 4U create / upgrade tables.
 - G4 IDs: none left; done with 113NN IDs + the core hook quest_award_star (above), to describe in the issue / PR.
 - Name: monsterName's last dummy (222) is his; Blue Yian Kut-Ku proposes entry 249 (empty).
 - m10921's Brute Tigrex intruder: no GU monster (left out; Rathian 57 / Diablos 43).
-- SA phial values 26 / 33 (a choice, gear_weapons_em007_02.py PHIAL).

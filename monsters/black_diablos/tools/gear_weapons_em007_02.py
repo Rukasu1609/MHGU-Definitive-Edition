@@ -69,10 +69,6 @@ LINES = [(0, 124, 164, (167, 168), True),          # Cera Cigil .. Cera Cymmetry
          (11, 113, 179, (180, 181), True),         # Diablos Sinidex .. Sinistrus Dextraos
          (13, 74, None, (82,), False)]             # Thanatos Rod (IG: 4U's IG upgrade rows hold no child IDs)
 IG_INSECT, IG_INSECT_4U = 12, 1          # 4U extra 1 = Impact -> GU mInsectType 12 Mauldrone (Tidal Najarala's rule)
-# SA phial: 4U type 2 (= GU 2, C: weapons4u) on both of his axes; GU gives a type-2 phial a value 4U's record lacks. A
-# choice to review: GU's highest final value of type 2 (Flicker Axe, rarity 5, 33) for the line's G end, Axe of Thanatos
-# by 4U's own step between the two (hidden para 16 -> 20): 33 x 16 / 20 = 26.
-PHIAL = {(8, 143): 26, (8, 144): 33}
 # 4U children of his weapons that are not his (checked in spec(): every other child is the line's next weapon)
 OTHER_CHILDREN = {}
 # sound set per model where the 4U arc holds another model's set (C, sound_set_4u): IG 041 holds 023 (GU's own
@@ -177,8 +173,7 @@ def spec(R):
         for w in ws:
             if 'sharp' in w and w['sharp'] not in kire: kire.append(w['sharp'])
     return dict(name=NAME, materials=items_em007_02.materials(R, exe), classes=classes, status=STATUS, kire_4u=kire,
-                kire_reuse=True, kire_near=kire_near(exe, res, kire), pwl_fix=PWL_FIX, substitutes=SUBSTITUTES,
-                phial=PHIAL)
+                kire_reuse=True, kire_near=kire_near(exe, res, kire), pwl_fix=PWL_FIX, substitutes=SUBSTITUTES)
 
 
 def main():
