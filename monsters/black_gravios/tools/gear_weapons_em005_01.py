@@ -51,6 +51,10 @@ LINES = [(1, 114, 191, (192, 193), True),            # Red Divine Flame (GU 114 
 # sound set per model where the 4U arc holds another model's set (C, sound_set_4u): SnS 103 holds 009 (GU's own
 # snd/009, Flame Syphos'); DB 094 holds 008 (Melting Wail's, converted with model 8)
 SRQR_MODEL = {(1, 103): 9, (11, 94): 8}
+# GU GL 66 "Black Smoke Gunlance" is "Schwarze Gewehrlanze" / "Lanza pistola negra" in German / Spanish, 4U's names of
+# his Black Gunlance (4U GL 29) there: a label after those two names only (the maintainer's choice, 2026-12-14; English
+# and the rest differ from every GU name)
+LABEL_4U = {(9, 29): {'ger': ' (4U)', 'spa': ' (4U)'}}   # (GU class, 4U ID) -> language -> label after its names
 PWL_FIX = []                             # every model's GU motion set has its gNN arc (check_pwl)
 GEAR_SRC = os.path.join(ROOT, 'dump/gear_src/weapons/4u/data')
 PFX = {0: 'two', 1: 'one', 2: 'ham', 3: 'lan', 4: 'hbg', 6: 'lbg', 7: 'swo', 8: 'axe', 9: 'gun', 10: 'bow',
@@ -89,6 +93,19 @@ def check_pwl(R, exe):
         assert (nn, s) in ours or '/nativeNX/arc/weapon/w%02d/snd/%03d.arc' % (nn, s) in R.files, (nn, s)
 
 
+def label_4u(texts):
+    """weapons4u's MsgData texts with LABEL_4U after the names it lists (strings per language: name, description, three
+    times per weapon, in the line's order)"""
+    out = []
+    for table, entry, strs in texts:
+        nn = int(table[6:8])
+        ids = next(ids for c, sid, parent, ids, _ in LINES if c == nn)
+        strs = [[x + LABEL_4U.get((nn, ids[k // 6]), {}).get(lang, '') if k % 2 == 0 else x for k, x in enumerate(ss)]
+                for lang, ss in zip(gear4u.LANGS, strs)]
+        out.append((table, entry, strs))
+    return out
+
+
 def spec(R):
     exe = open(EXE, 'rb').read()
     classes, kire = [], []
@@ -115,7 +132,7 @@ def main():
     check_pwl(R, open(EXE, 'rb').read())
     s = spec(R)
     tables, texts, hooks, summary, log, kire = weapons4u.build(s)
-    secs, hk = weapons4u.sections(tables, texts, hooks, s['pwl_fix'])
+    secs, hk = weapons4u.sections(tables, label_4u(texts), hooks, s['pwl_fix'])
     have = set(open(weapons4u.OUT_HOOKS).read().split())
     missing = [l for l in hk.splitlines() if not set(l.split()) <= have]
     weapons4u.show(summary, log, kire, tables, hooks, s['status'])
