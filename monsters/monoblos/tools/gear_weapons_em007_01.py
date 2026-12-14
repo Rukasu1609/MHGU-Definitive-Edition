@@ -11,7 +11,8 @@ child IDs (record +16, weapons4u.UPGRADE_4U). Each first weapon has a 4U create 
 record touched, the user's rule for Stygian). A line ends where 4U goes on with a weapon that is not his (OTHER_CHILDREN,
 checked: its recipe holds White Monoblos or Diablos materials, or another monster's), and branches into others' lines
 are left out the same way:
-  GS     Executioner -> Executioner+                (164 165; 4U goes on to 166 Enforcer's Axe: White Monoblos)
+  GS     Executioner -> Executioner+                (164 165; 4U goes on to 166 Enforcer's Axe: White Monoblos; 164's
+         other child, Black Diablos' Cera Cigil, is linked: LINKS)
   SnS    Crimson Club -> Crimson Club+ -> Monoblos Club     (179 180 181; then 182 Studded Club = GU 115, Diablos')
   Lance  Crimson Lance -> .. -> Crimson Monoblos   (130..133)
   HBG    Monodevilcaster -> Monodevilcaster+         (117 118; then 119 Monodevilblaster: White Monoblos)
@@ -47,13 +48,16 @@ NAME = 'monoblos'
 STATUS = {}                              # no status weapon in his lines (fire or raw)
 SUBSTITUTES = {'B.Tigrex Hardclaw': 'Tigrex Hardclaw', 'Brutal Horn+': 'Rajang Horn+'}
 # GU NN, GU stand-in ID, 4U IDs (first weapon from its create recipe, then each upgrade of the previous one)
+# 4U children in another package's line (the release installs every package, so the 4U link is made, 2026-12-14):
+# (GU class, 4U parent) -> (package, its weapons tool, 4U child)
+LINKS = {(0, 164): ('black_diablos', 'gear_weapons_em007_02', 167)}   # Executioner -> Cera Cigil
 LINES = [(0, 124, (164, 165)),                 # Executioner .. Executioner+
          (1, 115, (179, 180, 181)),            # Crimson Club .. Monoblos Club
          (3, 115, (130, 131, 132, 133)),       # Crimson Lance .. Crimson Monoblos
          (4, 97, (117, 118)),                  # Monodevilcaster .. Monodevilcaster+
          (7, 81, (127, 128, 129))]             # Crimson Scythe .. Monoblos Scythe
 # 4U children of his weapons that are not his (checked in spec(): every other child is the line's next weapon)
-OTHER_CHILDREN = {(0, 164): 167,    # Cera Cigil (Diablos / Black Diablos materials)
+OTHER_CHILDREN = {(0, 164): 167,    # Cera Cigil (Black Diablos' GS line: LINKS)
                   (0, 165): 166,    # Enforcer's Axe (White Monoblos materials)
                   (1, 179): 185,    # Rajang Club
                   (1, 181): 182,    # Studded Club (Diablos materials; GU's own SnS 115)
@@ -102,6 +106,7 @@ def check_pwl(R, exe):
 
 def spec(R):
     exe = open(EXE, 'rb').read()
+    links = weapons4u.link_ids(gu_arc(R.read('/nativeNX/loc/arc/resident.arc')), LINKS)
     classes, kire = [], []
     for nn, sid, ids4u in LINES:
         ptab = weapons4u.CLASS_INFO[nn][2]
@@ -111,7 +116,7 @@ def spec(R):
         ws = [weapons4u.weapon_4u(exe, nn, ptab, i) for i in ids4u]
         for w in ws:                                     # each 4U arc's sound set: its own model's
             assert sound_set_4u(nn, w['model']) == SRQR_MODEL.get((nn, w['model']), w['model']), (nn, w['model'])
-        classes.append(dict(nn=nn, standin=sid, ids4u=ids4u))
+        classes.append(dict(nn=nn, standin=sid, ids4u=ids4u, links=links.get(nn, {})))
         for w in ws:
             if 'sharp' in w and w['sharp'] not in kire: kire.append(w['sharp'])
     return dict(name=NAME, materials=items_em007_01.materials(R, exe), classes=classes, status=STATUS, kire_4u=kire,

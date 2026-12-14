@@ -21,7 +21,10 @@ record), hh=(4U note set, GU fueMusicData) (optional: default the 4U set's own i
 insect=GU mInsectType, insect_4u=the 4U kinsect kind it stands for (optional: default 0 Cutting, checked against the
 4U record; 1 = Impact), srqr=sound set (default the model number: the 4U arc's own sounds converted by
 tools/wsnd4u2gu.py; a 4U arc holding another weapon's set uses GU's arc of that number), first_upgrade=True (the
-first weapon has no 4U create recipe: it is forged from its own 4U upgrade recipe's materials, the parent left out)).
+first weapon has no 4U create recipe: it is forged from its own 4U upgrade recipe's materials, the parent left out),
+links={4U ID: [(4U child, GU weapon ID)]} (4U children in another package, gu_weapon_id: derive slots with the
+line's own next weapon in 4U's child order), upgrade_4u=True (the first weapon's 4U parent is another package's that
+links it: its level-1 process record holds its 4U upgrade recipe, the create record stays)).
 
 Sources:
   - GU base RomFS tables (loc/arc/resident.arc, arc/facility/blacksmith.arc, <lang>/arc/resident_<lang>.arc).
@@ -78,7 +81,7 @@ Rules (notes section 8; port choices made for Gogmazios, kept for every monster)
     on every GU bowgun).
   - Names: A = B = C = the 4U name; descriptions: 4U's (EXP_4U index tables; create and upgrade share one in 4U).
 """
-import os, re, struct, sys, pickle
+import importlib, os, re, struct, sys, pickle
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -206,6 +209,29 @@ def table(data, lay):
 
 
 # ---- 4U
+def children_4u(exe, nn, i):
+    """child weapon IDs of a 4U weapon in slot order (upgrade table record +16, 4 x u16)"""
+    a = u32(exe, UPGRADE_4U + 4 * (CLASS_INFO[nn][3] - 7)) + 24 * i - EXE_BASE
+    return [c for c in struct.unpack_from('<4H', exe, a + 16) if c]
+
+
+def gu_weapon_id(res, name, nn, k):
+    """GU weapon ID of an allocations.toml entry's k-th weapon of class nn (its lines in spec order), as build() gives"""
+    return table(res['table\\weapon%02dBaseData' % nn], base_layout(nn))[0] + alloc.offset(name, 'weapons', 'w%02d' % nn) + k
+
+
+def link_ids(res, links):
+    """class spec `links` per GU class from a tool's LINKS {(nn, 4U parent): (package, its weapons tool, 4U child)}: the
+    child's GU weapon ID (gu_weapon_id; that tool's LINES (nn, stand-in, parent, ids4u, ...) give its place among the
+    package's weapons of the class)"""
+    out = {}
+    for (nn, parent), (pkg, mod, child) in links.items():
+        sys.path.insert(0, os.path.join(paths.ROOT, 'monsters', pkg, 'tools'))
+        ids = [i for l in importlib.import_module(mod).LINES if l[0] == nn for i in l[3]]
+        out.setdefault(nn, {})[parent] = [(child, gu_weapon_id(res, pkg, nn, ids.index(child)))]
+    return out
+
+
 def u32(exe, a):
     return struct.unpack_from('<I', exe, a - EXE_BASE)[0]
 
@@ -517,8 +543,12 @@ def build(spec, exact=None):
                      mSortID=sort0 + 1 + k, mNamed=0, mSpecialSkill=0)
             for j in range(5):
                 b['mDeriveLv[%d]' % j] = b['mDeriveID[%d]' % j] = 0
-            if k + 1 < len(ids):
-                b['mDeriveLv[0]'], b['mDeriveID[0]'] = 1, ids[k + 1]
+            kids = [(ids4u[k + 1], ids[k + 1])] if k + 1 < len(ids) else []
+            if i4 in cs.get('links', {}):                # 4U children in another package, in 4U's slot order
+                order = children_4u(exe, nn, i4)
+                kids = sorted(kids + cs['links'][i4], key=lambda x: order.index(x[0]))
+            for j, (_, cg) in enumerate(kids):
+                b['mDeriveLv[%d]' % j], b['mDeriveID[%d]' % j] = 1, cg
             r = dict(rows[-1])
             r.update(mIndex=ln + off + len(lout), mNo=ids[k], mLevel=1, mDefense=w['defense'], mAffinity=w['aff'] & 0xff, mSlotCount=w['slots'],
                      mAttack=w['raw'] if 'raw_scale' not in cs else 10 * round(w['raw'] * cs['raw_scale'] / 10))     # optional class spec raw_scale, elem_scale: gu_scale
@@ -693,10 +723,14 @@ def build(spec, exact=None):
             c['mPiece[%d]' % j] = c['mPieceNum[%d]' % j] = 0
         ptpl = [p for p in prc if p['mNo'] == sid and p['mLv'] == 1]
         assert len(ptpl) == 1
+        up0 = []
+        if cs.get('upgrade_4u'):                         # upgraded from its 4U parent too (another package's link)
+            v = struct.unpack_from('<8H', exe, u32(exe, UPGRADE_4U + 4 * (ctype - 7)) + 24 * ids4u[0] - EXE_BASE)
+            up0 = [(t4['eng']['itemName'][it], c) for it, c in zip(v[0::2], v[1::2]) if it]
         pout = []
         for k in range(len(ids)):
             p = dict(ptpl[0], mNo=ids[k], mLv=1, mCategory=0, mRank=0)
-            mats = rec4[k] if k else []
+            mats = rec4[k] if k else up0
             for j in range(4):
                 nm, cnt = mats[j] if j < len(mats) else (None, 0)
                 p.update({'mItem[%d]' % j: gu_item(nm) if nm else 0, 'mNum[%d]' % j: cnt})

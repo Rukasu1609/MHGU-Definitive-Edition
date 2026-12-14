@@ -384,6 +384,10 @@ Common to all 28 entries:
 - Upgrade weapon:
   - No create record.
   - A process record for level 1 with the 4U upgrade materials (Wartorn Dragonsphire 1 + listed).
+- A 4U link into another package's line (the release installs every package): the parent's next mDeriveLv / mDeriveID
+  slot, in 4U's child order, names the other package's weapon (weapons4u `links`, the parent tool's LINKS); that
+  weapon keeps its create record and its level-1 process record holds its 4U upgrade recipe (`upgrade_4u`), as GU's
+  362 weapons with both a parent and a create record. Titania -> Auberon, Executioner (4U) -> Cera Cigil (2026-12-14).
 - Names: A = B = C = the 4U name. MsgData index appended.
 - **IG hidden sleep:** GU has no Awaken. Options: (a) visible Sleep 8/10/11 (proposed), (b) mElement 0.
 

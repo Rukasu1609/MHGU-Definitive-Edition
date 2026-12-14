@@ -12,7 +12,8 @@ table's child IDs (record +16, weapons4u.UPGRADE_4U). Each line branches off a D
 parent below); the user's rule for Stygian: standalone lines, no GU weapon record touched, so the first weapon is
 forged from its 4U create recipe where 4U has one (HBG 115, IG 82), else from the materials of its 4U upgrade recipe
 (the parent left out). Every later weapon is an upgrade of the previous one, with its 4U upgrade recipe:
-  GS     Cera Cigil -> Cera Cymmetry          (167 168; parent 164 Executioner, Monoblos' 4U line)
+  GS     Cera Cigil -> Cera Cymmetry          (167 168; parent 164 Executioner, Monoblos' 4U line: an upgrade of it
+         too, his LINKS, UPGRADE_4U; the create record stays, the maintainer's choice 2026-12-14)
   SnS    Blackened Soul -> Blackest Animus    (183 184; parent 182 Studded Club = GU SnS 115)
   Lance  Black Tempest -> Rising Tempest      (128 129; parent 127 Cera Creos; 129 is also 206 Seven-star lance's)
   HBG    Nero's Blazooka -> Griffon Blazooka  (115 116; parent 43 Diablazooka; 115 has its own create recipe)
@@ -58,6 +59,9 @@ STATUS = {2: 7}
 # recipe items GU lacks (G, listed for review): Twisted Stouthorn (4U Diablos' G horn, Cera Cigil) -> Diablos Hardhorn
 # (GU Diablos' G horn; Tidal Najarala's substitute)
 SUBSTITUTES = {'Twisted Stouthorn': 'Diablos Hardhorn'}
+# lines whose 4U parent is another package's weapon that links them (its LINKS): (GU class, 4U parent); the first
+# weapon's level-1 process record holds its 4U upgrade recipe (weapons4u upgrade_4u), its create record stays
+UPGRADE_4U = {(0, 164)}                  # Cera Cigil, from Monoblos' Executioner (4U)
 # GU NN, GU stand-in ID, 4U parent (checked: its children include the line's first weapon), 4U IDs (first weapon, then
 # each upgrade of the previous one), first weapon forged from its 4U upgrade recipe (False: its own create recipe)
 LINES = [(0, 124, 164, (167, 168), True),          # Cera Cigil .. Cera Cymmetry
@@ -163,7 +167,7 @@ def spec(R):
         srqr = {SRQR_MODEL.get((nn, w['model']), w['model']) for w in ws}
         for w in ws:                                     # each 4U arc's sound set: its own model's, or SRQR_MODEL's
             assert sound_set_4u(nn, w['model']) == SRQR_MODEL.get((nn, w['model']), w['model']), (nn, w['model'])
-        c = dict(nn=nn, standin=sid, ids4u=ids4u, first_upgrade=first_upgrade)
+        c = dict(nn=nn, standin=sid, ids4u=ids4u, first_upgrade=first_upgrade, upgrade_4u=(nn, parent) in UPGRADE_4U)
         if len(srqr) == 1 and srqr != {ws[0]['model']}: c['srqr'] = srqr.pop()   # one set for the whole line
         c['raw_scale'], c['elem_scale'] = weapons4u.gu_scale(nn, res, lres, t4, exe)
         if nn == 10: c['bow'] = BOW

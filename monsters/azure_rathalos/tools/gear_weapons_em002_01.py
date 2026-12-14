@@ -12,7 +12,8 @@ Tail / Wing / Shard / Cortex / Lash, along the upgrade table's child IDs).
 Each branches off another weapon in 4U (the parent below); standalone lines, no GU weapon record touched, the first
 weapon forged from its 4U create recipe where it has one, else from the materials of its 4U upgrade recipe (the parent
 left out), every later one an upgrade:
-  GS     Auberon -> Auberon+ -> Pale Kaiser                          (52 175 176, create; parent 50 Titania, Pink's)
+  GS     Auberon -> Auberon+ -> Pale Kaiser                          (52 175 176, create, and an upgrade of 50
+         Titania, Pink's: her LINKS, UPGRADE_4U)
   GS     Rathalos Glinsword -> Rathalos Glinsword+ -> Rathflame Glinsword   (57 179 180, model 48, create; parent 55
          Rathalos Flamesword = GU's Red Wing line; the class's second line: tools/weapons4u.py, allocations.toml
          weapon_lines, 2026-12-02)
@@ -71,6 +72,9 @@ SUBSTITUTES = {'Cosmicite Ore': 'Meldspar Ore'}
 # the other ports whose appended materials 4U's recipes name (their data files ship with the core, installed or not;
 # the project's rule, 2026-11-29: the ported monsters count)
 OTHER_PORTS = (('pink_rathian', 'items_em001_01'), ('black_gravios', 'items_em005_01'))
+# lines whose 4U parent is another package's weapon that links them (its LINKS): (GU class, 4U parent); the first
+# weapon's level-1 process record holds its 4U upgrade recipe (weapons4u upgrade_4u), its create record stays
+UPGRADE_4U = {(0, 50)}                   # Auberon, from Pink Rathian's Titania
 # GU NN, GU stand-in ID, 4U parent (checked: its children include the line's first weapon), 4U IDs (first weapon, then
 # each upgrade of the previous one), first weapon forged from its 4U upgrade recipe (no create recipe)
 LINES = [(0, 36, 50, (52, 175, 176), False),        # Auberon .. Pale Kaiser (175 / 176: G)
@@ -215,7 +219,7 @@ def spec(R):
         ws = [weapons4u.weapon_4u(exe, nn, ptab, i) for i in ids4u]
         for w in ws:                                     # each 4U arc's sound set: its own model's
             assert sound_set_4u(nn, w['model']) == SRQR_MODEL.get((nn, w['model']), w['model']), (nn, w['model'])
-        c = dict(nn=nn, standin=sid, ids4u=ids4u, first_upgrade=first_upgrade)
+        c = dict(nn=nn, standin=sid, ids4u=ids4u, first_upgrade=first_upgrade, upgrade_4u=(nn, parent) in UPGRADE_4U)
         if (nn, ws[0]['model']) in SRQR_MODEL: c['srqr'] = SRQR_MODEL[nn, ws[0]['model']]
         c['raw_scale'], c['elem_scale'] = weapons4u.gu_scale(nn, res, lres, t4, exe)
         if nn == 10: c['bow'] = BOW

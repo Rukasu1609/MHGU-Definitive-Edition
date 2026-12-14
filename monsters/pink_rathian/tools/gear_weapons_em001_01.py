@@ -18,7 +18,7 @@ upgrade recipe (the parent left out), every later one an upgrade:
   Bow    Heartshot Bow I -> Heartshot Bow II                         (14 15; parent 13 Queen Blaster II)
   CB     Dear Hecatel                                                (12; parent 11 Dear Lutemia)
 Their 4U children that no Pink material makes are not ported (OTHER_CHILDREN): Auberon (Titania's second child, Azure
-Rathalos' GS line: his phase), Lunatic Rose (GU's own SnS 21), Empress's Doublefleur, Wyvern Blade "Awe", Selene
+Rathalos' GS line: linked, LINKS), Lunatic Rose (GU's own SnS 21), Empress's Doublefleur, Wyvern Blade "Awe", Selene
 Moonbroken (GU's own Bow 55), Dear Hecatelia.
 Left out (listed for review): the lines named for both Raths, SA Azure Rose -> Azure Rosebloom and CB Azure Swallow ->
 Azure Skylark (Azure Rathalos' phase, as their names say); weapons of other monsters' 4U lines with one Pink part in
@@ -66,6 +66,9 @@ SUBSTITUTES = {'M.Tigrex Cortex': 'Tigrex Cortex', 'S.Queen Concentrate': 'D.S.Q
 # the project's rule, 2026-11-29: the ported monsters count): Black Gravios (Heartshot Bow II: B.Gravios Carapace),
 # Azure Rathalos (A.Rathalos Scale+ / Carapace / Tail / Shard / Lash, phase 3)
 OTHER_PORTS = (('black_gravios', 'items_em005_01'), ('azure_rathalos', 'items_em002_01'))
+# 4U children in another package's line (the release installs every package, so the 4U link is made, 2026-12-14):
+# (GU class, 4U parent) -> (package, its weapons tool, 4U child)
+LINKS = {(0, 50): ('azure_rathalos', 'gear_weapons_em002_01', 52)}    # Titania -> Auberon
 # GU NN, GU stand-in ID, 4U parent (checked: its children include the line's first weapon), 4U IDs (first weapon, then
 # each upgrade of the previous one), first weapon forged from its 4U upgrade recipe
 LINES = [(0, 36, 49, (50, 51, 173, 174), True),     # Titania .. Brünnhilde (173 / 174: G)
@@ -75,7 +78,7 @@ LINES = [(0, 36, 49, (50, 51, 173, 174), True),     # Titania .. Brünnhilde (17
          (10, 17, 13, (14, 15), True),              # Heartshot Bow I .. II
          (14, 15, 11, (12,), True)]                 # Dear Hecatel
 # 4U children of her weapons that are not ported (checked in spec(): every other child is the line's next weapon)
-OTHER_CHILDREN = {(0, 50): (52,),        # Auberon (Azure Rathalos' GS line)
+OTHER_CHILDREN = {(0, 50): (52,),        # Auberon (Azure Rathalos' GS line: LINKS)
                   (1, 151): (152,),      # Lunatic Rose (GU's own SnS 21)
                   (4, 73): (74,),        # Empress's Doublefleur (no Pink material)
                   (7, 144): (145,),      # Wyvern Blade "Awe" (no Pink material)
@@ -207,6 +210,7 @@ def spec(R):
     lres = gu_arc(R.read('/nativeNX/eng/arc/resident_eng.arc'))
     t4 = gear4u.text4u('eng')
     classes, kire = [], []
+    links = weapons4u.link_ids(res, LINKS)
     for nn, sid, parent, ids4u, first_upgrade in LINES:
         ptab = weapons4u.CLASS_INFO[nn][2]
         assert parent is None or ids4u[0] in children_4u(exe, nn, parent), (nn, parent)
@@ -216,7 +220,7 @@ def spec(R):
         ws = [weapons4u.weapon_4u(exe, nn, ptab, i) for i in ids4u]
         for w in ws:                                     # each 4U arc's sound set: its own model's
             assert sound_set_4u(nn, w['model']) == SRQR_MODEL.get((nn, w['model']), w['model']), (nn, w['model'])
-        c = dict(nn=nn, standin=sid, ids4u=ids4u, first_upgrade=first_upgrade)
+        c = dict(nn=nn, standin=sid, ids4u=ids4u, first_upgrade=first_upgrade, links=links.get(nn, {}))
         c['raw_scale'], c['elem_scale'] = weapons4u.gu_scale(nn, res, lres, t4, exe)
         if nn == 10: c['bow'] = BOW
         print('scale %-6s raw x %.3f, element x %.3f' % (weapons4u.CLASS_INFO[nn][0], c['raw_scale'], c['elem_scale']))
