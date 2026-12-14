@@ -450,6 +450,7 @@ HOOKS = [
     # their records, state, use (the Furlask's action) and activation in the air, the window's name and icon
     ('ot_entry', 0x1217D34), ('ot_cycle', 0x1217EFC), ('ot_record', 0x25608C), ('ot_state', 0x12188DC),
     ('ot_classify', 0x1218204), ('ot_air', 0x1206380), ('ot_name', 0x550B54), ('ot_icon', 0x63BA18),
+    ('ot_icon_own', 0x63BAC0),
     ('wystone_guard', 0x2A5EBC),   # guard stamina cost (player, r1, s0): Bulwark x0.5
     ('wystone_part', 0x9D800),     # part damage add 0x9d6f8 at its float value: Breaker x1.3
     ('wystone_ko', 0x9DB54),       # monster stun add (monster, part, _, value): Impact x1.5

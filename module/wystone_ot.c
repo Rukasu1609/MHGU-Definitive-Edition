@@ -21,6 +21,7 @@
 #include "util.h"
 #include "game.h"
 #include "wystone.h"
+#include "icons.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
@@ -30,6 +31,7 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 #define WEAPON     0x13c4
 #define REC_SIZE   32
 #define REC_COST   0xa          /* u16: the gauge cost / 10 (0x25d448) */
+#define REC_COLOUR 0x18         /* the icon's colour index (0x550d9c -> 0x560d3c, the item colours) */
 #define FURLASK    0x30         /* Furlask of Healing (spt_act_base text 2 x id, S) */
 #define KIND_FURLASK 4          /* 0x121865c: its (kind, action) */
 #define ACT_FURLASK  0x23
@@ -86,14 +88,17 @@ int ot_cycle_c(uint32_t *regs)
     return 1;
 }
 
-/* 0x25608c(res, id) at its entry: our ids get a copy of the Furlask's record, cost 0 */
+/* 0x25608c(res, id) at its entry: our ids get a copy of the Furlask's record, cost 0, the stone's item colour */
 int ot_record_c(uint32_t *regs)
 {
-    static uint8_t s_rec[REC_SIZE];
+    static uint8_t s_recs[WYSTONE_TYPES + 1][REC_SIZE];
     uint8_t *res = (uint8_t *)regs[R0];
-    if (!ot_type(regs[R1]) || regs[R1] < FIELD(uint32_t, res, 0x64)) return 0;
+    int t = ot_type(regs[R1]);
+    if (!t || regs[R1] < FIELD(uint32_t, res, 0x64)) return 0;
+    uint8_t *s_rec = s_recs[t];
     for (int i = 0; i < REC_SIZE; i++) s_rec[i] = FIELD(uint8_t *, res, 0x6c)[REC_SIZE * FURLASK + i];
     FIELD(uint16_t, s_rec, REC_COST) = 0;
+    s_rec[REC_COLOUR] = (uint8_t)wystone_colour(t);
     static uint8_t s_once;
     if (!s_once && (s_once = 1))
         logf("wystone: Prowler move record for id %x: name %u, icon %u, colour %u (from %u, %u records)", regs[R1],
@@ -158,4 +163,23 @@ int ot_air_c(uint32_t *regs)
     wystone_activate(pl, t);
     efx_post(pl, EFX_SLOT, EFX_FURLASK, pl + PL_EFX_POS, 1);
     return 1;
+}
+
+typedef void (*ui_rect_t)(void *panel, uint32_t a, uint32_t b, const float *rect);
+#define ui_rect FN(ui_rect_t, 0x56eec8)
+
+/* the icon 0x63b9f4 past its draw 0x550d9c (0x63bac0, r4 the icon: +0x4c id, +0x50 / +0x54 its sprite, +0x60 the
+ * rect kind): GU draws a move's icon from the item atlas (0x56e6a8 -> 0x560918), so ours take the stone's 4U icon
+ * from our item atlas as the item window does (wystone.c wyb_window); GU's moves get their texture back */
+int ot_icon_own_c(uint32_t *regs)
+{
+    uint8_t *icon = (uint8_t *)regs[R4];
+    uint32_t a = FIELD(uint32_t, icon, 0x50), obj = FIELD(uint32_t, icon, 0x54);
+    uint8_t *spr = icons_sprite((uint32_t)(uintptr_t)icon, a, obj);
+    int t = ot_type(FIELD(uint32_t, icon, 0x4c));
+    float r[4];
+    if (!spr) return 0;
+    if (t && icons_item_own(spr, 1) && wystone_icon_rect(t, FIELD(uint32_t, icon, 0x60), r)) ui_rect(icon, a, obj, r);
+    else if (!t) icons_item_own(spr, 0);
+    return 0;
 }

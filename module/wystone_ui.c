@@ -282,11 +282,50 @@ static uint32_t cell_inst(int r, int c)
     return c ? COL1_INST + (uint32_t)r : r < SUB_ROWS ? s_sub_elem[r] : COL0_INST + (uint32_t)(r - SUB_ROWS);
 }
 
+/* the Prowler's lines of the stones that change for it (WYSTONES.md "Prowlers"), by language: Force's malus, Focus'
+ * bonus and malus, Impact's malus, Rally's malus */
+static const char *const s_ot_line[7][5] = {
+    { "Support Gauge fills half as fast.", "Support Gauge fills faster.", "Recharges 1.5x as slowly.",
+      "Support Gauge fills more slowly.", "Lowers max health." },
+    { "Jauge de soutien 2x moins vite.", "Jauge de soutien plus rapide.", "Se recharge 1,5x moins vite.",
+      "Jauge de soutien plus lente.", "Réduit la vie max." },
+    { "Unterstützungsleiste halb so schnell.", "Unterstützungsleiste lädt schneller.", "Lädt 1,5x langsamer nach.",
+      "Unterstützungsleiste lädt langsamer.", "Senkt die max. Gesundheit." },
+    { "Barra di supporto a metà velocità.", "La barra di supporto carica prima.", "Si ricarica 1,5 volte più piano.",
+      "Barra di supporto più lenta.", "Riduce la salute massima." },
+    { "Medidor de apoyo a la mitad.", "El medidor de apoyo carga antes.", "Se recarga 1,5x más lento.",
+      "Medidor de apoyo más lento.", "Reduce la salud máxima." },
+    { "支援量表累積減半。", "支援量表累積加快。", "回復時間延長1.5倍。", "支援量表累積變慢。", "體力上限降低。" },
+    { "支援量表累积减半。", "支援量表累积加快。", "回复时间延长1.5倍。", "支援量表累积变慢。", "体力上限降低。" },
+};
+
+/* stone t's description for a Prowler: the item's, its first two lines replaced where the Prowler's version differs
+ * (one buffer per stone: help() tells texts apart by their pointer) */
+static const char *ot_desc(int t, const char *hunter)
+{
+    static char s_buf[WYSTONE_TYPES + 1][256];
+    const char *l1 = t == WYSTONE_FOCUS ? s_ot_line[s_lang][1] : 0, *l2 =
+        t == WYSTONE_FORCE ? s_ot_line[s_lang][0] : t == WYSTONE_FOCUS ? s_ot_line[s_lang][2] :
+        t == WYSTONE_IMPACT ? s_ot_line[s_lang][3] : t == WYSTONE_RALLY ? s_ot_line[s_lang][4] : 0;
+    const char *e2 = hunter, *rest;
+    if (!l2 || !hunter) return hunter;
+    while (*e2 && !(e2[0] == '\r' && e2[1] == '\n')) e2++;                 /* line 1's end */
+    for (rest = *e2 ? e2 + 2 : e2; *rest && !(rest[0] == '\r' && rest[1] == '\n'); rest++) {}   /* line 2's */
+    char *o = s_buf[t], *end = s_buf[t] + sizeof s_buf[t] - 1;
+    for (const char *q = l1 ? l1 : hunter; (l1 ? *q : q < e2) && o < end; ) *o++ = *q++;
+    for (const char *q = "\r\n"; *q && o < end; ) *o++ = *q++;
+    for (const char *q = l2; *q && o < end; ) *o++ = *q++;
+    for (const char *q = rest; *q && o < end; ) *o++ = *q++;                /* "\r\n" line 3, if any */
+    *o = 0;
+    return s_buf[t];
+}
+
 /* the picker's cell (r, c) (k as slot_text) */
 static const char *pick_text(int r, int c, int k)
 {
     int t = cell_type(r, c);
     const char *s = t ? item_text(t, k) : 0;
+    if (s && k && s_host.sel == SEL_TYPE_OT) s = ot_desc(t, s);
     return s ? s : k ? s_text[s_lang].none_help : s_text[s_lang].none;
 }
 

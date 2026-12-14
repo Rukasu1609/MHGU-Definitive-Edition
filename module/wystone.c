@@ -1110,6 +1110,23 @@ static const uint8_t s_shape[WYSTONE_TYPES + 1] = {
     [WYSTONE_STATUS] = 1, [WYSTONE_IMPACT] = 2, [WYSTONE_RALLY] = 0, [WYSTONE_RIDER] = 3, [WYSTONE_OVERDRIVE] = 2,
 };
 
+/* stone t's cell in our item atlas for rect kind 0 / 1 (16 / 24 units), in 2x units as 0x560918 writes GU's */
+int wystone_icon_rect(int t, uint32_t kind, float *r)
+{
+    if (kind > 1 || t < 1 || t > WYSTONE_TYPES) return 0;
+    const uint16_t *at = s_icon_at[kind][s_shape[t]];
+    float c = kind ? 24.0f : 16.0f;
+    r[0] = 2.0f * at[0], r[1] = 2.0f * at[1], r[2] = 2.0f * (at[0] + c), r[3] = 2.0f * (at[1] + c);
+    return 1;
+}
+
+/* stone t's item colour index (its record +0x19) */
+uint32_t wystone_colour(int t)
+{
+    const uint8_t *rec = item_record(*(void **)MAIN(ITEM_MGR), (uint32_t)wystone_item(t));
+    return rec ? rec[0x19] : 0;
+}
+
 /* the bar's work once per HUD frame: every hunter's timers (tick: SE 431); every second at each hunter with an active
  * stone 4U's pulse 0xb37294(pl, 1) (0xb362ac) */
 static void bar_frame(void)
