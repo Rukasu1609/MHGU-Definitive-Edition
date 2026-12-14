@@ -6,6 +6,7 @@
 /* the loaded character's stone in slot 0 / 1: 1 and *type (1 .. WYSTONE_TYPES); 0 = no stone (no character, an
  * empty slot, or bytes that are no valid selection) */
 int wystone_sel(int slot, int *type);
+int wystone_sel_ot(int slot, int *type);
 
 /* items.c: the language index (items.c LANGS) of the Lb_ItemBoxMsg GMD the game loaded */
 void wystone_ui_lang(uint32_t lang);

@@ -386,6 +386,7 @@ def synthetic(quests):
     struct.pack_into('<H', s, M.REGISTER[1][0] + 2, 2999)
     M.setbits(s, M.OBTAINED, 2980, 1, 1)
     s[M.RESERVED + 0x27C:M.RESERVED + 0x280] = b'MH4S'
+    s[M.RESERVED + 0x10:M.RESERVED + 0x16] = bytes((3, 9, 0, 0, 5, 12))     # the Wystone picks, the Prowler's
     struct.pack_into('<H', s, M.TALLIES[0][0] + 2 * 106, 12)
     if quests:
         M.setbits(s, M.QUEST_MAPS[0], quests[0][0], 1, 1)

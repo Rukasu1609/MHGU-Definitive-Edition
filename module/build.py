@@ -474,6 +474,10 @@ HOOKS = [
     ('wui_subtext', 0x5C25CC),     # the menu's sub-list texts done: Manage Equipment's rows / our slot rows / the picker
     ('wui_subpos', 0x5C2640),      # the sub window's PosY: the picker's at the menu's top
     ('wui_sub', 0x7140FC),         # the box's state 3 before its case switch: our sub-list's update (MID_EXIT)
+    # the Palico Board's Manage Equipment (wystone_ui.c, the Prowler's pair): our row after Select Equip., our
+    # sub-list and picker as the Item Box's, in its type-3 menu draw
+    ('wbd_cursor', 0x7466CC), ('wbd_list', 0x746708), ('wbd_relist', 0x75472C), ('wbd_pick', 0x746418),
+    ('wbd_help', 0x7473A0), ('wbd_sub', 0x746174), ('wbd_draw', 0x5C327C), ('wbd_pos', 0x5C32FC),
     # the chosen Wystones at the end of the item bar (wystone.c "The item bar")
     ('wyb_classify', 0x2F80F8),    # item-use classifier vt+0x5b8 entry: a stone -> the Whetstone's action 90 when ready
     ('wyb_slot', 0x287FEC),        # the local player's slot by index (entry): our indices 50 / 51 -> our slot
@@ -537,6 +541,8 @@ MID_EXIT = {
     'wystone_roll': 0x2CFABC,      # the plain roll's Evade Distance branch
     'wui_me_open': 0x7182D0,       # wystone_ui.c: 0x718084's return of r4 = 1 (the box stays in Manage Equipment)
     'wui_sub': 0x714298,           # wystone_ui.c: the frame's end, where GU's switch sends cases past 8 (0x713db8's tail)
+    'wbd_pick': 0x746314,          # wystone_ui.c: the board's frame end (pop, b 0x753dd8), the board stays in state 2
+    'wbd_sub': 0x746314,
     'wyb_sel': 0x650F08, 'wyb_hud': 0x60F350, 'wyb_form': 0x563294,   # wystone.c: past the slot call, r0 = our slot
     'wyb_near': 0x650FB0, 'wyb_form_near': 0x563354,
     'frenzy_bounce_b': 0x178374, # frenzy.c: movne r10, r9 with the trampoline's NE flags: hit class 0 (bounce)
