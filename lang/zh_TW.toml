@@ -589,6 +589,12 @@ sunken_hollow = { board = "地底洞窟", full = "地底洞窟" }
 "armorSeriesData.13407" = { text = "以蒼火龍素材製成的\r\n臂部裝備。意在令人聯想到\r\n古代的偉大飛龍。", en = "ef585de2" }
 "armorSeriesData.13408" = { text = "以蒼火龍甲殼製成的\r\n腰部裝備。其色澤令人\r\n聯想到獵人鋼鐵般的意志。", en = "dad660dc" }
 "armorSeriesData.13409" = { text = "以蒼火龍甲殼製成的\r\n足部裝備。王者般的外觀\r\n令人聯想到偉大的飛龍。", en = "46381e5c" }
+"itemCategoryTypeData.338" = { text = "巨戟龍素材", en = "a0a474af" }   # Gogmazios' and Dalamadur's material categories (tools/items4u.py), GU's "<monster>素材"
+"itemCategoryTypeData.339" = { text = "巨戟龍素材", en = "a0a474af" }
+"itemCategoryTypeData.340" = { text = "巨戟龍素材", en = "a0a474af" }
+"itemCategoryTypeData.341" = { text = "蛇王龍素材", en = "f7740faf" }
+"itemCategoryTypeData.342" = { text = "蛇王龍素材", en = "f7740faf" }
+"itemCategoryTypeData.343" = { text = "蛇王龍素材", en = "f7740faf" }
 "itemData.5982" = { text = "蛇王龍的鋼鱗", en = "5ff0984f" }
 "itemData.5983" = { text = "鱗中之王，\r\n連最鋒利的刀刃也能擋下。\r\n能製作出驚人的裝備。", en = "d58eec3b" }
 "itemData.5984" = { text = "蛇王龍的尾鱗", en = "358dba42" }

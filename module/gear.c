@@ -414,6 +414,7 @@ GEAR_HOOK(gear_skill)            /* 0x4ce98c rSkillData */
 GEAR_HOOK(gear_deco)             /* 0x191a20 rDecoData: record k = item 2638 + k (getter 0x194230 up to 2899, bound =
                                     the loaded count 0x191bd4; the decoration lists loop over that count 0x195264) */
 GEAR_HOOK(gear_deco_create)      /* 0x4c0cb0 rDecoCreateData (the smithy's decoration bits: save, 288) */
+GEAR_HOOK(gear_item_category)    /* 0x191ea4 rItemCategoryTypeData (notes/items-append.md "Categories") */
 #include "gear_hooks.inc"        /* build.py: GEAR_HOOK(name) for each line of gear_hooks.txt */
 
 /* names: rGUIMessage string pointers [m+0x98], count m+0x88 (items.c); the larger array comes from the resource's

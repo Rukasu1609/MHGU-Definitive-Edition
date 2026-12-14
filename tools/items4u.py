@@ -7,6 +7,7 @@ Shared by the monsters' item tools (monsters/<name>/tools/items_*.py), which lis
   m.gu_item(k)                      GU item ID of 4U item k (None: no GU item)
   m.item_section(exe, text)         ITEM section (text = {lang: text_4u(lang)})
   m.append_sections(exe, text)      TBLA + TXTA sections of items APPENDED past GU's 2991 (notes/items-append.md)
+  items4u.category_sections(m, em4u, exe)   TBLA + TXTA of an original monster's own material categories
   items4u.breaks(exe, table, ptr, conds, gu_item) / bui_section(breaks)     break rewards -> BUI
   items4u.breaks_em(exe, em, groups, rank, gu_item) / bui_section(breaks, rank)   per 4U em and rank -> BUI<r>
 
@@ -19,10 +20,11 @@ monster its range.
   icon, colour, u16 sort, u32 flags, u32 sell, u32 buy. 4U and GU share the icon and colour numbers (1033 of the
   1073 items both games name the same have the same icon; colours match likewise).
 - text: core_common.arc msg/itemName_<lang> / itemExp_<lang> (lmd), entry = 4U item id, 5 languages.
-Category (GU file +0x1b, meaning not traced) is not in 4U's record: each monster tool picks it from a GU item with
-the same icon.
+Category value (GU file +0x1b, mCategoryValue: the points a material adds to an armor recipe's provision) is not
+in 4U's record: each monster tool picks it from a GU item with the same icon. Categories (+0x1c, mCategoryType[8]):
+category_types (notes/items-append.md "Categories").
 """
-import os, struct, sys
+import collections, os, struct, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -36,9 +38,79 @@ DUMMY_ICON, DUMMY_SELL = 1, 0                   # what items.c expects in a DUMM
 DECO_DUMMY_ICON, DECO_DUMMY_SELL = 44, 40       # ... and in a DUMMY decoration slot
 # GU rItemData (notes/items-append.md, C: gu_class('rItemData', 21.3) = alloc / free / ctor / parse, element 0x38);
 # 44-byte file records: +0 u32 id, +4 type, +5 rarity - 1, +6 carry, +7 u32 sort key (DUMMY records: id + 1),
-# +0x10 icon, +0x11 colour, +0x13 u32 sell, +0x17 u32 buy, +0x1b category, +0x1c 8 x u16 monster groups
+# +0x10 icon, +0x11 colour, +0x13 u32 sell, +0x17 u32 buy, +0x1b category value, +0x1c 8 x u16 categories
 CLS_ITEM_DATA = (0x1848f8, 0x184934, 0x184960, 0x185694, 0x38)
-ITEM_FILE_REC, ITEM_TEMPLATE = 44, 2977         # template = GU's first DUMMY material (type 0, flags 0, no group)
+ITEM_FILE_REC, ITEM_TEMPLATE = 44, 2977         # template = GU's first DUMMY material (type 0, flags 0, no category)
+# GU's material categories (notes/items-append.md "Categories"): rItemCategoryTypeData (loc/arc/village/common.arc
+# table\itemCategoryTypeData: 7-B records {u32 id, u8 icon, u8 colour, u8 rank 0 Low / 1 High / 2 G}, a monster's
+# three in a row; text itemCategoryTypeData_<lang>, village/common_<lang>.arc). An item lists its own in
+# mCategoryType[8]; GU's armor provisions count them. The maintainer's decisions (2026-12-14): a subspecies' materials
+# and scraps (Monoblos' too) count as its base species', with GU's family category on the materials where the base's
+# carry one (Rath: GU's scraps carry none); Gogmazios and Dalamadur (Shah's too) get their own, appended after GU's
+# (allocations.toml item_categories); the Apex and frenzy items none.
+CLS_ITEM_CATEGORY = (0x186194, 0x1861d0, 0x1861fc, 0x186460, 12)    # weapons4u.gu_class('rItemCategoryTypeData')
+GU_CATEGORIES = 338
+BASE_CATEGORY = {'tigerstripe_zamtrios': ('Zamtrios',), 'stygian_zinogre': ('Zinogre',),
+                 'black_gravios': ('Gravios',), 'monoblos': ('Diablos',), 'tidal_najarala': ('Najarala',),
+                 'shrouded_nerscylla': ('Nerscylla',), 'desert_seltas': ('Seltas',),
+                 'desert_seltas_queen': ('Seltas Queen',), 'black_diablos': ('Diablos',),
+                 'blue_yian_kut_ku': ('Yian Kut-Ku',), 'red_khezu': ('Khezu',), 'purple_gypceros': ('Gypceros',),
+                 'pink_rathian': ('Rathian', 'Rath'), 'azure_rathalos': ('Rathalos', 'Rath')}
+OWN_CATEGORY = {'gogmazios': 'gogmazios', 'dalamadur': 'dalamadur', 'shah_dalamadur': 'dalamadur'}   # -> owner
+
+
+_CATS = {}
+def gu_categories():
+    """{(English name, rank): [GU category IDs]}"""
+    if not _CATS:
+        import gear4u
+        from romfs import RomFS
+        R = RomFS(gear4u.GU_ROMFS)
+        d = gear4u.gu_arc(R.read('/nativeNX/loc/arc/village/common.arc'))['table\\itemCategoryTypeData']
+        t = gear4u.gmd(gear4u.gu_arc(R.read('/nativeNX/eng/arc/village/common_eng.arc'))[
+            'eng\\table\\itemCategoryTypeData_eng'])
+        assert struct.unpack_from('<I', d, 4)[0] == len(t) == GU_CATEGORIES, 'GU category table changed'
+        for k in range(GU_CATEGORIES):
+            i, _, _, rank = struct.unpack_from('<IBBB', d, 8 + 7 * k)
+            assert i == k, k
+            _CATS.setdefault((t[k], rank), []).append(k)
+    return _CATS
+
+
+def material_rank(rare):
+    """GU rank of a ported material from its rarity byte (+5, rarity - 1): G from 7 as GU's materials (Rathalos Scale
+    3, Scale+ 5, Shard 7), else High: every ported material is High Rank or G (B.Gravios Scalp: 3, a High Rank one)"""
+    return 2 if rare >= 7 else 1
+
+
+def category_types(entry, rank, scrap):
+    """mCategoryType[8] of a material (scrap: a scrap) of `entry` at `rank` 1 / 2, None for an entry without
+    categories (BASE_CATEGORY, OWN_CATEGORY)"""
+    if entry in OWN_CATEGORY:
+        out = [GU_CATEGORIES + alloc.offset(OWN_CATEGORY[entry], 'item_categories') + rank]
+    elif entry in BASE_CATEGORY:
+        out = []
+        for b in BASE_CATEGORY[entry][:1 if scrap else None]:
+            ids = gu_categories()[(b, rank)]
+            assert len(ids) == 1, (b, rank, ids)
+            out += ids
+    else:
+        return None
+    return out + [0] * (8 - len(out))
+
+
+def category_sections(m, em4u, exe):
+    """TBLA + TXTA of the own categories of m's entry (OWN_CATEGORY): Low / High / G records as GU gives each
+    monster (the Low one unused, as Gravios'), icon and colour the most common pair of m's materials (204 of GU's 337
+    categories show one of their items'), names 4U's emName[em4u] (GU's are the bare monster names; chT / chS
+    '<name>素材' from lang/)"""
+    base = GU_CATEGORIES + alloc.offset(m.name, 'item_categories')
+    assert alloc.data_entry(m.name)['append'].get('item_categories') == 3, 'allocations.toml item_categories != 3'
+    icon, col = collections.Counter(item_4u(exe, k)[1:3] for k, _ in m.items).most_common(1)[0][0]
+    tbla = portdata.tbla([dict(path='table\\itemCategoryTypeData', cls=CLS_ITEM_CATEGORY, rec_bytes=7, base=base,
+                               records=b''.join(struct.pack('<IBBB', base + r, icon, col, r) for r in range(3)))])
+    names = [msg4u(lang)['emName'][em4u] for lang in LANGS]
+    return tbla, portdata.txta([('itemCategoryTypeData', base, [[n] * 3 for n in names])])
 
 
 def lmd(d):
@@ -104,6 +176,7 @@ class Materials:
     GU has no item for)."""
     def __init__(self, name, items, decos=(), other=None, no_gu=()):
         a = alloc.data_entry(name)
+        self.name = name
         self.items, self.decos, self.other, self.no_gu = list(items), list(decos), dict(other or {}), set(no_gu)
         rng = a.get('items')                 # none: every material of the monster is a GU item
         assert (rng is None) == (not self.items), 'allocations.toml items does not match the list'
@@ -124,14 +197,16 @@ class Materials:
                [(k, gu, 0, 3, DECO_DUMMY_ICON, DECO_DUMMY_SELL) for k, gu in self.decos]
 
     def item_section(self, exe, text, log=print):
-        """ITEM: {GU id, rarity, icon, colour, category, DUMMY icon, DUMMY sell, sell, buy}, then name / description
-        per language"""
+        """ITEM: {GU id, rarity, icon, colour, category value, DUMMY icon, DUMMY sell, sell, buy, categories[8]}, then
+        name / description per language"""
         every = self.every()
         sec = portdata.Section('ITEM')
         sec.u32(len(every))
         for k, gu, cat, kind, d_icon, d_sell in every:
             rare, icon, col, sell, buy = item_4u(exe, k, kind)
-            sec.raw(struct.pack('<HBBBBBxIII', gu, rare, icon, col, cat, d_icon, d_sell, sell, buy))
+            types = category_types(self.name, material_rank(rare - 1), False) if kind == 0 else None
+            sec.raw(struct.pack('<HBBBBBxIII8H', gu, rare, icon, col, cat, d_icon, d_sell, sell, buy,
+                                *(types or [0] * 8)))
             log('item %d <- 4U %d %s' % (gu, k, text['eng'][0][k]))
         for lang in LANGS:
             names, exps = text[lang]
@@ -143,7 +218,8 @@ class Materials:
     def append_sections(self, exe, text, R=None, log=print, template=None):
         """items appended past GU's last record (allocations.toml [monster.append] items): (TBLA, TXTA). Records =
         GU's DUMMY template with the 4U rarity / carry 99 / icon / colour / sell / buy and the monster's category
-        (as items.c sets the DUMMY slots); texts = itemData strings 2 * id (name) and 2 * id + 1 (description).
+        value (as items.c sets the DUMMY slots) and categories (category_types); texts = itemData strings 2 * id
+        (name) and 2 * id + 1 (description).
         template = {4U id: GU id}: that item's record starts from the GU item's instead (its type, carry limit, flags
         byte +9 kept; e.g. the Pure Frenzy Crystal from GU's Vile Frenzy Crystal)."""
         import gear4u
@@ -168,6 +244,8 @@ class Materials:
             r[0x10], r[0x11] = icon, col
             struct.pack_into('<II', r, 0x13, sell, buy)
             r[0x1b] = cat
+            types = category_types(self.name, material_rank(r[5]), False)
+            if types: struct.pack_into('<8H', r, 0x1c, *types)
             recs += r
             log('item %d (appended) <- 4U %d %s' % (gu, k, text['eng'][0][k]))
         tbla = portdata.tbla([dict(path='table\\itemData', cls=CLS_ITEM_DATA, rec_bytes=ITEM_FILE_REC,

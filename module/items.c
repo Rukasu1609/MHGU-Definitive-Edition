@@ -5,8 +5,9 @@
  * so the loaded copies are patched instead of shipping arcs.
  * - rItemData (load = vt 11 0x192340): records [this+0x6c], 56 B each, count this+0x64, parsed from the 44-byte file
  *   records by 0x185694. Memory offset (file offset): +0x08 id (+0), +0x0d rarity-1 (+5), +0x0e carry (+6),
- *   +0x18 icon (+0x10), +0x19 colour (+0x11), +0x1c sell (+0x13), +0x20 buy (+0x17), +0x24 category (+0x1b).
- *   The DUMMY records are type 0 (decorations: 3), flags 0 and in no monster group (+0x26, 8 x u16) already.
+ *   +0x18 icon (+0x10), +0x19 colour (+0x11), +0x1c sell (+0x13), +0x20 buy (+0x17), +0x24 category value (+0x1b),
+ *   +0x26 categories (+0x1c, 8 x u16; notes/items-append.md "Categories"). The DUMMY records are type 0 (decorations:
+ *   3), flags 0 and in no category already.
  * - rGUIMessage (load 0xb839a8): path this+0x8 ("eng\table\itemData_eng"), name [this+0x8c] ("itemData"), string
  *   count +0x88, string pointers [this+0x98]: item k = name 2k, description 2k+1. Repointing them covers every reader
  *   (getter 0xb84114 and the direct ones). monsterName (268 strings): entry k = registry index k.
@@ -21,8 +22,8 @@
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
 #define ITEM_REC 56
-#define ITEM_DATA 20        /* ITEM section record: u16 id, u8 rarity, icon, colour, category, dummy icon, 0,
-                               u32 dummy sell, sell, buy */
+#define ITEM_DATA 36        /* ITEM section record: u16 id, u8 rarity, icon, colour, category value, dummy icon, 0,
+                               u32 dummy sell, sell, buy, u16 categories[8] */
 void gmd_text_loaded(uint8_t *m, const char *name, uint32_t lang);   /* gear.c: every TXTA append */
 void gear_tables_loaded(void *res);                                 /* gear.c: every TBLA append */
 /* data file text order (format 2, portdata.py TEXT_LANGS): 4U's five, then GU's Chinese from lang/zh_*.toml */
@@ -62,6 +63,7 @@ int item_data_loaded_c(uint32_t *regs)
             FIELD(uint32_t, r, 0x1c) = PORT_U32(it, 12);
             FIELD(uint32_t, r, 0x20) = PORT_U32(it, 16);
             r[0x24] = it[5];
+            for (int g = 0; g < 8; g++) FIELD(uint16_t, r, 0x26 + 2 * g) = FIELD(uint16_t, it, 20 + 2 * g);
             done++;
         }
         if (s) logf("mhgu-de: item data (%u records): %u %s items set", n, done, port_monsters[m].name);

@@ -3,14 +3,15 @@ ported weapons give (GU's rule: notes/gear-weapons.md "Scraps", tools/weapons4u.
 sections TBLA + TXTA of shared/palico/gen/palico.bin (tools/portdata.py, notes/items-append.md).
   items_palico.py          write the sections
   items_palico.py show     print them only
-First 4U 1696 Monoblos Scrap+ (items4u.Materials: 4U's record values and text, GU's scrap category 1), then the
-families of the mod's own (SCRAPS): GU has no family for a subspecies and 4U no G-rank ("Heavy") tier, so each port
-gets its own (the maintainer's decision, 2026-12-14). Record: GU's scrap of that tier of the base family (the row's
-template: type, rarity, carry, flags, category, price, icon; the Desert Seltas: the Seltas Queen's, GU's only Seltas
-family; Monoblos, Dalamadur, Gogmazios, without a GU family: Diablos') with the family's own colour, as GU gives its
-variant families (Dreadking 14 against Rathalos 1, C.Fatalis 1 against Fatalis 10): the colour of 4U's scrap of that
-monster where 4U has one (Monoblos 0, Dalamadur 10, Gogmazios 3), else the one most of the port's 4U materials have
-(4U's Dalamadur and Gogmazios scraps follow that rule); its material groups (+0x1c) zero, as every appended item's.
+First 4U 1696 Monoblos Scrap+ (items4u.Materials: 4U's record values and text, GU's scrap category value 1), then the
+families of the mod's own (SCRAPS): GU has no family for a subspecies and 4U no G-rank ("Heavy") tier, so each port gets
+its own (the maintainer's decision, 2026-12-14). Record: GU's scrap of that tier of the base family (the row's template:
+type, rarity, carry, flags, category value, price, icon; the Desert Seltas: the Seltas Queen's, GU's only Seltas family;
+Monoblos, Dalamadur, Gogmazios, without a GU family: Diablos') with the family's own colour, as GU gives its variant
+families (Dreadking 14 against Rathalos 1, C.Fatalis 1 against Fatalis 10): the colour of 4U's scrap of that monster
+where 4U has one (Monoblos 0, Dalamadur 10, Gogmazios 3), else the one most of the port's 4U materials have (4U's
+Dalamadur and Gogmazios scraps follow that rule); its categories (+0x1c) the port's at the tier's rank, + High and Heavy
+G (items4u.category_types: a base species' without its family category, as GU's scraps; Shah's Dalamadur's).
 Shah Dalamadur's family: the Dalamadur weapons whose recipe holds a Shah material give it (tools/weapons4u.py
 SCRAP_VARIANT; the maintainer's decision, 2026-12-14).
 Names (SCRAPS, eng fre ger ita spa): GU's base-family pattern with the port's 4U name; where longer than GU's longest
@@ -120,7 +121,7 @@ def scraps(R, first):
         struct.pack_into('<I', r, 0, first + k)
         struct.pack_into('<H', r, 7, first + k + 1)     # u16 sort (= id + 1, as GU's)
         r[0x11] = col
-        r[0x1c:0x2c] = bytes(16)
+        struct.pack_into('<8H', r, 0x1c, *items4u.category_types(entry, 1 if tier == '+' else 2, True))
         recs += r
         for l, lang in enumerate(items4u.LANGS):
             strs[l] += [names[l], desc[lang][2 * tpl + 1]]
@@ -137,6 +138,7 @@ def main():
     assert last - first == len(SCRAPS), 'allocations.toml palico items != Monoblos Scrap+ + SCRAPS'
     m = items4u.Materials.__new__(items4u.Materials)   # its __init__ wants the whole range for its list: one item
     m.items, m.decos, m.gu_first = [(MONOBLOS_PLUS_4U, SCRAP_CATEGORY)], [], first
+    m.name = 'monoblos'                                 # its categories' (items4u.category_types)
     tbla, txta = m.append_sections(exe, text, R)
     t, x = portdata.decode('TBLA', tbla.bytes())[0], portdata.decode('TXTA', txta.bytes())[0]
     recs, strs = scraps(R, first + 1)

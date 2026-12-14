@@ -16,8 +16,8 @@ whether a monster is installed is decided by its assets (module/port.c). Format 
   sections      strings are NUL-terminated UTF-8 inside the section, referenced by u32 offsets from the section start
 Sections (written by the monster tools, consumed by module/*.c):
   FILE  u32 first_id, u32 count, s32 manifest[51], {u32 path hash, u32 type hash}[count]          (file_id, registry)
-  ITEM  u32 n, n x {u16 id, u8 rarity, icon, colour, category, dummy_icon, 0, u32 dummy_sell, sell, buy},
-        u32 text[L][n][2] (name, description per language)                                            (items.c)
+  ITEM  u32 n, n x {u16 id, u8 rarity, icon, colour, category value, dummy_icon, 0, u32 dummy_sell, sell, buy,
+        u16 categories[8]}, u32 text[L][n][2] (name, description per language)                         (items.c)
   BUI   u32 groups, u32 entries, u8 cond[groups], u8 count[groups] (4-aligned), {u8 chance, count, u16 item}[entries]
   BUIr  the same for GU rank file r = '1' Low, '2' High, '4' G (quest\bui\bui_s<r>): preferred over BUI     (items.c)
   TBLA  u32 n, n x {u32 path suffix, u32 flags, u32 alloc, free, ctor, parse, u16 mem size, u16 file record size,
@@ -53,6 +53,7 @@ ZH = ('chT', 'chS')                               # GU's Chinese text languages,
 TEXT_LANGS = LANGS + ZH                           # a format-2 data file's text order (items.c language index)
 TBL_KIREAJI, TBL_NEEDS_KIREAJI = 1, 2
 TBL_RAPIDSHOT, TBL_NEEDS_RAPIDSHOT = 4, 8      # module/gear.c
+ITEM_REC = 36                                  # an ITEM record (items.c ITEM_DATA)
 
 
 class Section:
@@ -230,7 +231,7 @@ def with_zh(name, tag, b, missing):
         n = struct.unpack_from('<I', b, 0)[0]
         s = Section('ITEM')
         s.u32(n)
-        s.raw(b[4:4 + 20 * n])
+        s.raw(b[4:4 + ITEM_REC * n])
         for l in range(len(LANGS)):
             for _, nm, ds in translate.item_texts(b, l): s.str(nm); s.str(ds)
         for z in ZH:
@@ -273,8 +274,8 @@ def decode(tag, b, nl=len(LANGS)):
         return dict(first=first, manifest=man, files=files)
     if tag == 'ITEM':
         n = u(0)[0]
-        recs = [struct.unpack_from('<HBBBBBxIII', b, 4 + 20 * k) for k in range(n)]
-        t = 4 + 20 * n
+        recs = [struct.unpack_from('<HBBBBBxIII8H', b, 4 + ITEM_REC * k) for k in range(n)]
+        t = 4 + ITEM_REC * n
         text = [[[cstr(b, u(t + 4 * (2 * (len(recs) * l + i) + j))[0]) for j in range(2)] for i in range(n)]
                 for l in range(nl)]
         return dict(items=recs, text=text)

@@ -193,6 +193,7 @@ skill = 1
 decoration = 4
 kireaji = 3
 notes_text = 2                          # HN_MonsterListMsg strings: description, tips page (tools/notes4u.py)
+item_categories = 3                     # its material categories, Low / High / G (tools/items4u.py: 338..340)
 
 [monster.append.weapons]                # BaseData / MsgData / LevelData rows per class
 w00 = 2
@@ -338,6 +339,7 @@ armor_series = 8                        # 4 pairs (tools/gear_em090.py)
 armor_create = 4
 armor_process = 28                      # the templates' level rows: 2 x Akantor's + 2 x Akantor X's
 kireaji = 28                            # the weapons' 4U sharpness entries (tools/gear_weapons_em090.py)
+item_categories = 3                     # its material categories, Shah's too (tools/items4u.py: 341..343)
 rapidshot = 1                           # the G LBGs' rapid fire Blast S Lv2 x2, a row GU lacks (tools/weapons4u.py)
 
 [monster.append.weapons]                # BaseData / MsgData / LevelData rows per class: one line each (create, HR

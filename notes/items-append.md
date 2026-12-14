@@ -61,3 +61,35 @@ dump/scratch/dalamadur-session/sites.py.
   like the monsters' (release.py: the item bases chain through every data file, so all are present whatever packages
   are installed). The installer's save cleaning is per monster package only: removing the frenzy package keeps the
   item (its record stays in core).
+
+## Categories (material categories and armor provisions)
+- itemData mCategoryValue (file +0x1b, memory +0x24) and mCategoryType[8] (file +0x1c, memory +0x26; field names from
+  GU main's reflection strings at 0x1557ba1). mCategoryValue is the points a material adds to a provision (scrap 1,
+  scale 2, Hyper 3, plate / gem 9); mCategoryType lists the categories the material counts as. Every GU material in
+  no category has value 0 (1112 of 2990 items).
+- rItemCategoryTypeData (loc/arc/village/common.arc table\itemCategoryTypeData): 338 records of 7 B {u32 id, u8 icon,
+  u8 colour, u8 rank 0 Low / 1 High / 2 G}, a monster's three in a row whether used or not (Gravios' Low holds no
+  item). Class (weapons4u.gu_class): load 0x191e68, alloc 0x186194, free 0x1861d0, ctor 0x1861fc, parse 0x186460,
+  element 12 (rank at +0xa), exit 0x191ea4. Names itemCategoryTypeData_<lang> (village/common_<lang>.arc), one per
+  record: the bare monster name ("Rathalos"; chT / chS "<monster>素材").
+- Use: armor recipe provisions only, armorCreateA0x +26 {u16 category, u8 points}, e.g. "Rathalos (G) 10 points";
+  no weapon create record has one. 18 monsters' categories and Hyper are named by a recipe; most (Valstrax, Nakarkos)
+  by none.
+- Lists: 0x194fc4 (tail-called by the item manager setup 0x197990, after its category table load) scans every item
+  record up to the table's live count (appended items included) for each category 1..337 (`movw #0x152`, 0x1951e0),
+  collects the IDs in a 128-entry u32 stack buffer (sp+20..+532, no bound check: a category must hold fewer than 128
+  items; GU's largest, Hyper G, holds 115), then stores a u16 list at mgr+0x414+8g, count +0x418+8g.
+- Readers, all in the smithy: 0x6fcc7c (a provision's choice list: the obtained items of the category with their box
+  counts), 0x700494 / 0x700b90 / 0x701c58 / 0x702230 / 0x70ab80 (the provision shown once any of its items was
+  obtained, 0x19443c). Each first checks `id - 1 <= 336` (0x6fcc40, 0x700478, 0x700b78, 0x701c3c, 0x702218, 0x70ab68);
+  the category record through 0x194fbc (its rank byte), also at 0x6f55e0 / 0x6fa5f0.
+- Ported (tools/items4u.py category_types; the maintainer's decisions of 2026-12-14): a subspecies' materials and
+  scraps (Monoblos' too) count as their base species' at their rank (G from the rarity byte 7, else High), with GU's
+  family category on the materials where the base's carry one (Rath; GU's scraps carry none); the DUMMY-slot items of
+  Gogmazios and Tigerstripe through their ITEM record (items.c). Gogmazios and Dalamadur (Shah's materials too) have
+  their own categories, appended 338..343 (allocations.toml item_categories, items4u.category_sections, gear.c
+  gear_item_category). The Apex and frenzy items have none.
+- The own categories are data only: no recipe names them, and the lists stop at 337. A recipe that needs one also
+  needs the builder's bound raised, lists past the manager's array (a hook storing them elsewhere) and the 6 smithy
+  bounds; every GU function a patch touches then runs in Recomp's interpreter (the smithy slowdowns of #30), so that
+  step waits for such a recipe and a Recomp measurement.

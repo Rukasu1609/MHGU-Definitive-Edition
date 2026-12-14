@@ -1,12 +1,14 @@
-"""items_em089.py : Gogmazios materials and break rewards for module/items.c -> data file sections ITEM, BUI
-(gen/ITEM.sec, gen/BUI.sec; tools/portdata.py, tools/items4u.py). See notes/content-plan.md "Rewards".
+"""items_em089.py : Gogmazios materials, their categories and break rewards for module/items.c and module/gear.c ->
+data file sections ITEM, BUI, TBLA-categories + TXTA-categories (tools/portdata.py, tools/items4u.py). See
+notes/content-plan.md "Rewards".
 
   items_em089.py          write the sections
   items_em089.py show     print them only
 
 Materials in the DUMMY items 2977.., the Arcane jewels in the DUMMY decorations 2889.. (tools/items4u.py).
-Category (GU file +0x1b, meaning not traced): copied from the Daora G item with the same icon (scale 2, shell 3,
-claw 4, horn 5, wing 4, tail 5, gem 9, scrap 1; Elder Dragon Blood 0 for the oil).
+Category value (GU file +0x1b, provision points): copied from the Daora G item with the same icon (scale 2, shell 3,
+claw 4, horn 5, wing 4, tail 5, gem 9, scrap 1; Elder Dragon Blood 0 for the oil). Categories: Gogmazios' own
+(items4u.category_sections, notes/items-append.md "Categories").
 """
 import os, sys
 
@@ -18,7 +20,8 @@ sys.path.insert(0, HERE)
 import items4u, portdata
 from items4u import EXE, EXE_BASE, ITEM_TABLE, LANGS, lmd, item_4u, text_4u, gu_str     # noqa: F401 (users import them)
 
-# (4U id, GU category)
+EM4U = 89                                           # 4U em number = emName index
+# (4U id, GU category value)
 ITEMS = [(1528, 2),   # Battlement (scale)
          (1529, 3),   # Fortress (shell)
          (1530, 5),   # Gasher (horn-like blade)
@@ -65,10 +68,12 @@ def main():
     text = {lang: text_4u(lang) for lang in LANGS}
     sec = MATERIALS.item_section(exe, text)
     bui = items4u.bui_section(breaks_4u(exe))
+    cats = items4u.category_sections(MATERIALS, EM4U, exe)
     if sys.argv[1:] == ['show']:
-        for s in (sec, bui): print(s.tag, portdata.decode(s.tag, s.bytes()))
+        for s in (sec, bui) + cats: print(s.tag, portdata.decode(s.tag, s.bytes()))
         return
     for s in (sec, bui): print('wrote', portdata.write_section('gogmazios', s))
+    for s in cats: print('wrote', portdata.write_section('gogmazios', s, 'categories'))
 
 
 if __name__ == '__main__':

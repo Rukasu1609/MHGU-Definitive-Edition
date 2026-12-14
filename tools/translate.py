@@ -116,10 +116,11 @@ def needed(code=None):
 
 def item_texts(body, lang):
     """[(GU item ID, name, description)] of an ITEM section in language index lang"""
-    n = struct.unpack_from('<I', body, 0)[0]
-    base = 4 + 20 * n
-    s = lambda k: (lambda o: body[o:body.index(b'\0', o)].decode())(struct.unpack_from('<I', body, base + 4 * k)[0])
-    return [(struct.unpack_from('<H', body, 4 + 20 * i)[0], s(2 * (lang * n + i)), s(2 * (lang * n + i) + 1))
+    import portdata
+    n, rec = struct.unpack_from('<I', body, 0)[0], portdata.ITEM_REC
+    s = lambda k: (lambda o: body[o:body.index(b'\0', o)].decode())(
+        struct.unpack_from('<I', body, 4 + rec * n + 4 * k)[0])
+    return [(struct.unpack_from('<H', body, 4 + rec * i)[0], s(2 * (lang * n + i)), s(2 * (lang * n + i) + 1))
             for i in range(n)]
 
 

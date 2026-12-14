@@ -148,7 +148,7 @@ def main():
     assert last - first == len(WYSTONES_4U), 'allocations.toml frenzy items != the crystal + 8 stones'
     # the crystal's block from Materials, the stones appended to its one TBLA table and TXTA entry
     m = items4u.Materials.__new__(items4u.Materials)   # its __init__ wants the whole range for its list: the crystal only
-    m.items, m.decos, m.gu_first = [(PURE_4U, check_family(R, exe))], [], first
+    m.items, m.decos, m.gu_first, m.name = [(PURE_4U, check_family(R, exe))], [], first, NAME
     tbla, txta = m.append_sections(exe, text, R, template={PURE_4U: VILE_GU})
     t, x = portdata.decode('TBLA', tbla.bytes())[0], portdata.decode('TXTA', txta.bytes())[0]
     recs, strs = wystones(R, exe, text, first + 1)

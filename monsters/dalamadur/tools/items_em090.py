@@ -1,14 +1,15 @@
 """items_em090.py : Dalamadur / Shah Dalamadur materials and break rewards for module/items.c and module/gear.c ->
-data file sections TBLA + TXTA (the 30 items APPENDED past GU's 2991, notes/items-append.md) of the dalamadur entry,
-and BUI<rank> of all four entries (tools/portdata.py, tools/items4u.py). Facts: monsters/dalamadur/notes/plan.md
-goal F.
+data file sections TBLA + TXTA (the 30 items APPENDED past GU's 2991, notes/items-append.md) and TBLA-categories +
+TXTA-categories (its material categories, Shah's included: items4u.category_sections) of the dalamadur entry, and
+BUI<rank> of all four entries (tools/portdata.py, tools/items4u.py). Facts: monsters/dalamadur/notes/plan.md goal F.
 
   items_em090.py          write the sections
   items_em090.py show     print them only
 
 Materials (C: 4U item names): every 4U item named for Dalamadur / Shah Dalamadur, in 4U ID order -> GU 2991..3020
-(allocations.toml dalamadur items). GU category (file +0x1b, meaning not traced): the most common category of the GU
-items with the same icon (derived, as Gogmazios' list took the Daora item with the same icon).
+(allocations.toml dalamadur items). GU category value (file +0x1b, provision points): the most common value of the
+GU items with the same icon (derived, as Gogmazios' list took the Daora item with the same icon). Categories:
+Dalamadur's own (notes/items-append.md "Categories").
 Break rewards (C): 4U lookup items4u.breaks_em, 4U group g -> GU cond 10 * (g + 2) (module/dala_break.c: GU group =
 4U group + 1); High (4U rank 2) -> BUI2, G (rank 3) -> BUI4 (module/items.c: GU file bui_s<rank>); Shah has G only.
 """
@@ -24,6 +25,7 @@ import gear4u, items4u, portdata
 from items4u import EXE, LANGS, text_4u
 from romfs import RomFS
 
+EM4U_DALAMADUR = 24                                 # 4U em number = emName index (notes_em090.py)
 # 4U IDs (text_4u, C). Order = GU IDs from 2991: never reorder once released (saves keep them).
 ITEMS_4U = [677,    # Dalamadur Steel
             678,    # Dalam Tail Scale
@@ -114,15 +116,17 @@ def main():
     text = {lang: text_4u(lang) for lang in LANGS}
     m = materials(R, exe)
     out = [('dalamadur', s) for s in m.append_sections(exe, text, R)]
+    cats = items4u.category_sections(m, EM4U_DALAMADUR, exe)
     for name, (em, groups, ranks) in BREAKS.items():
         for rank in ranks:
             brk = items4u.breaks_em(exe, em, groups, rank, m.gu_item)
             assert brk and all(i is not None for _, es in brk for _, _, i in es), (name, rank)
             out.append((name, items4u.bui_section(brk, items4u.RANK_4U_GU[rank])))
     if sys.argv[1:] == ['show']:
-        for name, s in out: print(name, s.tag, portdata.decode(s.tag, s.bytes()))
+        for name, s in out + [('dalamadur', s) for s in cats]: print(name, s.tag, portdata.decode(s.tag, s.bytes()))
         return
     for name, s in out: print('wrote', portdata.write_section(name, s))
+    for s in cats: print('wrote', portdata.write_section('dalamadur', s, 'categories'))
 
 
 if __name__ == '__main__':
