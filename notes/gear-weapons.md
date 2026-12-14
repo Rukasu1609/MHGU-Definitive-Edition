@@ -7,6 +7,9 @@ Sources:
 - GU base RomFS tables.
 - 4U v1.1 exe (dump/exefs_v11/mem.bin).
 - kiranico 4U weapon pages (27 pages).
+- The MHGU-Modding wiki (https://github.com/RTHKKona/MHGU-Modding/wiki: Weapon-Modding, Weapon-Stat-Modding, the class ID
+  pages), compared on 2026-12-14: the same offsets as below, and its class ID pages match GU's names and model numbers.
+  Where it adds a meaning, the line below says so and whether GU data confirms it.
 
 Method: the property registrations plus each class's parse map give the file layout; the GU tables were decoded with
 those layouts and compared with the 4U records and the kiranico JSON.
@@ -43,8 +46,8 @@ Base layout (33 B, e.g. 00; file -> mem):
 | +17 | u8 | +21 | mElement | 0 none, 1 fire, 2 water, 3 thunder, 4 dragon, 5 ice, 6 poison, 7 para, 8 sleep, 9 blast (verified by names: Scylla Blade 8, Dios Blade 9) |
 | +18 | u8 | +22 | mColorIndex | 0, except 3 weapons at 101/102/109 |
 | +19 | u16 | +24 | mSortID | list order (max: GS 215, SnS 215, Ham 201, Lan 185, HBG 108, LBG 109, LS 194, SA 165, GL 184, Bow 107, DB 204, HH 174, IG 148, CB 129) |
-| +21 | bool | +26 | mNamed | 17 GS = 1; use 0 |
-| +22 | u8 | +27 | mSpecialSkill | 0, except 1-3 special weapons; use 0 |
+| +21 | bool | +26 | mNamed | the deviant flag (verified: set on exactly the deviant weapons, all at mRare 10, e.g. 17 GS; the wiki agrees); use 0 |
+| +22 | u8 | +27 | mSpecialSkill | 1 Seregios blademaster, 2 Seregios gunner (the Cheda / Seditious lines), 3 Chaotic Gore Magala (the Licht/Ombre lines); verified by GU names, the wiki agrees; use 0 |
 | +23..+32 | 5x(u8,u8) | Lv +28..+32, ID +33..+37 | mDeriveLv[k], mDeriveID[k] | upgrade tree: child ID (u8) and level needed |
 
 Class variants:
@@ -58,9 +61,12 @@ Class variants:
 - No raw, affinity, slots or sharpness here: they are per level (section 2).
 
 Class enums:
-- SA mBinType (data verified; names not): 0 Power, 1 Element; types 2..5 carry a LevelData mBinElementValue (Dragon / Poison / Para / Exhaust, order not verified).
+- SA mBinType: 0 Power, 1 Element, 2 Para, 3 Dragon, 4 Exhaust, 5 Poison (verified: 4U keeps a status phial's strength as
+  the record's hidden status / element of that kind, tools/weapons4u.py PHIAL_4U, and GU's same-name weapons carry the
+  same type; the wiki agrees). On types 2..5 GU sets mElement 0 and puts the strength in LevelData mBinElementValue;
+  mElementValue holds the same value on 154 of the 202 rows, 0 on the rest.
 - CB mBinType (data verified; names not): 0 Impact (Petrified / Dios Strongarm), 1 Element (Serrated Glace).
-- GL mShootType (not verified, from UI string order 279..281): 0 Normal, 1 Long, 2 Wide.
+- GL mShootType (not verified, from UI string order 279..281; the wiki agrees): 0 Normal, 1 Long, 2 Wide.
 - IG mInsectType = starting kinsect, an insectData index (verified: insectData_eng 1 Culldrone, 12 Mauldrone; 23..25 special).
 
 Counts and new IDs: count n, max ID n-1; new IDs from n up to 255 (mDeriveID is u8).
@@ -99,6 +105,8 @@ Extras, file -> mem:
 - 11 DB (17 B): +12 mElementValue1 -> m+16, +14 mElementValue2 -> m+18, +16 slots -> m+20.
 - 10 Bow (31 B, mem 36 B), no sharpness:
   - +6 attack -> m+10, +8 defense -> m+12, +9 affinity -> m+13, +10 u16 element -> m+14, +12 slots -> m+16.
+  - Defense is +8 (verified in data: 75 GU rows hold 5..60 there, +11 is 0 on all 736); the wiki's "+8 unused, +11
+    defence" does not fit.
   - +13 mKyoku -> m+17, +14 mTameDankai -> m+18.
   - +15..+18 mCShotKind[4] -> m+19..22.
   - +19..+30 mLoadEnableBottle[12] -> m+23..34.
@@ -113,17 +121,24 @@ Bow enums (not verified, from StartMenuMsg string order):
 - mKyoku: 0 Focus, 1 Wide, 2 Blast.
 - mCShotKind (values 1..20): 1-5 Rapid Lv1-5, 6-10 Spread, 11-15 Pierce, 16-20 Heavy. First charges peak at 2/7/12.
 - mTameDankai: 2/3/4, 3 on 656 of 736 rows.
-- mLoadEnableBottle (0/1, 2 = boosted?) follows the coating items 208..218:
+- mLoadEnableBottle (0/1; 2 = "unlocked with Coating Boost" per the wiki, not verified; GU puts 2 on [4]..[7] only, on
+  148 rows) follows the coating items 208..218:
   - [0] Power Lv1, [1] Power Lv2, [2] Elem Lv1, [3] Elem Lv2, [4] C.Range, [5] Poison, [6] Para, [7] Sleep, [8] Exhaust, [9] Blast, [10] Paint;
   - [10] and [11] are 1 on every row.
 
 Bowgun enums (not verified unless marked):
 - The 33 ammo slots follow the ammo item order 100..131: 0-2 Normal 1-3, 3-5 Pierce, 6-8 Pellet, 9-11 Crag, 12-14 Clust, 15 Flaming, 16 Water, 17 Thunder, 18 Freeze, 19 Dragon, 20-21 Poison 1-2, 22-23 Para, 24-25 Sleep, 26-27 Exhaust, 28-29 Recover, 30 Paint, 31 Tranq, 32 unknown (3 and enabled on every GU bowgun). The maximum count per slot fits this order (Dragon max 3, Paint and Tranq max 2).
-- mLoadEnableShell is 0/1. Count > 0 with enable 0 occurs (~4200 times per class): the ammo is listed but not loadable.
+- mLoadEnableShell is 0/1. Count > 0 with enable 0 occurs (~4200 times per class): the ammo is listed but not loadable
+  without its ammo-up (S+) skill. The wiki agrees and says only Normal, Pierce, Pellet, Crag and Clust (slots 0..14) have
+  such a skill (verified in data: no GU row has a count with enable 0 on slots 15..32). Slot 32: "Alchemy S?" per the
+  wiki.
 - Shell IDs (strong inference): 0..31 = the ammo slots, then GU item - 132: 33 Wyvern S, 34 / 35 Slicing S Lv1 / Lv2, 36 / 37 Blast S Lv1 / Lv2, 38 Demon S, 39 Demon Aff S, 40 Armor S, 41 Super Armor S, 42.. Force, Heavy, Sting, element Lv2, P.element, Cannon, Long, then the support shells, 74 = none (item 206 "(None)"). Evidence: 74 is the empty mUniqueShell; GU's crouch rows of 4U's weapons put 4U Slime at 36 and Slicing at 34; rapidshotData rows 26 / 28 equal 4U's Slicing x2 / Slime x2 rows.
 - mUniqueShell / mUniqueHaveShellCount / mUniqueShellCount = internal ammo: shell ID, quest supply, clip (unused: 74, 0, 0). GU's own ports of 4U weapons do not keep 4U's specials (GU redesigned them per weapon).
 - mDownShot (HBG crouching fire) = a row of table\squatshotData (2 B: shell, shots; row k = shell k - 1 up to 31, then shell k), mQuickShot (LBG rapid fire) = a row of table\rapidshotData (4 B: shell, shots, power %, wait; 55 rows, Blast S Lv2 has none); 0 = empty. Verified: GU getters 0x13f298 / 0x13f2a0 index the loaded table by row, bounded by its count (0 past it), cWeapon06LevelData vt34..37 read the row's four bytes.
 - mBure = 4U +5, mReloadSpeed = 4U +6 + 3, mRecoil = 9 - 4U +15 (strong inference: 62 of the 70 GU bowguns of a 4U name each). The UI has 8 recoil, 8 reload and 6+1 deviation strings.
+- Labels (the wiki, not verified): mBure 0 none, 1 left mild, 2 left severe, 3 right mild, 4 right severe, 5 left and
+  right mild, 6 left and right severe; mReloadSpeed 0 slowest .. 5 average .. 9 fastest; mRecoil 1..3 minimum, 4 very
+  low, 5 low, 6 some, 7 average, 8 high, 9 very high, 10..11 maximum.
 
 ## 3. pl_wNN (weapon\wNN\pwl\pl_wNN in resident.arc): rPlayerWeaponList
 
