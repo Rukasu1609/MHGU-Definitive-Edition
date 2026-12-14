@@ -247,7 +247,8 @@ static struct hunter s_h[HUNTERS];
 /* the item window's sprites a stone was drawn on (entry k: [2k] its icon, [2k + 1] its second sprite) with GU's values
  * to give back; spr 0 = GU's own (header "The item bar") */
 #define WIN_ENTRIES 6
-static struct { uint8_t *spr; float size[2], y, rect[4]; uint32_t colour; uint8_t cp; } s_gu[2 * WIN_ENTRIES];
+#define OT_ICONS 4  /* the Prowler's support icons (wystone_ot.c), after the window's sprites, even slots */
+static struct { uint8_t *spr; float size[2], y, rect[4]; uint32_t colour; uint8_t cp; } s_gu[2 * WIN_ENTRIES + 2 * OT_ICONS];
 static uint8_t s_seen[2];       /* the state + 1 the window last logged per local slot, 0 = none yet this quest */
 
 /* the last hunter hit the damage hooks saw (frenzy_hit's term) and the monster whose statuses it blocks */
@@ -606,14 +607,14 @@ int wystone_ot_type(void *pl, int slot)
     return h && h->prowler ? h->type[slot] : 0;
 }
 
-/* the local player's stone t is ready to use */
-int wystone_ready(int t)
+/* the local player's stone t: 0 ready to use, 1 active, 2 recharging, -1 not held */
+int wystone_state(int t)
 {
     struct hunter *h = local();
-    if (!h) return 0;
+    if (!h) return -1;
     tick(h, quest_time());
-    for (int k = 0; k < 2; k++) if (h->type[k] == t) return h->st[k] == READY;
-    return 0;
+    for (int k = 0; k < 2; k++) if (h->type[k] == t) return h->st[k];
+    return -1;
 }
 
 int wystone_whet_se_c(uint32_t *regs)
@@ -1198,13 +1199,62 @@ static void restore(uint8_t *win, uint32_t a, uint32_t obj, uint8_t *spr, int i)
     s_gu[i].spr = 0;
 }
 
+/* stone t's look on the local player's bar: its state (READY, ACTIVE, RECHARGING), its slot j, the fraction f of its
+ * timer left, the height top of its upper part (4U keeps a 2-texel edge of the 24: 0xb9f264, 0xb9f268) and the colour
+ * lit of its lit part, from the item colour base (header) */
+static int look(int t, uint32_t base, int *j, float *f, float *top, uint32_t *lit)
+{
+    struct hunter *h = local();
+    int st = READY;
+    float left = 0, len = 1.0f;
+    *j = 0, *f = 1.0f;
+    for (int s = 0; h && s < 2; s++) if (h->type[s] == t) *j = s, st = h->st[s], left = h->left[s];
+    if (st == ACTIVE) len = s_stone[t].active;
+    else if (st == RECHARGING)
+        len = s_stone[t].recharge * (h->prowler && t == WYSTONE_FOCUS ? PROWLER_FOCUS_RECHARGE : 1.0f);
+    if (st != READY) *f = left / len;
+    if (*f > 1.0f) *f = 1.0f;                           /* knockouts can push the active time past its length */
+    *top = (2.0f + 22.0f * *f) / 24.0f;
+    if (st == ACTIVE) {                                 /* the glow pulses on the active timer left, in 4U's units */
+        float glow = (80.0f + 50.0f * (1.0f + cosf_gu(left * FPS_4U / 20.0f))) / 255.0f;
+        *lit = tint(base, GLOW, glow, 1.0f);
+    } else if (st == RECHARGING) {
+        *lit = base;
+    } else {                                            /* 4U's white flash right after the recharge, then plain */
+        float e = h && h->ready_at[*j] >= 0 ? (quest_time() - h->ready_at[*j]) * FPS_4U : FLASH;
+        float w = e >= FLASH ? 0.0f : e < FLASH / 2 ? 20.0f * e : 480.0f - 20.0f * e;
+        *lit = tint(base, WHITE, w > 0.0f ? w / 255.0f : 0.0f, 1.0f);
+    }
+    return st;
+}
+
+/* the Prowler's support icon (wystone_ot.c): stone t (0: a GU move, its sprite back to GU's) on sprite spr of
+ * object obj, in our item atlas's cell r, as the item window's lit part; the icon has no second sprite for the dimmed
+ * rest (0x63b998: +0x54 the icon, +0x58 the cross) */
+void wystone_icon_draw(uint8_t *ui, uint32_t a, uint32_t obj, uint8_t *spr, int t, const float *r)
+{
+    int i, j, free = -1;
+    for (i = 2 * WIN_ENTRIES; i < 2 * WIN_ENTRIES + 2 * OT_ICONS && s_gu[i].spr != spr; i += 2)
+        if (!s_gu[i].spr && free < 0) free = i;
+    if (!t) {
+        if (i < 2 * WIN_ENTRIES + 2 * OT_ICONS) restore(ui, a, obj, spr, i);
+        return;
+    }
+    if (i == 2 * WIN_ENTRIES + 2 * OT_ICONS) i = free >= 0 ? free : 2 * WIN_ENTRIES;
+    float f, top;
+    uint32_t lit, base = colour_of(*(void **)MAIN(COLOURS), wystone_colour(t), 1);
+    int st = look(t, base, &j, &f, &top, &lit);
+    if (st == ACTIVE) part(ui, a, obj, spr, i, r, 1, top, lit);
+    else if (st == RECHARGING) part(ui, a, obj, spr, i, r, 0, 1.0f - top, lit);
+    else part(ui, a, obj, spr, i, r, 1, 1.0f, lit);
+}
+
 /* 0x562f34 in cUIOFormItemWindow vt19 0x562e2c, after its 0x54e96c calls of its 6 entries (r4 the window): the bar's
  * frame, then each entry's stone in its state as 4U's bar icon 0xb9ed80 draws it (header) */
 int wyb_window_c(uint32_t *regs)
 {
     static const char *const s_name[3] = { "ready", "active", "recharging" };
     uint8_t *win = (uint8_t *)regs[R4];
-    float now = quest_time();
     bar_frame();
     for (int k = 0; k < WIN_ENTRIES; k++) {
         const uint8_t *ent = win + WIN_ENTRY + 0x20 * k;
@@ -1218,39 +1268,29 @@ int wyb_window_c(uint32_t *regs)
             for (int i = 0; i < 2; i++) restore(win, a, obj[i], spr[i], 2 * k + i);
             continue;
         }
-        struct hunter *h = local();
         const uint8_t *rec = item_record(*(void **)MAIN(ITEM_MGR), item);
-        uint32_t base = rec ? colour_of(*(void **)MAIN(COLOURS), rec[0x19], 1) : 0xffffffffu;
+        uint32_t base = rec ? colour_of(*(void **)MAIN(COLOURS), rec[0x19], 1) : 0xffffffffu, lit;
         uint32_t dim = tint(base, 0, 0.0f, 1.0f - DIM);
-        float r[4], run = s_stone[t].active, rech = s_stone[t].recharge, f = 1.0f, left = 0, top;
-        for (int s = 0; h && s < 2; s++) if (h->type[s] == t) j = s, st = h->st[s], left = h->left[s];
+        float r[4], f, top;
+        st = look(t, base, &j, &f, &top, &lit);
         own = kind <= 1 && icons_item_own(spr[0], 1);
         icons_item_own(spr[1], own);
-        if (own) {                                      /* our cell, in 2x units as 0x560918 writes GU's */
-            const uint16_t *at = s_icon_at[kind][s_shape[t]];
-            float c = kind ? 24.0f : 16.0f;
-            r[0] = 2.0f * at[0], r[1] = 2.0f * at[1], r[2] = 2.0f * (at[0] + c), r[3] = 2.0f * (at[1] + c);
+        if (own) {
+            wystone_icon_rect(t, kind, r);
         } else {                                        /* no atlas: the Whetstone cell 0x54e96c set this frame */
             for (int i = 0; i < 4; i++) r[i] = FIELD(float, spr[0], SPR_RECT + 4 * i);
         }
-        if (st == ACTIVE) f = left / run;
-        else if (st == RECHARGING) f = left / rech;
-        if (f > 1.0f) f = 1.0f;                         /* knockouts can push the active time past its length */
-        top = (2.0f + 22.0f * f) / 24.0f;               /* 4U keeps a 2-texel edge of the 24 (0xb9f264, 0xb9f268) */
-        if (st == 1) {                                  /* the glow pulses on the active timer left, in 4U's units */
-            float glow = (80.0f + 50.0f * (1.0f + cosf_gu(left * FPS_4U / 20.0f))) / 255.0f;
-            part(win, a, obj[0], spr[0], 2 * k, r, 1, top, tint(base, GLOW, glow, 1.0f));
+        if (st == ACTIVE) {
+            part(win, a, obj[0], spr[0], 2 * k, r, 1, top, lit);
             part(win, a, obj[1], spr[1], 2 * k + 1, r, 0, 1.0f - top, dim);
-        } else if (st == 2) {
-            part(win, a, obj[0], spr[0], 2 * k, r, 0, 1.0f - top, base);
+        } else if (st == RECHARGING) {
+            part(win, a, obj[0], spr[0], 2 * k, r, 0, 1.0f - top, lit);
             part(win, a, obj[1], spr[1], 2 * k + 1, r, 1, top, dim);
-        } else {                                        /* 4U's white flash right after the recharge, then plain */
-            float e = h && h->ready_at[j] >= 0 ? (now - h->ready_at[j]) * FPS_4U : FLASH;
-            float w = e >= FLASH ? 0.0f : e < FLASH / 2 ? 20.0f * e : 480.0f - 20.0f * e;
-            part(win, a, obj[0], spr[0], 2 * k, r, 1, 1.0f, tint(base, WHITE, w > 0.0f ? w / 255.0f : 0.0f, 1.0f));
+        } else {
+            part(win, a, obj[0], spr[0], 2 * k, r, 1, 1.0f, lit);
         }
         if (cross != *(uint32_t *)MAIN(NO_SPRITE)) ui_show(win, a, cross, st == 2);
-        if (h && s_seen[j] != st + 1) {
+        if (local() && s_seen[j] != st + 1) {
             s_seen[j] = (uint8_t)(st + 1);
             logf("wystone: item window entry %u: stone %u %s, %d%% left", k, t, s_name[st], (int)(f * 100.0f));
         }

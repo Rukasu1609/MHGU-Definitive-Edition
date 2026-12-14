@@ -112,7 +112,8 @@ int ot_state_c(uint32_t *regs)
 {
     int t = ot_type(regs[R1]);
     if (!t) return 0;
-    regs[R0] = wystone_ready(t) ? 0 : 8;
+    int st = wystone_state(t);
+    regs[R0] = st == 0 ? 0 : st == 1 ? 4 : 8;      /* the cross only while recharging, as the item window's */
     return 1;
 }
 
@@ -140,7 +141,7 @@ int ot_classify_c(uint32_t *regs)
 {
     void *pl = (void *)regs[R0];
     uint32_t id = regs[8 + 1] & 0xff;
-    int t = ot_type(id), ok = t && wystone_ready(t);
+    int t = ot_type(id), ok = t && wystone_state(t) == 0;
     if (!t) return 0;
     *(uint16_t *)regs[R1] = ok ? KIND_FURLASK : 0xff;
     *(uint16_t *)regs[R2] = ok ? ACT_FURLASK : 0xff;
@@ -170,7 +171,8 @@ typedef void (*ui_rect_t)(void *panel, uint32_t a, uint32_t b, const float *rect
 
 /* the icon 0x63b9f4 past its draw 0x550d9c (0x63bac0, r4 the icon: +0x4c id, +0x50 / +0x54 its sprite, +0x60 the
  * rect kind): GU draws a move's icon from the item atlas (0x56e6a8 -> 0x560918), so ours take the stone's 4U icon
- * from our item atlas as the item window does (wystone.c wyb_window); GU's moves get their texture back */
+ * from our item atlas as the item window does (wystone.c wyb_window); and its timer as the item window's;
+ * GU's moves get their texture back */
 int ot_icon_own_c(uint32_t *regs)
 {
     uint8_t *icon = (uint8_t *)regs[R4];
@@ -179,7 +181,8 @@ int ot_icon_own_c(uint32_t *regs)
     int t = ot_type(FIELD(uint32_t, icon, 0x4c));
     float r[4];
     if (!spr) return 0;
-    if (t && icons_item_own(spr, 1) && wystone_icon_rect(t, FIELD(uint32_t, icon, 0x60), r)) ui_rect(icon, a, obj, r);
-    else if (!t) icons_item_own(spr, 0);
+    if (t && icons_item_own(spr, 1) && wystone_icon_rect(t, FIELD(uint32_t, icon, 0x60), r))
+        wystone_icon_draw(icon, a, obj, spr, t, r);
+    else if (!t) wystone_icon_draw(icon, a, obj, spr, 0, 0), icons_item_own(spr, 0);
     return 0;
 }
