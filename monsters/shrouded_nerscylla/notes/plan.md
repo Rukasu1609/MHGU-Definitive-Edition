@@ -6,6 +6,12 @@ Source: MH4U em096 (class uEm027, shared with Nerscylla em027). Target: GU Nersc
 (#23) with Tidal Najarala. Facts are read in code or data unless marked "inferred" (strong reading, not proven) or
 "guess". Current version 0.1.15.
 
+2026-12-14 supply box as in 4U (0.1.22, user rule; not played): 1062 / 11370 / 11371 take the 4U quest's box with its
+start items and own delivery triggers (quest4u.box_4u, questData +0x58..+0x63); 1062's start Hot Drinks stay at the
+start (no longer moved to delivery 1), the hubs no longer use GU's q11327 box. +0x58 stays 01 01 .. 04 04 on all three
+(4U: time + subquest; 11371's group 4 now waits for GU's own mount / topple subquest that stands in for 4U's frenzy
+one). Night Dunes: 4U's Hot Drinks kept (night_drinks 0 slots, Hot -> Cool not applied). 4U's Torch left out.
+
 ## Identification
 - 4U emName: 27 Nerscylla, 96 Shrouded Nerscylla (no Apex). 4U class: only uEm027 (DTI 0x10b6900, size 36240, vtable
   0xe670ac; slots 39 0x79f380, 40 0x79f59c, 44 0x7a7200, 46 0x7a7944, 47 0x7a7e78, 48 0x7a7d3c, 50 0x7a848c, 51

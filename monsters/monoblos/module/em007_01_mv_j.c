@@ -123,6 +123,6 @@ static int motion_frame(void *self)
 int em007_01_motion_c(uint32_t *regs)
 {
     void *self = (void *)regs[R0];
-    if (FIELD(uint16_t, self, EN_ID) != MONOBLOS_EM_ID) return 0;
+    if (!MB_IS_PORT(self)) return 0;                       /* Monoblos and White Monoblos (em007_01.h) */
     return motion_frame(self);
 }

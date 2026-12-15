@@ -5,7 +5,12 @@ name = "dalamadur"
 kind = "monster"
 title = "Dalamadur"
 class = "Elder Dragon"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "1.0.9"       # bump on every published change of this package's files (data, assets or code); 1.0.9:
+version = "1.0.10"      # bump on every published change of this package's files (data, assets or code); 1.0.10
+                        # (2026-12-10, unpublished, not played): module/dala_walk.c's hunter ground / camera hooks
+                        # also serve Dah'ren Mohran's back (weak calls into its em092_walk.c, 4U's remote window
+                        # 120 for it) and tell Dah'ren's AI (its condition 15) whether its target hunter stands on
+                        # the body (dala_walk_hunter_on, 4U's hunter byte +0x9a8); Dalamadur's own walking
+                        # unchanged; 1.0.9:
                         # the four arcs' material animation entries without constant-buffer tracks name no
                         # cb list (offset 0, as 4U's own; tools/mrl_anim.py build), same content; 1.0.8:
                         # rebuilt on Arch: arcs recompressed, music re-encoded, same content; 1.0.7:

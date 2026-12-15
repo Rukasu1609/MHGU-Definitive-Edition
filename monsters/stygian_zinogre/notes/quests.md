@@ -163,13 +163,21 @@ GU HR7 Arena multis q10717 q10719 q10720 (objective 3) and G4 q11450 q11480 also
    Notes unlock (quests[0]).
 3. The other hub quests on 14 / 12 / 9, then village and event; Heaven's Mount quests after the stage port.
 
+## 5b. Supply boxes
+2026-12-14 supply box as in 4U (1.0.15, user rule "supply box as in 4U", not played): every quest's box is the 4U
+quest's (quest4u.box_4u): 4U's start box, its deliveries by 4U's trigger records (time -> GU group 1, subquest
+cleared -> GU group 4 from slot 32), questData +0x58..+0x63 written always; the GU template's box and +0x58 groups
+are gone. 4U's Torch has no GU item: left out (logged). 11428 (m11010) gets 4U's subquest restock as group 4 (its
+GU subquest, Gore Magala's head, is set: GU type 4 needs it); 11429 (m60205) has no 4U delivery, so the template's
+group 4 is gone (+0x58 all zeros).
+
 ## 5. Built quests
 build_em057_01_quest.py is now one QUESTS table of dicts (multi-boss, capture, deliver, partners, the event from the
 extdata); m10603's output is byte-identical to before the rewrite (cmp).
 | GU | 4U | template | stat base | bosses (rows HP/atk/other) | objectives / sub | notes |
 |---|---|---|---|---|---|---|
 | 10775 | m10603 | q10724 | q10735 | Stygian 53/80/85 | hunt / wound head (1) | unchanged |
-| 10777 | m10608 | q10774 (Arena two-hunt) | q10708 | Tigrex 30/65/53, Stygian 30/67/53 | hunt both / sever Tigrex tail (7) | Brute Tigrex -> Tigrex (deviation: GU has no Brute Tigrex); its 4U rewards B.Tigrex Scale+ / Carapace / Claw+ / Fang+ -> the Tigrex ones |
+| 10777 | m10608 | q10774 (Arena two-hunt) | q10708 | Tigrex 30/65/53, Stygian 30/67/53 | hunt both / sever Tigrex tail (7) | since 1.0.13 (2026-12-14): Brute Tigrex a guest (allocations.toml brute_tigrex guest_in; named Tigrex 0x20, swapped while installed, else GU's Tigrex): 4U's texts with his name, his board cell, his B.Tigrex items 3157..3160, GU's hunt-all (type 5, objective 3) for the two hunts, the tail subquest on his ID 0x120 (plan.md Content). Until 1.0.12: Brute Tigrex -> Tigrex and the Tigrex items |
 | 10778 | m10612 | q10774 | q10708 | Zinogre 30/65/53 (q10708's own), Stygian 30/67/53 under 0x439 | hunt both / sever Stygian tail (7) | a real Zinogre next to him: allocations standin_alt (core: port_standin) |
 | 10779 | m10616 | q10706 (HR7 Hollow capture) | q10735 | Stygian 59/82/85 | capture (GU type 2) / wound front leg (3) | |
 | 11426 | m10925 | q11463 (G4 Hollow) | q11488 | Brachydios + Stygian 65/110/96 | hunt both (rule 1) / sever tail (7) | |

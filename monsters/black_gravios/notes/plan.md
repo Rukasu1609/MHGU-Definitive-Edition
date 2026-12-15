@@ -6,6 +6,10 @@ route as Tigerstripe Zamtrios and Stygian Zinogre (their notes/plan.md). Process
 
 Facts are read in code or data unless marked "inferred" (strong reading, not proven) or "guess".
 
+2026-12-14 supply box as in 4U (1.0.11, user rule): the builder now calls quest4u.box_4u (4U's box and its own
+delivery triggers, questData +0x58..+0x63 always written). All 8 quest arcs are byte-identical to before (his boxes
+were 4U's already; +0x58 = 01 01 .. 04 04 everywhere). 4U's Torches stay left out (GU has none).
+
 ## Identification
 - 4U em numbers (4U emName): 38 Basarios, 39 Ruby Basarios, 40 Gravios, 41 Black Gravios, 115 'Gravios' again.
 - 4U class: no uEm040 / uEm041 DTI exists. uEm038 (DTI 0x10b70d0, vtable 0xe67ccc, slot-44 dispatch 0x807e5c) holds
@@ -288,9 +292,28 @@ GU quests:
   template and base q1035 (village ★10 "hunt 2 Gravios", stage 12), ratio 1 over m00903; deliver 2 Coal.
 - 1056 = m00902 Black Rock Down (village ★10, template / base q1003, r = 1, wound back -> 2).
 - 10782 = m10606 Advanced: Dance with Dragons (HR7, 3 waves, hunt all: template q10742 re-staged 104 -> 12, small
-  monsters of q10707, base its 0x39 record, r = 1, Brute Tigrex -> Tigrex: texts and B.Tigrex rewards -> Tigrex items).
+  monsters of q10707, base its 0x39 record, r = 1; Brute Tigrex a guest since 1.0.9, below).
 - 10783 = m10615 Advanced: Gravios Fortunes (HR7, capture, as m10601, wound head -> 1).
-- 11451 = m10927 Advanced: A Black Day (G4, + Tigrex, template / base q11487, r = 1, Tigrex claws -> 2, per q11405).
+- 11451 = m10927 Advanced: A Black Day (G4, + Brute Tigrex, template / base q11487, r = 1, his claws -> 2, per q11405).
+- Brute Tigrex (1.0.9, 2026-12-14, the user; not played): 4U m10606 (wave 2, area 4, +0xF 0) and m10927 (target, area
+  5, +0xF 1) spawn em 12 = Brute Tigrex (C, 4U spawn lists). He is a guest (allocations.toml brute_tigrex guest_in
+  10782 / 11451): the records name his stand-in Tigrex 0x20 (unchanged), the core swaps him in while his package is
+  installed, else GU's Tigrex comes (module/main.c standin_swap). The texts keep 4U's name (NAME_SUB gone), his board
+  cell 225, his own items 3157..3164 where 4U gives B.Tigrex items (quest4u.port_items; they ship with the core). 11451:
+  GU's hunt-all (questData +0x10 5, objective 3, rule 0; C: all 80 of GU's objective-3 quests have type 5) for 4U's two
+  hunts (Pink Rathian's 10553 rule, a DEVIATION: a hunt objective names one ID, the hunt-all tally counts the swapped
+  one), its claw subquest on his spawned ID 0x120 (with GU's Tigrex it cannot clear), his 4U frenzy (+0xF 1) =
+  module/frenzy.c {11451, 0x120, 1, 0}. Brute's quest builder asserts both (GUEST_SWAP). Decoded before / after: 10782
+  changed only the board icon byte and the reward items; 11451 the icon, objective, type, subquest ID, reward items and
+  the obj / sub texts (+ zh_TW / zh_CN 11451.obj / .sub). Found here: this builder wrote 4U's spawn float +0x1C
+  (0.0) as the setEmMain yaw, not the u16 angle at +0x20 that Stygian's builder reads: every boss of his quests faced 0
+  degrees (m10606's Brute: 4U 133 degrees). FIXED in 1.0.10 below.
+- Spawn yaw (1.0.10, 2026-12-14, the user; not played): spawns_4u takes the u16 angle at 4U record +0x20 in degrees
+  (quest4u.degrees; C: the record layout in tools/quest4u.py intruders and tour4u.boss_angles_4u, the same read as
+  Stygian's / Brute's / Seltas' / Berserk's builders) and asserts +0x1C is 0.0. Decoded before / after (all 8 quests):
+  only the setEmMain yaw float (+0x10) of the 13 boss sets changed (e.g. 10782 Brute 0 -> 133.42, its Brachydios
+  -122.28, Black Gravios -135 / 90 / 157.5), questData / questLink / texts / rewards identical. Brute's builder checks the
+  yaw again (guest_swap_check, yaw=False removed).
 - Partner board icon (issue #53): 11451's Tigrex (4U's Brute Tigrex, spawned as GU's Tigrex, not Hyper) showed GU's
   Hyper Tigrex icon 160, copied from q10724, a Hyper quest (questData +0x67 = 1); 10782's too. The icon comes from
   q10602 (regular Tigrex, icon 28), and partner_icon refuses a Hyper source (Stygian Zinogre's builder had the same
@@ -320,8 +343,8 @@ GU quests:
 - Rest group 16 (1/38, 1/41) and g1 s59 (7/75 7/76 7/82..7/85): not ported, no GU or 4U path reaches them (inferred).
 - etd header word-4 record list (empty in em041) and emd word-32 part colours: not ported (role unknown / no GU field).
 - em041's own sound posts not ported.
-- Quests: frenzy spawn bytes dropped (GU has no frenzy); Brute Tigrex in m10606 / m10927 -> GU Tigrex; Grudge Match
-  m21006 not ported.
+- Quests: frenzy spawn bytes dropped (GU has no frenzy); Brute Tigrex in m10606 / m10927 a guest since 1.0.9 (GU's
+  Tigrex only when he is not installed; 11451 GU's hunt-all); Grudge Match m21006 not ported.
 - Rewards: 4U Gravios Shell has no same-name GU item (its 10 % went to row A's top item); break groups 1 / 7 (frenzy)
   and 6 (Deviljho items) left out.
 - Armor: 4U Flame Aura (torch effect) has no GU skill tree (dropped).

@@ -139,14 +139,15 @@ def textures(S, r4, slots, out, gu_tex, spec_type=1):
     return paths_of
 
 
-def model(S, rom, src_name, dst_name, gu_tex, notes):
+def model(S, rom, src_name, dst_name, gu_tex, notes, nm_key='solid_nm'):
     """one em101 MOD + MRL (+ the textures it is the first to use) -> [(path, type, data)], the parsed 4U MOD.
     Templates as stygian_zinogre's model(): additive -> 'add', normal-mapped -> 'solid_nm', emissive (4U CBMaterialStd
     emission > 0, diffuse 0) -> 'unlit', else 'solid'; alpha-tested (MRL w7 bit 24 on BSSolid) -> 'solid_at' / 'tar'.
     4U BSBlendAlpha -> 'blend' with the 4U material's own emission, diffuse and specular; one with animations starts in
     the first frame of its first one, the resting state 4U's class plays at spawn (his rage veins: alpha 0, module
     em007_01_mat.c). Until 0.4.5 both went through 'add' with alpha 1. Every 4U material animation is converted. MRL
-    before MOD, as in GU's arcs."""
+    before MOD, as in GU's arcs. nm_key: the normal-mapped template ('solid_nm'; White Monoblos passes 'diablos_body',
+    monsters/white_monoblos/tools/build_em007_05_arc.py)."""
     d4 = S[(P4 + 'mod\\' + src_name, T['MOD'])]
     d4m = S[(P4 + 'mod\\' + src_name, T['MRL'])]
     m4, r4 = modlib.parse(d4), mrl.read(d4m)
@@ -171,7 +172,7 @@ def model(S, rom, src_name, dst_name, gu_tex, notes):
         std = struct.unpack_from('<8f', mm['block'], 0x60)       # emission rgba, diffuse rgba
         emissive = max(std[0:3]) > 0 and max(std[4:7]) == 0
         key = 'blend' if 'BSBlendAlpha' in states else 'add' if 'BSAddAlpha' in states else \
-              ('solid_nm' if 'tNormalMap' in slots else 'unlit' if emissive else 'solid')
+              (nm_key if 'tNormalMap' in slots else 'unlit' if emissive else 'solid')
         alpha_test = 'BSSolid' in states and mm['words'][7] & mrl_build.W7_ALPHATEST
         if alpha_test:
             key = 'solid_at' if 'tNormalMap' not in slots else 'tar'
@@ -331,6 +332,8 @@ def dttune_ai(out_keep, c101_keep, c101_ai, notes):
 # GU's scripts run for variant 1 as their op-0x92 else bodies (GU's variant switch, cases 0 and 4 only): imported so.
 EMC_LEN_TABLE, EMC_LEN_COUNT = emc.LEN_TABLE, emc.LEN_COUNT
 EMC_TYPE = 0x3AABBA02
+EM_CASE = 101                            # the 4U em whose op-0x46 cases the table keeps (White Monoblos' builder,
+                                         # monsters/white_monoblos/tools/build_em007_05_arc.py, sets 102)
 PORT_BASE = 208
 KEEP = {(0, 255), (11, 38)}              # GU 0/255 = END (0xca10c), 11/38 = base 0xa134c = 4U base 0x9197c0 (C)
 # 4U action: GU action (the handler pairs of scratch twins.py: equal motion sets, 0x404 / 0x40e = GU 0x004 / 0x00e;
@@ -381,7 +384,7 @@ def cmdtbl(d4, gu, img, aat, notes):
     ver, u4 = emc.parse(d4)
     _, g = emc.parse(gu)
     assert len(u4) == 23 and len(g) == 21 and not u4[21] and not u4[22], 'EMC group layout changed'
-    m = [[emc.em_only(s, 101, lens) for s in gr] for gr in u4[:21]]
+    m = [[emc.em_only(s, EM_CASE, lens) for s in gr] for gr in u4[:21]]
     gv = [[emc.em_only(s, 1, lens, 0x92) for s in gr] for gr in g]
     ops = lambda s: {t[0] for t in emc.tokens(s, lens)}
     n1 = len(m[1])

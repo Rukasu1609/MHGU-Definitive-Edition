@@ -39,7 +39,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 sys.path.insert(0, os.path.join(ROOT, 'shared', 'frenzy', 'tools'))
 import paths                        # noqa: E402
 sys.path.insert(0, paths.GU_PY)
-import alloc, gear4u, quest4u, tour4u   # noqa: E402
+import alloc, gear4u, portdata, quest4u, quest_gates, tour4u   # noqa: E402
 import build_frenzy_quest as F      # noqa: E402
 from items4u import EXE, text_4u    # noqa: E402
 from romfs import RomFS             # noqa: E402
@@ -48,9 +48,11 @@ from items_apex import SPECIES, Items   # noqa: E402
 # 4U Apex em -> (4U base em, Apex GU ID) (items_apex.SPECIES, allocations.toml em_id)
 APEX_4U = {apex: (base, alloc.monster(entry)['em_id']) for entry, (base, apex, *_) in SPECIES.items()}
 BASE_4U = {apex: base for apex, (base, _) in APEX_4U.items()}
-F.STAGE_GU = {**F.STAGE_GU, 17: 5, 18: 5, 19: 26}   # 4U Dunes (day, night) -> GU Dunes (GU has no night
-# Dunes; the ports' STAGE_GU), Battlequarters -> the Fortress 26, its alias (maps/battlequarters, the owner's stage_alias)
-F.MAP_4U = {**F.MAP_4U, 19: 'battlequarters'}
+F.STAGE_GU = {**F.STAGE_GU, 17: 5, 18: 5, 19: 26, 13: 24}   # 4U Dunes (day, night) -> GU Dunes (GU has no night
+# Dunes; the ports' STAGE_GU), Battlequarters -> the Fortress 26, its alias (maps/battlequarters, the owner's stage_alias),
+# Everwood -> the Ruined Pinnacle 24, its alias (maps/everwood: GU area k = 4U m01001's area k, the chain position, C:
+# 4U 0x69dbf0 maps a stage-13 quest area to the piece of chain entry k, maps/everwood/notes/plan.md 2)
+F.MAP_4U = {**F.MAP_4U, 19: 'battlequarters', 13: 'everwood'}
 # GU break codes of 4U's 0x204 parts on the Apex ems (4U subquest text vs GU's subquest texts of the species)
 F.PART_CODE = {**F.PART_CODE,
     (114, 3): 3,    # Zinogre front leg (S: GU 13 = head + front legs, the frenzy builder's (48, 3))
@@ -101,8 +103,13 @@ QUESTS = {
     # Apex Tigrex on Sunken Hollow (2026-11-29, once PR #60 brought the map): as 11019 (11392), base GU's G4 single
     # Tigrex (11405, 84 / 97 / 87). apex_tigrex's stage_alias is Battlequarters (11392): this quest's map comes from
     # its quest_maps row (allocations.toml; module/port.c port_quest_stage)
+    1001: dict(quest=1073, star=10, rank=5, map='everwood', rows={0: ('ref', 1011)}),
+    # Apex Seregios on Everwood (2026-12-14): 4U caravan m01001 -> village 10* G class (5), single player, as 1028 /
+    # 1065; ratio over the plain caravan 10-star Seregios m01011 (REF_CARAVAN). GU's village G class has no Seregios
+    # record (C, GUApex.base_record), so the base is the species' nearest record (see the build log for its rows)
 }
 F.QUESTS = QUESTS
+GATED = {1073}          # village quests with the GU gate (main; tools/quest_gates.py)
 
 
 class GUApex(F.GU):
@@ -126,9 +133,13 @@ _CUR = {}               # the quest being built: parent GU ID -> Apex ID (its Ap
 def apex_targets(qd):
     """objectives (+0x1F, +0x24) and the subquest (+0x29) on an Apex boss: the parent's ID -> the Apex ID; on the
     Battlequarters alias (stage 26) the start area 0, as Gogmazios' quests there (C: his 11491 / 11492, tested; the
-    G4 templates start at 1)"""
+    G4 templates start at 1); an Everwood quest too: GU's start byte 1 (High / G templates: random start, S from GU's
+    quests, every Low Rank one 0) could pick one of the host's own areas 5..9, which no exit of Everwood reaches
+    (maps/everwood/notes/plan.md 7)"""
     qd = bytearray(qd)
     if qd[0x14] == 26: qd[0x15] = 0
+    if any(s['quest'] == struct.unpack_from('<I', qd, 0x0C)[0] and s.get('map') == 'everwood' for s in QUESTS.values()):
+        qd[0x15] = 0
     for o in (0x1F, 0x24, 0x29):
         t, gid, n = struct.unpack_from('<BHH', qd, o)
         if t in (1, 2, 8, quest4u.SUBQ_FRENZY) and gid in _CUR:
@@ -166,7 +177,8 @@ def owners():
         if alloc.package(m) != 'apex': continue
         for q in m.get('quests', []): out.setdefault(q, [None, []])[0] = m['name']
         for q in m.get('guest_in', []): out.setdefault(q, [None, []])[1].append(m['name'])
-    return out
+    # an Apex guest in another package's quest (Apex Diablos in Brute Tigrex's 11152): that owner's builder builds it
+    return {q: v for q, v in out.items() if v[0] is not None}
 
 
 def rows_c(qid, num, em_gu, names4):
@@ -215,6 +227,15 @@ def main():
                 dict(quest=qid, from_4u=num, map=spec.get('map')), a.hp_table)
         for r in rows_c(qid, num, em_gu, names4):
             print('quest %d: apex row %s,   /* 4U m%05d */' % (qid, r, num))
+    if a.only is None or a.only in GATED:
+        # the village gate (tools/quest_gates.py, the user's rule of 2026-11-10) of the quests in GATED: their bosses'
+        # GU species (an Apex counts as its parent, standin_id) met in GU first. Only the quests added since the rule
+        # reached this package: 1065 stays as shipped (open, maps/everwood/notes/plan.md 7)
+        for entry in sorted({own[q][0] for q in GATED}):
+            g = {q: quest_gates.gates([alloc.monster(e)['standin_id'] for e in [own[q][0]] + own[q][1]])
+                 for q in sorted(GATED) if own[q][0] == entry}
+            for q, c in g.items(): print('quest %d gate: %s' % (q, [quest_gates.describe(x) for x in c] or 'none'))
+            print('wrote', portdata.write_section(entry, quest_gates.section(g), 'quest'))
 
 
 if __name__ == '__main__':

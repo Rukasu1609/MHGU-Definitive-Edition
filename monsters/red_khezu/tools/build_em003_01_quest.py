@@ -106,10 +106,9 @@ Sources (C unless marked):
                money: 2700 / 270 / 60), else (sub_money) GU's quest of the star with that subquest: 842 q804 (village
                8, Frozen Seaway, wound: 1800 / 180 / 30), 11256 q11206 (G2, the same delivery: 2700 / 270 / 60), 11259
                q11207 (G2, Frozen Seaway, wound: 3300 / 330 / 60).
-  Supply box   village: the 4U quest's (quest4u.supp_4u) with one Map at the start (map_only_start), as the earlier
-               ports' village quests. Hub: a GU hub box of the same star, rank, objective type and stage (supp_tpl) with
-               its delivery groups (+0x58): 4 Maps, Hot Drinks on the Frozen Seaway (10549 q10511, 10550 q10516, 11256
-               q11209, 11259 q11207).
+  Supply box   village and hub: the 4U quest's as 4U gives it (2026-12-14, user rule "supply box as in 4U";
+               quest4u.box_4u): 4U's start box, the deliveries from 4U's trigger records, questData +0x58..+0x63
+               always written. Until 2026-12-14: village one Map at the start, hub a GU hub box (supp_tpl).
   Rewards      his own materials (items_em003_01.py, appended IDs) and the other 4U items as its OTHER_4U_GU, else by
                English name (REWARD_SUBST for the 4U items GU names otherwise); a 4U item GU lacks is left out, logged.
                Reward slots 3 / 4 = GU's empty row rem_000000.
@@ -176,20 +175,20 @@ REWARD_SUBST = {}                   # 4U reward items GU names otherwise (none i
 # holds) whose record gives restore / rows / byte 7; intruders = the same per kept 4U intruder em; sub = ('break', 4U em,
 # 4U part, GU code) | ('deliver', 4U item); money = the GU quest whose nine money words it takes instead of the
 # template's (docstring: Money); sub_money = the GU quest whose sub money it takes where the money quest's subquest is
-# of another kind; supp_tpl = the GU hub quest whose box it takes (hub only); gate = the village rule (QGAT)
+# of another kind; gate = the village rule (QGAT) (supp_tpl, the GU hub box, gone 2026-12-14: the 4U box)
 QUESTS = [
     dict(k=0, num=810, tpl=838, tpl_stage=6, star=8, tier=3, roles=[(838, 0, 0x4f), (838, 1, 0x42)],
          sub=('break', 47, 2, 1), sub_money=804, gate=True),
     dict(k=1, num=10511, tpl=10511, star=5, tier=3, roles=[(10515, 0, 0x3)],
          intruders={42: (10515, 4, 0x2b), 43: (10610, 4, 0x52b), 13: (10510, 3, 0xf)},
-         sub=('break', 37, 2, 1), supp_tpl=10511, gate=False),
+         sub=('break', 37, 2, 1), gate=False),
     dict(k=2, num=10516, tpl=10516, star=5, tier=3, roles=[(10516, 1, 0x3d), (10516, 1, 0x3d)],
-         sub=('deliver', 826), money=10525, supp_tpl=10516, gate=False),
+         sub=('deliver', 826), money=10525, gate=False),
     dict(k=3, num=10823, tpl=11229, tpl_stage=1, star=12, tier=5, roles=[(11229, 0, 0x3e), (11229, 0, 0x3e)],
-         sub=('deliver', 826), sub_money=11206, supp_tpl=11209, gate=False),
+         sub=('deliver', 826), sub_money=11206, gate=False),
     dict(k=4, num=10836, tpl=11236, tpl_stage=7, star=12, tier=5, roles=[(11236, 0, 0x3)],
          intruders={21: (11235, 2, 0x42), 93: (11205, 4, 0x44)},
-         sub=('break', 37, 2, 1), sub_money=11207, supp_tpl=11207, gate=False),
+         sub=('break', 37, 2, 1), sub_money=11207, gate=False),
 ]
 _SETS = {}           # setEmMain name -> data over every quest built: one content per name, as GU's
 
@@ -254,7 +253,7 @@ def build(R, ems, gu_item, names, zmap, others, out, spec, hp_table=None):
     qid = ALLOC['quests'][k]
     sid, m4 = '%07d' % qid, 'm%05d' % num
     village = qid < 10000
-    assert village == bool(spec['gate']) == ('supp_tpl' not in spec), (qid, 'the village quest has the gate and the 4U box')
+    assert village == bool(spec['gate']), (qid, 'the village quest has the gate')
     q4 = DS.quest_4u(num)
     sp = DS.spawns_4u(q4)
     names4 = msg4u('eng')['emName']
@@ -344,20 +343,11 @@ def build(R, ems, gu_item, names, zmap, others, out, spec, hp_table=None):
         for o in (0x3D, 0x49, 0x51):
             qd[o:o + 4] = mq[o:o + 4]
         sub_money = 'GU q%d\'s' % spec['sub_money']
-    if village:                            # the 4U box with one Map at the start (GU's village boxes)
-        supp, groups = quest4u.supp_4u(q4, text_4u('eng')[0], names)
-        qd[0x58:0x60] = groups or bytes(8)
-        supp = DS.map_only_start(supp, names['Map'][0], m4)
-        box = 'the 4U box, one Map at the start'
-    else:                                  # a GU hub box (4 players) with its delivery groups (Black Diablos' rule)
-        st_id = spec['supp_tpl']
-        st = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % st_id))
-        supp = st['quest\\supp\\' + DS.link_names(st, st_id)[1][13]][1]
-        sq = st['loc\\quest\\questData\\questData_%07d' % st_id][1]
-        assert (sq[0x12], sq[0x13], sq[0x1F], sq[0x14]) == (qd[0x12], qd[0x13], qd[0x1F], stage), (
-            'supp_tpl of another star / rank / objective type / map', st_id)
-        qd[0x58:0x60] = sq[0x58:0x60]
-        box = 'GU q%d' % st_id
+    # the 4U box as 4U gives it, village and hub (2026-12-14, user rule "supply box as in 4U"): its start box, its
+    # delivery groups from 4U's trigger records, questData +0x58..+0x63 always written (quest4u.box_4u)
+    supp = quest4u.box_4u(qd, q4, text_4u('eng')[0], names)
+    supp = DS.map_only_start(supp, names['Map'][0], m4)     # a no-op since 2026-12-14 (logs the start box)
+    box = 'the 4U box'
 
     # --- boss records: the role's record (restore, rows, byte 7), the species' bytes 9 / 10, 4U's size %
     recs, info = [bytes(13)] * 5, []

@@ -61,8 +61,8 @@ STEPS = [
     ('weapons', 'weapon model + sound arcs', weapons),
     ('gearw', 'weapon table records', lambda: [py(os.path.join(T, 'gear_weapons_em001_01.py'))]),
     ('notes', "Hunter's Notes entry 138", lambda: [py(os.path.join(T, 'notes_em001_01.py'), flags=('-B',))]),
-    ('quest', '843 village + 10552 / 10553 hub + 11260 hub G2 + 11395 hub G3 (4U m00812, m10501, m10512, m10833, '
-              'm10915) + QGAT', lambda: [py(os.path.join(T, 'build_em001_01_quest.py'), flags=('-I', '-B'))]),
+    ('quest', '843 village + 10552 / 10553 hub + 11260 hub G2 + 11395 hub G3 + 10678 hub 7 (4U m00812, m10501, '
+              'm10512, m10833, m10915, m10723) + QGAT', lambda: [py(os.path.join(T, 'build_em001_01_quest.py'), flags=('-I', '-B'))]),
     ('pack', 'gen/*.sec -> gen/pink_rathian.bin', lambda: [py('tools/portdata.py', 'pack', 'pink_rathian')]),
 ]
 

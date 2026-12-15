@@ -3325,9 +3325,12 @@ int set_action_c(uint32_t *regs)
  * to the monster's own position (the move ends on the spot). Same conversion GU applies to the subs it resolves at
  * once (0xc6ed4 -> 0xc6e70): position written into the slot, kind 6 sub 254. Slot 0 then keeps the point (F_NOSYNC
  * 2) until the next setTarget on it. regs: r0..r5, r12, lr, then the caller's stack. */
+int dlx_set_target_c(uint32_t *regs);
+
 int set_target_c(uint32_t *regs)
 {
     void *self = (void *)regs[0];
+    if (dlx_set_target_c(regs)) return 0;   /* a Delex: its own map points (monsters/delex ems049_move.c) */
     if (FIELD(uint16_t, self, EN_ID) != EM089_ID) return 0;
     uint32_t slot = regs[8] & 0xff;
     uint8_t *nosync = &FIELD(uint8_t, self, F_NOSYNC);

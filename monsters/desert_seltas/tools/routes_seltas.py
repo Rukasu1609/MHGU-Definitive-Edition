@@ -21,7 +21,7 @@ import copy, os, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import paths, emc, emdata4u, xfs   # noqa: E402
+import paths, emc, emdata4u, xfs, routes4u   # noqa: E402
 sys.path.insert(0, paths.GU_PY)
 import arcpack                      # noqa: E402
 
@@ -281,14 +281,19 @@ def _with_map(data, rom, kind, m, donor=DONOR):
 
 def area_link_file(data, rom, P, notes, donor=DONOR):
     """per map: hops (none -> 255, self 0) over its links in the records without the weak bit (kind 1 / 2 / 3), kind 4 = its way to its sleep area as GU's
-    sparser form (each row names only the areas on that way)"""
+    sparser form (each row names only the areas on that way). A record that also serves the normal moves (kind 5 / 7: GU Kecha Wacha's map 11, GU
+    Daimyo's map 5) keeps the full hops: the normal, hunger and sleep moves all read it (0x69e1e4 tests the kind bit), and every GU kind-7 record is
+    a full hop table (C: none of GU's has a one-way pair). The sleep way alone there left most hops at 255: GU's setup 0x8f004 then finds no next
+    area (0x8f260), sets enemy+0x1404 bit 23 and its area decision 0xb8568 returns at 0xb85b8 for the rest of the monster's life (C; cleared only
+    by the reset 0xb8c54): Ash Kecha Wacha never changed area in two tests (2026-12-10)."""
     for p in P:
         root, mine, src = _with_map(data, rom, 'area_link', p['map'], donor)
         assert any(o['mKind'] & 4 for o in mine) and any(o['mKind'] & 3 for o in mine), [o['mKind'] for o in mine]
         weak = {a: _path(p['links'], a, p['sleep'][0]) for a in p['areas']}
         for o in mine:
             for r, row in enumerate(o['mAreaSelDataArray']['mpArray']):
-                way = {x: i for i, x in enumerate(weak[r])} if o['mKind'] & 4 and r in weak else p['hops'].get(r, {r: 0})
+                sleep_only = o['mKind'] & 4 and not o['mKind'] & 1
+                way = {x: i for i, x in enumerate(weak[r])} if sleep_only and r in weak else p['hops'].get(r, {r: 0})
                 for c in range(1, 13):
                     row['A%02d' % c] = way.get(c, 255) if r in p['areas'] else (0 if c == r else 255)
         data = xfs.build(data, root)
@@ -317,8 +322,9 @@ def area_eat_file(data, rom, P, notes, donor=DONOR):
 
 
 def area_select_file(data, rom, P, notes, donor=DONOR):
-    """per map: rows from its 4U routing (Monoblos' rule), over the links GU's stage has: Status 2 per neighbour it came from, Status 4 = the first step
-    toward its sleep area, Status 0 = 4U's 'from nowhere' or default; the map's records replaced"""
+    """per map: rows from its 4U routing (tools/routes4u.py select_4u: Status 4 = 4U's 0xff case, Status 2 = its case for
+    the area it came from, Status 0 = its ELSE case; Next = 4U's destination, GU walks the areas on the way without
+    stopping); the map's records replaced"""
     for p in P:
         root, mine_list, src = _with_map(data, rom, 'area_select', p['map'], donor)
         arr = _arr(root)
@@ -328,36 +334,18 @@ def area_select_file(data, rom, P, notes, donor=DONOR):
         tpl = mine_list[0]
         adj, links, route, sleep = p['adj'], p['links'], p['route'], p['sleep']
 
-        def conv(a, dests):
-            acc = {}
-            for w, z in dests:
-                q = _path(links, a, z) if z != a else None
-                if q and len(q) > 1: acc[q[1]] = acc.get(q[1], 0) + w
-            return acc
-
-        def entry(status, back, acc):
-            e = copy.deepcopy(e0)
-            ns = sorted(acc, key=lambda x: (-acc[x], x))[:4]
-            tot = sum(acc[x] for x in ns) or 1
-            share = [int(100 * acc[x] / tot) for x in ns]
-            if share: share[0] += 100 - sum(share)
-            e.update(Status=status, RouteNo=0, Param=0, BackArea=back)
-            for i in range(4):
-                e['Next%dArea' % (i + 1)] = ns[i] if i < len(ns) else 255
-                e['Next%dRand' % (i + 1)] = share[i] if i < len(ns) else 255
-            return e
-
         log, out = {}, []
         for a in p['areas']:
-            r, ns, out_of, rows = route.get(a, {}), adj[a], links[a], []
-            for b in ns:
-                acc = conv(a, r[b] if b in r else (r.get(None) or [(1.0, x) for x in out_of if x != b] or [(1.0, out_of[0])]))
-                rows.append(entry(2, b, acc or {x: 1.0 for x in out_of if x != b} or {out_of[0]: 1.0}))
-            q = _path(links, a, sleep[0]) if a != sleep[0] else None
-            if q and len(q) > 1:
-                rows.append(entry(4, 255, {q[1]: 1.0}))
-            acc = conv(a, r.get(255) or r.get(None) or [])
-            rows.append(entry(0, 255, acc or {x: 1.0 for x in out_of}))
+            if not route.get(a):
+                # 4U has no routing case here (Purple Gypceros' Primal Forest 3, 4U em010 stage 3: a dead end off 8
+                # without a stay timer, C): 4U sets no destination there, so no record (GU's lookup finds none: no
+                # move, as the Sunken Hollow's dead ends since 0.4.6); asserted that no 4U case sends it there.
+                # Until 2026-12-06 such an area got equal shares of its neighbours (G).
+                assert all(z != a for c in route.values() for x in c.values() for _, z in x), \
+                    (p['map'], a, 'a 4U destination without 4U cases')
+                log[a] = 'no 4U case: no record'
+                continue
+            rows = routes4u.select_4u(route.get(a, {}), e0, p['areas'], a)   # Next = 4U's destination (tools/routes4u.py)
             o = copy.deepcopy(mine.get(a) or tpl)
             o['mAreaNo'] = a
             o['mAreaSelDataArray']['mpArray'] = rows

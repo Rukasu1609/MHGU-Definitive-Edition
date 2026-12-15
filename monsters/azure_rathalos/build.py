@@ -62,8 +62,8 @@ STEPS = [
     ('weapons', 'weapon model + sound arcs', weapons),
     ('gearw', 'weapon table records', lambda: [py(os.path.join(T, 'gear_weapons_em002_01.py'))]),
     ('notes', "Hunter's Notes entry 139", lambda: [py(os.path.join(T, 'notes_em002_01.py'), flags=('-B',))]),
-    ('quest', '1069 / 1070 village + 10796..10799 hub 7 + 11396 / 11397 hub G3 + 11398 G4 board (4U m00904, m00912, '
-              'm10602, m10609, m10613, m10617, m10905, m10917, m11012) + QGAT',
+    ('quest', '1069 / 1070 village + 10796..10799 / 10679 hub 7 + 11396 / 11397 hub G3 + 11398 G4 board (4U m00904, '
+              'm00912, m10602, m10609, m10613, m10617, m10905, m10917, m11012, m10724) + QGAT',
      lambda: [py(os.path.join(T, 'build_em002_01_quest.py'), flags=('-I', '-B'))]),
     ('pack', 'gen/*.sec -> gen/azure_rathalos.bin', lambda: [py('tools/portdata.py', 'pack', 'azure_rathalos')]),
 ]

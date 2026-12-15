@@ -65,6 +65,10 @@ int stage_demolisher_fire(void *player, int local);
 void stage_demolisher_create(void *mgr);
 void stage_demolisher_cleanup(void);
 void stage_demolisher_shell_gone(void *sh);
+/* the Great Desert's Hunting Gong (monsters/dahren_mohran em092_gong.c): its kind-11 records use the same hooks */
+int dah_gong_ready(void *hunter) __attribute__((weak, visibility("hidden")));
+int dah_gong_fire(void *player, int local) __attribute__((weak, visibility("hidden")));
+void dah_gong_cleanup(void) __attribute__((weak, visibility("hidden")));
 
 #define STAGE_GIMMICK_MGR 0x18977a0u
 #define MGR_KOBJ          0x21cu
@@ -334,6 +338,7 @@ int stage_cannon_fire(uint32_t *regs)
      * cannons with a wider radius: each machine lands its own copy of the spear from its own monster position. */
     int local = is_local(player) == 1;
     if (local && em089_pile_fire(player, 0)) { s_c.skip_post = 1; return 1; }
+    if (dah_gong_fire && dah_gong_fire(player, local)) { if (local) s_c.skip_post = 1; return 1; }
     if (!stage_alias_active()) return !local && em089_pile_fire(player, 1);
     if (stage_demolisher_fire(player, local)) { if (local) s_c.skip_post = 1; return 1; }
     int k = hunter_cannon(player, local ? LOCAL_MARGIN : 300.0f);
@@ -377,6 +382,8 @@ int stage_cannon_ready_c(uint32_t *regs)
     if (lr != LR_READY_KIND11 && lr != LR_PROMPT_KIND11) return 0;
     int pr = em089_pile_ready(local_hunter());   /* the fallen Dragonator spear's record (em089_pile.c, any stage) */
     if (pr >= 0) { regs[R0] = (uint32_t)pr; return 1; }
+    int gr = dah_gong_ready ? dah_gong_ready(local_hunter()) : -1;   /* the Great Desert's gong records */
+    if (gr >= 0) { regs[R0] = (uint32_t)gr; return 1; }
     if (!stage_alias_active()) return 0;
     int dr = stage_demolisher_ready(local_hunter());   /* the Demolisher record at the cart's fire point at S */
     if (dr >= 0) { regs[R0] = (uint32_t)dr; return 1; }
@@ -466,6 +473,7 @@ int stage_cleanup_c(uint32_t *regs)
 {
     (void)regs;
     em089_pile_cleanup();
+    if (dah_gong_cleanup) dah_gong_cleanup();
     stage_demolisher_cleanup();
     if (s_c.rec[0] || s_c.rec[1]) {
         free_records();

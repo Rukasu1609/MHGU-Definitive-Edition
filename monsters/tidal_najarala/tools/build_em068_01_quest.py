@@ -44,9 +44,9 @@ Sources (C unless marked):
                (C: GU's subquest texts). m11016 has none (4U), so none here (GU's q11480 has its own: left out).
   Rewards      her own materials (items_em068_01.py, appended IDs), the other 4U items by English name in GU itemData_eng (a 4U
                item GU lacks is left out, logged). Reward slots 3 / 4 = GU's empty row rem_000000.
-  Supply box   village: the 4U quest's (quest4u.supp_4u), one Map at the start (map_only_start, the user 2026-11-05 and 2026-11-07;
-               C: all 343 GU village quests hold 0 or 1, all 548 hub quests 0 or 4, and her 4U quests, hub quests, hold 4). Hub:
-               the template's box and +0x58 delivery groups (4 Maps, 4 x supplies, Hot Drinks on the Frozen Seaway: C).
+  Supply box   (2026-12-14, user rule "supply box as in 4U"; replaces the template's box and the one-Map rule): the 4U
+               quest's box, start items and deliveries with 4U's own triggers (quest4u.box_4u: questData +0x58..+0x63,
+               zeros when 4U delivers nothing); nothing moved, no Map added (map_only_start is a check). No drink swap.
   Spawn        the template's boss setEmMain record with 4U's area and floats (4U 4 -> GU 14 is 4U's geometry, S, Stygian's
                notes/quests.md 2). m11016: GU's own four records of q11480, unchanged (GU's version of this quest; 4U 11 -> GU 9
                has no geometry check, and two of 4U's points differ from GU's). Small monsters: the template's or esl_tpl's.
@@ -87,7 +87,6 @@ URGENT = 0x1                        # questData +0x16F bit 0 = an urgent (key) q
 #   advanced  her rows = base x adv_ratio (m11022)
 #   tpl_stage the template sits on another stage (its stage byte is replaced); esl_tpl = the GU quest whose small
 #             monster sets are used instead of the template's (one on the quest's own stage)
-#   supp_tpl  the GU hub quest whose supply box and delivery groups replace the 4U quest's
 #   gu_bosses the template is GU's version of the quest: its boss records and setEmMain files stay (Najarala = stand-in)
 #   intruders {4U em: (GU ID, GU quest, boss slot)}: 4U's intruders GU has and the GU intruder record of the same rank
 #             whose rows they take (quest4u.intruders_gu)
@@ -95,9 +94,9 @@ URGENT = 0x1                        # questData +0x16F bit 0 = an urgent (key) q
 # copies of m10822 / m11022 (1060 / 1061) are gone; Monoblos' village / hub pairs were the exception (4U has no multiplayer quest of his).
 QUESTS = [
     # --- 4U guild quests: hub G3 / G4
-    dict(k=0, num=10822, tpl=11330, base=(11339, 0x44), supp_tpl=11330, sub=1,
+    dict(k=0, num=10822, tpl=11330, base=(11339, 0x44), sub=1,
          intruders={47: (0x3d, 11312, 4), 19: (0x17, 11303, 3)}),
-    dict(k=1, num=11022, tpl=11433, base=(11433, 0x2a), supp_tpl=11433, sub=4, advanced=True),
+    dict(k=1, num=11022, tpl=11433, base=(11433, 0x2a), sub=4, advanced=True),
     # m11016 (Arena, 11497 until 0.2.8) is out: no Arena quests (the user, 2026-11-08). Its row was
     # dict(num=11016, tpl=11480, base=(11480, 0x44), supp_tpl=11480, sub=None, gu_bosses=True); gu_bosses / PARTNER_GU serve only it.
 ]
@@ -217,26 +216,14 @@ def gu_items(names):
 
 
 def map_only_start(supp, map_id, m4):
-    """GU supp bytes with one Map at the start, as GU's village boxes (docstring: Supply box): the box's other start items go
-    to the front of delivery group 1 (the first slot whose group byte is 1; slots 32.. = group 4 stay), the extra Maps go. As
-    Monoblos' builder, plus the one Map (Shrouded Nerscylla's the same)"""
-    slots = [list(struct.unpack_from('<HBB', supp, 8 + 4 * s)) for s in range(40)]
-    g1 = [s for s in range(32) if slots[s][2]]
-    assert len(g1) == 1 and slots[g1[0]][2] == 1, ('box without a single delivery group 1', m4, g1)
-    start = [x for x in slots[:g1[0]] if x[0]]
-    maps, move = [x for x in start if x[0] == map_id], [x for x in start if x[0] != map_id]
-    assert maps, ('no Map in the start box', m4)
-    if not move and len(maps) == 1: return supp
-    rest = [x for x in slots[g1[0]:32] if x[0]]
-    if move:
-        rest[0][2] = 0
-        rest = move + rest
-        rest[0][2] = 1
-    new = maps[:1] + rest
-    assert len(new) <= 32, (m4, 'box overflow')
-    new += [[0, 0, 0]] * (32 - len(new))
-    print('%s: start box = one Map (%d extra dropped), %d item(s) moved to delivery 1' % (m4, len(maps) - 1, len(move)))
-    return supp[:8] + b''.join(struct.pack('<HBB', *x) for x in new + slots[32:])
+    """since 2026-12-14 (user rule "supply box as in 4U"): 4U's start box stays as it is; nothing moves to delivery 1 and
+    no Map is added. Returns the box unchanged and logs its Maps (as desert_seltas' DS.map_only_start). Before: one Map
+    at the start, the other start items moved to delivery group 1."""
+    first = next((s for s in range(32) if supp[8 + 4 * s + 3]), 32)
+    start = [struct.unpack_from('<HBB', supp, 8 + 4 * s) for s in range(first)]
+    start = [x for x in start if x[0]]
+    print('%s: 4U start box kept: %d item(s), %d Map(s)' % (m4, len(start), sum(x[1] for x in start if x[0] == map_id)))
+    return supp
 
 
 def set_name(stage, k):
@@ -288,19 +275,9 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
     else:
         assert not sub4[0], (m4, 'the 4U quest has a subquest', sub4)
         qd[0x29:0x2E] = bytes(5)
-    if spec.get('supp_tpl'):                # a GU hub box (4 players) with its delivery groups
-        st = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % spec['supp_tpl']))
-        sl = st['loc\\quest\\questLink\\questLink_%07d' % spec['supp_tpl']][1]
-        supp = st['quest\\supp\\' + sl[8 + 20 * 13 + 4:8 + 20 * 14].split(b'\0')[0].decode()][1]
-        sq = quest_data(R, spec['supp_tpl'])
-        assert (sq[0x12], sq[0x13], sq[0x1F]) == (qd[0x12], qd[0x13], qd[0x1F]), ('supp_tpl of another rank / kind',
-                                                                                  spec['supp_tpl'])
-        qd[0x58:0x60] = sq[0x58:0x60]
-    else:
-        supp, supp_later = quest4u.supp_4u(q4, text_4u('eng')[0], names)
-        if supp_later:
-            qd[0x58:0x60] = supp_later   # the delivery groups (quest4u.supp_4u)
-        supp = map_only_start(supp, names['Map'][0], m4)
+    # 4U's box and its delivery triggers (quest4u.box_4u writes +0x58..+0x63, 2026-12-14)
+    supp = quest4u.box_4u(qd, q4, text_4u('eng')[0], names)
+    supp = map_only_start(supp, names['Map'][0], m4)        # since 2026-12-14 a check: the box stays 4U's
     intr, intr_info, intr_out = [], [], []
 
     # boss records: hers = the stand-in. gu_bosses: GU's own four, in 4U's spawn order (checked); else the computed rows

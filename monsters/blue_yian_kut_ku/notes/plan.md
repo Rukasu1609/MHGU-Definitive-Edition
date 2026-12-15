@@ -225,6 +225,11 @@ no sound, white effects, no smoke.
   qe006_000's (3000, 0x466 frame 3) stay 4U's at 1x (soil files: Desert Seltas' DUST_1X rule).
 - Not verified in game. If the smoke still does not show: his em008_000 at 4U's x2 (Intensity 1).
 
+## 2026-12-14 supply box as in 4U (0.2.9)
+All three quests take 4U m00707's box (quest4u.box_4u: start box + deliveries by 4U's trigger records, questData
++0x58..+0x63); the hub quests 10450 / 11255 no longer take GU's q10409 / q11243 boxes. m00707 is a caravan quest,
+so the hub copies now carry its one-hunter box (one Map, 4U's counts). Torch has no GU item: left out (logged).
+
 ## Open questions (for the issue / PR)
 - Name entry: 222 (the last dummy) went to Black Diablos; proposal: entry 249, empty in every language (second-list
   twin of the nameless registry 133); tools/alloc.py NAME_EMPTY, tools/portdata.py name_section and module/items.c

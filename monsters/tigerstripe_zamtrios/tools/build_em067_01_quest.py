@@ -66,6 +66,9 @@ INTRUDERS = {'m10821': {19: (0x17, 11303, 3)}, 'm10830': {1: (0x01, 11308, 2), 1
 # adds it, allocations.toml guest_add, module/quest.c port_guest_add; rows from GU's G3 Zamtrios intruder q11304 slot
 # 3, GU's only one of that rank). Checked by guest_checks (tools/quest4u.py guest_add_check).
 GUEST_ADD = [(11370, 'shrouded_nerscylla', 'm10902', (11304, 3))]
+# quests of another package that name it by its stand-in themselves (that owner's builder writes the record and asserts
+# this guest_in): 11152 = Brute Tigrex's m10922 intruder (2026-12-14)
+GUEST_NAMED = [(11152, 'brute_tigrex')]
 ICON = alloc.board_byte(ALLOC['ui_icon'])   # board icon: Tigerstripe's cell (module/icons.c; 4U m10821 +0xE8 = 102 = icon 101 + 1,
                                              # its second icon 84 is a label cell, not a monster)
 
@@ -94,7 +97,7 @@ def guest_checks(R, q4s):
     for qid, owner, src, ref_ in GUEST_ADD:
         arc = os.path.join(ROOT, 'monsters', owner, 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q%07d.arc' % qid)
         quest4u.guest_add_check(R, ALLOC['name'], arc, qid, q4s['loc\\quest\\' + src][1], EM_4U, ref_)
-    assert sorted(q for q, *_ in GUEST_ADD) == sorted(ALLOC.get('guest_in', [])), (
+    assert sorted(q for q, *_ in GUEST_ADD + GUEST_NAMED) == sorted(ALLOC.get('guest_in', [])), (
         'allocations.toml guest_in', ALLOC.get('guest_in'))
 
 

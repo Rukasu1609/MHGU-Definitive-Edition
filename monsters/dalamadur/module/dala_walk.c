@@ -70,6 +70,17 @@ static const uint32_t k_tail_ids[3] = {0x10888, 0x10889, 0x1088a};
 static const uint8_t k_tail_joints[3] = {140, 141, 142};
 
 static void *s_obj[2];        /* this machine's live halves with walk pieces: [0] head, [1] tail */
+
+/* Dah'ren Mohran (monsters/dahren_mohran/module/em092_walk.c, 2026-12-10): 4U's walk slots hold every walkable
+ * monster alike (0x681e44 loops over them, C), so the same hooks serve its back: its pieces go off / on with these
+ * (walk_enable_all) and its strips join the query (strip_query). Weak: a build without that package calls nothing. */
+int dah_walk_live(void) __attribute__((weak, visibility("hidden")));
+void dah_walk_enable_all(uint32_t on) __attribute__((weak, visibility("hidden")));
+int dah_walk_strip_query(const float *p, float up, float down, float *y_out, uint32_t *joint)
+    __attribute__((weak, visibility("hidden")));
+static int dah_live(void) { return dah_walk_live && dah_walk_live(); }
+static int any_walker(void) { return s_obj[0] || s_obj[1] || dah_live(); }
+static uint32_t s_q_dah;      /* the last strip_query's strip is Dah'ren's (4U's remote window: not em024 / em083) */
 #define WALKERS 4
 static struct { void *pl; uint32_t on; } s_walker[WALKERS];   /* remote hunters' 4U +0x9a8 (dala_ground_c) */
 
@@ -157,6 +168,7 @@ static void walk_enable_all(uint32_t on)
             if (h != -1) colEnable(sc, on && piece_on(set, joints, i), h);
         }
     }
+    if (dah_live() && dah_walk_enable_all) dah_walk_enable_all(on);
 }
 
 /* Push volumes (2026-10-25): left on while the hunter walks on the body, as in 4U (C): the player pass 0xbbe688 ->
@@ -226,6 +238,14 @@ static int strip_query(const float *p, float *y_out, uint32_t *bj, float *any)
             }
         }
     }
+    s_q_dah = 0;
+    float yd = 0.0f;
+    uint32_t jd = 0;
+    if (dah_live() && dah_walk_strip_query && dah_walk_strip_query(p, STEP_UP, STEP_DOWN, &yd, &jd) && yd > best) {
+        best = yd;
+        *bj = jd;
+        s_q_dah = 1;
+    }
     if (best < -1.0e29f) return 0;
     *y_out = best;
     return 1;
@@ -262,6 +282,7 @@ static int strip_query(const float *p, float *y_out, uint32_t *bj, float *any)
 #define WIN_OFF       30.0f    /* 4U 0x682224: not on the monster last frame */
 #define WIN_ON        60.0f    /* 4U 0x682218: the local player on it */
 #define WIN_REMOTE    300.0f   /* 4U 0x68221c: a remote player on em024 / em083 */
+#define WIN_REMOTE_O  120.0f   /* 4U 0x682220: a remote player on any other monster (0x68225c, Dah'ren em046) */
 #define FRAME_4U      2.0f     /* 4U's step at its 30 fps */
 #define HIST          8
 static uint32_t s_on, s_hidden;            /* the local hunter on the body (last call); pieces off for a ray */
@@ -368,7 +389,7 @@ static void ground_remote(uint32_t *regs, uint8_t *pl)
     was = s_walker[i].on;
     s_walker[i].on = 0;
     if (!strip_query(p, &h, &bj, 0) || (regs[R0] == 1 && gu.f >= h - 1.0f) ||
-        h < p[1] - (was ? WIN_REMOTE : WIN_OFF) - WIN_G * span)
+        h < p[1] - (was ? (s_q_dah ? WIN_REMOTE_O : WIN_REMOTE) : WIN_OFF) - WIN_G * span)
         return;
     if (air != 2 && h < p[1] - 30.0f) p[1] = h;
     report(regs, pl, h);
@@ -381,7 +402,7 @@ static void ground_remote(uint32_t *regs, uint8_t *pl)
 int dala_ground_pre_c(uint32_t *regs)
 {
     (void)regs;
-    if (s_obj[0] || s_obj[1]) {
+    if (any_walker()) {
         walk_enable_all(0);
         s_hidden = 1;
     }
@@ -396,7 +417,7 @@ int dala_ground_c(uint32_t *regs)
         walk_enable_all(1);
         s_hidden = 0;
     }
-    if (!s_obj[0] && !s_obj[1]) return 0;
+    if (!any_walker()) return 0;
     if (pl != walk_hunter()) {
         ground_remote(regs, pl);
         return 0;
@@ -470,6 +491,20 @@ int dala_ground_c(uint32_t *regs)
  * T = 45 deg. The ray met our pieces (back 20..45 deg, chest 35..55, flanks 60..90; S: the cause); on 4U's body its
  * camera has no such ground under the hunter. Hooks at 0x238e0's entry and its only exit 0x23938 switch the pieces
  * off for it; the exit logs the tilt while the local hunter is on the body (every 60th call, <= 80 lines). */
+/* 4U's hunter byte +0x9a8 (hunter work [+0xa29c]; C: written by the walk query 0x6822f8 / 0x682388, 1 = his height came
+ * from a walkable monster's strip, any monster: em024 / em083 / em046 alike; 0 when none): here the state dala_ground_c
+ * keeps for the 4U window, s_on for the local hunter and s_walker[].on for the remote ones (same rule: on the body and
+ * not airborne at his last ground call; G: 4U's airborne case, the window's own rule is C). 0 while no walkable body
+ * lives (stale values of an earlier quest). Read by Dah'ren Mohran's AI condition 15 (em092_slots.c, weak call). */
+int dala_walk_hunter_on(const void *pl)
+{
+    if (!pl || !any_walker()) return 0;
+    if (pl == walk_hunter()) return s_on != 0;
+    for (uint32_t i = 0; i < WALKERS; i++)
+        if (s_walker[i].pl == pl) return s_walker[i].on != 0;
+    return 0;
+}
+
 int dala_cam_begin_c(uint32_t *regs)
 {
     (void)regs;

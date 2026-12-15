@@ -31,8 +31,7 @@ Sources (C unless marked):
                m01014: 4U 0x101 {68, 8} -> GU type 1 {Bnahabra 0x101a, 8} (C: q404 "Slay 15 Bnahabra"). m10914: 4U 0x4004 "suppress its frenzy" has no GU state (no frenzy): GU's subquest of its own double Nerscylla hunt instead, type 9 {count 2} "Mount and topple
                monster twice" with GU's text (q927), a DEVIATION.
   Rewards      her own materials (items_em070_01.py, appended IDs), the other 4U items by English name in GU itemData_eng (a 4U item GU lacks is left out, logged). Reward slots 3 / 4 = GU's empty row rem_000000.
-  Supply box   village: the 4U quest's (quest4u.supp_4u), one Map at the start (map_only_start, the user 2026-11-05 and again 2026-11-06: "darf es nur eine Map sein"; C: GU's village boxes hold one), its night box's Hot Drinks become Cool Drinks: GU's Dunes is the hot day map (a DEVIATION with the stage, Monoblos' m00818).
-               Hub: the template's box and +0x58 delivery groups (4 Maps for 4 players, 4 x supplies, nothing else at the start: C).
+  Supply box   village and hub (2026-12-14, user rule "supply box as in 4U"; replaces the 2026-11-05/06 "one Map at the start" and the hub template box): the 4U quest's box, start items and deliveries with 4U's own triggers (quest4u.box_4u: questData +0x58..+0x63, zeros when 4U delivers nothing); nothing moved, no Map added (map_only_start is a check). Her quests run on the night Dunes (allocations.toml quest_maps, maps/dunes_night): 4U's Hot Drinks stay; quest4u.night_drinks turns any Cool Drink into Hot (2026-12-08); the Hot -> Cool swap is only for GU's day Dunes (none of hers).
   Spawn        the template's boss setEmMain record with 4U's area and floats, 4U 18 -> GU 5 (Monoblos' m00818: GU's Dunes = 4U's, S). +8 = GU's round = 4U's spawn byte +0xC: the second of m10914 comes after the first (GU's q927 the same).
   Frenzy       m10914's spawn byte +0xF 1: the frenzy state GU has no equivalent of (Tigerstripe's rule, the user 2026-10-20): left out, a DEVIATION, logged per quest.
 """
@@ -70,7 +69,6 @@ SUB_TEXT_TPL = 927                  # GU's own subquest of its double Nerscylla 
 #   base  (GU quest, em)  the GU boss record whose rows, difficulty, size table and stamina she takes
 #   sub   ('break', GU code) | ('slay', GU ID, 4U em, count) | ('gu', 5 bytes, GU quest whose subquest text is taken)
 #   tpl_stage the template sits on another stage (its stage byte is replaced)
-#   supp_tpl  the GU hub quest whose supply box and delivery groups replace the 4U quest's
 #   intruders {4U em: (GU ID, GU quest, boss slot)}: 4U's intruders GU has and the GU intruder record of the same rank
 #             whose rows they take (quest4u.intruders_gu); m10902's third, Tigerstripe Zamtrios (4U em 92, weight
 #             30, frenzied), is another package's: the core adds it to the built quest (allocations.toml guest_add,
@@ -82,9 +80,9 @@ QUESTS = [
     # --- 4U caravan quest: village ★10 G
     dict(k=0, num=1014, tpl=1012, tpl_stage=2, base=(1012, 0x202), sub=('slay', BNAHABRA, 68, 8)),
     # --- 4U guild quests: hub G3
-    dict(k=1, num=10902, tpl=11327, base=(11332, 0x46), supp_tpl=11327, sub=('break', 3),
+    dict(k=1, num=10902, tpl=11327, base=(11332, 0x46), sub=('break', 3),
          intruders={105: (0x11, 11313, 4), 107: (0x13, 11313, 4)}),
-    dict(k=2, num=10914, tpl=11327, base=(11332, 0x46), supp_tpl=11327, sub=('gu', bytes([9, 0, 0, 2, 0]), SUB_TEXT_TPL)),
+    dict(k=2, num=10914, tpl=11327, base=(11332, 0x46), sub=('gu', bytes([9, 0, 0, 2, 0]), SUB_TEXT_TPL)),
 ]
 _SETS = {}           # setEmMain name -> data over every quest built: one content per name, as GU's
 
@@ -173,26 +171,14 @@ def gu_items(names):
 
 
 def map_only_start(supp, map_id, m4):
-    """GU supp bytes with one Map at the start, as GU's village boxes (C: q1002, q1012, q1036 hold 1, its hub boxes 4 for
-    4 players, and 4U's hub quests m10902 / m10914 hold 4): the box's other start items go to the front of delivery group 1
-    (the first slot whose group byte is 1; slots 32.. = group 4 stay), the extra Maps go. As Monoblos' builder, plus the one Map"""
-    slots = [list(struct.unpack_from('<HBB', supp, 8 + 4 * s)) for s in range(40)]
-    g1 = [s for s in range(32) if slots[s][2]]
-    assert len(g1) == 1 and slots[g1[0]][2] == 1, ('box without a single delivery group 1', m4, g1)
-    start = [x for x in slots[:g1[0]] if x[0]]
-    maps, move = [x for x in start if x[0] == map_id], [x for x in start if x[0] != map_id]
-    assert maps, ('no Map in the start box', m4)
-    if not move and len(maps) == 1: return supp
-    rest = [x for x in slots[g1[0]:32] if x[0]]
-    if move:
-        rest[0][2] = 0
-        rest = move + rest
-        rest[0][2] = 1
-    new = maps[:1] + rest
-    assert len(new) <= 32, (m4, 'box overflow')
-    new += [[0, 0, 0]] * (32 - len(new))
-    print('%s: start box = one Map (%d extra dropped), %d item(s) moved to delivery 1' % (m4, len(maps) - 1, len(move)))
-    return supp[:8] + b''.join(struct.pack('<HBB', *x) for x in new + slots[32:])
+    """since 2026-12-14 (user rule "supply box as in 4U"): 4U's start box stays as it is (Hot Drinks etc. at the start,
+    as 4U gives them); nothing moves to delivery 1 and no Map is added. Returns the box unchanged and logs its Maps (as
+    desert_seltas' DS.map_only_start). Before: one Map at the start, the other start items moved to delivery group 1."""
+    first = next((s for s in range(32) if supp[8 + 4 * s + 3]), 32)
+    start = [struct.unpack_from('<HBB', supp, 8 + 4 * s) for s in range(first)]
+    start = [x for x in start if x[0]]
+    print('%s: 4U start box kept: %d item(s), %d Map(s)' % (m4, len(start), sum(x[1] for x in start if x[0] == map_id)))
+    return supp
 
 
 def set_name(stage, k, i):
@@ -243,25 +229,17 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
         sq = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % sub[2]))
         assert quest_data(R, sub[2])[0x29:0x2E] == sub[1], ('GU quest has another subquest', sub[2])
         sub_text = {lang: quest4u.gmd_unpack(sq['%s\\quest\\questData\\questData_%07d_%s' % (lang, sub[2], lang)][1])[1][6].decode('utf-8') for lang in quest4u.LANGS}
-    if spec.get('supp_tpl'):                # a GU hub box (4 players) with its delivery groups
-        st = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % spec['supp_tpl']))
-        sl = st['loc\\quest\\questLink\\questLink_%07d' % spec['supp_tpl']][1]
-        supp = st['quest\\supp\\' + sl[8 + 20 * 13 + 4:8 + 20 * 14].split(b'\0')[0].decode()][1]
-        sq = quest_data(R, spec['supp_tpl'])
-        assert (sq[0x12], sq[0x13], sq[0x1F]) == (qd[0x12], qd[0x13], qd[0x1F]), ('supp_tpl of another rank / kind',
-                                                                                  spec['supp_tpl'])
-        qd[0x58:0x60] = sq[0x58:0x60]
-    else:
-        supp, supp_later = quest4u.supp_4u(q4, text_4u('eng')[0], names)
-        if supp_later:
-            qd[0x58:0x60] = supp_later   # the delivery groups (quest4u.supp_4u)
-        supp = map_only_start(supp, names['Map'][0], m4)
-        ia, ib, supp = names['Hot Drink'][0], names['Cool Drink'][0], bytearray(supp)
-        hits = [s for s in range(40) if struct.unpack_from('<H', supp, 8 + 4 * s)[0] == ia]
-        for s in hits:
-            struct.pack_into('<H', supp, 8 + 4 * s, ib)
-        supp = bytes(supp)
-        print('%s: supply Hot Drink -> Cool Drink in %d slot(s)' % (m4, len(hits)))
+    # village and hub: 4U's box and its delivery triggers (quest4u.box_4u writes +0x58..+0x63, 2026-12-14)
+    supp = quest4u.box_4u(qd, q4, text_4u('eng')[0], names)
+    supp = map_only_start(supp, names['Map'][0], m4)        # since 2026-12-14 a check: the box stays 4U's
+    ia, ib, supp = names['Hot Drink'][0], names['Cool Drink'][0], bytearray(supp)
+    hits = [s for s in range(40) if struct.unpack_from('<H', supp, 8 + 4 * s)[0] == ia] \
+        if not quest4u.night_quest(qid) else []   # the night Dunes keep 4U's Hot Drinks (2026-12-08)
+    for s in hits:
+        struct.pack_into('<H', supp, 8 + 4 * s, ib)
+    supp = bytes(supp)
+    print('%s: supply Hot Drink -> Cool Drink in %d slot(s)' % (m4, len(hits)))
+    supp = quest4u.night_drinks(R, qid, supp)   # 1062 / 11370 / 11371 on the night Dunes (quest4u.night_drinks)
 
     # boss records: hers = the stand-in, the computed rows
     b = boss_record(base_qd, spec['base'][1])

@@ -344,20 +344,21 @@ typedef void (*efx_set_rot_t)(void *xf, const float *rot);
 static const struct {
     uint16_t id, flags;                         /* the 4U record's id and MEF flags */
     uint8_t joint;
+    uint8_t gu;                                 /* 1: 4U common dust qe006, GU's twin GU_DUST_BASE + id on GU's maps */
     float off[3], rot[3];                       /* its offset and rotation (degrees) */
 } k_gjoint[] = {
-    {0, 0x226, 40, {-100.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
-    {1, 0x226, 13, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
-    {2, 0x226, 9, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
-    {3, 0x226, 201, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
-    {4, 0x226, 201, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
-    {11, 0x226, 90, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
-    {12, 0x226, 80, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
-    {14, 0x2a6, 143, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
-    {23, 0x226, 50, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
-    {24, 0x226, 40, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
-    {3029, 0x226, 2, {0.0f, 0.0f, 360.0f}, {0.0f, 0.0f, 0.0f}},
-    {3030, 0x226, 1, {1.0f, 0.0f, 130.0f}, {10.0f, 0.0f, 0.0f}},
+    {0, 0x226, 40, 1, {-100.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
+    {1, 0x226, 13, 1, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
+    {2, 0x226, 9, 1, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
+    {3, 0x226, 201, 1, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
+    {4, 0x226, 201, 1, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
+    {11, 0x226, 90, 1, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
+    {12, 0x226, 80, 1, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
+    {14, 0x2a6, 143, 0, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
+    {23, 0x226, 50, 1, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
+    {24, 0x226, 40, 1, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}},
+    {3029, 0x226, 2, 0, {0.0f, 0.0f, 360.0f}, {0.0f, 0.0f, 0.0f}},
+    {3030, 0x226, 1, 0, {1.0f, 0.0f, 130.0f}, {10.0f, 0.0f, 0.0f}},
 };
 
 static struct {
@@ -409,12 +410,41 @@ void em057_01_ground_fx_frame(void *self)
     }
 }
 
+/* Issue #86 (his dust on snow Arena-brown; build_em057_01_arc.py GU_DUST has the survey): on GU's own maps of his
+ * quests the qe006 rows (column gu) post GU Zinogre's own common dust, list-1 records GU_DUST_BASE + id (GU em057_00c's
+ * record of the same role, world tail), and on the Frozen Seaway the plain set becomes GU's white one, as Tidal
+ * Najarala's gu_set (em068_01_fx.c; GU's sets by element ground word: 0x22 plain ... 0x100 white; how GU picks one for
+ * its own -1 records is not found, G). 4U draws the plain set there too (C) in the stage's soil colour, which the arc
+ * can bake only once (the Arena's). Heaven's Mount (24 = 4U m05 geometry) keeps 4U's records. A DEVIATION (GU's look).
+ * Local only: every machine posts its own copy's effects. */
+#define GU_DUST_BASE 4000u                      /* build_em057_01_arc.py GU_DUST_BASE */
+#define SET_PLAIN    3u                         /* sz_ground_flags(0) */
+#define SET_SNOW     0x100u                     /* GU's white elements of cm202 (Tidal em068_01_fx.c) */
+#define STAGE_SEAWAY 14u
+#define STAGE_HOLLOW 12u
+#define STAGE_ARENA  9u
+
+static int gu_dust_stage(uint32_t s)
+{
+    return s == STAGE_SEAWAY || s == STAGE_HOLLOW || s == STAGE_ARENA;
+}
+
 static void *gjoint_post(void *self, uint32_t list, uint32_t row, uint32_t ground)
 {
+    static uint32_t s_lines;
     float p[4], r[4];
     void *eff;
+    uint32_t id = k_gjoint[row].id, stage = FIELD(uint8_t, self, EN_STAGE);
+    if (k_gjoint[row].gu && gu_dust_stage(stage)) {
+        id += GU_DUST_BASE;
+        if (stage == STAGE_SEAWAY && ground == SET_PLAIN) ground = SET_SNOW;
+        if (s_lines < 12u) {
+            s_lines++;
+            logf("szport: em057_01 GU dust %u for %u on stage %u, set %x", id, k_gjoint[row].id, stage, ground);
+        }
+    }
     gjoint_place(self, row, p, r);
-    eff = efx_point(self, list, k_gjoint[row].id, p, r, ground);
+    eff = efx_point(self, list, id, p, r, ground);
     for (uint32_t i = 0; eff && i < sizeof s_gjoint / sizeof s_gjoint[0]; i++) {
         if (s_gjoint[i].self && sz_efx_alive(s_gjoint[i].eff)) continue;
         s_gjoint[i].self = self;
@@ -424,6 +454,8 @@ static void *gjoint_post(void *self, uint32_t list, uint32_t row, uint32_t groun
     }
     return eff;
 }
+
+int dlx_psl_c(uint32_t *regs);   /* monsters/delex/module/ems049_fx.c */
 
 int em057_01_psl_c(uint32_t *regs)
 {
@@ -437,9 +469,14 @@ int em057_01_psl_c(uint32_t *regs)
         if (id >= 46 && id <= 48 && s_n++ < 12) logf("apex: rajang PSL post effect %u (list %u)", id, regs[R1]);
     }
 #endif
+    if (dlx_psl_c(regs)) return 1;   /* a Delex's sand effects (monsters/delex ems049_fx.c; a site has one hook): 1 only
+                                        for a Delex ground record, nothing of Stygian's changes */
     if (!self || !req || FIELD(uint16_t, self, EN_ID) != STYGIAN_ZINOGRE_EM_ID) return 0;
     /* PSL entry data = {u32 mask, u16 ids[32], u32 kinds[32], ..} (tools/efl4u2gu.py build_psl), slot = regs[3] */
     const uint8_t *ent = (const uint8_t *)regs[2];
+    /* kind 3 = PEL c (GU's common effects, 0x70028 dispatches by the slot's kind word, C): GU's own, untouched (his PSLs
+     * hold kind 4 only today; a GU common id 0 / 1 would otherwise match k_gjoint's 4U ids 0 / 1) */
+    if (ent && regs[3] < 32 && FIELD(uint32_t, ent, 0x44 + 4 * regs[3]) != 4) return 0;
     uint32_t id = ent && regs[3] < 32 ? FIELD(uint16_t, ent, 4 + 2 * regs[3]) : 0, b0 = mef_b0(id);
     if (b0 && FIELD(uint8_t, self, EN_MOVECLASS) != b0) {
         regs[R0] = 0;                                   /* no effect, GU's own "no record" result */
