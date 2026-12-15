@@ -59,5 +59,11 @@ What a 3U port starts from. Every line is marked: (C) confirmed on the EUR ROM, 
   either word order).
 - (S) So the files carry Capcom's encryption with the original server key, which goshawk does not have and which is
   not published (mhef and mhff cover 4U only). Without that key the server copies stay closed.
-- (S) The game keeps the quests it downloaded (0x2c9db8 hands the plain quest to a listener, not traced further):
-  a 3DS extdata backup of 3U (Checkpoint) is the way to the event quests, as for 4U.
+- (C) The game keeps the quests it downloaded in its extdata, decrypted. A 2017 EU extdata backup (`dump/3u/extdata/`:
+  card1..3, cardbox, cec, phrase1..3, quest1..4, system) holds all 38 EU event quests in plain `QTDS` form:
+  `questN` = a 0x28-byte header, then slots of 0x2010 bytes (0x2000 of the downloaded buffer, then its file name,
+  NUL-padded to 0x10); quest1 holds 20, quest2 8, quest3 none, quest4 10. Names, lengths and the big-endian size
+  footer equal goshawk's server copies, and their texts have the ROM quests' layout (five language texts).
+- (S) The game changes the quest after its SHA-1 check: no stored copy matches its own SHA-1, and no single
+  changed byte explains it, so some fields (more than one byte) are rewritten before saving. Compare with the ROM
+  quests' fields before relying on any flag-like field of a DLC quest.

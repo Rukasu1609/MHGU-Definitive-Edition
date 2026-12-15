@@ -181,6 +181,7 @@ Code study (reverse engineering)
   3u/ghidra/            headless Ghidra project of 3U (tools/ghidra_names.py project; no names applied yet)
   3u/save/              a completed 3U save (system, user1, user2): no quest files in it, records only
   3u/dlc/               3U EU DLC quests + menu texts as the server sent them (encrypted; notes/3u-formats.md)
+  3u/extdata/           3U EU extdata backup: the 38 event quests, decrypted (quest1..4; notes/3u-formats.md)
   gu/ghidra/ gu/decomp/ headless Ghidra project of MHGU main + decompiled C output
   mhf/ghidra/ mhf/decomp/  same for the MHF game DLL
   apimap*.pkl apimap_match.txt apimap_table.md apialign*.txt monster_fn_pairs.pkl
