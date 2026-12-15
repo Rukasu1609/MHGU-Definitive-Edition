@@ -47,7 +47,17 @@ What a 3U port starts from. Every line is marked: (C) confirmed on the EUR ROM, 
 - (S) Downloaded (event) quests live in the game's extdata, as in 4U (`tools/extdata4u.py`), not in the save.
 - (C) The EU DLC as Capcom's server sent it, preserved by github.com/GrenderG/goshawk (`files/3ds/mh3gu_eu/`): 38
   quests (`q_20102..q_20324`, `q_61000..q_61009`) and the DLC menu texts in five languages, kept in `dump/3u/dlc/`.
-- (C) The quest files are encrypted: every one starts with the same 4 bytes (ECB), and their last u32 (big-endian)
-  is a size that the rest, padded to 8 bytes, holds. 4U's DLC layout (Blowfish over byte-swapped words, SHA-1 of the
-  body before the size footer; mhef DLCCipher, where 4U's server login key is the file key) with 3U's server login
-  key gives no valid SHA-1 and random bytes; no NUL-terminated string of the 3U exe works either. The cipher is open.
+- (C) The quest and text files are encrypted with 4U's DLC scheme, traced in the 3U code: the download handler
+  0x23929c (HTTP 200) takes the last u32 (big-endian) as the plain size, checks it against the length padded to 8,
+  sets the Blowfish key from its object's +0x4a0 (0x9383a4: a NUL-terminated string) and runs the key schedule
+  (0x93818c: standard P / S tables at 0xc9f404 / 0xc9f44c), decrypts in place (0xa3b880: 8-byte blocks of
+  little-endian u32 words, standard Blowfish decryption 0xa3ad54), then compares the last 20 bytes with the SHA-1
+  of the rest (0xa3ab90 / 0xa3b64c: standard SHA-1, its IV and round constants stored XOR-ed with a word).
+- (C) The key is the one the DLC server's login answer carries: 0x238fe0 copies it (u16 big-endian length, at most
+  56 bytes) into +0x4a0; nothing else writes it (0x239a34 clears it). goshawk's login answer has the same layout.
+- (C) goshawk's 3U key decrypts none of the 393 files (every size footer fits, no SHA-1 matches, both directions,
+  either word order).
+- (S) So the files carry Capcom's encryption with the original server key, which goshawk does not have and which is
+  not published (mhef and mhff cover 4U only). Without that key the server copies stay closed.
+- (S) The game keeps the quests it downloaded (0x2c9db8 hands the plain quest to a listener, not traced further):
+  a 3DS extdata backup of 3U (Checkpoint) is the way to the event quests, as for 4U.
