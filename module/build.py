@@ -3,7 +3,8 @@
   build.py            build into module/out/
   build.py install    also install into the Ryujinx mod folder: exefs/, every data file (monsters', shared packages')
                       (romfs/nativeNX/mhgu_de/<name>.bin, always) and the monsters' assets (romfs/...); PORT_ASSETS =
-                      comma-separated packages whose assets to install (default: all, "none" = none)
+                      comma-separated packages whose assets to install (default: all, every package of the
+                      repo: monsters, maps, shared, bundles; "none" = none)
 
 Hooks: (name, main offset of the hooked instruction). The two instructions at the site
 are moved into the trampoline, so they must not be pc-relative or branches (checked).
@@ -1837,7 +1838,8 @@ def install():
     for name in ui_icons.FILES + se4u.FILES + title.FILES:
         shutil.copy(os.path.join(OUT, name), os.path.join(dst, 'nativeNX', 'mhgu_de'))
     sel = os.environ.get('PORT_ASSETS', 'all')          # package names (an entry name selects its package; a monster
-    names = alloc.packages() if sel == 'all' else [] if sel == 'none' else \
+    names = alloc.packages() + paths.maps() + paths.shared() + paths.bundles() if sel == 'all' else \
+        [] if sel == 'none' else \
         list(dict.fromkeys(paths.package(n) for n in sel.split(',')))   # brings the maps it requires)
     names = list(dict.fromkeys(r for n in names for r in paths.requires(n) + [n]))
     owner = {}
