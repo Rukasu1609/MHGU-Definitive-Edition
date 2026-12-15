@@ -54,7 +54,7 @@ from romfs import RomFS             # noqa: E402
 ALLOC = alloc.monster('shrouded_nerscylla')
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x146; Nerscylla 0x46, swapped at spawn
 EM_4U = 96
-Q4U_DIR = os.path.join(ROOT, 'dump/romfs/loc/data')
+Q4U_DIR = os.path.join(ROOT, 'dump/4u/romfs/loc/data')
 STAGE_GU = {18: 5}                  # 4U night Dunes -> GU Dunes (Monoblos' STAGE_GU; GU has no night Dunes)
 ICON = alloc.board_byte(ALLOC['ui_icon'])   # board icon: her cell (module/icons.c; 4U +0xE8 = 106)
 REM_EMPTY = struct.pack('<fI', 1.0, 1) + bytes(176)     # GU's rem_000000 (184 B, no group; C: q10706)

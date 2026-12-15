@@ -8,7 +8,7 @@
 
 Pattern: Dah'ren Mohran's build_em092_arc.py (a 4U monster GU lacks, data on a GU donor class). C = read in code /
 data, S = strong, G = guess.
-  own (4U em062, dump/romfs/data/em062.arc, C: one MOD + MRL + BM texture, LMT banks 0 / 2 / 3, MEF em062_0, sound
+  own (4U em062, dump/4u/romfs/data/em062.arc, C: one MOD + MRL + BM texture, LMT banks 0 / 2 / 3, MEF em062_0, sound
   call / bank / request + 31 waves, the AI table em062_cmd; its emd / etd are em_data.arc's):
       mod\\ems049_00 (MOD + MRL + textures, Dah'ren's model()), mot\\ems049_00_0 / 2 / 3 (4U LMT 67, unchanged)
       XFS            the donor's states, every model group visible (4U em062 has no visibility rows: emd +0x88 = 0, C)
@@ -61,7 +61,7 @@ EM = 0x31                                           # allocations.toml [[monster
 GU = 'ems%03d_00' % EM
 P = 'enemy\\ems%03d\\%s\\' % (EM, GU)
 P4 = 'enemy\\%s\\' % EM4
-SRC = os.path.join(ROOT, 'dump/romfs/data/%s.arc' % EM4)
+SRC = os.path.join(ROOT, 'dump/4u/romfs/data/%s.arc' % EM4)
 DONOR, DONOR_INDEX, DONOR_4U = 'ems044_00', 100, 'em072'   # Zamite; GU's conversion of 4U em072 (bodydata equal, C)
 BANKS = (0, 2, 3)
 T = DM.T

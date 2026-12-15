@@ -160,7 +160,7 @@ models / sounds through weapon4u2gu.py / wsnd4u2gu.py, as Gogmazios (gear_weapon
 Full 4U set: Dalamadur: Advanced: Speartip Menace (Hub 7, ROM m10709), Advanced: Here to Eternity (Hub 7, HR100, ROM
 m10721), Pillar of Strength (event 7, m60131), The Speartip's King (event G3, m60209: the regular G Dalamadur = source
 of the "+" items); Shah: Advanced: Eternal Emperor (G3, 5th Aged Text, ROM m11030), The Crimson Shah (event G3,
-m60213). Event quests come from the 4U DLC extdata (dump/extdata_4u, decrypted: quest1 / quest2, checksums OK, same
+m60213). Event quests come from the 4U DLC extdata (dump/4u/extdata_4u, decrypted: quest1 / quest2, checksums OK, same
 'v005' format). Their rank byte +0xC3 reads 0 (event): stars from the wiki until the field is found.
 
 Rank rule: faithful = 4U's ranks, a real High Rank quest and a real G-rank quest; HR drops forced into a G quest are

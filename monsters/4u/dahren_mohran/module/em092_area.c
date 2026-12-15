@@ -2,7 +2,7 @@
  * 2026-12-10 night (user test 4: from 00:18:44 he stood in 0/7 for the rest of the quest). Marks: C = read in code /
  * data, S = strong, G = guess.
  *
- * 4U (dump/mh4u.asm, C unless marked; the AI table side is in tools/build_em092_arc.py area_moves):
+ * 4U (dump/4u/mh4u.asm, C unless marked; the AI table side is in tools/build_em092_arc.py area_moves):
  *   The fight timeline g0 s1 ends in state 0x7b; its else body is `03 01 02` + `06 ff 00`.
  *   - op 3 kind 1 (0x9361e4 -> 0x936264): W+0x202 (destination) = 2, W+0x201 (next area) = 0x947658(this, area, 2) = 2
  *     (one hop: areas 1 and 2 only). Its tail 0x9363d8 touches W+0x1f2 only.

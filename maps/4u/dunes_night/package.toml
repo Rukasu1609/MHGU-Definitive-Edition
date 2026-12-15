@@ -144,7 +144,7 @@ eat = [10]
 sleep = [3]                # in 3 (0x93e0ac r1), eat in 10 (0x942358 r1) (C, monsters/4u/brute_tigrex/tools/
 eat = [10]                 # build_em032_01_arc.py)
 
-[monsters_4u]              # each [routes] monster's 4U data class (dump/romfs/data/emNNN.arc; = tools/frenzy_arc.py
+[monsters_4u]              # each [routes] monster's 4U data class (dump/4u/romfs/data/emNNN.arc; = tools/frenzy_arc.py
                            # SPECIES): tools/routes4u.py reads its stage-18 area table, stay timers and routing, and
                            # tools/leave4u.py its own exit / entry points (MAP_ALIASES)
 em001_00 = "em001"         # Rathian

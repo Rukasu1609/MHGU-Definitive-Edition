@@ -3,7 +3,7 @@
 The frenzy / Apex engine is core code (module/frenzy.c); the 29 GU-native frenzy arcs and the frenzy quests ship in
 the optional "frenzy" package (shared/4u/frenzy), the Apex monsters and quests in the "apex" package (monsters/4u/apex).
 Wystones and the Apex design details: notes/apex-wystones.md. Facts are read in code or data unless marked
-"inferred" (strong) or "not verified". Addresses: 4U = MH4U v1.1 (dump/exefs_v11/mem.bin, base 0x100000), GU = MHGU
+"inferred" (strong) or "not verified". Addresses: 4U = MH4U v1.1 (dump/4u/exefs_v11/mem.bin, base 0x100000), GU = MHGU
 v1.4 main offsets. W = the 4U enemy work struct `[enemy + 0xe28]`; GU rec = the GU enemy record (module/game.h).
 Timers count frames at 60 fps.
 

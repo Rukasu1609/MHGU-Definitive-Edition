@@ -25,7 +25,7 @@ SPEC = dict(
     gu_dir=BS.join(['enemy', 'em032', 'em032_00', 'mod', '']),
     gu_models=('em032_00', 'em032_00_tail'),
     gu_maps={'em032_00_BM': ('XfB_N__E_m00_body', 'XfB__m02_eye', 'XfBAN__E1__m50_wing')},
-    u4_arc=os.path.join(ROOT, 'dump', 'romfs', 'data', 'em080.arc'),
+    u4_arc=os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em080.arc'),
     u4_models=(BS.join(['enemy', 'em080', 'mod', 'em080']), BS.join(['enemy', 'em080', 'mod', 'em080_tail'])),
     mat_4u={'XfB_N__E_m00_body': ('XfB_N__E_m00_body', 'XfB_N__E0__m00_tail'),
             'XfB__m02_eye': ('XfB__m02_eye',),

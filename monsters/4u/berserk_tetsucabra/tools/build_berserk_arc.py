@@ -163,7 +163,7 @@ class E:
         c = s.c
         s.alloc = alloc.monster(name)
         s.fid_base, s.fid_last = s.alloc['file_ids']
-        s.src4u = os.path.join(ROOT, 'dump/romfs/data/%s.arc' % c['em4u'])
+        s.src4u = os.path.join(ROOT, 'dump/4u/romfs/data/%s.arc' % c['em4u'])
         s.gu_arc = '/nativeNX/arc/enemy/%s.arc' % c['gu']
         s.out_arc = os.path.join(MON, 'romfs/nativeNX/arc/enemy/%s.arc' % c['ours'])
         s.out_json = os.path.join(HERE, '%s_manifest.json' % c['ours'])
@@ -216,7 +216,7 @@ def sharp_body(rom, t4, notes):
     import recolour_gu
     from PIL import Image
     g = tex.decode(gu_body_tex(rom, GU_BODY_BM))
-    S21 = {(p, t): d for p, t, d in arcpack.read(open(os.path.join(ROOT, 'dump/romfs/data/em021.arc'), 'rb').read())[1]}
+    S21 = {(p, t): d for p, t, d in arcpack.read(open(os.path.join(ROOT, 'dump/4u/romfs/data/em021.arc'), 'rb').read())[1]}
     t21 = tex.decode(S21[('enemy\\em021\\mod\\em021_01_BM', T['TEX'])])
     gl = np.asarray(Image.fromarray(np.ascontiguousarray(g[..., :3])).convert('L').resize(t21.shape[1::-1], Image.BILINEAR), np.float64)
     r = float(np.corrcoef(gl.ravel(), recolour_gu.luma(t21.astype(np.float64)).ravel())[0, 1])
@@ -235,7 +235,7 @@ def check_body_atlas(S):
         x = x - x.mean(); y = y - y.mean()
         return float((x * y).sum() / np.sqrt((x * x).sum() * (y * y).sum()))
     a = tex.decode(S[('enemy\\em091\\mod\\em091_01_NM_MIRROR', T['TEX'])]).astype(np.float32)
-    S21 = {(p, t): d for p, t, d in arcpack.read(open(os.path.join(ROOT, 'dump/romfs/data/em021.arc'), 'rb').read())[1]}
+    S21 = {(p, t): d for p, t, d in arcpack.read(open(os.path.join(ROOT, 'dump/4u/romfs/data/em021.arc'), 'rb').read())[1]}
     b = tex.decode(S21[('enemy\\em021\\mod\\em021_01_NM_MIRROR', T['TEX'])]).astype(np.float32)
     r = [corr(a[..., c], b[..., c]) for c in range(4)]
     assert min(r[:3]) >= 0.98 and r[3] >= 0.95, ('its normal map is not the Tetsucabra\'s', r)
@@ -502,7 +502,7 @@ def area_soil(notes):
     """RGBA area colour for the effects: the per-channel median of the 4U hunting areas' area_color_soil of its two quest maps, the Sunken Hollow
     (m02, 11141) and the Volcanic Hollow (m15, its 11254 runs on GU's map 12, the same map), areas 1..10 each (Black Gravios' volcano_soil, the Desert Seltas'
     dunes_soil): GU bakes one colour per file, so each map gets the median of both (a DEVIATION)"""
-    m19 = os.path.join(ROOT, 'dump/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
+    m19 = os.path.join(ROOT, 'dump/4u/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
     ref = open(m19, 'rb').read()
     names = re.findall(rb'[ -~]{4,}', ref)
     n, _ = ctr.main_ncch(efl4u2gu.ROM_4U)

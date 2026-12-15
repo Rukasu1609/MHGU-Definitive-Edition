@@ -117,7 +117,7 @@ from romfs import RomFS             # noqa: E402
 
 DS, DSQ = alloc.monster('desert_seltas'), alloc.monster('desert_seltas_queen')
 ALT, ALT_QUEST = DS['standin_alt']  # 0x45 names Desert Seltas in 11140 (a real Seltas is in it)
-Q4U_DIR = os.path.join(ROOT, 'dump/romfs/loc/data')
+Q4U_DIR = os.path.join(ROOT, 'dump/4u/romfs/loc/data')
 STAGE_GU = {17: 5, 18: 5, 1: 11}    # 4U Dunes (day, night) -> GU Dunes; 4U Ancestral Steppe -> GU's
 # 4U em -> (GU ID the boss record names, GU ID at spawn): theirs are stand-ins, swapped by the core
 GU_OF = {94: (DS['standin_id'], DS['em_id']), 95: (DSQ['standin_id'], DSQ['em_id']), 25: (0x4c, 0x4c), 105: (0x11, 0x11),

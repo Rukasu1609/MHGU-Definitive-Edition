@@ -64,8 +64,8 @@ import alloc, arcpack, emdata4u, frenzy_arc, lmt, mod as modlib, mrl, portdata, 
 NAME = 'azure_rathalos'
 ALLOC = alloc.monster(NAME)
 FILE_ID_BASE, FILE_ID_LAST = ALLOC['file_ids']      # IDs served by the module (allocations.toml)
-SRC_4U = os.path.join(ROOT, 'dump/romfs/data/em004.arc')
-SRC_4U_PARENT = os.path.join(ROOT, 'dump/romfs/data/em002.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em004.arc')
+SRC_4U_PARENT = os.path.join(ROOT, 'dump/4u/romfs/data/em002.arc')
 GU_ARC = '/nativeNX/arc/enemy/em002_00.arc'
 OUT_ARC = os.path.join(MON, 'romfs/nativeNX/arc/enemy/em002_01.arc')
 OUT_JSON = os.path.join(HERE, 'em002_01_manifest.json')

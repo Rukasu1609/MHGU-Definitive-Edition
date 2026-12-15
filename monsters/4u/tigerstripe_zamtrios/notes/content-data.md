@@ -1,7 +1,7 @@
 # Tigerstripe Zamtrios: MH4U content data for Phase 4 (static study)
 
-Source: 4U v1.1 EUR exe `dump/exefs_v11/mem.bin` (address A = file offset A - 0x100000), 4U RomFS text
-(`dump/romfs/<lang>/data/core_common.arc`, lmd), quests `dump/romfs/loc/data/quest01.arc`. GU side: MHGU_Editor
+Source: 4U v1.1 EUR exe `dump/4u/exefs_v11/mem.bin` (address A = file offset A - 0x100000), 4U RomFS text
+(`dump/4u/romfs/<lang>/data/core_common.arc`, lmd), quests `dump/4u/romfs/loc/data/quest01.arc`. GU side: MHGU_Editor
 `scratch/base_romfs.bin` (resident.arc, resident_eng.arc, blacksmith.arc, result.arc). Scripts: `dump/scratch/tigerstripe-session/content/t*.py` (local archive).
 Facts are read in code or data unless marked "inferred" (strong reading, not proven) or "guess". "GU id" = GU item / tree / weapon found by identical English name.
 TS materials -> GU slots (allocations.toml order, inferred): 1357 -> 2986, 1358 -> 2987, 1359 -> 2988, 1360 -> 2989, 1361 -> 2990.

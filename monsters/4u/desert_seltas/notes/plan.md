@@ -2,7 +2,7 @@
 
 One package (`monsters/4u/desert_seltas`), two allocations.toml entries (`desert_seltas`, `desert_seltas_queen`), as
 Dalamadur and Shah Dalamadur: the Queen's 4U quests always bring her Desert Seltas. 4U addresses: the v1.1 exe
-(dump/exefs_v11). Facts are read in code or data unless marked "inferred" (strong reading, not proven) or "guess".
+(dump/4u/exefs_v11). Facts are read in code or data unless marked "inferred" (strong reading, not proven) or "guess".
 Current version 0.1.21 (core 3.0.0); version list at the end.
 
 2026-12-14 supply box as in 4U (0.1.27, user rule; not played): all six quests (village 1068 and the hubs 11138 /

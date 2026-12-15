@@ -31,7 +31,7 @@ SPEC = dict(
     gu_dir=BS.join(['enemy', 'em001', 'em001_00', 'mod', '']),
     gu_models=('em001_00', 'em001_00_tail'),
     gu_maps={'em001_00_BM': (BODY, WING_L, WING_R, EYE)},
-    u4_arc=os.path.join(ROOT, 'dump', 'romfs', 'data', 'em003.arc'),
+    u4_arc=os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em003.arc'),
     u4_models=(BS.join(['enemy', 'em003', 'mod', 'em003']), BS.join(['enemy', 'em003', 'mod', 'em003_tail'])),
     # GU material -> her 4U materials: any of them (GU moved meshes between materials when it merged 4U's two maps
     # into one: GU's body material holds the head, which 4U draws with the wing material on em003_02_BM; GU's tail

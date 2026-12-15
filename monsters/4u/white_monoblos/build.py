@@ -5,7 +5,7 @@ published).
 
 Outputs (monsters/4u/white_monoblos/): romfs/ (converted RomFS = its assets package), gen/white_monoblos.bin (its data
 file, packed from the gen/*.sec sections, tools/portdata.py), tools/em007_05_manifest.json.
-Inputs: dump/romfs (4U em102.arc, em_data.arc, quest01.arc, the 4U gear arcs), the GU RomFS / main of tools/paths.py
+Inputs: dump/4u/romfs (4U em102.arc, em_data.arc, quest01.arc, the 4U gear arcs), the GU RomFS / main of tools/paths.py
 (the .venv runs the dt step) and Monoblos' built arc + manifest (python3 monsters/4u/monoblos/build.py dt arc first:
 his shared files, tools/build_em007_05_arc.py). Work files in dump/converted/em102/. One line per step on stdout, the
 step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).

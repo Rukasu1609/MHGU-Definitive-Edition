@@ -64,7 +64,7 @@ ALLOC = alloc.monster('black_gravios')
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x105; Gravios 0x5, swapped at spawn
 ALT_ID = ALLOC['standin_alt'][0]                         # Basarios 0x4: names him where a real Gravios fights too
 EM_4U = 41
-Q4U_DIR = os.path.join(ROOT, 'dump/romfs/loc/data')
+Q4U_DIR = os.path.join(ROOT, 'dump/4u/romfs/loc/data')
 STAGE_GU = {15: 12, 3: 13}          # 4U Volcanic Hollow / Primal Forest -> GU stage (S: Stygian's vote over GU quest
                                     # texts, monsters/4u/stygian_zinogre/notes/phase1-assets.md; GU em005_00's area data
                                     # covers maps 7 8 12 13 24)

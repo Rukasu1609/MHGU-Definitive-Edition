@@ -54,11 +54,11 @@ import build_heavens_mount as hm                     # noqa: E402  (generic stag
 
 A4, S4 = 2, 'm02'                                    # 4U stage
 N4 = 11                                              # 4U areas (0xe087b4[2])
-U4 = os.path.join(ROOT, 'dump', 'm02_unpacked')      # 4U loc/data/m02*.arc unpacked (done here when missing)
+U4 = os.path.join(ROOT, 'dump', '4u', 'm02_unpacked')      # 4U loc/data/m02*.arc unpacked (done here when missing)
 U4_ARCS = (S4,) + tuple('%sa%02d' % (S4, a) for a in range(N4))
-STR4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'str_map', S4)
-JINGLE4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'stage', 'wav', 'bgm_map_%s.mca' % S4[1:])
-THEME4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'stage', 'wav', 'bgm_stage_%s.mca' % S4[1:])
+STR4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'str_map', S4)
+JINGLE4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'stage', 'wav', 'bgm_map_%s.mca' % S4[1:])
+THEME4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'stage', 'wav', 'bgm_stage_%s.mca' % S4[1:])
 T_STQ4U = 0x3a6a5a4d                                 # 4U STRQ (str_m02, bgm_st_02 in m02.arc)
 REPORT = os.path.join(ROOT, 'dump', 'converted', 'sunken_hollow', 'sunken_hollow_report.json')
 PKGT = paths.package_toml('sunken_hollow')
@@ -212,13 +212,13 @@ MAP_INFO_HEAD, MAP_INFO_BLOCK = 12, 86      # 'MTD\0', u32, u32 28, then one 86-
 
 def unpack_4u():
     """4U arcs -> U4/<arc>/<path>.<type> (tools/arcpack.py unpack layout, read by stage4u2gu.u4_find)"""
-    src = os.path.join(ROOT, 'dump', 'romfs', 'loc', 'data')
+    src = os.path.join(ROOT, 'dump', '4u', 'romfs', 'loc', 'data')
     if not all(os.path.exists(os.path.join(src, a + '.arc')) for a in U4_ARCS) or not os.path.exists(JINGLE4U) or \
             not os.path.exists(THEME4U):
         import subprocess
         subprocess.run([sys.executable, '-I', '-B', os.path.join(ROOT, 'tools', 'ctr.py'), 'x', paths.ROM_4U,
                         r'^/(loc/data/%s|sound/bgm/str_map/%s/|sound/bgm/stage/wav/bgm_(map|stage)_%s\.)' % (S4, S4, S4[1:]),
-                        os.path.join(ROOT, 'dump', 'romfs')], check=True)
+                        os.path.join(ROOT, 'dump', '4u', 'romfs')], check=True)
     for a in U4_ARCS:
         out = os.path.join(U4, a)
         if os.path.exists(os.path.join(out, '_order.txt')): continue

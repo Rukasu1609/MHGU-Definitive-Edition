@@ -64,11 +64,11 @@ that monster's module code.
 ## 2. Inputs and environment
 | what | where |
 |---|---|
-| 4U ROM | `dump/base/*.3ds`; `tools/ctr.py ls/x` extracts RomFS paths; listing in `dump/base_list.txt` |
-| 4U extracted | `dump/romfs/<lang>/data`, monster arcs `/data/emNNN.arc`, data `/data/em_data.arc` (emd + etd) |
-| 3U ROM | `dump/3u/base/*.3ds` (EUR, no update exists); extracted RomFS `dump/3u/romfs/` (`arc/enemy/emNNN.arc`, `arc/stage`, `quest/`, `sound/`); formats vs 4U: `notes/3u-formats.md` |
-| 3U code | `dump/3u/exefs/mem.bin` (flat from 0x100000), disassembly `dump/3u/mh3u.asm`; `tools/dis4u.py --3u ADDR [N]`; Ghidra `dump/3u/ghidra` (no names applied yet) |
-| 4U code | `dump/exefs_v11/mem.bin` (flat from 0x100000), disassembly `dump/mh4u.asm`; `tools/dis4u.py ADDR [N]`, `-f ADDR` (its function-start heuristic is sometimes wrong: walk back to the `push {.., lr}`) |
+| 4U ROM | `dump/4u/base/*.3ds`; `tools/ctr.py ls/x` extracts RomFS paths; listing in `dump/4u/base_list.txt` |
+| 4U extracted | `dump/4u/romfs/<lang>/data`, monster arcs `/data/emNNN.arc`, data `/data/em_data.arc` (emd + etd) |
+| 3U ROM | `dump/3u/3ds/base/*.3ds` (EUR, no update exists); extracted RomFS `dump/3u/3ds/romfs/` (`arc/enemy/emNNN.arc`, `arc/stage`, `quest/`, `sound/`); formats vs 4U: `notes/3u-formats.md` |
+| 3U code | `dump/3u/3ds/exefs/mem.bin` (flat from 0x100000), disassembly `dump/3u/3ds/mh3u.asm`; `tools/dis4u.py --3u ADDR [N]`; Ghidra `dump/3u/3ds/ghidra` (no names applied yet) |
+| 4U code | `dump/4u/exefs_v11/mem.bin` (flat from 0x100000), disassembly `dump/4u/mh4u.asm`; `tools/dis4u.py ADDR [N]`, `-f ADDR` (its function-start heuristic is sometimes wrong: walk back to the `push {.., lr}`) |
 | GU code | `dump/gu_main/main.asm` (rg `^ +ADDR:`), `mem.bin` (`tools/setup.py gu_code`), `tools/gulib/asm.py` (asm.u32, asm.INS); `tools/gu.py` (pc-relative resolver) |
 | GU RomFS | `dump/gu_romfs/` (v1.4: Ryujinx Extract Data > RomFS; read through `tools/gulib/romfs.py`) |
 | pairings | `dump/monster_fn_pairs.pkl` (1075 4U -> GU function pairs, 4U 0x6dd000..0x911b38), `dump/apimap.pkl`, `dump/apimap2.pkl` |
@@ -125,7 +125,7 @@ pairs where possible (tools/dt_vote.py, dt_map.py, snd4u2gu.py selftest), then a
 ## 4. Pipeline, in order
 ### Phase 0: identify (do not guess)
 - The 4U em number. For Dalamadur it is NOT recorded anywhere in this repo yet. Find it from 4U data: the boss id of
-  its 4U quests (quest arcs, see how `dump/q4u_m19/` was found in notes/port-checklist.md "Demolisher") or the 4U
+  its 4U quests (quest arcs, see how `dump/4u/q4u_m19/` was found in notes/port-checklist.md "Demolisher") or the 4U
   monster-name table. 4U em numbers do not match GU ones (4U em031 Kushala = GU em024).
 - Check that GU really lacks the monster (GU large ems are 001..088; Gogmazios is em 0x59 = 89, index 137).
 - Pick a GU donor with a close skeleton / behaviour. It gives the dtbase / dttune base object, material

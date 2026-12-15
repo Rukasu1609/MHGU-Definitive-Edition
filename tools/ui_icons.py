@@ -25,7 +25,7 @@ import alloc, paths
 sys.path.insert(0, paths.GU_PY)
 import arcpack, tex
 
-SRC_4U = os.path.join(paths.ROOT, 'dump/romfs/eng/data/core_common.arc')
+SRC_4U = os.path.join(paths.ROOT, 'dump/4u/romfs/eng/data/core_common.arc')
 ATLASES = (('micon_sd.tex', 512, 72), ('micon_hd.tex', 1024, 144))   # module/icons.c s_atlas
 CELLS = 49                       # rows 0..6 (7 * 72 = 504 pixels of 512)
 # HUD status atlas (icons.c icons_hud_own): the size of GU's quest_eng.arc HD_hud_icon (256) / HD UI v4's (1024),

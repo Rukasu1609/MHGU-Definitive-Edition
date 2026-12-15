@@ -5,7 +5,7 @@ published).
 
 Outputs: maps/4u/heavens_mount/romfs/ (stage folder m30: area + stage arcs, map_com, area maps, area streams; its Harvest
 Tours: tools/tour4u.py, package.toml [[tour]]); work files
-in dump/converted/em049/. Inputs: the 4U ROM, dump/m05_unpacked (made when missing), dump/gu_stage and the GU dumps of
+in dump/converted/em049/. Inputs: the 4U ROM, dump/4u/m05_unpacked (made when missing), dump/gu_stage and the GU dumps of
 tools/paths.py. Required by Stygian Zinogre (monsters/4u/stygian_zinogre/package.toml requires).
 One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

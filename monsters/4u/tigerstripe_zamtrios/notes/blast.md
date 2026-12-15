@@ -1,7 +1,7 @@
 # Tigerstripe Zamtrios: 7/70 deflate blast = 4U uShell016 subtypes 38 / 49 (static study)
 
 Facts are read in code or data unless marked "inferred" (strong reading, not proven) or "guess". 4U = MH4U v1.1
-(dump/mh4u.asm, code.bin at 0x100000). Scripts: dump/scratch/tigerstripe-session/blast/ (local archive).
+(dump/4u/mh4u.asm, code.bin at 0x100000). Scripts: dump/scratch/tigerstripe-session/blast/ (local archive).
 Shell field names follow monsters/4u/gogmazios/module/em089_shell016.c: P = +0x100 (far point), Q = +0x120 (start).
 
 Short version: 38 and 49 run the same code. They differ only in data: Dunes 38 = volume r208 + effect scale

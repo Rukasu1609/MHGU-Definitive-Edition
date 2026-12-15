@@ -1,7 +1,7 @@
 # Speartip Crag (MH4U stage 8, Dalamadur's arena): study for a GU stage alias
 
 Facts are read in code or data unless marked "inferred" (strong reading, not proven) or "guess".
-4U = v1.1 (dump/exefs_v11/mem.bin, dump/mh4u.asm). GU = 1.4 main. Scripts and dumps:
+4U = v1.1 (dump/4u/exefs_v11/mem.bin, dump/4u/mh4u.asm). GU = 1.4 main. Scripts and dumps:
 `dump/scratch/dalamadur-session/stage/` (col.py collision parts, mods.py model bounds, kcalls.py callers,
 acts_k.py action resolution, stage8.py stage-8 compare scan, sdl_k0N.txt, u/ = unpacked arcs).
 

@@ -20,7 +20,7 @@ next map port does not have to search again.
   0x656db0 (W 30000): area 0 (8700, 9300), area 1 (-1100, -700). C. Then +0x740 = 0xecd340 (set list).
 - Set list 0xecd350: one entry, `stage\m07d\m07a01d\sdl\m07a01d-a00` (model m07a01d-a00 + a point light). C.
 - vtable +0x28 = 0x656d40: `0x6c2d4c(obj, 7, 1, 1)` and `(obj, 7, 1, 2)` (not traced further, G: per-area setup).
-- Search tip: list the callers of the whole-map setter 0x6c2ac8 in dump/mh4u.asm; the stage's class is the one whose
+- Search tip: list the callers of the whole-map setter 0x6c2ac8 in dump/4u/mh4u.asm; the stage's class is the one whose
   constructor the stage init's case calls.
 
 ## Map data (all from the 4U arcs, C)

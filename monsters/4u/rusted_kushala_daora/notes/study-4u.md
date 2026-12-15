@@ -1,7 +1,7 @@
 # Rusted Kushala Daora: 4U study (2026-12-09, read-only)
 
 Work list for porting 4U Rusted Kushala Daora (em 82) into GU's Kushala Daora class uEm024_00 as variant 1 (ID 0x118).
-C = read in code / data, S = strong inference, G = guess. 4U = MH4U v1.1 (dump/mh4u.asm), GU = MHGU 1.4 main.
+C = read in code / data, S = strong inference, G = guess. 4U = MH4U v1.1 (dump/4u/mh4u.asm), GU = MHGU 1.4 main.
 Structure and methods as monsters/4u/ash_kecha_wacha/notes/study-4u.md and plum_daimyo_hermitaur/notes/study-4u.md.
 Scratch scripts (numbers only): the session scratchpad (outside the repo, not kept): rusted\
 (x82 / x31 xref dumps, vreads, ggrep, gujt, emc3, cond, mot, mod2, arcsum, arc2, dt, loot, area, gustage, q .py).

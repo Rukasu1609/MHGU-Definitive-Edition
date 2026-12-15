@@ -276,7 +276,7 @@ def prog_types(em, stage):
     (C, stygian-sleep-turn.md prog.py); the stage = the quest's u32 at +0xC4, low byte (S: the high bytes are flags)"""
     if not _PROGS:
         from quest4u import arc_files
-        d = os.path.join(paths.ROOT, 'dump', 'romfs', 'loc', 'data')
+        d = os.path.join(paths.ROOT, 'dump', '4u', 'romfs', 'loc', 'data')
         for arc in ('quest00.arc', 'quest01.arc'):
             for v in arc_files(open(os.path.join(d, arc), 'rb').read()).values():
                 q = v[1]

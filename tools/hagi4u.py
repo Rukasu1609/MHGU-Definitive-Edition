@@ -7,7 +7,7 @@ GU format (346 B, MHGU_Editor tools/monster_carves.py; rHagi load 0x39ad9c check
       2 shiny drop, 3 other, 4 dropped / mined); ff = none
   +26 80 x {u16 count << 8 | chance %, u16 item}, each table closed by ffff 0000, the rest ffff 0000.
   s1 Low, s2 High, s4 G rank; a rank the monster is not in holds GU's filler (one First-aid Med 1716 at 100 %).
-4U v1.1 (dump/exefs_v11/mem.bin, loaded at 0x100000): body, tail and shiny arrays of 16-byte per-monster records
+4U v1.1 (dump/4u/exefs_v11/mem.bin, loaded at 0x100000): body, tail and shiny arrays of 16-byte per-monster records
 {low, high, G, filler} pointing at tables in GU's own entry format (filler column = 4U's First-aid Med 769 or null).
 These records are slots of one pointer table (0x926044, 0x911f58): u32 [TABLES_4U + 4 * idx], idx = base + rank
 (1 low, 2 high, 3 G; the "filler" column is the next base's rank 0). Carve point c of monster em: 16-B records

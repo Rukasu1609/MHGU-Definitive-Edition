@@ -104,7 +104,7 @@ Main sources:
 - Blademaster skills: Arcana +10, Expert +15, Artillery +10, Avarice +3, Sharpener -10.
 - Gunner skills: Arcana +10, Dead Eye +10, Normal Up +10, Normal S+ +8, Avarice +3, Reload -10.
 - 5 recipes decoded; the Arms piece needs Cosmicite Ore, which GU does not have (substitute needed).
-- Models: pl_{m,f}_{helm,body,arm,wst,leg}352.arc in the 3DS image (tools/ctr.py x), not in dump/romfs.
+- Models: pl_{m,f}_{helm,body,arm,wst,leg}352.arc in the 3DS image (tools/ctr.py x), not in dump/4u/romfs.
 
 ### GU armor data
 - armorSeriesData: 1287 series x 127 B; the series id is the box id of all 5 parts; field names from DTI strings at
@@ -184,7 +184,7 @@ hidden or not unknown). Full spec: notes/gear-weapons.md.
 - 11491 = 4U m11014 "Advanced: Quagmire Quarrel" (G4 Hub, fee 3600z, reward 35400z, 50 min).
   - Kushala stands in for the board and loader, swapped to 0x59 at spawn.
   - Board icon: a patched HD UI resident_eng.arc.
-- 11492 = 4U m11035 "Advanced: Act of Gog" (`build_gog_quest.py --source m11035`, dump/romfs/loc/data/quest01.arc):
+- 11492 = 4U m11035 "Advanced: Act of Gog" (`build_gog_quest.py --source m11035`, dump/4u/romfs/loc/data/quest01.arc):
   fee 4600z, reward 45900z, sub 15300z, HRP 2440 (11491's HRP per zenny), same stage / spawn / stat rows as m11014
   (asserted). Board slot: module/stage.c renames quest_group placeholder 1011003 (list index 1407, the section's
   other DUMMY) to 11492; quest_unlocked, the stage alias, the stand-in swap, BGM and break rewards follow
@@ -201,7 +201,7 @@ hidden or not unknown). Full spec: notes/gear-weapons.md.
 - To check: unlock conditions (module hooks quest_group_fix / quest_unlocked), and whether an Arena / Event variant
   is wanted.
 
-## Appendix: 4U Gogmazios data (from the 4U v1.1 exe in dump/exefs_v11)
+## Appendix: 4U Gogmazios data (from the 4U v1.1 exe in dump/4u/exefs_v11)
 4U tables:
 - items 0xf029e4 (1937 x 20 B);
 - equipment pointer table 0xf58868 (melee 24 B, bowguns / bow / armor 40 B);
@@ -210,7 +210,7 @@ hidden or not unknown). Full spec: notes/gear-weapons.md.
 - upgrade recipes via pointer table 0xf56974;
 - skill trees 0xf5dfb2 (160 x 30 B);
 - carves 0x1001c06 / 0x1002136 / 0x10026f2, break rewards 0xf37a8e;
-- m11014 rewards: dump/q4u_m19/m11014.1bbfd18e @0x10c0 / 0x1100.
+- m11014 rewards: dump/4u/q4u_m19/m11014.1bbfd18e @0x10c0 / 0x1100.
 
 Weapon stats (raw, affinity, status-3 value, slots not verified), create -> upgrade:
 

@@ -398,7 +398,7 @@ by grep over the other ports' notes (`grep -rn "W+0x958" monsters/*/*/notes mons
   - slot 87: read (file head), no GU slot known.
 - **The pack, built 2026-12-13 afternoon (package 0.4.0, not played, spawn still off).** How it was found, so the
   next port skips the search: 4U table 0xf3db2c[kind] -> 0x18-byte descriptor {flags, zone-stage list, 3 words,
-  pointer to three callbacks {create, frame, state}} (read from dump/mh4u_v11.elf; mem.bin does not hold .data
+  pointer to three callbacks {create, frame, state}} (read from dump/4u/mh4u_v11.elf; mem.bin does not hold .data
   that high). Kind 3 = {0x68bba0, 0x68bbe4, 0x68e778}, 4 = {0x68cc2c, 0x68cc7c, 0x68ed28}, 5 = {0x68cc2c, 0x68d1d0,
   0x68ed28}; callers: 0x6857a4 (create), 0x68fe54 (per frame, from 0x68f4e0), 0x68c4d8 (state set). GU's manager
   (0x62ca4, 0x62e24, 0x63020 ..) has no callbacks, another record middle (+0x1c.. shifted) but the same tail

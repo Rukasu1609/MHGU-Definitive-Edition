@@ -4,7 +4,7 @@
 
 Outputs (monsters/4u/brute_tigrex/): romfs/ (converted RomFS = its assets package), gen/brute_tigrex.bin (its data file,
   packed from the gen/*.sec sections, tools/portdata.py), tools/em032_01_manifest.json.
-Inputs: dump/romfs (4U em011.arc, em012.arc, em_data.arc, quest00 / 01.arc) and the GU RomFS / main of tools/paths.py
+Inputs: dump/4u/romfs (4U em011.arc, em012.arc, em_data.arc, quest00 / 01.arc) and the GU RomFS / main of tools/paths.py
   (the .venv runs the dt step). Work files in dump/converted/em012/. One line per step on stdout, the step's own output
   in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(MON)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import alloc, snd_bgm
 
-BATTLE = os.path.join(ROOT, 'dump/romfs/sound/bgm/battle')     # extracted 4U files
+BATTLE = os.path.join(ROOT, 'dump/4u/romfs/sound/bgm/battle')     # extracted 4U files
 STQR = os.path.join(ROOT, 'dump/converted/em015/bgm_em093.stqr')
 SEQ_4U = 23                                                      # bgm_bat.stq request of em 15 (docstring)
 SRC, PATH = 'bgm_mid01.mca', 'sound\\bgm\\battle\\wav\\bgm_em093_Jaggi1'

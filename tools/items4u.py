@@ -16,7 +16,7 @@ for decorations the unused DUMMY decorations 2889.. (type 3, icon 44, sell 40; d
 monster's gear tool appends their decoData / decoCreate records). allocations.toml items / decorations give each
 monster its range.
 4U sources (v1.1):
-- item table: 20-byte records at 0xf029e4 in dump/exefs_v11/mem.bin (loaded at 0x100000): type, rarity-1, ?, carry,
+- item table: 20-byte records at 0xf029e4 in dump/4u/exefs_v11/mem.bin (loaded at 0x100000): type, rarity-1, ?, carry,
   icon, colour, u16 sort, u32 flags, u32 sell, u32 buy. 4U and GU share the icon and colour numbers (1033 of the
   1073 items both games name the same have the same icon; colours match likewise).
 - text: core_common.arc msg/itemName_<lang> / itemExp_<lang> (lmd), entry = 4U item id, 5 languages.
@@ -31,7 +31,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import alloc, arc, portdata
 
-EXE = os.path.join(ROOT, 'dump/exefs_v11/mem.bin')
+EXE = os.path.join(ROOT, 'dump/4u/exefs_v11/mem.bin')
 EXE_BASE, ITEM_TABLE = 0x100000, 0xf029e4
 LANGS = ('eng', 'fre', 'ger', 'ita', 'spa')     # order of the item text in items.c
 DUMMY_ICON, DUMMY_SELL = 1, 0                   # what items.c expects in a DUMMY material slot
@@ -150,7 +150,7 @@ def item_4u(exe, k, kind=0):
 
 def text_4u(lang):
     """(item names, item descriptions) of one language, indexed by 4U item id"""
-    d = open(os.path.join(ROOT, 'dump/romfs/%s/data/core_common.arc' % lang), 'rb').read()
+    d = open(os.path.join(ROOT, 'dump/4u/romfs/%s/data/core_common.arc' % lang), 'rb').read()
     f = {e[0].split('\\')[-1]: arc.arc_read(d, e) for e in arc.arc_entries(d) if '\\msg\\' in e[0]}
     return lmd(f['itemName_' + lang]), lmd(f['itemExp_' + lang])
 
@@ -165,7 +165,7 @@ _MSG = {}
 def msg4u(lang):
     """{file stem: strings} of every core_common msg file of one language (lmd), e.g. ['emName'][4U em]"""
     if lang not in _MSG:
-        d = open(os.path.join(ROOT, 'dump/romfs/%s/data/core_common.arc' % lang), 'rb').read()
+        d = open(os.path.join(ROOT, 'dump/4u/romfs/%s/data/core_common.arc' % lang), 'rb').read()
         f = {e[0].split('\\')[-1]: arc.arc_read(d, e) for e in arc.arc_entries(d) if '\\msg\\' in e[0]}
         _MSG[lang] = {k.rsplit('_', 1)[0]: lmd(v) for k, v in f.items() if k.endswith('_' + lang)}
     return _MSG[lang]

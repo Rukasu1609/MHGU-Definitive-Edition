@@ -4,7 +4,7 @@
 
 Outputs: shared/4u/apex_deviants/romfs/nativeNX/arc/enemy/emNNN_14.arc, one per Deviant of tools/look_arc.py DEVIANTS
 (GU's emNNN_04.arc with the Apex look, aura and hardness), and the 54 quests' files under
-shared/4u/apex_deviants/romfs/nativeNX/loc, eng.. (tools/build_quests.py). Inputs: dump/romfs (4U's donor arcs) and the
+shared/4u/apex_deviants/romfs/nativeNX/loc, eng.. (tools/build_quests.py). Inputs: dump/4u/romfs (4U's donor arcs) and the
 GU RomFS of tools/paths.py. One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log
 (tools/steps.py).
 """

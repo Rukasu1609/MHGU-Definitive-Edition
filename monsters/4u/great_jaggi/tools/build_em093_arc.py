@@ -8,7 +8,7 @@
 Pattern: Dah'ren Mohran's build_em092_arc.py (a 4U monster GU lacks, its own class number, data on a donor class), one
 arc, no shells (4U uEm015 posts none: no call of the 4U shell creators 0x660e88 / 0x661bec in its code, C), no walk
 collision. C = read in code / data, S = strong, G = guess.
-  own (4U em015, dump/romfs/data/em015.arc):
+  own (4U em015, dump/4u/romfs/data/em015.arc):
       mod\\em093_00 MOD + MRL, textures (his own 4U model, skeleton and colours; Dah'ren's textures() / model() rules)
       mot\\em093_00_0 / 2 / 3       4U motion lists em015_0 / 2 / 3 (LMT 67, unchanged; 4U bone IDs kept)
       mot\\em093_00_cam             4U camera list e015_cam (tools/lcm4u2gu.py)
@@ -51,7 +51,7 @@ NAME, EM4 = 'great_jaggi', 'em015'
 GU = 'em093_00'
 P = 'enemy\\em093\\em093_00\\'
 P4 = 'enemy\\em015\\'
-SRC = os.path.join(ROOT, 'dump/romfs/data/em015.arc')
+SRC = os.path.join(ROOT, 'dump/4u/romfs/data/em015.arc')
 DONOR, DONOR_INDEX = 'em085_00', 70                 # Great Maccao (allocations.toml donor_index)
 DT_DIR = os.path.join(ROOT, 'dump/converted/em015/dt_em015')
 BANKS = (0, 2, 3)

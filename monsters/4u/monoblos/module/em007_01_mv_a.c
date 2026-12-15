@@ -1,6 +1,6 @@
 /* em007_01_mv_a.c: Monoblos, ported 4U uEm101 handlers, batch A: the horn charge and the stuck horn.
  * Run by em007_01_moves_run (em007_01_moves.c, s_moves rows with the 4U sub-dispatcher's parameters in p[]). Each
- * handler is a literal translation of the 4U function named in its comment (MH4U v1.1, dump/mh4u.asm), in 4U call
+ * handler is a literal translation of the 4U function named in its comment (MH4U v1.1, dump/4u/mh4u.asm), in 4U call
  * order with 4U frames, timers and attack indexes (his own records: MB_ATK). GU's own Diablos charge 0xd430a8 is the
  * GU version of the same handler (same steps, motions 0x20f / 0x210, attack parameters, timers and helper calls; GU
  * dropped 4U's cases 4 and 8 and added a Bloodbath speed factor and a stage-19 attack flag), so its field offsets and

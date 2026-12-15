@@ -4,7 +4,7 @@
   match4u.py 4u ADDR...       the GU partner of the 4U function at each address, its rating and evidence
   match4u.py gu ADDR...       the same from the GU side
   match4u.py check            pairs against the ground truth below, per rating and evidence kind
-Reads what tools/setup.py makes (4U dump/exefs_v11/mem.bin, GU tools/gulib), tools/ghidra_names.py's class registries
+Reads what tools/setup.py makes (4U dump/4u/exefs_v11/mem.bin, GU tools/gulib), tools/ghidra_names.py's class registries
 and slot names, tools/apialign2.py's monster class pairs (PAIRS). No ground-truth pair is an input: `check` scores
 pairs that never voted for themselves (notes/api-map.md C / S rows, SLOT_PAIR over the paired enemy classes,
 module/game.h [0x...] brackets, dump/apimap2.pkl if tools/apialign2.py made it, and slot functions paired without

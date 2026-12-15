@@ -44,7 +44,7 @@ sys.path.insert(0, paths.GU_PY)
 import arcpack, tex, mod as modlib, mod4u2gu, mrl, mrl_build, ctr
 
 ROM_4U = paths.ROM_4U
-SRC_EM089 = os.path.join(ROOT, 'dump/romfs/data/em089.arc')
+SRC_EM089 = os.path.join(ROOT, 'dump/4u/romfs/data/em089.arc')
 CORE_ARCS = ['/eng/data/core_quest.arc', '/eng/data/core_common.arc']
 STAGE_UNPACKED = ['m19a03', 'm19']   # Battlequarters arena effects (effect\efl\st\m19a03), lowest priority
 GU_ROMFS = paths.GU_ROMFS
@@ -185,10 +185,10 @@ def sources(arc=SRC_EM089, stage_unpacked=STAGE_UNPACKED):
             for p, t, d in arcpack.read(a)[1]:
                 S.setdefault((p, t), d)
         for st in stage_unpacked:             # 4U stage arcs unpacked as <path>.<type hash> (arcpack unpack)
-            # a bare name = dump/m19_unpacked/<name> (the Battlequarters'); 'mNN_unpacked/<arc>' = dump/<that> (another
+            # a bare name = dump/4u/m19_unpacked/<name> (the Battlequarters'); 'mNN_unpacked/<arc>' = dump/<that> (another
             # map's unpacked 4U arcs, e.g. the Great Desert's m06 for Dah'ren Mohran's gong ring)
             base = os.path.join(ROOT, 'dump', *st.split('/')) if '/' in st else \
-                os.path.join(ROOT, 'dump', 'm19_unpacked', st)
+                os.path.join(ROOT, 'dump', '4u', 'm19_unpacked', st)
             for dp, _, fs in os.walk(base):
                 for f in fs:
                     stem, _, ext = f.rpartition('.')

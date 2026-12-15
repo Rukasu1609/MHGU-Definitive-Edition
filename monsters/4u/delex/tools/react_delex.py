@@ -94,7 +94,7 @@ MV_WORDS = {0: 0, 2: 6, 7: 6}
 
 def mem():
     global _MEM
-    if _MEM is None: _MEM = open(os.path.join(paths.DUMP, 'exefs_v11', 'mem.bin'), 'rb').read()
+    if _MEM is None: _MEM = open(os.path.join(paths.DUMP_4U, 'exefs_v11', 'mem.bin'), 'rb').read()
     return _MEM
 
 

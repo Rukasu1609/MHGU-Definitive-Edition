@@ -4,7 +4,7 @@ published).
   python3 maps/4u/speartip_crag/build.py [STEP ...]      default: every step, in order (--list: the steps)
 
 Outputs: maps/4u/speartip_crag/romfs/ (stage folder m29: area + stage arcs, map_com, area maps, area streams); work files
-in dump/converted/dalamadur/. Inputs: the 4U ROM, dump/m08_unpacked (made when missing), dump/gu_stage and the GU dumps
+in dump/converted/dalamadur/. Inputs: the 4U ROM, dump/4u/m08_unpacked (made when missing), dump/gu_stage and the GU dumps
 of tools/paths.py. Required by Dalamadur (monsters/4u/dalamadur/package.toml requires).
 One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

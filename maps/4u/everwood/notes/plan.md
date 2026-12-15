@@ -2,7 +2,7 @@
 
 Marks: **C** = read in 4U / GU code or data (address or file given), **S** = strong guess, **G** = guess.
 How each fact was found is given with it, so the next port can skip the search. 4U addresses are 4U v1.1
-(`dump/exefs_v11/mem.bin`, flat from 0x100000; `tools/dis4u.py ADDR N`).
+(`dump/4u/exefs_v11/mem.bin`, flat from 0x100000; `tools/dis4u.py ADDR N`).
 
 ## 1. What Everwood is in 4U
 
@@ -187,7 +187,7 @@ MP: the chain is the map package's fixed build, chosen by the quest ID (quest_ma
 ## 8. Open
 
 - Quest 1073: not played; 4U's start rule for Everwood (camp vs random) not traced; 1065's missing gate (section 7).
-- The apex package's full `quests` step needs 4U DLC quest data (dump/extdata_4u, m60229) this worktree lacks;
+- The apex package's full `quests` step needs 4U DLC quest data (dump/4u/extdata_4u, m60229) this worktree lacks;
   1073 was built with `--only 1073` (its QGAT too); every other Apex quest file stayed byte-identical.
 - In-quest maps: BUILT in 0.1.2 (`tools/build_everwood_ui.py --map NAME`, step `ui` of all three packages; its
   docstring holds every rule and address). C: per area the piece's side pictures shown by 0x6a005c (side 1 always,

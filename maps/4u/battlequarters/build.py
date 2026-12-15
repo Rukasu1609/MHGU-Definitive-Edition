@@ -5,7 +5,7 @@ published).
 
 Outputs: maps/4u/battlequarters/romfs/ (stage folder m28: area + stage arcs, map_com, area maps, area streams) and its own
 data file maps/4u/battlequarters/gen/battlequarters.bin (the board name, TXTA; it ships with the core's data files:
-allocations.toml [map.append]); work files in dump/converted/. Inputs: the 4U ROM (dump/base/*.3ds) and extracted dump/romfs + dump/exefs_v11, dump/m19_unpacked,
+allocations.toml [map.append]); work files in dump/converted/. Inputs: the 4U ROM (dump/4u/base/*.3ds) and extracted dump/4u/romfs + dump/4u/exefs_v11, dump/4u/m19_unpacked,
 dump/gu_stage and the GU dumps of tools/paths.py. Required by Gogmazios (monsters/4u/gogmazios/package.toml requires).
 One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

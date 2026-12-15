@@ -2,10 +2,10 @@
 tables start.
 
   python3 tools/aiclosure.py TABLE TABLE [...]
-      TABLE = an .arc file (4U: dump/romfs/data/emNNN.arc; a built port: monsters/<game>/<pkg>/romfs/nativeNX/arc/enemy/
+      TABLE = an .arc file (4U: dump/4u/romfs/data/emNNN.arc; a built port: monsters/<game>/<pkg>/romfs/nativeNX/arc/enemy/
               emNNN_VV.arc) or gu:NAME for GU's RomFS arc nativeNX/arc/enemy/NAME.arc; every EMC entry of an arc is
               one table
-  e.g. aiclosure.py dump/romfs/data/em095.arc dump/romfs/data/em026.arc gu:em069_00 \\
+  e.g. aiclosure.py dump/4u/romfs/data/em095.arc dump/4u/romfs/data/em026.arc gu:em069_00 \\
            monsters/4u/desert_seltas/romfs/nativeNX/arc/enemy/em069_01.arc
 
 The porting guide (lessons from Desert Seltas): GU keeps the code of actions only a subspecies' 4U table starts, but no
@@ -27,7 +27,7 @@ sys.path.insert(0, paths.GU_PY)
 import arcpack, emc  # noqa: E402
 
 LEN_GU = (emc.LEN_TABLE, emc.LEN_COUNT)
-LEN_4U = (0xffe9f4 - 0x100000, 146)                 # offset in dump/exefs_v11/mem.bin (flat from 0x100000)
+LEN_4U = (0xffe9f4 - 0x100000, 146)                 # offset in dump/4u/exefs_v11/mem.bin (flat from 0x100000)
 # the switch blocks a subspecies' actions sit in: 4U 0x46 on the em number (0x951ff0, build_dalamadur_arc.py), GU
 # 0x92 on the variant (build_seltas_arc.py); `op 00` opens, `op 01 v` = case v, `op 02` = else, `op ff` ends
 SWITCH = {0x13: (0x46, 'em'), 0x11: (0x92, 'variant')}
@@ -75,10 +75,10 @@ def main(argv):
             cache['rom'] = RomFS(paths.GU_ROMFS)
         return cache['rom']
 
-    for p in (paths.GU_MAIN, os.path.join(paths.DUMP, 'exefs_v11', 'mem.bin')):
+    for p in (paths.GU_MAIN, os.path.join(paths.DUMP_4U, 'exefs_v11', 'mem.bin')):
         if not os.path.exists(p): sys.exit('aiclosure: %s missing (its length table; tools/doctor.py)' % p)
     with open(paths.GU_MAIN, 'rb') as f: g = f.read()
-    with open(os.path.join(paths.DUMP, 'exefs_v11', 'mem.bin'), 'rb') as f: m4 = f.read()
+    with open(os.path.join(paths.DUMP_4U, 'exefs_v11', 'mem.bin'), 'rb') as f: m4 = f.read()
     lens = {0x11: g[LEN_GU[0]:sum(LEN_GU)], 0x13: m4[LEN_4U[0]:sum(LEN_4U)]}
     T = [t for a in argv for t in tables(a, rom)]
     where, bad = [], []

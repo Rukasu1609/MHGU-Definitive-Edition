@@ -18,7 +18,7 @@ LINE = re.compile(r'^ +([0-9a-f]+):\s+\t?(\S+)\s*(.*)$')
 
 def load_4u():
     ins = {}
-    for l in open(paths.DUMP + '/mh4u.asm', errors='replace'):
+    for l in open(paths.DUMP_4U + '/mh4u.asm', errors='replace'):
         m = LINE.match(l)
         if m: ins[int(m.group(1), 16)] = (m.group(2), m.group(3).split(' @')[0].strip())
     return ins

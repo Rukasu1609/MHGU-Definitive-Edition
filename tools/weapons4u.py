@@ -37,7 +37,7 @@ Sources:
   - GU 1.4 main (tools/gu.py): every table class's generated loader -> element alloc / free / ctor / parse, in-memory
     element size, hook site load + 0x3c (checked: `mov r0, r8; add sp, sp, #24`, count stored at res+0x64, array at
     res+0x6c, version literal = the file's f32).
-  - 4U v1.1 exe (dump/exefs_v11/mem.bin @0x100000): weapon records via the equipment pointer table 0xf58868 (melee
+  - 4U v1.1 exe (dump/4u/exefs_v11/mem.bin @0x100000): weapon records via the equipment pointer table 0xf58868 (melee
     24 B, bow / bowguns 40 B), sharpness table 0xf581e4 (7 cumulative u16), create recipes 0xf3f000.. (24 B), upgrade
     recipes via the pointer table 0xf56974 (24 B per weapon ID: 4 x {u16 item, u16 count}), IG upgrades 0xf569a8
     (12 B per ID: u16 ID, u16 kinsect level, 2 x {item, count}; ID and level 0 on a G weapon upgraded from an HR

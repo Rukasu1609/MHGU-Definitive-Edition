@@ -7,10 +7,10 @@ shah_dalamadur, dalamadur_tail, shah_dalamadur_tail). Outputs: romfs/ (converted
 monster arcs em090_00 / em090_01 / em091_00 / em091_01, the theme's opus streams, the armor and weapon model
 arcs, the weapons' sound arcs; Speartip Crag is the map package maps/4u/speartip_crag), tools/<arc>_manifest.json, gen/<entry>/*.sec (data file
 sections, once the entries are allocated).
-Inputs: dump/romfs (4U em024 / em083 / em110 / em111 arcs, em_data.arc, m08*.arc, the stage BGM and str_m08
-  streams), dump/base (4U ROM: core effect arcs), dump/m19_unpacked/m19a03 (reference area-colour file) and the GU
+Inputs: dump/4u/romfs (4U em024 / em083 / em110 / em111 arcs, em_data.arc, m08*.arc, the stage BGM and str_m08
+  streams), dump/4u/base (4U ROM: core effect arcs), dump/4u/m19_unpacked/m19a03 (reference area-colour file) and the GU
   scratch dir of tools/paths.py (the .venv runs the dt step; GU m18 files are extracted from its RomFS into
-  dump/gu_stage). Work files in dump/converted/dalamadur/, dump/m08_unpacked/. One line per step on stdout, the
+  dump/gu_stage). Work files in dump/converted/dalamadur/, dump/4u/m08_unpacked/. One line per step on stdout, the
   step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).
 """
 import os, sys

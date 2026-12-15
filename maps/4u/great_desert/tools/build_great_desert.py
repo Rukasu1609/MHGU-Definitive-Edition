@@ -88,8 +88,8 @@ A4, S4 = 6, 'm06'                                    # 4U stage
 N4 = 3                                               # 4U areas (SIS m06a00d..a02d)
 U4 = os.path.join(ROOT, 'dump', 'm06_unpacked')      # 4U loc/data/m06*.arc unpacked (done here when missing)
 U4_ARCS = (S4,) + tuple('%sa%02d' % (S4, a) for a in range(N4))
-SRC4U = os.path.join(ROOT, 'dump', 'romfs', 'loc', 'data')
-STR4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'str_map', S4)
+SRC4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'loc', 'data')
+STR4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'str_map', S4)
 REPORT = os.path.join(ROOT, 'dump', 'converted', 'great_desert', 'great_desert_report.json')
 PKGT = paths.package_toml('great_desert')
 STAGE, FOLDER = PKGT['gu_stage'], PKGT['folder']     # 26, 33
@@ -131,12 +131,12 @@ CAMP_CAM_4U = 'stage\\%sd\\%sa00d\\etc\\%sa00d-cam' % (S4, S4, S4)
 
 
 def unpack_4u():
-    """4U arcs -> U4/<arc>/<path>.<type> (Heaven's Mount's layout); the arcs and the area streams come from dump/romfs
+    """4U arcs -> U4/<arc>/<path>.<type> (Heaven's Mount's layout); the arcs and the area streams come from dump/4u/romfs
     (extracted from the 4U ROM with tools/ctr.py x when missing)"""
     if not all(os.path.exists(os.path.join(SRC4U, a + '.arc')) for a in U4_ARCS) or not os.path.isdir(STR4U):
         import subprocess
         subprocess.run([sys.executable, '-I', '-B', os.path.join(ROOT, 'tools', 'ctr.py'), 'x', paths.ROM_4U,
-                        r'^/(loc/data/m06|sound/bgm/str_map/m06/)', os.path.join(ROOT, 'dump', 'romfs')], check=True)
+                        r'^/(loc/data/m06|sound/bgm/str_map/m06/)', os.path.join(ROOT, 'dump', '4u', 'romfs')], check=True)
     for a in U4_ARCS:
         out = os.path.join(U4, a)
         if os.path.exists(os.path.join(out, '_order.txt')): continue

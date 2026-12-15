@@ -71,10 +71,10 @@ sys.path.insert(0, paths.GU_PY)
 import arcpack, efl4u2gu, snd4u2gu as S4   # noqa: E402
 
 BS = '\\'
-SRC_4U = os.path.join(ROOT, 'dump', 'romfs', 'data', 'em080.arc')
-SRC_4U_TIGREX = os.path.join(ROOT, 'dump', 'romfs', 'data', 'em011.arc')
-SRC_4U_BRUTE = os.path.join(ROOT, 'dump', 'romfs', 'data', 'em012.arc')
-MEM_4U = os.path.join(ROOT, 'dump', 'exefs_v11', 'mem.bin')       # 4U code + data, flat from 0x100000
+SRC_4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em080.arc')
+SRC_4U_TIGREX = os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em011.arc')
+SRC_4U_BRUTE = os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em012.arc')
+MEM_4U = os.path.join(ROOT, 'dump', '4u', 'exefs_v11', 'mem.bin')       # 4U code + data, flat from 0x100000
 GU_ARC = '/nativeNX/arc/enemy/em032_00.arc'
 T = efl4u2gu.T
 T_PEL, T_PSL, T_LMT, T_MEF, T_EFL = T['PEL'], T['PSL'], T['LMT'], T['MEF'], T['EFL']
@@ -138,7 +138,7 @@ PTS_OBJ, PTS_UID, PTS_REQ = 60, 17, 33           # Emerald's / Ash's pts_rows la
 TAIL = (2 + 0x34, 2 + 0x48)                       # a list record's post flags (record = 2 + 160-byte state)
 # 4U Tower Summit summit area (his 4 quests' area, C quest +0xC4 = 7, spawn area 1)
 TOWER_COL = ('/loc/data/m07a01.arc', BS.join(['stage', 'm07d', 'm07a01d', 'sdl', 'm07a01d-col']))
-M19_COL = os.path.join(ROOT, 'dump', 'm19_unpacked', 'm19a03', 'stage', 'm19d', 'm19a03d', 'sdl', 'm19a03d-col.4c0db839')
+M19_COL = os.path.join(ROOT, 'dump', '4u', 'm19_unpacked', 'm19a03', 'stage', 'm19d', 'm19a03d', 'sdl', 'm19a03d-col.4c0db839')
 
 
 def pel_id(i4):

@@ -37,7 +37,7 @@ folder copy). Not played.
 
 | Fact | Mark | WHERE / HOW |
 |---|---|---|
-| 4U em 102, no own class: em102.arc ships `enemy\em101\data\em101_cmd`, 4U runs him on Monoblos' class uEm101 | C | arc listing of dump/romfs/data/em102.arc; a4u.dtis has no uEm102 |
+| 4U em 102, no own class: em102.arc ships `enemy\em101\data\em101_cmd`, 4U runs him on Monoblos' class uEm101 | C | arc listing of dump/4u/romfs/data/em102.arc; a4u.dtis has no uEm102 |
 | Motions, attack data, hit sizes, body data, EFLs, MEF, sound bank: byte-equal to Monoblos' em101 | C | md5 per arc entry (study, arcdiff) |
 | Own: model em102 + em102_tail (MOD / MRL) and 7 textures | C | the same diff |
 | GU em ID 0x507, registry 173, donor 114 (GU Diablos), stand-in 0x7, file IDs 0x110c0.., save "lease" | C (free, alloc.py) | allocations.toml |

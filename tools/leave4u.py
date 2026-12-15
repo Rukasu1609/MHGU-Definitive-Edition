@@ -1662,7 +1662,7 @@ def st13_digs(em, n):
 
 def _mem4u():
     if 'mem' not in _ST13:
-        with open(os.path.join(paths.DUMP, 'exefs_v11', 'mem.bin'), 'rb') as f: _ST13['mem'] = f.read()
+        with open(os.path.join(paths.DUMP_4U, 'exefs_v11', 'mem.bin'), 'rb') as f: _ST13['mem'] = f.read()
     return _ST13['mem']
 
 

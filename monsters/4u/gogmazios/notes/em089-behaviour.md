@@ -1,6 +1,6 @@
 # MH4U Gogmazios (uEm089) behaviour: spec for the MHGU re-implementation
 
-Static RE of MH4U v1.1 (`dump/exefs_v11/mem.bin`, `dump/mh4u.asm`). Tools:
+Static RE of MH4U v1.1 (`dump/4u/exefs_v11/mem.bin`, `dump/4u/mh4u.asm`). Tools:
 `tools/dis4u.py` (fast asm lookup), `tools/disp4u.py` (dispatcher emulator), `tools/em089_actions.py`
 (action table -> `dump/em089/actions.txt`), `tools/emc.py` (EMC reader). Extracted arc: `dump/em089/`.
 Structure is read from code; meanings and names are inferred unless a section says otherwise.

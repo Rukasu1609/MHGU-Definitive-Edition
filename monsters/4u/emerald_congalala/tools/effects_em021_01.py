@@ -37,8 +37,8 @@ import paths   # noqa: E402
 sys.path.insert(0, paths.GU_PY)
 import arcpack, efl4u2gu   # noqa: E402
 
-SRC_4U = os.path.join(ROOT, 'dump', 'romfs', 'data', 'em018.arc')
-MEM4 = open(os.path.join(paths.DUMP, 'exefs_v11', 'mem.bin'), 'rb').read()
+SRC_4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em018.arc')
+MEM4 = open(os.path.join(paths.DUMP_4U, 'exefs_v11', 'mem.bin'), 'rb').read()
 BASE4 = 0x100000
 BS = '\\'
 T_PEL, T_EFL, T_PSL, T_LMT, T_MEF = 0x5A525C16, efl4u2gu.T['EFL'], 0x254309C9, 0x76820D81, efl4u2gu.T['MEF']

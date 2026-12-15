@@ -130,12 +130,12 @@ the Fortress has 3 areas and Gogmazios never leaves the arena (monsters/4u/gogma
 keeps alias area 2 (Gogmazios' stage code, kobj slots, quests name it); 4U area 2 becomes alias area 3, so 4U's
 numbers 2 and 3 are swapped on the alias.
 
-**4U (C).** How found: `python tools/sis.py dump dump/m19_unpacked/m19/stage/m19d/m19aNNd/m19aNNd-info.065375d5`,
+**4U (C).** How found: `python tools/sis.py dump dump/4u/m19_unpacked/m19/stage/m19d/m19aNNd/m19aNNd-info.065375d5`,
 `python tools/routes4u.py emNNN 19`, `python tools/leave4u.py emNNN 19`, routes4u.emd_points / leave4u.emd_routes.
 - Graph 0-1, 0-3, 1-2, 1-3, 2-3. Area 2: two ballistae (SIS kind 3) at (-2210, 650, -2155) / (-713, 650, -2155), exits
   (1040, 640, -6630) r 1000 -> 1 and (-3280, 640, -6220) r 1000 -> 3, arrivals (760, 707, -4880) from 1 and (-2310, 717,
   -5058) from 3; no gathering point (stage4u2gu.py convert_ips asserts it), no breakable; files in
-  dump/m19_unpacked/m19a02 (model + c00 + sky00, schedulers a00 / f / f02 / f03 (rain) / col, area sound) and
+  dump/4u/m19_unpacked/m19a02 (model + c00 + sky00, schedulers a00 / f / f02 / f03 (rain) / col, area sound) and
   m19/stage/m19d/m19a02d (5 collision files, info).
 - Monsters with stage-19 data among the mod's Battlequarters quests: em082 Rusted Kushala Daora (GU 0x118, quest
   11149), em112 Apex Rajang (0x317, 11385), em121 Apex Tigrex (0x320, 11392), em122 Apex Seregios (0x34d, 11383);

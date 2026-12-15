@@ -37,7 +37,7 @@ FLAT = 3.0                       # high-pass std below this (both pictures): no 
 
 
 def tex4u(em, path):
-    S = {p: d for p, t, d in arcpack.read(open(os.path.join(ROOT, 'dump/romfs/data/%s.arc' % em), 'rb').read())[1]
+    S = {p: d for p, t, d in arcpack.read(open(os.path.join(ROOT, 'dump/4u/romfs/data/%s.arc' % em), 'rb').read())[1]
          if t == T_TEX}
     return tex.decode(S[path])
 

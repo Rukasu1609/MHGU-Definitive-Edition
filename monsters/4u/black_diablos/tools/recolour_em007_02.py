@@ -27,7 +27,7 @@ SPEC = dict(
     gu_dir=BS.join(['enemy', 'em007', 'em007_00', 'mod', '']),
     gu_models=('em007_00', 'em007_00_tail'),
     gu_maps={'em007_00_BM': ('XfB_N__E_m00_body01', 'XfB_0__m01_eye'), 'em007_00_wing_BM': ('XfBAN__E0__m50_wing',)},
-    u4_arc=os.path.join(ROOT, 'dump', 'romfs', 'data', 'em100.arc'),
+    u4_arc=os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em100.arc'),
     u4_models=(BS.join(['enemy', 'em100', 'mod', 'em100']), BS.join(['enemy', 'em100', 'mod', 'em100_tail'])),
     # GU material -> his 4U materials (GU merged body02 into body01; 4U's tail model has its own material)
     mat_4u={'XfBAN__E0__m50_wing': ('XfBAN__E0__m50_wing',),

@@ -7,7 +7,7 @@ shared/4u/palico/gen/forge4u.bin (the create rows of ported weapons 4U also forg
 shared/4u/palico/gen/palico_gear.bin (4U's Palico sets and weapons, tools/gear_palico.py), shipped in core; the models
 of those sets and weapons, shared/4u/palico/romfs/nativeNX/arc/otomo/mod/<model>/{h,b,w}.arc, and the weapons' sounds,
 .../otomo/wp_se/<model>.arc (tools/palico4u2gu.py).
-Inputs: dump/exefs_v11 and dump/gear_src/palico (4U), the GU RomFS of tools/paths.py. One line per step on stdout, the
+Inputs: dump/4u/exefs_v11 and dump/gear_src/palico (4U), the GU RomFS of tools/paths.py. One line per step on stdout, the
 step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).
 """
 import os, sys

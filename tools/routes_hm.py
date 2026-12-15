@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.join(paths.monster('desert_seltas'), 'tools'))
 import routes_seltas as routes
 
 MAP, STAGE, N_AREAS = 24, 5, 9                     # GU map of the alias, 4U stage, 4U areas (camp + 8: C)
-STAGE_ARC = os.path.join(paths.DUMP, 'romfs', 'loc', 'data', 'm05.arc')
+STAGE_ARC = os.path.join(paths.DUMP_4U, 'romfs', 'loc', 'data', 'm05.arc')
 T_SIS = 0x065375d5
 DONOR = ('/nativeNX/arc/enemy/em002_00.arc', 'em002_00', 'GU Rathalos\'')
 FILES = {'area_link': routes.area_link_file, 'area_eat': routes.area_eat_file, 'map_info': routes.map_info_file,

@@ -5,7 +5,7 @@ published).
 
 Outputs (monsters/4u/emerald_congalala/): romfs/ (converted RomFS = its assets package), gen/emerald_congalala.bin (its data
   file, packed from the gen/*.sec sections, tools/portdata.py), tools/em021_01_manifest.json.
-Inputs: dump/romfs (4U em017.arc, em018.arc, em_data.arc, quest00 / 01.arc) and the GU RomFS / main of tools/paths.py
+Inputs: dump/4u/romfs (4U em017.arc, em018.arc, em_data.arc, quest00 / 01.arc) and the GU RomFS / main of tools/paths.py
   (the .venv runs the dt step). Work files in dump/converted/em018/. One line per step on stdout, the step's own output
   in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

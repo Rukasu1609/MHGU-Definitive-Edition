@@ -4,7 +4,7 @@
 
 Outputs (monsters/4u/black_gravios/): romfs/ (converted RomFS = its assets package), gen/black_gravios.bin (its data
   file, packed from the gen/*.sec sections, tools/portdata.py), tools/em005_01_manifest.json.
-Inputs: dump/romfs (4U em040.arc, em041.arc, em_data.arc, quest00 / 01.arc) and the GU RomFS / main of
+Inputs: dump/4u/romfs (4U em040.arc, em041.arc, em_data.arc, quest00 / 01.arc) and the GU RomFS / main of
   tools/paths.py (the .venv runs the dt step). Work files in dump/converted/em041/. One line per step on stdout, the
   step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

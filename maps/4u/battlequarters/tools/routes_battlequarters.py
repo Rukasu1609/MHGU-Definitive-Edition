@@ -54,7 +54,7 @@ M4U = A3.get('monsters_4u', {})
 BEHAVIOUR = A3.get('behaviour', {})
 NAME, FOLDER, MAP, STAGE = TOML['name'], TOML['folder'], TOML['gu_stage'], TOML['stage_4u']
 N_AREAS_4U = 4                                       # 4U m19: camp + 3 areas
-SIS_4U = os.path.join(paths.DUMP, 'm19_unpacked', 'm19', 'stage', 'm19d', 'm19a%02dd', 'm19a%02dd-info.065375d5')
+SIS_4U = os.path.join(paths.DUMP_4U, 'm19_unpacked', 'm19', 'stage', 'm19d', 'm19a%02dd', 'm19a%02dd-info.065375d5')
 ROUTE_TYPES = {'area_link': 0x4bf84f6f, 'area_select': 0x15e98d21, 'map_info': 0x197e4d7a}
 KINDS = ('area_link', 'map_info', 'area_select')     # no area_eat (no eating area); area_patrol stays GU's
 QUEST_GLOB = ('*', '*', 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q*.arc')
@@ -87,7 +87,7 @@ def gu_ents(rom, em):
 
 def scripts_4u(cls):
     """4U class cls's AI scripts reduced to its em (emc.em_only: op 0x46, the em number switch)"""
-    ents = arcpack.read(open(os.path.join(paths.DUMP, 'romfs', 'data', '%s.arc' % cls), 'rb').read())[1]
+    ents = arcpack.read(open(os.path.join(paths.DUMP_4U, 'romfs', 'data', '%s.arc' % cls), 'rb').read())[1]
     cmd = [d for p, t, d in ents if re.search(r'\\data\\em\d{3}_cmd$', p)]
     assert len(cmd) == 1, (cls, 'em_cmd')
     lens = open(paths.GU_MAIN, 'rb').read()[emc.LEN_TABLE:emc.LEN_TABLE + emc.LEN_COUNT]

@@ -4,7 +4,7 @@
 
 Outputs (monsters/4u/purple_gypceros/): romfs/ (converted RomFS = its assets package), gen/purple_gypceros.bin (its data
   file, packed from the gen/*.sec sections, tools/portdata.py), tools/em009_01_manifest.json.
-Inputs: dump/romfs (4U em009.arc, em010.arc, em_data.arc, quest00 / 01.arc) and the GU RomFS / main of tools/paths.py
+Inputs: dump/4u/romfs (4U em009.arc, em010.arc, em_data.arc, quest00 / 01.arc) and the GU RomFS / main of tools/paths.py
   (the .venv runs the dt step). Work files in dump/converted/em010/. One line per step on stdout, the step's own output
   in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

@@ -21,7 +21,7 @@ Each claim has a "How found" line. The monster side is in monsters/4u/dahren_moh
 ## 1. Files and areas (C)
 
 - Files: loc/data/m06.arc, m06a00.arc, m06a01.arc, m06a02.arc; *_map.arc per language; snake/ variants; sound streams str_m06 (m06_a00d / a01d / a02d + rain).
-- How found: dump/base_list.txt; scratch ext.py extracted them; tools/sdl.py and tools/sis.py dump.
+- How found: dump/4u/base_list.txt; scratch ext.py extracted them; tools/sdl.py and tools/sis.py dump.
 - There are three areas (from the SIS area info):
 
 | area | what | SIS points (kind) | exits |

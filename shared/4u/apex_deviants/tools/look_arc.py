@@ -84,7 +84,7 @@ PARTS = {'Stonefist': (CRAB, False), 'Rustrazor': (CRAB, False), 'Snowbaron': ((
 
 
 def arc_4u(em):
-    p = os.path.join(paths.DUMP, 'romfs', 'data', 'em%03d.arc' % em)
+    p = os.path.join(paths.DUMP_4U, 'romfs', 'data', 'em%03d.arc' % em)
     if not os.path.exists(p): raise SystemExit('missing 4U arc %s' % p)
     return p, arcpack.read(open(p, 'rb').read())[1]
 

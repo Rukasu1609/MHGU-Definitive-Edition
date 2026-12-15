@@ -6,7 +6,7 @@ Outputs: shared/4u/frenzy/romfs/nativeNX/arc/enemy/emNNN_15.arc, one per species
 emNNN_00.arc + 4U's frenzy layer) and of its AREA_ONLY (GU's arc with 4U Heaven's Mount area data only); the frenzy /
 Apex music shared/4u/frenzy/romfs/nativeNX/mhgu_de/bgm_frenzy.stqr + its opus streams (tools/bgm_frenzy.py); the frenzy
 quests' files under shared/4u/frenzy/romfs/nativeNX/loc, eng.. (tools/build_frenzy_quest.py); its data file
-shared/4u/frenzy/gen/frenzy.bin (the appended Pure Frenzy Crystal and the Wystones, tools/items_frenzy.py: shipped in core, like a monster's). Inputs: dump/romfs (4U emNNN.arc, quest00 / 01.arc), the 4U DLC extdata (tools/extdata4u.py)
+shared/4u/frenzy/gen/frenzy.bin (the appended Pure Frenzy Crystal and the Wystones, tools/items_frenzy.py: shipped in core, like a monster's). Inputs: dump/4u/romfs (4U emNNN.arc, quest00 / 01.arc), the 4U DLC extdata (tools/extdata4u.py)
 and the GU RomFS of tools/paths.py. One line per step on stdout, the step's own output (frenzy_arc.py's notes per
 species, the quests' placement and frenzy rows) in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

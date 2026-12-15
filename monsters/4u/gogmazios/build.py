@@ -5,7 +5,7 @@
 Outputs (monsters/4u/gogmazios/): romfs/ (converted RomFS = its assets package), gen/gogmazios.bin (its data file,
   packed from the gen/*.sec sections, tools/portdata.py), module/em089_slot75.inc, tools/em089_manifest.json;
   module/gear_hooks.txt (core); work files in dump/converted/.
-Inputs: dump/ (4U ROM dump/base/*.3ds, extracted dump/romfs + dump/exefs_v11,
+Inputs: dump/ (4U ROM dump/4u/base/*.3ds, extracted dump/4u/romfs + dump/4u/exefs_v11,
   dump/converted/em089/{dtbase,dttune}.bin from tools/dt_convert.py in the unicorn venv), dump/gear_src/ (4U armor
   and weapon arcs + the MRL template indexes of tools/armor4u2gu.py / weapon4u2gu.py `index`), and the GU scratch
   dir of tools/paths.py. One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).

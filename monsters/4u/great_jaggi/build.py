@@ -5,7 +5,7 @@
 Outputs (monsters/4u/great_jaggi/): romfs/ (converted RomFS = its assets package: the monster arc em093_00, its theme
   stream), gen/great_jaggi.bin (its data file, packed from the gen/*.sec sections, tools/portdata.py),
   tools/em093_00_manifest.json.
-Inputs: dump/romfs (4U em015.arc, em_data.arc, the 4U battle BGM) and the GU RomFS / main of tools/paths.py (the .venv
+Inputs: dump/4u/romfs (4U em015.arc, em_data.arc, the 4U battle BGM) and the GU RomFS / main of tools/paths.py (the .venv
   runs the dt step). Work files in dump/converted/em015/. One line per step on stdout, the step's own output in
   $BUILD_LOGS/<step>.log (tools/steps.py).
 His own class em093 (4U uEm015) is module code (monsters/4u/great_jaggi/module/), built by module/build.py.

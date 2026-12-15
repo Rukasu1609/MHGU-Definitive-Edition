@@ -44,7 +44,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(MON)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import paths   # noqa: E402
 
-MEM4 = open(os.path.join(paths.DUMP, 'exefs_v11', 'mem.bin'), 'rb').read()
+MEM4 = open(os.path.join(paths.DUMP_4U, 'exefs_v11', 'mem.bin'), 'rb').read()
 BASE4 = 0x100000
 BS = '\\'
 T_HDS, T_HTS, T_DEF, T_FUP, T_EF = 0x4EB68CEE, 0x5653C1B0, 0x4AA69872, 0x496F8F22, 0x1EB12C38

@@ -1,7 +1,7 @@
 # Tigerstripe Zamtrios: paralysis shells (design and build)
 
 Facts are read in code or data unless marked "inferred" (strong reading, not proven) or "guess". 4U = MH4U v1.1
-(dump/mh4u.asm), GU = MHGU 1.4 main. Scripts: dump/scratch/tigerstripe-session/shells/ (local archive).
+(dump/4u/mh4u.asm), GU = MHGU 1.4 main. Scripts: dump/scratch/tigerstripe-session/shells/ (local archive).
 
 Short version: Tigerstripe's paralysis balls are 4U uShell012 subtypes 40-43 (+ an invisible uShell003 residue sphere,
 subtypes 169-172, at the impact). Their code is the same as Zamtrios' 8-11: only data changes (effect group, attack

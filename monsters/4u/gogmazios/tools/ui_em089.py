@@ -32,7 +32,7 @@ from romfs import RomFS
 import arcpack, portdata, tex
 
 GU_ROMFS = paths.GU_ROMFS
-SRC_4U = os.path.join(ROOT, 'dump/romfs/eng/data/core_common.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/eng/data/core_common.arc')
 LANGS = ('eng', 'fre', 'ger', 'ita', 'spa')
 import alloc
 ALLOC = alloc.monster('gogmazios')

@@ -14,7 +14,7 @@ Layout (both versions):
 import os, struct, sys, zlib
 
 ROOT = os.path.dirname(os.path.abspath(__file__)) + '/../dump/'
-PKG = {0x20: (ROOT + 'romfs/system/ltshader/LtShaderPackage.lfx', 0x20, 0x2C),
+PKG = {0x20: (ROOT + '4u/romfs/system/ltshader/LtShaderPackage.lfx', 0x20, 0x2C),
        0x22: (ROOT + 'gu/AppShaderPackage.mfx', 0x10, 0x18)}
 _REC = {}
 

@@ -49,7 +49,7 @@ import ai4u
 NAME = 'monoblos'
 ALLOC = alloc.monster(NAME)
 FILE_ID_BASE, FILE_ID_LAST = ALLOC['file_ids']      # IDs served by the module (allocations.toml)
-SRC_4U = os.path.join(ROOT, 'dump/romfs/data/em101.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em101.arc')
 GU_ARC = '/nativeNX/arc/enemy/em007_00.arc'
 OUT_ARC = os.path.join(MON, 'romfs/nativeNX/arc/enemy/em007_01.arc')
 OUT_JSON = os.path.join(HERE, 'em007_01_manifest.json')
@@ -630,7 +630,7 @@ def dunes_soil(notes):
     """RGBA area colour for the effects: the per-channel median of the 4U Dunes hunting areas' area_color_soil (his
     three 4U quests are on the Dunes; tigerstripe_zamtrios' build_em067_01_arc.py dunes_soil, the same rule)"""
     import ctr, efl4u2gu
-    m19 = os.path.join(ROOT, 'dump/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
+    m19 = os.path.join(ROOT, 'dump/4u/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
     ref = open(m19, 'rb').read()
     names = re.findall(rb'[ -~]{4,}', ref)
     n, _ = ctr.main_ncch(efl4u2gu.ROM_4U)

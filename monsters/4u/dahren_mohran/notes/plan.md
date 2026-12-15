@@ -144,7 +144,7 @@ The 4U class study: `notes/study-4u.md`. Marks: C = confirmed in code / data, S 
 
 ## G event quests and G gear (0.2.14, 2026-12-14, the user: "a G-rank Dah'ren event quest, with his G weapons and armor"): built, NOT played
 **Quests (C).** Source: the user's 4U DLC extdata, in a local folder ($EXTDATA_4U, quest1..5; the old
-`dump/extdata_4u` junction is dangling and was left alone). Found with `tools/extdata4u.py list <that folder>`: of 120
+`dump/4u/extdata_4u` junction is dangling and was left alone). Found with `tools/extdata4u.py list <that folder>`: of 120
 event quests exactly three have boss em 46 on stage 6 (Great Desert): m60011 "Sand Blasted" (star 3, low rank, file
 quest1), **m60206 "Desert Strike"** (star 10, quest1) and **m62206 "Bonus: Into Eternity!"** (star 10, quest5). The
 two star-10 (= G) ones are built:
@@ -164,7 +164,7 @@ two star-10 (= G) ones are built:
   quest bits by quest ID anyway.
 - Builder: build_em092_quest.py QUESTS k = 6 / 7, the same rules as its other six (4U money, rows by value, 4U box,
   4U reward rows, 4U spawn point, subquest dropped). quest_4u(): ROM first, else extdata4u.quest(num, $EXTDATA_4U or
-  dump/extdata_4u). The six older quests rebuilt byte-identical (diff of romfs before / after).
+  dump/4u/extdata_4u). The six older quests rebuilt byte-identical (diff of romfs before / after).
 - What "Bonus" is (C, the two decrypted files compared byte by byte, nothing printed): same fee / reward /
   sub-reward money, minutes, supply box and size as m60206; LOWER HP, attack and other rows (stat rows map to GU
   rows 65 / 107 / 74 vs 72 / 115 / 75, all exact); no subquest (m60206 has wound / sever code 2 = the blowhole,
@@ -1305,7 +1305,7 @@ OPEN (module):
   differ); camera shake ids of 0xbfded0 -> GU 0x19148 assumed equal (S).
 
 Original plan (2026-12-10, before the module work): every hook with its 4U and GU addresses. 4U = MH4U v1.1 code
-(dump/exefs_v11/code.bin, base 0x100000); GU = MHGU 1.4.
+(dump/4u/exefs_v11/code.bin, base 0x100000); GU = MHGU 1.4.
 
 1. **Class and AI driver.** 4U uEm046: DTI 0x10b7198, parent uEnemy 0x10b8770, size 0x8d90, vtable 0xe6815c, ctor
    0x835dfc, code 0x829840..0x835f00, extension block W = this+0x8c88 (study 1). Slots: spawn 39 0x82b4f0 (GU 118),

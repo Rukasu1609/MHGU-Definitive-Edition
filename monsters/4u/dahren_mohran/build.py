@@ -5,8 +5,8 @@
 Outputs (monsters/4u/dahren_mohran/): romfs/ (converted RomFS = its assets package: the monster arc em092_00, its three
   theme streams, the armor model arcs, the quests), gen/dahren_mohran.bin (its data file, packed from the gen/*.sec
   sections, tools/portdata.py), tools/em092_00_manifest.json.
-Inputs: dump/romfs (4U em046.arc, em_data.arc, quest00 / 01.arc, the stage BGM, the 4U armor arcs), dump/m06_unpacked
-  and dump/m19_unpacked (area colour files) and the GU RomFS / main of tools/paths.py (the .venv runs the dt step). Work
+Inputs: dump/4u/romfs (4U em046.arc, em_data.arc, quest00 / 01.arc, the stage BGM, the 4U armor arcs), dump/m06_unpacked
+  and dump/4u/m19_unpacked (area colour files) and the GU RomFS / main of tools/paths.py (the .venv runs the dt step). Work
   files in dump/converted/em046/. One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log
   (tools/steps.py). Its map is maps/4u/great_desert (built by that package).
 """
@@ -71,7 +71,7 @@ STEPS = [
     ('gearw', 'weapon table records (11 lines, 39 weapons)', lambda: [py(os.path.join(T, 'gear_weapons_em092.py'))]),
     ('notes', "Hunter's Notes entry (145)", lambda: [py(os.path.join(T, 'notes_em092.py'), flags=('-B',))]),
     ('quest', '8 quests: village 648 / 649 / 1072, hub 10345 / 10676 / 10677, hub G4 events 11150 / 11151 + QGAT '
-              '(the events from $EXTDATA_4U, else dump/extdata_4u)',
+              '(the events from $EXTDATA_4U, else dump/4u/extdata_4u)',
      lambda: [py(os.path.join(T, 'build_em092_quest.py'), flags=('-I', '-B'))]),
     ('walksec', 'WALK: 4U walk triangles for the back (em092_walk.c)', lambda: [py(os.path.join(T, 'walk_em092.py'))]),
     ('rope', "romfs mhgu_de/em092_rope.lmt + .psl: 4U's four hunter rope motions and their GU dust (em092_rope.c)",

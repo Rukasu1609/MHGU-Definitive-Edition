@@ -150,7 +150,7 @@ eat = [6]
 sleep = [8]
 eat = [6]
 
-[monsters_4u]              # each [routes] monster's 4U data class (dump/romfs/data/emNNN.arc: its em_cmd reduced to the
+[monsters_4u]              # each [routes] monster's 4U data class (dump/4u/romfs/data/emNNN.arc: its em_cmd reduced to the
                            # em, em_data.arc emd words 14 / 15 / 17): = tools/frenzy_arc.py SPECIES where it has the
                            # species (asserted)
 em001_00 = "em001"         # Rathian

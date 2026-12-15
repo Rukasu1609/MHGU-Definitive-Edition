@@ -20,7 +20,7 @@ script), "mbport: parts", "mhgu-de: monoblos leases save slot".
   (1, 4, 5, 6, 9, 16, 36, 39, 40, 44, 46, 47, 48, 50, 51, 54, 57, 60, 61, 62, 66, 76, 77, 78, 79, 98), among them 40
   (state frame), 44 (actions), 47 (action start), 50 (parts), 51 (AI conditions). Where the vtable ends is not settled
   (the slot scan ran into the following data).
-- 4U arcs: dump/romfs/data/em099.arc .. em102.arc.
+- 4U arcs: dump/4u/romfs/data/em099.arc .. em102.arc.
 - GU (registry pairs 0x1597ea4): Diablos = em 7 (ID 0x7, index 114), Bloodbath Diablos = 0x407 (index 115). GU arcs:
   em007_00, em007_04. The variant ID 0x107 is free (not in GU's pairs, no arc, no port claims it). GU lacks Monoblos (no
   GU name or registry entry).

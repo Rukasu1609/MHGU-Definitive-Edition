@@ -58,13 +58,13 @@ Everything comes from games you own. The tools check versions by SHA-256 (`tools
 
 | Put this | Here | How |
 |---|---|---|
-| MH4U **EUR**, decrypted `.3ds` | `dump/base/` | GodMode9 on your 3DS: dump the cartridge (or the installed eShop title) as a decrypted `.3ds`. |
-| MH4U **v1.1 update (EUR)**, decrypted `.cia` | `dump/update/` | GodMode9: build a decrypted CIA of the installed update. |
+| MH4U **EUR**, decrypted `.3ds` | `dump/4u/base/` | GodMode9 on your 3DS: dump the cartridge (or the installed eShop title) as a decrypted `.3ds`. |
+| MH4U **v1.1 update (EUR)**, decrypted `.cia` | `dump/4u/update/` | GodMode9: build a decrypted CIA of the installed update. |
 | MHGU **v1.4 ExeFS** | `dump/gu_exefs/` | Ryujinx: right-click MHGU > Manage Title Updates > **1.4.0**, then right-click > Extract Data > **ExeFS**. |
 | MHGU **v1.4 RomFS** | `dump/gu_romfs/` | Ryujinx, with 1.4.0 still selected: right-click > Extract Data > **RomFS** (12 GB). |
-| *(optional)* 4U DLC extdata | `dump/extdata_4u/` | Your 3DS extdata. Only the event-quest builders use it. |
+| *(optional)* 4U DLC extdata | `dump/4u/extdata_4u/` | Your 3DS extdata. Only the event-quest builders use it. |
 | *(optional)* 3U DLC extdata | `dump/3u/extdata/` | Your 3DS extdata of MH3U (Checkpoint): `quest1`..`quest4` hold the downloaded event quests. |
-| *(optional for now)* MH3U **EUR**, decrypted `.3ds` | `dump/3u/base/` | GodMode9, as MH4U (3U never got an update). Needed once a 3U monster ships; until then `doctor.py` only warns. |
+| *(optional for now)* MH3U **EUR**, decrypted `.3ds` | `dump/3u/3ds/base/` | GodMode9, as MH4U (3U never got an update). Needed once a 3U monster ships; until then `doctor.py` only warns. |
 
 Only the EUR 4U and 3U are supported: the tools read fixed code addresses of EUR 4U v1.1 and EUR 3U. Both MHGU
 extractions must be **v1.4**, the version the mod targets (`doctor.py` tells you if the update was not applied).
@@ -147,14 +147,14 @@ and the JDK Ghidra asks for: `ghidra-analyzeHeadless` on PATH (NixOS), otherwise
 `support/analyzeHeadless` (Windows: `support\analyzeHeadless.bat`).
 
 ```sh
-python3 tools/ghidra_names.py project   # once: dump/gu/ghidra, dump/mh4u_ghidra, dump/3u/ghidra (about 40 minutes)
+python3 tools/ghidra_names.py project   # once: dump/gu/ghidra, dump/4u/mh4u_ghidra, dump/3u/3ds/ghidra (about 40 minutes)
 python3 tools/match4u.py build          # optional: the 4U <-> GU function pairs apply puts in (about a minute)
 python3 tools/ghidra_names.py apply     # after new names land in the code or notes (about a minute)
 ```
 
 - `project` seeds the function starts Ghidra's auto-analysis misses in these stripped C++ binaries (vtable and
   table-only functions): GU from `tools/gulib` (`asm.starts()`) plus the functions only a jump table reaches
-  (`tools/sym.py` table_only_starts), 4U and 3U from every `push {.., lr}` of `dump/mh4u.asm` / `dump/3u/mh3u.asm`.
+  (`tools/sym.py` table_only_starts), 4U and 3U from every `push {.., lr}` of `dump/4u/mh4u.asm` / `dump/3u/3ds/mh3u.asm`.
   That gives about 71,000 GU, 33,000 4U and 26,000 3U functions, against about 40,000 and 26,000 (GU, 4U) without
   seeds. The 3U project gets no names yet: `apply` covers GU and 4U. `apply` adds the jump-table ones to an
   older project too.

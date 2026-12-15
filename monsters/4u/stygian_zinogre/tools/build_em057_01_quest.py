@@ -59,7 +59,7 @@ from romfs import RomFS             # noqa: E402
 ALLOC = alloc.monster('stygian_zinogre')
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x139; Zinogre 0x39, swapped at spawn
 EM_4U, ZINOGRE_GU = 49, 0x39
-Q4U_DIR = os.path.join(ROOT, 'dump/romfs/loc/data')
+Q4U_DIR = os.path.join(ROOT, 'dump/4u/romfs/loc/data')
 STAGE_GU = {4: 14, 15: 12, 11: 9,  # 4U Frozen Seaway / Volcanic Hollow / Arena -> GU stage (notes/quests.md 2)
             5: 24}                  # Heaven's Mount -> the alias of GU stage 24 (allocations.toml stage_alias)
 ICON = alloc.board_byte(ALLOC['ui_icon'])   # board icon: Stygian's cell (module/icons.c; 4U +0xE8 = 50, its art)

@@ -3,17 +3,17 @@
 What a 3U port starts from. Every line is marked: (C) confirmed on the EUR ROM, (S) strong, (G) guess.
 
 ## The ROM
-- (C) MH3U EUR, decrypted CCI (`dump/3u/base/*.3ds`): product CTR-P-AMHP, title 00040000000b1d00. `tools/ctr.py`
+- (C) MH3U EUR, decrypted CCI (`dump/3u/3ds/base/*.3ds`): product CTR-P-AMHP, title 00040000000b1d00. `tools/ctr.py`
   reads it as is. No update was ever released, so code and RomFS both come from the base ROM.
 - (C) Code: compressed `.code` in the ExeFS, ARMv6K like 4U. Segments: text 0x100000 (0x9ff5d0 bytes), rodata
-  0xb00000 (0x834f0), data 0xb84000 (0x1351a8). `tools/setup.py 3u_exefs 3u_asm` writes `dump/3u/exefs/mem.bin`
-  (flat from 0x100000), `dump/3u/mh3u.elf` and `dump/3u/mh3u.asm`; `tools/dis4u.py --3u ADDR` reads it.
-- (C) Ghidra: `dump/3u/ghidra` (project `mh3u`, program `mh3u.elf`), seeded with the 19,835 `push {.., lr}` of
+  0xb00000 (0x834f0), data 0xb84000 (0x1351a8). `tools/setup.py 3u_exefs 3u_asm` writes `dump/3u/3ds/exefs/mem.bin`
+  (flat from 0x100000), `dump/3u/3ds/mh3u.elf` and `dump/3u/3ds/mh3u.asm`; `tools/dis4u.py --3u ADDR` reads it.
+- (C) Ghidra: `dump/3u/3ds/ghidra` (project `mh3u`, program `mh3u.elf`), seeded with the 19,835 `push {.., lr}` of
   `mh3u.asm` (`tools/ghidra_names.py project`, 558 s): 25,873 functions. No names or types are applied to it yet.
   The analysis logs 1,371 "function body repair failed due to overlap" errors (4U's: none): some 3U seeds start
   inside another function, so a seed is not always a function start there. The MCP server rea-3u reads it.
 
-## RomFS layout (6,141 files, `dump/3u/romfs/`)
+## RomFS layout (6,141 files, `dump/3u/3ds/romfs/`)
 - (C) Not 4U's `data/` + `loc/` split: `arc/enemy/emNNN.arc` (em001..em085), `arc/stage`, `arc/player` (2,061),
   `arc/weapon`, `arc/sound`, `arc/ID` (per-language text arcs, `_eng/_fre/_ger/_ita/_spa`), `quest/{eu,btl,support}`,
   `sound/{bgm,call}`.

@@ -1,6 +1,6 @@
 # Stygian Zinogre: Phase 1 assets and data
 
-4U = em049.arc / em048.arc / em_data.arc (dump/romfs/data), GU = base RomFS (tools/paths.py). Facts are read in data unless marked
+4U = em049.arc / em048.arc / em_data.arc (dump/4u/romfs/data), GU = base RomFS (tools/paths.py). Facts are read in data unless marked
 "inferred" (strong reading, not proven) or "guess". Code-side study: [phase1-variant-map.md](phase1-variant-map.md).
 
 ## 1. Files Stygian has of its own in 4U (em049.arc vs em048.arc)

@@ -61,7 +61,7 @@ import routes_seltas as routes                      # 4U area behaviour -> GU ar
 NAME = 'stygian_zinogre'
 ALLOC = alloc.monster(NAME)
 FILE_ID_BASE, FILE_ID_LAST = ALLOC['file_ids']      # IDs served by the module (allocations.toml)
-SRC_4U = os.path.join(ROOT, 'dump/romfs/data/em049.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em049.arc')
 GU_ARC = '/nativeNX/arc/enemy/em057_00.arc'
 OUT_ARC = os.path.join(MON, 'romfs/nativeNX/arc/enemy/em057_01.arc')
 OUT_JSON = os.path.join(HERE, 'em057_01_manifest.json')
@@ -149,7 +149,7 @@ NATIVE_MAPS = [(15, [2], [7]), (4, [4], [7])]  # [(4U stage, sleep, eat)]
 # 0x942358 to 6), no prey. A 4U hop needs an exit point on the alias, whose exits are the 4U SIS exits made two-way
 # (maps/4u/heavens_mount point_pos_4u): 4U's one-way hop 7 -> 5 has none, so he goes 7 -> 6 -> 5 (DEVIATION). area_eat
 # keeps Zinogre's map-24 record (stamina chances, not area data).
-AREA_ALIAS = (24, os.path.join(ROOT, 'dump/romfs/loc/data/m05.arc'), 'm05', 9)   # GU map, 4U stage arc, 4U areas
+AREA_ALIAS = (24, os.path.join(ROOT, 'dump/4u/romfs/loc/data/m05.arc'), 'm05', 9)   # GU map, 4U stage arc, 4U areas
 HM_STAGE, HM_SLEEP, HM_EAT = 5, [7], [6]
 
 
@@ -190,7 +190,7 @@ def heavens_mount_plan(scripts):
                  hops={a: routes.hops(links, a) for a in areas}, dist=e['dist'], route=route, timers=e['timers'],
                  where=where, stay=areas, sleep=HM_SLEEP, eat=HM_EAT)]
 EXTRA_ORDER = ['shell01']        # own files without a manifest field, IDs after the fields' (append only)
-CODE_4U = os.path.join(ROOT, 'dump/exefs_v11/code.bin')     # MH4U v1.1 code, loaded at 0x100000
+CODE_4U = os.path.join(ROOT, 'dump/4u/exefs_v11/code.bin')     # MH4U v1.1 code, loaded at 0x100000
 CODE_4U_BASE = 0x100000
 # 4U shell attack data (C): (40-B records, volume pointer table): record byte 0x19 = volume -> 40-B hitsize records up
 # to 0xFFFF; read by 0x9ab120(shell, records, volumes, record, a, b) in each init.
@@ -454,7 +454,7 @@ def arena_soil(notes):
     """RGBA area colour for the effects: the 4U Arena's (stage 11, m11a01: four of Stygian's 4U quests) area_color_soil
     (same 455-byte SDL layout as the Battlequarters' m19a03d-col whose soil efl4u2gu documents, colour at +0xd0). GU
     has no area tint: one colour is baked in."""
-    m19 = os.path.join(ROOT, 'dump/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
+    m19 = os.path.join(ROOT, 'dump/4u/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
     ref = open(m19, 'rb').read()
     n, _ = ctr.main_ncch(efl4u2gu.ROM_4U)
     _, ents = arcpack.read(n.romfs_reader().read('/loc/data/m11a01.arc'))

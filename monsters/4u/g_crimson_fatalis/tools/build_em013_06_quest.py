@@ -62,7 +62,7 @@ from romfs import RomFS             # noqa: E402
 ALLOC = alloc.monster('g_crimson_fatalis')
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x60d; Crimson Fatalis 0x10d, swapped at spawn
 EM_4U, EM_4U_REF = 117, 77                               # G-rank Crimson Fatalis; Fatalis (the ratio's reference)
-Q4U_DIR = os.path.join(ROOT, 'dump/romfs/loc/data')
+Q4U_DIR = os.path.join(ROOT, 'dump/4u/romfs/loc/data')
 STAGE_4U, STAGE = 9, 19             # Ingle Isle
 TPL = 11456                         # GU's Crimson Fatalis, hub G4: template, stat base, box, spawn
 REF = 60211                         # 4U "Take the Black", G3 Fatalis: the ratio's reference

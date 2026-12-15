@@ -41,7 +41,7 @@ import arcpack, efl4u2gu, lmt
 from effects_em003_01 import call_ids, call_records, psl_build, psl_entries   # Red Khezu's PSL / sound call readers
 
 BS = '\\'
-SRC_4U = os.path.join(ROOT, 'dump', 'romfs', 'data', 'em003.arc')
+SRC_4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em003.arc')
 LMT_4U = BS.join(['enemy', 'em001', 'mot', 'em001_4'])         # em003.arc ships em001's banks
 GU_GOLD = '/nativeNX/arc/enemy/em001_02.arc'
 LMT_GOLD = BS.join(['enemy', 'em001', 'em001_02', 'mot', 'em001_02_4'])

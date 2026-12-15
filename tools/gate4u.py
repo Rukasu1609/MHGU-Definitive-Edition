@@ -457,7 +457,7 @@ def bits(x):
 
 def report(entry, show_actions):
     arc, em, cls, gu = PORTS[entry]
-    arc4u = os.path.join(paths.DUMP, 'romfs', 'data', arc + '.arc')
+    arc4u = os.path.join(paths.DUMP_4U, 'romfs', 'data', arc + '.arc')
     gu_arc = os.path.join(paths.monster(entry), 'romfs', 'nativeNX', 'arc', 'enemy', gu + '.arc')
     for p in (arc4u, gu_arc):
         if not os.path.isfile(p): sys.exit('gate4u: %s missing (tools/setup.py, the monster\'s build.py)' % p)

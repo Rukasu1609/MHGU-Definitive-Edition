@@ -47,7 +47,7 @@ import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, frenzy_arc, lmt, mod as mod
 NAME = 'tidal_najarala'
 ALLOC = alloc.monster(NAME)
 FILE_ID_BASE, FILE_ID_LAST = ALLOC['file_ids']      # IDs served by the module (allocations.toml)
-SRC_4U = os.path.join(ROOT, 'dump/romfs/data/em093.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em093.arc')
 GU_ARC = '/nativeNX/arc/enemy/em068_00.arc'
 OUT_ARC = os.path.join(MON, 'romfs/nativeNX/arc/enemy/em068_01.arc')
 OUT_JSON = os.path.join(HERE, 'em068_01_manifest.json')
@@ -404,7 +404,7 @@ EF_IDS = (0, 3, 2, 1, -1, 30, 2)
 
 
 def code_4u():
-    return open(os.path.join(ROOT, 'dump/exefs_v11/code.bin'), 'rb').read(), 0x100000
+    return open(os.path.join(ROOT, 'dump/4u/exefs_v11/code.bin'), 'rb').read(), 0x100000
 
 
 def hds_entry(r4, b1c, group):
@@ -598,7 +598,7 @@ def shell_list2(list2):
 def seaway_soil(notes):
     """RGBA area colour for the effects: the per-channel median of the 4U Frozen Seaway (stage 4) areas' area_color_soil (layout as the Battlequarters' m19a03d-col, colour at
     +0xd0), Tigerstripe's dunes_soil rule. GU has no area tint: one colour is baked in."""
-    m19 = os.path.join(ROOT, 'dump/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
+    m19 = os.path.join(ROOT, 'dump/4u/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
     ref = open(m19, 'rb').read()
     names = re.findall(rb'[ -~]{4,}', ref)
     n, _ = ctr.main_ncch(efl4u2gu.ROM_4U)

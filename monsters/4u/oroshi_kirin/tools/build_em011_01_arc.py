@@ -49,8 +49,8 @@ import alloc, arcpack, emdata4u, mod as modlib, mrl, portdata, tex
 NAME = 'oroshi_kirin'
 ALLOC = alloc.monster(NAME)
 FILE_ID_BASE, FILE_ID_LAST = ALLOC['file_ids']      # IDs served by the module (allocations.toml)
-SRC_4U = os.path.join(ROOT, 'dump/romfs/data/em035.arc')
-SRC_4U_PARENT = os.path.join(ROOT, 'dump/romfs/data/em034.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em035.arc')
+SRC_4U_PARENT = os.path.join(ROOT, 'dump/4u/romfs/data/em034.arc')
 GU_ARC = '/nativeNX/arc/enemy/em011_00.arc'
 OUT_ARC = os.path.join(MON, 'romfs/nativeNX/arc/enemy/em011_01.arc')
 OUT_JSON = os.path.join(HERE, 'em011_01_manifest.json')

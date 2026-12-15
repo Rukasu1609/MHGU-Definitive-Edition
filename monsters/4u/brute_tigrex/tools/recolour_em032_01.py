@@ -32,7 +32,7 @@ SPEC = dict(
     # 0.988, means within 1.2 of 255, C, 2026-12-14), and its mesh's 4U vertex format 0x866b6018 is one
     # mod4u2gu.read_4u_vertices does not read (S: no visible difference)
     gu_maps={'em032_00_BM': ('XfB_N__E_m00_body', 'XfB__m02_eye', 'XfBAN__E1__m50_wing')},
-    u4_arc=os.path.join(ROOT, 'dump', 'romfs', 'data', 'em012.arc'),
+    u4_arc=os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em012.arc'),
     u4_models=(BS.join(['enemy', 'em012', 'mod', 'em012']), BS.join(['enemy', 'em012', 'mod', 'em012_tail'])),
     # GU material -> his 4U materials (4U's tail model has its own material on the same body map)
     mat_4u={'XfB_N__E_m00_body': ('XfB_N__E_m00_body', 'XfB_N__E0__m00_tail'),

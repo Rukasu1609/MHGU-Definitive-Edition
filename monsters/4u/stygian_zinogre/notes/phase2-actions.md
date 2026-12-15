@@ -105,7 +105,7 @@ Unmapped 4U helpers the ports need (section 4): 0x91e130 (target side, GU 0xc7ef
 ## 1. Reachable set
 
 ### 1.1 Method (code facts read; completeness inferred)
-- em048_cmd from `dump/romfs/data/em049.arc` (`enemy\em048\data\em048_cmd`, 0x3AABBA02), all groups, `emc.refs`: 116 native
+- em048_cmd from `dump/4u/romfs/data/em049.arc` (`enemy\em048\data\em048_cmd`, 0x3AABBA02), all groups, `emc.refs`: 116 native
   tokens = the required list + 0/70 0/109 5/8 6/2 . Suspect reads (guess): 10/111 (`6f 00 0a 6f 01 01` = condition 0x6f
   id 10, case 1 in g0.s0), 0/9, 0/255, 5/2 also sit inside condition blocks; all are no-ops in both games anyway.
 - Per action: emu2 walk of slot 44 from 0x855a60 with W+0x1ca / +0x1cb / +0x1c0 set, recursing into class callees

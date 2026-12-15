@@ -49,8 +49,8 @@ import alloc, arcpack, efl4u2gu, emc, emdata4u, frenzy_arc, mod as modlib, mod4u
 NAME = 'black_gravios'
 ALLOC = alloc.monster(NAME)
 FILE_ID_BASE, FILE_ID_LAST = ALLOC['file_ids']      # IDs served by the module (allocations.toml)
-SRC_4U = os.path.join(ROOT, 'dump/romfs/data/em041.arc')
-SRC_4U_GRAVIOS = os.path.join(ROOT, 'dump/romfs/data/em040.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em041.arc')
+SRC_4U_GRAVIOS = os.path.join(ROOT, 'dump/4u/romfs/data/em040.arc')
 GU_ARC = '/nativeNX/arc/enemy/em005_00.arc'
 OUT_ARC = os.path.join(MON, 'romfs/nativeNX/arc/enemy/em005_01.arc')
 OUT_JSON = os.path.join(HERE, 'em005_01_manifest.json')
@@ -345,7 +345,7 @@ def volcano_soil(notes):
     area_color_soil (stage\\m15d\\m15aNNd\\sdl\\m15aNNd-col, areas 1..10; layout as the Battlequarters' m19a03d-col,
     colour at +0xd0), as Tigerstripe's dunes_soil. GU has no area tint: one colour is baked in."""
     import ctr, efl4u2gu
-    m19 = os.path.join(ROOT, 'dump/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
+    m19 = os.path.join(ROOT, 'dump/4u/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
     ref = open(m19, 'rb').read()
     names = re.findall(rb'[ -~]{4,}', ref)
     n, _ = ctr.main_ncch(efl4u2gu.ROM_4U)

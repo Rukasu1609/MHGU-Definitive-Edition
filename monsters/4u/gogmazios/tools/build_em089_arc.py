@@ -37,7 +37,7 @@ import lcm4u2gu                   # 4U camera list (LCM v4) -> GU v5 (behaviour 
 
 GU_ROMFS = paths.GU_ROMFS
 MAIN_IMG = paths.GU_MAIN
-SRC_4U = os.path.join(ROOT, 'dump/romfs/data/em089.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em089.arc')
 OUT_ARC = os.path.join(MON, 'romfs/nativeNX/arc/enemy/em089_00.arc')
 OUT_ARC_KUSHALA = os.path.join(MON, 'romfs-kushala-model/nativeNX/arc/enemy/em089_00.arc')
 RATHIAN_COPY = os.path.join(MON, 'romfs-rathian/nativeNX/arc/enemy/em089_00.arc')
@@ -52,7 +52,7 @@ DONOR, DONOR_INDEX = 'em024_00', ALLOC['donor_index']   # Kushala Daora: elder d
 
 T = dict(MOD=0x58A15856, MRL=0x2749C8A8, TEX=0x241F5DEB, LMT=0x76820D81, XFS=0x7CD0E77E, EMC=0x3AABBA02,
          BDD=0x1AC7B52D, DTB=0x59D9C3DA, EMD=0x0A0E48D4)
-EM_DATA_4U = os.path.join(ROOT, 'dump/romfs/data/em_data.arc')
+EM_DATA_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em_data.arc')
 DTB_SCALE, EMD_SCALE = 0x15, 0x0C      # model scale: GU dtbase f32 offset, 4U emd f32 offset
 # tar meshes (4U materials *_liquid_*) are pushed this far (model units, cube side 2087 = 32767 position steps,
 # so 2.0 = 31 steps) along their normals: they are coplanar copies of body triangles that 4U separates only with
@@ -163,7 +163,7 @@ def remap_hts(b, idmap, valid):
 # 26 entries of ef/snd/hit/sh params, ShellCmnParam FUP, HDS, HTS) under shell\em\em089_00_shell00\em089_00_00.
 # Only the def names the other files (same-length path rename); its effect/sound lists stay Kushala's
 # (effect\pel\em\em024_00u, sound\pts\em\em024_00u, kept in the arc). HDS / HTS come from 4U uShell050's inline data.
-CODE_4U = os.path.join(ROOT, 'dump/exefs_v11/code.bin')     # MH4U v1.1 code, loaded at 0x100000
+CODE_4U = os.path.join(ROOT, 'dump/4u/exefs_v11/code.bin')     # MH4U v1.1 code, loaded at 0x100000
 CODE_4U_BASE = 0x100000
 SHELL_REC_4U = 0x1031990        # 4U uShell050 attack records, 40 B (0x9ab120 -> 0x9a9624 -> 0xb700f8 reads them)
 SHELL_VOL_4U = 0x1031690        # 4U volume table: record byte 0x19 indexes it -> 40-B hitsize records, 0xFFFF end

@@ -5,7 +5,7 @@
 Package monsters/4u/desert_seltas/ = Desert Seltas and Desert Seltas Queen (allocations.toml entries desert_seltas, desert_seltas_queen). Outputs: romfs/
 (converted RomFS = its assets package: the monster arcs em076_01 / em069_01, the quests, the armor and weapon model arcs), tools/<arc>_manifest.json,
 gen/[<entry>/]*.sec and the entries' data files (tools/portdata.py).
-Inputs: dump/romfs (4U em094 / em095 / em025 / em026 arcs, em_data.arc, quest00 / 01.arc), dump/gear_src (4U armor / weapon arcs) and the GU RomFS /
+Inputs: dump/4u/romfs (4U em094 / em095 / em025 / em026 arcs, em_data.arc, quest00 / 01.arc), dump/gear_src (4U armor / weapon arcs) and the GU RomFS /
 main of tools/paths.py (the .venv runs the dt step). Work files in dump/converted/em094/ and em095/. One line per step on stdout, the step's own output
 in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

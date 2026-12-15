@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(MON)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import alloc, snd_bgm
 
-SRC = os.path.join(ROOT, 'dump/romfs/sound/bgm/stage/wav')         # extracted 4U files (speartip-crag.md)
+SRC = os.path.join(ROOT, 'dump/4u/romfs/sound/bgm/stage/wav')         # extracted 4U files (speartip-crag.md)
 STQR = os.path.join(ROOT, 'dump/converted/dalamadur/bgm_em090.stqr')
 PLANNED_IDS = (0x902, 0x903)     # allocations.toml bgm_ids once the entry exists (Phase 3)
 TRACKS = [   # (4U file, GU stream path, 4U dB from bgm_st_08.stq)

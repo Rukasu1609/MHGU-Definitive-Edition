@@ -3,7 +3,7 @@
   python3 monsters/4u/delex/build.py [STEP ...]      default: every step, in order (--list: the steps)
 
 Phase 3 (notes/plan.md): romfs/ = the full arc ems049_00 (tools/build_delex_arc.py), tools/ems049_00_manifest.json,
-gen/delex.bin. Inputs: dump/romfs (4U em062.arc, em_data.arc), dump/exefs_v11 (carves) and the GU RomFS / main of
+gen/delex.bin. Inputs: dump/4u/romfs (4U em062.arc, em_data.arc), dump/4u/exefs_v11 (carves) and the GU RomFS / main of
 tools/paths.py (the .venv runs the dt step). One line per step on stdout, the step's own
 output in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

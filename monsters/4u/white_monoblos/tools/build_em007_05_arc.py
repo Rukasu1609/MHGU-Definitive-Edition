@@ -27,7 +27,7 @@ rage) and his AI table's case 102 (g0 s4). So, as Black Diablos on GU Diablos (b
       everything else. The arc carries copies of every Monoblos arc file the shared fields name (his built
       em007_01.arc minus his model, dttune, cmdtbl and carves), so the package needs only the core's data files.
 Inputs: monsters/4u/monoblos/romfs/nativeNX/arc/enemy/em007_01.arc + tools/em007_01_manifest.json (python3
-monsters/4u/monoblos/build.py arc first), dump/romfs/data/em102.arc, dump/converted/em101/dt_em099_gu_ranges (Monoblos'
+monsters/4u/monoblos/build.py arc first), dump/4u/romfs/data/em102.arc, dump/converted/em101/dt_em099_gu_ranges (Monoblos'
 dt step) and dump/converted/em102/dt_* (build.py step dt).
 """
 import json, os, sys
@@ -47,7 +47,7 @@ import build_em007_01_arc as MB                     # Monoblos' converter (model
 NAME = 'white_monoblos'
 ALLOC = alloc.monster(NAME)
 FILE_ID_BASE, FILE_ID_LAST = ALLOC['file_ids']      # IDs served by the module (allocations.toml)
-SRC_4U = os.path.join(ROOT, 'dump/romfs/data/em102.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em102.arc')
 MB_ARC = os.path.join(MB_DIR, 'romfs/nativeNX/arc/enemy/em007_01.arc')
 MB_JSON = os.path.join(MB_DIR, 'tools/em007_01_manifest.json')
 OUT_ARC = os.path.join(MON, 'romfs/nativeNX/arc/enemy/em007_05.arc')

@@ -1,4 +1,4 @@
-"""xref.py : whole-exe searches over the disassembly text (4U: dump/mh4u.asm, GU: dump/gu_main/main.asm).
+"""xref.py : whole-exe searches over the disassembly text (4U: dump/4u/mh4u.asm, GU: dump/gu_main/main.asm).
 
   python3 tools/xref.py {4u|gu} field OFF     every load / store at [base, #OFF], or at [base, rK] with rK set by
                                               `mov / movw rK, #OFF`; grouped by function, R / W and the base shown
@@ -309,7 +309,7 @@ def main(argv):
         v = int(argv[2], 0)
     except ValueError:
         sys.exit('xref: %r is not a number' % argv[2])
-    need = [os.path.join(paths.DUMP, 'mh4u.asm'), os.path.join(paths.DUMP, 'exefs_v11', 'mem.bin')] if argv[0] == '4u' \
+    need = [os.path.join(paths.DUMP_4U, 'mh4u.asm'), os.path.join(paths.DUMP_4U, 'exefs_v11', 'mem.bin')] if argv[0] == '4u' \
         else [os.path.join(paths.GU_CODE, 'main.asm'), paths.GU_MAIN]
     for p in need:
         if not os.path.exists(p): sys.exit('xref: %s missing (CONTRIBUTING.md, inputs; tools/doctor.py)' % p)

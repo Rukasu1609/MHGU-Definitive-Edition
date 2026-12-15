@@ -30,8 +30,8 @@ import paths   # noqa: E402
 sys.path.insert(0, paths.GU_PY)
 import arcpack, efl4u2gu   # noqa: E402
 
-SRC_4U = os.path.join(ROOT, 'dump', 'romfs', 'data', 'em012.arc')
-SRC_4U_TIGREX = os.path.join(ROOT, 'dump', 'romfs', 'data', 'em011.arc')
+SRC_4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em012.arc')
+SRC_4U_TIGREX = os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em011.arc')
 BS = '\\'
 T_PEL, T_PSL, T_LMT, T_MEF = 0x5A525C16, 0x254309C9, 0x76820D81, efl4u2gu.T['MEF']
 PEL_GU, PEL_U = BS.join(['effect', 'pel', 'em', 'em032_00u']), BS.join(['effect', 'pel', 'em', 'em032_01u'])

@@ -1,7 +1,7 @@
-"""ghidra_names.py : names the repo already knows -> the seeded Ghidra projects (dump/gu/ghidra, dump/mh4u_ghidra).
+"""ghidra_names.py : names the repo already knows -> the seeded Ghidra projects (dump/gu/ghidra, dump/4u/mh4u_ghidra).
 
   ghidra_names.py project [ROOT]  create the missing projects (import, function-start seeds, auto-analysis; ROOT
-                                  replaces dump/ for a trial copy), MH3U's (dump/3u/ghidra) too when its ELF exists
+                                  replaces dump/ for a trial copy), MH3U's (dump/3u/3ds/ghidra) too when its ELF exists
                                   (tools/setup.py 3u_asm); no names are applied to it yet
   ghidra_names.py collect         write dump/ghidra_names/{gu,mh4u}.tsv + report.txt (nothing applied)
   ghidra_names.py apply [ROOT]    collect, then apply both lists with tools/ghidra/ApplyNames.java (in place; ROOT as
@@ -436,8 +436,8 @@ def collect():
 
 #     tag: (project dir under dump/, project name, program = ELF under dump/)
 PROJECTS = {'gu': (os.path.join('gu', 'ghidra'), 'gu', os.path.join('gu_main', 'main32.elf')),
-            'mh4u': ('mh4u_ghidra', 'mh4u', 'mh4u_v11.elf'),
-            'mh3u': (os.path.join('3u', 'ghidra'), 'mh3u', os.path.join('3u', 'mh3u.elf'))}
+            'mh4u': (os.path.join('4u', 'mh4u_ghidra'), 'mh4u', os.path.join('4u', 'mh4u_v11.elf')),
+            'mh3u': (os.path.join('3u', '3ds', 'ghidra'), 'mh3u', os.path.join('3u', '3ds', 'mh3u.elf'))}
 
 
 def headless(tag, step, args):
@@ -454,7 +454,7 @@ def seeds(tag):
         import sym  # here: sym imports this module
         return sorted(set(g.asm.starts()) | set(sym.table_only_starts()))
     push = re.compile(r'^ +([0-9a-f]+):\s+(?:push|stmdb\s+sp!,)\s+\{([^}]*)\}')
-    asm = os.path.join(paths.DUMP, *{'mh4u': ('mh4u.asm',), 'mh3u': ('3u', 'mh3u.asm')}[tag])
+    asm = os.path.join(paths.DUMP, *{'mh4u': ('4u', 'mh4u.asm'), 'mh3u': ('3u', '3ds', 'mh3u.asm')}[tag])
     return sorted({int(m.group(1), 16) for l in open(asm, errors='replace')
                    for m in [push.match(l)] if m and 'lr' in m.group(2)})
 

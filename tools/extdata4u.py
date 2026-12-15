@@ -1,5 +1,5 @@
 """extdata4u.py : MH4U event (DLC) quests from a 4U extdata backup (the user's Checkpoint dump, gitignored under
-dump/extdata_4u/: files quest1..quest5, ~40 quests each, the ROM quests' 'v005' format read by tools/quest4u.py).
+dump/4u/extdata_4u/: files quest1..quest5, ~40 quests each, the ROM quests' 'v005' format read by tools/quest4u.py).
 
   extdata4u.py list [DIR]        every quest: file, number, star, stage, bosses, English title
   extdata4u.py show NUM [DIR]    one quest's header bytes
@@ -10,7 +10,7 @@ Cipher (C on the user's files: every checksum holds; scheme of the 4U save files
 SavedataCipher MH4G_SD_QUEST): drop the last 0x100 bytes, Blowfish-ECB over byte-swapped u32 words, the first u32 >>
 16 seeds an XOR stream over the u16 words after it (k = k * 0xb0 % 0xff53, k 0 -> 1), whose first u32 is the byte
 sum of the rest. The Blowfish key is the game's own NUL-terminated string in the 4U v1.1 exe (KEY_4U, read from
-dump/exefs_v11/mem.bin): never copied into the repo or printed.
+dump/4u/exefs_v11/mem.bin): never copied into the repo or printed.
 """
 import glob, os, struct, sys
 
@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 from items4u import EXE, EXE_BASE          # noqa: E402
 import quest4u                             # noqa: E402
 
-EXTDATA = os.path.join(os.path.dirname(HERE), 'dump', 'extdata_4u')
+EXTDATA = os.path.join(os.path.dirname(HERE), 'dump', '4u', 'extdata_4u')
 KEY_4U = 0xe05e04                          # savedata / extdata Blowfish key (56 B + NUL) in the 4U v1.1 exe
 _DEC = {}
 

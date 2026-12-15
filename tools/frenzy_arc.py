@@ -3,7 +3,7 @@
   frenzy_arc.py GU_ID [OUT] [--lv2]     e.g. em032_00; OUT default dump/frenzy_arcs/<GU_ID>.arc
                                         --lv2 also converts the Apex look's entries (the VirusLv2 set)
 
-Inputs: GU's nativeNX/arc/enemy/<GU_ID>.arc (tools/paths.py GU_ROMFS), 4U's dump/romfs/data/emNNN.arc (SPECIES).
+Inputs: GU's nativeNX/arc/enemy/<GU_ID>.arc (tools/paths.py GU_ROMFS), 4U's dump/4u/romfs/data/emNNN.arc (SPECIES).
 Our frenzy quests load this copy instead of GU's arc, so outside a frenzy it must draw as GU's: every GU entry is
 kept (same order, names and contents) except the model, its MRL and its parts states, and only additions go in:
   MOD  GU's model + 4U's frenzy overlay meshes (the meshes of 4U's 'vir' materials, group 50 / 51; no GU model uses
@@ -606,7 +606,7 @@ def build(gid, lv2=False):
     if gid not in SPECIES and gid not in AREA_ONLY:
         raise SystemExit('%s: not one of the 29 GU-native species 4U can frenzy (SPECIES) nor AREA_ONLY' % gid)
     e4 = SPECIES.get(gid) or AREA_ONLY[gid]
-    p4 = os.path.join(paths.DUMP, 'romfs', 'data', 'em%03d.arc' % e4)
+    p4 = os.path.join(paths.DUMP_4U, 'romfs', 'data', 'em%03d.arc' % e4)
     if not os.path.exists(p4):
         raise SystemExit('missing 4U arc %s' % p4)
     rom = RomFS(paths.GU_ROMFS)

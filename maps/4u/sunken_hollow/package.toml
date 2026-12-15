@@ -344,7 +344,7 @@ eat = [4]
 sleep = [7]
 eat = [4]
 
-[monsters_4u]              # each [routes] monster's 4U data class (dump/romfs/data/emNNN.arc EMC + em_data.arc emd;
+[monsters_4u]              # each [routes] monster's 4U data class (dump/4u/romfs/data/emNNN.arc EMC + em_data.arc emd;
                            # 4U enemy index by name, its EMC path names the class): tools/routes4u.py reads its stage-2
                            # area table, stay list, stay timers and routing (build_sunken_hollow.py routes)
 em001_00 = "em001"         # Rathian

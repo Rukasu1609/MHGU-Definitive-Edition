@@ -1,10 +1,10 @@
 # Gogmazios port: static study
 
-Sources: MH4U EUR base (`dump/base/*.3ds`, CTR-P-BFGP) + update 1.1 (`dump/update/*.cia`).
+Sources: MH4U EUR base (`dump/4u/base/*.3ds`, CTR-P-BFGP) + update 1.1 (`dump/4u/update/*.cia`).
 The update CIA holds the full program; all code addresses below are **v1.1**.
 Tools: `tools/ctr.py` (3DS image reader), `tools/mkelf3ds.py` (code.bin -> ELF + flat mem.bin),
 `tools/a4u.py` (DTI registry, vtables, literals), `tools/arc.py`/`arctypes.py` (from MHGU_Editor).
-Disassembly: `llvm-objdump -d --triple=armv6k-none-eabi --mattr=+vfp2` -> `dump/mh4u.asm`.
+Disassembly: `llvm-objdump -d --triple=armv6k-none-eabi --mattr=+vfp2` -> `dump/4u/mh4u.asm`.
 
 ## IDs (emName_eng order k -> em(k+1))
 - Gogmazios = **em089** (`/data/em089.arc`, 7.6 MB)

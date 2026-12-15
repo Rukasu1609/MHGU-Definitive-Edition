@@ -20,7 +20,7 @@ Quests (C, every 4U quest of quest00 / 01.arc that spawns em 46, 2026-12-10; all
   11150  m60206 event (DLC) "Desert Strike" (star 10 = G)                     -> hub G4 (star byte 14, ID 111NN)
   11151  m62206 event (DLC) "Bonus: Into Eternity!" (star 10 = G)             -> hub G4 (star byte 14, ID 111NN)
   The two event quests (2026-12-14) come from the user's 4U DLC extdata (tools/extdata4u.py; folder: $EXTDATA_4U, else
-  dump/extdata_4u), placed as Stygian Zinogre's / Dalamadur's event quests (4U G event -> GU hub G4), template q11413
+  dump/4u/extdata_4u), placed as Stygian Zinogre's / Dalamadur's event quests (4U G event -> GU hub G4), template q11413
   (GU hub G4 Kushala Daora, Rusted Kushala Daora's template). "Bonus" (C, the two files compared): m62206 has m60206's
   money, minutes, supply box and size, LOWER HP / attack / other rows, no subquest (m60206: wound / sever code 2, the
   blowhole, restored 2026-12-14), and its reward row A adds Instructor's Ticket (4U 1880: no GU item, left out, logged). What

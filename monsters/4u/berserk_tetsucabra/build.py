@@ -4,7 +4,7 @@
 
 Package monsters/4u/berserk_tetsucabra/ = Berserk Tetsucabra (allocations.toml entry berserk_tetsucabra). Outputs: romfs/ (converted RomFS = its
 assets package: the monster arc em066_01, the quests), tools/em066_01_manifest.json, gen/*.sec and the entry's data file (tools/portdata.py).
-Inputs: dump/romfs (4U em091 / em021 arcs, em_data.arc, quest00 / 01.arc) and the GU RomFS / main of tools/paths.py (the .venv runs the dt step).
+Inputs: dump/4u/romfs (4U em091 / em021 arcs, em_data.arc, quest00 / 01.arc) and the GU RomFS / main of tools/paths.py (the .venv runs the dt step).
 Work files in dump/converted/em091/. One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).
 """
 import os, sys

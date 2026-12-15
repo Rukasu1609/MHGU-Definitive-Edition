@@ -48,10 +48,10 @@ sys.path.insert(0, paths.GU_PY)
 import arcpack, sbc, sdl, snd_area, snd_bgm          # noqa: E402
 import stage4u2gu as s4                              # noqa: E402
 
-U4 = os.path.join(ROOT, 'dump', 'm08_unpacked')      # 4U loc/data/m08*.arc unpacked (done here when missing)
+U4 = os.path.join(ROOT, 'dump', '4u', 'm08_unpacked')      # 4U loc/data/m08*.arc unpacked (done here when missing)
 U4_ARCS = ('m08', 'm08a00', 'm08a01')
 GUX = os.path.join(ROOT, 'dump', 'gu_stage', 'nativeNX')
-STR4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'str_map', 'm08')
+STR4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'str_map', 'm08')
 REPORT = os.path.join(ROOT, 'dump', 'converted', 'dalamadur', 'speartip_report.json')
 STAGE, FOLDER = 18, 29                               # allocations.toml dalamadur stage_alias = package.toml folder
 G = 'm%02d' % STAGE
@@ -60,7 +60,7 @@ T_SBC, T_SIS, T_STQR = s4.T_SBC, s4.T_SIS, s4.T_STQR
 T_IPS, T_IPL = 0x52776ab1, 0x25fd693f
 T_PEL = 0x5a525c16                                   # stage effect placement list (effect\pel\st\m18_000 / _100)
 T_WMAP = s4.T_WMAP                                   # whole-map area offsets (map_com stage\m18d\m18d)
-MEM4U = os.path.join(ROOT, 'dump', 'exefs_v11', 'mem.bin')     # 4U v1.1, flat from 0x100000
+MEM4U = os.path.join(ROOT, 'dump', '4u', 'exefs_v11', 'mem.bin')     # 4U v1.1, flat from 0x100000
 # 4U aMap08 (Speartip stage class, vtable 0xe652f8) +0x10 = 0x656fb4: 0x6c2ac8(obj, W, records, 2) with the literals
 # {records, W} here: W = 30000, records 24 B {s32 x, s32 z, ...} = a00 (6800, 5300), a01 (0, -2800). C
 AMAP08_WMAP = 0x656fe0
@@ -96,7 +96,7 @@ def unpack_4u():
     for a in U4_ARCS:
         out = os.path.join(U4, a)
         if os.path.exists(os.path.join(out, '_order.txt')): continue
-        ver, ents = arcpack.read(open(os.path.join(ROOT, 'dump', 'romfs', 'loc', 'data', a + '.arc'), 'rb').read())
+        ver, ents = arcpack.read(open(os.path.join(ROOT, 'dump', '4u', 'romfs', 'loc', 'data', a + '.arc'), 'rb').read())
         order = []
         for path, th, data in ents:
             rel = path.replace('\\', '/') + '.%08x' % th

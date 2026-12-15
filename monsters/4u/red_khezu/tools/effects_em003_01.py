@@ -29,7 +29,7 @@ sys.path.insert(0, paths.GU_PY)
 import arcpack, efl4u2gu, lmt
 
 BS = '\\'
-SRC_4U = os.path.join(ROOT, 'dump', 'romfs', 'data', 'em037.arc')
+SRC_4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em037.arc')
 LMT_4U = BS.join(['enemy', 'em036', 'mot', 'em036_2'])
 OWN_ANIMS = (0x52, 0x54, 0x55, 0x57, 0x59, 0x5a)            # bank-2 slots (motions 0x252 ..)
 BANK, LMT_FIELD, PSL_FIELD = 2, 6, 20                        # manifest fields 4..9 = motion lists 0..5, 18..23 = PSLs

@@ -32,7 +32,7 @@ SPEC = dict(
     gu_dir=BS.join(['enemy', 'em002', 'em002_00', 'mod', '']),
     gu_models=('em002_00', 'em002_00_tail'),
     gu_maps={'em002_00_BM': (BODY, WING_L, WING_R, EYE)},
-    u4_arc=os.path.join(ROOT, 'dump', 'romfs', 'data', 'em004.arc'),
+    u4_arc=os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em004.arc'),
     u4_models=(BS.join(['enemy', 'em004', 'mod', 'em004']), BS.join(['enemy', 'em004', 'mod', 'em004_tail'])),
     # GU material -> his 4U materials: any of them (GU moved meshes between materials when it merged 4U's two maps
     # into one, Pink Rathian's finding on the same family: GU's tail model uses the body material, 4U's tail model its

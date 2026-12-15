@@ -60,7 +60,7 @@ sys.path.insert(0, paths.GU_PY)
 import arcpack   # noqa: E402
 from romfs import RomFS   # noqa: E402
 
-MEM4 = open(os.path.join(paths.DUMP, 'exefs_v11', 'mem.bin'), 'rb').read()
+MEM4 = open(os.path.join(paths.DUMP_4U, 'exefs_v11', 'mem.bin'), 'rb').read()
 BASE4 = 0x100000
 T_HDS, T_HTS, T_DEF, T_FUP = 0x4EB68CEE, 0x5653C1B0, 0x4AA69872, 0x496F8F22
 PEL_GU, PEL_OURS = 'effect\\pel\\em\\em009_00u', 'effect\\pel\\em\\em009_01u'

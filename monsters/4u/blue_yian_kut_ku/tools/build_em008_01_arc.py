@@ -53,8 +53,8 @@ import alloc, arcpack, emdata4u, frenzy_arc, lmt, mod as modlib, mrl, portdata, 
 NAME = 'blue_yian_kut_ku'
 ALLOC = alloc.monster(NAME)
 FILE_ID_BASE, FILE_ID_LAST = ALLOC['file_ids']      # IDs served by the module (allocations.toml)
-SRC_4U = os.path.join(ROOT, 'dump/romfs/data/em008.arc')
-SRC_4U_KUTKU = os.path.join(ROOT, 'dump/romfs/data/em007.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em008.arc')
+SRC_4U_KUTKU = os.path.join(ROOT, 'dump/4u/romfs/data/em007.arc')
 GU_ARC = '/nativeNX/arc/enemy/em008_00.arc'
 OUT_ARC = os.path.join(MON, 'romfs/nativeNX/arc/enemy/em008_01.arc')
 OUT_JSON = os.path.join(HERE, 'em008_01_manifest.json')

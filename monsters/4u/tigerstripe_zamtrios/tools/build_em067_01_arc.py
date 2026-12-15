@@ -48,7 +48,7 @@ import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, frenzy_arc, lcm4u2gu, lmt, 
 NAME = 'tigerstripe_zamtrios'
 ALLOC = alloc.monster(NAME)
 FILE_ID_BASE, FILE_ID_LAST = ALLOC['file_ids']      # IDs served by the module (allocations.toml)
-SRC_4U = os.path.join(ROOT, 'dump/romfs/data/em092.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em092.arc')
 GU_ARC = '/nativeNX/arc/enemy/em067_00.arc'
 OUT_ARC = os.path.join(MON, 'romfs/nativeNX/arc/enemy/em067_01.arc')
 OUT_JSON = os.path.join(HERE, 'em067_01_manifest.json')
@@ -227,7 +227,7 @@ def hds_entry(exe, a, b1c):
 
 def shell_data(ents, notes):
     """the kept GU entries with Tigerstripe's ball / residue hit data and effect list"""
-    exe = open(os.path.join(ROOT, 'dump/exefs_v11/code.bin'), 'rb').read()     # MH4U v1.1 code, at 0x100000
+    exe = open(os.path.join(ROOT, 'dump/4u/exefs_v11/code.bin'), 'rb').read()     # MH4U v1.1 code, at 0x100000
     out, blast_hds = [], [None]
     for p, t, d in ents:
         for path, rows, b1c in (BALLS, RESIDUE):
@@ -327,7 +327,7 @@ def dunes_soil(notes):
     """RGBA area colour for the effects: the per-channel median of the 4U Dunes hunting areas' area_color_soil
     (stage\\m17d\\m17aNNd\\sdl\\m17aNNd-col, areas 1..11; same 455-byte SDL layout as the Battlequarters' m19a03d-col
     whose soil efl4u2gu documents, colour at +0xd0). GU has no area tint: one colour is baked in."""
-    m19 = os.path.join(ROOT, 'dump/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
+    m19 = os.path.join(ROOT, 'dump/4u/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
     ref = open(m19, 'rb').read()
     names = re.findall(rb'[ -~]{4,}', ref)
     n, _ = ctr.main_ncch(efl4u2gu.ROM_4U)
@@ -502,7 +502,7 @@ def arrival_check(u4, ts, notes):
 # every area move failed (test 2026-10-21 08:52: 1/51 -> 6/1 -> 6/3 -> 7/13 loop). The user recalls 4U Tigerstripe
 # diving into the ground to leave: em022's three motions go into em092's empty slots (same skeleton by bone ID). They
 # carry em022's event data; our PSL / sound call come from em092's lists, so the dive plays without effects / sounds.
-EM022_ARC = os.path.join(ROOT, 'dump/romfs/data/em022.arc')
+EM022_ARC = os.path.join(ROOT, 'dump/4u/romfs/data/em022.arc')
 DIVE = {4: [(21, 21), (22, 22), (23, 23)]}       # bank: [(em022 index, em092 index)]
 
 

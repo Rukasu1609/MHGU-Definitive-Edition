@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from arc import arc_entries, arc_read
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EM_DATA = os.path.join(ROOT, 'dump/romfs/data/em_data.arc')
+EM_DATA = os.path.join(ROOT, 'dump/4u/romfs/data/em_data.arc')
 T_EMD, T_ETD = 0x0A0E48D4, 0x3D8BBBAC
 
 

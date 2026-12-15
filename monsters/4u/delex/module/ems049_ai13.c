@@ -9,7 +9,7 @@
  *   args[1] == 2: v = W+0x79bd; when v == 255 or the rank W+0x79bc is not below the record's +0x4b: v = W+0x79bd =
  *     (rank > the record's +0x49) ? 255 : 0; then 0x8e144(this, args, 19, 2, v)
  * (W+0x79bb / bc / bd = GU rec+0x5ce5 / 6 / 7.) em062's AI table uses it in group 0 script 3: `13 00 01`,
- * `13 01 01`, `13 02`, `13 ff` (read with the scratch dump of dump/romfs/data/em062.arc's EMC).
+ * `13 01 01`, `13 02`, `13 ff` (read with the scratch dump of dump/4u/romfs/data/em062.arc's EMC).
  * GU would ask ITS manager, which has no Delex kinds (0x62e24 gives 0x1031 the default kind 1): the entry hook
  * dlx_pack_ai13 @0x86970 runs the same code on the port's record for objects of our class only and leaves every
  * other monster to GU. GU's record keeps +0x49 / +0x4b where 4U has them (C, 0x86a60 / 0x86a70), so nothing but the

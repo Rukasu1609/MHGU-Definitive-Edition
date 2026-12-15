@@ -4,7 +4,7 @@
  * variant-1 Zinogre, instead of GU's same-number case (GU 7/205 = effc00(0, 1) and 7/209 = effc00(1, 0): follow-up 2/4
  * / none, 7/209 also starts at blend 14 / frame 60; 7/192-197 no case, end at once; 7/204 = efeb30(1, 1): 2/4 and no
  * setMotion for variant != 4; 7/203 = efc6cc(1, 2), 7/206 = efc6cc(2, 1): 2/4; 13/3 = f02f24: 13/5 or 2/10). Each
- * handler is a literal translation of the 4U function named in its comment (MH4U v1.1, dump/mh4u.asm), in 4U call order
+ * handler is a literal translation of the 4U function named in its comment (MH4U v1.1, dump/4u/mh4u.asm), in 4U call order
  * with 4U frame / timer / angle values. None of them tests the em byte (C: no W+0x1c0 read in the four handlers nor in
  * the reached paths of 0x855c38 / 0x852d74), so there is no em==49 branch. Verdicts and parameters:
  * notes/phase2-actions.md 2. C = confirmed in code, S = strong, G = guess.

@@ -30,7 +30,7 @@
              area_patrol: Rathian stage 2 has 1 route per area, area 4 two, area 7 three, and her g1 s14 picks 1 / 2
              there) and, before a move, as 4U's route exit: the monster walks the route to its step 0 and leaves
              there (tools/leave4u.py, module/area4u.c; 2026-12-06; until then read as a patrol only).
-- EMC (cmdtbl of dump/romfs/data/emNNN.arc): `2a CASE stage > 07 CASE area` blocks with `03 01 Z` = go toward area Z
+- EMC (cmdtbl of dump/4u/romfs/data/emNNN.arc): `2a CASE stage > 07 CASE area` blocks with `03 01 Z` = go toward area Z
   (4U op 0x03 = 0x9361e4, kind 1 0x936264: destination Z, next hop by the word-14 table; kind 2 the same with checks;
   kind 6 direct; 0xfd = the target the move logic set in +0x1f4), switched on `22` (the area it came from, 0xff =
   none) and `4a` (random pick, the case value is the weight in %). The normal mode is the `40 ELSE` branch.
@@ -150,7 +150,7 @@ def _by_back(items):
 
 
 def emc_of(em):
-    ents = arcpack.read(open(os.path.join(paths.DUMP, 'romfs', 'data', '%s.arc' % em), 'rb').read())[1]
+    ents = arcpack.read(open(os.path.join(paths.DUMP_4U, 'romfs', 'data', '%s.arc' % em), 'rb').read())[1]
     return [d for p, t, d in ents if t == T_EMC][0]
 
 

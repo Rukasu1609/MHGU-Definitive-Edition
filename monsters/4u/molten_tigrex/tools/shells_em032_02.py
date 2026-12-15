@@ -39,7 +39,7 @@ sys.path.insert(0, os.path.join(ROOT, 'monsters', '4u', 'stygian_zinogre', 'tool
 sys.path.insert(0, os.path.join(ROOT, 'monsters', '4u', 'azure_rathalos', 'tools'))   # def_list / def_with / kind_object
 from build_em057_01_arc import hds_rule, hts_rule, rec_4u, vol_4u   # noqa: E402
 
-CODE_4U = os.path.join(ROOT, 'dump', 'exefs_v11', 'code.bin')      # MH4U v1.1 code, loaded at 0x100000
+CODE_4U = os.path.join(ROOT, 'dump', '4u', 'exefs_v11', 'code.bin')      # MH4U v1.1 code, loaded at 0x100000
 B4U = 0x100000
 T_HDS, T_HTS, T_SHELL = 0x4EB68CEE, 0x5653C1B0, 0x4AA69872
 SHELL_SRC = 'shell\\em\\em032_00_shell01\\em032_00_01'

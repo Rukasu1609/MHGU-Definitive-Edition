@@ -41,7 +41,7 @@ BEHAVIOUR = TOML.get('behaviour', {})
 M4U = TOML.get('monsters_4u', {})
 PORT_ROUTES = TOML.get('port_routes', {})
 NAME, FOLDER, MAP, STAGE, N_AREAS = TOML['name'], TOML['folder'], TOML['gu_stage'], TOML['stage_4u'], 12
-STAGE_ARC = os.path.join(paths.DUMP, 'romfs', 'loc', 'data', 'm%02d.arc' % STAGE)
+STAGE_ARC = os.path.join(paths.DUMP_4U, 'romfs', 'loc', 'data', 'm%02d.arc' % STAGE)
 T_SIS = 0x065375d5
 ROUTE_TYPES = {'area_link': 0x4bf84f6f, 'area_select': 0x15e98d21, 'area_patrol': 0x0947f3c8, 'area_eat': 0x56d892d0,
                'map_info': 0x197e4d7a}
@@ -70,8 +70,8 @@ def gu_ents(rom, em):
 
 
 def cmd_4u(cls):
-    """the 4U AI table (em_cmd of dump/romfs/data/<cls>.arc)"""
-    ents = arcpack.read(open(os.path.join(paths.DUMP, 'romfs', 'data', '%s.arc' % cls), 'rb').read())[1]
+    """the 4U AI table (em_cmd of dump/4u/romfs/data/<cls>.arc)"""
+    ents = arcpack.read(open(os.path.join(paths.DUMP_4U, 'romfs', 'data', '%s.arc' % cls), 'rb').read())[1]
     cmd = [d for p, t, d in ents if re.search(r'\\data\\em\d{3}_cmd$', p)]
     assert len(cmd) == 1, (cls, 'em_cmd')
     return cmd[0]

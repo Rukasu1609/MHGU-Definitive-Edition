@@ -73,7 +73,7 @@ ALLOC = alloc.monster('tidal_najarala')
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x144; Najarala 0x44, swapped at spawn
 EM_4U = (93, 120)                   # Tidal, Apex Tidal (one class, C)
 PARTNER_GU = {48: 0x39, 11: 0x20, 40: 0x5}     # m11016: Zinogre, Tigrex, Gravios (C: 4U em numbers against q11480's records)
-Q4U_DIR = os.path.join(ROOT, 'dump/romfs/loc/data')
+Q4U_DIR = os.path.join(ROOT, 'dump/4u/romfs/loc/data')
 STAGE_GU = {4: 14, 11: 9}           # 4U Frozen Seaway / Arena -> GU stage (Stygian's notes/quests.md 2)
 ICON = alloc.board_byte(ALLOC['ui_icon'])   # board icon: her cell (module/icons.c; 4U +0xE8 = 103)
 REM_EMPTY = struct.pack('<fI', 1.0, 1) + bytes(176)     # GU's rem_000000 (184 B, no group; C: q10706)

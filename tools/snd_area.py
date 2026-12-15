@@ -35,7 +35,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import snd4u2gu, arcpack
 
-U4 = os.path.join(ROOT, 'dump', 'm19_unpacked')
+U4 = os.path.join(ROOT, 'dump', '4u', 'm19_unpacked')
 OUT = os.path.join(ROOT, 'dump', 'converted', 'area_snd')
 OUT_JSON = os.path.join(ROOT, 'dump', 'converted', 'area_snd.json')
 T_SES4, T_SESG = 0x68CD2933, 0x2543B93E

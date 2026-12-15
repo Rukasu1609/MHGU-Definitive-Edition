@@ -4,7 +4,7 @@
 
 Outputs (monsters/4u/pink_rathian/): romfs/ (converted RomFS = its assets package), gen/pink_rathian.bin (its data
   file, packed from the gen/*.sec sections, tools/portdata.py), tools/em001_01_manifest.json.
-Inputs: dump/romfs (4U em001.arc, em003.arc, em_data.arc) and the GU RomFS / main of tools/paths.py (the .venv runs the
+Inputs: dump/4u/romfs (4U em001.arc, em003.arc, em_data.arc) and the GU RomFS / main of tools/paths.py (the .venv runs the
   dt step). Work files in dump/converted/em003/. One line per step on stdout, the step's own output in
   $BUILD_LOGS/<step>.log (tools/steps.py).
 """

@@ -5,8 +5,8 @@ published).
 
 Outputs (monsters/4u/tigerstripe_zamtrios/): romfs/ (converted RomFS = its assets package), gen/tigerstripe_zamtrios.bin
   (its data file, packed from the gen/*.sec sections, tools/portdata.py), tools/em067_01_manifest.json.
-Inputs: dump/romfs (4U em092.arc, em_data.arc), dump/base (4U ROM: core effect arcs, Dunes stage arcs),
-  dump/m19_unpacked/m19a03 (reference area-colour file) and the GU scratch dir of tools/paths.py (the .venv runs the
+Inputs: dump/4u/romfs (4U em092.arc, em_data.arc), dump/4u/base (4U ROM: core effect arcs, Dunes stage arcs),
+  dump/4u/m19_unpacked/m19a03 (reference area-colour file) and the GU scratch dir of tools/paths.py (the .venv runs the
   dt step). Work files in dump/converted/em092/. One line per step on stdout, the step's own output in
   $BUILD_LOGS/<step>.log (tools/steps.py).
 """

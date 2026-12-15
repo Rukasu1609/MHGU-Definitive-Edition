@@ -74,8 +74,8 @@ import alloc, arcpack, emc, emdata4u, frenzy_arc, mod as modlib, mod4u2gu, mrl, 
 NAME = 'plum_daimyo_hermitaur'
 ALLOC = alloc.monster(NAME)
 FILE_ID_BASE, FILE_ID_LAST = ALLOC['file_ids']      # IDs served by the module (allocations.toml)
-SRC_4U = os.path.join(ROOT, 'dump/romfs/data/em108.arc')
-SRC_4U_PARENT = os.path.join(ROOT, 'dump/romfs/data/em107.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em108.arc')
+SRC_4U_PARENT = os.path.join(ROOT, 'dump/4u/romfs/data/em107.arc')
 GU_ARC = '/nativeNX/arc/enemy/em019_00.arc'
 OUT_ARC = os.path.join(MON, 'romfs/nativeNX/arc/enemy/em019_01.arc')
 OUT_JSON = os.path.join(HERE, 'em019_01_manifest.json')

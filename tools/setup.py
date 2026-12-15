@@ -4,13 +4,13 @@ Safe to re-run: a step whose outputs all exist is skipped. Check the result with
   python3 tools/setup.py [--force] [STEP ...]        default: every step, in order; --force redoes the steps
 
 Your inputs (never commit them):
-  dump/base/*.3ds      MH4U (EUR), decrypted (GodMode9 on your 3DS: cartridge or eShop title -> decrypted .3ds)
-  dump/update/*.cia    MH4U v1.1 update (EUR), decrypted (GodMode9)
+  dump/4u/base/*.3ds      MH4U (EUR), decrypted (GodMode9 on your 3DS: cartridge or eShop title -> decrypted .3ds)
+  dump/4u/update/*.cia    MH4U v1.1 update (EUR), decrypted (GodMode9)
   dump/gu_exefs/       MHGU v1.4 ExeFS: in Ryujinx, right-click MHGU > Manage Title Updates > 1.4.0, then
                        right-click > Extract Data > ExeFS into this folder
   dump/gu_romfs/       MHGU v1.4 RomFS: right-click > Extract Data > RomFS (12 GB), update 1.4.0 still selected
-  dump/extdata_4u/     optional, 4U DLC quests: your 3DS extdata (tools/extdata4u.py)
-  dump/3u/base/*.3ds   MH3U (EUR), decrypted (GodMode9, as MH4U; no update exists). Optional until a 3U port ships:
+  dump/4u/extdata_4u/     optional, 4U DLC quests: your 3DS extdata (tools/extdata4u.py)
+  dump/3u/3ds/base/*.3ds   MH3U (EUR), decrypted (GodMode9, as MH4U; no update exists). Optional until a 3U port ships:
                        the 3u_* steps are skipped without it
 Every other dump/ file a build needs is either made here or extracted by the tool that needs it.
 """
@@ -22,6 +22,10 @@ import paths, nso  # noqa: E402
 from steps import VENV_PY  # noqa: E402   (.venv/bin/python, Windows: .venv\Scripts\python.exe)
 
 D = paths.DUMP
+D4 = paths.DUMP_4U
+# dump/<name> before each game got its folder: moved into dump/4u/ once (move_old_dump)
+OLD_4U = ('base', 'update', 'base_list.txt', 'romfs', 'exefs_v11', 'mh4u.asm', 'mh4u.asm.idx', 'mh4u_v11.elf', 'mh4u_ghidra',
+          'extdata_4u', 'm02_unpacked', 'm05_unpacked', 'm08_unpacked', 'm19_unpacked', 'q4u_m19')
 ROOT = paths.ROOT
 WEAPON_PREFIXES = ('axe', 'bow', 'gaxe', 'gun', 'ham', 'hbg', 'hue', 'lan', 'lbg', 'one', 'rod', 'sou', 'swo', 'two', 'w')
 GU_STAGE_UNPACKED = [('a%02d' % i, 'arc/stage/m26d/a%02d.arc' % i) for i in range(4)] + [
@@ -45,7 +49,7 @@ def objdump(elf, out, *flags, cwd):
 
 
 def s_4u_exefs():
-    out = os.path.join(D, 'exefs_v11')
+    out = os.path.join(D4, 'exefs_v11')
     tool('ctr.py', 'exefs', paths.UPDATE_4U, out)
     shutil.copyfile(os.path.join(out, 'code.bin'), os.path.join(out, 'mem.bin'))   # code.bin is already flat (0x100000)
 
@@ -53,37 +57,37 @@ def s_4u_exefs():
 def s_4u_romfs():
     """every RomFS file, then dump/romfs_extracted.txt: the step is done only once that marker exists, so a partial
     RomFS (an older dump holding only some files) is extracted whole again"""
-    tool('ctr.py', 'x', paths.ROM_4U, '.', os.path.join(D, 'romfs'))
+    tool('ctr.py', 'x', paths.ROM_4U, '.', os.path.join(D4, 'romfs'))
     with open(os.path.join(D, 'romfs_extracted.txt'), 'w', encoding='utf-8') as f:
         f.write('every RomFS file of %s\n' % os.path.basename(paths.ROM_4U))
 
 
 def s_4u_asm():
-    tool('mkelf3ds.py', os.path.join(D, 'exefs_v11'), os.path.join(D, 'mh4u_v11.elf'))
-    objdump('dump/mh4u_v11.elf', os.path.join(D, 'mh4u.asm'), '--triple=armv6k-none-eabi', '--mattr=+vfp2', cwd=ROOT)
+    tool('mkelf3ds.py', os.path.join(D4, 'exefs_v11'), os.path.join(D4, 'mh4u_v11.elf'))
+    objdump('dump/4u/mh4u_v11.elf', os.path.join(D4, 'mh4u.asm'), '--triple=armv6k-none-eabi', '--mattr=+vfp2', cwd=ROOT)
 
 
 def s_3u_exefs():
-    out = os.path.join(paths.DUMP_3U, 'exefs')
+    out = os.path.join(paths.DUMP_3DS, 'exefs')
     tool('ctr.py', 'exefs', paths.ROM_3U, out)
     shutil.copyfile(os.path.join(out, 'code.bin'), os.path.join(out, 'mem.bin'))   # code.bin is already flat (0x100000)
 
 
 def s_3u_romfs():
-    tool('ctr.py', 'x', paths.ROM_3U, '.', os.path.join(paths.DUMP_3U, 'romfs'))
+    tool('ctr.py', 'x', paths.ROM_3U, '.', os.path.join(paths.DUMP_3DS, 'romfs'))
 
 
 def s_3u_asm():
-    tool('mkelf3ds.py', os.path.join(paths.DUMP_3U, 'exefs'), os.path.join(paths.DUMP_3U, 'mh3u.elf'))
-    objdump('dump/3u/mh3u.elf', os.path.join(paths.DUMP_3U, 'mh3u.asm'), '--triple=armv6k-none-eabi', '--mattr=+vfp2',
+    tool('mkelf3ds.py', os.path.join(paths.DUMP_3DS, 'exefs'), os.path.join(paths.DUMP_3DS, 'mh3u.elf'))
+    objdump('dump/3u/3ds/mh3u.elf', os.path.join(paths.DUMP_3DS, 'mh3u.asm'), '--triple=armv6k-none-eabi', '--mattr=+vfp2',
             cwd=ROOT)
 
 
 def s_4u_m19():
-    """4U Battlequarters arcs -> dump/m19_unpacked/<arc>/<path>.<type hash> (+ _order.txt), the tools/arcpack.py
+    """4U Battlequarters arcs -> dump/4u/m19_unpacked/<arc>/<path>.<type hash> (+ _order.txt), the tools/arcpack.py
     layout read by stage4u2gu, snd_area and efl4u2gu (m05 / m08 are unpacked by the tools that need them)"""
     for a in M19_ARCS:
-        unpack(os.path.join(D, 'romfs', 'loc', 'data', a + '.arc'), os.path.join(D, 'm19_unpacked', a))
+        unpack(os.path.join(D4, 'romfs', 'loc', 'data', a + '.arc'), os.path.join(D4, 'm19_unpacked', a))
 
 
 def unpack(arc, out):
@@ -236,16 +240,16 @@ def s_dt_em089():
 
 # (name, [(output, SHA-256 or None, what)], function): tools/doctor.py checks these outputs too
 STEPS = [
-    ('4u_exefs', [('dump/exefs_v11/code.bin', '4ffd2ebb8c7d212a8a33cd222ccc85e8e337db9ee1ea1467189899e485017722',
-                   'MH4U v1.1 (EUR) code'), ('dump/exefs_v11/mem.bin', None, 'MH4U v1.1 code, flat')], s_4u_exefs),
+    ('4u_exefs', [('dump/4u/exefs_v11/code.bin', '4ffd2ebb8c7d212a8a33cd222ccc85e8e337db9ee1ea1467189899e485017722',
+                   'MH4U v1.1 (EUR) code'), ('dump/4u/exefs_v11/mem.bin', None, 'MH4U v1.1 code, flat')], s_4u_exefs),
     ('4u_romfs', [('dump/romfs_extracted.txt', None, 'MH4U RomFS, every file')], s_4u_romfs),
-    ('4u_asm', [('dump/mh4u_v11.elf', None, 'MH4U code ELF'), ('dump/mh4u.asm', None, 'MH4U disassembly')], s_4u_asm),
-    ('3u_exefs', [('dump/3u/exefs/code.bin', 'fb60817c7dbc0c246f14c4525bfc5ff7fc14698b99781e3d9f77fdeec0e83b6d',
+    ('4u_asm', [('dump/4u/mh4u_v11.elf', None, 'MH4U code ELF'), ('dump/4u/mh4u.asm', None, 'MH4U disassembly')], s_4u_asm),
+    ('3u_exefs', [('dump/3u/3ds/exefs/code.bin', 'fb60817c7dbc0c246f14c4525bfc5ff7fc14698b99781e3d9f77fdeec0e83b6d',
                    'MH3U (EUR) code'),
-                  ('dump/3u/exefs/mem.bin', None, 'MH3U code, flat')], s_3u_exefs),
-    ('3u_romfs', [('dump/3u/romfs/arc/enemy/em001.arc', None, 'MH3U RomFS')], s_3u_romfs),
-    ('3u_asm', [('dump/3u/mh3u.elf', None, 'MH3U code ELF'), ('dump/3u/mh3u.asm', None, 'MH3U disassembly')], s_3u_asm),
-    ('4u_m19', [('dump/m19_unpacked/%s/_order.txt' % a, None, '4U stage arc %s, unpacked' % a) for a in M19_ARCS],
+                  ('dump/3u/3ds/exefs/mem.bin', None, 'MH3U code, flat')], s_3u_exefs),
+    ('3u_romfs', [('dump/3u/3ds/romfs/arc/enemy/em001.arc', None, 'MH3U RomFS')], s_3u_romfs),
+    ('3u_asm', [('dump/3u/3ds/mh3u.elf', None, 'MH3U code ELF'), ('dump/3u/3ds/mh3u.asm', None, 'MH3U disassembly')], s_3u_asm),
+    ('4u_m19', [('dump/4u/m19_unpacked/%s/_order.txt' % a, None, '4U stage arc %s, unpacked' % a) for a in M19_ARCS],
      s_4u_m19),
     ('gu_code', [('dump/gu_main/mem.bin', '24c208c395c65727b21b5fa91af8381396e70cf421b0fcfee0345d8743298110',
                   'MHGU v1.4 main, flat'), ('dump/gu_main/main32.elf', None, 'MHGU main ELF'),
@@ -271,8 +275,17 @@ def hooks():
         git('config', 'core.hooksPath', 'tools/hooks'); print('pre-commit hook on (tools/hooks/pre-commit)')
 
 
+def move_old_dump():
+    """a dump/ from before dump/4u/: its 4U files move there (nothing is redone)"""
+    for n in OLD_4U:
+        old, new = os.path.join(D, n), os.path.join(D4, n)
+        if os.path.exists(old) and not os.path.exists(new):
+            os.makedirs(D4, exist_ok=True); shutil.move(old, new); print('moved dump/%s to dump/4u/%s' % (n, n))
+
+
 def main():
     hooks()
+    move_old_dump()
     force = '--force' in sys.argv
     want = [a for a in sys.argv[1:] if not a.startswith('--')]
     bad = [w for w in want if w not in [s[0] for s in STEPS]]
@@ -282,7 +295,7 @@ def main():
         if not force and all(os.path.exists(os.path.join(ROOT, p)) for p, _, _ in outs):
             print('[%s] up to date' % name); continue
         if name.startswith('3u_') and not os.path.exists(paths.ROM_3U):
-            print('[%s] skipped: no MH3U ROM in dump/3u/base/ (optional until a 3U port ships)' % name); continue
+            print('[%s] skipped: no MH3U ROM in dump/3u/3ds/base/ (optional until a 3U port ships)' % name); continue
         print('[%s] ...' % name, flush=True)
         fn()
     print('done: now run python3 tools/doctor.py')

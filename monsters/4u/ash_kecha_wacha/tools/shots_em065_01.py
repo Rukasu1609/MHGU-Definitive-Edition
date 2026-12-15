@@ -33,7 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(MON)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import efl4u2gu as E
 
-CODE_4U = os.path.join(ROOT, 'dump', 'exefs_v11', 'code.bin')      # MH4U v1.1 code, loaded at 0x100000
+CODE_4U = os.path.join(ROOT, 'dump', '4u', 'exefs_v11', 'code.bin')      # MH4U v1.1 code, loaded at 0x100000
 CODE_4U_BASE = 0x100000
 U012 = (0x1028958, 0x1028904)    # uShell012 (records, volumes); record of a sub: u32 table 0x10290b0[sub]
 U012_RECT = 0x10290b0

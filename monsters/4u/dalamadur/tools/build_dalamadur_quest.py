@@ -46,7 +46,7 @@ from romfs import RomFS             # noqa: E402
 
 HR, G = 10764, 11425              # GU templates: Amatsu HR 7 / G4 on the Sanctuary, every board, start area 0
 ARC_4U, STAGE_4U = 'quest01.arc', 8
-Q4U_DIR = os.path.join(ROOT, 'dump/romfs/loc/data')
+Q4U_DIR = os.path.join(ROOT, 'dump/4u/romfs/loc/data')
 STAGE = 18                        # the Sanctuary = Speartip Crag's alias stage (allocations.toml stage_alias)
 TPL_SET = 'b_m18em058_00'         # Amatsu's spawn record (area 1); its floats become 4U's
 # entry (owner of the quest ID), 4U source ('rom' = ARC_4U, 'ext' = the DLC extdata), 4U number, star / template,

@@ -149,7 +149,7 @@ class E:
         c = s.c
         s.alloc = alloc.monster(name)
         s.fid_base, s.fid_last = s.alloc['file_ids']
-        s.src4u = os.path.join(ROOT, 'dump/romfs/data/%s.arc' % c['em4u'])
+        s.src4u = os.path.join(ROOT, 'dump/4u/romfs/data/%s.arc' % c['em4u'])
         s.gu_arc = '/nativeNX/arc/enemy/%s.arc' % c['gu']
         s.out_arc = os.path.join(MON, 'romfs/nativeNX/arc/enemy/%s.arc' % c['ours'])
         s.out_json = os.path.join(HERE, '%s_manifest.json' % c['ours'])
@@ -445,7 +445,7 @@ def dunes_soil(notes):
     """RGBA area colour for the effects: the per-channel median of the 4U Dunes hunting areas' area_color_soil (Tigerstripe's, Monoblos' and Shrouded
     Nerscylla's rule). Most of their quests are on the Dunes (Desert Seltas' m10805 / m10818 on the Ancestral Steppe take the same colour, a DEVIATION:
     GU bakes one colour per file)"""
-    m19 = os.path.join(ROOT, 'dump/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
+    m19 = os.path.join(ROOT, 'dump/4u/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
     ref = open(m19, 'rb').read()
     names = re.findall(rb'[ -~]{4,}', ref)
     n, _ = ctr.main_ncch(efl4u2gu.ROM_4U)

@@ -49,9 +49,9 @@ import arcpack, efl4u2gu
 sys.path.insert(0, os.path.join(ROOT, 'monsters', '4u', 'stygian_zinogre', 'tools'))
 from build_em057_01_arc import hds_rule, hts_rule, rec_4u, vol_4u, efl_4u, gu_world_tail   # noqa: E402
 
-CODE_4U = os.path.join(ROOT, 'dump', 'exefs_v11', 'code.bin')      # MH4U v1.1 code, loaded at 0x100000
+CODE_4U = os.path.join(ROOT, 'dump', '4u', 'exefs_v11', 'code.bin')      # MH4U v1.1 code, loaded at 0x100000
 CODE_4U_BASE = 0x100000
-SRC_4U = os.path.join(ROOT, 'dump', 'romfs', 'data', 'em037.arc')
+SRC_4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em037.arc')
 MEF_OWN = 'effect\\mef\\em\\em037_1'
 T_PEL, T_HDS, T_HTS, T_SHELL, T_FUP = 0x5A525C16, 0x4EB68CEE, 0x5653C1B0, 0x4AA69872, 0x496F8F22
 SHELL_SRC = 'shell\\em\\em003_00_shell01\\em003_00_01'

@@ -6,9 +6,9 @@ published).
 Outputs (monsters/4u/g_crimson_fatalis/): romfs/ (converted RomFS = its assets package: the monster arc em013_06, the
   theme's opus stream), gen/g_crimson_fatalis.bin (its data file, packed from the gen/*.sec sections,
   tools/portdata.py), tools/em013_06_manifest.json.
-Inputs: dump/romfs (4U em117.arc, em078.arc, em_data.arc, quest00 / 01.arc), dump/extdata_4u (the maintainer's 4U
-  event quests, tools/extdata4u.py), dump/exefs_v11 (4U code: shell records), dump/base (4U ROM: the theme, core
-  effect arcs, Ingle Isle area colour), dump/m19_unpacked/m19a03 (reference area-colour file), dump/gear_src (4U
+Inputs: dump/4u/romfs (4U em117.arc, em078.arc, em_data.arc, quest00 / 01.arc), dump/4u/extdata_4u (the maintainer's 4U
+  event quests, tools/extdata4u.py), dump/4u/exefs_v11 (4U code: shell records), dump/4u/base (4U ROM: the theme, core
+  effect arcs, Ingle Isle area colour), dump/4u/m19_unpacked/m19a03 (reference area-colour file), dump/gear_src (4U
   armor / weapon arcs) and the GU inputs of tools/paths.py. Work files in dump/converted/em117/ and
   dump/converted/g_crimson_fatalis/. One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log
   (tools/steps.py).

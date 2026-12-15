@@ -1477,7 +1477,7 @@ notes/stage.md sections 10-15. Additional facts:
   [mgr+0x340] st007 -> 0x498720 = fire with the player); GU switch action type 5 (0x2d95cc). Ruled out: "the Demolisher
   and pile are unreachable in 4U" (a survey of the record registrars 0x5b921c (35), 0x5ba4e0 (33, 32, 31, 30, 30),
   0x5b9988 (SIS table 0xfb8ab8, max 17), 0x5b93c4 / 0x5b9d40 / 0x5ba9bc, 0x5ba22c (17), 0x25da98 (19..26) and of the 4U
-  m19 quests (m01002, m11003, m11005, m11007, m11014, m11019, m11024, m11028, m11032, m11035; copies in dump/q4u_m19/)
+  m19 quests (m01002, m11003, m11005, m11007, m11014, m11019, m11024, m11028, m11032, m11035; copies in dump/4u/q4u_m19/)
   and item-pop data found no kind-34 / kind-36 record; the pile's record comes from em089's falling spear, and 4U fires
   the Demolisher through Dense Marcoal at the cart's fire point).
 

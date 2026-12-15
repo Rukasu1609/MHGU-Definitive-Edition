@@ -21,10 +21,10 @@ else:
     TOOLS_FIX = 'install it (Arch: clang lld llvm ffmpeg opus; Debian / Ubuntu: clang lld llvm ffmpeg libopus0)'
 # (path, SHA-256 or None = must exist, what it is, the fix). The hashes identify versions; they are not game data.
 INPUTS = [
-    ('dump/base/*.3ds', None, 'MH4U (EUR) ROM, decrypted', 'dump your cartridge / eShop copy with GodMode9 into dump/base/'),
-    ('dump/update/*.cia', None, 'MH4U v1.1 update (EUR), decrypted', 'dump it with GodMode9 into dump/update/'),
-    ('dump/3u/base/*.3ds', None, 'MH3U (EUR) ROM, decrypted', 'dump your cartridge / eShop copy with GodMode9 into '
-     'dump/3u/base/'),
+    ('dump/4u/base/*.3ds', None, 'MH4U (EUR) ROM, decrypted', 'dump your cartridge / eShop copy with GodMode9 into dump/4u/base/'),
+    ('dump/4u/update/*.cia', None, 'MH4U v1.1 update (EUR), decrypted', 'dump it with GodMode9 into dump/4u/update/'),
+    ('dump/3u/3ds/base/*.3ds', None, 'MH3U (EUR) ROM, decrypted', 'dump your cartridge / eShop copy with GodMode9 into '
+     'dump/3u/3ds/base/'),
     (paths.GU_EXEFS + '/main', 'b3935415499549adaf4c0e89822831daa175cfd456a7990791c79be3997645ef', 'MHGU v1.4 ExeFS',
      'Ryujinx: right-click MHGU > Manage Title Updates > 1.4.0, then Extract Data > ExeFS into dump/gu_exefs'),
     (paths.GU_ROMFS + '/nativeNX/loc/arc/quest/gq.arc', '5d28425a975459e62630d32685d5e5bc84d4798180e282d3a5110d1a5bafe95a',

@@ -6,8 +6,8 @@ published).
 Outputs (monsters/4u/stygian_zinogre/): romfs/ (converted RomFS = its assets package: the monster arc, the weapon model
   and sound arcs; Heaven's Mount is the map package maps/4u/heavens_mount), gen/stygian_zinogre.bin (its data file, packed from
   the gen/*.sec sections, tools/portdata.py), tools/em057_01_manifest.json.
-Inputs: dump/romfs (4U em049.arc, em_data.arc), dump/gear_src (4U weapon arcs + MRL index), dump/base (4U ROM: core
-  effect arcs, Arena stage arcs), dump/m19_unpacked/m19a03 (reference area-colour file) and the GU scratch dir of
+Inputs: dump/4u/romfs (4U em049.arc, em_data.arc), dump/gear_src (4U weapon arcs + MRL index), dump/4u/base (4U ROM: core
+  effect arcs, Arena stage arcs), dump/4u/m19_unpacked/m19a03 (reference area-colour file) and the GU scratch dir of
   tools/paths.py (the .venv runs the dt step). Work files in dump/converted/em049/. One line per step on stdout, the
   step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

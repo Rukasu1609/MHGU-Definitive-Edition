@@ -3,7 +3,7 @@
 Builds on notes/frenzy-apex.md (the 4U state fields, the frenzy engine module/frenzy.c, the 17 Apex quests). The Apex
 part is a design (not built here); the Wystones are built (module/wystone.c, module/wystone_ui.c) and work in game
 (item window display, states, pulse, sounds, use effect). Facts are read in code or data unless marked "inferred"
-(strong) or "not verified". Addresses: 4U = MH4U v1.1 (dump/exefs_v11/mem.bin, base 0x100000), GU = MHGU v1.4 main
+(strong) or "not verified". Addresses: 4U = MH4U v1.1 (dump/4u/exefs_v11/mem.bin, base 0x100000), GU = MHGU v1.4 main
 offsets. W = the 4U enemy work `[enemy + 0xe28]`; rec = the GU enemy record.
 
 ## A. Apex
@@ -629,7 +629,7 @@ quest hooks:
   activates the stone.
 - LDN sync of a remote hunter's stones beyond the marked action.
 - Drive's +0.05 branch; the overcome k = 0.5 cases (4U weapon / motion IDs).
-- 4U Wystone use / HUD / recipes / unlock writers were not traced (writers of save +0xd80 / +0xd82 in dump/mh4u.asm;
+- 4U Wystone use / HUD / recipes / unlock writers were not traced (writers of save +0xd80 / +0xd82 in dump/4u/mh4u.asm;
   references to items 1237..1240 / 1725 / 1813..1816 in 4U's shop, combine and request tables): not needed with
   everything unlocked.
 

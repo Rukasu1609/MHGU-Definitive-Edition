@@ -71,8 +71,8 @@ def gu_ents(rom, em):
 
 
 def cmd_4u(e4):
-    """4U em e4's AI table (em_cmd of dump/romfs/data/emNNN.arc) and its scripts reduced to em e4 (routes_hm)"""
-    ents = arcpack.read(open(os.path.join(paths.DUMP, 'romfs', 'data', 'em%03d.arc' % e4), 'rb').read())[1]
+    """4U em e4's AI table (em_cmd of dump/4u/romfs/data/emNNN.arc) and its scripts reduced to em e4 (routes_hm)"""
+    ents = arcpack.read(open(os.path.join(paths.DUMP_4U, 'romfs', 'data', 'em%03d.arc' % e4), 'rb').read())[1]
     cmd = [d for p, t, d in ents if re.search(r'\\data\\em\d{3}_cmd$', p)]
     assert len(cmd) == 1, (e4, 'em_cmd')
     lens = open(paths.GU_MAIN, 'rb').read()[emc.LEN_TABLE:emc.LEN_TABLE + emc.LEN_COUNT]
@@ -105,7 +105,7 @@ def check_stage(graph, fails, rep):
     if st.get('ceiling_areas', None) != []:
         fails.append('package.toml [stage] ceiling_areas %s: expected [] (no ceiling area)' % st.get('ceiling_areas'))
     ledges, read = {}, 0
-    for f in sorted(os.listdir(os.path.join(paths.DUMP, 'romfs', 'data'))):
+    for f in sorted(os.listdir(os.path.join(paths.DUMP_4U, 'romfs', 'data'))):
         m = re.match(r'(em\d{3})\.arc$', f)
         if not m: continue
         try:

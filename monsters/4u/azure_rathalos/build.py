@@ -5,7 +5,7 @@ published).
 
 Outputs (monsters/4u/azure_rathalos/): romfs/ (converted RomFS = its assets package), gen/azure_rathalos.bin (its data
   file, packed from the gen/*.sec sections, tools/portdata.py), tools/em002_01_manifest.json.
-Inputs: dump/romfs (4U em002.arc, em004.arc, em_data.arc) and the GU RomFS / main of tools/paths.py (the .venv runs the
+Inputs: dump/4u/romfs (4U em002.arc, em004.arc, em_data.arc) and the GU RomFS / main of tools/paths.py (the .venv runs the
   dt step). Work files in dump/converted/em004/. One line per step on stdout, the step's own output in
   $BUILD_LOGS/<step>.log (tools/steps.py).
 """

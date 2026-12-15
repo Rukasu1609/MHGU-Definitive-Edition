@@ -87,9 +87,9 @@ A4, S4, S4DAY = 18, 'm18', 'm17'                     # 4U stage (night), its day
 N4 = 12                                              # 4U areas (0xe087b4[18])
 U4 = os.path.join(ROOT, 'dump', 'm18_unpacked')      # 4U loc/data/m18*.arc unpacked (done here when missing)
 U4_ARCS = (S4,) + tuple('%sa%02d' % (S4, a) for a in range(N4))
-SRC4U = os.path.join(ROOT, 'dump', 'romfs', 'loc', 'data')
-STR4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'str_map', S4)
-STAGE4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'stage', 'wav')
+SRC4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'loc', 'data')
+STR4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'str_map', S4)
+STAGE4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'stage', 'wav')
 JINGLE4U = os.path.join(STAGE4U, 'bgm_map_%s.mca' % S4[1:])
 T_STQ4U = hm.T_STQ4U
 REPORT = os.path.join(ROOT, 'dump', 'converted', 'dunes_night', 'dunes_night_report.json')
@@ -137,14 +137,14 @@ def gu_file(rel):
 
 def unpack_4u():
     """4U arcs -> U4/<arc>/<path>.<type> (Heaven's Mount's layout); the arcs, the area streams and the stage jingle /
-    battle theme come from dump/romfs (extracted from the 4U ROM with tools/ctr.py x when missing)"""
+    battle theme come from dump/4u/romfs (extracted from the 4U ROM with tools/ctr.py x when missing)"""
     if not all(os.path.exists(os.path.join(SRC4U, a + '.arc')) for a in U4_ARCS + (S4DAY,)) or \
             not os.path.exists(JINGLE4U) or not os.path.exists(os.path.join(STAGE4U, 'bgm_stage_18.mca')) or \
             not os.path.isdir(STR4U):
         import subprocess
         subprocess.run([sys.executable, '-I', '-B', os.path.join(ROOT, 'tools', 'ctr.py'), 'x', paths.ROM_4U,
                         r'^/(loc/data/m1[78]|sound/bgm/str_map/m18/|sound/bgm/stage/wav/bgm_(map|stage)_18\.)',
-                        os.path.join(ROOT, 'dump', 'romfs')], check=True)
+                        os.path.join(ROOT, 'dump', '4u', 'romfs')], check=True)
     for a in U4_ARCS:
         out = os.path.join(U4, a)
         if os.path.exists(os.path.join(out, '_order.txt')): continue

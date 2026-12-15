@@ -39,8 +39,8 @@ sys.path.insert(0, paths.GU_PY)
 import arcpack, sis, tex
 
 GU_ROMFS = paths.GU_ROMFS
-MEM4U = os.path.join(ROOT, 'dump/exefs_v11/mem.bin')       # 4U v1.1, flat from 0x100000
-SRC4U = os.path.join(ROOT, 'dump/romfs/eng/data')
+MEM4U = os.path.join(ROOT, 'dump/4u/exefs_v11/mem.bin')       # 4U v1.1, flat from 0x100000
+SRC4U = os.path.join(ROOT, 'dump/4u/romfs/eng/data')
 MAP_ROMFS = paths.map_romfs('battlequarters')
 MAPCOM = os.path.join(MAP_ROMFS, 'nativeNX/loc/arc/stage/map_com/m28.arc')   # stage4u2gu.py alias output
 OUT = os.environ.get('UI_OUT', os.path.join(MAP_ROMFS, 'nativeNX'))

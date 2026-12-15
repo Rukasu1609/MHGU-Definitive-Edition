@@ -1,6 +1,6 @@
 # Stygian Zinogre quests: survey and build
 
-Facts are read in the 4U quest files (dump/romfs/loc/data/quest00.arc / quest01.arc, tools/quest4u.py offsets) or the
+Facts are read in the 4U quest files (dump/4u/romfs/loc/data/quest00.arc / quest01.arc, tools/quest4u.py offsets) or the
 GU RomFS unless marked "inferred" (strong reading, not proven) or "guess".
 
 ## 1. The 4U quests

@@ -1,6 +1,6 @@
 # Tigerstripe Zamtrios: 4U em==92 sites vs GU uEm067_00 variant 1 (static study)
 
-4U = MH4U v1.1 code (`dump/mh4u.asm`), class uEm022 (em 22 and 92), W = `[this+0xe28]`, work = `[this+0x8d88]`.
+4U = MH4U v1.1 code (`dump/4u/mh4u.asm`), class uEm022 (em 22 and 92), W = `[this+0xe28]`, work = `[this+0x8d88]`.
 GU = MHGU 1.4 main, class uEm067_00 (0xf68df4..0xf7b4d8), variant byte `this+0xb5f5`, rec = `[this+0x1428]`.
 Facts are read in code or data unless marked "inferred" (strong reading, not proven) or "guess"; "not verified" =
 check incomplete.

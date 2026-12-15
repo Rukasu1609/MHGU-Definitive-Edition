@@ -7,7 +7,7 @@
       0 / 1 / 2); EFL_PATH may then be left out. --with adds arcs to look resources up in (after ARC). --stop = the
       frame the effect is stopped (held particles fade out, repeating bursts end; default 180). Writes
       dump/efxpreview/<EFL name>[_<list>_<id>].png and prints one line per entry (structure only).
-  efxpreview.py --4u 4U_ARC EFL_PATH [...]   a 4U EFL (dump/romfs/data/emNNN.arc + the 4U core arcs), converted in
+  efxpreview.py --4u 4U_ARC EFL_PATH [...]   a 4U EFL (dump/4u/romfs/data/emNNN.arc + the 4U core arcs), converted in
       memory as efl4u2gu converts a port's (no hide_grey_models), then drawn as above: how a port of it would look
   efxpreview.py --overview OUT.png SHEET.png=LABEL ...    sheets side by side, each under its label ('|' = new line)
 

@@ -1,5 +1,5 @@
 /* em093_slots.c: Great Jaggi's class slots beyond em093.c, literal ports of 4U MH4U v1.1 uEm015 (vtable 0xe66184),
- * read 2026-12-15 in dump/mh4u.asm with their literal pools. C = read in code, S = strong, G = guess.
+ * read 2026-12-15 in dump/4u/mh4u.asm with their literal pools. C = read in code, S = strong, G = guess.
  *
  * 4U -> GU slots (pairs.tsv, S: Rathian's pairs uEm001_vt48 / 54 / 61 = uEm001_00_vt130 / 137 / 144):
  *   48 0x71b83c -> 130 (per frame: camera quakes on motion frames)

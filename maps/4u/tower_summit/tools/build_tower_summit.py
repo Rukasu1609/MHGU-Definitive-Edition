@@ -51,7 +51,7 @@ S4 = 'm%02d' % A4
 U4 = os.path.join(ROOT, 'dump', '%s_unpacked' % S4)  # 4U loc/data/m07*.arc unpacked (done here when missing)
 U4_ARCS = (S4, S4 + 'a00', S4 + 'a01')
 GUX = os.path.join(ROOT, 'dump', 'gu_stage', 'nativeNX')
-STR4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'str_map', S4)
+STR4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'str_map', S4)
 REPORT = os.path.join(ROOT, 'dump', 'converted', 'tower_summit', 'tower_summit_report.json')
 STAGE, FOLDER = 18, 34                               # package.toml gu_stage / folder
 G = 'm%02d' % STAGE
@@ -61,7 +61,7 @@ T_IPS, T_IPL = 0x52776ab1, 0x25fd693f
 T_KOD = 0x2dd067f                                    # table\stage\kowareObjData\m18d
 T_PEL = 0x5a525c16                                   # stage effect placement list (effect\pel\st\m18_000 / _100)
 T_WMAP = s4.T_WMAP                                   # whole-map area offsets (map_com stage\m18d\m18d)
-MEM4U = os.path.join(ROOT, 'dump', 'exefs_v11', 'mem.bin')     # 4U v1.1, flat from 0x100000
+MEM4U = os.path.join(ROOT, 'dump', '4u', 'exefs_v11', 'mem.bin')     # 4U v1.1, flat from 0x100000
 # 4U aMap07 (Tower Summit stage class, vtable 0xe652b4; the stage init 0x6c5a74 case 7 makes it, 0x656e0c / 0x656dc0)
 # +0x1c = 0x656d78: 0x6c2ac8(obj, W, records, 2) with the literals {records, W} here: W = 30000, records 24 B {s32 x,
 # s32 z, ...} = a00 (8700, 9300), a01 (-1100, -700). C
@@ -103,7 +103,7 @@ def unpack_4u():
     for a in U4_ARCS:
         out = os.path.join(U4, a)
         if os.path.exists(os.path.join(out, '_order.txt')): continue
-        ver, ents = arcpack.read(open(os.path.join(ROOT, 'dump', 'romfs', 'loc', 'data', a + '.arc'), 'rb').read())
+        ver, ents = arcpack.read(open(os.path.join(ROOT, 'dump', '4u', 'romfs', 'loc', 'data', a + '.arc'), 'rb').read())
         order = []
         for path, th, data in ents:
             rel = path.replace('\\', '/') + '.%08x' % th

@@ -101,7 +101,7 @@ T_SBC = 0x51FC779F
 # list paths stay Kushala's em024_00u (the classes post their effects through the monster's PEL, dala_efx.c). HDS /
 # HTS from the 4U inline records of the shells Dalamadur posts (C, module dala_shell*.c / dala_meteor.c). The def's
 # file ID = em090_00's extra 'shell00' = module DALA_SHELL_FILE (asserted); all four arcs carry the family.
-CODE_4U = os.path.join(ROOT, 'dump/exefs_v11/code.bin')     # MH4U v1.1 code, loaded at 0x100000
+CODE_4U = os.path.join(ROOT, 'dump/4u/exefs_v11/code.bin')     # MH4U v1.1 code, loaded at 0x100000
 CODE_4U_BASE = 0x100000
 SHELL_SRC = 'shell\\em\\em024_00_shell00\\em024_00_00'
 SHELL_DST = 'shell\\em\\em090_00_shell00\\em090_00_00'
@@ -230,7 +230,7 @@ def fileid_entry(img, fid):
 
 
 def src_arc(em4):
-    _, src = arcpack.read(open(os.path.join(ROOT, 'dump/romfs/data/%s.arc' % em4), 'rb').read())
+    _, src = arcpack.read(open(os.path.join(ROOT, 'dump/4u/romfs/data/%s.arc' % em4), 'rb').read())
     return {(p, t): d for p, t, d in src}
 
 
@@ -415,8 +415,8 @@ def data_files(em4, p, gu, mod4, notes):
 def area_soil(notes):
     """RGBA area colour for the effects: the Speartip Crag arena's area_color_soil (4U stage\\m08d\\m08a01d\\sdl\\
     m08a01d-col, same SDL layout as the Battlequarters' m19a03d-col whose soil efl4u2gu documents, colour +0xd0)."""
-    ref = open(os.path.join(ROOT, 'dump/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839'), 'rb').read()
-    _, ents = arcpack.read(open(os.path.join(ROOT, 'dump/romfs/loc/data/m08a01.arc'), 'rb').read())
+    ref = open(os.path.join(ROOT, 'dump/4u/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839'), 'rb').read()
+    _, ents = arcpack.read(open(os.path.join(ROOT, 'dump/4u/romfs/loc/data/m08a01.arc'), 'rb').read())
     d = [d for p, t, d in ents if p == 'stage\\m08d\\m08a01d\\sdl\\m08a01d-col']
     assert len(d) == 1 and len(d[0]) == len(ref) and re.findall(rb'[ -~]{4,}', d[0]) == re.findall(rb'[ -~]{4,}', ref), \
         'm08a01d-col layout'
@@ -500,7 +500,7 @@ def effects(em4, gu, soil, notes):
     """4U effects of em024 / em110 (tools/efl4u2gu.py effect_set). MEF _0 (motion effects, ids < 2000) = PEL list 1;
     MEF _1 (ids 2000+; no class code posts them, the motions' LMT events do: 4U 0x391a18) joins as extra records.
     MEF groups: the em's own EFL family, qe 6 / 13. MEF slot mode 1 -> PEL end mode 1 (pel_slot_end)."""
-    S = efl4u2gu.sources(os.path.join(ROOT, 'dump/romfs/data/%s.arc' % em4), [])
+    S = efl4u2gu.sources(os.path.join(ROOT, 'dump/4u/romfs/data/%s.arc' % em4), [])
     # the 4U condition bits (MEF byte 0) that module/dala_psl.c s_b0_<gu> gives the core PSL gate (module/b0gate.c),
     # and its k_mask77 = the head's slot-77 table 0x775030 (rows {motion, 4 masks}, end key 0xffff)
     import a4u
@@ -569,7 +569,7 @@ def effects(em4, gu, soil, notes):
                                  colour=bytes(col) if col else None)))
     pel = 'effect\\pel\\em\\%su' % gu
     psl = 'effect\\psl\\enemy\\%s\\%s\\mot\\%s_%%d' % (gu[:5], gu, gu)
-    spec = dict(arc=os.path.join(ROOT, 'dump/romfs/data/%s.arc' % em4), stage_unpacked=[],
+    spec = dict(arc=os.path.join(ROOT, 'dump/4u/romfs/data/%s.arc' % em4), stage_unpacked=[],
                 mef='effect\\mef\\em\\%s_0' % em4, em_efl='effect\\efl\\em\\%s\\' % em4, groups=groups, extra=extra,
                 lmts=[(P4M.replace('em024', em4) + 'mot\\%s_%d' % (em4, b), psl % b) for b in BANKS], pel=pel,
                 soil=soil, list2=None, hide_grey_models='chunks')   # issue #6 white debris (efl4u2gu.CHUNK_MODELS)
@@ -597,7 +597,7 @@ def sound(rom, em4, gu, notes):
     S = src_arc(em4)
     call = [p for (p, t) in S if p.startswith('sound\\call\\em\\') and t == 0x6E171A6E]
     assert len(call) == 1, call
-    spec = dict(name=em4, src=os.path.join(ROOT, 'dump/romfs/data/%s.arc' % em4),
+    spec = dict(name=em4, src=os.path.join(ROOT, 'dump/4u/romfs/data/%s.arc' % em4),
                 p4_wave='sound\\se\\em\\%s\\wave\\' % em4, pg_wave='sound\\se\\em\\%s\\wav\\' % gu,
                 p4_bank='sound\\se\\em\\%s\\snd_%s' % (em4, em4), pg_bank='sound\\se\\em\\%s\\snd_%s' % (gu, gu),
                 p4_call=call[0], pg_call='sound\\call\\em\\%s' % gu, donor_arc='/nativeNX/arc/enemy/%s.arc' % DONOR,

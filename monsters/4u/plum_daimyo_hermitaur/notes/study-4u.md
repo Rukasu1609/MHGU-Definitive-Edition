@@ -1,7 +1,7 @@
 # Plum Daimyo Hermitaur: 4U study (2026-12-09, read-only)
 
 Work list for porting 4U Plum Daimyo Hermitaur (em 108) into GU's Daimyo Hermitaur class as variant 1 (ID 0x113).
-C = read in code / data, S = strong inference, G = guess. 4U = MH4U v1.1 (dump/mh4u.asm), GU = MHGU 1.4 main.
+C = read in code / data, S = strong inference, G = guess. 4U = MH4U v1.1 (dump/4u/mh4u.asm), GU = MHGU 1.4 main.
 Structure and methods as monsters/4u/ash_kecha_wacha/notes/study-4u.md. Scratch scripts (numbers only):
 the session scratchpad (outside the repo, not kept): plum\ (cls, h, g.sh, ggrep, vreads, vgu, dt,
 arcsum, mot2, emcsw2, reach, who, path, s3, cond, loot .py).

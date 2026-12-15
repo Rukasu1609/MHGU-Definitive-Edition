@@ -25,7 +25,7 @@ TRAIN = [('em001', 'em001_00'), ('em031', 'em024_00'), ('em032', 'em027_00')]
 def shared_pairs():
     """(4U emNNN, GU emNNN_VV) for every monster in both games, matched by English name (40 pairs)."""
     import csv, re
-    d = open(os.path.join(ROOT, 'dump/romfs/eng/data/core_common.arc'), 'rb').read()
+    d = open(os.path.join(ROOT, 'dump/4u/romfs/eng/data/core_common.arc'), 'rb').read()
     b = [arc_read(d, e) for e in arc_entries(d) if e[0] == 'eng\\msg\\emName_eng'][0]
     i = b.find('Rathian'.encode('utf-16le')); start = b.rfind(b'\0\0\0\0', 0, i)
     names = [m.group().decode('utf-16le') for m in re.finditer(rb'(?:[\x20-\x7e\x80-\xff][\x00])+', b[start:])]
@@ -46,7 +46,7 @@ HDR_WORDS = 48
 
 
 def load_4u():
-    f = open(os.path.join(ROOT, 'dump/romfs/data/em_data.arc'), 'rb').read()
+    f = open(os.path.join(ROOT, 'dump/4u/romfs/data/em_data.arc'), 'rb').read()
     out = {}
     for e in arc_entries(f):
         out[(e[0].split('\\')[1], 'etd' if e[1] == 0x3D8BBBAC else 'emd')] = arc_read(f, e)

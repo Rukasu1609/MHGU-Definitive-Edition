@@ -20,7 +20,7 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import paths   # noqa: E402
 
-MEM4 = open(os.path.join(paths.DUMP, 'exefs_v11', 'mem.bin'), 'rb').read()
+MEM4 = open(os.path.join(paths.DUMP_4U, 'exefs_v11', 'mem.bin'), 'rb').read()
 BASE4 = 0x100000
 MEMG = open(os.path.join(paths.GU_CODE, 'mem.bin'), 'rb').read()
 

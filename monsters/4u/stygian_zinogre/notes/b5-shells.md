@@ -1,6 +1,6 @@
 # Stygian Zinogre B5: shells and code-posted effects (design and build notes)
 
-Scope: plan.md B5 (+ the B4 effect items that belong to the same posts). 4U = MH4U v1.1 (`dump/mh4u.asm`,
+Scope: plan.md B5 (+ the B4 effect items that belong to the same posts). 4U = MH4U v1.1 (`dump/4u/mh4u.asm`,
 `tools/dis4u.py`), GU = MHGU 1.4 main (`MHGU_Editor/scratch/main.asm`). W = 4U `[this+0xe28]`, rec = GU `[this+0x1428]`.
 Facts are read in code or data (here or in a cited note) unless marked "inferred" (strong reading, not proven) or
 "guess". Every 4U address below was read.

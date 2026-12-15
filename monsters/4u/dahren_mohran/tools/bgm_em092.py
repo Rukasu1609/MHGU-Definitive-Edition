@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(MON)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import alloc, snd_bgm
 
-STAGE = os.path.join(ROOT, 'dump/romfs/sound/bgm/stage')       # extracted 4U files
+STAGE = os.path.join(ROOT, 'dump/4u/romfs/sound/bgm/stage')       # extracted 4U files
 STQR = os.path.join(ROOT, 'dump/converted/em046/bgm_em092.stqr')
 SEQ_4U = (11, 12, 13)                                            # bgm_st_06.stq sequences (docstring)
 TRACKS = [   # (4U file, GU stream path)

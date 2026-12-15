@@ -1,6 +1,6 @@
 # Stygian Zinogre: 4U em==49 sites vs GU uEm057_00 variant 1 (static study)
 
-4U = MH4U v1.1 code (`dump/mh4u.asm`), class uEm048 (em 48 Zinogre, 49 Stygian, 114 = third "Zinogre", shares every em48
+4U = MH4U v1.1 code (`dump/4u/mh4u.asm`), class uEm048 (em 48 Zinogre, 49 Stygian, 114 = third "Zinogre", shares every em48
 path), code 0x841390..0x85a2c4 (cat-3 handlers start at 0x8413f4, uEm050 code at 0x85a2c4), vtable 0xe68464,
 W = `[this+0xe28]`, work = `[this+0x8d88]`, em byte W+0x1c0, action W+0x1ca / W+0x1cb.
 GU = MHGU 1.4 main, class uEm057_00 (0xeee870..0xf09734), vtable 0x17d19bc, variant byte `this+0xb5f5`, action

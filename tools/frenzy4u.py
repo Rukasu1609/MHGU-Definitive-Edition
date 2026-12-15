@@ -2,7 +2,7 @@
 
   frenzy4u.py            print the generated header (module/build.py writes it to module/out/frenzy_data.h)
 
-Inputs (tools/setup.py makes them): dump/exefs_v11/mem.bin (4U v1.1, loaded at 0x100000) and dump/romfs/data/
+Inputs (tools/setup.py makes them): dump/4u/exefs_v11/mem.bin (4U v1.1, loaded at 0x100000) and dump/4u/romfs/data/
 em_data.arc (4U etd per monster). Nothing extracted is kept in git: the header lives in module/out/ (gitignored).
 Marks: C = read in 4U code or data, S = strong (notes/frenzy-apex.md).
 - Frenzy block: etd header word 32, 40 bytes {u32 flags; f32 +4; s32 +8 tired s; f32 +0xc rage gain x; s32 +0x10
@@ -28,7 +28,7 @@ import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import alloc, emdata4u, items4u, paths
 
-MEM_4U = os.path.join(paths.DUMP, 'exefs_v11', 'mem.bin')
+MEM_4U = os.path.join(paths.DUMP_4U, 'exefs_v11', 'mem.bin')
 BASE_4U = 0x100000
 THR, THR_G = 0xffecb8, 0xffedae
 TIMER_A, TIMER_B = 0xf3a2b8, 0xf3a2fe

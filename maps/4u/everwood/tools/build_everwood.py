@@ -68,12 +68,12 @@ import items_everwood                                # noqa: E402  (4U -> GU ite
 A4, S4 = 13, 'm13'                                   # 4U stage
 N_PIECES = 13                                        # 4U m13a00 .. m13a12 (SIS m13a00d-info .. m13a12d-info, C)
 U4 = os.path.join(ROOT, 'dump', 'm13_unpacked')      # 4U arcs unpacked (done here when missing)
-SRC4U = os.path.join(ROOT, 'dump', 'romfs', 'loc', 'data')
-QR4U = os.path.join(ROOT, 'dump', 'romfs', 'data')   # m13aNNqr.arc: the pieces' collision (C)
+SRC4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'loc', 'data')
+QR4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'data')   # m13aNNqr.arc: the pieces' collision (C)
 U4_ARCS = [(SRC4U, S4)] + [(SRC4U, '%sa%02d' % (S4, a)) for a in range(N_PIECES)] + \
           [(QR4U, '%sa%02dqr' % (S4, a)) for a in range(1, N_PIECES)]
-STR4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'str_map', S4)
-STAGE4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'stage', 'wav')
+STR4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'str_map', S4)
+STAGE4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'stage', 'wav')
 JINGLE4U = os.path.join(STAGE4U, 'bgm_map_13.mca')
 T_STQ4U = 0x3a6a5a4d
 # The map package built: everwood (4U m01001's chain) or another chain's own package (--map NAME, e.g.
@@ -239,7 +239,7 @@ def unpack_4u():
         import subprocess
         subprocess.run([sys.executable, '-I', '-B', os.path.join(ROOT, 'tools', 'ctr.py'), 'x', paths.ROM_4U,
                         r'^/(loc/data/m13|data/m13a\d\dqr|sound/bgm/str_map/m13/|sound/bgm/stage/wav/bgm_(map|stage)_13\.)',
-                        os.path.join(ROOT, 'dump', 'romfs')], check=True)
+                        os.path.join(ROOT, 'dump', '4u', 'romfs')], check=True)
     for d, a in U4_ARCS:
         out = os.path.join(U4, a)
         if os.path.exists(os.path.join(out, '_order.txt')): continue

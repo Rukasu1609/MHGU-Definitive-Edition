@@ -1,7 +1,7 @@
 # Berserk Tetsucabra port: plan (from 2026-11-10)
 
 One package (`monsters/4u/berserk_tetsucabra`), one allocations.toml entry (`berserk_tetsucabra`). Facts: C = read in code / data,
-S = strong, G = guess. 4U addresses: the v1.1 exe (dump/exefs_v11), read 2026-11-10.
+S = strong, G = guess. 4U addresses: the v1.1 exe (dump/4u/exefs_v11), read 2026-11-10.
 
 ## 2026-12-15 AI audit (0.3.10, PR 89 Nachtrag 3, not played)
 tools/build_berserk_arc.py cmdtbl() (C unless marked): g0 s1 (GU's engine patrol until now, emc_gu) is 4U's em-91 body

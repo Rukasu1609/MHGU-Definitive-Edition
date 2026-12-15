@@ -52,7 +52,7 @@ sys.path.insert(0, paths.GU_PY)
 import arcpack
 
 GU_ROMFS = paths.GU_ROMFS
-SRC_4U = os.path.join(ROOT, 'dump/romfs/data/em089.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em089.arc')
 DONOR_ARC = '/nativeNX/arc/enemy/em024_00.arc'          # GU Kushala (common-bank request entries)
 DEFAULT_OUT = os.path.join(ROOT, 'dump/converted/em089/snd')
 
@@ -392,7 +392,7 @@ def selftest():
     rom = _gu_romfs()
     tot = dict(rec=0, rec_ok=0, ent=0, ent_ok=0, req=0, req_ok=0)
     for a4, g in PAIRS:
-        _, s4 = arcpack.read(open(os.path.join(ROOT, 'dump/romfs/data/%s.arc' % a4), 'rb').read())
+        _, s4 = arcpack.read(open(os.path.join(ROOT, 'dump/4u/romfs/data/%s.arc' % a4), 'rb').read())
         _, sg = arcpack.read(rom.read('/nativeNX/arc/enemy/%s.arc' % g))
         b4 = bank_parse([d for p, t, d in s4 if t == T4['BANK'] and a4 in p][0])
         bg = bank_parse([d for p, t, d in sg if t == TG['BANK'] and g in p][0])

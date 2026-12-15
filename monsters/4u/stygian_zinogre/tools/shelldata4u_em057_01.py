@@ -96,8 +96,8 @@ def run(uc, fn, stubs, log):
 
 def emulate_4u():
     """run the two 4U inits in init_array order -> (memory after, image, notes)"""
-    mem = open(os.path.join(paths.DUMP, 'exefs_v11', 'mem.bin'), 'rb').read()
-    exh = open(os.path.join(paths.DUMP, 'exefs_v11', 'exheader.bin'), 'rb').read()
+    mem = open(os.path.join(paths.DUMP_4U, 'exefs_v11', 'mem.bin'), 'rb').read()
+    exh = open(os.path.join(paths.DUMP_4U, 'exefs_v11', 'exheader.bin'), 'rb').read()
     data_addr, _, data_size = struct.unpack_from('<III', exh, 0x30)
     bss_end = data_addr + data_size + struct.unpack_from('<I', exh, 0x3C)[0]
     end = (bss_end + 0xFFF) & ~0xFFF

@@ -51,8 +51,8 @@ import alloc, arcpack, emc, emdata4u, lmt, mod as modlib, mrl, portdata, tex
 NAME = 'red_khezu'
 ALLOC = alloc.monster(NAME)
 FILE_ID_BASE, FILE_ID_LAST = ALLOC['file_ids']      # IDs served by the module (allocations.toml)
-SRC_4U = os.path.join(ROOT, 'dump/romfs/data/em037.arc')
-SRC_4U_PARENT = os.path.join(ROOT, 'dump/romfs/data/em036.arc')
+SRC_4U = os.path.join(ROOT, 'dump/4u/romfs/data/em037.arc')
+SRC_4U_PARENT = os.path.join(ROOT, 'dump/4u/romfs/data/em036.arc')
 GU_ARC = '/nativeNX/arc/enemy/em003_00.arc'
 OUT_ARC = os.path.join(MON, 'romfs/nativeNX/arc/enemy/em003_01.arc')
 OUT_JSON = os.path.join(HERE, 'em003_01_manifest.json')

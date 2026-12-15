@@ -5,7 +5,7 @@ published).
 
 Outputs (monsters/4u/plum_daimyo_hermitaur/): romfs/ (converted RomFS = its assets package), gen/plum_daimyo_hermitaur.bin
   (its data file, packed from the gen/*.sec sections, tools/portdata.py), tools/em019_01_manifest.json.
-Inputs: dump/romfs (4U em107.arc, em108.arc, em_data.arc, quest01.arc, the 4U gear arcs) and the GU RomFS / main of
+Inputs: dump/4u/romfs (4U em107.arc, em108.arc, em_data.arc, quest01.arc, the 4U gear arcs) and the GU RomFS / main of
   tools/paths.py (the .venv runs the dt step). Work files in dump/converted/em108/. One line per step on stdout, the
   step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

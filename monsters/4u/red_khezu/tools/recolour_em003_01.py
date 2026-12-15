@@ -27,7 +27,7 @@ import recolour_gu
 
 BS = '\\'
 GU_DIR = BS.join(['enemy', 'em003', 'em003_00', 'mod', ''])
-U4_ARC = os.path.join(ROOT, 'dump', 'romfs', 'data', 'em037.arc')
+U4_ARC = os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em037.arc')
 BODY = ('XfB_N__E_m01_body', 'XfBAN__E0__m02_body_d', 'XfBAN__E0__m50_body_alpha')
 SPEC = dict(
     gu_arc='/nativeNX/arc/enemy/em003_00.arc',

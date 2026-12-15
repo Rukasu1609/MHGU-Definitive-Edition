@@ -29,7 +29,7 @@ SPEC = dict(
     gu_models=('em011_00',),
     gu_maps={'em011_00_BM': ('XfBAN__E0__m02_hairalpha', 'XfB__m00_eye', 'XfBA0__m00_hair', BODY,
                              'XfB_N__E_m02_horn')},
-    u4_arc=os.path.join(ROOT, 'dump', 'romfs', 'data', 'em035.arc'),
+    u4_arc=os.path.join(ROOT, 'dump', '4u', 'romfs', 'data', 'em035.arc'),
     u4_models=(BS.join(['enemy', 'em035', 'mod', 'em035']),),
     mat_4u={'XfBAN__E0__m02_hairalpha': ('XfBAN__E0__m02_hairalpha',), 'XfB__m00_eye': ('XfB__m00_eye',),
             'XfBA0__m00_hair': ('XfBA0__m00_hair',), BODY: (BODY,), 'XfB_N__E_m02_horn': (BODY,)},

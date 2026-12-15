@@ -11,7 +11,7 @@ Facts are traced in code or data unless marked "not verified" (inferred) or "sta
   em089 slot 42 compares a global's byte +0x1c with **61** and a quest-id window 1033..1096 (0x8c9d68) -> a runtime
   code, NOT the quest-file map number (61 does not appear at a common offset in the two quests). Not verified:
   likely a quest-category/stage-variant id; it only toggles model flag 0x20000.
-- Files (all extracted to dump/romfs):
+- Files (all extracted to dump/4u/romfs):
   - `/loc/data/m19.arc` (1.9 MB, 181 entries): collision for the 4 areas (`stage\m19d\m19aNNd\collision\m19aNNd-a-g00`
     ground / `-a-w00` wall, type 0x51fc779f "SBC"), stage IPS/IPL (0x52776ab1 / 0x25fd693f, m19d, m19d_high, m19d_g),
     area info `m19aNNd-info` (0x065375d5 "SIS" v6), item boxes, pitfall models (`m19-trap`), gimmick models

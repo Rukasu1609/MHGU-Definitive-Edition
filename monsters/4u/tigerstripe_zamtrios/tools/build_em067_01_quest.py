@@ -43,7 +43,7 @@ ALLOC = alloc.monster('tigerstripe_zamtrios')
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x143; Zamtrios 0x43, swapped to 0x143 at spawn (main.c)
 SOURCES = ('m10821', 'm10830')                       # 4U quest of quests[0], quests[1]
 ARC_4U, STAGE_4U, EM_4U = 'quest01.arc', 17, 92
-Q4U_DIR = os.path.join(ROOT, 'dump/romfs/loc/data')
+Q4U_DIR = os.path.join(ROOT, 'dump/4u/romfs/loc/data')
 TPL = 11327                       # G3 Hub Dunes, one hunt
 ROWS_GU = 11330                   # GU's G3 Zamtrios hunt (Hyper): the stat rows
 STAGE = 5                         # GU Dunes = 4U Dunes (stage 17), user's choice

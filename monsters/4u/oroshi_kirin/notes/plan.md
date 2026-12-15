@@ -6,7 +6,7 @@ SirHosen's wish list #22 (closed, "I'm only suggesting it"). Nobody works on it.
 
 4U Oroshi Kirin (em 35) as GU Kirin variant 1 (ID 0x10b, GU class uEm011_00, arc em011_01): the plan of Rusted Kushala
 Daora (monsters/4u/rusted_kushala_daora: a 4U subspecies on GU's own class). C = read in 4U / GU code or data, S = strong
-inference, G = guess. 4U = MH4U v1.1 EUR (dump/mh4u.asm), GU = MHGU 1.4 main. Scratch scripts of this round (numbers
+inference, G = guess. 4U = MH4U v1.1 EUR (dump/4u/mh4u.asm), GU = MHGU 1.4 main. Scratch scripts of this round (numbers
 only, no game data): the session scratchpad (outside the repo, not kept): oroshi\ (q35.py, raw.py,
 arcs.py, ai2.py, loot.py, gun.py, gear2.py, gear3.py, q1010.py).
 
@@ -241,7 +241,7 @@ tools exist, and the pools: registry_index [137, 172], quests + 1074.
   em011_00_012). Nothing to change there.
 - Every em035 EFL is posted from uEm034's CODE through 4U's flat EFL table 0xef895c (group, element): group 45 =
   em034_000 / 001 / 002 / 004 / 005 / 006 / 007 / 010 / 200 (Kirin), group 46 = em034_010 / 200 / em035_000 / 001 / 002
-  / 003 / 004 / 005 / 006 / 011 / 200 / 201 / 202 (Oroshi, elements 0..12). The sites (dump/mh4u.asm):
+  / 003 / 004 / 005 / 006 / 011 / 200 / 201 / 202 (Oroshi, elements 0..12). The sites (dump/4u/mh4u.asm):
   | site | action | Kirin (em 34) | Oroshi |
   |---|---|---|---|
   | 0x7e8b80 (0xc088d8 at 7e8c40 / 7e8cd0 / 7e8d1c / 7e8d68) | 1/6 (cat-1 sub-dispatcher 0x7ec4a0), motion 0x407 | 45/3 em034_004, 45/2 em034_002 (two frame tests 0x941dbc) | 46/5 em035_003 once at the start (target 255), then 46/6 em035_004 / 46/5 em035_003 on the frame tests |

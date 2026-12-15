@@ -92,7 +92,7 @@ from tour4u import intrude_4u       # noqa: E402  4U's intruder timing (the tour
 BT = alloc.monster('berserk_tetsucabra')
 ALT, ALT_QUEST = BT['standin_alt']  # 0x442 names it in 11141 (a real Tetsucabra is in it)
 EM_4U = 91
-Q4U_DIR = os.path.join(ROOT, 'dump/romfs/loc/data')
+Q4U_DIR = os.path.join(ROOT, 'dump/4u/romfs/loc/data')
 STAGE_GU = {2: BT['stage_alias'][0], 15: 12}   # 4U Sunken Hollow -> its alias (13, maps/4u/sunken_hollow), Volcanic Hollow -> 12
 # 4U em -> (GU ID the boss record names, GU ID at spawn): its stand-in, swapped by the core
 GU_OF = {EM_4U: (BT['standin_id'], BT['em_id']), 21: (0x42, 0x42), 19: (0x17, 0x17), 2: (0x2, 0x2), 40: (0x5, 0x5)}

@@ -8,13 +8,13 @@ Ratings:
 - **G** = guess.
 
 Each claim has a "How found" line. Tools used:
-- dump/mh4u.asm and tools/dis4u.py / a4u.py;
+- dump/4u/mh4u.asm and tools/dis4u.py / a4u.py;
 - tools/emdata4u.py, tools/emc.py, tools/sdl.py, tools/sis.py;
 - scratch scripts (vt.py, acts.py, hsum.py, data.py, q.py) in the session scratchpad. The scratchpad is not kept.
 
 ## 0. Dead ends (read first)
 
-- **xref.py "calls" in a loop over many addresses** times out. Grep dump/mh4u.asm for `bl\s*0xADDR` instead.
+- **xref.py "calls" in a loop over many addresses** times out. Grep dump/4u/mh4u.asm for `bl\s*0xADDR` instead.
 - **Quest header +0x74 is not ship HP.** The values are 840 / 1730 / 600 / 1200 / 1440 / 1560.
   - Its only reader, 0x6b1874 (in function 0x6b13f8), stores value x 3 into sQuest+0xe420 and adds it to a reward / points total (C).
   - So the Dragonship integrity value is NOT in the quest file. See the map study, section 3.

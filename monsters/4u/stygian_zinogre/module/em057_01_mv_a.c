@@ -1,7 +1,7 @@
 /* em057_01_mv_a.c: Stygian Zinogre, ported 4U uEm048 handlers, batch A (turns, backstep, 7/4 7/5, 7/14 7/15).
  * Run by em057_01_moves_run (em057_01_moves.c, s_moves rows with the 4U dispatcher's parameters in p[]) for a
  * variant-1 Zinogre, instead of GU's same-number case. Each handler is a literal translation of the 4U function
- * named in its comment (MH4U v1.1, dump/mh4u.asm), in 4U call order with 4U frame / timer / angle values; em==49
+ * named in its comment (MH4U v1.1, dump/4u/mh4u.asm), in 4U call order with 4U frame / timer / angle values; em==49
  * branches take the Stygian side (phase1-variant-map.md). Verdicts and parameters: notes/phase2-actions.md 2.
  * C = confirmed in code, S = strong, G = guess.
  *

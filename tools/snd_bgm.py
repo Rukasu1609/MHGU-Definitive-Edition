@@ -9,7 +9,7 @@
   snd_bgm.py check FILE.opus     parse a GU (Capcom) opus stream, decode it, print levels
   snd_bgm.py stqr                only rebuild bgm_bt.stqr from the already written opus files
 
-Sources: 4U ROM dump/base/*.3ds (tools/ctr.py): /sound/bgm/battle/wav/bgm_em089.mca (phase 1), bgm_em089_2.mca
+Sources: 4U ROM dump/4u/base/*.3ds (tools/ctr.py): /sound/bgm/battle/wav/bgm_em089.mca (phase 1), bgm_em089_2.mca
 (phase 2), bgm_bat.stq (4U sequences: em089 = id 32 at 0.0 dB, em089_2 = id 33 at -0.9 dB); Battlequarters
 /sound/bgm/stage/wav/bgm_map_19.mca (stage theme of bgm_st_19.stq) and /sound/bgm/str_map/m19/wav/m19_a0Nd.mca
 (area streams of str_m19.stq). GU: base RomFS sound/bgm/battle/bgm_bt.stqr + its opus files.

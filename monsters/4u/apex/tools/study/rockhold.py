@@ -29,7 +29,7 @@ ARC = os.path.join(ROOT, 'monsters', '4u', 'apex', 'romfs', 'nativeNX', 'arc', '
 MODEL = 'enemy\\em023\\em023_03\\mod\\em023_03'
 BANK = 'enemy\\em023\\em023_03\\mot\\em023_03_4', 'enemy\\em023\\em023_00\\mot\\em023_00_2'
 GU_ROCK = 'effect\\pel\\em\\em023_00u:2:262'                    # GU kind 0 (mask 4), the one his 1/60 picks
-U4_ROCK = os.path.join(paths.DUMP, 'romfs', 'data', 'em112.arc'), 'effect\\efl\\em\\em112\\em112_003'
+U4_ROCK = os.path.join(paths.DUMP_4U, 'romfs', 'data', 'em112.arc'), 'effect\\efl\\em\\em112\\em112_003'
 HOLD_4U61 = 8, (62.0, -135.0, -378.0)                          # 4U 1/61 (0x7383e8), his def since b35ce9b
 HOLD_GU = 12, (10.0, -90.0, -15.0)                             # GU's def = 4U 1/57 (0x738398)
 VIEWS = (('3/4 front-left', 135.0, 20.0), ('left', 90.0, 5.0))

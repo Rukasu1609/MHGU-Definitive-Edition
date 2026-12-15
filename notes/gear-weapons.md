@@ -5,7 +5,7 @@ Facts are verified in data or code unless marked "not verified". "kiranico" = ta
 Sources:
 - GU 1.4 main: XFS property registrations give names, types and in-memory offsets; per-record parse functions give the file -> memory mapping.
 - GU base RomFS tables.
-- 4U v1.1 exe (dump/exefs_v11/mem.bin).
+- 4U v1.1 exe (dump/4u/exefs_v11/mem.bin).
 - kiranico 4U weapon pages (27 pages).
 - The MHGU-Modding wiki (https://github.com/RTHKKona/MHGU-Modding/wiki: Weapon-Modding, Weapon-Stat-Modding, the class ID
   pages), compared on 2026-12-14: the same offsets as below, and its class ID pages match GU's names and model numbers.

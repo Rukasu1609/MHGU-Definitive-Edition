@@ -1,4 +1,4 @@
-"""a4u.py : static helpers for the MH4U v1.1 code (dump/exefs_v11/mem.bin, flat from 0x100000).
+"""a4u.py : static helpers for the MH4U v1.1 code (dump/4u/exefs_v11/mem.bin, flat from 0x100000).
 
 DTI registry: every MtDTI is built by a static init that calls 0x5bfabc(r0 = DTI (bss),
 r1 = name, r2 = parent DTI, r3 = object size).  dtis() returns {dti: (name, parent, size)}.
@@ -6,7 +6,7 @@ r1 = name, r2 = parent DTI, r3 = object size).  dtis() returns {dti: (name, pare
 import os, pickle, re, struct
 
 ROOT = os.path.dirname(os.path.abspath(__file__)) + '/../dump/'
-M = open(ROOT + 'exefs_v11/mem.bin', 'rb').read()
+M = open(ROOT + '4u/exefs_v11/mem.bin', 'rb').read()
 B = 0x100000
 TEXT_END = B + 0xcec784
 DTI_CTOR = 0x5bfabc

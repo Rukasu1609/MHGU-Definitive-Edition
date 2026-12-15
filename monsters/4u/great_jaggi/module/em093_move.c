@@ -1,6 +1,6 @@
 /* em093_move.c: Great Jaggi's (uEm093_00 = 4U uEm015) idle, walks / turns / hops (category 2) and jumps (category 3),
  * literal ports of 4U MH4U v1.1 code, 4U call order, frames and constants unchanged (C for every line: the code read
- * 2026-12-15 from dump/mh4u.asm with its literal pools and jump tables; C = read, S = strong, G = guess).
+ * 2026-12-15 from dump/4u/mh4u.asm with its literal pools and jump tables; C = read, S = strong, G = guess).
  *
  * 4U handlers here: cat 0 0x717c28 (inline), cat 2 0x71a354 (jump table 0x71a36c, 50 numbers: 0x717d8c / 0x718020 /
  * 0x7180e0 / 0x7182f0 / 0x71860c / 0x71877c / 0x718998 with their r1..r3, and 2.23 inline; 27, 28, 32..39: return),

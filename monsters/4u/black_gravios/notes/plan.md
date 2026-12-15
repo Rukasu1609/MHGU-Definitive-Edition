@@ -258,7 +258,7 @@ A kill in the capture quest 10783 cleared it instead of failing it.
   it). Not verified in game.
 
 ## Quests
-4U quests with Black Gravios (dump/romfs/loc/data/quest00 / 01.arc, spawn list +0x28):
+4U quests with Black Gravios (dump/4u/romfs/loc/data/quest00 / 01.arc, spawn list +0x28):
 
 | 4U | title | stage | spawns (em, area, byte +0xF) | fee / reward / sub |
 |---|---|---|---|---|

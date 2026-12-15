@@ -7,7 +7,7 @@
 
 Pattern: Dalamadur's build_dalamadur_arc.py (a 4U monster GU lacks, its own class number, data on a donor class) with
 one arc. C = read in code / data, S = strong, G = guess.
-  own (4U em046, dump/romfs/data/em046.arc):
+  own (4U em046, dump/4u/romfs/data/em046.arc):
       mod\\em092_00 MOD + MRL, textures (look = 4U's own model, skeleton, colours: no GU detail added): albedo BC3 + a
           specular map '+A' from the 4U mask (normal map's left-half alpha for mask type 2, the BM alpha for type 1,
           Monoblos' textures()), normal maps BC5, the env sphere map BC3. Materials (C, the 4U MRL): body1 / body2 /
@@ -62,7 +62,7 @@ NAME, EM4 = 'dahren_mohran', 'em046'
 GU = 'em092_00'
 P = 'enemy\\em092\\em092_00\\'
 P4 = 'enemy\\em046\\'
-SRC = os.path.join(ROOT, 'dump/romfs/data/em046.arc')
+SRC = os.path.join(ROOT, 'dump/4u/romfs/data/em046.arc')
 DONOR, DONOR_INDEX = 'em012_00', 116                # Lao-Shan Lung (allocations.toml donor_index)
 DT_DIR = os.path.join(ROOT, 'dump/converted/em046/dt_em046')
 BANKS = (0, 2, 3)
@@ -79,7 +79,7 @@ T_SBC = 0x51FC779F
 T_BDD = 0x1AC7B52D                 # rBodyData (build_berserk_arc.py T_BDD)
 WALK_ATTR = 0x41
 SOIL_SRC = os.path.join(ROOT, 'dump/m06_unpacked/m06a01/stage/m06d/m06a01d/sdl/m06a01d-col.4c0db839')
-SOIL_REF = os.path.join(ROOT, 'dump/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
+SOIL_REF = os.path.join(ROOT, 'dump/4u/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
 GU_RS = {a for _, (a, _) in mrl.records(0x22).items() if a and a.startswith('RS')}     # GU's rasterizer states
 
 
@@ -334,7 +334,7 @@ def cmd_table(S, img, notes):
 # Area 1 -> area 2 (2026-12-10 night, test 4: idle 0/7 from 00:18:44; C unless marked). The fight timeline g0 s1 ends in
 # state 0x7b, whose else body is `03 01 02` + `06 ff 00`; area 2 is never entered without them. GU's interpreter runs
 # ops 0x03 and 0x06 as no-ops (op table 0x837ac -> 0x8470c, module/area4u.c), and 4U's 0x5d (in g2 s0 only) is not
-# GU's either. What 4U does with them (dump/mh4u.asm):
+# GU's either. What 4U does with them (dump/4u/mh4u.asm):
 #   `03 01 Z`  op 3 kind 1 (0x9361e4 -> 0x936264): dest W+0x202 = Z, next W+0x201 = the hop toward Z (0x947658).
 #   `06 ff 00` op 6 (0x9411a8): route W+0xb58 = the area's route whose head is the next area (0x916bcc(this, 8, 255));
 #              found: the interpreter JUMPS into group 2 at the route step's script (0x93d584(this, 2, step +8)), the

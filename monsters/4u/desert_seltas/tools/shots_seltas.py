@@ -72,7 +72,7 @@ import paths   # noqa: E402
 sys.path.insert(0, paths.GU_PY)
 import arcpack, efl4u2gu   # noqa: E402
 
-MEM4 = open(os.path.join(paths.DUMP, 'exefs_v11', 'mem.bin'), 'rb').read()
+MEM4 = open(os.path.join(paths.DUMP_4U, 'exefs_v11', 'mem.bin'), 'rb').read()
 BASE4 = 0x100000
 T_PEL, T_HDS, T_DEF = 0x5a525c16, 0x4eb68cee, 0x4aa69872
 EFL_TABLE = 0xef895c
@@ -149,7 +149,7 @@ def check_4u():
 def check_colours():
     """the 4U facts of the docstring "Colour": the species' shot EFLs take a code colour, theirs have no colour block"""
     def efls(name):
-        _, src = arcpack.read(open(os.path.join(paths.DUMP, 'romfs', 'data', name + '.arc'), 'rb').read())
+        _, src = arcpack.read(open(os.path.join(paths.DUMP_4U, 'romfs', 'data', name + '.arc'), 'rb').read())
         return {p: d for p, t, d in src if t == efl4u2gu.T['EFL']}
     em025, em094, em095 = efls('em025'), efls('em094'), efls('em095')
     for k in (1, 2, 5):

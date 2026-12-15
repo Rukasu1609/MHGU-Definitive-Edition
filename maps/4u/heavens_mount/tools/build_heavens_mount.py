@@ -61,12 +61,12 @@ import items_heavens_mount                           # noqa: E402
 
 A4 = 5                                               # 4U stage
 N4 = 9                                               # 4U areas (0xe087b4[5])
-U4 = os.path.join(ROOT, 'dump', 'm05_unpacked')      # 4U loc/data/m05*.arc unpacked (done here when missing)
+U4 = os.path.join(ROOT, 'dump', '4u', 'm05_unpacked')      # 4U loc/data/m05*.arc unpacked (done here when missing)
 U4_ARCS = ('m05',) + tuple('m05a%02d' % a for a in range(N4))
 ROM4U = paths.ROM_4U
 GUX = os.path.join(ROOT, 'dump', 'gu_stage', 'nativeNX')
-STR4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'str_map', 'm05')
-STAGE4U = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'stage', 'wav')  # 4U stage jingles / battle themes
+STR4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'str_map', 'm05')
+STAGE4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'stage', 'wav')  # 4U stage jingles / battle themes
 JINGLE4U = os.path.join(STAGE4U, 'bgm_map_05.mca')
 T_STQ4U = 0x3a6a5a4d                                 # 4U STRQ (str_m05, bgm_st_05 in m05.arc)
 REPORT = os.path.join(ROOT, 'dump', 'converted', 'em049', 'heavens_mount_report.json')
@@ -83,7 +83,7 @@ T_REL = s4.T_REL
 T_PP, T_WP = 0x450a16e3, 0x5f36b659                  # stage\_point_pos\mapNN\mNNaNN, stage\_way_point\...
 T_PATROL = 0x0947f3c8
 T_CAMX = 0x6b41a2f9                                  # stage\mNNd\mNNaNNd\etc\mNNaNNd-cam (camera XFS)
-MEM4U = os.path.join(ROOT, 'dump', 'exefs_v11', 'mem.bin')     # 4U v1.1, flat from 0x100000
+MEM4U = os.path.join(ROOT, 'dump', '4u', 'exefs_v11', 'mem.bin')     # 4U v1.1, flat from 0x100000
 # 4U stage-5 map class: its +0x10 function calls 0x6c2ac8(obj, W, records, 9) at 0x656778 (the only caller with 9
 # records) with the literals {records, W} at 0x65679c: W = 60000, 24-B records {s32 x, s32 z, ...}. C (values),
 # S (that the class is stage 5's: the only 9-area class; build_heavens_mount_ui.py checks every SIS point lands on the
@@ -214,14 +214,14 @@ def gu_file(rel):
 
 def unpack_4u():
     """4U arcs -> U4/<arc>/<path>.<type> (tools/arcpack.py unpack layout, read by stage4u2gu.u4_find); the arcs come
-    from dump/romfs/loc/data (extracted from the 4U ROM with tools/ctr.py x when missing)"""
-    src = os.path.join(ROOT, 'dump', 'romfs', 'loc', 'data')
+    from dump/4u/romfs/loc/data (extracted from the 4U ROM with tools/ctr.py x when missing)"""
+    src = os.path.join(ROOT, 'dump', '4u', 'romfs', 'loc', 'data')
     if not all(os.path.exists(os.path.join(src, a + '.arc')) for a in U4_ARCS) or not os.path.exists(JINGLE4U) or \
             not os.path.exists(os.path.join(STAGE4U, 'bgm_stage_05.mca')):
         import subprocess
         subprocess.run([sys.executable, '-I', '-B', os.path.join(ROOT, 'tools', 'ctr.py'), 'x', ROM4U,
                         r'^/(loc/data/m05|sound/bgm/str_map/m05/|sound/bgm/stage/wav/bgm_(map|stage)_05\.)',
-                        os.path.join(ROOT, 'dump', 'romfs')], check=True)
+                        os.path.join(ROOT, 'dump', '4u', 'romfs')], check=True)
     for a in U4_ARCS:
         out = os.path.join(U4, a)
         if os.path.exists(os.path.join(out, '_order.txt')): continue
@@ -798,7 +798,7 @@ def build_battle_theme(outroot, name, st4, jseq, med, rep, out_dir):
     log = []
     assert jseq[11][0] == 1 and b'bgm_stage_%s' % n4.encode() in st4, jseq
     path = 'sound\\bgm\\battle\\wav\\bgm_stage_m%02d' % folder
-    theme = os.path.join(ROOT, 'dump', 'romfs', 'sound', 'bgm', 'stage', 'wav', 'bgm_stage_%s.mca' % n4)
+    theme = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'stage', 'wav', 'bgm_stage_%s.mca' % n4)
     opus, n, ls, le, rms = snd_bgm.convert_track(open(theme, 'rb').read(), log)
     assert ls != 0xFFFFFFFF, '4U bgm_stage_%s does not loop' % n4
     f = os.path.join(outroot, 'nativeNX', path.replace('\\', '/') + '.opus')

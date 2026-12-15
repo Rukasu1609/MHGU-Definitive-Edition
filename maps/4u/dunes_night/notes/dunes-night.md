@@ -62,7 +62,7 @@ Marks: C = confirmed in code or data, S = strong (a GU / 4U precedent), G = gues
 - The night quests on this map get Hot Drinks (section 7): the village builders keep 4U's Hot Drinks, the hub
   quests' GU boxes swap Cool -> Hot (tools/quest4u.py night_drinks).
 - How found: GU: the hunter's heat / cold damage state, back to the stage record read at 0x500818. 4U: the same state
-  in dump/mh4u.asm, back to the stage-class table literal per stage.
+  in dump/4u/mh4u.asm, back to the stage-class table literal per stage.
 
 ## 4. Harvest Tours (tools/tour4u.py, package.toml [[tour]])
 - 844 (Village 8*) = 4U caravan 813, template GU 821 (Volcanic Hollow Village 8*); 11399 (Hub G3) = 4U G2 10908,

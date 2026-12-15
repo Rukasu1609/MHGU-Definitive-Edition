@@ -1,6 +1,6 @@
 """fxaudit.py : a port's motion effects (PEL list 1) against the 4U MEF records they come from, by efl4u2gu's rules.
 
-  fxaudit.py 4U_ARC GU_ARC [--pel PATH] [--all]   4U_ARC = the 4U monster arc (dump/romfs/data/emNNN.arc), GU_ARC =
+  fxaudit.py 4U_ARC GU_ARC [--pel PATH] [--all]   4U_ARC = the 4U monster arc (dump/4u/romfs/data/emNNN.arc), GU_ARC =
                                                   the built arc (or a GU RomFS path); PATH default
                                                   effect\\pel\\em\\<GU arc name>u; --all lists every paired record
   fxaudit.py --ports [--all]                      every built monsters/*/*/romfs/nativeNX/arc/enemy/*.arc with its own
@@ -10,7 +10,7 @@ Pairing (build_pel's layout: one list-1 record per MEF record, id and joint kept
 a list-1 record pairs with the MEF record of its id whose group / file its EFL name gives (emNNN_FFF / qeNNN_FFF ->
 NNN, FFF; the joint decides between MEFs). A record whose id and joint match but whose EFL differs (a port that swapped
 the EFL, or a GU record sharing the id) is listed apart and not audited; records with no MEF id are GU's own or made
-by the port (counted). --ports takes as 4U arc the dump/romfs/data/emNNN.arc, among the em families its list-1 EFLs
+by the port (counted). --ports takes as 4U arc the dump/4u/romfs/data/emNNN.arc, among the em families its list-1 EFLs
 name, that pairs the most records (an inference from the data, printed with every candidate's count).
 
 Checks per paired record (the rules: efl4u2gu MEF_LOCAL .. MEF_ROT_MASKS comments, notes/porting-guide.md lessons):
@@ -257,7 +257,7 @@ def ports(show_all):
         fams = sorted({m for p, _, _ in recs for m in re.findall(r'\\efl\\em\\(em\d{3})\\', p)})
         score = {}
         for fam in fams:
-            a4 = os.path.join(paths.ROOT, 'dump', 'romfs', 'data', fam + '.arc')
+            a4 = os.path.join(paths.ROOT, 'dump', '4u', 'romfs', 'data', fam + '.arc')
             if os.path.isfile(a4):
                 score[a4] = len(pair(recs, mefs_of(entries(a4)))['path'])
         if not score:

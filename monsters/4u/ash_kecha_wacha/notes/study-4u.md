@@ -1,7 +1,7 @@
 # Ash Kecha Wacha: 4U study (2026-12-09, read-only)
 
 Work list for porting 4U Ash Kecha Wacha (em 90) into GU's Kecha Wacha class uEm065_00 as variant 1 (ID 0x141).
-C = read in code / data, S = strong inference, G = guess. 4U = MH4U v1.1 (dump/mh4u.asm), GU = MHGU 1.4 main.
+C = read in code / data, S = strong inference, G = guess. 4U = MH4U v1.1 (dump/4u/mh4u.asm), GU = MHGU 1.4 main.
 The 2026-11-01 progress note (abandoned attempt) was used as hints only; where it was wrong it is said so below.
 Scratch scripts: the session scratchpad (outside the repo, not kept): ash\ (emcsw2, reach, cond,
 stg, shells, shk, arcsum, motcmp, area, dt, loot .py; numbers only).
@@ -63,7 +63,7 @@ tools/match4u.py and by motion ids / callees (C unless marked).
   condition 7 (4U W+0x544 != 0) is used only in 4U g16 s0 (with 1/9, 1/14, which GU's table dropped) - Kecha and Ash
   alike, not an Ash issue (C). No condition tests the species (C: no em test in 0x7469b0).
 - How found: scratch emcsw2.py / reach.py / cond.py (aiclosure.tokens, emc.em_only), `tools/aiclosure.py
-  dump/romfs/data/em020.arc dump/romfs/data/em090.arc gu:em065_00`, GU jump tables resolved by hand (jt.py).
+  dump/4u/romfs/data/em020.arc dump/4u/romfs/data/em090.arc gu:em065_00`, GU jump tables resolved by hand (jt.py).
 
 ## 3. Shells / projectiles
 - 4U posts (C): 0x663220 -> 0x661c5c -> 0x660e88(family 3) = uShell003 {byte 1, kind}; 0x661f6c -> 0x660e88(12) =

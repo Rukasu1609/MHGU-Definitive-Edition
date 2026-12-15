@@ -1,5 +1,5 @@
 /* em093_atk.c: Great Jaggi's attacks (category 7), literal ports of 4U MH4U v1.1 uEm015 code, 4U call order, frames
- * and constants unchanged (C for every line: dump/mh4u.asm with its literal pools and jump tables, read 2026-12-15;
+ * and constants unchanged (C for every line: dump/4u/mh4u.asm with its literal pools and jump tables, read 2026-12-15;
  * C = read, S = strong, G = guess).
  *
  * 4U cat 7 0x71aedc (jump table 0x71aef4, 21 entries, C):

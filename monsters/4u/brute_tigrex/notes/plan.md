@@ -4,7 +4,7 @@
 subspecies to his bigger project. The user decided to build Brute Tigrex anyway. The upstream issue text says so.
 
 Marks: **C** = read in 4U / GU code or data, **S** = strong guess, **G** = guess. Each fact says WHERE and HOW.
-4U = MH4U v1.1 (`dump/mh4u.asm`, `dump/romfs/data/em012.arc`), GU = MHGU 1.4 (`dump/gu_main/main.asm`, RomFS).
+4U = MH4U v1.1 (`dump/4u/mh4u.asm`, `dump/4u/romfs/data/em012.arc`), GU = MHGU 1.4 (`dump/gu_main/main.asm`, RomFS).
 State: 0.1.2, built, **not played** (0.1.2: a guest in four older quests, section 5).
 
 ## 1. Identity and carrier

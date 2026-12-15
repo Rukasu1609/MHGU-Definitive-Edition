@@ -3,7 +3,7 @@
 
   python3 monsters/4u/dahren_mohran/tools/rope_em092.py
 
-In: 4U pl_base_0.arc (dump/romfs/loc/data) player\\mot\\co\\co_2, animations 100..103 (4U motions 0x264..0x267: lie on
+In: 4U pl_base_0.arc (dump/4u/romfs/loc/data) player\\mot\\co\\co_2, animations 100..103 (4U motions 0x264..0x267: lie on
 the rope, the pull's end, the pull, the climb; C, the trace and 0xb4e340 / 0xb4e13c / 0xb4e550).
 Out: monsters/4u/dahren_mohran/romfs/nativeNX/mhgu_de/em092_rope.lmt (its assets package; never in git): an LMT v67 of 4
 slots, slot k = 4U co_2 animation 100 + k. GU loads it by path (sResource, rMotionList: the file's own load 0xb49e78
@@ -38,7 +38,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import lmt, paths
 from arc import arc_entries, arc_read
 
-SRC_4U = os.path.join(paths.DUMP, 'romfs', 'loc', 'data', 'pl_base_0.arc')
+SRC_4U = os.path.join(paths.DUMP_4U, 'romfs', 'loc', 'data', 'pl_base_0.arc')
 GU_COM = os.path.join(paths.GU_ROMFS, 'nativeNX', 'arc', 'player', 'quest', 'com.arc')
 OUT = os.path.join(ROOT, 'monsters', '4u', 'dahren_mohran', 'romfs', 'nativeNX', 'mhgu_de', 'em092_rope.lmt')
 OUT_PSL = OUT[:-4] + '.psl'

@@ -4,7 +4,7 @@
  * variant-1 Zinogre, instead of GU's same-number case (GU 1/39 1/40 1/41 1/42 1/43 7/115: no case, end at once; GU
  * 7/113 = efb5f0(0): 4U's frame table with GU shell requests through efb884, but no ring rows, no sound and attack
  * index 32 for variant 1). Each handler is a literal translation of the whole 4U function named in its comment (every
- * value of its r1; MH4U v1.1, dump/mh4u.asm), in 4U call order with 4U frame / timer / angle values; em==49 branches
+ * value of its r1; MH4U v1.1, dump/4u/mh4u.asm), in 4U call order with 4U frame / timer / angle values; em==49 branches
  * take the Stygian side (only 0x84dd44 tests the em byte: 0x84dfc8 uShell044 subtype 3 (em 48 / 114: 1), 0x84e2b0
  * attack index 53 (em 48 / 114: 32); phase1-variant-map.md 1B / 1C). Verdicts: notes/phase2-actions.md 2.
  * C = confirmed in code, S = strong, G = guess.

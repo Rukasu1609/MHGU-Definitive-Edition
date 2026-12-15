@@ -3,7 +3,7 @@
  * Run by em057_01_moves_run (em057_01_moves.c, s_moves rows with the 4U dispatcher's parameters in p[]) for a
  * variant-1 Zinogre, instead of GU's same-number case (GU reused the numbers: 7/160-171 are its own moves efd5e0 /
  * efd9ac, 7/172-177 end at once). Each handler is a literal translation of the 4U function named in its comment
- * (MH4U v1.1, dump/mh4u.asm), in 4U call order with 4U frame / timer / angle values; em==49 branches take the
+ * (MH4U v1.1, dump/4u/mh4u.asm), in 4U call order with 4U frame / timer / angle values; em==49 branches take the
  * Stygian side (phase1-variant-map.md 1B: attack indices 57 / 58, 61 / 62; GU's code has no such branch). Verdicts
  * and parameters: notes/phase2-actions.md 2. C = confirmed in code, S = strong, G = guess.
  * Parameters (C): the 4U cat-7 stubs (0x852374..0x8524f0 for 0x853704, 0x8524f4..0x852510 for 0x854088) pop their

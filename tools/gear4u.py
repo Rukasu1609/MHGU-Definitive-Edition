@@ -23,7 +23,7 @@ GU tables (file formats, MHGU_Editor docs/07 + this tool's checks; every new rec
     u8 flag}, +26 provision {u16 group, u8 value}, +30 scraps given {u16 item, u8 count}.
   armorProcessA00 (38 B, one per level past 1): +0 4 x u16 armor ID, +8 u16 level, +10 4 x {u16 item, u8 count},
     +22 provision, +26 scraps.
-4U (v1.1 exe dump/exefs_v11/mem.bin at 0x100000): armor records 40 B via the equipment pointer table 0xf58868
+4U (v1.1 exe dump/4u/exefs_v11/mem.bin at 0x100000): armor records 40 B via the equipment pointer table 0xf58868
   (entries 33 head, 29 body, 30 arms, 31 waist, 32 legs): +5 rarity - 1, +7 defense, +8 u32 price, +12 5 x s8
   resist, +17 slots, +30 5 x {u8 tree, s8 points}; create recipes in the table 0xf3f000.. (types 5 head, 1 body,
   2 arms, 3 waist, 4 legs).

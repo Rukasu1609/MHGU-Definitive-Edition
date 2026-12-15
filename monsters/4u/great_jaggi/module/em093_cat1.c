@@ -1,5 +1,5 @@
 /* em093_cat1.c: Great Jaggi's category 1 (idle / sleep / eat / howl / roar / frenzy poses), 12 and 13: literal ports
- * of 4U MH4U v1.1 uEm015, 4U call order, frames and constants unchanged (C for every line: dump/mh4u.asm with its
+ * of 4U MH4U v1.1 uEm015, 4U call order, frames and constants unchanged (C for every line: dump/4u/mh4u.asm with its
  * literal pools and jump tables, read 2026-12-15; C = read, S = strong, G = guess).
  *
  * 4U cat 1 0x71a750 (jump table 0x71a798 for 0..12, compare tree above, C):

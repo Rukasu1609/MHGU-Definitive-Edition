@@ -10,7 +10,7 @@
                                                    flags fall back to the Fortress data of one session-5 change
                                                    (bisecting aid if the in-game test fails at area load)
 
-Inputs: 4U arcs unpacked in dump/m19_unpacked/<arc>/ (tools/arcpack.py unpack), GU Fortress arcs in
+Inputs: 4U arcs unpacked in dump/4u/m19_unpacked/<arc>/ (tools/arcpack.py unpack), GU Fortress arcs in
 dump/gu_stage/nativeNX/... (MHGU_Editor scratch/py/romfs.py extract). See notes/stage.md "Converters" + section 11.
 `alias` builds: area arcs (4U main models, 4U set schedulers + props, Fortress props dropped, 4U light/fog values in
 GU's filter schedulers), m28d.arc (4U breakables in the area-2 slots, Fortress area-1 gates hidden, BGM streams when
@@ -42,7 +42,7 @@ import mrl_anim, mrl_build
 import arcpack
 import tex as texlib
 
-U4 = os.path.join(ROOT, 'dump', 'm19_unpacked')
+U4 = os.path.join(ROOT, 'dump', '4u', 'm19_unpacked')
 U4_MAIN = 'm19'         # u4_find searches this unpacked arc first (the stage-wide 4U arc)
 GUX = os.path.join(ROOT, 'dump', 'gu_stage', 'nativeNX')
 GUU = os.path.join(ROOT, 'dump', 'gu_stage', 'unpacked')
@@ -706,7 +706,7 @@ _U4IDX = None
 
 def set_source(u4dir, main):
     """use another 4U stage (its arcs unpacked in u4dir/<arc>/, main = the stage-wide arc) for u4_find /
-    convert_texture (monsters/4u/dalamadur/tools/build_speartip.py: dump/m08_unpacked, 'm08')"""
+    convert_texture (monsters/4u/dalamadur/tools/build_speartip.py: dump/4u/m08_unpacked, 'm08')"""
     global U4, U4_MAIN, _U4IDX, _TEX4
     U4, U4_MAIN, _U4IDX, _TEX4 = u4dir, main, None, None
 
@@ -966,7 +966,7 @@ WMAP_NEW = {3: 1}                     # an alias area the Fortress file has no r
 
 
 def wholemap_offsets(d):
-    m = open(os.path.join(ROOT, 'dump', 'exefs_v11', 'mem.bin'), 'rb').read()   # flat from 0x100000
+    m = open(os.path.join(ROOT, 'dump', '4u', 'exefs_v11', 'mem.bin'), 'rb').read()   # flat from 0x100000
     b = bytearray(d)
     n = struct.unpack_from('<I', b, 4)[0]
     assert n + len(WMAP_NEW) == len(WMAP_AREAS) and len(b) == 8 + 20 * n, (n, len(b))
