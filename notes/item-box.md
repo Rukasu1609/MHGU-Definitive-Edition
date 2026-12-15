@@ -165,7 +165,24 @@ the house's full box. C unless marked:
   closes; 0x65ed60 holds kind-7 popups meanwhile), and each frame +0x146e = 0 on the hunters 0x259058 / 0x259124
   return, as about ten other menus do (0x16031c, 0x2f6bd0, 0x4ad3b4, 0x4af658, ...).
 - Online (the maintainer, with the same patch as a cheat): it works; a partner sees changed gear only after a map
-  change.
+  change. Why, from the code (C unless marked):
+  - Sending: GU's box and equipment screens, after a change, call `if (0x227ba8(net) == 1) 0x22e474(net)` (net+0x63e
+    online -> net+0x1625a = 1; net = [0x1838d7c]); the session update (0x227434, in 0x225fa0) then clears it and
+    calls 0x227d68(net, 0, -1) while the village state (+0x1e0 of [0x1838fc0]) is 1, 7 or 8 (1 and 7 = walking,
+    0x509644). 0x227d68 sends netPlData (message 0xf, 0x202640 / 0x202764; Prowler 0x10) built from the hunter's
+    equipment (0x26e600), then the Palico's data. The box's mode plays no part.
+  - Receiving: 0x202894 (Prowler 0x2036d0) copies the packet's equipment into the member's stored slot (0x274400:
+    sPlayer +0x1b5c + member x 0x560) and recomputes the hunter's stats (0x26fc24). A remote hunter points at that
+    slot (0x275a68, kind 1: +0x13c4), but its model is built at creation only (0x276478).
+  - Creation: sPlayer's update 0x274710 creates a member's hunter from the stored slot when its slot is empty and the
+    member is present (net+0xa90 + 4 x member == 1). The one deletion in the dispatcher 0x22d8f4 is the member
+    leaving (0x22e380: state 2, the hunter killed), so no message lets a sender refresh its model on a vanilla
+    partner short of leaving (S).
+  - GU's in-place rebuild 0x27697c(sPlayer, hunter, equipment) (kill, store, re-create with 0x275a68, copy the state
+    0x27c734) handles members (kind 1) but has no network caller (its callers rebuild the local or village hunters).
+    A partner with the mod could call it when a packet changes a present member's gear (G until tested).
+  - Logs: `NET_GEAR_LOG` hooks the send and both receives (itembox.c): `net gear: player data sent ...` and
+    `net gear: hunter|Prowler data from member m applied (weapon type t)`.
 - MHGU Recomp: 0x297f24 runs interpreted (one function, on the interact press only).
 
 ## Conflicts with the mod

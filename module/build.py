@@ -747,6 +747,8 @@ if 'EM089_DMG_RECV_DIAG' in os.environ.get('GOG_DEFINES', '').split():   # diagn
 if 'MOTION_GUARD' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: material animation index past its set
     HOOKS += [('motion_guard', 0x88F4A8)]                               # (main.c)
     MID_EXIT['motion_guard'] = 0x88F4D4  # add r7, r7, #1: the update loop's next material, this one not evaluated
+if 'NET_GEAR_LOG' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: gear packets in a lobby (itembox.c)
+    HOOKS += [('net_gear_send', 0x227D68), ('net_gear_recv', 0x202894), ('net_gear_recv_ot', 0x2036D0)]
 if 'TEST_HEAP_LOG' in os.environ.get('GOG_DEFINES', '').split():   # test: the low-water mark of sEquipBox's heap
     HOOKS += [('heap_alloc', 0x7BC00C)]                               # MtScalableAllocator's allocation (equipbox.c)
 if 'TEST_QUEST_RANK' in os.environ.get('GOG_DEFINES', ''):   # test: Stygian's quests at that rank (em057_01_ai.c)

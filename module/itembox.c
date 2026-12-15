@@ -101,3 +101,24 @@ void itembox_loaded(void)
     logf("mhgu-de: item box: %u slots (%u pages), %u stack(s) held, %u past slot %u, %u past the slot count", slots,
          (slots + 99) / 100, held, past, MS_EXT_N - 1, beyond);
 }
+
+#ifdef NET_GEAR_LOG
+/* diagnostic, the full box online (notes/item-box.md): a gear change reaches a partner as a player-data packet,
+ * sent by 0x227d68 (r1 = 1 asks the partner for theirs back, r2 = the member, -1 all) and applied by 0x202894
+ * (0x2036d0 for a Prowler; r1 = the packet, its equipment at +8, r2 = the member) */
+int net_gear_send_c(uint32_t *regs)
+{
+    logf("mhgu-de: net gear: player data sent (reply asked %u, to member %d)", regs[R1], (int)regs[R2]);
+    return 0;
+}
+
+static int gear_applied(uint32_t *regs, const char *who)
+{
+    const uint8_t *eq = (const uint8_t *)regs[R1] + 8;
+    logf("mhgu-de: net gear: %s data from member %d applied (weapon type %u)", who, (int)regs[R2], eq[0x4d4]);
+    return 0;
+}
+
+int net_gear_recv_c(uint32_t *regs) { return gear_applied(regs, "hunter"); }
+int net_gear_recv_ot_c(uint32_t *regs) { return gear_applied(regs, "Prowler"); }
+#endif
