@@ -30,7 +30,8 @@ so that a place on one of them downloads only that; the release's text warns aga
 extracts into the game's mod directory ('<mods>/contents/<title>/' for Ryujinx, '<load>/<TITLE>/' for the yuzu family)
 as one 'MHGU Definitive Edition' folder, the files of every package: core = exefs/{subsdk1, <build id>.ips} +
 romfs/nativeNX/mhgu_de/<every monster>.bin and <every shared package appending items>.bin (tools/alloc.py data_entries)
-+ the icon atlases micon_sd/hd.tex and hudicon_sd/hd.tex + the sounds se4u.* (tools/se4u.py) + LICENSE and CREDITS.md
++ the icon atlases micon_sd/hd.tex and hudicon_sd/hd.tex + the sounds se4u.* (tools/se4u.py) + the title splash
+title.tex (tools/title.py) + LICENSE and CREDITS.md
 + mod.json at the folder's root (mod_json(): the dreamSort mod manager's manifest, also a release file); a
 monster = its romfs assets; a map = a map package's RomFS (maps/<map>: a ported arena); a shared package = its RomFS
 (shared/<name>, kind "utility"; shared/frenzy = the frenzy arcs); a bundle (bundles/<name>) = no files. NOTES.md (the
@@ -51,7 +52,7 @@ import concurrent.futures, glob, hashlib, io, json, os, re, struct, subprocess, 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import alloc, paths, portdata, se4u, ui_icons
+import alloc, paths, portdata, se4u, title, ui_icons
 
 ROOT = paths.ROOT
 TITLE_ID = '0100770008DD8000'
@@ -614,7 +615,7 @@ def package(out, pre=None):
     members += [('romfs/nativeNX/mhgu_de/%s.bin' % m['name'], os.path.join(paths.gen(m['name']), m['name'] + '.bin'))
                 for p in pk for m in p['data']]
     members += [('romfs/nativeNX/mhgu_de/' + name, os.path.join(MODULE_OUT, name))
-                for name in ui_icons.FILES + se4u.FILES]
+                for name in ui_icons.FILES + se4u.FILES + title.FILES]
     # the GPL's license text and copyright notice travel with the binaries. In the data folder, not the mod folder's
     # root: the installer takes only exefs/ and romfs/ paths and mod.json (installer/core/src/manifest.rs safe_path),
     # and on an SD card every mod shares one romfs, where mhgu_de is ours alone

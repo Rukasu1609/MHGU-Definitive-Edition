@@ -13,7 +13,7 @@ import concurrent.futures, glob, os, re, shutil, struct, subprocess, sys, tomlli
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import actions, alloc, frenzy4u, nso, paths, se4u, ui_icons
+import actions, alloc, frenzy4u, nso, paths, se4u, title, ui_icons
 
 MONSTERS = alloc.monsters()        # registry order (allocations.toml): registry indexes, append order
 QUESTS_PER_ENTRY = alloc.QUESTS_PER_ENTRY   # port.h PORT_QUESTS
@@ -471,7 +471,8 @@ HOOKS = [
     ('wystone_status', 0x9D8C0),   # monster status add 0x9d8b4 (vt+0x40c): none on an Apex hit without Element (MID_EXIT)
     # the Wystone selection in the Item Box's Manage Equipment list (wystone_ui.c)
     ('gui_new', 0xB7F218),         # rGUI factory 0xb7f1d4's vptr store: a vtable copy whose fixup slot 16 gives
-                                   # menu_left its row copies first (raw file), then runs GU's
+                                   # menu_left its row copies and HD_title01 our splash's path first (raw file,
+                                   # title.c), then runs GU's
     ('wui_me_cursor', 0x714B60),   # Manage Equipment's open 0x714b20, its sub-cursor setup (r1 rows): seven rows
     ('wui_me_list', 0x714B88),     # the same, its list 0x5c4108 (r2 rows): seven rows
     ('wui_me_entry', 0x7180FC),    # its update 0x718084's cursor row -> +0x84: the entry (ours 6, GU's 1..5 on rows 2..6)
@@ -1501,7 +1502,7 @@ def main():
                                             'modsave.c', 'savefile.c', 'b0gate.c', 'shell.c', 'efx.c',
                                             'shellswap.c', 'nextact.c', 'frenzy.c', 'wystone.c',
                                             'wystone_ui.c', 'wystone_ot.c', 'se4u.c', 'itembox.c', 'equipbox.c',
-                                            'apex_tab.c')]
+                                            'apex_tab.c', 'title.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]
@@ -1580,6 +1581,7 @@ def main():
     open(os.path.join(OUT, 'defines.txt'), 'w').write(' '.join(EXTRA_DEFINES) + '\n')   # tools/release.py: none
     ui_icons.build(OUT)                                # the icon atlases (romfs nativeNX/mhgu_de, icons.c)
     se4u.build(OUT)                                    # 4U's sounds GU lacks (romfs nativeNX/mhgu_de, se4u.c)
+    title.build(OUT)                                   # the title splash (romfs nativeNX/mhgu_de, title.c)
     print('built', len(data), 'bytes; hooks', ', '.join('%s@%x' % h for h in HOOKS))
     for k in ('g_init_magic', 'g_hook_count'):
         if k in syms: print('  %s = 0x%x' % (k, MODULE_BASE + syms[k]))
@@ -1603,7 +1605,7 @@ def install():
         if not os.path.exists(src): sys.exit('no data file %s: run %s' % (src, os.path.join(
             paths.package_dir(alloc.package(m)), 'build.py')))
         shutil.copy(src, os.path.join(dst, 'nativeNX', 'mhgu_de'))
-    for name in ui_icons.FILES + se4u.FILES:
+    for name in ui_icons.FILES + se4u.FILES + title.FILES:
         shutil.copy(os.path.join(OUT, name), os.path.join(dst, 'nativeNX', 'mhgu_de'))
     sel = os.environ.get('PORT_ASSETS', 'all')          # package names (an entry name selects its package; a monster
     names = alloc.packages() if sel == 'all' else [] if sel == 'none' else \

@@ -57,6 +57,7 @@
 #include "frenzy.h"      /* HI_ENTRY */
 #include "wystone.h"
 #include "wystone_ui.h"
+#include "title.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
@@ -530,9 +531,9 @@ static void gui_patch(uint8_t *res)
 
 /* The fixup runs once per .gui load, and a hook inside it kept the whole 4.7 KB function in MHGU Recomp's interpreter:
  * ~82000 instructions a load, ~60 a Hub arrival (MHGU_INTERP_STATS, 2026-12-06). So each new rGUI gets a copy of the
- * vtable in which slot 16 runs gui_patch, then GU's fixup; GU's vtable is not written (items.c, rGUIMessage, says
- * why), and 0xb7f988's own bytes, whose first 0x10 Switch Axe Amped checks (issue #70), stay GU's. Slots 0..21, then
- * the next vtable's header. Mid hook at the factory 0xb7f1d4's only vptr store 0xb7f218 (`str r1, [r0]`, r1 = GU's
+ * vtable in which slot 16 runs gui_patch and title.c's title_gui, then GU's fixup; GU's vtable is not written
+ * (items.c, rGUIMessage, says why), and 0xb7f988's own bytes, whose first 0x10 Switch Axe Amped checks (issue #70),
+ * stay GU's. Slots 0..21, then the next vtable's header. Mid hook at the factory 0xb7f1d4's only vptr store 0xb7f218 (`str r1, [r0]`, r1 = GU's
  * vptr): r1 becomes the copy's. The destructors (0xb7f260, 0xb7f2e0) store GU's vptr again before they run. */
 #define RGUI_VT 0x1794c9cu
 #define RGUI_VT_SLOTS 22
@@ -541,6 +542,7 @@ typedef uint32_t (*gui_fixup_t)(void *self, uint32_t a1, uint32_t a2, uint32_t a
 static uint32_t gui_fixup(void *self, uint32_t a1, uint32_t a2, uint32_t a3)
 {
     gui_patch((uint8_t *)self);
+    title_gui((uint8_t *)self);
     return FN(gui_fixup_t, RGUI_FIXUP)(self, a1, a2, a3);
 }
 

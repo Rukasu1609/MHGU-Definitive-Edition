@@ -13,6 +13,7 @@ GAME_EXT = {'.3ds', '.cci', '.cxi', '.cia', '.nsp', '.xci', '.nca', '.nso', '.ar
             '.gmd', '.lmd', '.sbc', '.efl', '.lcm', '.emc', '.stq', '.stqr', '.mca', '.bcwav', '.opus', '.ext', '.qdl',
             '.gfd', '.gui', '.sav', '.keys'}
 MAX_BINARY = 256 * 1024
+BIG_OK = {'module/title.png'}   # the title splash, kept lossless (tools/title.py encodes it)
 KEY = re.compile(rb'(header_key|titlekek_[0-9a-f]{2}|master_key_[0-9a-f]{2}|key_area_key_\w+|package2_key_[0-9a-f]{2})'
                  rb'\s*=\s*[0-9a-fA-F]{32}')
 
@@ -25,7 +26,8 @@ def git(*a, raw=False):
 def problems(path, data):
     if any(fnmatch.fnmatch(path, p) for p in DATA_PATHS): yield 'in a game-data folder (see .gitignore)'
     if os.path.splitext(path)[1].lower() in GAME_EXT: yield 'game file type %s' % os.path.splitext(path)[1]
-    if b'\0' in data[:8192] and len(data) > MAX_BINARY: yield 'binary file over %d KB' % (MAX_BINARY // 1024)
+    if b'\0' in data[:8192] and len(data) > MAX_BINARY and path not in BIG_OK:
+        yield 'binary file over %d KB' % (MAX_BINARY // 1024)
     if KEY.search(data): yield 'contains console key material'
 
 
