@@ -31,10 +31,12 @@ typedef void *(*unit_by_key_t)(void *mgr, uint32_t key);   /* unit whose rec+0x1
 typedef void *(*file_res_t)(void *unused, uint32_t file_id);   /* loaded resource by file ID (our file_id hook) */
 #define fileResource FN(file_res_t, 0x152960)
 
-#define BGM_MAX 4
+#define BGM_MAX 6
 static struct {
     const struct port_bgm *b;
     uint32_t miss, last, n_theme, n_stqr, n_play;     /* log budgets, per registration */
+    uint32_t id3;                                     /* port_bgm_third: optional third sequence (0 = none) */
+    int (*phase3)(void *unit);
 } s_bgm[BGM_MAX];
 static uint32_t s_count;
 
@@ -43,6 +45,12 @@ void port_bgm_register(const struct port_bgm *b)
     for (uint32_t i = 0; i < s_count; i++) if (s_bgm[i].b == b) return;
     if (s_count >= BGM_MAX) { logf("mhgu-de: bgm: no room for %s", b->name); return; }
     s_bgm[s_count++].b = b;
+}
+
+void port_bgm_third(const struct port_bgm *b, uint32_t id, int (*phase3)(void *unit))
+{
+    for (uint32_t i = 0; i < s_count; i++)
+        if (s_bgm[i].b == b) { s_bgm[i].id3 = id; s_bgm[i].phase3 = phase3; return; }
 }
 
 static int has_type(const uint8_t *types, uint32_t n, uint32_t t)
@@ -110,7 +118,8 @@ static int select_theme(uint32_t *regs)
         int ours = mon && has_type(b->em_types, sizeof b->em_types, mtype);
         if (!ours && !has_type(b->em_types, sizeof b->em_types, type) &&
             !(has_type(b->standins, sizeof b->standins, type) && b->quest())) continue;
-        uint32_t id = b->phase2(ours ? mon : 0) ? b->ids[1] : b->ids[0];
+        uint32_t id = (s_bgm[i].id3 && s_bgm[i].phase3(ours ? mon : 0)) ? s_bgm[i].id3
+                      : b->phase2(ours ? mon : 0) ? b->ids[1] : b->ids[0];
         if (!fileResource(0, b->stqr_file)) {     /* our STQR not loaded: keep GU's choice instead of silence */
             if (++s_bgm[i].miss <= 5) logf("%s: %s bgm stqr %x not loaded, GU theme kept", b->port, b->name, b->stqr_file);
             return 0;
@@ -147,7 +156,7 @@ int bgm_stqr_c(uint32_t *regs)
     }
     for (uint32_t i = 0; i < s_count; i++) {
         const struct port_bgm *b = s_bgm[i].b;
-        if (regs[R1] != b->ids[0] && regs[R1] != b->ids[1]) continue;
+        if (regs[R1] != b->ids[0] && regs[R1] != b->ids[1] && (!s_bgm[i].id3 || regs[R1] != s_bgm[i].id3)) continue;
         void *res = fileResource(0, b->stqr_file);
         if (++s_bgm[i].n_stqr <= 12)
             logf("%s: %s bgm stqr lookup id %x stqr %x -> %x%s", b->port, b->name, regs[R1], regs[R0],

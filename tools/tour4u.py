@@ -21,6 +21,13 @@ loads the map while it runs), with 4U's (`from_4u`):
   - the subquest (4U +0xDC; m806 / m10907 "Hunt a Congalala", type 1 {em, count}, C): GU type 1 {target, count} (its
     hunt objective's type, S) with 4U's subquest reward row (+0x24) in GU items of the same English name; GU's tour
     templates have none, so the subquest's money and points stay the template's 0 (G: a deviation if 4U pays some).
+  - optional [[tour]] keys: box_4u = true (2026-12-14, user rule "supply box as in 4U": the supply box is the
+    4U tour's own, quest4u.box_4u: 4U's start box, its deliveries by 4U's trigger records written to questData
+    +0x58..+0x63: the Paw Pass Ticket of 4U type 4 "minute 2, certain" as GU group 5 / type 5, which is in GU's code
+    (C) but no GU quest uses it (needs an in-game test); a type-3 restock as GU group 4, which waits for the
+    subquest (asserted); 4U's Torch left out, logged. drinks_4u is then 4U's box itself, no swap. Without it: the
+    template's box, as Heaven's Mount's tours keep), drinks_4u = true (the template's box with the 4U quest's drink kind, drinks_4u()), standin =
+    {"<4U name>" = "<monster entry>"} (a ported 4U intruder spawns as that entry's GU stand-in, standin_of()).
 The main reward row stays the template's rem_210013: GU's own version of 4U's tour row A (the same Mystery Bone,
 Worm, Raw Meat and Whetstone, GU's Jellies for 4U's nectars, C: 4U m806 / m10515 / m10907 row A against it).
 Entries with weight 0 are left out: 4U never spawns them (C: its roll 0x69e0cc can't pick a weight of 0; the
@@ -91,6 +98,79 @@ def boss_angles_4u(q):
     return out
 
 
+def standin_of(port, nm):
+    """[[tour]] standin = {"<4U name>" = "<allocations.toml monster entry>"}: a 4U intruder that is a port (Pink Rathian
+    in 4U's night Dunes G tour) spawns as that entry's GU stand-in (standin_id). The core swaps a port in for its
+    stand-in only in quests of its own package or in its guest_in quests (module/main.c standin_swap), and a map's
+    tour is neither (port_running_quest is -1 there): so the stand-in plays the tour, as it does in a guest quest whose
+    port is not installed (memory "ported intruders": the GU stand-in as fallback). -> GU em ID"""
+    ent = [m for m in alloc.monsters() if m['name'] == port]
+    assert len(ent) == 1 and ent[0].get('standin_id'), ('standin: no monster entry %r with a standin_id' % port, nm)
+    return ent[0]['standin_id']
+
+
+DRINKS = ('Cool Drink', 'Hot Drink')
+
+
+def drinks_4u(supp, q4, items_gu, names4u):
+    """[[tour]] drinks_4u = true: the 4U tour's drinks in the box at start. GU's tour boxes carry none (C: q202 / 724 /
+    10102 / 10404 / 11120 / 821 / 11343 hold only Maps and Paw Pass Tickets), 4U's night Dunes tours put 2 Hot Drinks
+    per player into theirs (C: m813 kind 0 = Map, Torch, Hot Drink x2; m10908 the same x 4 players), as the night
+    Dunes' areas 2 and 7 are cold. So the 4U start box's drink slots (kind 0: item and count, in 4U's order) go into
+    the template's box after its own items, a drink already there takes the 4U kind. 4U's restock (kind 3) is not
+    ported: GU's tours have none (Heaven's Mount's / Sunken Hollow's tours left it out too). -> (supp bytes, what)"""
+    # the 4U supply list (header +0x08: 8-B {u8 kind, u8 slots, u16, u32 table} up to kind 0xff, tables of {u16 item,
+    # u16 count}: quest4u.supp_4u; a tour's list has a kind 4 too, the Paw Pass Tickets, C: 4U m813)
+    lst, start = struct.unpack_from('<I', q4, 8)[0], []
+    while q4[lst] != 0xFF:
+        n, tab = q4[lst + 1], struct.unpack_from('<I', q4, lst + 4)[0]
+        for k in range(n):
+            item, cnt = struct.unpack_from('<HH', q4, tab + 4 * k)
+            if q4[lst] == 0 and item and names4u[item] in DRINKS: start.append((names4u[item], cnt))
+        lst += 8
+    assert start and len({nm for nm, c in start}) == 1, ('the 4U start box holds no single drink kind', start)
+    ids = {items_gu[n]: n for n in DRINKS}
+    want = items_gu[start[0][0]]
+    b, swapped = bytearray(supp), 0
+    slots = [struct.unpack_from('<HBB', b, 8 + 4 * k) for k in range(40)]
+    assert all(g == 0 for i, c, g in slots[:32]), 'a template box with delivery groups'
+    for k, (i, c, g) in enumerate(slots):
+        if i in ids and i != want:
+            struct.pack_into('<H', b, 8 + 4 * k, want); swapped += 1
+    if any(i in ids for i, c, g in slots):
+        return bytes(b), "%d drink slot(s) -> %s (the 4U box's drink)" % (swapped, ids[want])
+    free = max(k for k, (i, c, g) in enumerate(slots[:32]) if i) + 1
+    assert free + len(start) <= 32, ('no room in the box', free, start)
+    for k, (nm, cnt) in enumerate(start):
+        struct.pack_into('<HBB', b, 8 + 4 * (free + k), want, cnt, 0)
+    return bytes(b), "%d slot(s) %s x %d added at start (4U's start box; GU's tour box had no drink)" % (
+        len(start), ids[want], start[0][1])
+
+
+def gu_item_ids(R):
+    """{GU English item name: [ids]} (the first id of a name wins in quest4u.supp_4u): the Desert Seltas' gu_names"""
+    sys.path.insert(0, os.path.join(paths.ROOT, 'monsters', 'desert_seltas', 'tools'))
+    import build_seltas_quest as DS                 # noqa: E402 (here: its import path is only needed for box_4u tours)
+    return DS.gu_names(R)
+
+
+def box_text(supp, gu_names):
+    """a GU supp box as 'start: .. | group g (slot k): ..' with GU item names (the build log)"""
+    name = {i: n for n, ids in gu_names.items() for i in ids}
+    out = [['start:']]
+    for k in range(40):
+        i, c, g = struct.unpack_from('<HBB', supp, 8 + 4 * k)
+        if g: out.append(['group %d (slot %d):' % (g, k)])
+        if i: out[-1].append('%s x%d' % (name.get(i, 'item %d' % i), c))
+    return ' | '.join(' '.join(p) for p in out)
+
+
+def box_drinks(supp, items_gu):
+    """[(drink name, count)] of a GU supp box's slots"""
+    ids = {items_gu[n]: n for n in DRINKS}
+    return [(ids[i], c) for i, c, g in (struct.unpack_from('<HBB', supp, 8 + 4 * k) for k in range(40)) if i in ids]
+
+
 def build_map(name, out, only=None):
     R = RomFS(paths.GU_ROMFS)
     pk = paths.package_toml(name)
@@ -99,6 +179,7 @@ def build_map(name, out, only=None):
     items_gu, items4u_eng = gear4u.gu_item_names(R, []), text_4u('eng')[0]
     gu_item = lambda k: items_gu.get(items4u_eng[k])   # None: no GU item of that name (quest4u.rem_4u drops it)
     gu_files = set(R.files)
+    gu_names = None                         # {GU name: [ids]} for box_4u, read on the first box_4u tour
     built, sets = [], {}                    # setEmMain name -> content: one content per name (GU's rule)
     for k, t in enumerate(pk.get('tour', [])):
         q4 = quest_4u(t['from_4u'])
@@ -132,8 +213,9 @@ def build_map(name, out, only=None):
         rem = list(tnames[8:13])
         if sub4[0] == 1:                   # hunt {4U em, count}
             sub_nm = NAME_4U.get(sub4[1], names4u[sub4[1]])
-            assert sub_nm in em_gu, (qid, 'subquest target %s' % sub_nm)
-            sub = struct.pack('<BHH', 1, em_gu[sub_nm], sub4[2])
+            sub_port = t.get('standin', {}).get(sub_nm)   # a port's 4U monster: its GU stand-in (standin_of)
+            assert sub_port or sub_nm in em_gu, (qid, 'subquest target %s' % sub_nm)
+            sub = struct.pack('<BHH', 1, standin_of(sub_port, sub_nm) if sub_port else em_gu[sub_nm], sub4[2])
             rem[4] = 'rem_%07ds' % qid
             rems[rem[4]] = quest4u.rem_4u(q4, quest4u.SUB_ROW_4U, gu_item)
         else:
@@ -157,8 +239,13 @@ def build_map(name, out, only=None):
         slot_set, res, shown = {}, [], []
         for slot, (w, em4, area, pos, ang) in zip(INTRUDER_SLOTS, outcomes):
             nm = NAME_4U.get(em4, names4u[em4])
-            assert nm in em_gu and not em_gu[nm] & 0x1000, (qid, '4U intruder %d %s: no GU large monster' % (em4, nm))
-            gid = em_gu[nm]
+            port = t.get('standin', {}).get(nm)
+            if port:                       # a port's 4U monster: its entry's GU stand-in (see standin_of)
+                gid = standin_of(port, nm)
+            else:
+                assert nm in em_gu and not em_gu[nm] & 0x1000, (qid, '4U intruder %d %s: no GU large monster' % (
+                    em4, nm))
+                gid = em_gu[nm]
             rec = bytearray(trec)                                     # the template's rows, this monster
             struct.pack_into('<H', rec, 0, gid)
             qd[0x64 + 13 * slot:0x64 + 13 * (slot + 1)] = rec
@@ -178,7 +265,20 @@ def build_map(name, out, only=None):
         res.append(('quest\\zako\\emSetList\\z_m00d_000', T_ESL, tpl['quest\\zako\\emSetList\\z_m00d_000'][1]))
         for r in sorted(set(rem)):
             res.append(('quest\\rem\\' + r, T_REM, rems[r]))
-        res.append(('quest\\supp\\supp_' + sid, T_SUPP, tpl['quest\\supp\\supp_%07d' % tpl_id][1]))
+        supp = tpl['quest\\supp\\supp_%07d' % tpl_id][1]
+        if t.get('box_4u'):                # 4U's own box (docstring: box_4u); drinks_4u is then 4U's box itself
+            if gu_names is None:
+                gu_names = gu_item_ids(R)
+            supp = quest4u.box_4u(qd, q4, items4u_eng, gu_names, log=lambda s: print('tour %d: %s' % (qid, s)))
+            print('tour %d: supply box = 4U q%d\'s (box_4u): %s; +0x58 %s' % (qid, t['from_4u'], box_text(
+                supp, gu_names), bytes(qd[0x58:0x64]).hex(' ')))
+            if t.get('drinks_4u'):
+                print('tour %d: drinks_4u: no swap, 4U\'s own box carries its drinks (%s)' % (qid, ', '.join(
+                    '%s x%d' % (n, c) for n, c in box_drinks(supp, items_gu)) or 'none'))
+        elif t.get('drinks_4u'):
+            supp, how = drinks_4u(supp, q4, items_gu, items4u_eng)
+            print('tour %d: supply box %s' % (qid, how))
+        res.append(('quest\\supp\\supp_' + sid, T_SUPP, supp))
         res.append(('quest\\plus\\questPlus_' + tnames[14], T_PLUS, tpl['quest\\plus\\questPlus_' + tnames[14]][1]))
         link = tlink[:8] + b''.join(ref(T_SET, slot_set.get(i, 'b_m00em000_00')) for i in range(5))
         link += b''.join(ref(T_ESL, n) for n in esl)

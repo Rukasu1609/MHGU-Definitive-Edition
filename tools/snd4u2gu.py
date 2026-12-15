@@ -202,6 +202,40 @@ def reqgu_parse(d):
     return dict(ents=[struct.unpack_from('<33I', d, 0x34 + 132 * i) for i in range(n)], hdr=d[:0x34])
 
 
+def reqgu_strings(d):
+    """the bank paths of a GU request's string table (header word 8 = its offset; entry w21 indexes it)"""
+    stab = struct.unpack_from('<I', d, 0x20)[0]
+    k = (struct.unpack_from('<I', d, stab)[0] - stab) // 4
+    return [d[o:d.index(b'\0', o)].decode('ascii') for o in struct.unpack_from('<%dI' % k, d, stab)]
+
+
+def sound_order(ents):
+    """[(path, type, data)] in GU's arc order for sounds: every bank after each wave it names, every request after each
+    bank it names; the rest keeps its order. GU's own enemy arcs are laid out so (C: em024_00 = its waves 14..70, its
+    bank 71, the common waves, the common bank 220, the request 221; every GU enemy arc and every port whose sounds
+    play the same), and a resource the arc has not loaded yet is not there for the file that names it (Tidal Najarala's
+    lesson for shell defs). A bank that comes before its waves: GU's bank ready check (rSoundBank vt slot 0x1789780 =
+    0x876774) releases every wave not loaded yet and clears its pointer for good, so those sounds stay silent (S: Ash
+    Kecha Wacha's / Rusted Kushala Daora's roar, test 2026-12-11; their banks sat before GU's waves)."""
+    out = list(ents)
+    for _ in range(len(out) + 1):
+        pos = {(p, t): i for i, (p, t, _) in enumerate(out)}
+        for i, (p, t, d) in enumerate(out):
+            if t == TG['BANK']:
+                need = [(w, wt) for w, wt, _ in bank_parse(d)['ents']]
+            elif t == TG['REQ']:
+                need = [(s, TG['BANK']) for s in reqgu_strings(d)]
+            else:
+                continue
+            last = max([pos[x] for x in need if x in pos] or [-1])
+            if last > i:
+                out.insert(last, out.pop(i))      # right after the last file it names (that one moved up by one)
+                break
+        else:
+            return out
+    raise AssertionError('sound_order: no stable order (a bank and a request name each other?)')
+
+
 def f2u(f): return struct.unpack('<I', struct.pack('<f', f))[0]
 def u2f(u): return struct.unpack('<f', struct.pack('<I', u))[0]
 

@@ -40,7 +40,43 @@ def gu_drawmode(dm4):
     return GU_DRAW_PROXY if dm4 in PROXY_4U else GU_DRAW_VISIBLE
 
 
+# What GU reads of the word (2026-12-14 night, Dah'ren's "outlines under the sand"; C = read in GU 1.4 code / data,
+# S = strong):
+#  - C: GU's uModel mesh pick 0x895580 (a virtual of many draw classes) walks the rModel mesh records (+0x74, count +0x78,
+#    48 B) and draws a mesh in a pass only when its data1 bit 0 is set, its group's display bit (model +0x110) is set,
+#    (the whole first word = drawMode | count << 16) & the pass mask u16 (draw context +0x16a) != 0, and its LOD bits
+#    meet. So drawMode is a set of render passes. 0x895528 names five of them by that mask: 0x0001 -> 0, 0x0004 -> 1,
+#    0x0008 -> 2, 0x0100 -> 3, 0x0200 -> 4, else 16 (a uStageSet reads it, 0x51bfb4).
+#  - S (GU's own data, 2026-12-14 survey of every enemy arc and 300 stage arcs): 0x0008 + 0x0200 = the shadow-caster
+#    passes. Stage terrain 0xE5C5 has them off, stage objects (-c00 rocks, trees) 0xE7CD on, effects 0xE4C1 off; 4U's own
+#    monsters keep them off on the drawn meshes (0xEDD7 / 0xECD3) and on on the hidden proxies (0xE6C8), i.e. 4U lets a
+#    low-detail proxy cast the shadow. GU's monsters cast with the drawn mesh (0xEFFF) and keep the proxies out (0xE4C0).
+#  - S: 0x0020 = an edge / outline pass of characters: Capcom's converted armor and weapons carry crack-fill edge meshes
+#    (zero-area quads along hard edges, the fill an extruded hull needs) with drawMode 0x0020 alone (normal & 0x1020);
+#    GU monsters' drawn meshes have it, stage and effect meshes almost never, 4U's drawn meshes never.
+# drawmode_4u (opt-in, convert(drawmode_4u=True)): 4U's own word per mesh, with only the shadow-caster bits taken as GU
+# needs them for the converted model (drawn meshes on, proxies GU's 0xE4C0), so the shadow stays what GU draws today and
+# the drawn meshes lose 4U's missing bit 0x0020 (and nothing else: 4U 0xEDD7 -> 0xEFDF, proxies 0xE6C8 -> 0xE4C0).
+GU_SHADOW_BITS = 0x0208
+
+
+def gu_drawmode_4u(dm4):
+    if dm4 in PROXY_4U:
+        return GU_DRAW_PROXY
+    return (dm4 & ~GU_SHADOW_BITS & 0xFFFF) | (GU_DRAW_VISIBLE & GU_SHADOW_BITS)
+
+
 RIGID_4U = 0x82917009       # 24 B: f32 pos[3] (model space), snorm8 N[4], f32 uv[2]
+UV2_4U = 0x866B6018         # 44 B: the 4-weight + tangent layout + f32 uv2[2] (read_4u_vertices)
+# GU's 2-UV skinned format (2026-12-14, Molten Tigrex's glow mask; GU em032_00 body groups 0 and its rage-vein group 4
+# 'XfBA_A0__m01_angry' use it). Decoded from GU's shader package (dump/gu/AppShaderPackage.mfx): the low byte of a
+# vertex-format hash is its input-layout record (0x22 = IASkinTB4wt, stride 28 = GU_FMT; 0x25 = IASkinTBNLA4wt, stride
+# 40); element word bits 22+ = byte offset. IASkinTBNLA4wt = IASkinTB4wt's 28 bytes (P3s W1s N4c T4c B4c U2h W2h, the
+# same offsets) + TexCoord at 28 (UV_Unique), 32 (UV_Secondary), 36 (UV_Extend); UV_Primary = 20 (C). Material switch
+# values are (hash << 12) | record: GU's vein has FUVAlbedoMap = FUVPrimary (byte 20, scrolled by its fUVTransform
+# animation) and FUVAlbedoExtendMap = FUVExtend (byte 36, the tAlbedoBlendMap mask) (C). GU's vein rows: bytes 28..35
+# zero, uv2 at 36 with the same (u, 1 - v) flip range as uv (C, every vertex of em032_00 group 4).
+UV2_GU, UV2_STRIDE = 0x64593025, 40
 RIGID_TAN_4U = 0x6180300A   # 32 B: RIGID_4U + 4 zero bytes + snorm8 T[4] (unit xyz, w +-127): 4U em049_tail
                             # (Stygian Zinogre's severed tail; GU's own em057_00_tail is RIGID_GU)
 RIGID_GU = 0x5E7F2030       # 28 B "P3f_N4c_T4c_U2h_U2h"
@@ -84,6 +120,26 @@ def encode_gu_colour(d, m, x):
     return out, pos, gb0[:, None], np.ones((n, 1))
 
 
+def encode_gu_vcolour_alpha(pos, nrm, uv, gb, w, tan):
+    """a 1-bone 4U skinned mesh whose N.w is its per-vertex alpha (Stygian Zinogre's charge hull, 4U em049
+    'XfBAN__IW_0__m00_effect_': N.w 0 / 127 = alpha 0 / 1, interpolated per pixel = the soft tips, C) -> GU
+    0xCBF6C01A rows (COLOUR_GU, the format Capcom's own monsters em063_00 / _05 and em071_05 carry vertex alpha in, C):
+    s16 pos, u8 global bone, 0, N4c = the 4U normal xyz + 127, T4c = the 4U tangent bytes, f16 uv (u, 1 - v),
+    RGBA8 = (255, 255, 255, N.w / 127 * 255): white = neutral (G: the shader multiplies; the alpha is the point)."""
+    assert gb is not None and not (w[:, 1:] > 0).any(), 'vcolour_alpha: the mesh must have one bone weight per vertex'
+    n = len(pos)
+    out = np.zeros((n, COLOUR_STRIDE), np.uint8)
+    out[:, 0:6] = np.clip(np.round(pos * 32767), 0, 32767).astype('<i2').view(np.uint8).reshape(n, 6)
+    out[:, 6] = gb[:, 0]
+    nn = nrm.copy(); nn[:, 3] = 127
+    out[:, 8:12] = nn.view(np.uint8)
+    out[:, 12:16] = tan.view(np.uint8)
+    out[:, 16:20] = np.stack([uv[:, 0], 1.0 - uv[:, 1]], 1).astype('<f2').view(np.uint8).reshape(n, 4)
+    out[:, 20:23] = 255
+    out[:, 23] = np.round(np.clip(nrm[:, 3].astype(np.float64) / 127.0, 0, 1) * 255).astype(np.uint8)
+    return out
+
+
 def read_4u_vertices(d, m, x):
     st = x['stride']
     base = m['offsets']['vb'] + x['streamOff'] + x['vertexStart'] * st
@@ -91,7 +147,11 @@ def read_4u_vertices(d, m, x):
     pos = np.frombuffer(v[:, 0:12].tobytes(), '<f4').reshape(-1, 3)
     nrm = v[:, 12:16].view(np.int8)
     uv = np.frombuffer(v[:, 16:24].tobytes(), '<f4').reshape(-1, 2)
-    if x['fmt'] in (0xF606F017, 0x01B36016) and st == 36:      # 4 weights + tangent
+    if x['fmt'] in (0xF606F017, 0x01B36016) and st == 36 or x['fmt'] == UV2_4U and st == 44:   # 4 weights + tangent
+        # UV2_4U (Molten Tigrex's glow meshes, 4U em080, 2026-12-14): the 36-B layout + f32 uv2[2] at +36 (C: bytes
+        # 32..35 zero on every vertex, weights sum 255; uv2 = body-atlas places, uv = the glow strip his scrolling
+        # material animation moves along u, S): GU's 0x14D40022 has one UV set, uv2 is dropped (kept only by the opt-in
+        # uv2 of convert / frenzy_arc.overlay_mod: UV2_GU, read_4u_uv2)
         b = np.concatenate([v[:, 24:26], v[:, 32:34]], 1).astype(np.int64)
         w = np.concatenate([v[:, 26:28], v[:, 34:36]], 1).astype(np.float64) / 255.0
         tan = v[:, 28:32].view(np.int8)
@@ -153,6 +213,26 @@ def encode_gu_vertices(pos, nrm, uv, gb, w, tan):
     out[:, 24:28] = wh.view(np.uint8).reshape(n, 4)
     nweights = int((w > 1.0 / 512).sum(1).max()) if n else 1
     return out, nweights
+
+
+def read_4u_uv2(d, m, x):
+    """the f32 uv2[2] at +36 of a 4U UV2_4U mesh (read_4u_vertices reads the rest)"""
+    st = x['stride']
+    assert x['fmt'] == UV2_4U and st == 44, ('uv2: not a 4U 0x866B6018 mesh', hex(x['fmt']), st)
+    base = m['offsets']['vb'] + x['streamOff'] + x['vertexStart'] * st
+    v = np.frombuffer(d[base:base + x['numVertices'] * st], np.uint8).reshape(-1, st)
+    return np.frombuffer(v[:, 36:44].tobytes(), '<f4').reshape(-1, 2)
+
+
+def encode_gu_uv2(enc, uv2):
+    """GU_FMT rows (encode_gu_vertices) + 4U uv2 -> UV2_GU rows: the 28 bytes, 8 zero bytes (UV_Unique / UV_Secondary,
+    zero on GU's vein), f16 (u, 1 - v) of uv2 at 36 (UV_Extend)"""
+    n = len(enc)
+    assert enc.shape == (n, GU_STRIDE) and len(uv2) == n
+    out = np.zeros((n, UV2_STRIDE), np.uint8)
+    out[:, 0:GU_STRIDE] = enc
+    out[:, 36:40] = np.stack([uv2[:, 0], 1.0 - uv2[:, 1]], 1).astype('<f2').view(np.uint8).reshape(n, 4)
+    return out
 
 
 def encode_gu_rigid(pos, nrm, uv, tan):
@@ -353,8 +433,17 @@ def valpha_classes(tris, alpha, base):
     return out
 
 
-def convert(d, push=None, valpha=(), edges=False, vcolour=False, rebind=None):
-    """rebind: a global bone id that takes every skinned vertex's whole weight (weapon4u2gu --shield-bone0: only when
+def convert(d, push=None, valpha=(), edges=False, vcolour=False, rebind=None, vcolour_alpha=(), uv2=(), drawmode_4u=False):
+    """drawmode_4u: every mesh's drawMode from gu_drawmode_4u (4U's word, GU's shadow-caster bits) instead of
+    gu_drawmode (GU's fixed 0xEFFF / 0xE4C0). Default False: output byte-identical to before (2026-12-14, Dah'ren).
+    uv2: 4U material names whose UV2_4U meshes keep their second UV set: written as GU UV2_GU (40 B, encode_gu_uv2)
+    instead of GU_FMT (uv2 dropped). Every mesh of such a 4U vertex stream must be one of them (a GU stream has one
+    stride). Default (): output byte-identical to before (2026-12-14, Molten Tigrex's glow mask).
+    vcolour_alpha: 4U material names whose meshes (1 bone weight, N.w = per-vertex alpha) are drawn as GU
+    0xCBF6C01A vertex-colour meshes with that alpha (encode_gu_vcolour_alpha), in their own stream after the normal
+    vertices like vcolour's; their normal rows stay in the main stream unused (the other meshes' vertexStart
+    unchanged). Default (): output byte-identical to before (2026-12-14, Stygian Zinogre's hull tips).
+    rebind: a global bone id that takes every skinned vertex's whole weight (weapon4u2gu --shield-bone0: only when
     every bone the vertices use has that bone's bind, so the rest shape is unchanged).
     vcolour: convert 4U 0x7BA7401B vertex-colour meshes to GU 0xCBF6C01A (COLOUR_GU notes above) in their own
     stream after the normal vertices; their 4U indices must be local to the mesh (weapon4u2gu.normalize_4u).
@@ -372,6 +461,7 @@ def convert(d, push=None, valpha=(), edges=False, vcolour=False, rebind=None):
     new index lists appended to the index buffer as one strip per triangle)."""
     m = modlib.parse(d)
     assert m['version'] == 0xE6
+    gu_dm = gu_drawmode_4u if drawmode_4u else gu_drawmode
     rigid = m['bones'] == 0
     L = m['invbind'][0][0] if not rigid else 1.0     # cube side (same on every bone)
     mn = np.array(m['aabb'][:3]) if not rigid else np.zeros(3)
@@ -390,6 +480,15 @@ def convert(d, push=None, valpha=(), edges=False, vcolour=False, rebind=None):
     # 0xffff; GU's draw reads it). 4U runs are contiguous, so they are copied out one by one, each + 0xFFFF.
     ib_out = bytearray()
     assert not (edges and valpha), 'edge meshes and vertex-alpha splits are not combined'
+    vca = {m['material_names'].index(k) for k in vcolour_alpha}      # asserts every name is in the model
+    assert not vca or (not (vca & {m['material_names'].index(k) for k in valpha if k in m['material_names']}) and
+                       not edges and not rigid), 'vcolour_alpha: skinned model, no edge meshes, not also split by valpha'
+    n_vca = 0
+    uv2m = {m['material_names'].index(k) for k in uv2}             # asserts every name is in the model
+    assert not uv2m or (not edges and not rigid and not (uv2m & vca) and
+                        not (uv2m & {m['material_names'].index(k) for k in valpha if k in m['material_names']})), \
+        'uv2: skinned model, no edge meshes, not also vcolour_alpha / valpha'
+    sstride = {}        # 4U streamOff -> GU stride of that stream (uv2 opt-in only differs)
     vb = bytearray()
     streams = {}        # 4U streamOff -> GU stream base (bytes)
     recs = []           # [mesh record fields, envelopes, GU material index, 4U mesh]
@@ -406,7 +505,7 @@ def convert(d, push=None, valpha=(), edges=False, vcolour=False, rebind=None):
                   (x['prim'] << 24) | (x['binflip'] << 30))
             istart = len(ib_out) // 2      # 4U indices of this mesh are local (weapon4u2gu.normalize_4u)
             ib_out += bytes(ib[2 * x['indexStart']:2 * (x['indexStart'] + x['numIndices'])]) + b'\xff\xff'
-            recs.append(([COLOUR_DM.get(x['drawMode'], gu_drawmode(x['drawMode'])), x['numVertices'], d0, d1, 0, 0,
+            recs.append(([COLOUR_DM.get(x['drawMode'], gu_dm(x['drawMode'])), x['numVertices'], d0, d1, 0, 0,
                           COLOUR_GU, istart, x['numIndices'], 0, 0, len(e), x['meshIndex'], 0, x['numVertices'] - 1, 0],
                          e, gis[0], x))
             pend_col.append((len(recs) - 1, enc))
@@ -420,14 +519,37 @@ def convert(d, push=None, valpha=(), edges=False, vcolour=False, rebind=None):
         # 4U keeps a mesh of another vertex stride in a stream of its own (streamOff; its vertexStart counts from 0
         # there, C: Khezu Z f_body419's 44-byte mesh, then a third stream); GU's record has the same field, so each 4U
         # stream gets a GU stream base (the first one 0: every model converted before has one stream, unchanged)
-        sbase = streams.setdefault(x['streamOff'], len(vb) - x['vertexStart'] * stride)
-        assert sbase >= 0 and len(vb) == sbase + x['vertexStart'] * stride, 'meshes must be stored in vertex order'
+        mstride = UV2_STRIDE if x['material'] in uv2m else stride
+        assert sstride.setdefault(x['streamOff'], mstride) == mstride, 'uv2: a 4U stream mixes uv2 and other meshes'
+        sbase = streams.setdefault(x['streamOff'], len(vb) - x['vertexStart'] * mstride)
+        assert sbase >= 0 and len(vb) == sbase + x['vertexStart'] * mstride, 'meshes must be stored in vertex order'
         if rigid:
             enc, nweights, fmt = encode_gu_rigid(pos, nrm, uv, tan), 0, RIGID_GU     # GU rigid meshes: 0
         else:
             (enc, nweights), fmt = encode_gu_vertices(pos, nrm, uv, gb, w, tan), GU_FMT
             nweights = max(3, nweights)          # GU 0x14D40022 meshes only use 3 or 4
+            if x['material'] in uv2m:
+                enc, fmt = encode_gu_uv2(enc, read_4u_uv2(d, m, x)), UV2_GU
         vb += enc.tobytes()
+        if x['material'] in vca:         # vcolour_alpha: drawn from its own colour stream (rows above stay unused)
+            assert x['fmt'] in (0xF606F017, 0x43FB3015), ('vcolour_alpha: 4U format', hex(x['fmt']))
+            col = encode_gu_vcolour_alpha(pos, nrm, uv, gb, w, tan)
+            e = envelopes_for(mn + pos * L, gb[:, :1], w[:, :1])
+            gis = gindex[x['material']]
+            assert len(gis) == 1
+            d0 = x['group'] | (gis[0] << 12) | (x['lod'] << 24)
+            d1 = (1 | (x['shape'] << 1) | (x['sort'] << 2) | (1 << 3) | (x['alpha'] << 8) | (COLOUR_STRIDE << 16) |
+                  (x['prim'] << 24) | (x['binflip'] << 30))
+            run = struct.unpack_from('<%dH' % x['numIndices'], ib, 2 * x['indexStart'])
+            assert all(i == 0xFFFF or x['vertexStart'] <= i < x['vertexStart'] + x['numVertices'] for i in run)
+            istart = len(ib_out) // 2      # 4U's absolute indices -> local to the own stream (vertexStart 0)
+            ib_out += struct.pack('<%dH' % len(run), *[i if i == 0xFFFF else i - x['vertexStart'] for i in run])
+            ib_out += b'\xff\xff'
+            recs.append(([gu_dm(x['drawMode']), x['numVertices'], d0, d1, 0, 0, COLOUR_GU, istart,
+                          x['numIndices'], 0, 0, len(e), x['meshIndex'], 0, x['numVertices'] - 1, 0], e, gis[0], x))
+            pend_col.append((len(recs) - 1, col))
+            n_vca += x['numVertices']
+            continue
         e = envelopes_for(mn + pos * L, gb, w)
         if edges and not rigid:          # hard edges on the positions as written (s16)
             q = enc[:, 0:6].copy().view('<i2').reshape(-1, 3)
@@ -442,7 +564,7 @@ def convert(d, push=None, valpha=(), edges=False, vcolour=False, rebind=None):
         # it orders draws and changes no shading: the 4U value is kept for every mesh again (2026-10-18).
         alpha = x['alpha']
         d1 = (1 | (x['shape'] << 1) | (x['sort'] << 2) | (min(4, nweights) << 3) | (alpha << 8) |
-              (stride << 16) | (x['prim'] << 24) | (x['binflip'] << 30))
+              (mstride << 16) | (x['prim'] << 24) | (x['binflip'] << 30))
         gis = gindex[x['material']]
         if len(gis) == 1:
             pieces = [(gis[0], x['indexStart'], x['numIndices'], x['meshIndex'])]
@@ -465,7 +587,7 @@ def convert(d, push=None, valpha=(), edges=False, vcolour=False, rebind=None):
             istart = len(ib_out) // 2
             ib_out += run + b'\xff\xff'
             d0 = x['group'] | (gi << 12) | (x['lod'] << 24)
-            recs.append(([gu_drawmode(x['drawMode']), x['numVertices'], d0, d1, x['vertexStart'], sbase,
+            recs.append(([gu_dm(x['drawMode']), x['numVertices'], d0, d1, x['vertexStart'], sbase,
                           fmt, istart, icount, 0, 0, len(e), mi,
                           x['vertexStart'], x['vertexStart'] + x['numVertices'] - 1, 0], e, gi, x))
     for ri, enc in pend_col:
@@ -514,7 +636,7 @@ def convert(d, push=None, valpha=(), edges=False, vcolour=False, rebind=None):
     o_vb = o_env + 144 * len(envs)
     o_ib = o_vb + len(vb)
     end = o_ib + len(ib)
-    hdr = struct.pack('<4shHHHIII', b'MOD\0', 0xD4, nb, len(meshes), len(gnames), m['vertices'] + n_edge_v, n_indices,
+    hdr = struct.pack('<4shHHHIII', b'MOD\0', 0xD4, nb, len(meshes), len(gnames), m['vertices'] + n_edge_v + n_vca, n_indices,
                       m['edges'] + n_edge_t)
     hdr += struct.pack('<10I', len(vb), 0, m['groups'], o_b if nb else 0, o_g, o_m, o_me, o_vb, o_ib, end)
     hdr += struct.pack('<4f8f', *m['sphere'], *m['aabb'])

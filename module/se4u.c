@@ -50,6 +50,8 @@ static const struct { uint16_t se; uint8_t joint, mode, gu; } s_se[] = {
     { 430, 1, M_POINT, 0 }, { 431, 0, M_POINT, 0 }, { 432, 2, M_POINT, 0 },
     { 19, 0, M_JINGLE, 0 }, { 20, 0, M_JINGLE, 0 }, { 231, 0, M_2D, 1 },
     { 208, 0, M_POINT, 0 },     /* GU Gore's virus area hum, our copy (tools/se4u.py GU_SE): frenzy.c PATCH_SE */
+    { 34, 0, M_POINT, 1 },   /* pl_rope_kisimi: GU's quest request 34 = 4U's (group 0 note 0x15, wave entry 21 in both,
+                                S), the Great Desert rope's creak (em092_rope.c) */
 };
 #define N_SE ((int)(sizeof s_se / sizeof s_se[0]))
 

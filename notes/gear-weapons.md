@@ -216,7 +216,10 @@ and every level-1 record with upgrade materials gives 2 of the weapon's monster'
 subspecies family and no G-rank tier, so each port gets its own from the palico package (shared/palico/tools/
 items_palico.py); Dalamadur's Scrap+ is the 4U one its package appends, a Dalamadur weapon whose recipe holds a Shah
 material gives Shah Dalamadur's own family (weapons4u SCRAP_VARIANT), the G-rank Crimson Fatalis gives GU's Heavy
-C.Fatalis Scrap. Ported armor follows the same rule (tools/gear4u.py, weapons4u.gear_scrap): each part's create
+C.Fatalis Scrap. Issue #82's ports (2026-12-15) follow the same rule: the subspecies' families come from the palico
+package (SCRAPS after Azure Rathalos'); Dah'ren Mohran's plain and "+" tiers are 4U's own two scraps (949 / 1711), which
+its package appends as Dalamadur its Scrap+, its Heavy one the palico's; Great Jaggi gives GU's own Great Jaggi family
+(2180..2182). Only these two have gear of GU rarity 1..3, so only they use the plain tier. Ported armor follows the same rule (tools/gear4u.py, weapons4u.gear_scrap): each part's create
 record gives 2 of its monster's family at the tier of the series' rarity, its level rows none (as GU's, but for Hyper
 scraps).
 

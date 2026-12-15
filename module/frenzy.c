@@ -341,6 +341,14 @@ static const struct frenzy_quest s_quests[] = {
     { 11140, 0x14c, 1, 0 }, { 11140, 0x4c, 1, 0 },                            /* Desert Seltas m10818 (+ Seltas) */
     { 11373, 0x14c, 1, 0 }, { 11373, 0x145, 1, 0 }, { 11373, 0x11, 1, 0 },    /* m10928 (+ Cephadrome) */
     { 11380, 0x4d, 1, 0 }, { 11380, 0x207, 1, 0 }, { 11380, 0x17, 3, 0 },     /* B. Diablos m11011 (+ Seregios, Rajang) */
+    { 651, 0x120, 2, 0 }, { 1079, 0x120, 1, 0 }, { 1079, 0x20, 1, 0 },        /* Brute Tigrex m00611, m01026 (+ Tigrex) */
+    { 10681, 0x120, 2, 0 }, { 10681, 0x20, 2, 0 }, { 10682, 0x120, 2, 0 },    /* m10610 (+ Tigrex), m10614 */
+    { 1077, 0x4d, FRENZY_ARC_ONLY, 0 },    /* Brute's m00905: the Seregios intruder, em077_15's Heaven's Mount routes */
+    { 651, 0x42, 1, 3 },                   /* Brute's m00611: the Tetsucabra intruder (+0xF 1), GU boss slot 2 */
+    { 11152, 0x143, 1, 4 }, { 11152, 0x307, 20, 5 },  /* Brute's m10922 intruders: Tigerstripe Zamtrios (+0xF 1)
+                                                         slot 3, Apex Diablos (Apex state 20) slot 4 (guests) */
+    { 11451, 0x120, 1, 0 },   /* Black Gravios' m10927: Brute Tigrex (+0xF 1), a guest (2026-12-14) */
+    { 11378, 0x120, 1, 5 },   /* Black Diablos' m10921: the Brute Tigrex intruder (+0xF 1), GU boss slot 4, a guest */
     /* the ports' GU-native intruders (quest4u.intruders_gu: boss slots 2.. in 4U's order), 4U's state +0xF (C) */
     { 11368, 0x3d, 1, 3 }, { 11368, 0x17, 1, 4 },                            /* Tidal m10822: Lagombi, Rajang */
     { 11370, 0x11, 1, 3 }, { 11370, 0x13, 1, 4 },                            /* Shrouded m10902: Cephadrome, Daimyo */
@@ -364,12 +372,27 @@ static const struct frenzy_quest s_quests[] = {
     { 10798, 0x02, 2, 0 },                                                   /* m10613: Rathalos (+0xF 2) */
     { 11396, 0x20, FRENZY_ARC_ONLY, 0 },   /* m10905: Tigrex, em032_15's Heaven's Mount routes (frenzy package 0.1.2) */
     { 11397, 0x42, 1, 3 }, { 11397, 0x17, 1, 5 },   /* m10917 intruders: (Berserk) Tetsucabra slot 2, Rajang slot 4 */
+    { 11397, 0x142, 1, 3 },   /* ... Berserk Tetsucabra itself on GU's Tetsucabra slot (its guest_in: the stand-in swap) */
     { 11398, 0x3f, 1, 0 },                                                   /* m11012: Brachydios */
-    /* the three guests added to another package's quest (allocations.toml guest_add, asserted by their quest
+    /* Emerald Congalala's quests (monsters/emerald_congalala/tools/build_em021_01_quest.py frenzy, asserted there):
+     * his own (m10919 state 1) on his 4U model's frenzy groups 50 / 51 */
+    { 11261, 0x41, 1, 3 }, { 11261, 0x17, 1, 4 },                            /* m10811 intruders Kecha Wacha, Rajang */
+    { 11262, 0x115, 1, 0 }, { 11262, 0x45, 1, 0 }, { 11262, 0x4c, 1, 0 },    /* m10919 (+ Seltas Queen, Seltas) */
+    /* Ash Kecha Wacha's quests (monsters/ash_kecha_wacha/tools/build_em065_01_quest.py frenzy, asserted there): 4U's
+     * spawn state +0xF of each boss and intruder (C) */
+    { 1071, 0x141, 1, 0 },                                                   /* m01020 */
+    { 11143, 0x41, 1, 3 }, { 11143, 0x17, 1, 4 },                            /* m10804 intruders Kecha Wacha, Rajang */
+    { 11144, 0x41, 1, 0 }, { 11144, 0x141, 1, 0 },                           /* m10817 (+ Kecha Wacha) */
+    { 11145, 0x141, 1, 0 }, { 11145, 0x44, 1, 0 },                           /* m10832 (+ Najarala) */
+    /* Plum Daimyo Hermitaur's (monsters/plum_daimyo_hermitaur/tools/build_em019_01_quest.py frenzy, asserted there) */
+    { 11146, 0x11, 1, 3 }, { 11146, 0x13, 1, 4 }, { 11146, 0x17, 1, 5 },     /* m10820 intruders Cephadrome, Daimyo, Rajang */
+    { 11147, 0x13, 1, 0 }, { 11147, 0x113, 1, 0 },                           /* m10829 (+ Daimyo Hermitaur) */
+    /* the four guests added to another package's quest (allocations.toml guest_add, asserted by their quest
      * builders): 4U's intruder state +0xF 1, each on its arc's frenzy layer */
     { 11430, 0x102, 1, 5 },   /* Black Gravios' m10923: Azure Rathalos, GU boss slot 4 (guest_add) */
     { 11493, 0x101, 1, 4 },   /* Tigerstripe's m10821: Pink Rathian, GU boss slot 3 (guest_add) */
     { 11370, 0x143, 1, 5 },   /* Shrouded Nerscylla's m10902: Tigerstripe Zamtrios, GU boss slot 4 (guest_add) */
+    { 11142, 0x142, 1, 5 },   /* Purple Gypceros' m10812: Berserk Tetsucabra, GU boss slot 4 (guest_add) */
     /* the frenzy package's quests (shared/frenzy/tools/build_frenzy_quest.py QUESTS): GU slot k holds 4U's k-th boss
      * spawn, intruders from slot 2 */
     { 431, 0x03, 1, 1 }, { 431, 0x03, 2, 2 },                                /* 4U 513 */
@@ -419,6 +442,7 @@ static const struct frenzy_quest s_quests[] = {
     { 11389, 0x307, 22, 0 },                                                 /* 60246 */
     { 11390, 0x32b, 9, 0 },                                                  /* 60247 */
     { 11394, 0x320, 9, 0 },                                                  /* 11018 (Sunken Hollow) */
+    { 1073, 0x34d, 9, 0 },                                                   /* 1001 (Everwood, village 10* G) */
     { 11453, 0x344, 9, 0 },   /* Tidal's 4U m11022, upgraded to Apex Tidal while the apex package is installed
                                  (allocations.toml upgrade_in; met only while 0x344 runs) */
     { 11138, 0x317, 20, 3 },  /* Desert Seltas' m10805 intruder (slot 2), Apex Rajang while installed (upgrade_in) */
@@ -681,6 +705,9 @@ static const struct start_row s_start[] = {
     /* the ports: their 4U class's rows (4U picks: BG 1/38 / 1/41, SZ 1/35 / 1/39, TZ 1/69 / 1/77, TN 1/20 / 1/23,
      * DS 1/38 / 1/41, DSQ 1/43 / 1/46, SN 1/31 / 1/40, MB 1/22 / 1/34; no em test on these paths but the Queen's) */
     START_ROW(0x105, em038), START_ROW(0x139, em048), START_ROW(0x143, em022), START_ROW(0x144, em023),
+    /* Berserk Tetsucabra: 4U em 91 runs the Tetsucabra's start paths (0x755d94 1/69, 0x755e84 1/70, 0x74bca4 1/77 test
+     * only em 22, C); its MEF has 1019 / 1026 but no 1016 (build log: start_post logs it and posts nothing, as 4U) */
+    START_ROW(0x142, em022),
     START_ROW(0x14c, em025), START_ROW(0x145, em095), START_ROW(0x146, em027), START_ROW(0x107, em101),
     /* Black Diablos, Blue Yian Kut-Ku: 4U runs them on Diablos' / Kut-Ku's class (uEm099, uEm007) with the same group
      * 16 (em100_cmd's = em099_cmd's, em008.arc ships em007_cmd: C) and their motion banks are GU's (C); no em test in
@@ -690,6 +717,18 @@ static const struct start_row s_start[] = {
      * it, C) and Rathian's / Rathalos' motion banks 0..3 (GU's, C); the frenzy start actions take no em test (S, as
      * Rathian's 10/217 case 0x6e96d0: no em read on that path, C) */
     START_ROW(0x101, em001), START_ROW(0x102, em001),
+    /* Emerald Congalala: 4U runs him on Congalala's class uEm017 with em017_cmd (em018.arc ships it, C) and GU's
+     * Congalala motion banks; no em test on the frenzy start paths (S, the site map's shared-code list: 0x930c00 /
+     * 0x949a30 take 17 and 18 in one arm) */
+    START_ROW(0x115, em017),
+    /* Ash Kecha Wacha / Plum Daimyo Hermitaur: 4U runs them on Kecha Wacha's / Daimyo's class (uEm020 / uEm107) with the
+     * parent's AI table (em090.arc ships em020_cmd, em108.arc em107_cmd: C) and GU's parent motion banks (Ash's bank 0
+     * adds slot 40 only); their 10/x dispatchers give the parent's script for every em (tools/disp4u.py 0x744984 /
+     * 0x902010 with 0x1cb = 217, C), no em test on the start paths (S, as the other ports') */
+    START_ROW(0x141, em020), START_ROW(0x113, em107),
+    /* Brute Tigrex: 4U runs him on Tigrex's class uEm011 with em011_cmd (em012.arc ships it, C) and GU's Tigrex motion
+     * banks; no em test on the frenzy start paths (S, as the other ports': uEm011's 10/217 case takes none, C) */
+    START_ROW(0x120, em011),
 };
 
 /* the Apex action per species: 4U kind 21 = the EMC group 21 of the species' table, whose class condition (the one of
@@ -898,6 +937,7 @@ static const struct aura_row s_aura[] = {
     { 0x108, 3, { 40, 20, 30, 40 } },   /* Blue Yian Kut-Ku: em007_0 in em008.arc (1015 on joint 4) */
     { 0x101, 3, { 40, 20, 30, 40 } },   /* Pink Rathian: em001_0 in em003.arc (her arc's PEL u, add_aura) */
     { 0x102, 3, { 40, 20, 30, 40 } },   /* Azure Rathalos: em001_0 in em004.arc */
+    { 0x120, 3, { 40, 20, 30, 40 } },   /* Brute Tigrex: em011_0 in em012.arc (his arc's PEL u, add_aura: joint 3) */
     /* the Apex Deviants (s_dev): their Apex donor's 4U MEF 1013 every 40 f (every 4U Apex MEF, C) on the head joint
      * of shared/apex_deviants/tools/look_arc.py DEVIANTS; Apex only, so no enraged / tired / pose records */
     { 0x43c, 3, { 40, 0, 0, 0 } }, { 0x43d, 3, { 40, 0, 0, 0 } }, { 0x413, 1, { 40, 0, 0, 0 } },
@@ -906,6 +946,10 @@ static const struct aura_row s_aura[] = {
     { 0x439, 3, { 40, 0, 0, 0 } }, { 0x420, 3, { 40, 0, 0, 0 } }, { 0x450, 3, { 40, 0, 0, 0 } },
     { 0x44f, 3, { 40, 0, 0, 0 } }, { 0x414, 1, { 40, 0, 0, 0 } }, { 0x452, 3, { 40, 0, 0, 0 } },
     { 0x451, 3, { 40, 0, 0, 0 } }, { 0x453, 2, { 40, 0, 0, 0 } }, { 0x407, 3, { 40, 0, 0, 0 } },
+    { 0x115, 3, { 40, 20, 30, 80 } },   /* Emerald Congalala: em017_0 in em018.arc (its copy of em017.arc's files) */
+    { 0x113, 1, { 40, 30, 30, 40 } },   /* Plum Daimyo Hermitaur: em107_0 in em108.arc (= Daimyo's records) */
+    { 0x141, 4, { 40, 30, 40, 50 } },   /* Ash Kecha Wacha: its own em090_0 (EFLs em090_017 / _018; 1015 and 1018 on
+                                           joint 3; the intervals equal em020_0's) */
 };
 
 struct frz {
@@ -923,6 +967,7 @@ struct frz {
     uint8_t aura_logged;        /* the aura state last logged + 1 (TEST_FRENZY; the Apex aura in every build) */
     uint8_t crystal;            /* its crystal entry was added (frenzy_tally) */
     uint8_t alert_logged;       /* an Apex row's alert (REC_ALERT) last logged + 1 */
+    uint8_t eye_swap;           /* the s_eye_swap rows frenzy_look swapped (bit per row), undone at the next frame */
     float aura, apex_aura;      /* 4U W+0x7938: the 1013 timer, W+0x793c: the Apex aura's 1030 timer */
     float since;                /* frames since the last weakening (or the spawn), then since the Apex fell due (log) */
     int16_t counter, thr;       /* W+0x7af6, W+0x7af4 */
@@ -1371,6 +1416,21 @@ int frenzy_speed_act_c(uint32_t *regs)
     f->acts[cat == 2 || cat == 4 ? 0 : cat == 7 ? 1 : 2]++;     /* frenzy_frame's summary */
     if (!ACTIVE(f) || !(f->sp->flags & FRZ_SPEED)) return 0;
     s = &FIELD(float, REC(self), REC_SPEED);
+    {   /* 4U action-start callbacks that undo the speed pick while frenzied ((s8)W+0x53a, 0x93731c): 0x94c7cc sets the
+         * factor W+0x7908 = 1.0, then 0x9472a4 = rage speed x 1.0 capped by the block's +0x24 (cap_other). uEm022 0x75a9b4
+         * 7/13 (0x75ad64) for em 21 / 91. Only Berserk Tetsucabra here (C); GU's 0x42 / 0x43 / 0x143 keep the pick. */
+        static const struct { uint16_t id; uint8_t cat, num; } s_reset[] = { { 0x142, 7, 13 } };
+        uint8_t num = FIELD(uint8_t, self, EN_ACT_NUM);
+        for (uint32_t i = 0; f->on && i < sizeof s_reset / sizeof s_reset[0]; i++) {
+            if (s_reset[i].id != f->id || s_reset[i].cat != cat || s_reset[i].num != num) continue;
+            v = *s > f->sp->cap_other ? f->sp->cap_other : *s;
+            if (f->speed_n < 30 && ++f->speed_n)
+                logf("frenzy: %x action %u/%u: 4U speed reset 0x94c7cc: speed %u -> %u (/1000), no pick", f->id, cat, num,
+                     (uint32_t)(*s * 1000.0f), (uint32_t)(v * 1000.0f));
+            *s = v;
+            return 0;
+        }
+    }
     if (f->sp->flags & FRZ_SPEEDPICK) {
         if (cat == 2 || cat == 4) factor = speed_pick(f->sp->other, f->sp->n_other);
         else if (cat == 7) factor = speed_pick(f->sp->atk, f->sp->n_atk);
@@ -1486,6 +1546,10 @@ static void patch_frame(struct frz *f, void *self)
     typeof(s_patch[0]) *q = &s_patch[f - s_frz];
     uint8_t cat = FIELD(uint8_t, self, EN_ACT_CAT), num = FIELD(uint8_t, self, EN_ACT_NUM);
     uint16_t serial = FIELD(uint16_t, self, EN_ACT_SERIAL);
+    /* 5.1.0: the kept patch effect is polled every frame and dropped once its unit is dead (GU's EmBase rule, C), so
+     * patch_end never stops a freed (reused) unit (Oroshi Kirin's crash in 0x32a400, the same held-handle bug) */
+    struct virus_area *va = &s_area[f - s_frz];
+    if (va->eff && !efx_alive(va->eff)) va->eff = 0;
     if (q->gap > 0.0f) timerDown(self, &q->gap, 1.0f);
     if (q->live && timerDown(self, &s_area[f - s_frz].life, 1.0f) == 1) patch_end(f, self);
     if (q->live && timerDown(self, &q->hum, 1.0f) == 1) {
@@ -1598,11 +1662,33 @@ int frenzy_dev_idle_c(uint32_t *regs)
     return 0;
 }
 
+/* frenzied eyes (looks pass 2026-12-10, C): 4U's Kecha Wacha class (em 20 and em 90 share it) writes condition 7 (W+0x7814)
+ * at 0x73cfa0..0x73d008 = its part bits | the eye: tired (0x92e998) -> 64, else 32, and while frenzied (0x93731c =
+ * W+0x53a) 256 / 128 instead; em090's rows show group 14 on bit 32, 15 on 64, 51 on 128, 52 on 256: the open / tired
+ * eye and their red twins (eye material, the right half of em090_02, the same vertices). GU's Kecha model dropped 51 /
+ * 52; Ash's arc keeps them, hidden in every GU parts state. While frenzied, frenzy_look swaps the eye GU's parts states
+ * chose for its red twin; frenzy_frame (the next update, before the parts states: its group-50 check) puts the plain
+ * eye back first, so GU's states always see their own bits (a state that leaves 14 / 15 alone keeps GU's eye) */
+static const struct { uint16_t gu_id; uint8_t plain, red; } s_eye_swap[] = { { 0x141, 14, 51 }, { 0x141, 15, 52 } };
+#define VIS_BIT(self, g) (FIELD(uint32_t, self, EN_GROUP_VIS + 4 * ((g) >> 5)))
+
+static void eye_undo(struct frz *f, void *self)
+{
+    for (uint32_t i = 0; f->eye_swap && i < sizeof s_eye_swap / sizeof s_eye_swap[0]; i++)
+        if (f->eye_swap >> i & 1) {
+            uint32_t p = s_eye_swap[i].plain, r = s_eye_swap[i].red;
+            VIS_BIT(self, p) |= 1u << (p & 31);
+            VIS_BIT(self, r) &= ~(1u << (r & 31));
+        }
+    f->eye_swap = 0;
+}
+
 int frenzy_frame_c(uint32_t *regs)
 {
     void *self = (void *)regs[R0];
     struct frz *f = state_of(self);
     if (!f) return 0;
+    eye_undo(f, self);
     bgm_diag(f);
     f->dt_sum += FIELD(float, self, EN_DT);
     float x = FIELD(float, REC(self), REC_POS_X), z = FIELD(float, REC(self), REC_POS_X + 8), d2;
@@ -1962,6 +2048,9 @@ static const struct look_row s_look[] = {
     { 0x0e, 0, 3 }, { 0x0f, 0, 3 }, { 0x10, 0, 3 },   /* the dromes */
     { 0x17, 0, 14 },                            /* Rajang */
     { 0x42, 0, 1 }, { 0x43, 0, 1 }, { 0x143, 0, 1 },  /* Tetsucabra, Zamtrios, Tigerstripe */
+    { 0x141, 0, 0 },    /* Ash Kecha Wacha: 4U em090 ties only 50 to condition 10; 51 / 52 are its red eyes on
+                           condition-7 bits 128 / 256, which 4U's class sets while frenzied: s_eye_swap */
+    { 0x142, 0, 1 },                            /* Berserk Tetsucabra (4U em091: em021's rows; its 4U model's groups) */
     { 0x44, 0, 10 }, { 0x144, 0, 10 },          /* Najarala, Tidal */
     { 0x12, 0, 11 },                            /* Yian Garuga: 4U's 12 (G, above) */
     { 0x05, 0, 19 },                            /* Gravios: 4U's row names 9, the broken-chest mesh (a typo, S:
@@ -2021,6 +2110,16 @@ int frenzy_look_c(uint32_t *regs)
             else *vis_word(self, g) |= 1u << (g & 31);
         }
     if (ACTIVE(f) && row && row->hide) *vis_word(self, row->hide) &= ~(1u << (row->hide & 31));   /* 4U: cond 10 alone */
+    for (uint32_t i = 0; i < sizeof s_eye_swap / sizeof s_eye_swap[0]; i++)
+        if (s_eye_swap[i].gu_id == f->sid) {           /* 4U: 0x93731c alone, no death test */
+            uint32_t p = s_eye_swap[i].plain, r = s_eye_swap[i].red;
+            uint32_t *wp = vis_word(self, p), *wr = vis_word(self, r);
+            if (ACTIVE(f) && (*wp >> (p & 31) & 1)) {
+                *wp &= ~(1u << (p & 31));
+                *wr |= 1u << (r & 31);
+                f->eye_swap |= (uint8_t)(1u << i);
+            } else *wr &= ~(1u << (r & 31));          /* also undoes GROUP_B's show of 51 */
+        }
     if (f->vis_logged != show + 1) {                   /* the playtest's eye question (notes: "Eyes"): every change */
         f->vis_logged = (uint8_t)(show + 1);
         logf("frenzy: %x groups %u / %u %s, extra show %u hide %u (visibility word %x after GU's parts states, %x now; "

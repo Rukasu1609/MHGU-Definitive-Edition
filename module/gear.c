@@ -242,7 +242,12 @@ int smithy_list_c(uint32_t *regs)
  * or no mod leaves the record alone. The NEW mark's array (0x524a70 / 0x524a38, 0x6f8648) is asked by the gear's ID, not by this bit (C), so it needs nothing. The state means "listed even though its key material is gone", as for GU's records. */
 #define LISTED_BITS 2304u
 #define LISTED_PART(cat) ((cat) >= 1u && (cat) <= 5u)
-#define LISTED_KEY(cat) (0xf000u + (cat))
+/* one store record holds 80 bits = 20 armor records per part: bits 0..79 past GU's array keep the key 0xf000 + part
+ * (cores up to 4.1.0), each further 80 bits a key 0x10 higher (0xf010 + part, ...), so a part holds 20 more records per
+ * key (the 30 ports up to Berserk Tetsucabra used 17 of the first 20; Dah'ren Mohran and the three subspecies with it
+ * need more). Saves written by an older core read the same: its bits are all in the first key. */
+#define LISTED_PER_KEY 80u
+#define LISTED_KEY(cat, bit) (0xf000u + (cat) + 0x10u * ((bit) / LISTED_PER_KEY))
 int save_bits_get(uint32_t key, uint32_t bit);
 void save_bits_set(uint32_t key, uint32_t bit);
 
@@ -250,7 +255,7 @@ int gear_listed_set_c(uint32_t *regs)
 {
     static uint32_t s_n;
     if (!LISTED_PART(regs[R1]) || regs[R2] < LISTED_BITS) return 0;
-    save_bits_set(LISTED_KEY(regs[R1]), regs[R2] - LISTED_BITS);
+    save_bits_set(LISTED_KEY(regs[R1], regs[R2] - LISTED_BITS), (regs[R2] - LISTED_BITS) % LISTED_PER_KEY);
     if (++s_n <= 24) logf("mhgu-de: smithy part %u record %u listed (store, past the save's %u records)", regs[R1], regs[R2] / 4, LISTED_BITS / 4);
     return 1;
 }
@@ -258,7 +263,7 @@ int gear_listed_set_c(uint32_t *regs)
 int gear_listed_get_c(uint32_t *regs)
 {
     if (!LISTED_PART(regs[R1]) || regs[R2] < LISTED_BITS) return 0;
-    regs[R0] = (uint32_t)save_bits_get(LISTED_KEY(regs[R1]), regs[R2] - LISTED_BITS);
+    regs[R0] = (uint32_t)save_bits_get(LISTED_KEY(regs[R1], regs[R2] - LISTED_BITS), (regs[R2] - LISTED_BITS) % LISTED_PER_KEY);
     return 1;
 }
 

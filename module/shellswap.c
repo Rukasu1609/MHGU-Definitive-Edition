@@ -18,7 +18,8 @@
  * (monsters/pink_rathian/module/em001_01.c: every request of Rathian's family 90 she owns, her copy with Gold's kinds
  * 3..5 / 38..40), Apex Deviljho (monsters/apex/module/apex_shells.c: every request of Deviljho's stomp family 213 he
  * owns, his copy with the Apex kinds 1 / 2), Apex Rajang (monsters/apex/module/apex_shells.c: the family-170 post of
- * his Apex lift 1/61 only, his copy held at 4U's joint). Multiplayer: every
+ * his Apex lift 1/61 only, his copy held at 4U's joint), Molten Tigrex (monsters/molten_tigrex/module/em032_02.c: the
+ * family-189 post of his 7/58 rock only, his copy with kind 18). Multiplayer: every
  * machine runs GU's handlers and posts its own shells; the swap is local and lasts one call. Log: "mhgu-de: shell
  * swap". */
 #include <stdint.h>
@@ -31,7 +32,9 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
 static const struct shellswap *const s_ports[] = { &em076_01_shellswap, &em069_01_shellswap, &em013_06_shellswap,
                                                    &em009_01_shellswap, &em003_01_shellswap, &em002_01_shellswap,
-                                                   &em001_01_shellswap, &em043_03_shellswap, &em023_03_shellswap };
+                                                   &em001_01_shellswap, &em043_03_shellswap, &em023_03_shellswap,
+                                                   &em066_01_shellswap, &em021_01_shellswap, &em065_01_shellswap,
+                                                   &em032_02_shellswap };
 #define NPORTS (sizeof s_ports / sizeof s_ports[0])
 #define MAX_LOG 60u
 

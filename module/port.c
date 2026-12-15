@@ -166,8 +166,9 @@ const uint8_t *port_section(int m, const char *tag, int nth, uint32_t *size)
 int port_installed(int m)
 {
     if (s_installed[m]) return s_installed[m] == 1;
-    uint32_t id = port_monsters[m].em_id, em = id & 0xff, var = id >> 8, type = 0;
-    char path[64], *p = put(path, "app:/nativeNX/arc/enemy/em");
+    uint32_t id = port_monsters[m].em_id, em = id & 0xff, var = id >> 8 & 0xf, type = 0;
+    /* a small monster's arc is enemy\ems%03d_%02d (path builder 0x15339c, bit 12 of the ID; Delex: ems049_00) */
+    char path[64], *p = put(path, id & 0x1000 ? "app:/nativeNX/arc/enemy/ems" : "app:/nativeNX/arc/enemy/em");
     *p++ = (char)('0' + em / 100); *p++ = (char)('0' + em / 10 % 10); *p++ = (char)('0' + em % 10); *p++ = '_';
     *p++ = (char)('0' + var / 10 % 10); *p++ = (char)('0' + var % 10);
     put(p, ".arc");

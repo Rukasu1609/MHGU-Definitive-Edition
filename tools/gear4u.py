@@ -111,7 +111,14 @@ def armor(spec, R=None, exe=None):
 def armors(name, materials, specs, R=None, exe=None):
     """the same for several series pairs: specs = [the per-pair keys of armor's spec (template, model, parts,
     defense, tree, recipes, level_swap, template_word, colour)], IDs in list order (pair s = first + 2 s);
-    one TBLA block per table (allocations.toml armor_series = 2 x pairs, armor_create = pairs)"""
+    one TBLA block per table (allocations.toml armor_series = 2 x pairs, armor_create = pairs).
+    Opt-in (Great Jaggi, 2026-12-15): a spec with single=True is ONE head-only series for both classes (a 4U mask,
+    GU's own way: e.g. Gargwa Mask 89 = enabled head only, male / female / Blademaster / Gunner all 1, one create row in
+    armorCreateA00 with IDs (series, 0, 0, 0)): template = one GU single series, model = one number, parts = [4U head
+    ID], recipes = [head recipe] (fewer than 4 items: the rest item 0, count 0). Singles come after every pair (IDs
+    first + 2 x pairs + j); armor_series = 2 x pairs + singles, armor_create = pairs, armor_create_head = singles (its
+    rows go to A00 only; A00's base also counts the earlier entries' armor_create_head). Without a single spec every
+    byte is as before."""
     a = alloc.monster(name)['append']
     R = R or RomFS(GU_ROMFS)
     exe = exe or open(EXE, 'rb').read()
@@ -121,8 +128,14 @@ def armors(name, materials, specs, R=None, exe=None):
     st4 = text4u('eng')['skillType']
     series = res['table\\armorSeriesData']
     first = cnt(series) + alloc.offset(name, 'armor_series')
-    assert a.get('armor_series') == 2 * len(specs) and a.get('armor_create') == len(specs), \
+    singles = [s for s in specs if s.get('single')]
+    pairs = [s for s in specs if not s.get('single')]
+    assert list(specs) == pairs + singles, 'single specs after the pairs'
+    specs = pairs
+    assert a.get('armor_series') == 2 * len(specs) + len(singles) and a.get('armor_create') == len(specs), \
         'allocations.toml armor_series / armor_create'
+    assert a.get('armor_create_head', 0) == len(singles), 'allocations.toml armor_create_head'
+    first_single = first + 2 * len(specs)
     tables, texts = [], []
 
     # ---- armor series: Blademaster, Gunner per pair
@@ -161,6 +174,26 @@ def armors(name, materials, specs, R=None, exe=None):
             r[116] = r[119] = colour
         r[108:113] = bytes(x['slots'] for x in p)
         recs.append(bytes(r))
+    for j, spec in enumerate(singles):                  # opt-in: one head-only series for both classes (docstring)
+        r = bytearray(series[8 + 127 * spec['template']: 8 + 127 * (spec['template'] + 1)])
+        assert list(r[6:11]) == [1, 0, 0, 0, 0] and list(r[13:17]) == [1, 1, 1, 1], 'template is no single head'
+        x = armor_4u(exe, 33, spec['parts'][0])
+        struct.pack_into('<I', r, 0, first_single + j)
+        struct.pack_into('<H', r, 4, first_single + j)
+        struct.pack_into('<H', r, 11, spec['model'])
+        struct.pack_into('<I', r, 17, x['price'])
+        r[21] = r[22] = 0
+        struct.pack_into('5b', r, 23, *x['res'])
+        r[28:103] = bytes(75)
+        kept = [(spec['tree'](tree4, st4[tree4]), pts) for tree4, pts in x['skills']]
+        for k, (tree, pts) in enumerate([s for s in kept if s[0] is not None]):
+            struct.pack_into('<Hb', r, 28 + 3 * k, tree, pts)
+        r[103] = x['rare'] - 1
+        r[106] = spec['defense'][x['defense']]
+        if spec.get('colour', '4u') == '4u':
+            r[116] = r[119] = x['colour']
+        r[108:113] = bytes([x['slots'], 0, 0, 0, 0])
+        recs.append(bytes(r))
     tables.append(dict(path='table\\armorSeriesData', cls=CLS_ARMOR_SERIES, rec_bytes=127, base=first,
                        records=b''.join(recs)))                         # Blademaster, Gunner per pair
 
@@ -174,7 +207,15 @@ def armors(name, materials, specs, R=None, exe=None):
                 strs += [t[part + 'Name'][k0 + g] for (part, _), k0 in zip(PARTS, spec['parts'])]
                 strs += [t[part + 'Exp'][exp_4u(exe, EXP_4U[part], k0 + g)]
                          for (part, _), k0 in zip(PARTS, spec['parts'])]
-        text.append([gu_str(s) for s in strs])
+        strs = [gu_str(s) for s in strs]
+        if singles:                 # opt-in: the head's 4U name / description, the other parts' strings the template's
+            g = gmd(gu_arc(R.read('/nativeNX/%s/arc/resident_%s.arc' % (lang, lang)))
+                    ['%s\\table\\armorSeriesData_%s' % (lang, lang)])
+        for spec in singles:
+            fill, k0 = g[10 * spec['template']: 10 * spec['template'] + 10], spec['parts'][0]
+            strs += [gu_str(t['HeadName'][k0])] + fill[1:5] + \
+                [gu_str(t['HeadExp'][exp_4u(exe, EXP_4U['Head'], k0)])] + fill[6:10]
+        text.append(strs)
     texts.append(('armorSeriesData', first * 10, text))
 
     # ---- create recipes, one per part and pair
@@ -197,7 +238,25 @@ def armors(name, materials, specs, R=None, exe=None):
             struct.pack_into('<HB', r, 30, weapons4u.gear_scrap(name, rare, spec['recipes'][part], names.__getitem__),
                              weapons4u.SCRAP_NUM)
             recs.append(bytes(r))
-        tables.append(dict(path='table\\armorCreateA%02d' % part, cls=CLS_ARMOR_CREATE, rec_bytes=42, base=n + off,
+        base = n + off
+        if part == 0:               # A00 also holds the earlier entries' single head rows (0 before Great Jaggi)
+            base += alloc.offset(name, 'armor_create_head')
+        for j, spec in enumerate(singles if part == 0 else []):    # opt-in: the singles' head rows (A00 only)
+            tpl = [t[8 + 42 * i: 50 + 42 * i] for i in range(n)
+                   if struct.unpack_from('<4H', t, 8 + 42 * i) == (spec['template'], 0, 0, 0)]
+            assert len(tpl) == 1, ('single template create row', spec['template'])
+            r = bytearray(tpl[0])
+            struct.pack_into('<4H', r, 0, first_single + j, 0, 0, 0)
+            rec = spec['recipes'][0]
+            assert 1 <= len(rec) <= 4, rec
+            for k in range(4):
+                nm, c = rec[k] if k < len(rec) else (None, 0)
+                struct.pack_into('<HB', r, 10 + 4 * k, names[nm] if nm else 0, c)
+            rare = armor_4u(exe, 33, spec['parts'][0])['rare']     # scraps as the pairs' (the head's rarity)
+            struct.pack_into('<HB', r, 30, weapons4u.gear_scrap(name, rare, rec, names.__getitem__),
+                             weapons4u.SCRAP_NUM)
+            recs.append(bytes(r))
+        tables.append(dict(path='table\\armorCreateA%02d' % part, cls=CLS_ARMOR_CREATE, rec_bytes=42, base=base,
                            records=b''.join(recs)))
 
     # ---- level rows
@@ -220,6 +279,18 @@ def armors(name, materials, specs, R=None, exe=None):
                 final = it_names.get(struct.unpack_from('<H', r, 10 + 3 * k)[0], '')
                 assert spec['template_word'] not in final.split(), final      # no template-monster material left
             lv.append(bytes(r))
+    for j, i in [(j, i) for j in range(len(singles)) for i in range(n)]:     # opt-in: the singles' rows
+        spec, swap = singles[j], singles[j].get('level_swap', {})
+        r = bytearray(t[8 + 38 * i: 46 + 38 * i])
+        if struct.unpack_from('<4H', r, 0) != (spec['template'], 0, 0, 0): continue
+        struct.pack_into('<4H', r, 0, first_single + j, 0, 0, 0)
+        for k in range(4):
+            item = struct.unpack_from('<H', r, 10 + 3 * k)[0]
+            if item and it_names.get(item) in swap:
+                struct.pack_into('<H', r, 10 + 3 * k, names[swap[it_names[item]]])
+            final = it_names.get(struct.unpack_from('<H', r, 10 + 3 * k)[0], '')
+            assert spec['template_word'] not in final.split(), final
+        lv.append(bytes(r))
     assert a.get('armor_process') == len(lv), 'allocations.toml armor_process != %d level rows' % len(lv)
     tables.append(dict(path='table\\armorProcessA00', cls=CLS_ARMOR_PROCESS, rec_bytes=38,
                        base=n + alloc.offset(name, 'armor_process'), records=b''.join(lv)))

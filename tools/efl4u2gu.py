@@ -185,7 +185,10 @@ def sources(arc=SRC_EM089, stage_unpacked=STAGE_UNPACKED):
             for p, t, d in arcpack.read(a)[1]:
                 S.setdefault((p, t), d)
         for st in stage_unpacked:             # 4U stage arcs unpacked as <path>.<type hash> (arcpack unpack)
-            base = os.path.join(ROOT, 'dump', 'm19_unpacked', st)
+            # a bare name = dump/m19_unpacked/<name> (the Battlequarters'); 'mNN_unpacked/<arc>' = dump/<that> (another
+            # map's unpacked 4U arcs, e.g. the Great Desert's m06 for Dah'ren Mohran's gong ring)
+            base = os.path.join(ROOT, 'dump', *st.split('/')) if '/' in st else \
+                os.path.join(ROOT, 'dump', 'm19_unpacked', st)
             for dp, _, fs in os.walk(base):
                 for f in fs:
                     stem, _, ext = f.rpartition('.')
@@ -310,18 +313,25 @@ def area_multiply(word, rgba):
     return struct.unpack('<I', c.astype(np.uint32).astype(np.uint8).tobytes())[0]
 
 
-def intensity_word(word, n):
-    """a colour word (bytes R, G, B, A) at 4U's Intensity n: RGB x 2^n, clamped, alpha kept (UNIT_INTENSITY: PICA RGB scale, the alpha has none)"""
+def intensity_word(word, n, hue=False):
+    """a colour word (bytes R, G, B, A) at 4U's Intensity n: RGB x 2^n, clamped, alpha kept (UNIT_INTENSITY: PICA RGB scale, the alpha has none).
+    hue: RGB x min(2^n, 255 / brightest channel) instead, so no channel clamps and the colour keeps 4U's hue (opt-in, intensity='hue'). The plain clamp turns a
+    saturated colour pale: Ash Kecha Wacha's fire balls em090_000 / _009 / _011 (4U ffa84c / ffc165 / fec580 ... at Intensity 1) became ffff98 / ffffca / ffffff
+    = white shots in the user's test 1 (2026-12-10), where 4U clamps colour x texture per pixel and keeps the orange wherever the texture is below half."""
     b = struct.pack('<I', word)
+    if hue:
+        top = max(b[:3])
+        k = min(1 << n, 255.0 / top) if top else 1
+        return struct.unpack('<I', bytes(min(255, int(round(c * k))) for c in b[:3]) + b[3:])[0]
     return struct.unpack('<I', bytes(min(255, c << n) for c in b[:3]) + b[3:])[0]
 
 
-def intensity_bake(out, n):
+def intensity_bake(out, n, hue=False):
     """unit bytes: 4U's Intensity n into its colour words and colour curve keys (opt-in, spec intensity). Without it a unit that 4U draws at 2x / 4x comes out at 1/2 / 1/4: Tidal
     Najarala's snow dust em093_003 is ffa5a5a5 x the Frozen Seaway soil x 2 = white in 4U and a grey (136, 146, 150) in GU (user's test 2026-11-06: "die fehlen noch"). The clamp sits
-    on the colour here, in 4U on colour x texture, so GU never gets brighter than 4U. Particle units only (types 0, 1, 2: UNIT_INTENSITY's evidence)."""
+    on the colour here, in 4U on colour x texture, so GU never gets brighter than 4U. Particle units only (types 0, 1, 2: UNIT_INTENSITY's evidence). hue: intensity_word's."""
     for o in (0x48, 0x4c):
-        struct.pack_into('<I', out, o, intensity_word(struct.unpack_from('<I', out, o)[0], n))
+        struct.pack_into('<I', out, o, intensity_word(struct.unpack_from('<I', out, o)[0], n, hue))
     a = struct.unpack_from('<I', out, 0x40)[0] >> 16
     while a and a + 4 <= len(out):
         h = struct.unpack_from('<I', out, a)[0]
@@ -330,7 +340,7 @@ def intensity_bake(out, n):
         if h >> 24 == 0:
             for i in range(h & 0xFF):
                 for o in (a + 8 + 12 * i, a + 12 + 12 * i):
-                    struct.pack_into('<I', out, o, intensity_word(struct.unpack_from('<I', out, o)[0], n))
+                    struct.pack_into('<I', out, o, intensity_word(struct.unpack_from('<I', out, o)[0], n, hue))
         a += 4 + 12 * (h & 0xFF)
 
 
@@ -367,7 +377,7 @@ def unit_4u_to_gu(blk, utype, area=None, block_area=None, intensity=False):
                         struct.pack_into('<I', out, o, area_multiply(struct.unpack_from('<I', blk, o)[0], area))
             a += 4 + 12 * (h & 0xFF)
     if intensity and level and utype in (0, 1, 2):
-        intensity_bake(out, level)
+        intensity_bake(out, level, intensity == 'hue')
     return bytes(out)
 
 
@@ -460,14 +470,16 @@ EFX_GU, EFX_GU_STRIDE = 0x207D603B, 24      # GU effect format (S: 12k GU effect
                                             # f16 uv, u8 RGBA (sample normals decode to unit length, e.g. (0,0,-1))
 
 
-def convert_effect_mod(d, white_mats=(), solid_fill=(255, 255, 255, 255), blend_fill=(0, 0, 0, 255)):
+def convert_effect_mod(d, white_mats=(), solid_fill=(255, 255, 255, 255), blend_fill=(0, 0, 0, 255), keep=None):
     """boneless 4U effect MOD (0xE6) -> GU MOD (0xD4), every mesh in GU's effect vertex format 0x207D603B
     (4U vertex colour kept; the colourless 0x82917009 meshes get (0, 0, 0, 255), or solid_fill when their material
     index is in white_mats; uv v -> 1 - v as mod4u2gu). solid_fill: a set can ask for (127, 127, 127, 255), vertex
     RGB 127 = 1.0 in both games (stage4u2gu VCOL_FLOOR), where white draws at 2x (Tidal Najarala's scale, test
     2026-11-06: a flat white block); the default stays white so that the shipped sets do not change. blend_fill: the
     colour of the other colourless meshes, for a model whose own Capcom conversion fills them otherwise (Purple
-    Gypceros' ef_em009: GU em009_00_001 = its groups 2 / 3, group 3 at (109, 109, 109, 255), C); default black."""
+    Gypceros' ef_em009: GU em009_00_001 = its groups 2 / 3, group 3 at (109, 109, 109, 255), C); default black.
+    keep: 4U mesh indices to convert (None = all); with it the bounding sphere / box are those of the kept meshes
+    (Dah'ren's rope line: qe000_000 mesh 34 alone, monsters/dahren_mohran/tools/ropeline_em092.py)."""
     import numpy as np
     m = modlib.parse(d)
     assert m['version'] == 0xE6 and m['bones'] == 0, 'effect models are boneless'
@@ -475,7 +487,10 @@ def convert_effect_mod(d, white_mats=(), solid_fill=(255, 255, 255, 255), blend_
     if len(ib) < 2 * m['indices']:
         ib += ib[-2:] * ((2 * m['indices'] - len(ib)) // 2)
     vb = bytearray(); meshes = []; envs = []; ib_out = bytearray()
-    for x in m['mesh_list']:
+    lo = np.full(3, np.inf); hi = np.full(3, -np.inf)
+    for mi, x in enumerate(m['mesh_list']):
+        if keep is not None and mi not in keep:
+            continue
         st = EFX_4U.get(x['fmt'])
         assert st == x['stride'], '4U effect vertex format %#x stride %d' % (x['fmt'], x['stride'])
         base = m['offsets']['vb'] + x['streamOff'] + x['vertexStart'] * st
@@ -484,6 +499,7 @@ def convert_effect_mod(d, white_mats=(), solid_fill=(255, 255, 255, 255), blend_
         pos = np.frombuffer(v[:, 0:12].tobytes(), '<f4').reshape(-1, 3)
         nrm = v[:, 12:15].view(np.int8).astype(np.float64) / 127.0
         uv = np.frombuffer(v[:, 16:24].tobytes(), '<f4').reshape(-1, 2)
+        lo = np.minimum(lo, pos.min(0)); hi = np.maximum(hi, pos.max(0))
         # colourless 4U mesh -> RGB 0, alpha 255 = Capcom's own conversion (4U ef_em077 group 3, 88 vertices,
         # 0x82917009 -> GU em013_00_000 group 3, 88 vertices, constant (0, 0, 0, 255)); no GU effect mesh has a
         # constant white colour (0 of 274 in 60 enemy arcs, 22 constant (0, 0, 0, 255)). The GU effect material
@@ -534,18 +550,25 @@ def convert_effect_mod(d, white_mats=(), solid_fill=(255, 255, 255, 255), blend_
     hdr = struct.pack('<4shHHHIII', b'MOD\0', 0xD4, 0, len(meshes), m['materials'], len(vb) // EFX_GU_STRIDE,
                       len(ib) // 2, m['edges'])
     hdr += struct.pack('<10I', len(vb), 0, m['groups'], 0, o_g, o_m, o_me, o_vb, o_ib, end)
-    hdr += struct.pack('<4f8f', *m['sphere'], *m['aabb'])
+    sphere, aabb = m['sphere'], m['aabb']
+    if keep is not None:
+        c = (lo + hi) / 2
+        sphere = (*c, float(np.linalg.norm(hi - lo) / 2))
+        aabb = (*lo, 0.0, *hi, 0.0)
+    hdr += struct.pack('<4f8f', *sphere, *aabb)
     mid, low, light, bj = m['metadata']
     hdr += struct.pack('<3IB3xI', mid, low, light | 0x80000000, bj, len(envs))
     assert len(hdr) == 0x84
     return hdr + groups + mats + b''.join(meshes) + b''.join(envs) + bytes(vb) + ib + b'\0' * 4
 
 
-def convert_model(path, mod4, mrl4, solid_fill=(255, 255, 255, 255), solid_template=None, blend_fill=(0, 0, 0, 255)):
+def convert_model(path, mod4, mrl4, solid_fill=(255, 255, 255, 255), solid_template=None, blend_fill=(0, 0, 0, 255),
+                  keep=None, tex_map=None):
     """effect MOD + MRL -> GU. Materials: GU effect template (efx_solid + the 4U CBMaterialStd constants for 4U
     BSSolid materials, else efx_blend), 4U blend/depth/raster states, 4U textures. solid_template: a template key
     used for the BSSolid materials with its own constants instead, when Capcom's conversion of the same 4U model
-    is known (Tidal Najarala's scale: GU's em068_00_001, 4U's em023_tuning). blend_fill: convert_effect_mod's."""
+    is known (Tidal Najarala's scale: GU's em068_00_001, 4U's em023_tuning). blend_fill / keep: convert_effect_mod's.
+    tex_map: 4U texture path -> the path written into the GU MRL (default: the same); returned tex_paths stay 4U's."""
     import mrl_anim
     r4 = mrl.read(mrl4)
     by_hash = {mm['name']: mm for mm in r4['mats']}
@@ -556,7 +579,7 @@ def convert_model(path, mod4, mrl4, solid_fill=(255, 255, 255, 255), solid_templ
     names = modlib.parse(mod4)['material_names']
     white = {i for i, n in enumerate(names)
              if 'BSSolid' in by_hash.get(mrl_build.name_hash(n), {}).get('states', ())}
-    gmod = convert_effect_mod(mod4, white, solid_fill, blend_fill)
+    gmod = convert_effect_mod(mod4, white, solid_fill, blend_fill, keep)
     # 4U texture table: (type, path), type 0 = reserved slot (LUT samplers); keep the real textures, renumber
     tex_paths, newidx = [], {}
     for i, (ty, p) in enumerate(r4['textures']):
@@ -587,7 +610,7 @@ def convert_model(path, mod4, mrl4, solid_fill=(255, 255, 255, 255), solid_templ
             consts = {k: v for k, v in mrl_anim.static_constants(mm['block'][std[0]:]).items()
                       if k == ('$Globals', 'fEmissionColor')} if std else {}
             mats.append((name, 'efx_blend', slots, states, consts))
-    gmrl = mrl_build.build(gu_rom(), mats, tex_paths)
+    gmrl = mrl_build.build(gu_rom(), mats, [tex_map(p) for p in tex_paths] if tex_map else tex_paths)
     return gmod, gmrl, tex_paths
 
 # ------------------------------------------------------------------ MEF -> PEL, LMT events -> PSL
@@ -692,6 +715,8 @@ def pel_record(path, r, S=None, soil=M19A03_AREA_SOIL, motion=False, mef_rotatio
         st[PEL_COLOUR_RGBA:PEL_COLOUR_RGBA + 4] = col
         st[PEL_COLOUR_ON], st[PEL_COLOUR_MODE] = 1, PEL_COLOUR_MUL
     mask = (1 << r['k']) if 0 <= r['k'] < 32 else 0xFFFFFFFF
+    if 'mask' in r:                  # a code post's own element mask (4U request masks such as 0x2101; MEF records
+        mask = r['mask'] & 0xFFFFFFFF  # carry no 'mask' key: unchanged for every existing record)
     struct.pack_into('<I', st, 0x48, mask)
     p = path.encode('ascii')
     return bytes([len(p)]) + p + b'\x01\x00' + bytes(st)
@@ -1043,7 +1068,7 @@ def effect_set(spec, log):
     optional extra2 [(EFL path, record)] (code posts appended to that GU list 2 only), solid_fill (convert_effect_mod),
     solid_fills {model path: fill} (per model, over solid_fill), blend_fills {model path: fill} (the colourless meshes
     of its other materials, convert_effect_mod blend_fill), solid_templates {model path: template key}
-    (convert_model), intensity (intensity_bake), world (ids of the MEF / extra records the port's code posts at a
+    (convert_model), intensity (intensity_bake), intensity_only (EFL names baked even without intensity), world (ids of the MEF / extra records the port's code posts at a
     point it computes itself: GU's world tail, no joint, offset or rotation) and mef_rotation (list 1's joint records
     take their rotation source from MEF_BODY)."""
     S = sources(spec['arc'], spec['stage_unpacked'])
@@ -1076,7 +1101,9 @@ def effect_set(spec, log):
     for p in sorted(efls):
         d4 = S[(p, T['EFL'])]
         l = []
-        conv['EFL'][p] = convert_efl(d4, l, spec['soil'], spec.get('intensity', False) and p.rsplit(chr(92), 1)[-1] not in spec.get('intensity_skip', ()))   # intensity_skip: EFL names kept at 1x (opt-in, Shrouded Nerscylla's ground dust)
+        name = p.rsplit(chr(92), 1)[-1]
+        conv['EFL'][p] = convert_efl(d4, l, spec['soil'], (spec.get('intensity', False) and name not in spec.get('intensity_skip', ()))
+                                     or name in spec.get('intensity_only', ()))   # intensity_skip: EFL names kept at 1x (opt-in, Shrouded Nerscylla's ground dust); intensity_only: EFL names baked while the set stays 1x (opt-in; Dah'ren used it 0.2.19 only, now no user)
         hide = spec.get('hide_grey_models', ())
         if hide == 'chunks':
             conv['EFL'][p] = hide_grey_models(conv['EFL'][p], d4, l, CHUNK_MODELS)
@@ -1094,6 +1121,10 @@ def effect_set(spec, log):
         gmod, mats = stage4u2gu.convert_models([(S[(p, T['MOD'])], '')])
         stage4u2gu.check_model(gmod, [S[(p, T['MOD'])]])
         gmrl, texs, rows = stage4u2gu.build_mrl(mats, {0: S[(p, T['MRL'])]})
+        for tp in texs:      # a model the effect converter could not read (Dah'ren's em046_missle: vertex format
+            if tp not in conv['TEX']:   # 0x6180300a) brought no textures: its own come from the 4U sources here
+                assert (tp, T['TEX']) in S, (p, tp)
+                conv['TEX'][tp] = convert_tex(S[(tp, T['TEX'])])
         assert all(t in conv['TEX'] for t in texs), (p, texs)
         conv['MOD'][p], conv['MRL'][p] = gmod, gmrl
         log.append('MODEL %s: stage material (model renderer): %s' % (p, '; '.join(' '.join(map(str, r)) for r in rows)))

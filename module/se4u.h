@@ -3,7 +3,8 @@
 #include <stdint.h>
 
 /* 4U request se of 4U's quest bank (239 overcome, 424 / 425 / 426 Wystone swipe / active / activation, 430 Apex
- * weakening, 431 Wystone ready, 432 Apex start roar; 231 the frenzy start, GU's own) or jingle bank (19 frenzy start,
+ * weakening, 431 Wystone ready, 432 Apex start roar; 231 the frenzy start and 34 the rope creak, GU's own) or jingle
+ * bank (19 frenzy start,
  * 20 Apex start): only while a hunter is in the unit's area when unit != 0 (as 4U); at the unit's 4U joint, a jingle,
  * or 2D (231, any without a unit) */
 void se4u_play(void *unit, uint32_t se);
