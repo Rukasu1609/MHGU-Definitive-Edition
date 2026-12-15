@@ -28,3 +28,77 @@ hold_kobj_areas = [2]      # arena: doors / wall and the 4U breakables stay clos
 maprec = [[1.8, 17, 11], [2.0, 0, -8], [1.1, 0, -1]]   # area maps: 4U m19 a00 / a01 / a03 records {k, x, y}
                            # (tools/mapui4u2gu.py MAPREC, checked against the 4U table there)
 wholemap_k = 1.5           # whole map: GU dims[26] / 4U m19 W = 60000 / 40000 (tools/mapui4u2gu.py WMAP_K)
+
+# The fourth area (2026-12-13, notes/README.md "Area 3"): 4U m19 area 2 as alias area 3. Always built since
+# 2026-12-15 (the user's choice; before, only a build with GOG_DEFINES="BQ_AREA3" used this table: the files are the
+# same as that build's). The Fortress has 3 areas (GU area-count table 0x162bbe8[26] = 3), so the core gives:
+[stage_area3]
+areas = 4                  # the area count GU's stage loaders read for stage 26 while the alias runs (module/
+                           # stage_alias.c stage_areas_c: SIS, relation, collision, points; not the KowareObj loader)
+maprec = [1.8, 12, 37]     # its area map: 4U m19 a02's record {k, x, y} (tools/mapui4u2gu.py MAPREC[3])
+maprec_from = 1            # GU has no area-map record for stage 26 area 3 (pointer 0): area 1's with these GUI IDs
+areas_4u = [0, 1, 3, 2]    # THE area table of the alias: the 4U m19 area of each alias area (alias 2 = 4U's 3, the
+                           # arena; alias 3 = 4U's 2: swapped). Every tool that turns 4U area numbers of stage 19
+                           # into the alias's reads it through tools/leave4u.py gu_area (the AR4U / AR4W / AR4S / AR4D
+                           # / SP4U sections of the map's data file, tools/routes_battlequarters.py);
+                           # tools/stage4u2gu.py asserts its own SIS table against it
+links = [[1, 2], [1, 3], [2, 3]]
+                           # the exits monsters use, alias numbers: 4U m19's SIS exits made two-way (routes_
+                           # battlequarters.py alias_graph, asserted): the alias's direct-exit test (module/
+                           # stage_alias.c stage_direct). REQUIRED with the routes below: GU's resident area_link
+                           # has no record for map 26, and GU's test 0xb317c would read through a null pointer (C)
+ceiling_areas = []         # no ceiling area (4U: no no-take-off ledge on stage 19 in the four classes' emd word
+                           # 16, C). REQUIRED too: GU's move setup reads the resident record's mask at 0x8f3a4
+                           # (null on map 26, C); module/stage_alias.c stage_ceiling hands it this empty mask
+# GU file IDs the engine asks for area 3 of stage 26 that GU's file table gives to the next stage (27, its area 0):
+# while the alias runs they resolve to the alias's own files, as a [routes] file does (module/port.c route_c).
+# [file ID, path, type]: the monsters' point and way-point files (per-stage ID runs without a free slot: 0xd4f0.. /
+# 0xd5b2.. + area), and the area-map GUI of each language (record IDs = area 1's + 2).
+extra_files = [
+    [0xd4f3, 'stage\_point_pos\map26\m26a03', 0x450a16e3],
+    [0xd5b5, 'stage\_way_point\map26\m26a03', 0x5f36b659],
+    [0xd8fa, 'eng\GUI\01_quest\map\m26\m26a03dn', 0x22948394],
+    [0xd9bf, 'fre\GUI\01_quest\map\m26\m26a03dn', 0x22948394],
+    [0xda84, 'spa\GUI\01_quest\map\m26\m26a03dn', 0x22948394],
+    [0xdb49, 'ger\GUI\01_quest\map\m26\m26a03dn', 0x22948394],
+    [0xdc0e, 'ita\GUI\01_quest\map\m26\m26a03dn', 0x22948394],
+]
+
+# The monsters' moves between the arena (alias 2) and the new area (alias 3), 2026-12-13, notes/README.md "The
+# monsters' moves 2 <-> 3": as [routes] / [port_routes] / [behaviour] / [monsters_4u] of the other map packages, but
+# inside the fourth area's table (module/build.py map_routes and tools/leave4u.py read them).
+[stage_area3.routes]       # GU monsters' area files with map-26 records from their 4U stage-19 data (tools/
+                           # routes_battlequarters.py; GU's files have no map-26 record: the species' record shapes of
+                           # its first map, every value 4U's). No area_eat: no class has an eating area on stage 19
+em023_00 = ["area_link", "map_info", "area_select"]                # Rajang
+em024_00 = ["area_link", "map_info", "area_select"]                # Kushala Daora
+em032_00 = ["area_link", "map_info", "area_select"]                # Tigrex
+em077_00 = ["area_link", "map_info", "area_select"]                # Seregios
+
+[stage_area3.port_routes]  # the ports of the map's quests: their 4U stage-19 data give the same files as their
+                           # parent's (routes_battlequarters.py compares them byte for byte), so each takes its
+                           # donor's copy
+em023_03 = { routes = "em023_00", monster_4u = "em112" }           # Apex Rajang (quest 11385 = 4U m11032)
+em024_01 = { routes = "em024_00", monster_4u = "em082" }           # Rusted Kushala Daora (11149 = 4U m11024)
+em032_03 = { routes = "em032_00", monster_4u = "em121" }           # Apex Tigrex (11392 = 4U m11019)
+em077_03 = { routes = "em077_00", monster_4u = "em122" }           # Apex Seregios (11383 = 4U m11028)
+
+[stage_area3.monsters_4u]  # each routes monster's 4U data class (tools/routes4u.py, tools/leave4u.py MAP_ALIASES)
+em023_00 = "em019"         # Rajang
+em024_00 = "em031"         # Kushala Daora
+em032_00 = "em011"         # Tigrex
+em077_00 = "em088"         # Seregios
+
+# Sleep / eating areas on 4U stage 19 = none, for every class (4U class vtable slot 66, C, tools/dis4u.py -f):
+[stage_area3.behaviour.em023_00]   # Rajang uEm019 0x7392cc: stage 19 reaches neither the weakened move 0x93e0ac
+sleep = []                         # (0x739358..0x7393a8: no case) nor the hunger move 0x942358 (0x7393ec..0x739440)
+eat = []
+[stage_area3.behaviour.em024_00]   # Kushala Daora uEm031 0x7d41c0 (em 82 too): stage 19 skips 0x93e0ac (0x7d41ec ->
+sleep = []                         # 0x7d4210 -> 0x7d4258), no hunger move in the slot
+eat = []
+[stage_area3.behaviour.em032_00]   # Tigrex uEm011 0x716548: stage 19 -> 0x716608 .. 0x716668 (no 0x93e0ac), then
+sleep = []                         # 0x7166a8 .. 0x71670c (no 0x942358)
+eat = []
+[stage_area3.behaviour.em077_00]   # Seregios uEm088 0x8b53fc: stage 19 -> 0x8b54b0 .. 0x8b550c (no 0x93e0ac); its
+sleep = []                         # hunger call gets area 255 for stage 19 (0x8b5570 -> 0x8b55b8: r1 = 255, S: none)
+eat = []

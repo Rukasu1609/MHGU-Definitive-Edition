@@ -187,9 +187,62 @@ Facts are read in code or data unless marked "inferred" or "not verified".
 - Per monster: its 4U areas, its 4U routing as area_select (Status 0 = 4U's "came from nowhere" / default, Status 2
   per origin, Status 4 toward its sleep area), hop counts over its graph, map_info = its areas / eat / sleep / 4U
   timers (word 3 = 0). Every area of the map has rows and timers (a monster GU puts outside its areas walks back).
-- Deviation: 4U links that are no hunters' exit (Khezu / Gendrome 3 <-> 9, Gypceros 1 -> 3, Tigrex 1 / 4 -> 8,
-  Rathian 4 -> 8, Rajang 7 -> 8: monster-only ways, positions not known) are walked over the hunters' exits (report
-  monsters_4u; Gendrome and Tigrex cross area 8 / 2 as transit).
+- 0.4.7 (2026-12-06): Next = 4U's destination itself (tools/routes4u.py select_4u), not the first area on the way:
+  GU walks there hop by hop like 4U (both pick a neighbour nearest the destination at every step: 4U 0x68eb34, GU
+  0xb31a0, C) and keeps the move in the areas it passes (transfer 0xb5e74 keeps it while +0x73f9, the destination,
+  is not the area entered, C). Status 2 only for an origin 4U has a case for; an area with no 4U neighbour and no
+  4U case gets no row. Areas 4U only passes through (Khezu 1 / 6, Gypceros 2 / 4: no 4U stay timer) get no timer
+  (0; asserted that 4U never routes to them). A weakened / hunger move that 4U ends at the first stay area on the
+  way (op 03 kind 2) ends there in GU too (core section AR4S, hook area4u_keep). Congalala's and Rajang's hunger
+  moves go straight to the eating area as in 4U (op 03 kind 6, core section AR4D, hook area4u_direct).
+- Graph = the monster's 4U one-hop links as they are, one way where 4U's are (0.4.5, 2026-12-06; hop counts = 4U's
+  emd word 14, asserted). 4U moves a monster between areas without an exit (Khezu 3 -> 9, Gypceros 1 -> 3, Tigrex
+  1 / 4 -> 8, Rathian 4 -> 8, Rajang 7 -> 8), and GU does too by its move type (area_act_tbl, gu_move, C): walkers
+  1 / 5 leave by any flags-4 point of their group and enter by a flags-0x10 one, fliers 0 / 6 take off where they
+  stand; types 2 / 3 / 4 / 9 need an exit point for the next area and an entry point (check_points, asserted).
+  Move types here: Rathian / Khezu / Gypceros / Tigrex 0 1 0 1, Congalala 5, Rajang 6, Kecha Wacha / Seltas 1,
+  Deviljho / Savage / Nerscylla 2 2 3 3, Tetsucabra 3 4 3 4, Gendrome 2 2 2 2.
+- Gendrome (type 2 2 2 2, group 3): its 4U 3 <-> 4 and 3 <-> 9 have no exit; GU's Volcanic Hollow (m12, this map's
+  geometry) gives the drome group its own jump records (exit flags 0x4002, entry 0x8001, mask bit 3; as Capcom's
+  Primal Forest 6 -> 5): 4 -> 3, 3 -> 9, 9 -> 3 and the entry 3 -> 4, all on 4U ground (DROME_M12, C). m12 has no
+  drome exit 3 -> 4 (its walking exit masks group 3 out): the 3 -> 9 jump pair, where m12's drome entries from 4 and
+  9 both land, serves as the exit to 4 too: 4U leaves area 3 for 4 and for 9 from the same own point (em013 own
+  point 11, route step 0, C, tools/leave4u.py), and core 4.1.0 puts both moves on that point and on 4U's entry
+  points (4: own point 7, 9: own point 0; AR4U, module/area4u.c), so only GU's jump action comes from m12. Area 9 (own way-point graph) gets a chain to the jump edge (-3200 237
+  -300) at clearance 50 (three ~150 diagonal steps fail the 50 line test, pass at 10; G for its body). User
+  2026-12-06: "Punkte wie Capcom". Until 0.4.4 every graph was made two-way and such links were walked over other
+  areas, which the user ruled out (no invented detours); OPEN_LINKS (now empty) keeps such a monster's old plan until
+  decided.
+- [port_routes] own = true (0.4.5): a port whose 4U stage-2 data differ from its [routes] monster's gets copies of its
+  own at alloc.route_path(port, kind), built from that monster's GU files with the port's 4U class (module/build.py
+  map_routes hashes them). Apex Tigrex em032_03 (4U em121 = em011 but area 7's second stay timer 5400 / 3600, C);
+  before, his fields 40..43 were his own files with the Primal Forest's map-13 records (C).
+- Gypceros' area 4 is a 4U dead end (in from 5, no link out; 4U's routing never sends it there, asserted): since
+  0.4.6 it has no way out there, as in 4U (no area_select record, area_link row "no way", GU's default stay timer;
+  before, a spawn there led back as from an area outside its graph, an invented fallback, removed); no quest of the
+  map starts a monster there (all 16 checked).
+- 0.4.10 (2026-12-10, C): 4U does pass area 4. Its step 0x68eb34 compares the neighbours' rows signed with no test
+  for -1, so 4's "no way" row makes 4 the nearest neighbour of 5 toward 6, 7, 1 and 3; in 4, the search fails and
+  the route step 0x947658 gives the destination itself (stage not 13): 4U's Gypceros goes 5 -> 4 -> 6 (its pick after
+  8 -> 5) and 5 -> 4 -> 7 (sleep). GU's 0xb31a0 failed on that row instead (a neighbour with no way: 0xb3258 ->
+  0xb3374), and a failed move setup ends all area moves of the monster (enemy+0x1404 bit 23): from 0.4.6 to 0.4.8 GU
+  Gypceros and Purple Gypceros stayed in area 5 for good after their first such move (hopcheck, 2026-12-10). Now
+  area 4's area_link row says 0 toward its other areas: GU takes a row's 0 as "straight to the destination" (0xb3234
+  -> 0xb3388) and, below every hop count, as the nearest neighbour, so both games step alike (routes4u.step_4u /
+  step_gu; build_sunken_hollow.py check_steps asserts it for every move of every [routes] / [port_routes] monster).
+  Area 4 keeps no area_select record and no stay timer (it is only passed); the points for 5 -> 4, 4 -> 6 and 4 -> 7
+  exist for Gypceros' group (the hunters' exits); 5 -> 4 is a 4U one-hop link with its own leave4u hop-state (route
+  0 of area 5), 4 -> 6 / 4 -> 7 are not (4U has no route in area 4: GU's own exit search, the hunters' exits).
+- Khezu / Red Khezu leaving area 8 (to 3 / 6 / 9; core 4.1.0, 2026-12-07, C): 4U walks to own point 1 when he
+  stands on floor 4 (op 0x51), else to own point 2 when it is at most 4000 away in the ground plane (op 0x18
+  `18 00 02`, case 40), else to own point 3; the AR4U entries carry both conditions (tools/leave4u.py COND_FLOOR /
+  COND_NEAR, module/area4u.c), so these 12 hop-states are no longer GU's.
+- No exit for a hop's point group (walk_areas, core 4.0.2 walk_exit): the monster takes off where it stands (the
+  user's choice, 2026-12-06); where 4U walks to a point of its own first (its route's step 0: Tigrex / Apex Tigrex
+  1 <-> 8 and 4 <-> 8, Rathian / Pink Rathian 4 <-> 8, Khezu / Red Khezu 3 -> 9, Gypceros / Purple Gypceros 1 -> 3, Rajang 7 <-> 8
+  weakened; Rajang's normal 7 <-> 8 has no 4U walk and leaves where it stands, as in 4U), it walks there and takes off there
+  (core 4.1.0 area4u_walks, 2026-12-07, C for the point). The earlier reading of 4U's op `06 n 00` as an in-area
+  patrol only was wrong: it is also 4U's route exit (module/area4u.c).
 - Hunters' graph (SIS exits made two-way): 1 [2 4 7 10], 2 [1 3 8 4], 3 [2 8], 4 [1 2 5 6], 5 [4 8], 6 [4 7 8], 7 [1 4
   6], 8 [3 5 6 9], 9 [8], 10 [1]. area_graph keeps every neighbour (points, way points, hops); only area_select rows
   take 4 next areas (pitfall: cutting the neighbour lists to 4 left 2 -> 8 and 7 -> 4 without entry points; 0xb3e4c
@@ -302,6 +355,12 @@ Facts are read in code or data unless marked "inferred" or "not verified".
   All 50 minutes. 4U's Low Rank tours m312 (Village 3*) and m10102 (Hub 1*) have no GU tour on the host and are left
   out; GU's own village 3* tours (q301, q302) have no intruder slot, so tour4u could not take one as m312's template.
 - The tours lead their star boards as GU's own tours do (module/quest.c tour_board_c).
+- 2026-12-14 supply box as in 4U (0.4.11, not played; [[tour]] box_4u, tools/tour4u.py): each tour's box is the 4U
+  tour's (quest4u.box_4u) instead of GU's template box. Start: the Maps (1 village, 4 hub, as 4U). 4U's Paw Pass
+  Tickets (4U kind / type 4 = minute 2, certain, C) come as GU group 5 / type 5 (minute 2): in GU's code (C) but
+  used by no GU quest, so it needs an in-game test; before they sat in the box at the start. 744 and 11137 get 4U's
+  restock after the subquest (4U type 3) as GU group 4 from slot 32 (First-aid Med+, Ration, Mini Whetstone, Pellet
+  S Lv1, Poison Coating; the tours' subquests "Hunt a Seltas / Gypceros" are set). 4U's Torch: no GU item, left out.
 - Texts in GU's 7 languages; chT / chS = the Heaven's Mount tour translations with the map's name (the same English
   template, checked by its hash), GU's own Chinese monster names for the small monsters and subquests (GU
   monsterName_chT / _chS).
@@ -503,3 +562,141 @@ Base list (IDs before the moves below):
 - tools/routes4u.py vs monsters/desert_seltas/tools/routes_seltas.py (now also Heaven's Mount's): both read the same
   4U data (emd words 14 / 15 / 17, EMC routing): one shared reader.
 - Khezu's ceiling / wall walking in GU (section 7); the crystal translucency (section 5); area 8 gathering (section 6).
+
+## 13. 2026-12-13: Gypceros / Purple Gypceros leaving area 3 (the wall, again)
+User log 12-25-30 (quest 11142): Purple Gypceros' 3 -> 2 walked 900 frames (16.6 s) without progress, "dx -261 dz
+-2978 to its edge", then flew out by the stall fallback. No "ledge open" and no "no climb ... wall search" line.
+- What 4U does (C unless marked; 4U em009_cmd, the table em010.arc ships too): the leave script g1 s59 (from g1 s42:
+  g1 s45, s59, s69, then `05 IF: 14 00` = g1 s0, the fly-out 3/28 3/4 3/19 3/13), stage 2 area 3, the same body for
+  next area 2 and 8: `51` (floor id) not 3 -> `06 00 00` = in-area route 0 (own points 5 -> 4 -> 3, radius 500, step
+  script g2 s0 = 2/7 then 2/27, weakened 2/32); then `01 00 05 08 02`, 3/60, 3/54, `01 00 05 08 01`, 3/4, 3/8, 3/28.
+  3/54 = 4U 0x6f89e4(this, 7, 1) (GU d5ad4c, category-3 table d5cdec entry 54): flight motion, ends when its y W+412
+  reaches W+540, the target's y (mode table 0x6f8b94 [7] -> 0x6f8c88); 3/28 = the same function, mode 0, up to the
+  area's height limit. So he walks the LOWER floor to own point 3 (-320, -240, 3560) and flies from there: up to own
+  point 2 (-58, 1240, 4025: a point in the air, floors under it at -152 and 1567), on to own point 1 (-130, 1240,
+  7116: 172 over the ledge floor 3, which starts at z 5152), then out. No ledge climb (0x7013f0) on this way; the
+  route's step script g2 s0 holds no hop 2/29 either. S: that 4U's table gives 54 the stub 0x6f82b8 (GU's table and
+  the identical script bytes say so; 4U's dispatcher not read); that the flight crosses the wall (below).
+- An own point has no walk loop in 4U: `01 00 05 08 n` only sets the target W+536, the actions after it decide how
+  it is reached. Only a route has one: 0x954058 counts the passes of the step's script (W+0xb4d, 10 = reached), else
+  the plane distance (y term 0) against the step's radius; step 0 reached -> 0x930264.
+- Why ours stood: tools/leave4u.py took the LAST point of a trace as the walk target, so AR4U said "walks to its own
+  point 1". From dx / dz he stood at (-391, about -121, 4138) on floor 1, 110 from a PLAIN wall (attribute word 1,
+  no bit 10 / 27; it crosses x -391 at z 4248 at every height from 100 to 1300; the nearest 27 | 26 | 10 wall is 466
+  away, the nearest 27 | 10 one 640). GU m12's way points of area 3 (10 nodes, all on the lower floor, the
+  northernmost at (-357, -223, 3234)) end there, and the follower goes straight at the target from the last node.
+  The wall search hook a6fa4 is reached only for a contact that matches the search's bits, so a plain wall gives no
+  line. 2026-12-12's "ledge open on 4U's route" could not help: there is no ledge between him and that point.
+- Built: tools/leave4u.py FLY_TO (em009 / em010: 3/54) + _flown: a point followed by the class's rise, and every
+  point after one, is reached in the air and is no walk target; _split_floor: the `51` switch alone. Area 3 -> 2 / 8
+  now: on floor 3 (the ledge) no 4U walk (GU's own exit), else route 0 = exit own point 3, AR4W steps 5 -> 4 -> 3.
+  Under walk_areas the move still becomes type 2: he walks 4U's route on the lower floor and changes area at its
+  end, as his other route hops do (5 -> 8, 6 -> 7 ...). NOT built: 4U's flight from there (up to the ledge height,
+  through the tunnel to own point 1, out), because the map's walk_areas rule turns every flight under rock into a
+  walk (the user, 2026-12-01); GU reaches g1 s59 from no root (the [patrol] comment in package.toml), so the flight
+  would need GU's take-off kind pointed at it and area 3's own points in the area_patrol copy.
+- Core: module/area4u.c area4u_route_walk opens a no_climb_walls wall only for a 4U exit more than 300 above the
+  monster (GU's own arrival height, 0x97620). The exits still above a lower floor (next point) lie in areas 4 / 6,
+  which have no bit-27 wall (C: w00 of 2 / 4 / 5 / 6 none; 1, 3, 7, 8, 9 have them), or are Khezu's, so the climb rule
+  stands on every walk of the other monsters again (area 3's 27 | 10 walls stand about 850 from route 0's end).
+  module/stage_alias.c: the stall line now gives his position, floor and the edge point.
+- The same trap elsewhere (every AR4U exit of the map's 13 monsters and the 7 ports with quests here, against the
+  floors of its area: all stand on a floor; listed = on an upper floor, a lower one beneath): Rathian / Pink Rathian
+  4 -> 1 (-507, 1186, 41) and Tigrex / Apex Tigrex 4 -> 1 (265, 1061, -657) and Seltas / Desert Seltas 4 -> 2 (-449,
+  1069, -763) on area 4's floor 9 (the lower floor about 850..940 beneath); Seltas / Desert Seltas 6 -> 4 (-1358,
+  915, -925) on area 6's level floor 2 (926 over floor 1); Khezu / Red Khezu 2 -> 3 (243, 1500, 4055) and 3 -> 2
+  (-890, 1500, -2634) on his ceiling level. All six are ROUTE exits (kind 2): module/area4u.c takes a route step as
+  reached in the ground plane, as 4U does, and gives a step up after 300 frames without progress, so a monster under
+  such a point changes area there and cannot push a wall for 17 s. Not changed, not played. No own-point exit (kind
+  1: GU's arrival with its height test, the 900-frame clock) is left off its floor; by script, the Gypceros class's
+  area-3 points were the only LAST own points on this map set without a walk action after them (Khezu's area-3
+  point 2 is followed by his class action 3/24, not read: a point before his route, and he may climb).
+- The stall clock: 4U's give-up is the 10 passes of a route step's script, no frame count, and an own point has no
+  give-up at all (above), so WALK_STALL (900 frames, type-2 walks to a GU exit or a 4U own point) is unchanged; a
+  ROUTE walk was already given up per step after STEP_STALL (300 frames, module/area4u.c), and area 3's hop is one
+  now.
+- How found: `python tools/leave4u.py em009 2`; the traces with their actions (leave4u.run_traces(..., acts=True));
+  the script dump of g1 s59 / s42 in 4U's and GU's table; GU slot 125 d6059c -> category 3 d5cdec -> entry 54;
+  4U 0x6f89e4 by its call shape (mov r1, #7; mov r2, #1) in the class's range; the floors and walls from
+  tools/stagenav.py sbc_tris on sbc.convert_4u of m02a03d g00 / w00 (floor ids per triangle, wall attribute word 2).
+
+## 14. 2026-12-13: Gypceros / Purple Gypceros fly out of area 3 as in 4U (built, not played)
+
+The user's decision after section 13: "Fliegen wie in 4U", for exactly this case (both Gypceros, area 3 -> 2 and
+3 -> 8). The walk_areas rule (no flying away under a rock ceiling) stays for every other monster, area and hop.
+C = read in code / data, S = strong, G = guess.
+
+**What 4U does (C).** em009_cmd (em010 uses the same table): g0 s0 `54 IF` -> g1 s42 = call g1 s45 (in the air:
+lands, 3/1; on the ground nothing), g1 s59, g1 s69 (on the ground the take-off 3/60, else op `39`), then per stage
+`05 00` + g1 s0 (3/28, 3/4, 3/19, 3/13). g1 s59, stage 2, area 3: floor id != 3 -> `06 00 00` (route 0: own points
+5 -> 4 -> 3, section 13); then `01 00 05 08 02` (target = own point 2), 3/60, 3/54, `01 00 05 08 01` (own point
+1), 3/4, 3/8, 3/28. The class's category-3 table 0x6f7ce8 (dispatcher 0x6f7ccc): 60 -> 0x6f831c = 0x6f6f84(this,
+2) take-off; 54 -> 0x6f82b8 = 0x6f89e4(this, 7, 1) rises until its height reaches the target's; 4 -> 0x6f7e20 =
+0x6f833c(this, 1) turn in the air; 8 -> 0x6f7e50 = 0x6f75f0(this, 1) flight to the target; 28 -> 0x6f8154 =
+0x6f89e4(this, 0, 1) rises to the area's height limit - 1000; 13 -> 0x6f7fd0. Height limit: 0x6c2888 reads the f32
+at +12 of the stage's 24-B whole-map record per area; stage 2: area 3 = 10000, area 2 = 10000, area 8 = 28000.
+Own points of area 3 (emd word 18): 1 = (-130, 1240, 7116), 2 = (-58, 1240, 4025), 3 = (-320, -240, 3560).
+So: walk to own point 3 on the lower floor, take off, rise to y 1240, turn, fly 3092 to own point 1 in the tunnel
+behind the wall, rise to 9000 there, then the fly-out (3/28 3/4 3/19 3/13) over the half-way plane of the two area
+origins (the walk-over 0x927748, tools/flyin4u.py). A move that only PASSES area 3 runs g1 s0 alone (no s59).
+
+**GU's side (C).** GU's em009_00_cmdtbl still holds g1 s59 (4U's stage-2 case as stage 254, area 3 byte for byte)
+and g1 s0; no GU root reaches them (GU's g0 s0 has an empty `54` IF and runs the engine op `9e`). GU's class table
+d5ce14 (dispatcher d5cdec) has the twins: 60 -> d59a90(this, 2), 54 -> d5ad4c(this, 7, 1), 4 -> inline d5d17c,
+8 -> d5a040(this, 1), 28 -> d5ad4c(this, 0, 1). GU's engine leaves by kind scripts of the species' area_act_tbl
+record: the take-off 0x95abc (types 0 / 1) asks 0xb4e58(this, 7, 1) -> g1 s86 (= g1 s69 + 3/28) and sets its target
+(slot 0 = the next area's entry point at the height limit, slot 1 = where it stands); phase 64 (0x963d8) asks kind
+9 -> g1 s87 (3/4 3/19 3/13). GU's interpreter: ops `06` and `39` are no-ops (handler 0x8470c); `01 00 05 08 n`
+(0x862cc, setTarget kind 5 sub 8, 0xc572c -> 0xb3d5c -> 0x69e664) reads point n of the map's area_patrol record
+(map, area, key 127).
+
+**What is built.**
+- package.toml `[stage] fly_up_4u = [[3, 2], [3, 8]]` (the hops, the user's choice) and `[patrol]` em009_00 `[3, 0]`
+  (area 3's own points 0..12 at 4U's numbering in the map-13 area_patrol copy, so `08 02` / `08 01` find them; no
+  other script of GU's table names an area-3 point).
+- tools/leave4u.py: way 7 (WAY_FLY_UP) for those hops, asserted per hop-state that every 4U trace runs 3/54 and
+  flies in; both entries (floor 3: no exit; else route 0's end) get 4U's fly-in entry (area 8: own point 0 (-1418,
+  2462, -953); area 2: its origin, the class has no fly-in point there). New section AR4K {em, where, from, to,
+  kind-7 script 59, kind-9 script 0, stage 254} for em 0x9 (the map's data) and 0x109 (Purple Gypceros' data), with
+  asserts that GU's g1 s59 case and g1 s0 equal 4U's. The passing entries are unchanged.
+- module/area4u.c "4U's flight up": the move keeps its take-off type (1 after route 0, 0 on the ledge), hook
+  area4u_kind7 @0x95adc gives g1 s59 as the kind-7 script, hook area4u_kind9 @0x963fc gives g1 s0 and runs GU's own
+  target calls of 0x95abc again (4U's `05 00` at that place: s59's own-point targets overwrote slot 0); the
+  walk-over tests 4U's half-way plane. module/stage_alias.c: stage_walk_c leaves such a move flying (no walk_areas
+  walk); stage_ai_case_c lets GU's Gypceros read stage 254 only while that script runs (Purple reads it anyway).
+- The actions played are 4U's chain: 3/60 3/54 3/4 3/8 3/28, then 3/28 3/4 3/19 3/13. Left out: s45 (nothing on
+  the ground) and s69's `39` (4U's op 39 not read; a no-op in GU).
+- A net that is OURS, not 4U's (G): while g1 s59 runs, the controlling machine ends a category-3 action that did not
+  move him 150 in 450 frames (the class's own action end, vt slot 248), at most 6 times a move, each logged.
+
+**Open, known before any test.**
+1. The line own point 2 -> 1 at y 1240 crosses wall triangles of 4U's collision (w00) at about 209, 323 and
+   1093..1201 along it (ray test on the converted collision, C for the data). 4U flies it; whether GU's flight
+   action d5a040 passes is not known (S that flying monsters do not collide with walls the same way; not read).
+   If he hangs at the wall, the net's log line shows it; then this needs the user's decision, no detour is built.
+2. Arrival in area 2: 4U only passes area 2 in the air (no stay) and flies on to the next area's fly-in point; GU
+   lands him at area 2's origin and the next hop walks (walk_areas). GU's engine has no "pass without landing" for
+   this class; the deviation stays.
+3. GU's height limit on the alias is 10000 in every area (4U area 8: 28000); not changed. Above own point 1 no
+   collision surface up to 10000 (ray test); the drawn rock is not checked.
+4. Multiplayer: the kind scripts are chosen in the AI interpreter, which the controlling machine runs (the think
+   gate 0x82538 tests enemy+0x7420; S that nothing else enters it), and their actions travel as every action does;
+   the net tests enemy+0x7420 itself and ends the action through the class's own action end. The walk-over plane on
+   the other machines is as for every existing 4U fly-in (not verified there either).
+
+**Log lines for a tester** (quest with Gypceros or Purple Gypceros on the Sunken Hollow, let him leave area 3):
+- `area4u: em 9 ... then 4U's flight up and out (its own scripts)` (em 109 for Purple) at the move's start, and
+  `port: ... walks to its 4U point, then 4U's flight up (no walk_areas walk)` or `... 4U's flight up from where it
+  stands`;
+- `area4u: em 9 area 3 -> 2: 4U's flight up starts at (x y z) on floor n: kind 7 script g1 s86 -> g1 s59, stage
+  case 254` (expected near (-320, -240, 3560));
+- `area4u: ... 4U's flight up ended at (x y z), 0 action(s) ended by the net: flies out, kind 9 script g1 s87 -> g1
+  s0, target (...)` (expected near (-130, 9000, 7116); a count above 0 = the net had to help);
+- `area4u: ... 4U's flight up: action 3/8 did not move it ...` = he hung (point 1 above).
+To see: does he rise, turn, fly into the tunnel, rise again and leave; where does he come down in area 2 / 8.
+
+**How found.** 4U: tools/dis4u.py on 0x6f7ccc (the table start 0x6f7ce8 from the dispatcher's `add pc`), the stubs
+by their arguments; height limits from the AMAP02_WMAP records in mem.bin; fly-in points `python tools/flyin4u.py
+em009 2`. GU: callers of 0x95abc and of 0xb4e58 in the main asm, the kind bytes of the area_act_tbl record (+0x14 +
+kind), the op table 0x837ac, the callers of 0xb3d5c with their key argument (127 = script walk points; the engine's
+own keys are 60..115), a scan of GU's table for every `01 xx 05 08 n` by stage and area case.
