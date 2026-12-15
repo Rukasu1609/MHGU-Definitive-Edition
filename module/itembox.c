@@ -102,23 +102,70 @@ void itembox_loaded(void)
          (slots + 99) / 100, held, past, MS_EXT_N - 1, beyond);
 }
 
+/* A member's hunter in a lobby after a gear change (notes/item-box.md "The full box everywhere"): GU's handler for the
+ * member's player-data packet (0x202894, a Prowler's 0x2036d0; r1 = the packet, its equipment at +8, r2 = the member)
+ * stores it in the member's slot (0x274400) and recomputes the stats, but GU builds a hunter's model only when it
+ * creates the hunter. When the packet's worn gear differs from the slot's, GU's in-place rebuild 0x27697c re-creates
+ * the hunter from it first (kill, store, 0x275a68, the old hunter's state copied), and the handler goes on. */
+#define PLAYERS      0x1885b58u   /* sPlayer (GOT 0x1838d80): +0x1c + 4 x member = its hunter */
+#define VILLAGE      0x18979f0u   /* (GOT 0x1838fc0) +0x3d1: set in a lobby, where 0x274710 creates members */
+#define PL_EQUIP     0x13c4       /* a hunter's equipment: for a member, its slot or 0 */
+#define PL_KIND      0x13c8       /* 1 = a member's hunter (0x275a68) */
+#define EQ_SIZE      0x560        /* the slot stride */
+#define EQ_WEAPON    0x4d4        /* weapon type, 15 = Prowler */
+#define WORN(k)      (0x18 + 0x2c * (k))   /* worn entry k (0xe0d90 on the struct's +4); its bytes 4..0x27 travel */
+
+#ifndef GEAR_REFRESH_OFF
+typedef void (*rebuild_t)(void *players, void *hunter, const void *equip);
+
+static int worn_differs(const uint8_t *a, const uint8_t *b)
+{
+    if (a[EQ_WEAPON] != b[EQ_WEAPON]) return 1;
+    for (int k = 0; k < 7; k++)
+        for (int i = 4; i < 0x28; i++)
+            if (a[WORN(k) + i] != b[WORN(k) + i]) return 1;
+    return 0;
+}
+
+static void gear_refresh(int m, const uint8_t *p, int prowler)
+{
+    uint8_t *players = *(uint8_t **)MAIN(PLAYERS), eq[EQ_SIZE];
+    uint8_t *h = m >= 0 && m < 4 ? FIELD(uint8_t *, players, 0x1c + 4 * m) : 0;
+    if (!h || FIELD(uint32_t, h, PL_KIND) != 1 || !FIELD(uint8_t, *(uint8_t **)MAIN(VILLAGE), 0x3d1)) return;
+    for (int i = 0; i < EQ_SIZE; i++) eq[i] = p[8 + i];
+    /* what the handler does to the packet before storing it: the two names' terminators, a Prowler's weapon type */
+    eq[0x533] = eq[0x553] = 0;
+    if (prowler) eq[EQ_WEAPON] = 15;
+    const uint8_t *cur = FIELD(uint8_t *, h, PL_EQUIP);   /* 0 when the slot held no valid data (0x26fddc) */
+    if (!cur || !worn_differs(eq, cur)) return;
+    FN(rebuild_t, 0x27697c)(players, h, eq);
+    logf("mhgu-de: net gear: member %d's hunter rebuilt with the gear just received", m);
+}
+#endif
+
+static int gear_received(uint32_t *regs, int prowler)
+{
+    int m = (int)regs[R2];
+    const uint8_t *p = (const uint8_t *)regs[R1];
 #ifdef NET_GEAR_LOG
-/* diagnostic, the full box online (notes/item-box.md): a gear change reaches a partner as a player-data packet,
- * sent by 0x227d68 (r1 = 1 asks the partner for theirs back, r2 = the member, -1 all) and applied by 0x202894
- * (0x2036d0 for a Prowler; r1 = the packet, its equipment at +8, r2 = the member) */
+    logf("mhgu-de: net gear: %s data from member %d received (weapon type %u)", prowler ? "Prowler" : "hunter", m,
+         prowler ? 15 : p[8 + EQ_WEAPON]);
+#endif
+#ifndef GEAR_REFRESH_OFF
+    gear_refresh(m, p, prowler);
+#endif
+    (void)m, (void)p, (void)prowler;
+    return 0;
+}
+
+int net_gear_recv_c(uint32_t *regs) { return gear_received(regs, 0); }
+int net_gear_recv_ot_c(uint32_t *regs) { return gear_received(regs, 1); }
+
+#ifdef NET_GEAR_LOG
+/* the send: r1 = 1 asks the partner for theirs back, r2 = the member, -1 all (0x227d68) */
 int net_gear_send_c(uint32_t *regs)
 {
     logf("mhgu-de: net gear: player data sent (reply asked %u, to member %d)", regs[R1], (int)regs[R2]);
     return 0;
 }
-
-static int gear_applied(uint32_t *regs, const char *who)
-{
-    const uint8_t *eq = (const uint8_t *)regs[R1] + 8;
-    logf("mhgu-de: net gear: %s data from member %d applied (weapon type %u)", who, (int)regs[R2], eq[0x4d4]);
-    return 0;
-}
-
-int net_gear_recv_c(uint32_t *regs) { return gear_applied(regs, "hunter"); }
-int net_gear_recv_ot_c(uint32_t *regs) { return gear_applied(regs, "Prowler"); }
 #endif

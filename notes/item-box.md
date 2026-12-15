@@ -180,9 +180,14 @@ the house's full box. C unless marked:
     partner short of leaving (S).
   - GU's in-place rebuild 0x27697c(sPlayer, hunter, equipment) (kill, store, re-create with 0x275a68, copy the state
     0x27c734) handles members (kind 1) but has no network caller (its callers rebuild the local or village hunters).
-    A partner with the mod could call it when a packet changes a present member's gear (G until tested).
-  - Logs: `NET_GEAR_LOG` hooks the send and both receives (itembox.c): `net gear: player data sent ...` and
-    `net gear: hunter|Prowler data from member m applied (weapon type t)`.
+  - Built (itembox.c, off with `GEAR_REFRESH_OFF`): hooks on 0x202894 / 0x2036d0. In a lobby (village +0x3d1), when
+    the packet's worn gear (weapon type, bytes 4..0x27 of the 7 entries at +0x18 + 0x2c x k: what travels) differs
+    from the member's slot, 0x27697c rebuilds the member's hunter from it before GU's handler stores it. A partner
+    without the mod still sees the old gear until a map change. Log: `net gear: member m's hunter rebuilt with the
+    gear just received`. Untested in game (S: the kind-1 path of 0x27697c has no vanilla caller).
+  - Logs: `NET_GEAR_LOG` adds a hook on the send (itembox.c) and logs each packet: `net gear: player data sent ...`
+    and `net gear: hunter|Prowler data from member m received (weapon type t)`.
+  - MHGU Recomp: 0x202894 and 0x2036d0 run interpreted (one call per packet).
 - MHGU Recomp: 0x297f24 runs interpreted (one function, on the interact press only).
 
 ## Conflicts with the mod
