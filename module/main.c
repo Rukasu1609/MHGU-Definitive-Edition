@@ -14,6 +14,7 @@ void notes_init(void);                        /* notes.c */
 void items_init(void);                        /* items.c */
 void wystone_ui_init(void);                   /* wystone_ui.c */
 void itembox_init(void);                      /* itembox.c */
+void resultskip_init(void);                   /* resultskip.c */
 
 /* data words (GOT-like) through which every reader reaches a table: point them at our extended copies */
 static void redirect(const char *what, uint32_t word, uint32_t orig, uint32_t *copy)
@@ -56,6 +57,7 @@ void module_init(void)
     items_init();
     wystone_ui_init();
     itembox_init();
+    resultskip_init();
     redirect("hunter's notes", 0x183ec4c, 0x162d9f0, (uint32_t *)notes_list);   /* 6 readers, entries 123.. */
 }
 

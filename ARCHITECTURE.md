@@ -49,6 +49,7 @@ module/               Core C module (the shared engine of the port):
   items.c                 items appended to GU's tables
   itembox.c               the Item Box's slots 2300..4599: the loader and new-character hooks, the load's log (notes/item-box.md)
   equipbox.c              the Equipment Box at 4000 entries: the size calls' check, the loader hook, the box and heap logs (notes/equip-box.md)
+  resultskip.c            + on a quest result page: rewards to the box, the rest sold, the result pages run through
   bgm.c icons.c notes.c   music, UI icons, Hunter's Notes
   save.c                  the mod's save store and per-quest leases of the save slots (notes/save-store.md)
   modsave.c savefile.c    the mod's own save files: the split and merge of a character's slot, and the hooks on

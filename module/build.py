@@ -931,6 +931,8 @@ if 'MOTION_GUARD' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: 
 HOOKS += [('net_gear_recv', 0x202894), ('net_gear_recv_ot', 0x2036D0)]
 if 'GEAR_REFRESH_OFF' not in os.environ.get('GOG_DEFINES', '').split():
     HOOKS += [('net_new', 0x2259C4)]   # the net manager's vptr store: a vtable copy that sends from the Item Box (itembox.c)
+# + on a quest result page: every reward to the box, the rest sold, the result pages run through (resultskip.c)
+HOOKS += [('result_new', 0x3839E4)]   # uUIResult's constructor's vptr store: a vtable copy whose update skips
 if 'NET_GEAR_LOG' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: gear packets in a lobby (itembox.c)
     HOOKS += [('net_gear_send', 0x227D68)]
 # the Battlequarters' fourth area (4U m19 area 2; maps/4u/battlequarters/package.toml [stage_area3], stage_alias.c "More
@@ -1732,7 +1734,8 @@ def main():
                                             'shellswap.c', 'nextact.c', 'frenzy.c', 'wystone.c',
                                             'wystone_ui.c', 'wystone_ot.c', 'se4u.c', 'itembox.c', 'equipbox.c',
                                             'apex_tab.c', 'title.c', 'area4u.c', 'area_kinds.c', 'flyin4u.c',
-                                            'spots4u.c', 'small_port.c', 'emc4u.c', 'patrol4u.c', 'route4u.c')]
+                                            'spots4u.c', 'small_port.c', 'emc4u.c', 'patrol4u.c', 'route4u.c',
+                                            'resultskip.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]
