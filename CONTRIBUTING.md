@@ -246,6 +246,22 @@ a stage survey once called Gogmazios' pile bunker unreachable because it never l
 5. Open a PR to `main`, with its Human note ([Human note and AI notes](#human-note-and-ai-notes)). Keep it
    reviewable: one topic, no unrelated reformatting.
 
+### Before a PR
+
+The PR template has this list too:
+
+- [ ] The Human note is yours; everything an AI wrote is under AI notes.
+- [ ] No game data or keys: `python3 tools/check_repo.py --all` passes, the pre-commit hook is on.
+- [ ] New IDs claimed in `allocations.toml`, shipped IDs unchanged: `python3 tools/alloc.py` passes.
+- [ ] `python3 tools/ci_compile.py` passes.
+- [ ] Tested in-game on **Ryujinx and on MHGU Recomp**. The Recomp lets some bugs through that crash an emulator or
+  a Switch: a read of a null or unmapped address gives 0 there, and a bad write is dropped. If you can't test on
+  both, say which one you used.
+- [ ] MHGU Recomp's `log.txt` has no `[forge] [WARN]` line naming `subsdk1`. The Recomp logs each such bad access by
+  the mod's code there, even though the mod is no Forge plugin.
+- [ ] Notes and docs updated: `monsters/<game>/<name>/notes/`, `ARCHITECTURE.md`, `CONTRIBUTING.md` if the setup
+  changed.
+
 ## Rules
 
 - **No game data in git.** That covers ROMs, RomFS files, converted assets (`monsters/*/*/romfs/`), generated tables
@@ -309,7 +325,8 @@ package.)
    `dump/release/v<version>/` (the all-in-one zip or its parts, the update zips, the icons zip, `manifest.json`,
    `NOTES.md`: the release's text). The update zips are made against the `manifest.json` of each earlier release in
    `dump/release/`.
-   Test that folder in game through the installer (`MHGU_DE_RELEASES`, above).
+   Test that folder in game through the installer (`MHGU_DE_RELEASES`, above), on MHGU Recomp and on Ryujinx, with
+   no `[forge] [WARN]` line naming `subsdk1` in the Recomp's `log.txt` ([Before a PR](#before-a-pr)).
    It also puts the release first in the bug report form's release list
    (`.github/ISSUE_TEMPLATE/bug_report.yml`): commit that file before the tag.
 4. Tag `main`: `git tag v<version> && git push origin v<version>`. The Installer workflow builds the .exe and the

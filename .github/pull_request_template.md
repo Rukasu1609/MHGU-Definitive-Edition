@@ -21,5 +21,7 @@ in-game; for output changes, what differs from the last release and why), and wh
 - [ ] No game data or keys (`python3 tools/check_repo.py --all` passes; the pre-commit hook is on)
 - [ ] New IDs claimed in `allocations.toml`, shipped IDs unchanged (`python3 tools/alloc.py`)
 - [ ] `python3 tools/ci_compile.py` passes
-- [ ] Tested in-game (or explained why not)
+- [ ] Tested in-game on Ryujinx and on MHGU Recomp (or said which one, or why not): the Recomp lets bugs through that
+  crash an emulator
+- [ ] No `[forge] [WARN]` line naming `subsdk1` in MHGU Recomp's `log.txt` (the mod's bad memory accesses)
 - [ ] Notes / docs updated (`monsters/<game>/<name>/notes/`, `ARCHITECTURE.md`, `CONTRIBUTING.md` if the setup changed)
