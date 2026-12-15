@@ -1,0 +1,105 @@
+# Dah'ren Mohran package: what the installer shows and installs, and the version written into its data file.
+name = "dahren_mohran"
+kind = "monster"
+title = "Dah'ren Mohran"
+class = "Elder Dragon"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
+version = "0.2.21"      # bump on every published change of this monster's files (data, assets or code); 0.2.21
+                        # (2026-12-15, not played): 0.2.20's no-shadow rule reverted (user: "Schatten müssen
+                        # bleiben"), his model = 0.2.19's again (drawMode 0xEFDF / 0xEEDB / 0xE4C0, he casts as
+                        # before); the black under the sand was his body through a floor hole, fixed in great_desert
+                        # 0.1.5 (study-black-body-sand.md); the 1x dust of 0.2.20 stays; 0.2.20
+                        # (2026-12-14 night, not played): his drawn meshes keep 4U's drawMode with the shadow-caster
+                        # bits off (0xEDD7 / 0xECD3, mod4u2gu cast=False): no live shadow of his, so no black spots
+                        # on the Great Desert sand (study-black-spots-shadow.md); the 4U pull / deck-fall dust at 1x
+                        # (no Intensity bake, too bright in 0.2.19); 0.2.19
+                        # (2026-12-14 night, not played): the ship's sails flap as 4U's 16-frame flip-book (one sail
+                        # group of 1..16 shown, 4U 0x1d1584); 4U's own pale pull / deck-fall dust (pl_qe qe007_000 /
+                        # cm007_002 / qe007_005 in his arc, posted at the hunter by em092_dust.c; the rope / deck PSLs
+                        # carry no GU dust any more); test: his model with 4U's per-mesh drawMode (bit 0x20 off on the
+                        # drawn meshes, shadow bits unchanged) against the black outlines under the sand; 0.2.18
+                        # (2026-12-14 night, not played): the thrown rocks and their landing shards brown as in 4U
+                        # (ef_em046's solid meshes at fill 127 = 1x the 4U unit colour, not 2x = white;
+                        # study-dahren-shards.md); the 7.21 jet's two effect handles polled every frame before the base
+                        # move (em092_shell016.c; Oroshi Kirin's 0x32a400 crash, the same held-handle bug); 0.2.17
+                        # (2026-12-14 night, not played): 4U's early leave of the deck lie (stick + any of
+                        # A / B / X / Y / L / R / ZL / ZR -> GU 1/119 = 4U 0/120; 0/121 has no GU action) and 4U's
+                        # deck side camera (eye blend to (+-1400, 600, 0), fov 50, 150 frames; em092_deck.c). 0.2.16
+                        # (2026-12-14, not played): ship fight "nach mh4u Vorlage": the rope / faint sink is
+                        # draw-only (GU 0x27c3a8's way; the camera stays at sand level as 4U's, C); 4U's deck
+                        # reactions on a ship hit (em092_deck.c, hook dah_deck_act; romfs mhgu_de/em092_deck.lmt
+                        # + .psl = 4U's co_0 100 / 101 / 102 / 105 and GU 207 / 208 fall dust); 4U's rope line
+                        # (em092_ropeline.c; romfs mhgu_de/em092_rope_line.mod + .mrl + 2 .tex = 4U qe000_000
+                        # mesh 34); 0.2.15
+                        # (2026-12-14, not played): supply box as in 4U (quest4u.box_4u) and 4U's subquests back as
+                        # GU type 8 break / wound (horn = break group 1, blowhole = 3; GU sub money), so the delivery
+                        # after the subquest can come; m01012's "slay 5 Delex" stays dropped and its delivery is not
+                        # written; Ballista Binder -> One-shot Binder (notes/plan.md "Supply box as in 4U"); 0.2.14
+                        # (2026-12-14, not played): its two 4U G event quests from the user's DLC extdata, m60206
+                        # "Desert Strike" = 11150 and m62206 "Bonus: Into Eternity!" = 11151, both on the hub G4 board,
+                        # no gate (hub); its G gear was already complete (16 G weapons, Grand Gloaming / Dayspring;
+                        # notes/plan.md "G event quests"); 0.2.13
+                        # (2026-12-12 evening, test 7, not played): the rope counts by the hunter's own step (60 fps
+                        # patches ran it twice as fast), writes the wall sweep's start with each placement (later
+                        # ropes stayed at the fall point), links pull -> climb at the trace's point (no 5 s wait at
+                        # the cabin) and climbs on the stern ledge's height (the climb was under the deck); 0.2.12
+                        # (2026-12-12, test 6, not played): rope HP check reads GU's current HP s16 +0x13d6 (was the
+                        # damage-lock timer +0x1464 = always "HP 0", no rope); 0.2.11
+                        # (2026-12-12, test 5, not played): area 2 = 4U's state reset at the area move (W+0xb15/b16 =
+                        # GU +0x7305/+0x7306, the idle 0/7 in area 2); rope trigger = 4U's sand ground flag 0x800
+                        # (hunter +0x1068) in any action; deck ballistas follow the drawn ship roll; logs; 0.2.10
+                        # (2026-12-12, not played): the rope's 4U camera (cases 4 / 5, core hook dah_rope_cam), GU's
+                        # dust 207 / 206 / 208 at 4U's effect frames (romfs mhgu_de/em092_rope.psl, put into GU's
+                        # co_2 PSL slots 100..103) and the creak pl_rope_kisimi (GU quest request 34, se4u.c; 4U's
+                        # moment not found, played at the pull's start and end); 0.2.9
+                        # (2026-12-12, not played): 4U's pull-back from the sand on the Great Desert (em092_rope.c,
+                        # hook dah_rope_act): 4U's four hunter rope motions in romfs mhgu_de/em092_rope.lmt (step
+                        # rope), put into the hunter's empty co_2 slots 100..103 at run time, sink / lie / pull /
+                        # climb / camp exit as 4U 6/48..52; no camera, effects or rope sound (GU twins not traced); 0.2.8
+                        # (2026-12-11, not played): the six quests' small sets hold 4U's two Delex points (area 1,
+                        # beside the ship, 99 = respawning), as monsters/delex's small ID; the core drops them while
+                        # Delex cannot spawn (module/small_port.c), so the quests play as before; 0.2.7
+                        # (2026-12-10 night, not played): the deck's invisible walls switch per tilt as in 4U (one
+                        # of the five wall sets on, through GU's own collision-part switch 0x4ffdc4; before: all
+                        # five on at once), the deck ballistas ride the ship's roll (4U gimmick type 0), both target
+                        # slots worked out again after his move to area 2 (4U 0x918a30), a log line at a quest
+                        # time-out (repel flag -> GU's clear path, as 4U); 0.2.6
+                        # (2026-12-10 night, test 4 fix, not played): his move to area 2 as in 4U (AI ops 03 / 06 /
+                        # 5d as port-only conditions, his route to own point 0 of area 1, the route end placing him
+                        # on own point 0 of area 2, GU's transfer; module em092_area.c) and 4U's move of the hunters
+                        # to area 2 with him (GU's own area-change request; before: idle 0/7 from the end of the
+                        # area-1 timeline); 0.2.5
+                        # (2026-12-10, test 4, not played): the deck returns to level after a tilt (4U's KowareObj
+                        # end-of-action cases), em046_015 at the sand surface, uShell020's landing shake and its
+                        # break on a moving deck; 0.2.4
+                        # (2026-12-10, test 3 crash, not played): the arrow effects' 6.29 case read the action step
+                        # through the record twice (STEP(rec)) -> a null access on 6.29's first frame; 0.2.3
+                        # (2026-12-10, test 2 fixes, not played): his think runs its Great Desert case (AI table
+                        # stage case 4U 6 -> the alias host's 26; before: idle 0/7 all quest), his own 4U walk
+                        # points (area_patrol: 4U em046 stage 6, area 1 67 / area 2 4, before Lao-Shan's 19 / 9),
+                        # the gong's bachi drawn only in its own area; 0.2.2
+                        # (2026-12-10, unreleased, not played): all 6 back mining spots (4U records 4 / 5 with
+                        # their own tables, gather locks of 4U: part 6 broken / motion 822 or 820 from 240), the
+                        # 4U slot 55 after an area move (area 2: motion 50, HP floor off) and the camp exit by
+                        # fight section (hook dah_camp_exit); 0.2.1
+                        # (2026-12-10, unreleased: stays 0.x, not played): Dragonship integrity 1000 (4U's) in the
+                        # six quests, ship hit SE 62 (the area's own request), walking on the back through 4U's
+                        # strip query (section WALK, Dalamadur's hooks), its code-posted 4U effects (em046_001 /
+                        # 005 / 006 / 010 / 012 / 021 / 033, PEL records 4600..4606); 0.2.0
+                        # (2026-12-10, not played): its own class em092 = 4U uEm046 ported (module/, notes/plan.md
+                        # "Module work": AI driver, sand swim, all attacks, walk sets, ship actions / damage, gong
+                        # state, repel flag, four shells + their shell family, mining points, breaks, 3 themes); 0.1.0
+                        # (2026-12-10, not played, no module code yet): the data side on core 4.2.0: its own 4U model,
+                        # skeleton, textures and colours, motions, camera, AI table, effects (its 4U MEF set), sounds,
+                        # hit / attack / body data, walkable-back collision, tuning on Lao-Shan Lung's dt objects,
+                        # carves (with the back mining outcrops), items, Notes, its three 4U themes and its six 4U
+                        # quests on the Great Desert (maps/great_desert). Its own class em092 (AI driver, ship ram /
+                        # tilt, gong, ship damage, repel flag, shells, mining points, siege hits) is module work
+                        # (notes/plan.md "Module work"); until then GU's Lao-Shan Lung class runs the data
+requires_core = "5.1.0"    # the core it is built and checked on (module/core.toml)
+requires = ["great_desert"]   # every quest runs on 4U's Great Desert (allocations.toml stage_alias [26, 33])
+code = "em092"             # C prefix of its module code: em092_register_class(), g_em092_dti (its own class uEm092_00,
+                           # a port of 4U uEm046: monsters/dahren_mohran/module/, notes/plan.md "Module work")
+
+[size]                     # quest-result size record (module/main.c size_data): 4U table 0xf32008 + 16 x em {f32 base
+                           # cm, mini, silver, gold}; em046 = 11446.5 with crowns -1 (none, as Dalamadur's) -> [base] (C)
+dahren_mohran = [11446.5]

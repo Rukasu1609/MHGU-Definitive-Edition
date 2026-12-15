@@ -1,0 +1,46 @@
+# Delex package (4U em062, a small monster): its port is in phases (notes/plan.md). A [[monster]] entry since phase 2
+# (2026-12-11): registry index 171, name entry 278, the core's small-port support (module/small_port.c). It does NOT
+# spawn yet: its behaviour (4U uEm062) is phase 3, so the core drops its quest set records (switch SMALL_PORT_SPAWN).
+name = "delex"
+kind = "monster"
+title = "Delex"
+class = "Piscine Wyvern"   # 4U's class of Delex, GU's name (monsterName 253..267)
+version = "0.5.3"          # 0.5.3 (2026-12-14, not played): 3/6 = 4U 0x910cf8 ported (the leap off the
+                           # ship's deck into the sand; the ship pack no longer waits forever in "leave");
+                           # 0.5.2 (2026-12-14, not played): no sand splash when a Delex appears: motion effect
+                           # record 12 plays only in the 11 actions where 4U posts it (module/ems049_fx.c k_bit1,
+                           # 4U's bit-1 gate; not in the spawn 6/32 nor 6/5); 0.5.1
+                           # (2026-12-13, test 10 fixes, not played): the AI's pack questions (op 0x0e etc.)
+                           # answered from the port's pack (GU's manager had none: every Delex ran 4U's no-pack
+                           # swim loop and never attacked); its own map points for `1b 00 05 08 n`; the 13 ground-flag
+                           # motion effects posted on the sand at 4U's point (module/ems049_fx.c); log lines
+                           # 0.5.0 (2026-12-13, not played): the sand spit (4U uShell001 kind 84 as uShellDlx001,
+                           # module/ems049_shot.c; effects qe014_005 / _006 / _007 / _002 converted from 4U's
+                           # common files, sound 202); Delex SPAWNS now (core switch SMALL_PORT_SPAWN on);
+                           # multiplayer read in both games (notes/plan.md "Multiplayer"): a set-list Delex is each
+                           # machine's own monster in 4U and GU, so the pack stays per machine; the death claim no
+                           # longer goes through GU's pack sender (it would have shipped a foreign record online);
+                           # W+0x797d = rec+0x5cb5 (was a fixed 1); log lines "delex: ... net"
+                           # 0.4.0 (2026-12-13, not played, spawn still off): 4U's pack for its three kinds (own
+                           # driver, local only), the AI's pack query on it (core hook dlx_pack_ai13); open: the
+                           # spit's shell
+                           # 0.3.0 (2026-12-13, phase 6, not played, spawn still off): its 4U class slots, every
+                           # action of categories 0 / 3 / 6 / 7, reactions and death (10 / 11), its eight map
+                           # points; open: the pack, the spit's shell
+                           # 0.2.2 (2026-12-12, phase 5 begun, not played): the GU twins of its 4U base calls found
+                           # (module/ems049.h, not called yet); still does NOT spawn (switch SMALL_PORT_SPAWN off);
+                           # 0.2.1 (2026-12-11, phase 4 begun, not played): its 4U action map checked by hand, the
+                           # action dispatch and two small 4U actions in its class (module/ems049_act.c); most 4U
+                           # actions are not ported, so it still does NOT spawn (switch SMALL_PORT_SPAWN off);
+                           # 0.2.0 (2026-12-11, phase 3a, not played): its arc is complete (AI table, XFS, attack / hit
+                           # / body data, dtbase / dttune on Zamite, effects, its 31 sounds, carves, area placeholders);
+                           # still does NOT spawn (its 4U behaviour is not ported: switch SMALL_PORT_SPAWN off);
+                           # 0.1.0 (2026-12-11, phase 2, not played): a registered monster (index 171, its name in the
+                           # data file, file IDs 0x11040.. for its arc's model and motions), the core's small-port
+                           # support (resident small-monster records by its donor Zamite, set records dropped while it
+                           # cannot spawn), its two 4U set points in Dah'ren Mohran's six quests (dropped by the core
+                           # until phase 3); 0.0.1 (2026-12-11, phase 1, not played, not shipped): its 4U model,
+                           # textures, skeleton and motions as GU's small-monster arc ems049_00
+                           # (tools/build_delex_arc.py); the class shell uEms049_00 (module/ems049.c)
+requires_core = "5.1.0"
+code = "ems049"            # C prefix of its module code: ems049_register_class(), g_ems049_dti

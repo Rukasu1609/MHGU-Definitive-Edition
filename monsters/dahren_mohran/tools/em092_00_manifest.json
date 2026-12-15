@@ -1,0 +1,1025 @@
+{
+ "monster": "em092_00 (Dah'ren Mohran)",
+ "entry": "dahren_mohran",
+ "donor": "em012_00",
+ "file_id_base": "0x10f00",
+ "file_count": 60,
+ "manifest": [
+  {
+   "field": 0,
+   "kind": "model",
+   "file_id": "0x10f00",
+   "path": "enemy\\em092\\em092_00\\mod\\em092_00",
+   "type": "0x58a15856",
+   "source": "own"
+  },
+  {
+   "field": 1,
+   "kind": "model (tail)",
+   "file_id": -1
+  },
+  {
+   "field": 2,
+   "kind": "",
+   "file_id": -1
+  },
+  {
+   "field": 3,
+   "kind": "model data (XFS)",
+   "file_id": "0x10f01",
+   "path": "enemy\\em092\\em092_00\\mod\\em092_00",
+   "type": "0x7cd0e77e",
+   "source": "own"
+  },
+  {
+   "field": 4,
+   "kind": "motion 0",
+   "file_id": "0x10f02",
+   "path": "enemy\\em092\\em092_00\\mot\\em092_00_0",
+   "type": "0x76820d81",
+   "source": "own"
+  },
+  {
+   "field": 5,
+   "kind": "",
+   "file_id": -1
+  },
+  {
+   "field": 6,
+   "kind": "motion 2",
+   "file_id": "0x10f03",
+   "path": "enemy\\em092\\em092_00\\mot\\em092_00_2",
+   "type": "0x76820d81",
+   "source": "own"
+  },
+  {
+   "field": 7,
+   "kind": "motion 3",
+   "file_id": "0x10f04",
+   "path": "enemy\\em092\\em092_00\\mot\\em092_00_3",
+   "type": "0x76820d81",
+   "source": "own"
+  },
+  {
+   "field": 8,
+   "kind": "",
+   "file_id": -1
+  },
+  {
+   "field": 9,
+   "kind": "",
+   "file_id": -1
+  },
+  {
+   "field": 10,
+   "kind": "",
+   "file_id": -1
+  },
+  {
+   "field": 11,
+   "kind": "camera",
+   "file_id": "0x10f05",
+   "path": "enemy\\em092\\em092_00\\mot\\em092_00_cam",
+   "type": "0x39c52040",
+   "source": "own"
+  },
+  {
+   "field": 12,
+   "kind": "sound call",
+   "file_id": "0x10f07",
+   "path": "sound\\call\\em\\em092_00",
+   "type": "0x10ebe843",
+   "source": "own"
+  },
+  {
+   "field": 13,
+   "kind": "sound bank",
+   "file_id": "0x10f08",
+   "path": "sound\\se\\em\\em092_00\\snd_em092_00",
+   "type": "0x1bcc4966",
+   "source": "own"
+  },
+  {
+   "field": 14,
+   "kind": "pts c",
+   "file_id": "0x8497",
+   "path": "sound\\pts\\em\\em012_00c",
+   "type": "0x4541367c",
+   "source": "donor em012_00 (original path + file ID)"
+  },
+  {
+   "field": 15,
+   "kind": "pts u",
+   "file_id": "0x8498",
+   "path": "sound\\pts\\em\\em012_00u",
+   "type": "0x4541367c",
+   "source": "donor em012_00 (original path + file ID)"
+  },
+  {
+   "field": 16,
+   "kind": "pel c",
+   "file_id": "0x8492",
+   "path": "effect\\pel\\em\\em012_00c",
+   "type": "0x5a525c16",
+   "source": "donor em012_00 (original path + file ID)"
+  },
+  {
+   "field": 17,
+   "kind": "pel u",
+   "file_id": "0x10f09",
+   "path": "effect\\pel\\em\\em092_00u",
+   "type": "0x5a525c16",
+   "source": "own"
+  },
+  {
+   "field": 18,
+   "kind": "psl 0",
+   "file_id": "0x10f0a",
+   "path": "effect\\psl\\enemy\\em092\\em092_00\\mot\\em092_00_0",
+   "type": "0x254309c9",
+   "source": "own"
+  },
+  {
+   "field": 19,
+   "kind": "",
+   "file_id": -1
+  },
+  {
+   "field": 20,
+   "kind": "psl 2",
+   "file_id": "0x10f0b",
+   "path": "effect\\psl\\enemy\\em092\\em092_00\\mot\\em092_00_2",
+   "type": "0x254309c9",
+   "source": "own"
+  },
+  {
+   "field": 21,
+   "kind": "psl 3",
+   "file_id": "0x10f0c",
+   "path": "effect\\psl\\enemy\\em092\\em092_00\\mot\\em092_00_3",
+   "type": "0x254309c9",
+   "source": "own"
+  },
+  {
+   "field": 22,
+   "kind": "",
+   "file_id": -1
+  },
+  {
+   "field": 23,
+   "kind": "",
+   "file_id": -1
+  },
+  {
+   "field": 24,
+   "kind": "",
+   "file_id": -1
+  },
+  {
+   "field": 25,
+   "kind": "shell arc",
+   "file_id": "0x8499",
+   "path": "arc\\shell\\em\\em012_00_shell",
+   "type": "0x73850d05",
+   "source": "donor em012_00 (original path + file ID)"
+  },
+  {
+   "field": 26,
+   "kind": "attackdata",
+   "file_id": "0x10f0d",
+   "path": "enemy\\hit_data\\em092_00_attackdata",
+   "type": "0x70bb64ba",
+   "source": "own"
+  },
+  {
+   "field": 27,
+   "kind": "",
+   "file_id": -1
+  },
+  {
+   "field": 28,
+   "kind": "hitsize",
+   "file_id": "0x10f0e",
+   "path": "enemy\\hit_data\\em092_00_hitsize",
+   "type": "0x5653c1b0",
+   "source": "own"
+  },
+  {
+   "field": 29,
+   "kind": "",
+   "file_id": -1
+  },
+  {
+   "field": 30,
+   "kind": "bodydata",
+   "file_id": "0x10f0f",
+   "path": "enemy\\body_data\\em092_00_bodydata",
+   "type": "0x1ac7b52d",
+   "source": "own"
+  },
+  {
+   "field": 31,
+   "kind": "cambodydata",
+   "file_id": "0x10f10",
+   "path": "enemy\\cam_body_data\\em092_00_cambodydata",
+   "type": "0x1ac7b52d",
+   "source": "own"
+  },
+  {
+   "field": 32,
+   "kind": "dtbase",
+   "file_id": "0x10f11",
+   "path": "enemy\\dt_base\\em092_00_dtbase",
+   "type": "0x59d9c3da",
+   "source": "own"
+  },
+  {
+   "field": 33,
+   "kind": "dttune",
+   "file_id": "0x10f12",
+   "path": "enemy\\dt_tune\\em092_00_dttune",
+   "type": "0x48e8ac29",
+   "source": "own"
+  },
+  {
+   "field": 34,
+   "kind": "dtbparts",
+   "file_id": "0x10f13",
+   "path": "enemy\\dt_base\\em092_00_dtbparts",
+   "type": "0x1bbc291e",
+   "source": "own"
+  },
+  {
+   "field": 35,
+   "kind": "actiontune",
+   "file_id": "0x10f14",
+   "path": "enemy\\action_tune\\em092_00_actiontune",
+   "type": "0x496f8f22",
+   "source": "own"
+  },
+  {
+   "field": 36,
+   "kind": "",
+   "file_id": -2,
+   "source": "donor em012_00 value -2"
+  },
+  {
+   "field": 37,
+   "kind": "cmdtbl",
+   "file_id": "0x10f06",
+   "path": "enemy\\cmd_tbl\\em092_00_cmdtbl",
+   "type": "0x3aabba02",
+   "source": "own"
+  },
+  {
+   "field": 38,
+   "kind": "",
+   "file_id": -1
+  },
+  {
+   "field": 39,
+   "kind": "",
+   "file_id": -1
+  },
+  {
+   "field": 40,
+   "kind": "area_link",
+   "file_id": "0x10f15",
+   "path": "enemy\\area_link\\em092_00",
+   "type": "0x4bf84f6f",
+   "source": "own"
+  },
+  {
+   "field": 41,
+   "kind": "area_eat",
+   "file_id": "0x10f16",
+   "path": "enemy\\area_eat\\em092_00",
+   "type": "0x56d892d0",
+   "source": "own"
+  },
+  {
+   "field": 42,
+   "kind": "map_info",
+   "file_id": "0x10f17",
+   "path": "enemy\\map_info\\em092_00",
+   "type": "0x197e4d7a",
+   "source": "own"
+  },
+  {
+   "field": 43,
+   "kind": "area_select",
+   "file_id": "0x10f18",
+   "path": "enemy\\area_select\\em092_00",
+   "type": "0x15e98d21",
+   "source": "own"
+  },
+  {
+   "field": 44,
+   "kind": "area_patrol",
+   "file_id": "0x10f19",
+   "path": "enemy\\area_patrol\\em092_00",
+   "type": "0x0947f3c8",
+   "source": "own"
+  },
+  {
+   "field": 45,
+   "kind": "option motion",
+   "file_id": -1
+  },
+  {
+   "field": 46,
+   "kind": "hagi s0",
+   "file_id": "0x10f1a",
+   "path": "enemy\\hagi\\hagi_s0_em092_00",
+   "type": "0x33a84e14",
+   "source": "own"
+  },
+  {
+   "field": 47,
+   "kind": "hagi s1",
+   "file_id": "0x10f1b",
+   "path": "enemy\\hagi\\hagi_s1_em092_00",
+   "type": "0x33a84e14",
+   "source": "own"
+  },
+  {
+   "field": 48,
+   "kind": "hagi s2",
+   "file_id": "0x10f1c",
+   "path": "enemy\\hagi\\hagi_s2_em092_00",
+   "type": "0x33a84e14",
+   "source": "own"
+  },
+  {
+   "field": 49,
+   "kind": "hagi s3",
+   "file_id": "0x10f1d",
+   "path": "enemy\\hagi\\hagi_s3_em092_00",
+   "type": "0x33a84e14",
+   "source": "own"
+  },
+  {
+   "field": 50,
+   "kind": "hagi s4",
+   "file_id": "0x10f1e",
+   "path": "enemy\\hagi\\hagi_s4_em092_00",
+   "type": "0x33a84e14",
+   "source": "own"
+  }
+ ],
+ "extra": {
+  "bgm_stqr": "0x10f1f",
+  "walk_b002_0": "0x10f20",
+  "walk_b004_0": "0x10f21",
+  "walk_b004_1": "0x10f22",
+  "walk_b004_2": "0x10f23",
+  "walk_b014_0": "0x10f24",
+  "walk_b014_1": "0x10f25",
+  "walk_b015_0": "0x10f26",
+  "walk_b015_1": "0x10f27",
+  "walk_b016_0": "0x10f28",
+  "walk_b018_0": "0x10f29",
+  "walk_b018_1": "0x10f2a",
+  "walk_b019_0": "0x10f2b",
+  "walk_b019_1": "0x10f2c",
+  "walk_b020_0": "0x10f2d",
+  "walk_b021_0": "0x10f2e",
+  "walk_b100_0": "0x10f2f",
+  "walk_b100_1": "0x10f30",
+  "walk_b100_2": "0x10f31",
+  "walk_b100_3": "0x10f32",
+  "walk_b100_4": "0x10f33",
+  "walk_b101_0": "0x10f34",
+  "walk_b101_1": "0x10f35",
+  "walk_b140_0": "0x10f36",
+  "walk_b141_0": "0x10f37",
+  "walk_b142_0": "0x10f38",
+  "walk_b143_0": "0x10f39",
+  "walk_b144_0": "0x10f3a",
+  "shell00": "0x10f3b"
+ },
+ "walk_sets": {
+  "0": {
+   "4": "walk_b004_0",
+   "101": "walk_b101_0",
+   "100": "walk_b100_0",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "1": {
+   "4": "walk_b004_1",
+   "101": "walk_b101_0",
+   "100": "walk_b100_0",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "2": {
+   "4": "walk_b004_0",
+   "101": "walk_b101_0",
+   "100": "walk_b100_1",
+   "14": "walk_b014_0",
+   "15": "walk_b015_0",
+   "16": "walk_b016_0",
+   "18": "walk_b018_0",
+   "19": "walk_b019_0",
+   "20": "walk_b020_0",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "3": {
+   "4": "walk_b004_1",
+   "101": "walk_b101_0",
+   "100": "walk_b100_1",
+   "14": "walk_b014_0",
+   "15": "walk_b015_0",
+   "16": "walk_b016_0",
+   "18": "walk_b018_0",
+   "19": "walk_b019_0",
+   "20": "walk_b020_0",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "4": {
+   "4": "walk_b004_0",
+   "101": "walk_b101_0",
+   "100": "walk_b100_2",
+   "18": "walk_b018_0",
+   "19": "walk_b019_0",
+   "20": "walk_b020_0",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "5": {
+   "4": "walk_b004_1",
+   "101": "walk_b101_0",
+   "100": "walk_b100_2",
+   "18": "walk_b018_0",
+   "19": "walk_b019_0",
+   "20": "walk_b020_0",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "6": {
+   "4": "walk_b004_0",
+   "101": "walk_b101_0",
+   "100": "walk_b100_3",
+   "14": "walk_b014_0",
+   "15": "walk_b015_0",
+   "16": "walk_b016_0",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "7": {
+   "4": "walk_b004_1",
+   "101": "walk_b101_0",
+   "100": "walk_b100_3",
+   "14": "walk_b014_0",
+   "15": "walk_b015_0",
+   "16": "walk_b016_0",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "8": {},
+  "9": {
+   "101": "walk_b101_0",
+   "100": "walk_b100_0",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "10": {
+   "4": "walk_b004_2"
+  },
+  "11": {
+   "4": "walk_b004_0",
+   "101": "walk_b101_1",
+   "100": "walk_b100_4",
+   "14": "walk_b014_1",
+   "15": "walk_b015_1",
+   "18": "walk_b018_1",
+   "19": "walk_b019_1",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "12": {
+   "4": "walk_b004_1",
+   "101": "walk_b101_1",
+   "100": "walk_b100_4",
+   "14": "walk_b014_1",
+   "15": "walk_b015_1",
+   "18": "walk_b018_1",
+   "19": "walk_b019_1",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "13": {
+   "4": "walk_b004_0",
+   "101": "walk_b101_1",
+   "100": "walk_b100_4",
+   "18": "walk_b018_1",
+   "19": "walk_b019_1",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "14": {
+   "4": "walk_b004_1",
+   "101": "walk_b101_1",
+   "100": "walk_b100_4",
+   "18": "walk_b018_1",
+   "19": "walk_b019_1",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "15": {
+   "4": "walk_b004_0",
+   "101": "walk_b101_1",
+   "100": "walk_b100_4",
+   "14": "walk_b014_1",
+   "15": "walk_b015_1",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  },
+  "16": {
+   "4": "walk_b004_1",
+   "101": "walk_b101_1",
+   "100": "walk_b100_4",
+   "14": "walk_b014_1",
+   "15": "walk_b015_1",
+   "2": "walk_b002_0",
+   "21": "walk_b021_0",
+   "140": "walk_b140_0",
+   "141": "walk_b141_0",
+   "142": "walk_b142_0",
+   "143": "walk_b143_0",
+   "144": "walk_b144_0"
+  }
+ },
+ "files": [
+  {
+   "file_id": "0x10f00",
+   "path": "enemy\\em092\\em092_00\\mod\\em092_00",
+   "type": "0x58a15856",
+   "path_hash": "0xb23ec5cb"
+  },
+  {
+   "file_id": "0x10f01",
+   "path": "enemy\\em092\\em092_00\\mod\\em092_00",
+   "type": "0x7cd0e77e",
+   "path_hash": "0xb23ec5cb"
+  },
+  {
+   "file_id": "0x10f02",
+   "path": "enemy\\em092\\em092_00\\mot\\em092_00_0",
+   "type": "0x76820d81",
+   "path_hash": "0xd4e2164f"
+  },
+  {
+   "file_id": "0x10f03",
+   "path": "enemy\\em092\\em092_00\\mot\\em092_00_2",
+   "type": "0x76820d81",
+   "path_hash": "0x3aec7763"
+  },
+  {
+   "file_id": "0x10f04",
+   "path": "enemy\\em092\\em092_00\\mot\\em092_00_3",
+   "type": "0x76820d81",
+   "path_hash": "0x4deb47f5"
+  },
+  {
+   "file_id": "0x10f05",
+   "path": "enemy\\em092\\em092_00\\mot\\em092_00_cam",
+   "type": "0x39c52040",
+   "path_hash": "0xa22ae593"
+  },
+  {
+   "file_id": "0x10f06",
+   "path": "enemy\\cmd_tbl\\em092_00_cmdtbl",
+   "type": "0x3aabba02",
+   "path_hash": "0xb371ca5b"
+  },
+  {
+   "file_id": "0x10f07",
+   "path": "sound\\call\\em\\em092_00",
+   "type": "0x10ebe843",
+   "path_hash": "0xedbdb8cc"
+  },
+  {
+   "file_id": "0x10f08",
+   "path": "sound\\se\\em\\em092_00\\snd_em092_00",
+   "type": "0x1bcc4966",
+   "path_hash": "0x7c3d939e"
+  },
+  {
+   "file_id": "0x10f09",
+   "path": "effect\\pel\\em\\em092_00u",
+   "type": "0x5a525c16",
+   "path_hash": "0x336fb654"
+  },
+  {
+   "file_id": "0x10f0a",
+   "path": "effect\\psl\\enemy\\em092\\em092_00\\mot\\em092_00_0",
+   "type": "0x254309c9",
+   "path_hash": "0xb0c2b53d"
+  },
+  {
+   "file_id": "0x10f0b",
+   "path": "effect\\psl\\enemy\\em092\\em092_00\\mot\\em092_00_2",
+   "type": "0x254309c9",
+   "path_hash": "0x5eccd411"
+  },
+  {
+   "file_id": "0x10f0c",
+   "path": "effect\\psl\\enemy\\em092\\em092_00\\mot\\em092_00_3",
+   "type": "0x254309c9",
+   "path_hash": "0x29cbe487"
+  },
+  {
+   "file_id": "0x10f0d",
+   "path": "enemy\\hit_data\\em092_00_attackdata",
+   "type": "0x70bb64ba",
+   "path_hash": "0x3a5a42da"
+  },
+  {
+   "file_id": "0x10f0e",
+   "path": "enemy\\hit_data\\em092_00_hitsize",
+   "type": "0x5653c1b0",
+   "path_hash": "0xf17ad889"
+  },
+  {
+   "file_id": "0x10f0f",
+   "path": "enemy\\body_data\\em092_00_bodydata",
+   "type": "0x1ac7b52d",
+   "path_hash": "0x0976b06a"
+  },
+  {
+   "file_id": "0x10f10",
+   "path": "enemy\\cam_body_data\\em092_00_cambodydata",
+   "type": "0x1ac7b52d",
+   "path_hash": "0xde762a25"
+  },
+  {
+   "file_id": "0x10f11",
+   "path": "enemy\\dt_base\\em092_00_dtbase",
+   "type": "0x59d9c3da",
+   "path_hash": "0xe406a37a"
+  },
+  {
+   "file_id": "0x10f12",
+   "path": "enemy\\dt_tune\\em092_00_dttune",
+   "type": "0x48e8ac29",
+   "path_hash": "0x36f05f62"
+  },
+  {
+   "file_id": "0x10f13",
+   "path": "enemy\\dt_base\\em092_00_dtbparts",
+   "type": "0x1bbc291e",
+   "path_hash": "0xa6a98f8f"
+  },
+  {
+   "file_id": "0x10f14",
+   "path": "enemy\\action_tune\\em092_00_actiontune",
+   "type": "0x496f8f22",
+   "path_hash": "0xa3b50b16"
+  },
+  {
+   "file_id": "0x10f15",
+   "path": "enemy\\area_link\\em092_00",
+   "type": "0x4bf84f6f",
+   "path_hash": "0x3c486ae0"
+  },
+  {
+   "file_id": "0x10f16",
+   "path": "enemy\\area_eat\\em092_00",
+   "type": "0x56d892d0",
+   "path_hash": "0x773e8189"
+  },
+  {
+   "file_id": "0x10f17",
+   "path": "enemy\\map_info\\em092_00",
+   "type": "0x197e4d7a",
+   "path_hash": "0x1a1aaa24"
+  },
+  {
+   "file_id": "0x10f18",
+   "path": "enemy\\area_select\\em092_00",
+   "type": "0x15e98d21",
+   "path_hash": "0x8b243cfc"
+  },
+  {
+   "file_id": "0x10f19",
+   "path": "enemy\\area_patrol\\em092_00",
+   "type": "0x0947f3c8",
+   "path_hash": "0x2b12fb81"
+  },
+  {
+   "file_id": "0x10f1a",
+   "path": "enemy\\hagi\\hagi_s0_em092_00",
+   "type": "0x33a84e14",
+   "path_hash": "0xb74057e3"
+  },
+  {
+   "file_id": "0x10f1b",
+   "path": "enemy\\hagi\\hagi_s1_em092_00",
+   "type": "0x33a84e14",
+   "path_hash": "0x58823cdd"
+  },
+  {
+   "file_id": "0x10f1c",
+   "path": "enemy\\hagi\\hagi_s2_em092_00",
+   "type": "0x33a84e14",
+   "path_hash": "0xb3b587de"
+  },
+  {
+   "file_id": "0x10f1d",
+   "path": "enemy\\hagi\\hagi_s3_em092_00",
+   "type": "0x33a84e14",
+   "path_hash": "0x5c77ece0"
+  },
+  {
+   "file_id": "0x10f1e",
+   "path": "enemy\\hagi\\hagi_s4_em092_00",
+   "type": "0x33a84e14",
+   "path_hash": "0xbeabf799"
+  },
+  {
+   "file_id": "0x10f1f",
+   "path": "sound\\bgm\\battle\\bgm_em092",
+   "type": "0x167dbbff",
+   "path_hash": "0x30cb5292"
+  },
+  {
+   "file_id": "0x10f20",
+   "path": "collision\\em092_00_g002_0",
+   "type": "0x51fc779f",
+   "path_hash": "0x0962ba82"
+  },
+  {
+   "file_id": "0x10f21",
+   "path": "collision\\em092_00_g004_0",
+   "type": "0x51fc779f",
+   "path_hash": "0x0defc630"
+  },
+  {
+   "file_id": "0x10f22",
+   "path": "collision\\em092_00_g004_1",
+   "type": "0x51fc779f",
+   "path_hash": "0x7ae8f6a6"
+  },
+  {
+   "file_id": "0x10f23",
+   "path": "collision\\em092_00_g004_2",
+   "type": "0x51fc779f",
+   "path_hash": "0xe3e1a71c"
+  },
+  {
+   "file_id": "0x10f24",
+   "path": "collision\\em092_00_g014_0",
+   "type": "0x51fc779f",
+   "path_hash": "0xb553a155"
+  },
+  {
+   "file_id": "0x10f25",
+   "path": "collision\\em092_00_g014_1",
+   "type": "0x51fc779f",
+   "path_hash": "0xc25491c3"
+  },
+  {
+   "file_id": "0x10f26",
+   "path": "collision\\em092_00_g015_0",
+   "type": "0x51fc779f",
+   "path_hash": "0xb491cb62"
+  },
+  {
+   "file_id": "0x10f27",
+   "path": "collision\\em092_00_g015_1",
+   "type": "0x51fc779f",
+   "path_hash": "0xc396fbf4"
+  },
+  {
+   "file_id": "0x10f28",
+   "path": "collision\\em092_00_g016_0",
+   "type": "0x51fc779f",
+   "path_hash": "0xb6d7753b"
+  },
+  {
+   "file_id": "0x10f29",
+   "path": "collision\\em092_00_g018_0",
+   "type": "0x51fc779f",
+   "path_hash": "0xbc495831"
+  },
+  {
+   "file_id": "0x10f2a",
+   "path": "collision\\em092_00_g018_1",
+   "type": "0x51fc779f",
+   "path_hash": "0xcb4e68a7"
+  },
+  {
+   "file_id": "0x10f2b",
+   "path": "collision\\em092_00_g019_0",
+   "type": "0x51fc779f",
+   "path_hash": "0xbd8b3206"
+  },
+  {
+   "file_id": "0x10f2c",
+   "path": "collision\\em092_00_g019_1",
+   "type": "0x51fc779f",
+   "path_hash": "0xca8c0290"
+  },
+  {
+   "file_id": "0x10f2d",
+   "path": "collision\\em092_00_g020_0",
+   "type": "0x51fc779f",
+   "path_hash": "0xa0efa667"
+  },
+  {
+   "file_id": "0x10f2e",
+   "path": "collision\\em092_00_g021_0",
+   "type": "0x51fc779f",
+   "path_hash": "0xa12dcc50"
+  },
+  {
+   "file_id": "0x10f2f",
+   "path": "collision\\em092_00_g100_0",
+   "type": "0x51fc779f",
+   "path_hash": "0x3786475c"
+  },
+  {
+   "file_id": "0x10f30",
+   "path": "collision\\em092_00_g100_1",
+   "type": "0x51fc779f",
+   "path_hash": "0x408177ca"
+  },
+  {
+   "file_id": "0x10f31",
+   "path": "collision\\em092_00_g100_2",
+   "type": "0x51fc779f",
+   "path_hash": "0xd9882670"
+  },
+  {
+   "file_id": "0x10f32",
+   "path": "collision\\em092_00_g100_3",
+   "type": "0x51fc779f",
+   "path_hash": "0xae8f16e6"
+  },
+  {
+   "file_id": "0x10f33",
+   "path": "collision\\em092_00_g100_4",
+   "type": "0x51fc779f",
+   "path_hash": "0x30eb8345"
+  },
+  {
+   "file_id": "0x10f34",
+   "path": "collision\\em092_00_g101_0",
+   "type": "0x51fc779f",
+   "path_hash": "0x36442d6b"
+  },
+  {
+   "file_id": "0x10f35",
+   "path": "collision\\em092_00_g101_1",
+   "type": "0x51fc779f",
+   "path_hash": "0x41431dfd"
+  },
+  {
+   "file_id": "0x10f36",
+   "path": "collision\\em092_00_g140_0",
+   "type": "0x51fc779f",
+   "path_hash": "0xb8e4d00b"
+  },
+  {
+   "file_id": "0x10f37",
+   "path": "collision\\em092_00_g141_0",
+   "type": "0x51fc779f",
+   "path_hash": "0xb926ba3c"
+  },
+  {
+   "file_id": "0x10f38",
+   "path": "collision\\em092_00_g142_0",
+   "type": "0x51fc779f",
+   "path_hash": "0xbb600465"
+  },
+  {
+   "file_id": "0x10f39",
+   "path": "collision\\em092_00_g143_0",
+   "type": "0x51fc779f",
+   "path_hash": "0xbaa26e52"
+  },
+  {
+   "file_id": "0x10f3a",
+   "path": "collision\\em092_00_g144_0",
+   "type": "0x51fc779f",
+   "path_hash": "0xbfed78d7"
+  },
+  {
+   "file_id": "0x10f3b",
+   "path": "shell\\em\\em092_00_shell00\\em092_00_00",
+   "type": "0x4aa69872",
+   "path_hash": "0xc783638b"
+  }
+ ],
+ "notes": [
+  "carves: tools/hagi_em092.py (fields 46-50)",
+  "material XfB_N__E0__m00_body1: template solid_nm, type 0, ['em092_00_01_BM+A', 'em092_00_01_BM_op', 'em092_00_01_NM_MIRROR'], 4U mask type 2 colour type 1",
+  "material XfB_N__E0__m00_body3: template solid_nm, type 0, ['em092_00_03_BM', 'em092_00_03_BM+A', 'em092_00_03_NM_MIRROR'], 4U mask type 2 colour type 1",
+  "material XfB_N__E0__m00_body2: template solid_nm, type 0, ['em092_00_02_BM+A', 'em092_00_02_BM_op', 'em092_00_02_NM_MIRROR'], 4U mask type 2 colour type 1",
+  "material XfB__E_m00_env: template solid_e1, type 0, ['em092_00_02_BM', 'em092_00_02_BM+A2', 'em092_00_06_BM'], 4U mask type 1 colour type 1",
+  "material XfBAN__E0__m00_Alpha: template tar, type 0, ['em092_00_01_BM', 'em092_00_01_BM+A', 'em092_00_01_NM_MIRROR'], 4U mask type 2 colour type 1",
+  "material XfBA1__m01_sand: template blend, type 1, ['em092_00_04_BM', 'em092_00_04_BM+A'], 4U mask type 0 colour type 0, 2 4U animations, 4U states ['RSMeshCN', 'RSMeshBias10'] -> ['RSMeshCN']",
+  "material XfB_N__E0__m00_pop2_01: template solid_nm, type 0, ['em092_00_03_BM', 'em092_00_03_BM+A', 'em092_00_03_NM_MIRROR'], 4U mask type 2 colour type 0",
+  "material XfB_N__E0__m00_pop2_02: template solid_nm, type 0, ['em092_00_02_BM+A', 'em092_00_02_BM_op', 'em092_00_02_NM_MIRROR'], 4U mask type 2 colour type 0",
+  "model drawMode: 4U per mesh (drawmode_4u): 8 x 0xE4C0, 8 x 0xEEDB, 45 x 0xEFDF, 61 bytes differ from the default conversion",
+  "area moves: g0 s1 / s7 `03 01 02` / `06 ff 00` and g2 s0 `5d` -> op-0x6f blocks with conditions [80, 81, 82], route target `01 00 05 08 0` + `14 27` (g2 s0 appended as g1 s27); route area 1 own point 0 (r 500) -> area 2 own point 0, yaw 16384 (em092_area.c k_route4u checked)",
+  "command table: 21 groups, 0 em-number switch tokens (op 0x46) reduced to em 46; 1 op-0x2a stage case(s) 4U 6 -> GU 26 (stage_cases); 5 area-move token(s) (area_moves)",
+  "effect area colour: Great Desert ship area soil (207, 185, 142, 255)",
+  "effects: 61 entries (tools/efl4u2gu.py effect_set), 53 MEF records",
+  "  MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",
+  "  MODEL effect\\base\\cm\\cm000\\cm000_001: 1 materials",
+  "  MODEL effect\\base\\em\\em046\\ef_em046: 6 materials",
+  "  MODEL effect\\base\\qe\\qe000\\qe000_001: 1 materials",
+  "  MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
+  "  MODEL effect\\base\\em\\em046\\em046_missle: stage material (model renderer): XfB_N__E_m00_ BSSolid RSMesh lit m26a02d#0 XfB_W_0__m00_146 effect\\base\\em\\em046\\em046_05_BM BSSolid/DSZTestWrite/RSMesh w7 8c800000 0 anims",
+  "  PEL effect\\pel\\em\\em092_00u: 85 records x 2 lists; PSL x3 from LMT event group 2",
+  "PEL list 1: end mode 1 on the 24 records of MEF slot mode 1: 3 4 5 6 7 8 9 10 11 12 13 14 15 18 21 22 23 27 28 29 30 36 39 40",
+  "em046 sound: 51 waves (51 used by the bank), bank 8 groups / 85 entries, request 170 entries (0 common-bank entries from GU Lao-Shan Lung, 0 converted), sound call 79320 B",
+  "XFS: 13 states, visible at spawn [0, 1, 2, 3, 4, 5, 100, 102], hidden [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 30, 31, 32, 33, 34, 35, 36, 37, 38]",
+  "data: 65 attacks, 43 hitsize groups, bodydata 68 / cambodydata 47 records (4U em046)",
+  "field 34: placeholder enemy\\dt_base\\em012_00_dtbparts (donor em012_00, renamed)",
+  "field 35: placeholder enemy\\action_tune\\em012_00_actiontune (donor em012_00, renamed)",
+  "field 40: placeholder enemy\\area_link\\em012_00 (donor em012_00, renamed)",
+  "field 41: placeholder enemy\\area_eat\\em012_00 (donor em012_00, renamed)",
+  "field 42: placeholder enemy\\map_info\\em012_00 (donor em012_00, renamed)",
+  "field 43: placeholder enemy\\area_select\\em012_00 (donor em012_00, renamed)",
+  "area_patrol: map 26 records = 4U em046 stage-6 own points (area 1 67, area 2 4), radius 100 GU",
+  "walk collision: 17 sets, 27 files (joints [2, 4, 14, 15, 16, 18, 19, 20, 21, 100, 101, 140, 141, 142, 143, 144]), attribute 0x41",
+  "shell family shell\\em\\em092_00_shell00\\em092_00_00: 110 files from shell\\em\\em024_00_shell00\\em024_00_00; HDS 6 entries, HTS 5 groups (4U volumes 0x1028904[2], 0x1025b58[0], 0x102b370[3], 0x102b370[4], 0x102c528[0]); bodydata 00 = 4U 0x102c52c (capsule r 240); bodydata 01 = 4U 0x102c584 (capsule r 200)",
+  "arc: 294 own files + 368 donor chain files"
+ ]
+}
