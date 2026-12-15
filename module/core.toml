@@ -14,6 +14,9 @@ version = "5.1.0"          # 5.1.0: see the "5.1.0 (unreleased)" block below (4U
                            # 4.1.0: frenzied and Apex monsters' virus areas (GU Gore's, infecting), the Wystone
                            #        gate on overcome / weakening counts, the Apex bounce (Mind's Eye, spark), Apex
                            #        actions and orbs, Apex Rajang's boulder;
+                           # 5.1.0 (unreleased), part 21 (2026-12-15): the data pool (1.5 MiB) from GU's heap at
+                           #        the first load instead of the module's bss (module/port.c pool()): the
+                           #        module's image ended past MHGU Recomp's code region (exit 23);
                            # 5.1.0 (unreleased), part 20 (2026-12-15, not played): the Everwood's 4U area moves
                            #        (4U stage 13 reads its points and routes from global piece tables, not the
                            #        emd: tools/leave4u.py records13): Oroshi Kirin's bush routes, White Monoblos'
