@@ -4,9 +4,8 @@ Thanks for helping. Read this file first. `ARCHITECTURE.md` maps the repo, and `
 monster port is done.
 
 **No game data ever goes into this repo** (not in commits, issues or PRs): every asset is rebuilt locally from your
-own dumps. The project is GPL-3.0-or-later. By contributing, you agree to license your work under the same terms,
-and, as the project will later be merged into a larger one, to let your work be relicensed under that project's
-license when the merge happens.
+own dumps. The project is GPL-3.0-or-later. By contributing, you agree to license your work under the same terms as
+this entire project (GPLv3 or later).
 
 Questions while you build? Ask in #dev-chat on the [Discord server](https://discord.gg/9J4H4x8Fzc) (pick *Helping build the
 mod* in Channels & Roles to see it).
