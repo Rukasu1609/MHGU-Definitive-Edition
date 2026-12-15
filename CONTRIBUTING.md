@@ -45,7 +45,8 @@ goes in **AI notes**, the form's last field ([Human note and AI notes](#human-no
     `pacman -S mingw-w64-ucrt-x86_64-{clang,lld,llvm-tools,ffmpeg,opus}`, then add `C:\msys64\ucrt64\bin` to your
     PATH (Windows search: "Edit the system environment variables" > Environment Variables > Path > New). Run the
     commands below in a normal PowerShell, not in the MSYS2 terminal.
-- About **30 GB** of free disk: about 12 GB for the GU RomFS, 3 GB for the 4U ROM, and room for the converted files.
+- About **30 GB** of free disk: about 12 GB for the GU RomFS, 3 GB for the 4U ROM, 4 GB for the 3U ROM and its
+  RomFS, and room for the converted files.
 - [Ryujinx](https://ryujinx.app) with your own keys and your own MHGU, to extract the game files and to test.
 
 `python3 tools/doctor.py` (Windows: `python tools/doctor.py`) checks all of this, and prints the fix for anything
@@ -62,9 +63,10 @@ Everything comes from games you own. The tools check versions by SHA-256 (`tools
 | MHGU **v1.4 ExeFS** | `dump/gu_exefs/` | Ryujinx: right-click MHGU > Manage Title Updates > **1.4.0**, then right-click > Extract Data > **ExeFS**. |
 | MHGU **v1.4 RomFS** | `dump/gu_romfs/` | Ryujinx, with 1.4.0 still selected: right-click > Extract Data > **RomFS** (12 GB). |
 | *(optional)* 4U DLC extdata | `dump/extdata_4u/` | Your 3DS extdata. Only the event-quest builders use it. |
+| *(optional for now)* MH3U **EUR**, decrypted `.3ds` | `dump/3u/base/` | GodMode9, as MH4U (3U never got an update). Needed once a 3U monster ships; until then `doctor.py` only warns. |
 
-Only the EUR 4U is supported: the tools read fixed code addresses of EUR v1.1. Both MHGU extractions must be
-**v1.4**, the version the mod targets (`doctor.py` tells you if the update was not applied).
+Only the EUR 4U and 3U are supported: the tools read fixed code addresses of EUR 4U v1.1 and EUR 3U. Both MHGU
+extractions must be **v1.4**, the version the mod targets (`doctor.py` tells you if the update was not applied).
 
 Your keys come from your own Switch (Lockpick_RCM) and live in Ryujinx's `system/` folder. Never copy them into the
 repo.
@@ -138,21 +140,22 @@ It reads the releases of this repository (its own files and the mod's zip in eac
 
 ## Ghidra projects (optional)
 
-To read 4U and GU code as C, `tools/ghidra_names.py` builds headless [Ghidra](https://ghidra-sre.org) projects of
-both games' code (after `tools/setup.py`) and puts every name the repo knows into them. It needs Ghidra 12.1 or newer
+To read 4U, 3U and GU code as C, `tools/ghidra_names.py` builds headless [Ghidra](https://ghidra-sre.org) projects
+of the games' code (after `tools/setup.py`) and puts every name the repo knows into them. It needs Ghidra 12.1 or newer
 and the JDK Ghidra asks for: `ghidra-analyzeHeadless` on PATH (NixOS), otherwise set `GHIDRA_HEADLESS` to Ghidra's
 `support/analyzeHeadless` (Windows: `support\analyzeHeadless.bat`).
 
 ```sh
-python3 tools/ghidra_names.py project   # once: dump/gu/ghidra and dump/mh4u_ghidra (about 30 minutes)
+python3 tools/ghidra_names.py project   # once: dump/gu/ghidra, dump/mh4u_ghidra, dump/3u/ghidra (about 40 minutes)
 python3 tools/match4u.py build          # optional: the 4U <-> GU function pairs apply puts in (about a minute)
 python3 tools/ghidra_names.py apply     # after new names land in the code or notes (about a minute)
 ```
 
 - `project` seeds the function starts Ghidra's auto-analysis misses in these stripped C++ binaries (vtable and
   table-only functions): GU from `tools/gulib` (`asm.starts()`) plus the functions only a jump table reaches
-  (`tools/sym.py` table_only_starts), 4U from every `push {.., lr}` of `dump/mh4u.asm`. That gives about 71,000 GU
-  and 33,000 4U functions, against about 40,000 and 26,000 without seeds. `apply` adds the jump-table ones to an
+  (`tools/sym.py` table_only_starts), 4U and 3U from every `push {.., lr}` of `dump/mh4u.asm` / `dump/3u/mh3u.asm`.
+  That gives about 71,000 GU, 33,000 4U and 26,000 3U functions, against about 40,000 and 26,000 (GU, 4U) without
+  seeds. The 3U project gets no names yet: `apply` covers GU and 4U. `apply` adds the jump-table ones to an
   older project too.
 - `apply` names what is confirmed: the `FN(...)` / `MAIN(...)` defines of `module/game.h` not marked S / W / guess,
   other files' defines rated (C) on their line, their 4U counterparts where `notes/api-map.md` rates the pair C, and
@@ -248,8 +251,9 @@ a stage survey once called Gogmazios' pile bunker unreachable because it never l
   slots, text / icon / Notes entries, quest IDs) lives there; `python3 tools/alloc.py` checks it. Starting a port?
   Open a **draft PR early** that only adds your `allocations.toml` entry, so two ports never take the same IDs. Once a
   monster has shipped, its IDs never change, because saves and quests keep them.
-- **Faithful to 4U**: a port is finished when its looks, arena, behaviour, music, SFX, quest ranks, drops and
-  gathering match 4U. Stand-ins are known deviations, listed as such.
+- **Faithful to its source game** (4U or 3U, `game` in its `package.toml`): a port is finished when its looks,
+  arena, behaviour, music, SFX, quest ranks, drops and gathering match that game. Stand-ins are known deviations,
+  listed as such.
 - Everything is **added** to GU: never replace a GU monster, quest or item.
 - Releases are matched sets: core and monster zips from different releases are never mixed.
 

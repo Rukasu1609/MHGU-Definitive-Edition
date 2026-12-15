@@ -56,16 +56,18 @@ that monster's module code.
 - Install only when the maintainer says so. Uninstall after each test. Keep test windows off the maintainer's
   workspaces. Low test burden: the tester plays and closes the game, the log is read afterwards, and the tester is
   asked only about visuals.
-- "Finished" = faithful to 4U in looks, arena, behaviour, music and SFX. The port is an ADDITION to GU, never a
-  replacement.
-- Never call something "4U behaviour" before tracing every end condition in 4U code. Never justify a choice with an
-  unverified rationale.
+- "Finished" = faithful to the source game (4U or 3U: `game` in package.toml) in looks, arena, behaviour, music
+  and SFX. The port is an ADDITION to GU, never a replacement.
+- Never call something "4U behaviour" (or "3U") before tracing every end condition in that game's code. Never
+  justify a choice with an unverified rationale.
 
 ## 2. Inputs and environment
 | what | where |
 |---|---|
 | 4U ROM | `dump/base/*.3ds`; `tools/ctr.py ls/x` extracts RomFS paths; listing in `dump/base_list.txt` |
 | 4U extracted | `dump/romfs/<lang>/data`, monster arcs `/data/emNNN.arc`, data `/data/em_data.arc` (emd + etd) |
+| 3U ROM | `dump/3u/base/*.3ds` (EUR, no update exists); extracted RomFS `dump/3u/romfs/` (`arc/enemy/emNNN.arc`, `arc/stage`, `quest/`, `sound/`); formats vs 4U: `notes/3u-formats.md` |
+| 3U code | `dump/3u/exefs/mem.bin` (flat from 0x100000), disassembly `dump/3u/mh3u.asm`; `tools/dis4u.py --3u ADDR [N]`; Ghidra `dump/3u/ghidra` (no names applied yet) |
 | 4U code | `dump/exefs_v11/mem.bin` (flat from 0x100000), disassembly `dump/mh4u.asm`; `tools/dis4u.py ADDR [N]`, `-f ADDR` (its function-start heuristic is sometimes wrong: walk back to the `push {.., lr}`) |
 | GU code | `dump/gu_main/main.asm` (rg `^ +ADDR:`), `mem.bin` (`tools/setup.py gu_code`), `tools/gulib/asm.py` (asm.u32, asm.INS); `tools/gu.py` (pc-relative resolver) |
 | GU RomFS | `dump/gu_romfs/` (v1.4: Ryujinx Extract Data > RomFS; read through `tools/gulib/romfs.py`) |

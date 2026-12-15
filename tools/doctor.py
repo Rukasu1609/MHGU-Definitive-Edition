@@ -23,11 +23,15 @@ else:
 INPUTS = [
     ('dump/base/*.3ds', None, 'MH4U (EUR) ROM, decrypted', 'dump your cartridge / eShop copy with GodMode9 into dump/base/'),
     ('dump/update/*.cia', None, 'MH4U v1.1 update (EUR), decrypted', 'dump it with GodMode9 into dump/update/'),
+    ('dump/3u/base/*.3ds', None, 'MH3U (EUR) ROM, decrypted', 'dump your cartridge / eShop copy with GodMode9 into '
+     'dump/3u/base/'),
     (paths.GU_EXEFS + '/main', 'b3935415499549adaf4c0e89822831daa175cfd456a7990791c79be3997645ef', 'MHGU v1.4 ExeFS',
      'Ryujinx: right-click MHGU > Manage Title Updates > 1.4.0, then Extract Data > ExeFS into dump/gu_exefs'),
     (paths.GU_ROMFS + '/nativeNX/loc/arc/quest/gq.arc', '5d28425a975459e62630d32685d5e5bc84d4798180e282d3a5110d1a5bafe95a',
      'MHGU v1.4 RomFS', 'Ryujinx: Manage Title Updates > 1.4.0, then Extract Data > RomFS into dump/gu_romfs'),
 ]
+# MH3U is a warning, not a failure, until the first 3U port ships (contributors with only 4U + GU still build)
+OPTIONAL = os.path.join(paths.ROOT, 'dump', '3u') + os.sep
 MADE = []      # (path, SHA-256 or None, what, fix): the outputs of tools/setup.py, filled from its STEPS below
 
 failed = 0
@@ -84,7 +88,7 @@ def main():
         if good and h and not quick:
             good = sha(hits[0]) == h
             what += '' if good else ' (SHA-256 differs: another version or region?)'
-        check('%s: %s' % (what, os.path.relpath(p, paths.ROOT)), good, fix)
+        check('%s: %s' % (what, os.path.relpath(p, paths.ROOT)), good, fix, required=not p.startswith(OPTIONAL))
     print('\n%s' % ('all good' if not failed else '%d problem(s)' % failed))
     sys.exit(1 if failed else 0)
 

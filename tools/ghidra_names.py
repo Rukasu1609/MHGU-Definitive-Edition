@@ -1,7 +1,8 @@
 """ghidra_names.py : names the repo already knows -> the seeded Ghidra projects (dump/gu/ghidra, dump/mh4u_ghidra).
 
   ghidra_names.py project [ROOT]  create the missing projects (import, function-start seeds, auto-analysis; ROOT
-                                  replaces dump/ for a trial copy)
+                                  replaces dump/ for a trial copy), MH3U's (dump/3u/ghidra) too when its ELF exists
+                                  (tools/setup.py 3u_asm); no names are applied to it yet
   ghidra_names.py collect         write dump/ghidra_names/{gu,mh4u}.tsv + report.txt (nothing applied)
   ghidra_names.py apply [ROOT]    collect, then apply both lists with tools/ghidra/ApplyNames.java (in place; ROOT as
                                   for project), then tools/ghidra_types.py's structures
@@ -435,7 +436,8 @@ def collect():
 
 #     tag: (project dir under dump/, project name, program = ELF under dump/)
 PROJECTS = {'gu': (os.path.join('gu', 'ghidra'), 'gu', os.path.join('gu_main', 'main32.elf')),
-            'mh4u': ('mh4u_ghidra', 'mh4u', 'mh4u_v11.elf')}
+            'mh4u': ('mh4u_ghidra', 'mh4u', 'mh4u_v11.elf'),
+            'mh3u': (os.path.join('3u', 'ghidra'), 'mh3u', os.path.join('3u', 'mh3u.elf'))}
 
 
 def headless(tag, step, args):
@@ -452,7 +454,8 @@ def seeds(tag):
         import sym  # here: sym imports this module
         return sorted(set(g.asm.starts()) | set(sym.table_only_starts()))
     push = re.compile(r'^ +([0-9a-f]+):\s+(?:push|stmdb\s+sp!,)\s+\{([^}]*)\}')
-    return sorted({int(m.group(1), 16) for l in open(os.path.join(paths.DUMP, 'mh4u.asm'), errors='replace')
+    asm = os.path.join(paths.DUMP, *{'mh4u': ('mh4u.asm',), 'mh3u': ('3u', 'mh3u.asm')}[tag])
+    return sorted({int(m.group(1), 16) for l in open(asm, errors='replace')
                    for m in [push.match(l)] if m and 'lr' in m.group(2)})
 
 
@@ -463,6 +466,8 @@ def project(root):
         pdir = os.path.join(root, pdir)
         if os.path.exists(os.path.join(pdir, name + '.gpr')):
             print('%s: %s exists' % (tag, pdir)); continue
+        if tag == 'mh3u' and not os.path.exists(os.path.join(paths.DUMP, elf)):
+            print('mh3u: no %s (tools/setup.py 3u_asm), skipped' % elf); continue
         os.makedirs(pdir, exist_ok=True)
         tsv = os.path.join(OUT, tag + '.seeds.tsv')
         with open(tsv, 'w', encoding='utf-8') as f:
@@ -474,7 +479,8 @@ def project(root):
 
 
 def apply(root):
-    for tag, (pdir, name, elf) in PROJECTS.items():
+    for tag in ('gu', 'mh4u'):     # collect() has no MH3U names yet
+        pdir, name, elf = PROJECTS[tag]
         headless(tag, 'apply', [os.path.join(root, pdir), name, '-process', os.path.basename(elf),
                        '-noanalysis', '-scriptPath', os.path.join(ROOT, 'tools', 'ghidra'), '-postScript',
                        'ApplyNames.java', os.path.join(OUT, tag + '.tsv'), os.path.join(OUT, tag + '.applied.txt')])

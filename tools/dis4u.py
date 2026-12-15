@@ -1,14 +1,17 @@
-"""dis4u.py : fast lookups in dump/mh4u.asm (MH4U v1.1 disassembly).
+"""dis4u.py : fast lookups in dump/mh4u.asm (MH4U v1.1 disassembly), or dump/3u/mh3u.asm with --3u.
 
-  dis4u.py ADDR [N]          print N lines (default 60) from ADDR
-  dis4u.py -f ADDR           print the function containing ADDR (push .. matching pop/bx lr, heuristic)
+  dis4u.py [--3u] ADDR [N]   print N lines (default 60) from ADDR
+  dis4u.py [--3u] -f ADDR    print the function containing ADDR (push .. matching pop/bx lr, heuristic)
 Library: lines(addr, n), func_bounds(addr), INS(addr) -> (mnemonic, operands)
 """
 import array, bisect, mmap, os, re, sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__)) + '/../dump/'
-ASM = ROOT + 'mh4u.asm'
-IDX = ROOT + 'mh4u.asm.idx'
+# --3u only from the command line: the tools importing this module read 4U
+MH3U = __name__ == '__main__' and '--3u' in sys.argv
+if MH3U: sys.argv.remove('--3u')
+ASM = ROOT + ('3u/mh3u.asm' if MH3U else 'mh4u.asm')
+IDX = ASM + '.idx'
 _f = open(ASM, 'rb')
 _mm = mmap.mmap(_f.fileno(), 0, access=mmap.ACCESS_READ)
 LINE = re.compile(rb'^ +([0-9a-f]+):\s+(\S+)\s*(.*)$')

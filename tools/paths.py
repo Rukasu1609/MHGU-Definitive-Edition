@@ -1,5 +1,6 @@
 """paths.py : where the inputs live and where a monster's outputs go (one place for every tool).
 
+MH4U inputs: dump/base/*.3ds + dump/update/*.cia (ROM_4U, UPDATE_4U); MH3U inputs: dump/3u/base/*.3ds (ROM_3U).
 GU inputs, made from your own MHGU v1.4 by tools/setup.py (each one overridable with the environment variable of the
 same name):
   GU_EXEFS     dump/gu_exefs: Ryujinx, right-click MHGU > Extract Data > ExeFS (main, main.npdm, rtld, sdk, subsdk0)
@@ -23,6 +24,9 @@ TOOLS = os.path.join(ROOT, 'tools')
 DUMP = os.path.join(ROOT, 'dump')
 ROM_4U = (sorted(glob.glob(os.path.join(DUMP, 'base', '*.3ds'))) or [os.path.join(DUMP, 'base', 'MH4U.3ds')])[0]
 UPDATE_4U = (sorted(glob.glob(os.path.join(DUMP, 'update', '*.cia'))) or [os.path.join(DUMP, 'update', 'v1.1.cia')])[0]
+# MH3U: no update was ever released, so code and RomFS both come from the base ROM; everything 3U lives in dump/3u/
+DUMP_3U = os.path.join(DUMP, '3u')
+ROM_3U = (sorted(glob.glob(os.path.join(DUMP_3U, 'base', '*.3ds'))) or [os.path.join(DUMP_3U, 'base', 'MH3U.3ds')])[0]
 
 GU_EXEFS = os.environ.get('GU_EXEFS', os.path.join(DUMP, 'gu_exefs'))
 GU_ROMFS = os.environ.get('GU_ROMFS', os.path.join(DUMP, 'gu_romfs'))

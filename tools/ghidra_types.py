@@ -489,7 +489,8 @@ def collect():
 
 def apply(root):
     os.makedirs(NAMES_OUT, exist_ok=True)      # headless() keeps its logs there (<tag>.types.log)
-    for tag, (pdir, name, elf) in PROJECTS.items():
+    for tag in ('gu', 'mh4u'):     # collect() has no MH3U types yet
+        pdir, name, elf = PROJECTS[tag]
         headless(tag, 'types', [os.path.join(root, pdir), name, '-process', os.path.basename(elf), '-noanalysis',
                                 '-scriptPath', os.path.join(ROOT, 'tools', 'ghidra'), '-postScript', 'ApplyTypes.java',
                                 os.path.join(OUT, tag + '.tsv'), os.path.join(OUT, tag + '.applied.txt')])

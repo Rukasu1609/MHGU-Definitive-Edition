@@ -1,14 +1,16 @@
 # Architecture
 
-MHGU Definitive Edition (MH4U Port before 2.0.0) adds Monster Hunter 4 Ultimate monsters (with their quests, armor,
-weapons and skills) to Monster Hunter Generations Ultimate (Switch, v1.4). Everything is **added**; no GU monster,
+MHGU Definitive Edition (MH4U Port before 2.0.0) adds Monster Hunter 4 Ultimate and Monster Hunter 3 Ultimate monsters
+(with their quests, armor, weapons and skills) to Monster Hunter Generations Ultimate (Switch, v1.4); each package's
+`game` (`package.toml`: "4u" or "3u") says which game it is ported from. Everything is **added**; no GU monster,
 quest or item is replaced.
 Ported so far: Gogmazios, Dalamadur / Shah Dalamadur, Tigerstripe Zamtrios, Stygian Zinogre, Black Gravios, Monoblos,
 Tidal Najarala, Shrouded Nerscylla, Desert Seltas Queen / Desert Seltas, G-rank Crimson Fatalis. In progress: the Magnet
-Spike weapon class from MHF-ZZ.
+Spike weapon class from MHF-ZZ. Every port so far is from 4U; the 3U inputs (`dump/3u/`) are ready for the first 3U
+port.
 
 **No game data is in git.** Every asset and every table holding 4U text or records is rebuilt locally from your own
-4U / GU dumps by the converters in `tools/` and `monsters/<name>/tools/`.
+4U / 3U / GU dumps by the converters in `tools/` and `monsters/<name>/tools/`.
 
 New contributor? Start with `CONTRIBUTING.md` (setup, quick start, workflow), then this file, then
 `notes/porting-guide.md` before porting a monster.
@@ -84,7 +86,8 @@ tools/                ~60 Python scripts (shared by every port):
   code mapping        apimap*.py apialign*.py slotmap.py dis4u.py disp4u.py a4u.py: match 4U functions and
                       vtable slots to GU's, resolve 4U action dispatchers
   ids / packing       alloc.py portdata.py paths.py (every input / output path, overridable by environment)
-  setup               setup.py (makes dump/ from your own dumps, step by step), doctor.py (checks the machine,
+  setup               setup.py (makes dump/ from your own dumps, step by step; its 3u_* steps only when the 3U ROM
+                      is there), doctor.py (checks the machine,
                       inputs and outputs), gu_stage_files.txt (the GU stage files setup.py copies),
                       steps.py (the step runner of every monsters/<name>/build.py: Linux and Windows, no shell)
   gulib/              GU readers vendored from MHGU_Editor: romfs (Ryujinx folder or image), arc, gmd, asm
@@ -110,7 +113,7 @@ migrations.toml       save migration steps for the installer (empty: shipped IDs
 installer/            MHGU Definitive Edition Installer (Rust + Slint): core/ (releases, places, planner, install,
                       saves), gui/, vendor/mhgu-save (MHGU_Editor's save parser), tests/, packaging/
                       (notes/installer.md)
-notes/                Project docs: porting-guide (start here), port, api-map, data, enemy-class,
+notes/                Project docs: porting-guide (start here), 3u-formats, port, api-map, data, enemy-class,
                       registry, gear-weapons, items-append, palico-gear, assets, installer, release-news
 .github/workflows/    ci.yml (checks without game data), installer.yml (installer tests; builds and a draft
                       release on v* tags). A mod release cannot be built in CI: it needs ~15 GB of dumps
@@ -146,6 +149,7 @@ Raw inputs (from your own consoles / games)
   base/                 MH4U (EUR) decrypted .3ds ROM          (read by tools/ctr.py)
   update/               MH4U v1.1 update, decrypted .cia
   extdata_4u/           optional: 4U DLC / event quest extdata (decrypted by tools/extdata4u.py)
+  3u/base/              MH3U (EUR) decrypted .3ds ROM (no update exists; optional until a 3U port ships)
   gu_exefs/             MHGU v1.4 ExeFS (Ryujinx Extract Data, update 1.4 selected): main, main.npdm, rtld, sdk
   gu_romfs/             MHGU v1.4 RomFS (Ryujinx Extract Data, update 1.4 selected): nativeNX/... (12 GB)
 
@@ -162,6 +166,9 @@ Made by tools/setup.py (also needed by a build)
   gu_stage/             GU stage files (tools/gu_stage_files.txt) + unpacked arcs   [setup gu_stage]
   gear_src/{armor,weapons}/4u + out/*.pkl   4U gear arcs + material template indexes   [setup gear]
   converted/em089/      Gogmazios dtbase / dttune (dt_convert.py, unicorn)     [setup dt_em089]
+  3u/exefs/             3U code.bin, exheader.bin, mem.bin (flat from 0x100000)   [setup 3u_exefs]
+  3u/romfs/             3U RomFS (arc/enemy, arc/stage, quest, sound...; notes/3u-formats.md)   [setup 3u_romfs]
+  3u/mh3u.elf mh3u.asm(.idx)  3U code as ELF, disassembly (+ dis4u.py --3u index)   [setup 3u_asm]
 
 Maintainer's extra GU study files (not needed to build)
   gu/                   other MHGU pieces: player/ and resident/ arcs, rtld, sample EMC
@@ -171,6 +178,9 @@ Maintainer's extra GU study files (not needed to build)
 
 Code study (reverse engineering)
   mh4u_ghidra/          headless Ghidra project of 4U (functions.tsv, fstarts.txt)
+  3u/ghidra/            headless Ghidra project of 3U (tools/ghidra_names.py project; no names applied yet)
+  3u/save/              a completed 3U save (system, user1, user2): no quest files in it, records only
+  3u/dlc/               3U EU DLC quests + menu texts as the server sent them (encrypted; notes/3u-formats.md)
   gu/ghidra/ gu/decomp/ headless Ghidra project of MHGU main + decompiled C output
   mhf/ghidra/ mhf/decomp/  same for the MHF game DLL
   apimap*.pkl apimap_match.txt apimap_table.md apialign*.txt monster_fn_pairs.pkl

@@ -4,8 +4,8 @@
 <p align="center" style="text-align: center"><a href="../../releases/latest"><b>Download</b></a> · <a href="#install">Install</a> · <a href="#monsters">Monsters</a> · <a href="#coming-next">Coming next</a> · <a href="COMPATIBILITY.md">Compatibility</a> · <a href="#discord">Discord</a> · <a href="#contributing">Contributing</a></p>
 
 Ever felt like MHGU wasn't festive enough for a birthday opus? This mod aims to fix that by bringing back the
-forgotten monsters y'all love, and not as simple reskins: each monster fights with their own moves and brings back
-their arena, music, quests, gear and Hunter's Notes along.
+forgotten monsters y'all love from MH4U and MH3U, and not as simple reskins: each monster fights with their own moves
+and brings back their arena, music, quests, gear and Hunter's Notes along.
 
 ## Install
 
