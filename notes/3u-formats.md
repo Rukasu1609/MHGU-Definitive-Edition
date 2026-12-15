@@ -41,29 +41,16 @@ What a 3U port starts from. Every line is marked: (C) confirmed on the EUR ROM, 
   little change: same versions. Untried.
 - (G) LMT 66 against 67 is a small step; EFL, EMC and MSS need their own readers.
 
-## Saves and DLC quests
-- (C) A 3U save (`system`, `user1`, `user2`, 34.5 KB per hunter) is plain, not encrypted, and holds no quest
-  file (no `QTDS`): only quest names in records.
-- (S) Downloaded (event) quests live in the game's extdata, as in 4U (`tools/extdata4u.py`), not in the save.
-- (C) The EU DLC as Capcom's server sent it, preserved by github.com/GrenderG/goshawk (`files/3ds/mh3gu_eu/`): 38
-  quests (`q_20102..q_20324`, `q_61000..q_61009`) and the DLC menu texts in five languages, kept in `dump/3u/dlc/`.
-- (C) The quest and text files are encrypted with 4U's DLC scheme, traced in the 3U code: the download handler
-  0x23929c (HTTP 200) takes the last u32 (big-endian) as the plain size, checks it against the length padded to 8,
-  sets the Blowfish key from its object's +0x4a0 (0x9383a4: a NUL-terminated string) and runs the key schedule
-  (0x93818c: standard P / S tables at 0xc9f404 / 0xc9f44c), decrypts in place (0xa3b880: 8-byte blocks of
-  little-endian u32 words, standard Blowfish decryption 0xa3ad54), then compares the last 20 bytes with the SHA-1
-  of the rest (0xa3ab90 / 0xa3b64c: standard SHA-1, its IV and round constants stored XOR-ed with a word).
-- (C) The key is the one the DLC server's login answer carries: 0x238fe0 copies it (u16 big-endian length, at most
-  56 bytes) into +0x4a0; nothing else writes it (0x239a34 clears it). goshawk's login answer has the same layout.
-- (C) goshawk's 3U key decrypts none of the 393 files (every size footer fits, no SHA-1 matches, both directions,
-  either word order).
-- (S) So the files carry Capcom's encryption with the original server key, which goshawk does not have and which is
-  not published (mhef and mhff cover 4U only). Without that key the server copies stay closed.
+## Event (DLC) quests
+- (C) A 3U save (`system`, `user1`, `user2`) is plain and holds no quest file: downloaded quests live in extdata.
+- (C) The server copies (github.com/GrenderG/goshawk, `files/3ds/mh3gu_eu/`) use 4U's DLC scheme (download handler
+  0x23929c: Blowfish on little-endian words, SHA-1 and size footers), keyed by the DLC server's login answer;
+  goshawk's 3U key opens none of them, and Capcom's original key is not published, so they are not usable.
 - (C) The game keeps the quests it downloaded in its extdata, decrypted. A 2017 EU extdata backup (`dump/3u/extdata/`:
-  card1..3, cardbox, cec, phrase1..3, quest1..4, system) holds all 38 EU event quests in plain `QTDS` form:
-  `questN` = a 0x28-byte header, then slots of 0x2010 bytes (0x2000 of the downloaded buffer, then its file name,
-  NUL-padded to 0x10); quest1 holds 20, quest2 8, quest3 none, quest4 10. Names, lengths and the big-endian size
-  footer equal goshawk's server copies, and their texts have the ROM quests' layout (five language texts).
+  card1..3, cardbox, cec, phrase1..3, quest1..4, system) holds all 38 EU event quests (`q_20102..q_20324`,
+  `q_61000..q_61009`) in plain `QTDS` form: `questN` = a 0x28-byte header, then slots of 0x2010 bytes (0x2000 of
+  the downloaded buffer, then its file name, NUL-padded to 0x10); quest1 holds 20, quest2 8, quest3 none, quest4
+  10. Names, lengths and size footers equal the server copies, and their texts have the ROM quests' layout.
 - (S) The game changes the quest after its SHA-1 check: no stored copy matches its own SHA-1, and no single
   changed byte explains it, so some fields (more than one byte) are rewritten before saving. Compare with the ROM
   quests' fields before relying on any flag-like field of a DLC quest.
