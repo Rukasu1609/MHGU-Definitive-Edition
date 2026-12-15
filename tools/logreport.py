@@ -154,7 +154,7 @@ def main():
             print('prefixes the current source does not log (an older build? --port to see one): %s' % ', '.join(
                 '%s x%d' % (p, len(by[p])) for p in other))
 
-    for p in [a.port] if a.port else sorted((p for p in prefixes if p != CORE), key=lambda p: -len(by.get(p, []))):
+    for p in [a.port] if a.port else sorted((p for p in prefixes if p != CORE), key=lambda p: (-len(by.get(p, [])), p)):
         ls = by.get(p, [])
         if not ls:
             if a.port: print('\n%s: no line in this log' % p)
