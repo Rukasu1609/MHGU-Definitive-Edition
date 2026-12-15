@@ -104,13 +104,23 @@ void itembox_loaded(void)
 
 /* A member's hunter in a lobby after a gear change (notes/item-box.md "The full box everywhere"): GU's handler for the
  * member's player-data packet (0x202894, a Prowler's 0x2036d0; r1 = the packet, its equipment at +8, r2 = the member)
- * stores it in the member's slot (0x274400) and recomputes the stats, but GU builds a hunter's model only when it
- * creates the hunter. When the packet's worn gear differs from the slot's, GU's in-place rebuild 0x27697c re-creates
- * the hunter from it first (kill, store, 0x275a68, the old hunter's state copied), and the handler goes on. */
+ * stores it in the member's slot (0x274400, a raw copy) and recomputes the stats, but nothing tells the member's hunter
+ * its pieces changed. Before the handler runs:
+ * - same weapon type: the changed worn pieces' bits go in the hunter's change mask (+0x2480), as the equipment's
+ *   set-entry functions do for the hunter that wears it (0x2861c4, called at 0x26ea6c / 0x26ec58). The base hunter
+ *   update (uPlayerBase_vt9 0x27b9c8, reached from every class's) then swaps each piece (0x2861f0 -> 0x2899c4) through
+ *   its part loaders (0x288954), which keep the old model on show until the new one is loaded: GU's own path for the
+ *   local hunter's box changes. A part loader that is not idle refuses a new model (0x2899fc), so then:
+ * - another weapon type, a part still loading, a Prowler: GU's in-place rebuild 0x27697c re-creates the hunter from
+ *   the packet (kill, store, 0x275a68, the old hunter's state copied). GU rebuilds the same way when its own hunter
+ *   changes weapon type (0x2861f0 -> vt+0x160 = 0x27c718). The new hunter shows once its parts are loaded. */
 #define PLAYERS      0x1885b58u   /* sPlayer (GOT 0x1838d80): +0x1c + 4 x member = its hunter */
 #define VILLAGE      0x18979f0u   /* (GOT 0x1838fc0) +0x3d1: set in a lobby, where 0x274710 creates members */
+#define VIL_STATE    0x1e0        /* the village's state (0x50adfc requests one) */
 #define PL_EQUIP     0x13c4       /* a hunter's equipment: for a member, its slot or 0 */
 #define PL_KIND      0x13c8       /* 1 = a member's hunter (0x275a68) */
+#define PL_PARTS     0x2384       /* its 9 part loaders (0 = none); a loader's state at +0x1378, idle <= 1 */
+#define PL_CHANGED   0x2480       /* its change mask: bit k = worn entry k */
 #define EQ_SIZE      0x560        /* the slot stride */
 #define EQ_WEAPON    0x4d4        /* weapon type, 15 = Prowler */
 #define WORN(k)      (0x18 + 0x2c * (k))   /* worn entry k (0xe0d90 on the struct's +4); its bytes 4..0x27 travel */
@@ -118,13 +128,20 @@ void itembox_loaded(void)
 #ifndef GEAR_REFRESH_OFF
 typedef void (*rebuild_t)(void *players, void *hunter, const void *equip);
 
-static int worn_differs(const uint8_t *a, const uint8_t *b)
+static int entry_differs(const uint8_t *a, const uint8_t *b, int k)
 {
-    if (a[EQ_WEAPON] != b[EQ_WEAPON]) return 1;
-    for (int k = 0; k < 7; k++)
-        for (int i = 4; i < 0x28; i++)
-            if (a[WORN(k) + i] != b[WORN(k) + i]) return 1;
+    for (int i = 4; i < 0x28; i++)
+        if (a[WORN(k) + i] != b[WORN(k) + i]) return 1;
     return 0;
+}
+
+static int parts_idle(const uint8_t *h)
+{
+    for (int i = 0; i < 9; i++) {
+        const uint8_t *loader = FIELD(const uint8_t *, h, PL_PARTS + 4 * i);
+        if (loader && FIELD(uint32_t, loader, 0x1378) > 1) return 0;
+    }
+    return 1;
 }
 
 static void gear_refresh(int m, const uint8_t *p, int prowler)
@@ -137,11 +154,67 @@ static void gear_refresh(int m, const uint8_t *p, int prowler)
     eq[0x533] = eq[0x553] = 0;
     if (prowler) eq[EQ_WEAPON] = 15;
     const uint8_t *cur = FIELD(uint8_t *, h, PL_EQUIP);   /* 0 when the slot held no valid data (0x26fddc) */
-    if (!cur || !worn_differs(eq, cur)) return;
+    if (!cur) return;
+    uint32_t changed = 0;
+    for (int k = 0; k < 6; k++)   /* entry 6, the talisman, has no model */
+        if (entry_differs(eq, cur, k)) changed |= 1u << k;
+    if (!changed) return;
+    if (!prowler && eq[EQ_WEAPON] == cur[EQ_WEAPON] && parts_idle(h)) {
+        FIELD(uint32_t, h, PL_CHANGED) |= changed;
+        logf("mhgu-de: net gear: member %d's pieces %x change in place", m, changed);
+        return;
+    }
     FN(rebuild_t, 0x27697c)(players, h, eq);
-    logf("mhgu-de: net gear: member %d's hunter rebuilt with the gear just received", m);
+    logf("mhgu-de: net gear: member %d's hunter rebuilt with the gear just received (pieces %x)", m, changed);
+}
+
+/* The sender, its Item Box open: GU's network update (0x225fa0, the net manager's vtable slot 7) sends the player
+ * data a gear change asked for (net+0x1625a, set by the equipment screens through 0x22e474) only in village states 1,
+ * 7 and 8 (0x227434, mask 0x182). The box holds state 0xc (its constructor 0x712584, at 0x7126a8), so the partner got
+ * the change when the box closed. A word patch in that update would keep it, ~7 KB run every frame, in MHGU Recomp's
+ * interpreter; the net manager gets a copy of its vtable instead (as items.c's rGUIMessage) whose slot 7 runs GU's
+ * update, then GU's own send statement (0x227470..0x227480; 0x227d68 ignores r0) in state 0xc. Mid hook at the
+ * constructor 0x2259ac's vptr store 0x2259c4 (r0 = GU's vptr); the destructor 0x225e58 stores GU's again. */
+#define NET_VT       0x1745274u
+#define NET_VT_SLOTS 24
+#define NET_UPDATE   0x225fa0u
+#define NET_RESEND   0x1625a
+#define VIL_ITEM_BOX 0xc
+
+typedef void (*net_update_t)(void *net, uint32_t a1, uint32_t a2, uint32_t a3);
+typedef void (*net_send_t)(void *net, uint32_t reply, int member);
+
+static void net_update(void *net, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+    FN(net_update_t, NET_UPDATE)(net, a1, a2, a3);
+    if (FIELD(uint8_t, net, NET_RESEND) && FIELD(uint32_t, *(uint8_t **)MAIN(VILLAGE), VIL_STATE) == VIL_ITEM_BOX) {
+        FIELD(uint8_t, net, NET_RESEND) = 0;
+        FN(net_send_t, 0x227d68)(net, 0, -1);
+    }
+}
+
+static uint32_t s_net_vt[2 + NET_VT_SLOTS];   /* offset-to-top, RTTI, the slots */
+static int s_net_vt_ok;
+
+int net_new_c(uint32_t *regs)
+{
+    if (s_net_vt_ok && regs[R0] == MAIN(NET_VT)) regs[R0] = (uint32_t)(uintptr_t)&s_net_vt[2];
+    return 0;
 }
 #endif
+
+/* module_init, before the net manager exists (0x3d8f84, game start) */
+void itembox_init(void)
+{
+#ifndef GEAR_REFRESH_OFF
+    const uint32_t *gu = (const uint32_t *)MAIN(NET_VT - 8);
+    for (int k = 0; k < 2 + NET_VT_SLOTS; k++) s_net_vt[k] = gu[k];
+    s_net_vt_ok = s_net_vt[2 + 7] == MAIN(NET_UPDATE);
+    s_net_vt[2 + 7] = (uint32_t)(uintptr_t)net_update;
+    logf("mhgu-de: net manager vtable copy at %x: %s", (uint32_t)(uintptr_t)&s_net_vt[2],
+         s_net_vt_ok ? "ok" : "NOT used (GU's slot 7 is not its update: gear sent when the Item Box closes)");
+#endif
+}
 
 static int gear_received(uint32_t *regs, int prowler)
 {
@@ -165,7 +238,8 @@ int net_gear_recv_ot_c(uint32_t *regs) { return gear_received(regs, 1); }
 /* the send: r1 = 1 asks the partner for theirs back, r2 = the member, -1 all (0x227d68) */
 int net_gear_send_c(uint32_t *regs)
 {
-    logf("mhgu-de: net gear: player data sent (reply asked %u, to member %d)", regs[R1], (int)regs[R2]);
+    logf("mhgu-de: net gear: player data sent (reply asked %u, to member %d, village state %u)", regs[R1],
+         (int)regs[R2], FIELD(uint32_t, *(uint8_t **)MAIN(VILLAGE), VIL_STATE));
     return 0;
 }
 #endif

@@ -747,9 +747,11 @@ if 'EM089_DMG_RECV_DIAG' in os.environ.get('GOG_DEFINES', '').split():   # diagn
 if 'MOTION_GUARD' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: material animation index past its set
     HOOKS += [('motion_guard', 0x88F4A8)]                               # (main.c)
     MID_EXIT['motion_guard'] = 0x88F4D4  # add r7, r7, #1: the update loop's next material, this one not evaluated
-# a member's gear packet in a lobby rebuilds its hunter when the worn gear changed (itembox.c; GEAR_REFRESH_OFF turns
-# the rebuild off, the hooks stay for NET_GEAR_LOG)
+# a member's gear packet in a lobby shows its changed worn gear on its hunter (itembox.c; GEAR_REFRESH_OFF turns that
+# off, the hooks stay for NET_GEAR_LOG)
 HOOKS += [('net_gear_recv', 0x202894), ('net_gear_recv_ot', 0x2036D0)]
+if 'GEAR_REFRESH_OFF' not in os.environ.get('GOG_DEFINES', '').split():
+    HOOKS += [('net_new', 0x2259C4)]   # the net manager's vptr store: a vtable copy that sends from the Item Box (itembox.c)
 if 'NET_GEAR_LOG' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: gear packets in a lobby (itembox.c)
     HOOKS += [('net_gear_send', 0x227D68)]
 if 'TEST_HEAP_LOG' in os.environ.get('GOG_DEFINES', '').split():   # test: the low-water mark of sEquipBox's heap

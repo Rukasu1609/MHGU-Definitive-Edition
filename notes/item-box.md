@@ -180,14 +180,36 @@ the house's full box. C unless marked:
     partner short of leaving (S).
   - GU's in-place rebuild 0x27697c(sPlayer, hunter, equipment) (kill, store, re-create with 0x275a68, copy the state
     0x27c734) handles members (kind 1) but has no network caller (its callers rebuild the local or village hunters).
-  - Built (itembox.c, off with `GEAR_REFRESH_OFF`): hooks on 0x202894 / 0x2036d0. In a lobby (village +0x3d1), when
-    the packet's worn gear (weapon type, bytes 4..0x27 of the 7 entries at +0x18 + 0x2c x k: what travels) differs
-    from the member's slot, 0x27697c rebuilds the member's hunter from it before GU's handler stores it. A partner
-    without the mod still sees the old gear until a map change. Log: `net gear: member m's hunter rebuilt with the
-    gear just received`. Untested in game (S: the kind-1 path of 0x27697c has no vanilla caller).
-  - Logs: `NET_GEAR_LOG` adds a hook on the send (itembox.c) and logs each packet: `net gear: player data sent ...`
-    and `net gear: hunter|Prowler data from member m received (weapon type t)`.
-  - MHGU Recomp: 0x202894 and 0x2036d0 run interpreted (one call per packet).
+  - The box holds the village in state 0xc (its constructor 0x712584 requests it at 0x7126a8; it asks for 0 when
+    it closes, 0x713cec), so GU sends a change made in the box only once the box has closed.
+  - A member's hunter shows new pieces without being re-created: the equipment's set-entry functions mark the
+    wearer's change mask (+0x2480, bit k = worn entry k; 0x2861c4 from 0x26ea6c / 0x26ec58), and the base hunter
+    update uPlayerBase_vt9 0x27b9c8 (each class's slot 9 calls it or its parent's, S) applies the mask (0x2861f0):
+    a piece goes to 0x2899c4 (0x287454, a Prowler's 0x2836e4), which hands the part's model to its part loader
+    (0x2899fc: refused unless the loader is idle, state <= 1 at +0x1378 of the loaders at +0x2384); the loaders
+    (0x288954) request the files (0x27b34c), keep the old model until the new one is loaded and swap it in. A weapon
+    of another type goes to vt+0x160 = 0x27c718 = 0x27697c instead: GU re-creates even its own hunter then. A
+    member's packet is a raw copy (0x274400 -> 0x26e600), so no bit is set. A re-created hunter shows once all
+    its parts are loaded (the maintainer: the member vanishes, then reappears).
+  - Built (itembox.c, off with `GEAR_REFRESH_OFF`):
+    - Receiving: hooks on 0x202894 / 0x2036d0. In a lobby (village +0x3d1), the worn entries 0..5 whose travelling
+      bytes (4..0x27 of the entries at +0x18 + 0x2c x k) differ from the member's slot: with the same weapon type,
+      all part loaders idle and not a Prowler, their bits go in the hunter's change mask and GU swaps the pieces in
+      place; else 0x27697c re-creates the hunter from the packet, before GU's handler stores it. A partner without
+      the mod still sees the old gear until a map change. Logs: `net gear: member m's pieces x change in place`,
+      `net gear: member m's hunter rebuilt with the gear just received (pieces x)`. Rebuild confirmed on
+      Recomp + the Steam Deck's Ryujinx over LDN (2026-12-15: three rebuilds, the new gear shown); the in-place
+      swap is untested.
+    - Sending: the net manager gets a copy of its vtable (as items.c's rGUIMessage; mid hook at the constructor
+      0x2259ac's vptr store 0x2259c4, the destructor 0x225e58 stores GU's again) whose slot 7 runs GU's update
+      0x225fa0, then GU's own send statement (0x227470..0x227480: clear the flag, 0x227d68(net, 0, -1); 0x227d68
+      ignores r0) when the flag is set in state 0xc: a change made in the box goes out at once. A word patch in
+      0x225fa0's state mask (0x227450, 0x182) would have kept that ~7 KB per-frame update in MHGU Recomp's
+      interpreter.
+  - Logs: `NET_GEAR_LOG` adds a hook on the send (itembox.c) and logs each packet: `net gear: player data sent
+    (reply asked r, to member m, village state s)` and `net gear: hunter|Prowler data from member m received
+    (weapon type t)`.
+  - MHGU Recomp: 0x202894, 0x2036d0 (one call per packet) and the constructor 0x2259ac (once) run interpreted.
 - MHGU Recomp: 0x297f24 runs interpreted (one function, on the interact press only).
 
 ## Conflicts with the mod
