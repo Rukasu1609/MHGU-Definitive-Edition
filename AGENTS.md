@@ -17,7 +17,8 @@ Instructions for AI coding assistants working in this repo (Claude Code, Codex, 
 - **IDs in `allocations.toml` never move** once shipped; new IDs only grow. Run `python3 tools/alloc.py` after editing
   it.
 - **Faithful to the source game** (`game` in the package's `package.toml`): don't call a behaviour "4U" or "3U"
-  without tracing it in that game's code (4U: `dump/4u/mh4u.asm`; 3U: `dump/3u/3ds/mh3u.asm`; `tools/dis4u.py [--3u]`).
+  without tracing it in that game's code (4U: `dump/4u/mh4u.asm`; 3U: `dump/3u/3ds/mh3u.asm`, `tools/dis4u.py [--3u]`,
+  and the Wii U version's `dump/3u/wiiu/ghidra`).
   Mark findings as confirmed, strong or guess.
 - **Additions only**: never replace a GU monster, quest or item.
 - Don't silently change shipped output: `python3 tools/release.py` and byte comparisons against the last release

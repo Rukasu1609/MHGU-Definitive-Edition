@@ -1,7 +1,9 @@
 """paths.py : where the inputs live and where a monster's outputs go (one place for every tool).
 
 Each game's dump has its own folder: MH4U dump/4u/ (DUMP_4U: base/*.3ds + update/*.cia = ROM_4U, UPDATE_4U), MH3U
-dump/3u/ (DUMP_3U: the 3DS version in 3ds/, DUMP_3DS: base/*.3ds = ROM_3U), MHGU the GU_* folders below.
+dump/3u/ (DUMP_3U: the 3DS version in 3ds/, DUMP_3DS: base/*.3ds = ROM_3U; the Wii U version in wiiu/, DUMP_WIIU:
+base/ + update/ = the decrypted game and v32 update folders, code/ content/ meta/; RPX_3U = the update's code), MHGU the
+GU_* folders below.
 GU inputs, made from your own MHGU v1.4 by tools/setup.py (each one overridable with the environment variable of the
 same name):
   GU_EXEFS     dump/gu_exefs: Ryujinx, right-click MHGU > Extract Data > ExeFS (main, main.npdm, rtld, sdk, subsdk0)
@@ -33,6 +35,10 @@ UPDATE_4U = (sorted(glob.glob(os.path.join(DUMP_4U, 'update', '*.cia'))) or [os.
 DUMP_3U = os.path.join(DUMP, '3u')
 DUMP_3DS = os.path.join(DUMP_3U, '3ds')
 ROM_3U = (sorted(glob.glob(os.path.join(DUMP_3DS, 'base', '*.3ds'))) or [os.path.join(DUMP_3DS, 'base', 'MH3U.3ds')])[0]
+# the Wii U version: the same game, with larger textures and sounds (notes/3u-formats.md), PowerPC code
+DUMP_WIIU = os.path.join(DUMP_3U, 'wiiu')
+RPX_3U = (sorted(glob.glob(os.path.join(DUMP_WIIU, 'update', 'code', '*.rpx'))) or
+          [os.path.join(DUMP_WIIU, 'update', 'code', 'MH3G_Cafe_EU.rpx')])[0]
 
 GU_EXEFS = os.environ.get('GU_EXEFS', os.path.join(DUMP, 'gu_exefs'))
 GU_ROMFS = os.environ.get('GU_ROMFS', os.path.join(DUMP, 'gu_romfs'))

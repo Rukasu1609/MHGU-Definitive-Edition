@@ -68,6 +68,7 @@ that monster's module code.
 | 4U extracted | `dump/4u/romfs/<lang>/data`, monster arcs `/data/emNNN.arc`, data `/data/em_data.arc` (emd + etd) |
 | 3U ROM | `dump/3u/3ds/base/*.3ds` (EUR, no update exists); extracted RomFS `dump/3u/3ds/romfs/` (`arc/enemy/emNNN.arc`, `arc/stage`, `quest/`, `sound/`); formats vs 4U: `notes/3u-formats.md` |
 | 3U code | `dump/3u/3ds/exefs/mem.bin` (flat from 0x100000), disassembly `dump/3u/3ds/mh3u.asm`; `tools/dis4u.py --3u ADDR [N]`; Ghidra `dump/3u/3ds/ghidra` (no names applied yet) |
+| 3U Wii U | `dump/3u/wiiu/{base,update}/content/nativeCafe/` (the 3DS layout, big-endian files, larger textures and sounds: take a 3U port's assets from here); code `dump/3u/wiiu/mh3u_wiiu.elf` (PowerPC), Ghidra `dump/3u/wiiu/ghidra`; `notes/3u-formats.md` |
 | 4U code | `dump/4u/exefs_v11/mem.bin` (flat from 0x100000), disassembly `dump/4u/mh4u.asm`; `tools/dis4u.py ADDR [N]`, `-f ADDR` (its function-start heuristic is sometimes wrong: walk back to the `push {.., lr}`) |
 | GU code | `dump/gu_main/main.asm` (rg `^ +ADDR:`), `mem.bin` (`tools/setup.py gu_code`), `tools/gulib/asm.py` (asm.u32, asm.INS); `tools/gu.py` (pc-relative resolver) |
 | GU RomFS | `dump/gu_romfs/` (v1.4: Ryujinx Extract Data > RomFS; read through `tools/gulib/romfs.py`) |

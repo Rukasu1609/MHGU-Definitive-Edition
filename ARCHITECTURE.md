@@ -2,8 +2,8 @@
 
 MHGU Definitive Edition (MH4U Port before 2.0.0) adds Monster Hunter 4 Ultimate and Monster Hunter 3 Ultimate monsters
 (with their quests, armor, weapons and skills) to Monster Hunter Generations Ultimate (Switch, v1.4); each package's
-`game` (`package.toml`: "4u" or "3u") says which game it is ported from. Everything is **added**; no GU monster,
-quest or item is replaced.
+`game` (`package.toml`: "4u" or "3u") says which game it is ported from, and it sits in that game's folder
+(`monsters/4u/<name>`, `maps/3u/<map>`...). Everything is **added**; no GU monster, quest or item is replaced.
 Ported so far: Gogmazios, Dalamadur / Shah Dalamadur, Tigerstripe Zamtrios, Stygian Zinogre, Black Gravios, Monoblos,
 Tidal Najarala, Shrouded Nerscylla, Desert Seltas Queen / Desert Seltas, G-rank Crimson Fatalis. In progress: the Magnet
 Spike weapon class from MHF-ZZ.
@@ -68,13 +68,14 @@ module/               Core C module (the shared engine of the port):
 tools/                ~60 Python scripts (shared by every port):
   formats             arc.py arcpack.py tex.py lmt.py (animation) mod.py (model) mrl*.py (materials)
                       sbc.py (collision) xfs.py (GU area data) emc.py (enemy AI bytecode)
-                      sdl.py (scheduler) nso.py ctr.py (reads decrypted 3DS images)
+                      sdl.py (scheduler) nso.py ctr.py (reads decrypted 3DS images) rpx2elf.py (Wii U code -> ELF)
   4U -> GU            mod4u2gu stage4u2gu snd4u2gu wsnd4u2gu efl4u2gu (effects) lcm4u2gu (cameras) walk4u2gu
                       armor4u2gu weapon4u2gu palico4u2gu mapui4u2gu (each *4u2gu.py converts one asset kind)
                       sis.py (stage area info) mrl_build mrl_check mrl_anim (GU material lists from templates)
   sound               snd_bgm.py (BGM -> Opus + STQR) snd_area.py (area sounds)
   4U data readers     quest4u items4u weapons4u gear4u emdata4u notes4u extdata4u (DLC quests)
-  tour4u.py           a map's Harvest Tours from 4U's (maps/<game>/<map>/package.toml [[tour]], allocations.toml [[map]])
+  tour4u.py           a map's Harvest Tours from 4U's (maps/<game>/<map>/package.toml [[tour]], allocations.toml
+                      [[map]])
   board_order.py      each ported quest's place on its star board, from GU's own block order (module/build.py
                       generates port_boards; `show` / `html OUT` preview it)
                       hagi4u (carve tables -> GU carve files) hsum4u (summarise a 4U action handler)
@@ -86,22 +87,22 @@ tools/                ~60 Python scripts (shared by every port):
                       vtable slots to GU's, resolve 4U action dispatchers
   ids / packing       alloc.py portdata.py paths.py (every input / output path, overridable by environment)
   setup               setup.py (makes dump/ from your own dumps, step by step; its 3u_* steps only when the 3U ROM
-                      is there), doctor.py (checks the machine,
-                      inputs and outputs), gu_stage_files.txt (the GU stage files setup.py copies),
+                      or the Wii U update is there; moves an older dump/ into dump/4u/ once), doctor.py (checks the
+                      machine, inputs and outputs), gu_stage_files.txt (the GU stage files setup.py copies),
                       steps.py (the step runner of every monsters/<game>/<name>/build.py: Linux and Windows, no shell)
   gulib/              GU readers vendored from MHGU_Editor: romfs (Ryujinx folder or image), arc, gmd, asm
                       (index of GU main's disassembly), vt, build_assets subset, monster-index.csv; tools put it
                       first on sys.path (paths.GU_PY), so its arc.py shadows tools/arc.py there
   pipeline            release.py (build, check, package, publish), ryutest.sh (isolated Ryujinx test run;
                       maintainer's machine: Hyprland, fixed NSP path)
-monsters/<game>/<name>/      One port each: gogmazios, dalamadur, stygian_zinogre, tigerstripe_zamtrios
+monsters/<game>/<name>/  One port each, in the folder of the game it comes from (4u/: gogmazios, dalamadur...
   build.py              rebuilds every output of this monster from the dumps, step by step (tools/steps.py)
   tools/                monster-specific generators (arc build, quests, gear, action tables)
   module/               the monster's C code (class, actions, shells, effects, stage gimmicks),
                         compiled into subsdk1 with the core
   notes/                study notes, behaviour notes, port checklist, release notes
-maps/<game>/<map>/           One ported arena each: battlequarters (m28), speartip_crag (m29), heavens_mount (m30, with its
-                      Harvest Tours)
+maps/<game>/<map>/    One ported arena each (4u/: battlequarters m28, speartip_crag m29, heavens_mount m30 with its
+                      Harvest Tours, sunken_hollow m31)
 bundles/<name>/       Installer packages with no files, only `requires`: harvest_tours (every map with tours)
   package.toml          kind "map", version, folder (= the monsters' stage_alias), [stage] (compiled into the core)
   build.py, tools/      its alias stage arcs, map UI, map_com, area streams (tools/steps.py)
@@ -139,25 +140,30 @@ Other root files: `README.md` (users), `LICENSE` (GPL-3.0-or-later), `opencode.j
 
 ### dump/ in detail
 
-Everything a converter or study tool reads or writes. Paths are fixed (`tools/paths.py: DUMP`). You provide the raw
+Everything a converter or study tool reads or writes. Paths are fixed (`tools/paths.py: DUMP`); each game's files
+sit in its own folder (`4u/`, `3u/` with the 3DS version in `3u/3ds/` and the Wii U version in `3u/wiiu/`, GU's in
+`gu_*`), the build outputs and cross-game tables at the top. You provide the raw
 inputs; `tools/setup.py` makes the rest a build needs (marked [setup]); the converters extract what else they need
 when it is missing; the code-study files are the maintainer's and only matter when porting a new monster.
 
 ```
 Raw inputs (from your own consoles / games)
-  base/                 MH4U (EUR) decrypted .3ds ROM          (read by tools/ctr.py)
-  update/               MH4U v1.1 update, decrypted .cia
-  extdata_4u/           optional: 4U DLC / event quest extdata (decrypted by tools/extdata4u.py)
-  3u/base/              MH3U (EUR) decrypted .3ds ROM (no update exists; optional until a 3U port ships)
+  4u/base/              MH4U (EUR) decrypted .3ds ROM          (read by tools/ctr.py)
+  4u/update/            MH4U v1.1 update, decrypted .cia
+  4u/extdata_4u/        optional: 4U DLC / event quest extdata (decrypted by tools/extdata4u.py)
+  3u/3ds/base/          MH3U (EUR) decrypted .3ds ROM (no update exists; optional until a 3U port ships)
+  3u/wiiu/base/ update/ MH3U Wii U (EUR) game and v32 update, decrypted folders code/ content/ meta/ (optional;
+                        the larger textures and sounds 3U ports take, notes/3u-formats.md)
   3u/extdata/           optional: 3U event quest extdata, decrypted (quest1..4; notes/3u-formats.md)
   gu_exefs/             MHGU v1.4 ExeFS (Ryujinx Extract Data, update 1.4 selected): main, main.npdm, rtld, sdk
   gu_romfs/             MHGU v1.4 RomFS (Ryujinx Extract Data, update 1.4 selected): nativeNX/... (12 GB)
 
 Made by tools/setup.py (also needed by a build)
-  exefs_v11/            4U v1.1 code.bin, exheader.bin, mem.bin (flat from 0x100000)   [setup 4u_exefs]
-  romfs/                4U RomFS (data, sound, per-language text...)        [setup 4u_romfs]
-  mh4u_v11.elf mh4u.asm(.idx)  4U code as ELF, disassembly (+ dis4u.py index)   [setup 4u_asm]
-  m19_unpacked/         4U Battlequarters arcs unpacked (arcpack layout)       [setup 4u_m19]
+  4u/exefs_v11/         4U v1.1 code.bin, exheader.bin, mem.bin (flat from 0x100000)   [setup 4u_exefs]
+  4u/romfs/             4U RomFS (data, sound, per-language text...)        [setup 4u_romfs]
+  4u/mh4u_v11.elf mh4u.asm(.idx)  4U code as ELF, disassembly (+ dis4u.py index)   [setup 4u_asm]
+  4u/m19_unpacked/      4U Battlequarters arcs unpacked (arcpack layout)       [setup 4u_m19]
+                        (4u/m02_unpacked, m05_unpacked, m08_unpacked, q4u_m19: unpacked by the tools needing them)
   gu_main/              GU main: mem.bin (flat), main32.elf, main.asm, asm caches; dti.pkl (maintainer's, optional:
                         the gu_class donor check of module/build.py)          [setup gu_code]
                         img_reloc.pkl: main relocated at 0x10000000 (vt.py, asm.starts())  [setup gu_reloc]
@@ -166,9 +172,10 @@ Made by tools/setup.py (also needed by a build)
   gu_stage/             GU stage files (tools/gu_stage_files.txt) + unpacked arcs   [setup gu_stage]
   gear_src/{armor,weapons}/4u + out/*.pkl   4U gear arcs + material template indexes   [setup gear]
   converted/em089/      Gogmazios dtbase / dttune (dt_convert.py, unicorn)     [setup dt_em089]
-  3u/exefs/             3U code.bin, exheader.bin, mem.bin (flat from 0x100000)   [setup 3u_exefs]
-  3u/romfs/             3U RomFS (arc/enemy, arc/stage, quest, sound...; notes/3u-formats.md)   [setup 3u_romfs]
-  3u/mh3u.elf mh3u.asm(.idx)  3U code as ELF, disassembly (+ dis4u.py --3u index)   [setup 3u_asm]
+  3u/3ds/exefs/         3U code.bin, exheader.bin, mem.bin (flat from 0x100000)   [setup 3u_exefs]
+  3u/3ds/romfs/         3U RomFS (arc/enemy, arc/stage, quest, sound...; notes/3u-formats.md)   [setup 3u_romfs]
+  3u/3ds/mh3u.elf mh3u.asm(.idx)  3U code as ELF, disassembly (+ dis4u.py --3u index)   [setup 3u_asm]
+  3u/wiiu/mh3u_wiiu.elf the Wii U v32 code as a plain PowerPC ELF (tools/rpx2elf.py)   [setup 3u_wiiu_elf]
 
 Maintainer's extra GU study files (not needed to build)
   gu/                   other MHGU pieces: player/ and resident/ arcs, rtld, sample EMC
@@ -177,8 +184,9 @@ Maintainer's extra GU study files (not needed to build)
   gear_src/ (rest)      armor / weapon conversion work (4uall, gu, png, scripts...)
 
 Code study (reverse engineering)
-  mh4u_ghidra/          headless Ghidra project of 4U (functions.tsv, fstarts.txt)
-  3u/ghidra/            headless Ghidra project of 3U (tools/ghidra_names.py project; no names applied yet)
+  4u/mh4u_ghidra/       headless Ghidra project of 4U (functions.tsv, fstarts.txt)
+  3u/3ds/ghidra/ 3u/wiiu/ghidra/  headless Ghidra projects of 3U, 3DS (ARM) and Wii U (PowerPC) code
+                        (tools/ghidra_names.py project; no names applied yet)
   gu/ghidra/ gu/decomp/ headless Ghidra project of MHGU main + decompiled C output
   mhf/ghidra/ mhf/decomp/  same for the MHF game DLL
   apimap*.pkl apimap_match.txt apimap_table.md apialign*.txt monster_fn_pairs.pkl
@@ -240,8 +248,8 @@ release builds use none of the test switches.
 2. **Assets**: convert models, textures, animations, collision, effects, sounds into GU arcs.
 3. **Register**: add the class to the relocated registry (`module/port.c`), name, icon, save slot (a new monster:
    `save = "lease"`, `module/save.c`).
-4. **Behaviour**: reimplement the 4U AI / actions / shells in C under `monsters/<game>/<name>/module/`, mapping 4U engine
-   calls to GU's (`tools/apimap*`).
+4. **Behaviour**: reimplement the 4U AI / actions / shells in C under `monsters/<game>/<name>/module/`, mapping 4U
+   engine calls to GU's (`tools/apimap*`).
 5. **Content**: quests (at the rank matching 4U), arena / stage, music, items, armor, weapons, skills, Hunter's
    Notes, drops, gathering.
 6. **Test** in Ryujinx (`GOG_MOD_ROOT=~/.config/Ryujinx/mods python3 module/build.py install`), read the logs,

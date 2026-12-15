@@ -46,7 +46,7 @@ goes in **AI notes**, the form's last field ([Human note and AI notes](#human-no
     PATH (Windows search: "Edit the system environment variables" > Environment Variables > Path > New). Run the
     commands below in a normal PowerShell, not in the MSYS2 terminal.
 - About **30 GB** of free disk: about 12 GB for the GU RomFS, 3 GB for the 4U ROM, 4 GB for the 3U ROM and its
-  RomFS, and room for the converted files.
+  RomFS, and room for the converted files; 6 GB more for the optional Wii U 3U.
 - [Ryujinx](https://ryujinx.app) with your own keys and your own MHGU, to extract the game files and to test.
 
 `python3 tools/doctor.py` (Windows: `python tools/doctor.py`) checks all of this, and prints the fix for anything
@@ -65,9 +65,11 @@ Everything comes from games you own. The tools check versions by SHA-256 (`tools
 | *(optional)* 4U DLC extdata | `dump/4u/extdata_4u/` | Your 3DS extdata. Only the event-quest builders use it. |
 | *(optional)* 3U DLC extdata | `dump/3u/extdata/` | Your 3DS extdata of MH3U (Checkpoint): `quest1`..`quest4` hold the downloaded event quests. |
 | *(optional for now)* MH3U **EUR**, decrypted `.3ds` | `dump/3u/3ds/base/` | GodMode9, as MH4U (3U never got an update). Needed once a 3U monster ships; until then `doctor.py` only warns. |
+| *(optional for now)* MH3U **Wii U EUR** game and **v32 update**, decrypted | `dump/3u/wiiu/base/`, `dump/3u/wiiu/update/` | [dumpling](https://github.com/emiyl/dumpling) on your Wii U: the game's and the update's `code/ content/ meta/` folders. 3U ports take their textures and sounds from it (larger than the 3DS ones). |
 
-Only the EUR 4U and 3U are supported: the tools read fixed code addresses of EUR 4U v1.1 and EUR 3U. Both MHGU
-extractions must be **v1.4**, the version the mod targets (`doctor.py` tells you if the update was not applied).
+Only the EUR 4U and 3U are supported: the tools read fixed code addresses of EUR 4U v1.1, EUR 3U and the EUR Wii U
+3U v32. Both MHGU extractions must be **v1.4**, the version the mod targets (`doctor.py` tells you if the update was
+not applied).
 
 Your keys come from your own Switch (Lockpick_RCM) and live in Ryujinx's `system/` folder. Never copy them into the
 repo.
@@ -111,9 +113,9 @@ isolated test setup (`tools/ryutest.sh`, Linux only).
 
 A monster's `build.py` runs its steps in order, one line each, with the step's own output in
 `dump/build_logs/<monster>/<step>.log`. `build.py STEP ...` re-runs only those steps; `build.py --list` lists them.
-A ported arena is a map package of its own (`maps/<game>/<map>/build.py`, same runner): build the map a monster `requires`
-(its `package.toml`) too; `module/build.py install` installs the required maps with the monster. A new arena = a new
-map package (`notes/porting-guide.md`, Phase 5).
+A ported arena is a map package of its own (`maps/<game>/<map>/build.py`, same runner): build the map a monster
+`requires` (its `package.toml`) too; `module/build.py install` installs the required maps with the monster. A new
+arena = a new map package (`notes/porting-guide.md`, Phase 5).
 
 Feature and test switches are C `#ifdef`s: `GOG_DEFINES="NAME1 NAME2" python3 module/build.py` (PowerShell:
 `$env:GOG_DEFINES = "NAME1 NAME2"` first). Release builds use none. `python3 tools/release.py all` builds and packages a
@@ -141,22 +143,24 @@ It reads the releases of this repository (its own files and the mod's zip in eac
 
 ## Ghidra projects (optional)
 
-To read 4U, 3U and GU code as C, `tools/ghidra_names.py` builds headless [Ghidra](https://ghidra-sre.org) projects
-of the games' code (after `tools/setup.py`) and puts every name the repo knows into them. It needs Ghidra 12.1 or newer
+To read 4U, 3U (3DS and Wii U) and GU code as C, `tools/ghidra_names.py` builds headless
+[Ghidra](https://ghidra-sre.org) projects of the games' code (after `tools/setup.py`) and puts every name the repo
+knows into them. It needs Ghidra 12.1 or newer
 and the JDK Ghidra asks for: `ghidra-analyzeHeadless` on PATH (NixOS), otherwise set `GHIDRA_HEADLESS` to Ghidra's
 `support/analyzeHeadless` (Windows: `support\analyzeHeadless.bat`).
 
 ```sh
-python3 tools/ghidra_names.py project   # once: dump/gu/ghidra, dump/4u/mh4u_ghidra, dump/3u/3ds/ghidra (about 40 minutes)
+python3 tools/ghidra_names.py project   # once: GU, 4U, 3U 3DS and Wii U projects (about 50 minutes)
 python3 tools/match4u.py build          # optional: the 4U <-> GU function pairs apply puts in (about a minute)
 python3 tools/ghidra_names.py apply     # after new names land in the code or notes (about a minute)
 ```
 
 - `project` seeds the function starts Ghidra's auto-analysis misses in these stripped C++ binaries (vtable and
   table-only functions): GU from `tools/gulib` (`asm.starts()`) plus the functions only a jump table reaches
-  (`tools/sym.py` table_only_starts), 4U and 3U from every `push {.., lr}` of `dump/4u/mh4u.asm` / `dump/3u/3ds/mh3u.asm`.
-  That gives about 71,000 GU, 33,000 4U and 26,000 3U functions, against about 40,000 and 26,000 (GU, 4U) without
-  seeds. The 3U project gets no names yet: `apply` covers GU and 4U. `apply` adds the jump-table ones to an
+  (`tools/sym.py` table_only_starts), 4U and 3U from every `push {.., lr}` of `dump/4u/mh4u.asm` /
+  `dump/3u/3ds/mh3u.asm`, the Wii U 3U from every `stwu r1,-n(r1)` prologue of `dump/3u/wiiu/mh3u_wiiu.elf`. That
+  gives about 71,000 GU, 33,000 4U, 26,000 3U and 72,000 Wii U 3U functions, against about 40,000 and 26,000 (GU,
+  4U) without seeds. The 3U projects get no names yet: `apply` covers GU and 4U. `apply` adds the jump-table ones to an
   older project too.
 - `apply` names what is confirmed: the `FN(...)` / `MAIN(...)` defines of `module/game.h` not marked S / W / guess,
   other files' defines rated (C) on their line, their 4U counterparts where `notes/api-map.md` rates the pair C, and

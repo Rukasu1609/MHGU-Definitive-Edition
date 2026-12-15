@@ -25,6 +25,10 @@ INPUTS = [
     ('dump/4u/update/*.cia', None, 'MH4U v1.1 update (EUR), decrypted', 'dump it with GodMode9 into dump/4u/update/'),
     ('dump/3u/3ds/base/*.3ds', None, 'MH3U (EUR) ROM, decrypted', 'dump your cartridge / eShop copy with GodMode9 into '
      'dump/3u/3ds/base/'),
+    ('dump/3u/wiiu/base/content/nativeCafe/arc/enemy/em001.arc', None, 'MH3U Wii U (EUR) game, decrypted',
+     'dump the disc / eShop game with dumpling: its code/ content/ meta/ folders into dump/3u/wiiu/base/'),
+    ('dump/3u/wiiu/update/code/*.rpx', '1c68d681a1e75914092e9c40b52313b1aa4a5421e291c3c70fe6e64f0e9f2eda',
+     'MH3U Wii U v32 update (EUR), decrypted', 'dump the v32 update with dumpling into dump/3u/wiiu/update/'),
     (paths.GU_EXEFS + '/main', 'b3935415499549adaf4c0e89822831daa175cfd456a7990791c79be3997645ef', 'MHGU v1.4 ExeFS',
      'Ryujinx: right-click MHGU > Manage Title Updates > 1.4.0, then Extract Data > ExeFS into dump/gu_exefs'),
     (paths.GU_ROMFS + '/nativeNX/loc/arc/quest/gq.arc', '5d28425a975459e62630d32685d5e5bc84d4798180e282d3a5110d1a5bafe95a',

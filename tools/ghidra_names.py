@@ -2,7 +2,8 @@
 
   ghidra_names.py project [ROOT]  create the missing projects (import, function-start seeds, auto-analysis; ROOT
                                   replaces dump/ for a trial copy), MH3U's (dump/3u/3ds/ghidra) too when its ELF exists
-                                  (tools/setup.py 3u_asm); no names are applied to it yet
+                                  (tools/setup.py 3u_asm) and the Wii U one's (dump/3u/wiiu/ghidra, 3u_wiiu_elf);
+                                  no names are applied to them yet
   ghidra_names.py collect         write dump/ghidra_names/{gu,mh4u}.tsv + report.txt (nothing applied)
   ghidra_names.py apply [ROOT]    collect, then apply both lists with tools/ghidra/ApplyNames.java (in place; ROOT as
                                   for project), then tools/ghidra_types.py's structures
@@ -38,7 +39,7 @@ ApplyNames.java renames only functions with Ghidra's own names (FUN_..., analysi
 constructor Ghidra missed becomes a function (a vtable slot and a tail-called constructor start one). Every skip
 is reported.
 """
-import collections, os, re, subprocess, sys
+import collections, os, re, struct, subprocess, sys
 
 import numpy as np
 
@@ -437,7 +438,8 @@ def collect():
 #     tag: (project dir under dump/, project name, program = ELF under dump/)
 PROJECTS = {'gu': (os.path.join('gu', 'ghidra'), 'gu', os.path.join('gu_main', 'main32.elf')),
             'mh4u': (os.path.join('4u', 'mh4u_ghidra'), 'mh4u', os.path.join('4u', 'mh4u_v11.elf')),
-            'mh3u': (os.path.join('3u', '3ds', 'ghidra'), 'mh3u', os.path.join('3u', '3ds', 'mh3u.elf'))}
+            'mh3u': (os.path.join('3u', '3ds', 'ghidra'), 'mh3u', os.path.join('3u', '3ds', 'mh3u.elf')),
+            'mh3u_wiiu': (os.path.join('3u', 'wiiu', 'ghidra'), 'mh3u_wiiu', os.path.join('3u', 'wiiu', 'mh3u_wiiu.elf'))}
 
 
 def headless(tag, step, args):
@@ -453,6 +455,13 @@ def seeds(tag):
     if tag == 'gu':
         import sym  # here: sym imports this module
         return sorted(set(g.asm.starts()) | set(sym.table_only_starts()))
+    if tag == 'mh3u_wiiu':     # PowerPC: stwu r1,-n(r1), or the mflr r0 right before it
+        elf = open(os.path.join(paths.DUMP, *PROJECTS[tag][2].split(os.sep)), 'rb').read()
+        shoff = struct.unpack_from('>I', elf, 0x20)[0]
+        addr, off, size = struct.unpack_from('>III', elf, shoff + 40 * 2 + 12)   # section 2: .text (tools/rpx2elf.py)
+        w = struct.unpack_from('>%dI' % (size // 4), elf, off)
+        return [addr + 4 * (i - (w[i - 1] == 0x7C0802A6)) for i in range(1, len(w))
+                if w[i] >> 16 == 0x9421 and w[i] & 0x8000]
     push = re.compile(r'^ +([0-9a-f]+):\s+(?:push|stmdb\s+sp!,)\s+\{([^}]*)\}')
     asm = os.path.join(paths.DUMP, *{'mh4u': ('4u', 'mh4u.asm'), 'mh3u': ('3u', '3ds', 'mh3u.asm')}[tag])
     return sorted({int(m.group(1), 16) for l in open(asm, errors='replace')
@@ -466,13 +475,15 @@ def project(root):
         pdir = os.path.join(root, pdir)
         if os.path.exists(os.path.join(pdir, name + '.gpr')):
             print('%s: %s exists' % (tag, pdir)); continue
-        if tag == 'mh3u' and not os.path.exists(os.path.join(paths.DUMP, elf)):
-            print('mh3u: no %s (tools/setup.py 3u_asm), skipped' % elf); continue
+        if tag.startswith('mh3u') and not os.path.exists(os.path.join(paths.DUMP, elf)):
+            print('%s: no %s (tools/setup.py 3u_asm / 3u_wiiu_elf), skipped' % (tag, elf)); continue
         os.makedirs(pdir, exist_ok=True)
         tsv = os.path.join(OUT, tag + '.seeds.tsv')
         with open(tsv, 'w', encoding='utf-8') as f:
             f.writelines('entry\t%#x\t-\tseed\n' % a for a in seeds(tag))
-        headless(tag, 'project', [pdir, name, '-import', os.path.join(paths.DUMP, elf), '-scriptPath',
+        # Ghidra's own pick for a Wii U ELF is e500, whose SPE replaces the FPU the Wii U's CPU has
+        lang = ['-processor', 'PowerPC:BE:32:default', '-cspec', 'default'] if tag == 'mh3u_wiiu' else []
+        headless(tag, 'project', [pdir, name, '-import', os.path.join(paths.DUMP, elf), *lang, '-scriptPath',
                        os.path.join(ROOT, 'tools', 'ghidra'), '-preScript', 'ApplyNames.java', tsv,
                        os.path.join(OUT, tag + '.seeds.applied.txt')])
         print('%s: %s' % (tag, open(os.path.join(OUT, tag + '.seeds.applied.txt'), encoding='utf-8').readline().strip()))

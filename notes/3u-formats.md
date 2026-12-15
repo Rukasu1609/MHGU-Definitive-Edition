@@ -11,7 +11,7 @@ What a 3U port starts from. Every line is marked: (C) confirmed on the EUR ROM, 
 - (C) Ghidra: `dump/3u/3ds/ghidra` (project `mh3u`, program `mh3u.elf`), seeded with the 19,835 `push {.., lr}` of
   `mh3u.asm` (`tools/ghidra_names.py project`, 558 s): 25,873 functions. No names or types are applied to it yet.
   The analysis logs 1,371 "function body repair failed due to overlap" errors (4U's: none): some 3U seeds start
-  inside another function, so a seed is not always a function start there. The MCP server rea-3u reads it.
+  inside another function, so a seed is not always a function start there. The MCP server rea-3u-3ds reads it.
 
 ## RomFS layout (6,141 files, `dump/3u/3ds/romfs/`)
 - (C) Not 4U's `data/` + `loc/` split: `arc/enemy/emNNN.arc` (em001..em085), `arc/stage`, `arc/player` (2,061),
@@ -40,6 +40,41 @@ What a 3U port starts from. Every line is marked: (C) confirmed on the EUR ROM, 
 - (S) The model, material and texture converters (`tools/mod4u2gu.py`, `mrl*.py`, `tex.py`) take 3U files with
   little change: same versions. Untried.
 - (G) LMT 66 against 67 is a small step; EFL, EMC and MSS need their own readers.
+
+## The Wii U version (`dump/3u/wiiu/`)
+- (C) MH3U Wii U EUR, decrypted folders (`code/ content/ meta/`, as dumpling writes them): the game in `base/`, the
+  v32 update in `update/` (its code, 25 `arc/ID` text arcs, 4 `arc/sound/se` arcs, the Japanese keyboard dictionary;
+  every other file comes from `base/`). `nativeCafe/` has the 3DS RomFS layout: the same 85 `arc/enemy` arcs, the
+  same entry names and types (em001: 78 entries in both).
+- (C) Larger assets, same models (em001 against the 3DS em001; Rathian):
+
+  | | 3DS | Wii U |
+  |---|---|---|
+  | body texture `em001_BM` | 512x512 | 2048x1024, 12 mips |
+  | normal map `em001_NM_MIRROR` | 512x512 | 1024x1024 |
+  | effect textures | 32x32 .. 256x256 | twice as wide and high |
+  | textures of the arc, decompressed | 0.88 MB | 5.0 MB |
+  | models (MOD), decompressed | 303 KB | 307 KB |
+  | `sound/` | 536 MB, `.mca` | 1.8 GB, `.dspw` |
+  | `arc/stage` | 145 MB | 428 MB |
+
+- (C) Every file is big-endian: the ARC magic reads `\0CRA`, its entry table and the files inside are byte-swapped
+  (TEX: `\0XET`, its header words the 3DS bit fields in big-endian order). MOD is version 230 and LMT 67 there
+  (4U's LMT version); EAN, EFL, EMC and the other versions sit at another offset and are not compared yet.
+- (S) The textures are in the Wii U's tiled (GX2) layout: they need an untiler before `tools/tex.py` can convert
+  them. No big-endian reader or untiler is written yet: they come with the first 3U port.
+- (C) Code: `update/code/MH3G_Cafe_EU.rpx` (v32), a PowerPC ELF with zlib-compressed sections, linked at 0x02000000
+  (text, 0x11962fc bytes) and 0x10000000 (rodata, data); only the calls and data reads of the system libraries are
+  left to the loader (7,189 calls, 14 data imports). `tools/rpx2elf.py` (`tools/setup.py 3u_wiiu_elf`) inflates it
+  into `dump/3u/wiiu/mh3u_wiiu.elf` and points each imported call at a stub named after the function
+  (`OSGetCurrentThread`, `GX2...`): 600 of them. No game function names (628 symbols, all imports).
+- (C) Ghidra: `dump/3u/wiiu/ghidra` (project `mh3u_wiiu`), language `PowerPC:BE:32:default` (Ghidra's own pick,
+  e500, has no FPU), seeded with every `stwu r1,-n(r1)` (or the `mflr r0` just before it): 50,270 seeds, 71,921
+  functions after the auto-analysis (about 7 minutes, no error in the log). The MCP server rea-3u-wii reads it;
+  rea-3u-3ds reads the 3DS project.
+- (S) Ghidra has no Gekko / Broadway / Espresso language: the paired-single instructions (`psq_l`, `ps_*`) decode
+  as bad data, so a function using them is cut there. Trace a behaviour in the 3DS code first; use the Wii U code to
+  confirm it on the version the assets come from.
 
 ## Event (DLC) quests
 - (C) A 3U save (`system`, `user1`, `user2`) is plain and holds no quest file: downloaded quests live in extdata.

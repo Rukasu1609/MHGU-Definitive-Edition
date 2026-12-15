@@ -12,6 +12,8 @@ Your inputs (never commit them):
   dump/4u/extdata_4u/     optional, 4U DLC quests: your 3DS extdata (tools/extdata4u.py)
   dump/3u/3ds/base/*.3ds   MH3U (EUR), decrypted (GodMode9, as MH4U; no update exists). Optional until a 3U port ships:
                        the 3u_* steps are skipped without it
+  dump/3u/wiiu/{base,update}/   MH3U Wii U (EUR) game and v32 update, decrypted folders (dumpling: code/ content/
+                       meta/). Optional too: 3u_wiiu_elf is skipped without the update's .rpx
 Every other dump/ file a build needs is either made here or extracted by the tool that needs it.
 """
 import json, os, pickle, shutil, struct, subprocess, sys
@@ -81,6 +83,10 @@ def s_3u_asm():
     tool('mkelf3ds.py', os.path.join(paths.DUMP_3DS, 'exefs'), os.path.join(paths.DUMP_3DS, 'mh3u.elf'))
     objdump('dump/3u/3ds/mh3u.elf', os.path.join(paths.DUMP_3DS, 'mh3u.asm'), '--triple=armv6k-none-eabi', '--mattr=+vfp2',
             cwd=ROOT)
+
+
+def s_3u_wiiu_elf():
+    tool('rpx2elf.py', paths.RPX_3U, os.path.join(paths.DUMP_WIIU, 'mh3u_wiiu.elf'))
 
 
 def s_4u_m19():
@@ -249,6 +255,7 @@ STEPS = [
                   ('dump/3u/3ds/exefs/mem.bin', None, 'MH3U code, flat')], s_3u_exefs),
     ('3u_romfs', [('dump/3u/3ds/romfs/arc/enemy/em001.arc', None, 'MH3U RomFS')], s_3u_romfs),
     ('3u_asm', [('dump/3u/3ds/mh3u.elf', None, 'MH3U code ELF'), ('dump/3u/3ds/mh3u.asm', None, 'MH3U disassembly')], s_3u_asm),
+    ('3u_wiiu_elf', [('dump/3u/wiiu/mh3u_wiiu.elf', None, 'MH3U Wii U code ELF')], s_3u_wiiu_elf),
     ('4u_m19', [('dump/4u/m19_unpacked/%s/_order.txt' % a, None, '4U stage arc %s, unpacked' % a) for a in M19_ARCS],
      s_4u_m19),
     ('gu_code', [('dump/gu_main/mem.bin', '24c208c395c65727b21b5fa91af8381396e70cf421b0fcfee0345d8743298110',
@@ -294,7 +301,9 @@ def main():
         if want and name not in want: continue
         if not force and all(os.path.exists(os.path.join(ROOT, p)) for p, _, _ in outs):
             print('[%s] up to date' % name); continue
-        if name.startswith('3u_') and not os.path.exists(paths.ROM_3U):
+        if name == '3u_wiiu_elf' and not os.path.exists(paths.RPX_3U):
+            print('[%s] skipped: no MH3U Wii U update in dump/3u/wiiu/update/ (optional)' % name); continue
+        if name.startswith('3u_') and name != '3u_wiiu_elf' and not os.path.exists(paths.ROM_3U):
             print('[%s] skipped: no MH3U ROM in dump/3u/3ds/base/ (optional until a 3U port ships)' % name); continue
         print('[%s] ...' % name, flush=True)
         fn()
