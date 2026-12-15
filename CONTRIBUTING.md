@@ -258,7 +258,7 @@ The PR template has this list too:
   a Switch: a read of a null or unmapped address gives 0 there, and a bad write is dropped. If you can't test on
   both, say which one you used.
 - [ ] MHGU Recomp's `log.txt` has no `[forge] [WARN]` line naming `subsdk1`. The Recomp logs each such bad access by
-  the mod's code there, even though the mod is no Forge plugin.
+  the mod's code there, even though the mod is no Forge plugin; `python3 tools/logreport.py` lists them.
 - [ ] Notes and docs updated: `monsters/<game>/<name>/notes/`, `ARCHITECTURE.md`, `CONTRIBUTING.md` if the setup
   changed.
 

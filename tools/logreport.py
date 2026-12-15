@@ -1,15 +1,20 @@
-"""logreport.py : summary of a Ryujinx log of any port's test session, so the tester only has to play and close.
+"""logreport.py : summary of a Ryujinx or MHGU Recomp log of any port's test session, so the tester only has to play
+and close.
 
-usage: python3 tools/logreport.py [LOG] [--port PREFIX]    (default: the newest ~/.config/Ryujinx/Logs/*.log)
+usage: python3 tools/logreport.py [LOG] [--port PREFIX]
+       (default: the newer of the newest ~/.config/Ryujinx/Logs/*.log and ~/.local/share/MHGURecomp/log.txt)
 
-The mod's lines come through `KernelSvc OutputDebugString: <prefix>: ...`. The prefixes and the action-start formats
+The mod's lines come through `KernelSvc OutputDebugString: <prefix>: ...` (Ryujinx) or `[guest] <prefix>: ...`
+(MHGU Recomp). The prefixes and the action-start formats
 are read from the source (logf("<prefix>: ...") in module/ and monsters/*/*/module/, struct port_bgm's first field), so
 a log of an older build can hold prefixes or formats the source no longer has: those prefixes are listed with their
 counts, and --port PREFIX summarizes any prefix (its action starts only where the current formats match).
 Reports: session end (the last line's time), the crash block (raw lines from the first Unhandled exception /
-InvalidAccessHandler), the top |E| errors (gogreport's NOISE left out), the installed cheats (the maintainer's cheats
-can fake bugs), the core (mhgu-de:) lines by first word (two when it is an em tag) with its key lines (data, installs,
-quests, spawns, errors) and the file IDs served per monster (tzreport's check), then per port prefix: lines by first word,
+InvalidAccessHandler; the Recomp's FATAL), the top |E| errors (gogreport's NOISE left out), the installed cheats (the
+maintainer's cheats can fake bugs), the Recomp's `[forge] [WARN]` lines by module (its bad memory accesses: a read of
+a null or unmapped address gives 0 there but crashes an emulator or a Switch; the mod's code is `subsdk1`), the core
+(mhgu-de:) lines by first word (two when it is an em tag) with its key lines (data, installs, quests, spawns, errors)
+and the file IDs served per monster (tzreport's check), then per port prefix: lines by first word,
 action starts per monster (a start format names the monster in up to two words, then `action C/N`, and logs a motion),
 `motion ffff` lines (absent motion, porting guide), and the longest gaps between one monster's consecutive action
 starts inside one quest (quest_prep quest to the next): frozen-AI candidates only, as a sleep, a long action or a
@@ -23,11 +28,14 @@ sys.path.insert(0, os.path.join(paths.monster('gogmazios'), 'tools'))
 from gogreport import NOISE  # noqa: E402
 
 LOGS = os.path.join(os.path.expanduser('~'), '.config', 'Ryujinx', 'Logs', '*.log')
+RECOMP_LOG = os.path.join(os.path.expanduser('~'), '.local', 'share', 'MHGURecomp', 'log.txt')
 CORE = 'mhgu-de'
-DEBUG = 'KernelSvc OutputDebugString: '
-CRASH = ('Unhandled exception', 'InvalidAccessHandler')
+DEBUG = ('KernelSvc OutputDebugString: ', '[guest] ')        # Ryujinx, MHGU Recomp
+CRASH = ('Unhandled exception', 'InvalidAccessHandler', 'FATAL')
 CRASH_LINES = 40
-TS = re.compile(r'^(\d+):(\d\d):(\d\d(?:\.\d+)?) ')
+FORGE_WARN = '[forge] [WARN] '
+MOD_MODULE = 'subsdk1'                                       # the name the Recomp gives the mod's code
+TS = re.compile(r'^\[?(\d+):(\d\d):(\d\d(?:\.\d+)?)\]? ')
 LOGF = re.compile(r'\blogf\(\s*"((?:[^"\\]|\\.)*)"')
 BGM = re.compile(r'struct port_bgm\s+\w+\s*=\s*\{\s*"([^"]+)"')
 PLACEHOLDER = {'%s': r'\S+', '%x': '[0-9a-f]+', '%u': r'\d+', '%d': r'-?\d+'}
@@ -73,26 +81,29 @@ def counts(c, n=15):
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Summary of a Ryujinx log of a port test session.')
-    ap.add_argument('log', nargs='?', help='the log (default: the newest in ~/.config/Ryujinx/Logs)')
+    ap = argparse.ArgumentParser(description='Summary of a Ryujinx or MHGU Recomp log of a port test session.')
+    ap.add_argument('log', nargs='?', help='the log (default: the newer of the newest in ~/.config/Ryujinx/Logs and '
+                                           'MHGU Recomp\'s log.txt)')
     ap.add_argument('--port', help='only this prefix (any prefix, also one the source no longer logs)')
     a = ap.parse_args()
-    path = a.log or max(glob.glob(LOGS), key=os.path.getmtime, default=None)
+    path = a.log or max(glob.glob(LOGS) + glob.glob(RECOMP_LOG), key=os.path.getmtime, default=None)
     if not path or not os.path.isfile(path): sys.exit('logreport: no log %s' % (path or LOGS))
     lines = open(path, encoding='utf-8', errors='replace').read().splitlines()
     prefixes, starts = source_formats()
 
     dbg = []   # (line index, seconds, timestamp text, prefix, body)
     for i, l in enumerate(lines):
-        k = l.find(DEBUG)
-        m = re.match(r'([A-Za-z0-9_-]+): (.*)', l[k + len(DEBUG):]) if k >= 0 else None
-        if m: dbg.append((i, seconds(l), l[:12], m.group(1), m.group(2)))
+        k, mark = next(((l.find(d), d) for d in DEBUG if d in l), (-1, ''))
+        m = re.match(r'([A-Za-z0-9_-]+): (.*)', l[k + len(mark):]) if k >= 0 else None
+        t = TS.match(l)
+        if m: dbg.append((i, seconds(l), t.group(0).strip('[] ') if t else l[:12], m.group(1), m.group(2)))
     by = collections.defaultdict(list)
     for d in dbg: by[d[3]].append(d)
 
     print('log:', path)
     end = next((l for l in reversed(lines) if TS.match(l)), '')
-    print('session end %s (the last line), %d lines, %d debug lines with a prefix' % (end[:12] or '?', len(lines), len(dbg)))
+    print('session end %s (the last line), %d lines, %d debug lines with a prefix' % (
+        TS.match(end).group(0).strip('[] ') if end else '?', len(lines), len(dbg)))
     crash = [i for i, l in enumerate(lines) if any(c in l for c in CRASH)]
     if crash:
         print('\nCRASH: %d marker line(s); up to %d raw lines from the first (line %d):' % (
@@ -105,7 +116,18 @@ def main():
     print('errors (|E|, not %s): %d' % (' / '.join(NOISE), sum(errors.values())))
     for e, n in errors.most_common(5): print('  x%d %s' % (n, e))
     cheats = re.findall(r"Installing cheat '<?(.*?)>?'$", '\n'.join(l for l in lines if 'Installing cheat' in l), re.M)
+    cheats += dict.fromkeys(re.findall(r'\[cheats\] (.*?: \d+ cheat\(s\))', '\n'.join(lines)))  # the Recomp: a line per
+    # file, again at each reload
     print('cheats installed: %d%s' % (len(cheats), (': ' + '; '.join(cheats)) if cheats else ''))
+    warns = [l[l.find(FORGE_WARN) + len(FORGE_WARN):] for l in lines if FORGE_WARN in l]
+    if warns:
+        by_mod = collections.Counter(w.split(':')[0] for w in warns)
+        print('Recomp [forge] [WARN]: %d line(s), by module: %s%s' % (len(warns), counts(by_mod), (
+            '\n  %s is the mod: a bad memory access that crashes an emulator or a Switch' % MOD_MODULE
+            if MOD_MODULE in by_mod else '')))
+        for w in warns[:5]: print('  | ' + w)
+    elif any(DEBUG[1] in l for l in lines):
+        print('Recomp [forge] [WARN]: none')
 
     # quest windows from the core's quest_prep line under any prefix: an older core logged it under another one
     quests = [d for d in dbg if d[4].startswith('quest_prep quest ')]

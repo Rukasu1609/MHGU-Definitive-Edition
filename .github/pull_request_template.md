@@ -23,5 +23,6 @@ in-game; for output changes, what differs from the last release and why), and wh
 - [ ] `python3 tools/ci_compile.py` passes
 - [ ] Tested in-game on Ryujinx and on MHGU Recomp (or said which one, or why not): the Recomp lets bugs through that
   crash an emulator
-- [ ] No `[forge] [WARN]` line naming `subsdk1` in MHGU Recomp's `log.txt` (the mod's bad memory accesses)
+- [ ] No `[forge] [WARN]` line naming `subsdk1` in MHGU Recomp's `log.txt` (the mod's bad memory accesses;
+  `python3 tools/logreport.py` lists them)
 - [ ] Notes / docs updated (`monsters/<game>/<name>/notes/`, `ARCHITECTURE.md`, `CONTRIBUTING.md` if the setup changed)
