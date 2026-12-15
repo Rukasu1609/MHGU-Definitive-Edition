@@ -83,21 +83,8 @@ The [Discord server](https://discord.gg/9J4H4x8Fzc) is where the mod lives betwe
 
 Planned, in no particular order (and highly subject to change):
 
-- Magnet Spike (a whole new weapon class, from MHF-ZZ)
-- White Monoblos
 - Ruby Basarios
-- Emerald Congalala
-- Ash Kecha Wacha
-- Berserk Tetsucabra
-- Plum Daimyo Hermitaur
-- Oroshi Kirin
-- Rusted Kushala Daora
-- Dah'ren Mohran
-
-Not planned, but very welcome as contributions:
-
-- Jhen Mohran (MH3U)
-- Dire Miralis (MH3U)
+- MH3U monsters
 
 Want to port one, planned or not? Open an issue before you start, so two hunters don't end up carving the same
 monster. Rather hunt it than port it? Ask for it in #monster-requests on the [Discord](https://discord.gg/9J4H4x8Fzc).
