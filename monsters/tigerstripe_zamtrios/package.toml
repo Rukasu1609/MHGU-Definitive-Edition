@@ -2,6 +2,7 @@
 name = "tigerstripe_zamtrios"
 kind = "monster"
 title = "Tigerstripe Zamtrios"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Amphibian"        # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 1.1.10 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
 version = "1.1.14"      # bump on every published change of this monster's files (data, assets or code); 1.1.14

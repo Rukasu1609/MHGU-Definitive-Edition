@@ -2,6 +2,7 @@
 name = "dahren_mohran"
 kind = "monster"
 title = "Dah'ren Mohran"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Elder Dragon"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "0.2.21"      # bump on every published change of this monster's files (data, assets or code); 0.2.21
                         # (2026-12-15, not played): 0.2.20's no-shadow rule reverted (user: "Schatten müssen

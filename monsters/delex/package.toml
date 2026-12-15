@@ -4,6 +4,7 @@
 name = "delex"
 kind = "monster"
 title = "Delex"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Piscine Wyvern"   # 4U's class of Delex, GU's name (monsterName 253..267)
 version = "0.5.3"          # 0.5.3 (2026-12-14, not played): 3/6 = 4U 0x910cf8 ported (the leap off the
                            # ship's deck into the sand; the ship pack no longer waits forever in "leave");

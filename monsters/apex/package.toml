@@ -4,6 +4,7 @@
 name = "apex"
 kind = "monster"
 title = "Apex"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 icon_4u = 122              # the installer's icon: 4U's red OUTBREAK icon of Apex quests (tools/ui_icons.py)
 # 0.0.4 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
 version = "0.0.14"         # bump on every published change of its files

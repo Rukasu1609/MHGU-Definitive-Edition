@@ -2,6 +2,7 @@
 name = "stygian_zinogre"
 kind = "monster"
 title = "Stygian Zinogre"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Fanged Beast"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 1.0.11 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
 version = "1.0.21"      # 1.0.21 (2026-12-16, PR 89 update, not played): his unalerted patrol g0 s2 is 4U em048's

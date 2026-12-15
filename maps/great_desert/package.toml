@@ -5,6 +5,7 @@
 name = "great_desert"
 kind = "map"
 title = "Great Desert"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 version = "0.1.5"          # bump on every published change of the map's files
                            # 0.1.5 (2026-12-15, not played): area 1 gets a solid floor under the painted ship shadow
                            # (4U's floor has a hole there that only the blended decal covered; Dah'ren's body showed

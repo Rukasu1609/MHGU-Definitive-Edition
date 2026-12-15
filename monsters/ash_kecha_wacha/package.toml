@@ -2,6 +2,7 @@
 name = "ash_kecha_wacha"
 kind = "monster"
 title = "Ash Kecha Wacha"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Fanged Beast"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "0.1.11"      # 0.1.11 (2026-12-16, PR 89 Nachtrag 11, not played): 4U's in-area route walks of his g1
                         # s70 (`06`, section RT4U, tools/route4u.py; needs core 5.1.0 part 30); 0.1.10 (2026-12-16,

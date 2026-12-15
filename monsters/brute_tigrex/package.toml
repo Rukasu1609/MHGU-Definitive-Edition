@@ -4,6 +4,7 @@
 name = "brute_tigrex"
 kind = "monster"
 title = "Brute Tigrex"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Flying Wyvern"    # its class, GU's name (GU's Tigrex is one): the installer's subtitle in every language
 version = "0.1.7"       # 0.1.7 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
                         # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27); his g1 s35 (4U's patrol script, route 1

@@ -290,6 +290,8 @@ def check():
                     bad.append('%s: package.toml [%s] needs %s' % (name, key, ', '.join(sorted(codes))))
         if p.get('kind') == 'bundle':        # no files: its requires are checked by tools/alloc.py
             continue
+        if p.get('game') not in ('4u', '3u'):
+            bad.append('%s: package.toml game %r, not "4u" or "3u"' % (name, p.get('game')))
         if p.get('kind') == 'map':
             zh = [z for z in ('chT', 'chS') if not os.path.isdir(os.path.join(p['romfs'], 'nativeNX', z, 'arc', 'stage'))]
             if zh:

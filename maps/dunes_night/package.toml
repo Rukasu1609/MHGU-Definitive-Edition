@@ -4,6 +4,7 @@
 name = "dunes_night"
 kind = "map"
 title = "Dunes (Night)"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 version = "0.2.8"          # bump on every published change of the map's files
                            # 0.2.8 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds of the GU monsters on
                            # it (emd word 7, section PT4U, tools/patrol4u.py; needs core 5.1.0 part 27); GU's

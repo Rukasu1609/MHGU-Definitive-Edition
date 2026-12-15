@@ -2,6 +2,7 @@
 name = "blue_yian_kut_ku"
 kind = "monster"
 title = "Blue Yian Kut-Ku"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Bird Wyvern"      # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 0.2.7 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
 version = "0.2.9"       # bump on every published change of this monster's files (data, assets or code); 0.2.9

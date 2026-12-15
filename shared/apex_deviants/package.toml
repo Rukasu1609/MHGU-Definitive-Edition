@@ -6,6 +6,7 @@ name = "apex_deviants"
 kind = "utility"
 card = true                # its own installer card, ticked like a monster
 title = "Apex Deviants"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 icon_4u = 122              # the installer's icon: 4U's red OUTBREAK icon of Apex quests, as the Apex package's
 version = "0.1.0"          # bump on every published change of its arcs or quests
 requires_core = "5.0.0"    # the core with the Apex Deviant engine (module/apex_dev.h, frenzy.c s_dev, quest.c lists)

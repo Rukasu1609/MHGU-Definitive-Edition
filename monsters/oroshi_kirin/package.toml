@@ -2,6 +2,7 @@
 name = "oroshi_kirin"
 kind = "monster"
 title = "Oroshi Kirin"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Elder Dragon"     # its class, GU's name: the installer's subtitle in every language (GU's Kirin is one)
 version = "0.7.8"       # bump on every published change of this monster's files (data, assets or code); 0.7.8
                         # (2026-12-16, PR 89 update): the test builds' log-only lines okprobe and bushprobe (0.7.3,

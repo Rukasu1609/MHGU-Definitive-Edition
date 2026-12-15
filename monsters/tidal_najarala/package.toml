@@ -1,6 +1,7 @@
 # Tidal Najarala package: what the installer shows and installs, and the version written into its data file.
 name = "tidal_najarala"
 title = "Tidal Najarala"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Snake Wyvern"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 0.2.17: her water jet also in the Apex numbers 7/68-75 (em068_01_jet.c), so Apex Tidal shoots it
 # 0.2.16 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73

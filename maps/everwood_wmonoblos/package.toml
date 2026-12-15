@@ -7,6 +7,7 @@
 name = "everwood_wmonoblos"
 kind = "map"
 title = "Everwood (White Monoblos)"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 version = "0.1.4"          # bump on every published change of the map's files
                            # 0.1.4 (2026-12-16, PR 89 Nachtrag 5, not played): White Monoblos' stay areas from 4U's
                            # stage-13 piece mask (routes_everwood.py hop13, C): area 2 -> 3 always, map_info areas

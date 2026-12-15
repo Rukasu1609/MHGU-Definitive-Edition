@@ -2,6 +2,7 @@
 name = "great_jaggi"
 kind = "monster"
 title = "Great Jaggi"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Bird Wyvern"      # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "0.4.6"          # 0.4.6 (2026-12-16, PR 89 Nachtrag 11, not played): 4U's in-area route walks of his
                            # g1 s14 / s41 (`06`, section RT4U, tools/route4u.py; needs core 5.1.0 part 30);

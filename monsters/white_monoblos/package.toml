@@ -2,6 +2,7 @@
 name = "white_monoblos"
 kind = "monster"
 title = "White Monoblos"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "0.2.11"      # 0.2.11 (2026-12-16, PR 89 Nachtrag 14, not played): his g0 s1 = 4U's stage-13 body
                         # (8b / 8a = his sleep area 4 / eat area 3 from 4U's quest record, their walks GU's patrol,

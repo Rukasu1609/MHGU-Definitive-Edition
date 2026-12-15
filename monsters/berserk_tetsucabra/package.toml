@@ -2,6 +2,7 @@
 name = "berserk_tetsucabra"
 kind = "monster"
 title = "Berserk Tetsucabra"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Amphibian"        # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "0.3.12"      # 0.3.12 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
                         # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);

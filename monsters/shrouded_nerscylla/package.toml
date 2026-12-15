@@ -1,6 +1,7 @@
 # Shrouded Nerscylla package: what the installer shows and installs, and the version written into its data file.
 name = "shrouded_nerscylla"
 title = "Shrouded Nerscylla"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Temnoceran"       # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 0.1.20 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
 version = "0.1.27"      # 0.1.27 (2026-12-16, PR 89 Nachtrag 10, not played): her arc builds again (it failed

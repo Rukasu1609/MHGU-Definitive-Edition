@@ -4,6 +4,7 @@
 name = "battlequarters"
 kind = "map"
 title = "Battlequarters"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 version = "1.1.2"          # bump on every published change of this map's files. 1.1.2 (2026-12-16, PR 89
                            # Nachtrag 8, not played): 4U's patrol rounds of the monsters on it (emd word 7, section
                            # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27). 1.1.1:the arena sky no longer

@@ -3,6 +3,7 @@
 name = "g_crimson_fatalis"
 kind = "monster"
 title = "Crimson Fatalis (4U)"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Elder Dragon"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 icon = ".github/icons/Crimson_Fatalis.png"   # the installer's icon (tools/ui_icons.py package_icons): 4U has no
                            # art of its own (its boards show '?'), so Jeremiah V10's fan icon from the Monster Hunter

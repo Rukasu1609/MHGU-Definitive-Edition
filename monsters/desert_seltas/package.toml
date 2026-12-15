@@ -3,6 +3,7 @@
 name = "desert_seltas"
 kind = "monster"
 title = "Desert Seltas Queen"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 main = "desert_seltas_queen"  # the entry the installer shows (name, icon; "with" the others): she is the package's
                               # monster, her Desert Seltas comes with her (the maintainer, 2026-11-22); allocations.toml
                               # keeps him first (its order orders the appended quests)

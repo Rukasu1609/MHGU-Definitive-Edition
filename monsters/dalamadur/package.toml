@@ -4,6 +4,7 @@
 name = "dalamadur"
 kind = "monster"
 title = "Dalamadur"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Elder Dragon"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "1.0.10"      # bump on every published change of this package's files (data, assets or code); 1.0.10
                         # (2026-12-10, unpublished, not played): module/dala_walk.c's hunter ground / camera hooks

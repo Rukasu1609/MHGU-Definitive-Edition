@@ -5,6 +5,7 @@
 name = "tower_summit"
 kind = "map"
 title = "Tower Summit"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 version = "0.1.0"          # bump on every published change of the map's files
                            # 0.1.0 (2026-12-13): first build, not played: camp + arena with 4U m07's models, set
                            # scheduler, lights, area sounds and streams; its two hit-breakable rocks (4U KowareObj

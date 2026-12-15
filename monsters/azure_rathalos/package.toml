@@ -2,6 +2,7 @@
 name = "azure_rathalos"
 kind = "monster"
 title = "Azure Rathalos"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 0.1.1 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
 version = "0.1.8"       # 0.1.8 (2026-12-16, PR 89 Nachtrag 11, not played): 4U's in-area route walks of his g1 s14

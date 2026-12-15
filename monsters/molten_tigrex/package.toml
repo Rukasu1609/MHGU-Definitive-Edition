@@ -4,6 +4,7 @@
 name = "molten_tigrex"
 kind = "monster"
 title = "Molten Tigrex"
+game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Flying Wyvern"    # its class, GU's name (GU's Tigrex is one): the installer's subtitle in every language
 version = "0.1.6"       # bump on every published change of this monster's files (data, assets or code); 0.1.6
                         # (2026-12-15, PR 89 Nachtrag 4, not played): 4U's arrival g20 s0 as his landing kind 8
