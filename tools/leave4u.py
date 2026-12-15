@@ -70,7 +70,7 @@ CLASS_CONST = {'em001': {'6f:09': 0, '6f:0d': 0}, 'em003': {'6f:09': 0, '6f:0d':
 # op 0x6f k 13 of the same handler (4U 0x6ec00c's jump table -> 0x6ec2f0, C): 1 only while the global word at
 # [0x6ec330] + 0xad50 is 821 (the slot-66 code 0x6ec5c0 tests the same word; S: the running 4U quest's number), else
 # 0. It appears only under these classes' stage-18 cases (the night Dunes, C: every script read), where it picks the
-# night routing: 0 for every quest the mod ports (2026-12-08, maps/dunes_night)
+# night routing: 0 for every quest the mod ports (2026-12-08, maps/4u/dunes_night)
 # op 0x35 IF (4U 0x9517ec): true when the HP ratio is at or below the class's weakened threshold (0x90f9a0, the table
 # and compare of the weakened move 0x93e0ac, C); GU's op 0x35 (0x84a70 -> 0x87898) asks 0x817a4(enemy): rec+880 /
 # rec+884 <= 0xbeecc() (C). In a weakened move (reason 1) it is true (C: the same threshold started it). A hop-state that
@@ -138,7 +138,7 @@ DIG_TYPES = (3, 4, 9)      # GU move types with dig kind scripts (a species whos
 # g20 s0 (event bit 16 of 0x918a30) runs `01 00 05 08 00` (target = his own point 0 of the new area), 6/2 under
 # ground there and 6/1 out. So each of his hop-states enters at own point 0 of the next area (FLAG_ENTRY); his walk
 # exit stays the in-area route's step 0 (target()). His dig itself is his own area-move record (section AATO, core
-# module/area_kinds.c, monsters/desert_seltas/tools/build_seltas_arc.py area_kinds), not dig_way.
+# module/area_kinds.c, monsters/4u/desert_seltas/tools/build_seltas_arc.py area_kinds), not dig_way.
 ENTRY_OWN_POINT_0 = {'em094'}
 
 
@@ -486,7 +486,7 @@ def kind_records(em_id, where, em, stage, recs):
     """AR4K entries of the WAY_FLY_UP entries in recs: [(em_id, where, a, b, kind-7 script, kind-9 script, GU's stage
     number of the case)]. Asserted: 4U's g1 s42 calls FLY_UP_CHAIN, then its stage case is `05 00` + g1 s<kind 9>;
     GU's em009_00_cmdtbl (the table GU's Gypceros runs; Purple Gypceros' own differs from it in g0 s1 only,
-    monsters/purple_gypceros/tools/ai_em009_01.py) holds the kind-7 script's stage / area case and the kind-9 script
+    monsters/4u/purple_gypceros/tools/ai_em009_01.py) holds the kind-7 script's stage / area case and the kind-9 script
     as 4U's, the stage under the map's ai_stage number"""
     hops = sorted({(r[2], r[3]) for r in recs if len(r) > 11 and r[11] == WAY_FLY_UP})
     if not hops: return []
@@ -1611,7 +1611,7 @@ def walk_section(walks):
 
 # The Everwood, 4U stage 13 (2026-12-15; side-session studies study-kirin-areamove.md and
 # study-white-monoblos-areamove.md; C unless marked). 4U never reads the emd for stage 13's points and routes: they
-# are global tables keyed by the PIECE an area of the quest's chain is built from (maps/everwood/tools/
+# are global tables keyed by the PIECE an area of the quest's chain is built from (maps/4u/everwood/tools/
 # build_everwood.py CHAINS: chain area k = GU area k of the map's folder, piece = entry[1]):
 #   - routes: op 06's lookup 0x68ef40 `cmp stage, #13` -> the table 0x1004b88 (literal 0x68eff4): per piece 8 B {u8
 #     piece, s8 count, u16, u32 routes}, routes 12 B as the emd's word 19 (emd_routes); in every piece route 0 has head
@@ -1734,7 +1734,7 @@ def st13_tables():
 
 def st13_chain(where):
     """(4U quest, {GU area: piece}) of the Everwood map package at folder `where` (its chain_4u, else m01001)"""
-    sys.path.insert(0, os.path.join(paths.ROOT, 'maps', 'everwood', 'tools'))
+    sys.path.insert(0, os.path.join(paths.map_dir('everwood'), 'tools'))
     import build_everwood
     q = paths.package_toml(ST13_MAPS[where]).get('chain_4u', 1001)
     return q, {a: e[1] for a, e in build_everwood.chain_areas(q) if a}, build_everwood.CHAIN_REC[q]
@@ -1834,7 +1834,7 @@ def records13(em_id, where, em, notes):
 # Who carries which moves (data entry -> [(GU em ID, where, 4U em, 4U stage)]): each port its own on every map its
 # quests use (the area-move audit's 61 combinations, C by its quest list), the GU monsters on a map alias that map's
 # package ([monsters_4u]: their 4U class). where = the alias's folder (31 Sunken Hollow, 30 Heaven's Mount, 32 the night
-# Dunes: its quests since 2026-12-08, maps/dunes_night) or GU's
+# Dunes: its quests since 2026-12-08, maps/4u/dunes_night) or GU's
 # stage number of a native map (routes_native.MAPS: 4U 1 -> 11, 3 -> 13, 4 -> 14, 15 -> 12, 17 -> 5).
 SH, HM, DN = 31, 30, 32
 PORTS = {
@@ -1874,7 +1874,7 @@ PORTS = {
     'oroshi_kirin': [(0x10b, 36, 'em035', STAGE13)],
     'white_monoblos': [(0x507, 37, 'em102', STAGE13)],
 }
-# The Battlequarters (4U m19 as alias folder 28 of GU's Fortress) with its fourth area (maps/battlequarters/
+# The Battlequarters (4U m19 as alias folder 28 of GU's Fortress) with its fourth area (maps/4u/battlequarters/
 # package.toml [stage_area3]; always built since 2026-12-15, before the build switch BQ_AREA3): the monsters of its
 # quests move between its arena and that area (4U stage 19 areas 3 <-> 2). The MAP's data file carries the moves of
 # the GU monsters ([stage_area3.monsters_4u]) AND of the ports of its quests ([stage_area3.port_routes]: the ports'

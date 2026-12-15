@@ -65,12 +65,12 @@ OP_PATROL4U, OP_STEP4U = 0x36, 0x4d
 OP_PATROL, OP_WALK = 0x96, 0x97
 OP_STAGE, OP_EMNUM, OP_PROG = 0x2a, 0x46, 0x63
 ARRIVE_4U = 800.0                  # 4U's arrival distance (0x93d0d0: 0x44480000)
-SHIFT = {'em101': 208}             # Monoblos: his own actions are 4U's + PORT_BASE (monsters/monoblos/tools/
+SHIFT = {'em101': 208}             # Monoblos: his own actions are 4U's + PORT_BASE (monsters/4u/monoblos/tools/
                                    # build_em007_01_arc.py PORT_BASE = 208)
 GU_WEIGHTS = {('em042', 16): 'GU\'s own Deviljho table: GU changed the weights of 4U\'s script (same tokens)',
               ('em043', 16): 'GU\'s own Savage Deviljho table: the same script as Deviljho\'s',
               ('em113', 16): 'Apex Deviljho\'s table is GU\'s Deviljho table with the Apex blocks grafted in (the '
-                             'maintainer\'s decision 7, monsters/apex/tools/apex_ai.py): GU\'s weights stay'}
+                             'maintainer\'s decision 7, monsters/4u/apex/tools/apex_ai.py): GU\'s weights stay'}
 STUB = ['a6', 'ff']                # a script GU emptied in its own table
 # places not built, with the proof (the core logs them: GU's patrol stays)
 NOT_BUILT = {
@@ -82,7 +82,7 @@ NOT_BUILT = {
 # stage-13 places whose built think keeps GU's engine patrol on purpose (no mark: 4U's patrol has nothing there anyway)
 KEEP_13 = {0x10b: 'Oroshi Kirin: on the Everwood his g0 s1 runs 4U\'s calm walk g1 s71 (0.7.2, the user\'s decision); '
                   'GU\'s patrol body runs only weakened / in his sleep area 2, where GU walks him to his sleep spot '
-                  '(monsters/oroshi_kirin/tools/ai_em011_01.py); 4U\'s word 7 has no stage 13, so nothing to build'}
+                  '(monsters/4u/oroshi_kirin/tools/ai_em011_01.py); 4U\'s word 7 has no stage 13, so nothing to build'}
 
 
 def word7(e4):

@@ -11,15 +11,15 @@ Say for every fact written down whether it is verified in code or data, a strong
 | `module/` | core module: hook framework (build.py), `port.c` (monsters, data files, installed check, file IDs), `quest.c`, `items.c`, `gear.c`, `notes.c`, `main.c` (shared hooks) |
 | `tools/` | core converters and helpers; `paths.py` (GU scratch / MHGU_Editor locations, overridable), `portdata.py` (data file writer / reader), `alloc.py` |
 | `notes/` | core notes (this guide, registry, enemy-class, port, api-map, assets, data, gear-weapons, installer) |
-| `monsters/<name>/` | one monster: `module/` (its C code, compiled into the core module), `tools/`, `notes/`, `package.toml` (version, C prefix), `build.py` (every generator, in order) |
-| `monsters/<name>/gen/`, `romfs/` | gitignored game data: its data file `<name>.bin` (+ the `.sec` sections) and its converted RomFS (= its assets) |
+| `monsters/<game>/<name>/` | one monster: `module/` (its C code, compiled into the core module), `tools/`, `notes/`, `package.toml` (version, C prefix), `build.py` (every generator, in order) |
+| `monsters/<game>/<name>/gen/`, `romfs/` | gitignored game data: its data file `<name>.bin` (+ the `.sec` sections) and its converted RomFS (= its assets) |
 | `lang/` | the mod's own translations, one file per installer language (`zh_TW.toml`, `zh_CN.toml`: every text in GU's two Chinese languages, which 4U lacks; the others: the maps' full names), keyed by stable IDs, never the English; `tools/translate.py` (worksheet, apply, check) |
-| `maps/<map>/` | one map package (since 2026-11, core 2.0.0): a ported 4U arena (stage arcs, map UI, map_com, area streams) with its `package.toml` (`kind = "map"`, `folder`, `[stage]`), `build.py`, `tools/`, `notes/`; `romfs/` is gitignored. Monsters name it in their `package.toml` `requires` |
+| `maps/<game>/<map>/` | one map package (since 2026-11, core 2.0.0): a ported 4U arena (stage arcs, map UI, map_com, area streams) with its `package.toml` (`kind = "map"`, `folder`, `[stage]`), `build.py`, `tools/`, `notes/`; `romfs/` is gitignored. Monsters name it in their `package.toml` `requires` |
 | `dump/scratch/<monster>-session/` | gitignored local archive of one-off RE / check scripts and their outputs (the "scratch" scripts notes mention); keep them there, not in /tmp |
 
 Gogmazios files named below as `tools/*_em089.py`, `tools/build_gog_quest.py`, `tools/gogreport.py`,
 `module/em089*.c`, `module/stage*.c` or `notes/{port-checklist,stage,content-plan,em089-behaviour}.md` now live in
-`monsters/gogmazios/{tools,module,notes}/` under the same names. Older notes keep the old paths.
+`monsters/4u/gogmazios/{tools,module,notes}/` under the same names. Older notes keep the old paths.
 
 How a monster plugs in (module/port.h): its tools write its data file (tables + text, never compiled into the core);
 every registered monster's data file always installs, so appended gear IDs never move; the monster is INSTALLED when
@@ -29,7 +29,7 @@ that monster's module code.
 
 ## 0. Read first
 1. This guide.
-2. `monsters/gogmazios/notes/port-checklist.md`: the Gogmazios port reference (about 1900 lines, by topic). `rg` it
+2. `monsters/4u/gogmazios/notes/port-checklist.md`: the Gogmazios port reference (about 1900 lines, by topic). `rg` it
    by 4U / GU address or topic. Some `[ ]` / `[~]` lines may be stale: check the code before trusting a "stubbed" or
    "not ported" line.
 3. Topic notes:
@@ -39,8 +39,8 @@ that monster's module code.
    - `notes/api-map.md`: the 4U -> GU function and record mapping.
    - `notes/assets.md`: file formats.
    - `notes/data.md`: the data fields of the monster arc.
-   - `monsters/gogmazios/notes/stage.md`: the arena and stage alias, plus the quest.
-   - `monsters/gogmazios/notes/content-plan.md`: save slot, rewards, gear, skills, Hunter's Notes, quests (the content
+   - `monsters/4u/gogmazios/notes/stage.md`: the arena and stage alias, plus the quest.
+   - `monsters/4u/gogmazios/notes/content-plan.md`: save slot, rewards, gear, skills, Hunter's Notes, quests (the content
      side, Phase 5b).
    - `notes/gear-weapons.md`: the weapon table formats and the choices behind gear_weapons_em089.py.
    - `notes/installer.md`: package layout and the warnings the installer must show.
@@ -85,8 +85,8 @@ pairs where possible (tools/dt_vote.py, dt_map.py, snd4u2gu.py selftest), then a
    LMT x4, XFS, EMC, attack / hit / body data, dtbase / dttune / dtbparts, effects PEL / PSL, sound call / bank /
    request, LCM, ...). File IDs are served by the `file_id` hook (module/port.c) from the monster's range
    (allocations.toml file_ids) and its data file section FILE (manifest + file table). Builder:
-   `monsters/gogmazios/tools/build_em089_arc.py` (writes the arc, `em089_manifest.json` and gen/FILE.sec).
-2. **Module** (subsdk1, `module/` + every `monsters/<name>/module/`, `python3 module/build.py [install]`): the class
+   `monsters/4u/gogmazios/tools/build_em089_arc.py` (writes the arc, `em089_manifest.json` and gen/FILE.sec).
+2. **Module** (subsdk1, `module/` + every `monsters/<game>/<name>/module/`, `python3 module/build.py [install]`): the class
    (DTI + a copy of uFestaEnemy's 286-slot vtable with overrides), the registry relocation (one entry per
    allocations.toml monster), hooks, and every behaviour / shell / effect / sound port. AArch32. Hooks displace two
    instructions into a trampoline; these must not be pc-relative or branches, except a `bl` (re-issued through ip)
@@ -100,9 +100,9 @@ pairs where possible (tools/dt_vote.py, dt_map.py, snd4u2gu.py selftest), then a
    first two words of a function it hooks unrelocated, so a hook of ours at a plugin's function entry breaks the
    plugin even without a check. For a new plugin, `python3 tools/plugin_sigs.py <plugin>.nro` prints its checked
    offsets and width for PLUGIN_CHECKED; it does not see a hash check (read the plugin's init code for one).
-3. **RomFS additions** = the monster's assets (`monsters/<name>/romfs/...`): BGM (tools/snd_bgm.py), quest arc
+3. **RomFS additions** = the monster's assets (`monsters/<game>/<name>/romfs/...`): BGM (tools/snd_bgm.py), quest arc
    (build_gog_quest.py) and the gear models (tools/armor4u2gu.py, tools/weapon4u2gu.py); a ported 4U arena is its
-   own map package (`maps/<map>/romfs/`, Phase 5). Never a copy of a GU
+   own map package (`maps/<game>/<map>/romfs/`, Phase 5). Never a copy of a GU
    file: another monster would ship the same path (build.py install refuses it); patch the loaded resource instead
    (the monster name is a NAME section applied to the loaded monsterName GMD). Every text ships in GU's 7
    languages: 4U's five, then chT / chS from `lang/zh_TW.toml` / `zh_CN.toml`, which `portdata.py pack` and
@@ -116,7 +116,7 @@ pairs where possible (tools/dt_vote.py, dt_map.py, snd4u2gu.py selftest), then a
    the core patches the loaded tables (module/items.c, gear.c, notes.c), never ships resident arcs: UI mods
    replace resident.arc / resident_<lang>.arc (HD UI
    v4 does), and shipping blacksmith.arc from the v1.0 RomFS could undo update changes.
-5. **AI action list** `monsters/<name>/actions.toml`: every native (cat, num) pair its AI table (cmd_tbl) picks, in
+5. **AI action list** `monsters/<game>/<name>/actions.toml`: every native (cat, num) pair its AI table (cmd_tbl) picks, in
    GU's numbering, with names and a "needs" note where known, for the next-action test aid (tools/nextact.py, module
    nextact.c, switch TEST_NEXT_ACTION: pause, pick an attack, the monster's next AI pick is that attack).
    `python3 tools/actions.py init <package>` writes / extends it (names kept); module/build.py refuses a port whose
@@ -169,7 +169,7 @@ pairs where possible (tools/dt_vote.py, dt_map.py, snd4u2gu.py selftest), then a
 
 ### Phase 3: register the class
 - Add the monster to allocations.toml (next registry index, its pools' next free values; `tools/alloc.py` checks)
-  and give it `monsters/<name>/package.toml` with `code` = its C prefix (`<code>_register_class`, `g_<code>_dti`)
+  and give it `monsters/<game>/<name>/package.toml` with `code` = its C prefix (`<code>_register_class`, `g_<code>_dti`)
   and `class` = its class as GU's English monsterName calls it (entries 253..267: the installer's subtitle).
   build.py then grows every registry copy (REG_TABLES, one entry per monster, sentinel pair after the last,
   reg_u16 read at [index + 1], reg_mapicon by em NUMBER for a new number), patches the id <-> index bounds
@@ -182,7 +182,7 @@ pairs where possible (tools/dt_vote.py, dt_map.py, snd4u2gu.py selftest), then a
   arc path redirect, quest-start KowareObj hold, area / whole-map records, all from allocations.toml stage_alias +
   package.toml [stage]). Monster-specific hook sites (BGM) stay in the monster's code; a second user of the same site
   turns its handler into a core dispatcher.
-- Class: `monsters/gogmazios/module/em089.c` is the template. ctor = uFestaEnemy ctor + the class's vtable + EN_WORK = record + 96; own fields
+- Class: `monsters/4u/gogmazios/module/em089.c` is the template. ctor = uFestaEnemy ctor + the class's vtable + EN_WORK = record + 96; own fields
   after SIZE_uFestaEnemy. Overridden slots (game.h names): 125 ACTION (= 4U slot 44 dispatch), 119 STATE_FRAME
   (4U slot 40), 129 ACTION_START (4U 47), 127 ACTION_REMAP, 130 MOTION_FRAME, 132 PARTS_FRAME (4U 50), 133 AI_COND
   (4U 51, AI opcode 0x6f conditions), 118 SPAWN_SETUP, 253 THINK_BLOCKED, 168 (4U 75). 4U slot 64 (on-break)
@@ -222,7 +222,7 @@ pairs where possible (tools/dt_vote.py, dt_map.py, snd4u2gu.py selftest), then a
 - Shells: 4U posts uShellNNN objects through 0x660e88 (type = class). Port each as a GU uShellEnemy subclass
   on the core framework module/shell.h (class set-up, a copy of GU's request, arming, sounds; the port passes its
   family {def file ID, row, log tag}) with code-posted effects through module/efx.h (examples:
-  monsters/dalamadur/module/dala_shell*.c, monsters/g_crimson_fatalis/module/em013_06_shell*.c; Gogmazios'
+  monsters/4u/dalamadur/module/dala_shell*.c, monsters/4u/g_crimson_fatalis/module/em013_06_shell*.c; Gogmazios'
   module/em089_shell*.c keeps its own copy: uShell050 tar blobs, 051 ground splashes, 016 beams, 005 tremor). Port
   their lifetimes completely: a shell's attack object (+0x168) clears byte +5 (= shell +0x16d) when the attack
   window (start + length of the attackdata record) runs out, and several 4U shells die on that.
@@ -238,7 +238,7 @@ pairs where possible (tools/dt_vote.py, dt_map.py, snd4u2gu.py selftest), then a
 ### Phase 5: quest, arena, UI
 - Quest: tools/build_gog_quest.py (G-rank Hub extra quest 11491 via the quest_group rename at the list parser's exit / quest_unlocked hooks).
   Copy it for a new quest ID and boss.
-- Arena: if GU lacks it, it becomes a map package `maps/<map>/` (copy `maps/speartip_crag/`): `package.toml` with
+- Arena: if GU lacks it, it becomes a map package `maps/<game>/<map>/` (copy `maps/4u/speartip_crag/`): `package.toml` with
   `kind = "map"`, `gu_stage` / `folder` = the monster's allocations.toml `stage_alias` and the `[stage]` table the
   core compiles into port_stages (module/build.py stage_alias_of; module/stage_alias.c), a `build.py` with the alias
   steps, and `requires = ["<map>"]` in the
@@ -247,14 +247,14 @@ pairs where possible (tools/dt_vote.py, dt_map.py, snd4u2gu.py selftest), then a
   missing as not installed (module/port.c port_installed). Then follow notes/stage.md (alias build, collision, SIS,
   gimmicks, lighting: the 4U unlit flag is MRL w6 bit 31, GU lighting comes from the template feature). Stage-specific engine tables matter
   (e.g. 4U arena point tables are per stage: 0x689f7c uses the em's emd +0x40 table except on stage 13).
-  Second example, smaller and more generic: maps/speartip_crag/tools/build_speartip.py (4U m08 on GU stage 18,
-  host audit and the GU stage files that carry another stage's look: monsters/dalamadur/notes/speartip-crag.md
+  Second example, smaller and more generic: maps/4u/speartip_crag/tools/build_speartip.py (4U m08 on GU stage 18,
+  host audit and the GU stage files that carry another stage's look: monsters/4u/dalamadur/notes/speartip-crag.md
   section 7).
-- Map UI: tools/mapui4u2gu.py (area maps + whole map, transforms in its docstring); maps/speartip_crag/tools/
+- Map UI: tools/mapui4u2gu.py (area maps + whole map, transforms in its docstring); maps/4u/speartip_crag/tools/
   build_speartip_ui.py.
 - Gathering: a map's item lists (rItemPopList IPL Low / High / G) name items by ID: convert them to GU IDs, never copy
   4U's (Heaven's Mount shipped 4U's IDs up to 1.0.0: wrong items). By English name, the earlier ports' substitutes,
-  and the closest GU item for a 4U-only one (no item is added for a map; maps/heavens_mount/tools/
+  and the closest GU item for a 4U-only one (no item is added for a map; maps/4u/heavens_mount/tools/
   items_heavens_mount.py, build_heavens_mount.py gu_ipl).
 - Supply rockets: the map_com stage record (`stage\mNNd\mNNd`, type 0x6ff78212) also holds each area's landing point
   of GU's supply rocket, not only the whole-map offsets. GU's points miss the 4U floors and the rocket can't be
@@ -347,7 +347,7 @@ testable alone (a smithy check or one quest).
 - **Smithy order.** A ported record comes after GU's in its create table, so GU's list builder 0x6f9438 would list it
   last. gear.c smithy_list_c, on the builder's exit, moves ported entries to their rarity among GU's (before GU's event
   tail), in the list only: record numbers and the save's "listed" bits stay. Nothing to do per monster; see
-  monsters/monoblos/notes/plan.md. Check a vtable slot against a call GU itself makes (0x6f92ac): the first version took
+  monsters/4u/monoblos/notes/plan.md. Check a vtable slot against a call GU itself makes (0x6f92ac): the first version took
   the slot number from a table walk that stopped early and got a function returning 1 for everything.
 - **Attacks tied to motions.** A 4U class can start attacks per frame by motion, outside its action handlers (uEm101 slot
   48: 24 calls). Porting the handlers misses them, and GU's twin slot may keep only some (Diablos' slot 130: 3 motions).
@@ -364,7 +364,7 @@ testable alone (a smithy check or one quest).
 - **Constant-colour multipliers.** A 4U material's static CBMaterialConstant fMaterialConstantBase (Stygian's lights:
   1.2) goes to $Globals.fConstantColor (Capcom's mapping, mrl_anim.CONSTANT_MAP), not only its animated tracks: the
   template's 1.0 drew Stygian's body marks a sixth dimmer (issue #8).
-- **Shiny drops.** Same mechanic in both games, by single moments per monster, not by damage: monsters/monoblos/notes/
+- **Shiny drops.** Same mechanic in both games, by single moments per monster, not by damage: monsters/4u/monoblos/notes/
   plan.md "Shiny drops". The table comes with the hagi tool; the triggers do not come by themselves when a handler is
   ported (grep the 4U class for 0x911f58 and for op 24 in its reaction tables).
 - **Every data file must fit the module's pool.** module/port.c loads all `<name>.bin` into one pool in registry order. A file past
@@ -377,7 +377,7 @@ testable alone (a smithy check or one quest).
   notes/gear-weapons.md section 6; a 4U entry ending at 400 stays on GU's row of it); armor "listed"
   bits (576 records per part, full on the head; past them module/gear.c keeps the bit in the mod's store, 20 records per part, since
   Shrouded Nerscylla; weapons have 160 per class, the most is 105); monsterName's first-list dummies (second list: entries 222..225 left after Monoblos' 221,
-  tools/alloc.py NAME_DUMMY; a TXTA-appended name fails on the Notes page, which reads the entry as a byte, 0x5b2298); hub quests loaded (814 GU + 33 ports with Shrouded Nerscylla against the loader's cap 864, probably: monsters/stygian_zinogre/notes/quests.md).
+  tools/alloc.py NAME_DUMMY; a TXTA-appended name fails on the Notes page, which reads the entry as a byte, 0x5b2298); hub quests loaded (814 GU + 33 ports with Shrouded Nerscylla against the loader's cap 864, probably: monsters/4u/stygian_zinogre/notes/quests.md).
 - **Weapons on GU's balance (Shrouded Nerscylla).** GU's weapons level on past 4U's values, and a port's weapon has one level: 4U rarity 9 raw 180..260 stands against
   GU's final levels of about 310. `weapons4u.gu_scale` gives a class's median of GU's final level / 4U over the weapons both games have by name; class spec `raw_scale`, `elem_scale`.
   The earlier ports keep 4U's values (opt-in).
@@ -389,18 +389,18 @@ testable alone (a smithy check or one quest).
 - **Hitzone rows do not always start at the same byte (Shrouded Nerscylla).** Nerscylla's dttune has them at file +0x8c, Najarala's at +0x8e. Find 4U's own row (etd word 7) in the file before reading columns: a row read 2 bytes late still looks like plausible numbers.
 - **A hosted monster on a map its donor has no data for (Tidal Najarala).** Read every area file for that map, not only next-area data: area_link has 3 kinds with different jobs (kind 4 = the way to the sleep
   area, reason 1 at 0xb870c: a kind copied from another monster leads to that monster's sleep area), and area_eat with no row for the map means chance 0 of ever going to eat (0xb7e90). A 4U hop between two
-  areas is only usable if GU's stage has the exit point (monsters/tidal_najarala/tools/routes_em068_01.py gu_exits: flags bit 1, other area, variant 0, her Group). Dive movers surface at flags-0x20 points whichever
+  areas is only usable if GU's stage has the exit point (monsters/4u/tidal_najarala/tools/routes_em068_01.py gu_exits: flags bit 1, other area, variant 0, her Group). Dive movers surface at flags-0x20 points whichever
   area they left; without an exit point they travel toward the last exit they knew.
 - **Shell families are data (Tidal Najarala).** GU's generic EmBase36 shells take their kinds from the family's def XFS, so new
   launches are new ShellInfo objects with their sh files, and only the request needs a hook
-  (monsters/tidal_najarala/tools/build_em068_01_arc.py extend_def).
+  (monsters/4u/tidal_najarala/tools/build_em068_01_arc.py extend_def).
 - **A hosted subspecies: list all species tests.** Compare every 4U species test in the class with GU's variant tests, not only
   the handlers' (Tidal Najarala: 71 in 4U; GU had dropped her launches, one speed and her reaction waits). Name a material
   animation by brute force over the exe's strings before porting code for it: hers were all frenzy steps.
 - **A kept GU handler can have lost its shot (Tidal Najarala).** Comparing attack indexes and species tests is not enough: list
   every shell post of each 4U handler and find its twin in GU. GU's twin of her water jet (actions 7/48-51, 7/62-65) kept the
   motions but writes two fields where 4U posts the shell and chooses a scale, and the first comparison passed it anyway
-  (monsters/tidal_najarala/module/em068_01_jet.c).
+  (monsters/4u/tidal_najarala/module/em068_01_jet.c).
 - **A shell family's def finds only what the arc has loaded (Tidal Najarala).** New kinds' ef / snd / hit / sh files go before
   the def. Appended at the arc's end, those kinds had no effect, hit data or offset, with no error and a valid shell handle: log
   the effect handle of every kind, not of the first.
@@ -421,7 +421,7 @@ testable alone (a smithy check or one quest).
 - **"The ground effects are missing" can mean grey, at the joint (Tidal Najarala).** A 4U dust unit with Intensity 1 draws at 2x and with
   the soil baked in it can be white in 4U and grey in GU (efl4u2gu spec `intensity`, opt-in; the shipped sets stay as they are). MEF flag bit
   1 puts the effect on the owner's ground every frame, GU's tail places it at the joint, inside the body: a world record with the point from a
-  hook on the PSL post (monsters/tidal_najarala/module/em068_01_fx.c). The grey chunks hidden on brown stages are snow on a white one.
+  hook on the PSL post (monsters/4u/tidal_najarala/module/em068_01_fx.c). The grey chunks hidden on brown stages are snow on a white one.
   `tools/fxsheet.py ... --4u ...` shows each unit's Intensity and colour words beside 4U's.
 - **GU's common dust cm202_* holds a set per ground, and 0x100 is the snow set (Tidal Najarala).** Sets by element ground word: 0x22 / 0x2 plain, 0x54
   water, 0x4, 0x8 lava, 0x80 dark, 0x100 white; Capcom bakes 0x100 into the records of monsters of snow. A port on snow can play GU's file with that
@@ -434,12 +434,12 @@ testable alone (a smithy check or one quest).
 - **GU's common effects of a donor that lives elsewhere (Shrouded Nerscylla).** Taking the donor's cm* records for the shared animations took GU
   Nerscylla's forest debris (cm200_067: green model units, ground word 0x20) onto the Dunes, since PEL c posts draw every set. Read each taken file's
   elements (colour, models, ground word) against the port's stage, and check what 4U effect it replaces: GU's slot may hold nothing visible there (her
-  dig-in). monsters/shrouded_nerscylla/tools/build_em070_01_arc.py GU_FOREST / KEEP_4U.
+  dig-in). monsters/4u/shrouded_nerscylla/tools/build_em070_01_arc.py GU_FOREST / KEEP_4U.
 - **A 4U AI table can pick its selector by quest rank (Monoblos, Stygian).** Op 0x6a (GU 0x3a8d68: 3 HR, 5 G) chooses whole selectors: Monoblos burrows
   16..24 % of picks at HR and 29..51 % at G. Count a behaviour per rank before calling a log's rate wrong; test both ranks.
 - **Gear models.** tools/armor4u2gu.py (player bones 0-19 identical in both games, 20+ = cloth bones driven by the
   CTC; MRL templates from Capcom's own 4U -> GU pairs) and tools/weapon4u2gu.py (same pipeline + material
-  animations). Converted arcs go to monsters/<name>/romfs/nativeNX/arc/player/com/{m,f}/<model>/ and
+  animations). Converted arcs go to monsters/<game>/<name>/romfs/nativeNX/arc/player/com/{m,f}/<model>/ and
   arc/weapon/wNN/ (its assets: notes/installer.md has the warning about gear without its monster).
   GU adds edge meshes (zero-area quads on hard edges, format 0x0CB68015) that 4U lacks: mod4u2gu
   convert(edges=True), same rule for armor and weapons (none on vertex-colour glow meshes). 4U glow meshes with
@@ -460,7 +460,7 @@ testable alone (a smithy check or one quest).
   request IDs come from 4U. mSndMaterial (bone / iron hit set) has no 4U source. `check` / `selftest` verify.
 
 ### Phase 6: test loop
-0. Rebuild the monster's data and assets from the dumps: `python3 monsters/<name>/build.py` (every generator in order, then
+0. Rebuild the monster's data and assets from the dumps: `python3 monsters/<game>/<name>/build.py` (every generator in order, then
    `tools/portdata.py pack`; one line per step).
 1. Build both variants and check for 0 warnings:
    `python3 module/build.py`, and with defines, e.g. `GOG_DEFINES="GOG_STAGE_ALIAS TEST_HP_PCT=55 TEST_RAGE=60"`.
@@ -471,7 +471,7 @@ testable alone (a smithy check or one quest).
 3. The tester plays and closes the game. Read the log with `python3 tools/logreport.py` (any port: crash, errors, cheats,
    core `mhgu-de:` lines, action starts, absent motions, frozen-AI gaps; prefixes and action-start formats come from
    the module source, `--port PREFIX` for one prefix) and ask the tester only about visuals. The port-specific reports stay for
-   their own sections (monsters/gogmazios/tools/gogreport.py, monsters/tigerstripe_zamtrios/tools/tzreport.py).
+   their own sections (monsters/4u/gogmazios/tools/gogreport.py, monsters/4u/tigerstripe_zamtrios/tools/tzreport.py).
 4. Uninstall: `rm -rf ~/.config/Ryujinx/mods/contents/0100770008dd8000/"MHGU Definitive Edition"`.
 Automated smoke runs without a tester: tools/ryutest.sh. `build.py install` without GOG_MOD_ROOT installs into the
 isolated ryuroot/; `ryutest.sh gui` boots it windowed on hidden workspace 10 (headless `run` aborts ~1.5 s in) and
@@ -570,7 +570,7 @@ Stop it with `ryutest.sh stop` (matches the cmdline: the gui process's /proc exe
   a copied vtable with its own move (slot 10), as module/em089_pile.c does.
 
 ## 5b. Lessons from Tigerstripe Zamtrios (a 4U subspecies run by GU's own class)
-Notes: monsters/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-actions, shells, blast, area-move).
+Notes: monsters/4u/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-actions, shells, blast, area-move).
 - **Install target:** in-game tests run on `~/.config/Ryujinx`; `module/build.py install` defaults to the ryuroot test
   dir. Use `GOG_MOD_ROOT=~/.config/Ryujinx/mods python3 module/build.py install` and `cmp` the installed files: a build
   installed into the wrong folder wastes a test round.
@@ -616,7 +616,7 @@ Notes: monsters/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-a
   IDs and DUMMY quest_group slots (only 11491 / 11492 and slots 1011009 / 1011003 are checked free: check more and
   extend the pools), and its gear tools: the Gogmazios ones compute IDs as the v1.0 counts, a second monster's must
   start at GU's count + alloc.offset(name, table) (allocations.toml [monster.append], frozen once released).
-- Its own folder monsters/<name>/ with a build.py like Gogmazios' (steps through tools/steps.py: Linux and Windows).
+- Its own folder monsters/<game>/<name>/ with a build.py like Gogmazios' (steps through tools/steps.py: Linux and Windows).
 
 ## Lessons from Stygian Zinogre's quests and gear
 - A quest with a real GU monster of the stand-in's own species (4U m10612: Zinogre + Stygian): name the port by a
@@ -652,7 +652,7 @@ Notes: monsters/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-a
 - Read the action closure of the 4U AI table against GU's handlers before anything else, and resolve GU's dispatch
   exactly: case blocks share tails (`mov r1, #0; b <the next case's tail>`), some categories switch inline in slot 125,
   and GU starts motions through more calls than one (0xb058c picks one of three by angle). A first reading that missed
-  these took six of the Queen's actions for GU stubs; GU runs all of them (monsters/desert_seltas/notes/plan.md).
+  these took six of the Queen's actions for GU stubs; GU runs all of them (monsters/4u/desert_seltas/notes/plan.md).
   `tools/aiclosure.py` gives each table's actions; GU's dispatch is still read by hand.
 - The closure of the AI table is not all: the engine requests categories 10 / 11 (reactions, death) itself. GU's Seltas
   Queen keeps the normal Queen's reaction switch and returns at once for any variant (`ldrb [this+0xb5f5]; cmp #0;
@@ -719,7 +719,7 @@ Notes: monsters/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-a
   (q11305: 5). A 4U "hunt all" quest (+0xA0 8) with such a boss: GU hunt objectives on the others, rule 1 (4U's text
   names those).
 - When an objective needs the quest's own small monsters (4U m10815: 30 Bnahabra), take 4U's set (GU emSetList format
-  in monsters/desert_seltas/tools/build_seltas_quest.py); GU's sets of the map may hold few of them.
+  in monsters/4u/desert_seltas/tools/build_seltas_quest.py); GU's sets of the map may hold few of them.
 - GU's village G quests have no subquest; a template without one carries no sub money. A template whose subquest
   is of another kind: take the sub money of a GU quest of the rank with that kind of subquest.
 - A 4U quest text may name another monster than its file spawns (m10928): follow the file, fix the name per language
@@ -776,7 +776,7 @@ Notes: monsters/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-a
   only and returns for any other, so every shot of variant 6 would be refused for want of a resource; four shot
   posts and slot 79 switch on 0 / 1 / 2 with no default. List every variant read of the class (`tools/variants_gu.py`
   misses loads through the record: `ldrb rX, [rec, #0xa1cd]` = this+0xb5f5; grep `#0xa1cd` too), then take the 4U
-  twin's species reads to decide which GU variant's branch the new one takes (monsters/g_crimson_fatalis/module/
+  twin's species reads to decide which GU variant's branch the new one takes (monsters/4u/g_crimson_fatalis/module/
   em013_06_alias.c: variant 1's, as 4U treats em117 as em078 there).
 - A GU hook pair cannot hold a branch: to change a variant compare, rewrite the register in the pair just before the
   `cmp` (the trampoline replays it with the new value), or point the load's offset register at a byte holding the
@@ -829,19 +829,19 @@ Notes: monsters/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-a
   where it goes straight to the destination (op 03 kind 6: no area on the way), from section AR4D (directs): GU's
   setup then takes the destination as the next area, its own path for move reasons 6 / 9 (vt+0x470, 0x8f15c).
 - Board name: a map that no monster names yet gets a data file of its own (allocations.toml [[map]] append =
-  {stage_name = 1}: maps/<map>/gen/<map>.bin with the TXTA string, in the core zip). When a monster of the map takes
+  {stage_name = 1}: maps/<game>/<map>/gen/<map>.bin with the TXTA string, in the core zip). When a monster of the map takes
   [monster.append] stage_name later, the map's goes.
 - Harvest Tours: the host's own GU tours give the stars and the templates (Sunken Hollow on the Primal Forest: GU's
   Village 7* / Hub 4* / Hub G1* tours, which 4U has too). GU's Low Rank village tours have no intruder slot, so
   tools/tour4u.py cannot take them as templates.
-- Gathering: check every 4U item of the IPL lists against GU's names first (maps/sunken_hollow/tools
+- Gathering: check every 4U item of the IPL lists against GU's names first (maps/4u/sunken_hollow/tools
   build_sunken_hollow.py ITEM_SUBSTITUTES): the nectars of 4U's kinsect have GU jellies of the same icon and colour.
 - **How a monster leaves an area: read the ACTIONS after a point, not the point** (Gypceros / Purple Gypceros,
   area 3 of the Sunken Hollow, 2026-12-13; confirmed in game by the tester: the flight out fits). The symptom was a
   monster walking against a wall for 15 s before an area change. An own point in a 4U leave script (`01 00 05 08 n`)
   only sets the target; the actions after it say how it is reached. `tools/leave4u.py` had taken the last point of
   a trace as a walk target, but 4U reached it flying (3/54 rises to the target's height, then 3/8 flies to it). How
-  to check any monster on any ported map (details and addresses: maps/sunken_hollow/notes/sunken-hollow.md,
+  to check any monster on any ported map (details and addresses: maps/4u/sunken_hollow/notes/sunken-hollow.md,
   sections 13 and 14):
   1. `python tools/leave4u.py emNNN <4U stage>` prints the hops; `leave4u.run_traces(..., acts=True)` gives each
      trace with its actions. For every hop write down: route steps walked, own points targeted, and the class
@@ -958,7 +958,7 @@ Notes: monsters/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-a
   are the parent's (Black Diablos: em100 = em099), the subspecies is "parent + other albedo": take the GU parent's
   MOD / MRL / XFS / normal and specular maps under the variant's paths, and give GU's albedo the subspecies' own 4U
   colours, carried per triangle into GU's UV layout, with GU's map adding only its luminance detail (tools/recolour_gu.py,
-  spec in monsters/black_diablos/tools/recolour_em007_02.py; check the match by transferring the 4U map alone).
+  spec in monsters/4u/black_diablos/tools/recolour_em007_02.py; check the match by transferring the 4U map alone).
   Multiplying GU's albedo by the 4U parent -> subspecies colour change instead left GU's hue in (Black Diablos' tail
   club looked yellowish, 0.2.4). GU's 1024 maps, lighting and eye then come for free; the
   converted 4U model gave a blurred 256 body, an oily shell and a flat dark eye quad from a distance. What the parent's

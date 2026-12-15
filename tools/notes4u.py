@@ -1,5 +1,5 @@
 """notes4u.py : a ported monster in the Hunter's Notes large-monster list -> data file sections NOTE + TXTA
-(tools/portdata.py; module/notes.c). Used by the monsters' notes tools (monsters/<name>/tools/notes_*.py).
+(tools/portdata.py; module/notes.c). Used by the monsters' notes tools (monsters/<game>/<name>/tools/notes_*.py).
 
 GU 1.4 main (tools/gu.py), C unless noted:
   - list 0x162d9f0, 123 x 16 B, reached only through data word 0x183ec4c: +0 u8 monsterName entry (name, 0x55bc4c

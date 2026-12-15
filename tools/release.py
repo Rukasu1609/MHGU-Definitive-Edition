@@ -33,8 +33,8 @@ romfs/nativeNX/mhgu_de/<every monster>.bin and <every shared package appending i
 + the icon atlases micon_sd/hd.tex and hudicon_sd/hd.tex + the sounds se4u.* (tools/se4u.py) + the title splash
 title.tex (tools/title.py) + LICENSE and CREDITS.md
 + mod.json at the folder's root (mod_json(): the dreamSort mod manager's manifest, also a release file); a
-monster = its romfs assets; a map = a map package's RomFS (maps/<map>: a ported arena); a shared package = its RomFS
-(shared/<name>, kind "utility"; shared/frenzy = the frenzy arcs); a bundle (bundles/<name>) = no files. NOTES.md (the
+monster = its romfs assets; a map = a map package's RomFS (maps/<game>/<map>: a ported arena); a shared package = its RomFS
+(shared/<game>/<name>, kind "utility"; shared/4u/frenzy = the frenzy arcs); a bundle (bundles/<name>) = no files. NOTES.md (the
 release's text, the page players land on): what the mod is, What's new (notes/release-news.md, one section per core
 version: write it before packaging), the monsters and their quests (read from the quest files), how to install (the
 installer's four files, or the zip by hand), online play and removing the mod.
@@ -184,7 +184,7 @@ def packages():
     data file each) + alloc = the first entry + data = the entries whose data file it brings (a monster package's
     entries; a shared package's own [[shared]] entry when it appends items, a map's own [[map]] entry when it has
     [map.append]: alloc.data_entries; all ship in core); monster packages in registry order, then the map packages
-    (maps/<name>: no entries, alloc None; tours = boards = its Harvest Tour quests, allocations.toml [[map]])"""
+    (maps/<game>/<name>: no entries, alloc None; tours = boards = its Harvest Tour quests, allocations.toml [[map]])"""
     out = []
     for p in alloc.packages():
         ents = [m for m in alloc.monsters() if alloc.package(m) == p]
@@ -197,7 +197,7 @@ def packages():
                         romfs=paths.map_romfs(mp), tours=[t['quest'] for t in ts], boards=[t['quest'] for t in ts]))
     for b in paths.bundles():               # bundles/<name>: no files (an empty zip), `requires` only
         out.append(dict(paths.package_toml(b), entries=[], alloc=None, data=[], romfs=None))
-    for s in paths.shared():                # shared/<name>: installed with the packages requiring it, or ticked when its
+    for s in paths.shared():                # shared/<game>/<name>: installed with the packages requiring it, or ticked when its
         qs = [t['quest'] for t in alloc.pkg_quests() if t['pkg'] == s]   # package.toml has card = true; its quests
         out.append(dict(paths.package_toml(s), entries=[], alloc=None, romfs=os.path.join(paths.package_dir(s), 'romfs'),
                         data=[e for e in alloc.data_entries() if alloc.package(e) == s],
@@ -290,15 +290,17 @@ def check():
                     bad.append('%s: package.toml [%s] needs %s' % (name, key, ', '.join(sorted(codes))))
         if p.get('kind') == 'bundle':        # no files: its requires are checked by tools/alloc.py
             continue
-        if p.get('game') not in ('4u', '3u'):
-            bad.append('%s: package.toml game %r, not "4u" or "3u"' % (name, p.get('game')))
+        game = os.path.basename(os.path.dirname(paths.package_dir(name)))      # monsters/<game>/<name>
+        if p.get('game') != game or game not in paths.GAMES:
+            bad.append('%s: package.toml game %r, its folder is in %r (one of %s)' % (name, p.get('game'), game,
+                                                                                  ', '.join(paths.GAMES)))
         if p.get('kind') == 'map':
             zh = [z for z in ('chT', 'chS') if not os.path.isdir(os.path.join(p['romfs'], 'nativeNX', z, 'arc', 'stage'))]
             if zh:
                 bad.append('%s: no %s map UI (its builder copies the English, as GU does)' % (name, ' / '.join(zh)))
         rf = p['romfs']
         files = [os.path.relpath(os.path.join(d, f), rf) for d, _, fs in os.walk(rf) for f in fs]
-        if not files and not (p.get('kind') == 'utility' and p['data']):    # shared/palico: its data files only
+        if not files and not (p.get('kind') == 'utility' and p['data']):    # shared/4u/palico: its data files only
             bad.append('%s: empty romfs %s' % (name, rf))
         for rel in files:
             if rel in owner:

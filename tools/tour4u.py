@@ -1,4 +1,4 @@
-"""tour4u.py : a map's Harvest Tours from MH4U's (maps/<map>/package.toml [[tour]], allocations.toml [[map]] quests).
+"""tour4u.py : a map's Harvest Tours from MH4U's (maps/<game>/<map>/package.toml [[tour]], allocations.toml [[map]] quests).
 
   python3 tools/tour4u.py MAP [--out DIR] [--only ID]      default DIR = maps/MAP/romfs
 
@@ -41,7 +41,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import alloc, paths, quest4u                        # noqa: E402
 sys.path.insert(0, paths.GU_PY)
-sys.path.insert(0, os.path.join(paths.ROOT, 'monsters', 'stygian_zinogre', 'tools'))
+sys.path.insert(0, os.path.join(paths.monster('stygian_zinogre'), 'tools'))
 from romfs import RomFS                             # noqa: E402
 from quest4u import arc_files, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS   # noqa: E402
 from items4u import msg4u                           # noqa: E402
@@ -149,7 +149,7 @@ def drinks_4u(supp, q4, items_gu, names4u):
 
 def gu_item_ids(R):
     """{GU English item name: [ids]} (the first id of a name wins in quest4u.supp_4u): the Desert Seltas' gu_names"""
-    sys.path.insert(0, os.path.join(paths.ROOT, 'monsters', 'desert_seltas', 'tools'))
+    sys.path.insert(0, os.path.join(paths.monster('desert_seltas'), 'tools'))
     import build_seltas_quest as DS                 # noqa: E402 (here: its import path is only needed for box_4u tours)
     return DS.gu_names(R)
 

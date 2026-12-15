@@ -1,5 +1,5 @@
 /* Ported monsters' materials in GU's unused "DUMMY" items 2977.., their jewels in the DUMMY decorations 2889..
- * (data file section ITEM, monsters/<name>/tools/items_*.py; notes/content-plan.md "Rewards" of Gogmazios), their
+ * (data file section ITEM, monsters/<game>/<name>/tools/items_*.py; notes/content-plan.md "Rewards" of Gogmazios), their
  * names (ITEM text), the monsterName entry (NAME) and break rewards (BUI). Both GU item tables live in
  * loc/arc/resident.arc and <lang>/arc/resident_<lang>.arc, which UI mods replace (the user's HD UI v4 ships both),
  * so the loaded copies are patched instead of shipping arcs.

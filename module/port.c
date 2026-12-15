@@ -183,7 +183,7 @@ const uint8_t *port_section(int m, const char *tag, int nth, uint32_t *size)
 
 /* installed = its monster arc nativeNX/arc/enemy/emNNN_VV.arc exists (id = variant << 8 | em) and, with a stage alias,
  * its map's stage arc nativeNX/arc/stage/mNNd/mNNd.arc (kind 56 of the folder: the map package it requires,
- * maps/<map>, core 2.0.0): without its arena, its quests would load a stage that is not there */
+ * maps/<game>/<map>, core 2.0.0): without its arena, its quests would load a stage that is not there */
 int port_installed(int m)
 {
     if (s_installed[m]) return s_installed[m] == 1;
@@ -306,7 +306,7 @@ int port_by_index(uint32_t index)
     return -1;
 }
 
-/* Quest ID sources (static trace, monsters/gogmazios/notes/stage.md section 9):
+/* Quest ID sources (static trace, monsters/4u/gogmazios/notes/stage.md section 9):
  *  - [[0x188ae38]+0xd68] = the ACCEPTED quest: written by the board accept 0x784e94 (0x784ec8), read by the quest
  *    start state machine 0x5d74 (q%07d.arc request 0x60d0, stage byte 0x6c0380 via 0x3bd2a8), and CLEARED at
  *    0x7608 right after the quest setup 0x3ade34 -> reads 0 from then on.
@@ -416,8 +416,8 @@ void *port_resource(uint32_t hash, uint32_t type)
 /* A map's routes (package.toml [routes], port.h port_route): while a quest on its alias runs, a GU monster's area
  * file (area_link / area_eat / map_info / area_select / area_patrol of its registry manifest, GU file IDs) resolves to
  * the alias's own copy instead (same type, its path hash; shipped in the map's map_com arc, loaded with the stage):
- * the copy's records describe the 4U stage's area graph (maps/<map>/tools: GU's records of the host map rebuilt,
- * maps/sunken_hollow/notes/sunken-hollow.md section 18). Lookup only, as for the ported monsters' IDs below; a copy
+ * the copy's records describe the 4U stage's area graph (maps/<game>/<map>/tools: GU's records of the host map rebuilt,
+ * maps/4u/sunken_hollow/notes/sunken-hollow.md section 18). Lookup only, as for the ported monsters' IDs below; a copy
  * not loaded falls back to GU's own file. A port's own area file can take a GU monster's copy too (package.toml
  * [port_routes]: Desert Seltas on the Sunken Hollow, whose 4U data there is Seltas'): its file ID is its manifest's
  * field (its data file's, read at load; until then its donor's, which the donor's route earlier in the list matches

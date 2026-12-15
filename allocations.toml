@@ -97,7 +97,7 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
                                         # unshipped Sunken Hollow / Berserk Tetsucabra work). Exceptions to the "only
                                         # the quests 4U has" rule, the user's: Monoblos' hub copies, Blue Yian Kut-Ku's
                                         # hub copy 10450 and his G2 addition 11255 (marked as additions everywhere)
-                                        # 431 .. 11377 (the frenzy quests, shared/frenzy, 2026-11-29; its 12 caravan
+                                        # 431 .. 11377 (the frenzy quests, shared/4u/frenzy, 2026-11-29; its 12 caravan
                                         # quests on the village since the same day, single player as 4U's caravan) and
                                         # 11376 (Tigerstripe's 4U m10830): no q%07d.arc in the v1.4 RomFS, no quest_group
                                         # entry, not in the catalog 0x1595e98, C; 4NN / 6NN / 10NN = village ★4 / 6 / 10
@@ -107,17 +107,17 @@ quests = [11491, 11492, 11493, 11494, 10790, 10791, 10792, 11495, 11496,   # che
                                         # 2 / 3 / 5 / 6 / 7 stars, 112NN / 113NN = G2 / G3; 11377 is a G4 quest under a
                                         # 113NN ID (GU's board comes from questData +0x12, the loader only wants NN 1..99:
                                         # 11493 is the other way round). 1065 / 11381 .. 11393 (the Apex quests,
-                                        # monsters/apex, 2026-11-29: the same check; 1065 = village 10-star G class,
+                                        # monsters/4u/apex, 2026-11-29: the same check; 1065 = village 10-star G class,
                                         # 113NN = G4 questData under 113NN IDs as 11377). Rebased on #60 (2026-11-30):
                                         # the Apex 11378..11380 became 11391..11393 (Black Diablos' since #60), the
                                         # frenzy 11251 / 11252 became 11257 / 11258 (11251..11254: the unshipped Sunken
                                         # Hollow / Berserk Tetsucabra work above); the same check (no q%07d.arc, no
                                         # questData, not in the catalog 0x1595e98, C). 525 / 11315 / 11394 (the Sunken
                                         # Hollow frenzy quests 4U m00609 / m10837 and Apex m11018, 2026-11-30, once #60
-                                        # brought the map: the same check, and none is an ID maps/sunken_hollow/notes/
+                                        # brought the map: the same check, and none is an ID maps/4u/sunken_hollow/notes/
                                         # sunken-hollow.md plans for its own quests; 525 = village 5, 11315 = G3, 11394
                                         # = G4 questData under a 113NN ID).
-                                        # 2040112 .. 2041816 (the Apex Deviant quests, shared/apex_deviants, 2026-12-09:
+                                        # 2040112 .. 2041816 (the Apex Deviant quests, shared/4u/apex_deviants, 2026-12-09:
                                         # 2000000 + their Special Permit source 4DDLL, notes/apex-deviants.md "Quest IDs";
                                         # no GU quest arc from 2000000 up in the v1.4 RomFS, its highest 1120013, C).
                                         # 842 / 10549 / 10550 / 11256 / 11259 (Red Khezu's) and 738 / 10451 / 11142
@@ -210,7 +210,7 @@ bgm_ids = [0x900, 0x9ff]                # stream sequence IDs absent from GU's b
 stage_folder = [28, 99]                 # stage folder numbers past GU's 0..27
 
 [[monster]]
-name = "gogmazios"                      # folder monsters/gogmazios
+name = "gogmazios"                      # folder monsters/4u/gogmazios
 title = "Gogmazios"
 em_id = 0x59
 registry_index = 137
@@ -275,7 +275,7 @@ w13 = 3
 w14 = 2
 
 [[monster]]
-name = "tigerstripe_zamtrios"           # folder monsters/tigerstripe_zamtrios (4U em092)
+name = "tigerstripe_zamtrios"           # folder monsters/4u/tigerstripe_zamtrios (4U em092)
 title = "Tigerstripe Zamtrios"
 em_id = 0x143                           # Zamtrios (em 67) variant 1: GU's own class runs it (package.toml gu_class)
 registry_index = 138
@@ -340,7 +340,7 @@ area = 4                                # 4U's area, angle and position (its own
 angle = 0.0
 pos = [-996.0, 57.0, 2142.0]
 
-# Package monsters/dalamadur: Dalamadur (4U em024), Shah Dalamadur (em110) and their tail halves (em083 / em111), two
+# Package monsters/4u/dalamadur: Dalamadur (4U em024), Shah Dalamadur (em110) and their tail halves (em083 / em111), two
 # enemies per fight as 4U spawns them (GU precedent: Ahtal-Ka + Ahtal-Neset). Classes: package.toml [classes].
 [[monster]]
 name = "dalamadur"
@@ -364,7 +364,7 @@ quest_slots = [1010007, 1010177, 1110009, 1011049]
 bgm_ids = [0x902, 0x903]                # phase 1, phase 2 (4U bgm_em024 / bgm_em024_2; Shah plays the same)
 stage_alias = [18, 29]                  # the Sanctuary (2 areas, 3 kobjs) loads folder m29 = Speartip Crag
 items = [2991, 3020]                    # appended (notes/items-append.md): both variants' 30 materials,
-                                        # monsters/dalamadur/tools/items_em090.py
+                                        # monsters/4u/dalamadur/tools/items_em090.py
 armor_models = [193, 194, 298, 299, 348, 349, 452, 453]   # 4U Rebellion / Riot HR, EX, X, Z (unused in GU)
 
 [monster.weapon_models]                 # per weapon class, two models per line (GU model numbers = 4U's, unused in
@@ -476,7 +476,7 @@ ui_icon = 202
 icon_4u = 121
 
 [[monster]]
-name = "stygian_zinogre"                # folder monsters/stygian_zinogre (4U em049, run by 4U's Zinogre class uEm048)
+name = "stygian_zinogre"                # folder monsters/4u/stygian_zinogre (4U em049, run by 4U's Zinogre class uEm048)
 title = "Stygian Zinogre"
 em_id = 0x139                           # Zinogre (em 57) variant 1: GU's own class runs it (package.toml gu_class);
                                         # GU ships em057_00 and em057_04 (Thunderlord) only
@@ -494,7 +494,7 @@ notes_entry = 127                       # the last free Notes save bit (123..127
 quests = [10775, 10776, 10777, 10778, 10779, 11426, 11427, 11428, 11429, 1023, 1024]
                                         # 4U m10603 m10607 m10608 m10612 m10616 (Hub HR 7), m10925 m10930 m11010
                                         # m60205 (Hub G4), m00907 m01029 (village ★10); quests[0] unlocks the Notes
-                                        # entry (monsters/stygian_zinogre/notes/quests.md)
+                                        # entry (monsters/4u/stygian_zinogre/notes/quests.md)
 board_after = [[1023, 1042], [1024, 1042]]   # shipped places kept: High Rank quests after the G quest 1042 (from
                                         # before board_order.py kept to the rank class; by the rule now: after 1050)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
@@ -503,7 +503,7 @@ standin_alt = [0x439, 10778]            # 4U m10612 has a real Zinogre next to h
 stage_alias = [24, 30]                  # the Ruined Pinnacle (10 areas) loads folder m30 = Heaven's Mount (4U m05,
                                         # 9 areas) while his quests run (tools/build_heavens_mount.py)
 items = [3021, 3035]                    # appended after Dalamadur's: its 15 materials, 4U 534..541 + 1507..1513
-                                        # (monsters/stygian_zinogre/tools/items_em057_01.py)
+                                        # (monsters/4u/stygian_zinogre/tools/items_em057_01.py)
 armor_models = [169, 170, 438, 439]     # 4U Zinogre U / Zinogre Z, Blademaster / Gunner (unused in GU)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU): wNN = the line's
@@ -547,7 +547,7 @@ w11 = 3
 w12 = 3
 
 [[monster]]
-name = "black_gravios"                  # folder monsters/black_gravios (4U em041, run by 4U's uEm038 with Basarios,
+name = "black_gravios"                  # folder monsters/4u/black_gravios (4U em041, run by 4U's uEm038 with Basarios,
                                         # Ruby Basarios and Gravios: notes/plan.md)
 title = "Black Gravios"
 em_id = 0x105                           # Gravios (em 5) variant 1: GU's own class runs it (package.toml gu_class);
@@ -575,7 +575,7 @@ quest_append = true                     # new quest list entries after GU's (mod
 standin_alt = [0x4, 10780]              # m10611 has a real Gravios next to him: that quest names him by Basarios
                                         # (em004_00, the same GU class uEm004_00), swapped like standin_id
 items = [3036, 3040]                    # appended after Stygian's: its 5 materials, 4U 565 566 1469..1471
-                                        # (monsters/black_gravios/tools/items_em005_01.py)
+                                        # (monsters/4u/black_gravios/tools/items_em005_01.py)
 armor_models = [185, 186, 394, 395]     # 4U Gravios U / Gravios Z (made from Black Gravios), Blademaster / Gunner
                                         # (unused in GU: its Gravios / Gravios X are 183 / 184, 392 / 393)
 
@@ -606,7 +606,7 @@ w09 = 3
 w11 = 4
 
 [[monster]]
-name = "monoblos"                       # folder monsters/monoblos (4U em101, its own 4U class uEm101: notes/plan.md)
+name = "monoblos"                       # folder monsters/4u/monoblos (4U em101, its own 4U class uEm101: notes/plan.md)
 title = "Monoblos"
 em_id = 0x107                           # Diablos (em 7) variant 1: GU's own class uEm007_00 runs it (package.toml
                                         # gu_class); GU ships em007_00 (Diablos) and em007_04 (Bloodbath) only
@@ -636,7 +636,7 @@ board_after = [[1057, 1042], [1058, 1042]]   # shipped places kept: High Rank qu
                                         # before board_order.py kept to the rank class; by the rule now: after 1050)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 items = [3041, 3047]                    # appended after Black Gravios': his 7 materials, 4U 1545..1551
-                                        # (monsters/monoblos/tools/items_em007_01.py)
+                                        # (monsters/4u/monoblos/tools/items_em007_01.py)
 armor_models = [368, 369, 370, 371]     # 4U Mono S / Mono X, Blademaster / Gunner (unused in GU, C)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
@@ -662,7 +662,7 @@ w04 = 2
 w07 = 3
 
 [[monster]]
-name = "tidal_najarala"                 # folder monsters/tidal_najarala (4U em093, run by 4U's uEm023 with Najarala and
+name = "tidal_najarala"                 # folder monsters/4u/tidal_najarala (4U em093, run by 4U's uEm023 with Najarala and
                                         # Apex Tidal Najarala: notes/plan.md)
 title = "Tidal Najarala"
 em_id = 0x144                           # Najarala (em 68) variant 1: GU's own class runs it (package.toml gu_class); GU
@@ -692,7 +692,7 @@ quests = [11368, 11453]                 # 4U m10822 / m11022: guild quests only,
                                         # m22002 (arena, fixed gear): notes/plan.md
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 items = [3048, 3050]                    # appended after Monoblos': her 3 materials, 4U 1366..1368
-                                        # (monsters/tidal_najarala/tools/items_em068_01.py)
+                                        # (monsters/4u/tidal_najarala/tools/items_em068_01.py)
 armor_models = [432, 433]               # 4U Najarala Z, Blademaster / Gunner (unused in GU, C)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
@@ -724,7 +724,7 @@ w12 = 2
 w13 = 3
 
 [[monster]]
-name = "shrouded_nerscylla"             # folder monsters/shrouded_nerscylla (4U em096, run by 4U's uEm027 with Nerscylla: notes/plan.md)
+name = "shrouded_nerscylla"             # folder monsters/4u/shrouded_nerscylla (4U em096, run by 4U's uEm027 with Nerscylla: notes/plan.md)
 title = "Shrouded Nerscylla"
 em_id = 0x146                           # Nerscylla (em 70) variant 1: GU's own class runs it (package.toml gu_class); GU
                                         # ships em070_00 only and dropped 4U's tests of her (module/em070_01.c)
@@ -749,7 +749,7 @@ quest_maps = [[1062, "dunes_night"], [11370, "dunes_night"], [11371, "dunes_nigh
                                         # 2026-12-08)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 items = [3051, 3054]                    # appended after Tidal Najarala's: her 4 materials, 4U 1406..1409
-                                        # (monsters/shrouded_nerscylla/tools/items_em070_01.py)
+                                        # (monsters/4u/shrouded_nerscylla/tools/items_em070_01.py)
 armor_models = [434, 435]               # 4U Nerscylla Z, Blademaster / Gunner (unused in GU, C)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
@@ -782,10 +782,10 @@ w10 = 2
 w13 = 3
 w14 = 3
 
-# Package monsters/desert_seltas: Desert Seltas (4U em094) and Desert Seltas Queen (em095) in one package (Dalamadur's
+# Package monsters/4u/desert_seltas: Desert Seltas (4U em094) and Desert Seltas Queen (em095) in one package (Dalamadur's
 # way): her quests always bring her Desert Seltas (guest_in), and GU's own classes run both as variant 1.
 [[monster]]
-name = "desert_seltas"                  # 4U em094, run by 4U's uEm025 with Seltas (monsters/desert_seltas/notes/plan.md)
+name = "desert_seltas"                  # 4U em094, run by 4U's uEm025 with Seltas (monsters/4u/desert_seltas/notes/plan.md)
 package = "desert_seltas"
 title = "Desert Seltas"
 em_id = 0x14c                           # Seltas (em 76) variant 1: GU's own class uEm076_00 runs it (package.toml
@@ -816,26 +816,26 @@ guest_in = [11374, 11373, 11142]        # the Queen's quests, where he is the se
                                         # (module/port.c port_guest; same package: installed with her); 11142: an
                                         # intruder of Purple Gypceros' 4U m10812 (another package: swapped in only
                                         # while installed, else GU's Seltas comes, module/main.c standin_swap: GU's
-                                        # Seltas has the Sunken Hollow's routes, maps/sunken_hollow [routes], so no
+                                        # Seltas has the Sunken Hollow's routes, maps/4u/sunken_hollow [routes], so no
                                         # guest_no_standin)
 items = [3055, 3057]                    # appended after Shrouded Nerscylla's: his 3 materials, 4U 1388..1390
-                                        # (monsters/desert_seltas/tools/items_seltas.py)
+                                        # (monsters/4u/desert_seltas/tools/items_seltas.py)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
-w01 = 101                               # monsters/desert_seltas/tools/gear_weapons_seltas.py); his GL Monsieur Gore+ is on
+w01 = 101                               # monsters/4u/desert_seltas/tools/gear_weapons_seltas.py); his GL Monsieur Gore+ is on
 w11 = 93                                # GU's own model 80 (GU's Monsieur Gore)
 
 [monster.append]
 items = 3
-notes_text = 1                          # description only (4U emExp[94]; monsters/desert_seltas/tools/notes_seltas.py)
+notes_text = 1                          # description only (4U emExp[94]; monsters/4u/desert_seltas/tools/notes_seltas.py)
 
 [monster.append.weapons]                # BaseData / MsgData / LevelData rows per class: one line each
-w01 = 3                                 # (monsters/desert_seltas/tools/gear_weapons_seltas.py); no sharpness row of his own
+w01 = 3                                 # (monsters/4u/desert_seltas/tools/gear_weapons_seltas.py); no sharpness row of his own
 w09 = 1                                 # (the table is full): mKireType GU's nearest rows, his bars the 4U rows (KIRX)
 w11 = 3
 
 [[monster]]
-name = "desert_seltas_queen"            # 4U em095, run by 4U's uEm026 with Seltas Queen (monsters/desert_seltas/notes/plan.md)
+name = "desert_seltas_queen"            # 4U em095, run by 4U's uEm026 with Seltas Queen (monsters/4u/desert_seltas/notes/plan.md)
 package = "desert_seltas"
 title = "Desert Seltas Queen"
 em_id = 0x145                           # Seltas Queen (em 69) variant 1: GU's own class uEm069_00 runs her (package.toml
@@ -856,30 +856,30 @@ quests = [11374, 11373]                 # 4U m10924 (G2, night Dunes) and m10928
 quest_maps = [[11374, "dunes_night"]]   # 4U m10924 on the night Dunes (GU's Dunes 5 -> folder m32, 2026-12-08)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 items = [3058, 3062]                    # her 5 materials, 4U 1397..1401 (4U 1396 D.S.QueenConcentrate is GU's item 1032:
-                                        # GU's Seltas Queen gives it; monsters/desert_seltas/tools/items_seltas.py)
+                                        # GU's Seltas Queen gives it; monsters/4u/desert_seltas/tools/items_seltas.py)
 armor_models = [430, 431]               # 4U Seltas Z, Blademaster / Gunner (unused in GU, C); made of her and his materials,
-                                        # most of them hers (monsters/desert_seltas/tools/gear_seltas.py)
+                                        # most of them hers (monsters/4u/desert_seltas/tools/gear_seltas.py)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
-w02 = 105                               # monsters/desert_seltas/tools/gear_weapons_seltas.py); her LBG Battalion Strafer and
+w02 = 105                               # monsters/4u/desert_seltas/tools/gear_weapons_seltas.py); her LBG Battalion Strafer and
 w10 = 82                                # GL Seltas Fortitude are on GU's own models 50 / 84 (Machine Strafer, Madame Butcher)
 
 [monster.append]
 items = 5
 armor_series = 2                        # Seltas Z (Blademaster + Gunner)
 armor_create = 1                        # past the save's 576 "listed" head bits: its bit lives in the mod's store (module/gear.c)
-armor_process = 5                       # the template's level rows (GU Seltas X's; monsters/desert_seltas/tools/gear_seltas.py)
-notes_text = 1                          # description only (4U emExp[95]; monsters/desert_seltas/tools/notes_seltas.py)
+armor_process = 5                       # the template's level rows (GU Seltas X's; monsters/4u/desert_seltas/tools/gear_seltas.py)
+notes_text = 1                          # description only (4U emExp[95]; monsters/4u/desert_seltas/tools/notes_seltas.py)
 
 [monster.append.weapons]                # BaseData / MsgData / LevelData rows per class: one line each
-w02 = 1                                 # (monsters/desert_seltas/tools/gear_weapons_seltas.py); no sharpness row of her own
+w02 = 1                                 # (monsters/4u/desert_seltas/tools/gear_weapons_seltas.py); no sharpness row of her own
 w06 = 1                                 # (the table is full): mKireType GU's nearest rows, her bars the 4U rows (KIRX)
 w09 = 1
 w10 = 2
 
 [[monster]]
 name = "g_crimson_fatalis"              # 4U em117, the G-rank Crimson Fatalis, run by 4U's uEm077 with Fatalis, Crimson
-                                        # and White Fatalis (em077..079; monsters/g_crimson_fatalis/notes/plan.md)
+                                        # and White Fatalis (em077..079; monsters/4u/g_crimson_fatalis/notes/plan.md)
 title = "Crimson Fatalis (4U)"          # the maintainer's name (2026-11-22): 4U names all four "Fatalis", and GU's own
                                         # Crimson Fatalis (em013_01) is 4U's High Rank one, em078
 em_id = 0x60d                           # Fatalis (em 13) variant 6: GU's own class uEm013_00 runs it (package.toml
@@ -937,7 +937,7 @@ w12 = 1
 w13 = 1
 
 [[monster]]
-name = "black_diablos"                  # 4U em100, run by 4U's uEm099 with Diablos (monsters/black_diablos/notes/plan.md)
+name = "black_diablos"                  # 4U em100, run by 4U's uEm099 with Diablos (monsters/4u/black_diablos/notes/plan.md)
 title = "Black Diablos"
 em_id = 0x207                           # Diablos (em 7) variant 2: GU's own class uEm007_00 runs it (package.toml gu_class);
                                         # GU ships 0 and 4 (Bloodbath), Monoblos is 1; the class tests no other variant (C:
@@ -998,7 +998,7 @@ w11 = 2
 w13 = 1
 
 [[monster]]
-name = "blue_yian_kut_ku"               # 4U em008, run by 4U's uEm007 with Yian Kut-Ku (monsters/blue_yian_kut_ku/notes/plan.md)
+name = "blue_yian_kut_ku"               # 4U em008, run by 4U's uEm007 with Yian Kut-Ku (monsters/4u/blue_yian_kut_ku/notes/plan.md)
 title = "Blue Yian Kut-Ku"
 em_id = 0x108                           # Yian Kut-Ku (em 8) variant 1: GU's own class uEm008_00 runs it (package.toml
                                         # gu_class); GU ships em008_00 only and its class tests no variant (C:
@@ -1051,9 +1051,9 @@ w10 = 4
 w11 = 1
 
 
-# ---- the 8 Apex monsters (monsters/apex, 2026-11-29; notes/apex-wystones.md, the maintainer's Phase 5 decisions):
+# ---- the 8 Apex monsters (monsters/4u/apex, 2026-11-29; notes/apex-wystones.md, the maintainer's Phase 5 decisions):
 # each is variant 3 of its parent (the variant GU's leftover Apex gates test, C), run by the parent's GU class with the
-# parent's variant in rec+0xb5f5 (variant_alias: the parent's ID; the alias code monsters/apex/module/apex_alias.c),
+# parent's variant in rec+0xb5f5 (variant_alias: the parent's ID; the alias code monsters/4u/apex/module/apex_alias.c),
 # shown under the parent's name (4U names every Apex like its base, C: name_entry = the parent's), no Hunter's Notes
 # entry. One package owns all 8 (shared packages own no registry index). Its 14 quests (2026-11-29): each in the quests
 # of its first Apex boss' entry, a second Apex boss / Apex intruder as guest_in, all under the parent's ID (standin_id).
@@ -1071,15 +1071,15 @@ save = "lease"
 name_entry = 21                     # the parent's (GU's entry = its registry index)
 notes = false
 standin_id = 0x17                   # its quests name the parent (loader-visible), swapped to its ID at spawn
-quests = [11384, 11385, 11388]      # 4U m11031 m11032 m60244 (monsters/apex/tools/build_apex_quest.py)
+quests = [11384, 11385, 11388]      # 4U m11031 m11032 m60244 (monsters/4u/apex/tools/build_apex_quest.py)
 upgrade_in = [11138]                # Desert Seltas' 11138 (4U m10805: an Apex Rajang intruder, state 20): its GU Rajang
                                     # 0x17 intruder becomes 0x317 while the apex package is installed (the maintainer)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
-stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
+stage_alias = [26, 28]              # Battlequarters (maps/4u/battlequarters), as Gogmazios'
 items = [3079, 3081]                # appended after the frenzy package's: 4U 1646 / 1647 Zenith Wyvern Gem / Gem L, the
                                     # 8 Apex' break group 1, and 4U 1538 Twisted Stouthorn, Apex Diablos' horn break
                                     # (2026-11-29; moved from 3071..3073 after the frenzy package's Wystones, 2026-11-30,
-                                    # unreleased; nothing appended after them; monsters/apex/tools/
+                                    # unreleased; nothing appended after them; monsters/4u/apex/tools/
                                     # items_apex.py); in the first Apex entry's data file, as the package's first entry
                                     # (all 8 data files ship in core)
 
@@ -1099,7 +1099,7 @@ save = "lease"
 name_entry = 34                     # the parent's (GU's entry = its registry index)
 notes = false
 standin_id = 0x2b                   # its quests name the parent (loader-visible), swapped to its ID at spawn
-quests = [11390]                    # 4U m60247 (monsters/apex/tools/build_apex_quest.py)
+quests = [11390]                    # 4U m60247 (monsters/4u/apex/tools/build_apex_quest.py)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
 guest_in = [1065]                   # 4U m01028's intruder (apex_diablos' quest)
 
@@ -1116,9 +1116,9 @@ save = "lease"
 name_entry = 44                     # the parent's (GU's entry = its registry index)
 notes = false
 standin_id = 0x39                   # its quests name the parent (loader-visible), swapped to its ID at spawn
-quests = [11391]                    # 4U m11017 (monsters/apex/tools/build_apex_quest.py)
+quests = [11391]                    # 4U m11017 (monsters/4u/apex/tools/build_apex_quest.py)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
-stage_alias = [24, 30]              # Heaven's Mount (maps/heavens_mount), as Stygian Zinogre's
+stage_alias = [24, 30]              # Heaven's Mount (maps/4u/heavens_mount), as Stygian Zinogre's
 
 [[monster]]
 name = "apex_gravios"                    # Apex Gravios
@@ -1133,7 +1133,7 @@ save = "lease"
 name_entry = 113                    # the parent's (GU's entry = its registry index)
 notes = false
 standin_id = 0x5                    # its quests name the parent (loader-visible), swapped to its ID at spawn
-quests = [11381, 11387]             # 4U m11021 m60225 (monsters/apex/tools/build_apex_quest.py)
+quests = [11381, 11387]             # 4U m11021 m60225 (monsters/4u/apex/tools/build_apex_quest.py)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
 
 [[monster]]
@@ -1149,7 +1149,7 @@ save = "lease"
 name_entry = 114                    # the parent's (GU's entry = its registry index)
 notes = false
 standin_id = 0x7                    # its quests name the parent (loader-visible), swapped to its ID at spawn
-quests = [1065, 11393, 11389]       # 4U m01028 m11020 m60246 (monsters/apex/tools/build_apex_quest.py)
+quests = [1065, 11393, 11389]       # 4U m01028 m11020 m60246 (monsters/4u/apex/tools/build_apex_quest.py)
 quest_maps = [[11393, "dunes_night"]]   # 4U m11020 on the night Dunes (GU's Dunes 5 -> folder m32, 2026-12-08)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
 guest_in = [11152]                  # Brute Tigrex's 4U m10922 (2026-12-14): its 4U intruder em 119 (weight 20, Apex state
@@ -1183,9 +1183,9 @@ save = "lease"
 name_entry = 27                     # the parent's (GU's entry = its registry index)
 notes = false
 standin_id = 0x20                   # its quests name the parent (loader-visible), swapped to its ID at spawn
-quests = [11392, 11394]             # 4U m11019 m11018 (monsters/apex/tools/build_apex_quest.py)
+quests = [11392, 11394]             # 4U m11019 m11018 (monsters/4u/apex/tools/build_apex_quest.py)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
-stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
+stage_alias = [26, 28]              # Battlequarters (maps/4u/battlequarters), as Gogmazios'
 quest_maps = [[11394, "sunken_hollow"]]   # a quest on another map than stage_alias' (module/port.c port_quest_stage;
                                     # the maintainer, 2026-11-30): 4U m11018 on Sunken Hollow
 
@@ -1202,16 +1202,16 @@ save = "lease"
 name_entry = 62                     # the parent's (GU's entry = its registry index)
 notes = false
 standin_id = 0x4d                   # its quests name the parent (loader-visible), swapped to its ID at spawn
-quests = [11382, 11383, 11386, 1073]   # 4U m11027 m11028 m11037 m01001 (monsters/apex/tools/build_apex_quest.py);
-                                    # 1073 (2026-12-14): 4U caravan m01001 on Everwood -> village 10* G (maps/everwood/
+quests = [11382, 11383, 11386, 1073]   # 4U m11027 m11028 m11037 m01001 (monsters/4u/apex/tools/build_apex_quest.py);
+                                    # 1073 (2026-12-14): 4U caravan m01001 on Everwood -> village 10* G (maps/4u/everwood/
                                     # notes/plan.md 7). Appending it moves the list index of every later appended quest:
                                     # save-safe, the mod's save keeps quest bits by quest ID (notes/mod-save-format.md)
-quest_maps = [[1073, "everwood"]]   # 4U m01001's chain of Everwood pieces (maps/everwood)
+quest_maps = [[1073, "everwood"]]   # 4U m01001's chain of Everwood pieces (maps/4u/everwood)
 quest_append = true                 # new quest list entries after GU's (module/quest.c), no quest_slots
 guest_in = [1065]                   # 4U m01028's second boss (apex_diablos' quest)
 upgrade_in = [11430]                # Black Gravios' 11430 (4U m10923: an Apex Seregios intruder, state 20): its 0x4d
 upgrade_only = [11430]              # intruder (slot 3) is 0x34d while the apex package is installed, else out of the roll
-stage_alias = [26, 28]              # Battlequarters (maps/battlequarters), as Gogmazios'
+stage_alias = [26, 28]              # Battlequarters (maps/4u/battlequarters), as Gogmazios'
 
 [[monster]]
 name = "red_khezu"                      # 4U em037, run by 4U's Khezu class with Khezu
@@ -1251,7 +1251,7 @@ standin_alt = [0x0e, 10550]             # 4U m10516 has a real Khezu next to him
                                         # (its arc loads besides his), the spawn swap and the break rewards (module/main.c,
                                         # items.c), while the battle theme goes by the spawned unit's own ID (C: 0x4e4a0c
                                         # copies unit +0xb5f0 into the sound entry 0x4e60d4 switches on)
-stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/sunken_hollow, 4U
+stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/4u/sunken_hollow, 4U
                                         # m02) for his Sunken Hollow quests 10549 / 11256; his Frozen Seaway quests never
                                         # ask for stage 13 (module/stage_alias.c)
 ai_stage_maps = ["sunken_hollow"]      # his 4U stage-2 cases (GU's 254) on the alias (module/stage_alias.c
@@ -1263,7 +1263,7 @@ stage_alias_quests = [10549, 11256]     # ... and only they carry the map's data
 guest_in = [10553]                      # Pink Rathian's 4U m10512 (guild 5, Sunken Hollow), his first-round partner
                                         # (another package: swapped in only while installed, else GU's Khezu comes,
                                         # module/main.c standin_swap; GU's Khezu has the Sunken Hollow's routes,
-                                        # maps/sunken_hollow [routes] em003_00, so no guest_no_standin). The quest hunts
+                                        # maps/4u/sunken_hollow [routes] em003_00, so no guest_no_standin). The quest hunts
                                         # all large monsters (the two), so either Khezu clears it
 items = [3082, 3085]                    # appended after Apex Rajang's (#58: the frenzy package's 3070..3078 after Blue
                                         # Yian Kut-Ku's, then the Apex 3079..3081): his 4 materials, 4U 485 / 486 (High
@@ -1327,7 +1327,7 @@ standin_alt = [0x10, 10451]             # 4U m10408 has a real Gypceros intruder
                                         # arc that no port names and none of his quests holds (Gendrome: Dalamadur's tails,
                                         # Velocidrome: Red Khezu); the ID only reaches the loader's arc request (its arc
                                         # loads besides his), the spawn swap and the break rewards (module/main.c, items.c)
-stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/sunken_hollow, 4U m02)
+stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/4u/sunken_hollow, 4U m02)
 ai_stage_maps = ["sunken_hollow"]      # his 4U stage-2 cases (GU's 254) on the alias (as Red Khezu's)
 stage_alias_quests = [738, 11142]       # ... for his Sunken Hollow quests only: 10451 (4U m10408) is on the Primal Forest
                                         # itself, the alias's own host (module/port.h stage_mask)
@@ -1386,14 +1386,14 @@ quests = [843, 10552, 10553, 11260, 11395, 10678]   # 4U m00812 (caravan 8, Dune
                                         # lowest G Rathian quests (hub 12: q11202 ..); m10915 (G2, Heaven's Mount, with
                                         # Zinogre) -> hub G3, the next GU level (S); m10723 (guild 7, Tower Summit,
                                         # 2026-12-13: Rathian, her, then Gold Rathian) -> hub 7 = 10678, GU's last High
-                                        # Rank level as 4U's guild 7 (S), on maps/tower_summit; a 106NN ID as Dah'ren
+                                        # Rank level as 4U's guild 7 (S), on maps/4u/tower_summit; a 106NN ID as Dah'ren
                                         # Mohran's 10676 / 10677 (no 107NN ID is free; 10678: no q%07d.arc, no loose
                                         # questData, no quest_group entry in the v1.4 RomFS, no u32 in main (catalog
                                         # 0x1595e98), in no worktree's allocations.toml or package.toml, C). Left out:
                                         # m10609 (Heaven's Mount, with Azure Rathalos: his package's quests),
                                         # m21005 (Arena).
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
-stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/sunken_hollow)
+stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/4u/sunken_hollow)
 stage_alias_quests = [10552, 10553]     # ... for her Sunken Hollow quests; 843 on the night Dunes, 11260 on GU's Dunes (5)
 quest_maps = [[11395, "heavens_mount"], [843, "dunes_night"], [10678, "tower_summit"]]   # 4U m10915 on
                                         # Heaven's Mount (the Ruined Pinnacle 24 -> folder m30), 4U m00812 on the night
@@ -1456,7 +1456,7 @@ w10 = 2
 w14 = 1
 
 [[monster]]
-name = "azure_rathalos"                 # 4U em004, run by 4U's Rath class uEm001 (monsters/azure_rathalos/notes/
+name = "azure_rathalos"                 # 4U em004, run by 4U's Rath class uEm001 (monsters/4u/azure_rathalos/notes/
                                         # plan.md)
 title = "Azure Rathalos"
 em_id = 0x102                           # Rathalos (em 2) variant 1: GU's own class uEm001_00 runs it (package.toml
@@ -1492,19 +1492,19 @@ quests = [1069, 1070, 10796, 10797, 10798, 10799, 11396, 11397, 11398, 10679]
                                         # loose questData, no quest_group entry, not in the event catalog 0x1595e98, in
                                         # no worktree's allocations.toml (2026-12-01, C). 10679 (2026-12-13): m10724
                                         # (guild 7, Tower Summit: Rathalos, him, then Silver Rathalos) -> hub 7 (GU's
-                                        # last High Rank level as 4U's guild 7, S) on maps/tower_summit, a 106NN ID as
+                                        # last High Rank level as 4U's guild 7, S) on maps/4u/tower_summit, a 106NN ID as
                                         # Pink Rathian's 10678 (the same check, C).
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 standin_alt = [0x402, 10798, 10679]     # 4U m10613 / m10724 have a real Rathalos next to him: they name him by Dreadking
                                         # Rathalos (em002_04, the same GU class uEm001_00, none in it), swapped like
                                         # standin_id (module/port.c port_standin; Stygian's / Black Diablos' rule)
-stage_alias = [24, 30]                  # the Ruined Pinnacle (24) loads m30 = Heaven's Mount (maps/heavens_mount)
+stage_alias = [24, 30]                  # the Ruined Pinnacle (24) loads m30 = Heaven's Mount (maps/4u/heavens_mount)
 stage_alias_quests = [10796, 10797, 11396]   # ... for his Heaven's Mount quests; the others run on GU's Volcanic
                                         # Hollow (12)
 quest_maps = [[10679, "tower_summit"]]  # 4U m10724 on Tower Summit (the Sanctuary 18 -> folder m34, 2026-12-13)
 ai_stage_maps = ["heavens_mount"]       # his 4U stage-5 cases (GU's 182) on the alias (module/stage_alias.c
                                         # port_ai_stage, the Rath class' condition-2 hook em001_01_cond2)
-guest_in = [10776, 11430]               # quests of other packages with him in 4U (monsters/azure_rathalos/notes/
+guest_in = [10776, 11430]               # quests of other packages with him in 4U (monsters/4u/azure_rathalos/notes/
                                         # quests.md "In other packages' quests"): Stygian Zinogre's 10776 (4U m10607,
                                         # wave 2: GU's Rathalos 0x2 stands there, swapped to him while installed, else
                                         # GU's Rathalos as shipped) and Black Gravios' 11430 (4U m10923: his intruder
@@ -1554,7 +1554,7 @@ w00 = 2
 
 [[monster]]
 name = "emerald_congalala"              # 4U em018, run by 4U's Congalala class uEm017 with Congalala (issue #75;
-                                        # monsters/emerald_congalala/notes/plan.md)
+                                        # monsters/4u/emerald_congalala/notes/plan.md)
 title = "Emerald Congalala"
 em_id = 0x115                           # Congalala (em 0x15) variant 1: GU's own class runs it (package.toml gu_class);
                                         # GU's pairs hold 0x15 (121) and 0x1015 (89) only: 0x115 is in no registry pair,
@@ -1587,7 +1587,7 @@ quests = [740, 10554, 10555, 11261, 11262]
                                         # hunt, it only intrudes). IDs: no q%07d.arc, no loose questData, no other
                                         # claim here (2026-12-05, C).
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
-stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/sunken_hollow, 4U
+stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/4u/sunken_hollow, 4U
                                         # m02) for his Sunken Hollow quests (as Purple Gypceros')
 stage_alias_quests = [740, 10554, 10555]   # ... for those only: 11261 / 11262 run on GU's Ancestral Steppe (11)
 ai_stage_maps = ["sunken_hollow"]      # his 4U stage-2 cases (GU's 254) on the alias (module/stage_alias.c
@@ -1618,7 +1618,7 @@ w12 = 4
 
 [[monster]]
 name = "berserk_tetsucabra"             # 4U em091, run by 4U's uEm022 with Tetsucabra (em021) and Zamtrios (issue #75;
-                                        # monsters/berserk_tetsucabra/notes/plan.md)
+                                        # monsters/4u/berserk_tetsucabra/notes/plan.md)
 title = "Berserk Tetsucabra"
 em_id = 0x142                           # Tetsucabra (em 66) variant 1: GU's own class uEm066_00 runs it (package.toml
                                         # gu_class); GU ships em066_00 and Drilltusk Tetsucabra (0x442, variant 4) only,
@@ -1638,7 +1638,7 @@ quests = [11141, 11254]                 # the IDs kept free for it since 3.0.0 (
                                         # Hollow: it, then a Rathalos, then a Gravios) -> hub G2 11254 on GU's Volcanic
                                         # Hollow; the ranks of GU's Tetsucabra quests (G1 q11128, G2 q11235)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
-stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/sunken_hollow)
+stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/4u/sunken_hollow)
 stage_alias_quests = [11141]            # ... for its Sunken Hollow quest only: 11254 runs on GU's Volcanic Hollow (12)
 standin_alt = [0x442, 11141]            # m10803 has a real Tetsucabra intruder: that quest names it by Drilltusk
                                         # Tetsucabra (none in it), swapped like standin_id (module/port.c port_standin)
@@ -1650,7 +1650,7 @@ items = [3157, 3160]                   # appended after Emerald Congalala's: its
 armor_models = [428, 429]               # 4U Tetsucabra Z, Blademaster / Gunner (unused in GU, C)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
-w00 = 105                               # monsters/berserk_tetsucabra/tools/gear_weapons_berserk.py)
+w00 = 105                               # monsters/4u/berserk_tetsucabra/tools/gear_weapons_berserk.py)
 w04 = 48
 w07 = 89
 w09 = 91
@@ -1682,7 +1682,7 @@ w09 = 2
 
 [[monster]]
 name = "ash_kecha_wacha"                # 4U em090, run by 4U's Kecha Wacha class uEm020 with Kecha Wacha (em020)
-                                        # (monsters/ash_kecha_wacha/notes/plan.md, study-4u.md)
+                                        # (monsters/4u/ash_kecha_wacha/notes/plan.md, study-4u.md)
 title = "Ash Kecha Wacha"
 em_id = 0x141                           # Kecha Wacha (em 0x41) variant 1: GU's own class uEm065_00 runs it (package.toml
                                         # gu_class); GU ships only em065_00 (no variant arc), 0x141 is in no registry
@@ -1723,7 +1723,7 @@ items = [3161, 3165]                   # appended after Berserk Tetsucabra's: it
 armor_models = [426, 427]               # 4U Kecha Z, Blademaster / Gunner (unused in GU, C)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
-w00 = 103                               # monsters/ash_kecha_wacha/tools/gear_weapons_em065_01.py: GS Pavaka, Lance
+w00 = 103                               # monsters/4u/ash_kecha_wacha/tools/gear_weapons_em065_01.py: GS Pavaka, Lance
 w03 = 89                                # Shula Shuraba, LBG Precision Pusca, LS Tamopaha, SA Tanka Talon, IG Mind Stick
 w06 = 55                                # "Wonder")
 w07 = 86
@@ -1747,7 +1747,7 @@ w13 = 3
 
 [[monster]]
 name = "plum_daimyo_hermitaur"          # 4U em108, run by 4U's Daimyo Hermitaur class uEm107 with Daimyo Hermitaur
-                                        # (em107) (monsters/plum_daimyo_hermitaur/notes/plan.md, study-4u.md)
+                                        # (em107) (monsters/4u/plum_daimyo_hermitaur/notes/plan.md, study-4u.md)
 title = "Plum Daimyo Hermitaur"
 em_id = 0x113                           # Daimyo Hermitaur (em 0x13) variant 1: GU's own class uEm019_00 runs it
                                         # (package.toml gu_class); GU ships em019_00 and Stonefist Hermitaur (0x413,
@@ -1782,7 +1782,7 @@ items = [3166, 3167]                   # appended after Ash Kecha Wacha's: its 2
 armor_models = [404, 405]               # 4U Hermitaur Z, Blademaster / Gunner (unused in GU, C)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
-w00 = 113                               # monsters/plum_daimyo_hermitaur/tools/gear_weapons_em019_01.py: GS Violet
+w00 = 113                               # monsters/4u/plum_daimyo_hermitaur/tools/gear_weapons_em019_01.py: GS Violet
 w03 = 96                                # Pincer, Lance Shell Claw Lance, HBG Violet Punisher, LS Hermitaur Slicer, GL
 w04 = 60                                # Violet Cannon, Bow Great Purple Emperor, HH Crabby Castanet, IG Purple
 w07 = 96                                # Intoner)
@@ -1810,7 +1810,7 @@ w13 = 2
 
 [[monster]]
 name = "rusted_kushala_daora"           # 4U em082, run by 4U's Kushala Daora class uEm031 with Kushala Daora (em031)
-                                        # (monsters/rusted_kushala_daora/notes/plan.md, study-4u.md)
+                                        # (monsters/4u/rusted_kushala_daora/notes/plan.md, study-4u.md)
 title = "Rusted Kushala Daora"
 em_id = 0x118                           # Kushala Daora (em 0x18) variant 1: GU's own class uEm024_00 runs it
                                         # (package.toml gu_class); GU ships em024_00 only, 0x118 is in no registry pair
@@ -1835,13 +1835,13 @@ quests = [11148, 11149]                 # 4U m11023 ("Advanced: Winds of Discord
                                         # loose questData, no quest_group entry in the v1.4 RomFS, not in the catalog
                                         # 0x1595e98, in no worktree's allocations.toml (2026-12-10, C)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
-stage_alias = [26, 28]                  # 11149 on 4U's Battlequarters (maps/battlequarters: alias of GU stage 26)
+stage_alias = [26, 28]                  # 11149 on 4U's Battlequarters (maps/4u/battlequarters: alias of GU stage 26)
 stage_alias_quests = [11149]            # 11148 runs on GU's own Polar Field (stage 20)
 items = [3168, 3172]                   # appended after Plum Daimyo Hermitaur's: its 5 materials, 4U 1434..1438
 armor_models = [448, 449]               # 4U Kujula, Blademaster / Gunner (unused in GU, C)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
-w00 = 64                                # monsters/rusted_kushala_daora/tools/gear_weapons_em024_01.py: the 4U
+w00 = 64                                # monsters/4u/rusted_kushala_daora/tools/gear_weapons_em024_01.py: the 4U
 w01 = 62                                # "Eldaora" weapons, one per class, and Twin Elders)
 w02 = 62
 w03 = 50
@@ -1880,7 +1880,7 @@ w13 = 3
 w14 = 1
 
 [[monster]]
-name = "dahren_mohran"                  # 4U em046, its own 4U class uEm046 (monsters/dahren_mohran/notes/plan.md,
+name = "dahren_mohran"                  # 4U em046, its own 4U class uEm046 (monsters/4u/dahren_mohran/notes/plan.md,
                                         # study-4u.md): a new GU class (em092, module work), data on Lao-Shan Lung's
 title = "Dah'ren Mohran"
 em_id = 0x5c                            # a new em number (92): GU's large ems end at 88 (89..91 are Gogmazios' and
@@ -1918,7 +1918,7 @@ quests = [648, 649, 1072, 10345, 10676, 10677, 11150, 11151]
                                         # allocations.toml / map / shared package (2026-12-10, C). quests[0] unlocks the
                                         # Notes entry
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
-stage_alias = [26, 33]                  # every quest on 4U's Great Desert (maps/great_desert: alias of GU stage 26)
+stage_alias = [26, 33]                  # every quest on 4U's Great Desert (maps/4u/great_desert: alias of GU stage 26)
 items = [3173, 3190]                   # appended after Rusted Kushala Daora's: its 16 materials (4U 650..659, 879,
                                         # 1493..1497; tools/items_em092.py), then 4U's Dah'ren Mohran Scrap / Scrap+
                                         # (949 / 1711: the scraps its gear gives, 2026-12-15)
@@ -1929,7 +1929,7 @@ armor_models = [191, 192, 55, 56, 342, 343]
                                         # Blademaster / Gunner (unused in GU, no GU arc at these numbers, C)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
-w01 = 59                                # monsters/dahren_mohran/tools/gear_weapons_em092.py): SnS Poise, g01 = EX Poise,
+w01 = 59                                # monsters/4u/dahren_mohran/tools/gear_weapons_em092.py): SnS Poise, g01 = EX Poise,
 g01 = 66                                # Hammer Eminence, HBG Peerless, LS Arbiter, g07 = EX Arbiter, SA Rupture, g08 =
 w02 = 13                                # EX Rupture, GL Brilliance, Bow Supplication, CB Permanence (the second key of
 w04 = 18                                # a class = its second line)
@@ -1965,8 +1965,8 @@ w07 = 2
 w08 = 2
 
 [[monster]]
-name = "delex"                          # monsters/delex: 4U em062 (class uEm062), the first SMALL monster port
-                                        # (monsters/delex/notes/plan.md); [[reserved]] until 2026-12-11 (phase 2: core)
+name = "delex"                          # monsters/4u/delex: 4U em062 (class uEm062), the first SMALL monster port
+                                        # (monsters/4u/delex/notes/plan.md); [[reserved]] until 2026-12-11 (phase 2: core)
 title = "Delex"
 em_id = 0x1031                          # small ID = 0x1000 | em 0x31 (registry.md: bit 12 = small): GU's small ems are
                                         # 0x01..0x30 and the dummies 0x64..0x6a (registry pairs 0x1597ea4, C,
@@ -2006,7 +2006,7 @@ quests = [1074, 11154]                  # 4U m01010 "Advanced: A Hero's Icy Test
                                         # wish, 2026-12-14); G3 = GU Kirin's only hub G star (q11316..q11318, C)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 quest_maps = [[1074, "everwood_kirin"], [11154, "everwood_kirin"]]   # 4U m01010's chain of Everwood pieces
-                                        # (maps/everwood_kirin: 7 / 2 / 4 / 5), the hub copy on the same chain
+                                        # (maps/4u/everwood_kirin: 7 / 2 / 4 / 5), the hub copy on the same chain
 ai_stage_maps = ["everwood_kirin"]     # his 4U stage-13 case (GU's 250: his own g0 s1, the calm walk g1 s71, 0.7.2) on
                                         # the alias (module/stage_alias.c port_ai_stage; tools/ai_em011_01.py)
 items = [3191, 3194]                    # appended after Dah'ren Mohran's: Kirin Ice Peak, Kirin Frostlash (4U 1455 /
@@ -2017,7 +2017,7 @@ armor_models = [379, 200]               # 4U Kirin Z, Kirin U (0.4.0) (Blademast
                                         # GU and in every worktree, C)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
-w00 = 50                                # monsters/oroshi_kirin/tools/gear_weapons_em011_01.py: the GS Frostsword
+w00 = 50                                # monsters/4u/oroshi_kirin/tools/gear_weapons_em011_01.py: the GS Frostsword
 w01 = 47                                # line, SnS Kirin Ice Ultimus line, LBG Frigid line, SA Kirin Thunderbolt
 w06 = 31                                # line, DB Ritual line (0.4.0), IG Icephantom (0.4.0); one 4U model per line
 w08 = 11                                # (free in every worktree, C)
@@ -2042,8 +2042,8 @@ w13 = 1
 
 [[monster]]
 name = "white_monoblos"                 # 4U em102, run by 4U's Monoblos class uEm101 with Monoblos' AI table em101_cmd
-                                        # (case 102) (monsters/white_monoblos/notes/plan.md); his code is Monoblos'
-                                        # (monsters/monoblos/module: every hook also takes 0x507)
+                                        # (case 102) (monsters/4u/white_monoblos/notes/plan.md); his code is Monoblos'
+                                        # (monsters/4u/monoblos/module: every hook also takes 0x507)
 title = "White Monoblos"
 em_id = 0x507                           # Diablos (em 7) variant 5: GU's own class uEm007_00 runs it as Monoblos (0x107);
                                         # 0x507 is in no GU registry pair (GU ships em007_00 / em007_04 only) and no
@@ -2068,13 +2068,13 @@ quests = [1076, 11155]                  # 4U m01021 "The Silvery Spear" (caravan
                                         # 2026-12-14); G4 = Monoblos' 11452 rule (GU Diablos' only hub G hunt q11448)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 quest_maps = [[1076, "everwood_wmonoblos"], [11155, "everwood_wmonoblos"]]   # 4U m01021's chain of Everwood
-                                        # pieces (maps/everwood_wmonoblos: 4 / 11 / 12 / 11), the hub copy on it too
+                                        # pieces (maps/4u/everwood_wmonoblos: 4 / 11 / 12 / 11), the hub copy on it too
 items = [3195, 3197]                    # appended after Oroshi Kirin's: W.Monoblos Cortex, W.Monoblos Chine, Argent
-                                        # Stouthorn (4U 1552..1554; monsters/white_monoblos/tools/items_em007_05.py)
+                                        # Stouthorn (4U 1552..1554; monsters/4u/white_monoblos/tools/items_em007_05.py)
 armor_models = [372, 373]               # 4U Monodevil, Blademaster / Gunner (unused in GU and in every worktree, C)
 
 [monster.weapon_models]                 # per weapon class (GU model numbers = 4U's, unused in GU, checked by
-w00 = 115                               # monsters/white_monoblos/tools/gear_weapons_em007_05.py); his HBG
+w00 = 115                               # monsters/4u/white_monoblos/tools/gear_weapons_em007_05.py); his HBG
 w02 = 113                               # Monodevilblaster is model 62 = Monoblos' w04 (shipped by monoblos, which
 w03 = 98                                # this package requires)
 w07 = 98
@@ -2142,12 +2142,12 @@ guest_in = [10777, 10782, 11451, 11378] # 4U quests of other packages with him (
                                         # 11451 (m10927, target), Black Diablos' 11378 (m10921, 30 % intruder)
 ai_stage_maps = ["dunes_night"]         # his 4U stage-18 cases (GU's 248, em032_00's cmdtbl holds them: g1 s35) on
                                         # the night Dunes, where he is 11378's intruder
-stage_alias = [24, 30]                  # the Ruined Pinnacle (24) loads m30 = Heaven's Mount (maps/heavens_mount)
+stage_alias = [24, 30]                  # the Ruined Pinnacle (24) loads m30 = Heaven's Mount (maps/4u/heavens_mount)
 stage_alias_quests = [1077]             # ... for 4U m00905 only; the others run on GU's Volcanic Hollow (12), Primal
                                         # Forest (13) and Dunes (5)
 items = [3198, 3205]                    # appended after White Monoblos': 4U 578..581 (B.Tigrex Scale+, Carapace, Claw+,
                                         # Fang+: High Rank) and 1307..1310 (B.Tigrex Shard, Cortex, Hardfang, Hardclaw: G)
-                                        # (monsters/brute_tigrex/tools/items_em032_01.py)
+                                        # (monsters/4u/brute_tigrex/tools/items_em032_01.py)
 armor_models = [86, 87, 440, 441]       # 4U Tigrex U (Blademaster / Gunner) and Tigrex Z (Blademaster / Gunner): used by
                                         # no GU armor series (C, the study's arm.py) and no worktree
 
@@ -2186,7 +2186,7 @@ w12 = 1
 
 [[monster]]
 name = "molten_tigrex"                  # 4U em080, run by 4U's Tigrex class uEm011 with its own AI table em080_cmd
-                                        # (monsters/molten_tigrex/notes/plan.md). Scrimas asked (issue #37, the user's
+                                        # (monsters/4u/molten_tigrex/notes/plan.md). Scrimas asked (issue #37, the user's
                                         # port prompt) to leave the Tigrex subspecies to his bigger project; the user
                                         # decided on 2026-12-14 to build it anyway
 title = "Molten Tigrex"
@@ -2221,7 +2221,7 @@ ai_stage_maps = ["tower_summit"]        # his 4U stage-7 case (GU's 17, g0 s22 o
 items = [3206, 3217]                    # appended after Brute Tigrex's: 4U 582..587 (M.Tigrex Scale+, Carapace,
                                         # Blastclaw, Fang+, Tail, Pulsating Blastheart: High Rank) and 1311..1316
                                         # (M.Tigrex Shard, Cortex, Hardfang, Trigger, Lash, Dire Blastheart: G)
-                                        # (monsters/molten_tigrex/tools/items_em032_02.py)
+                                        # (monsters/4u/molten_tigrex/tools/items_em032_02.py)
 armor_models = [5, 6, 442, 443]         # 4U Excello (Blademaster / Gunner) and Excello Z (Blademaster / Gunner): used by
                                         # no GU armor arc / series (C, asserted by tools/gear_em032_02.py) and no
                                         # worktree
@@ -2252,7 +2252,7 @@ w11 = 3
 w12 = 3
 
 [[monster]]
-name = "great_jaggi"                    # 4U em015, its own 4U class uEm015 (monsters/great_jaggi/notes/plan.md,
+name = "great_jaggi"                    # 4U em015, its own 4U class uEm015 (monsters/4u/great_jaggi/notes/plan.md,
                                         # study-4u.md): a new GU class (em093, module work), data on Great Maccao's.
                                         # Scrimas named Great Jaggi for his bigger project (the user's port prompt); the
                                         # user decided on 2026-12-14 to build it anyway
@@ -2290,13 +2290,13 @@ quests = [235, 745, 10136, 10452, 236, 351, 845, 10137]   # 4U caravan m00208 "J
                                         # Not built: m00210 (its delivery item, Sulfur Crystal, is no GU item and the
                                         # Sunken Hollow drops it from its gathering points, C)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
-stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/sunken_hollow)
+stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/4u/sunken_hollow)
 stage_alias_quests = [236, 351]         # ... for his two Sunken Hollow quests; the others on GU's Steppe 11 / Dunes 5
 ai_stage_maps = ["sunken_hollow"]       # his 4U stage-2 cases (GU's 254, build_em093_arc.py STAGE_CASE) on the alias
                                         # (module/stage_alias.c port_ai_stage; em093_slots.c gj_stage4u)
 items = [3218, 3223]                    # appended after Molten Tigrex's: 4U 329..334 (G.Jaggi Hide, Hide+, Claw, Claw+,
                                         # King's Frill, Great Jaggi Head: in his carve / break tables, C; GU has none)
-                                        # (monsters/great_jaggi/tools/items_em093.py); free in every worktree (C)
+                                        # (monsters/4u/great_jaggi/tools/items_em093.py); free in every worktree (C)
 bgm_ids = [0x912]                       # 4U bgm_mid01 (the medium monsters' theme, bgm_bat sequence 23: 4U's selector
                                         # gives em 15 this one, C); GU ships no copy of it (S strong); the next free
                                         # sequence ID past the Everwood's 0x911, in no worktree (C)
@@ -2335,13 +2335,13 @@ w01 = 2                                 # its own 4U create recipe adds one): Na
 w06 = 2                                 # Gunlance+
 w09 = 2
 
-# ---- maps (maps/<name>): the IDs a map package owns, never a registry index ---------------------------------------
-# A map's Harvest Tours (maps/<map>/package.toml [[tour]]) ship in its package: a monster requiring the map brings them,
+# ---- maps (maps/<game>/<name>): the IDs a map package owns, never a registry index ---------------------------------------
+# A map's Harvest Tours (maps/<game>/<map>/package.toml [[tour]]) ship in its package: a monster requiring the map brings them,
 # and so does the Harvest Tours bundle (bundles/harvest_tours). Appended to the quest list (module/quest.c) right after
 # the quests of `append_after`, so a later monster never moves their indexes (their cleared bits).
 
 [[map]]
-name = "heavens_mount"                  # maps/heavens_mount (4U m05)
+name = "heavens_mount"                  # maps/4u/heavens_mount (4U m05)
 quests = [841, 10547, 11372]
                                         # Harvest Tours as GU's Volcanic Hollow ones (the maintainer, 2026-11-10): Village
                                         # 8* 841 (4U q806), Hub 5* 10547 (4U q10515: its three intruders in one quest, GU's
@@ -2349,99 +2349,99 @@ quests = [841, 10547, 11372]
 append_after = "shrouded_nerscylla"
 bgm_ids = [0x90a]                       # its own battle theme, 4U bgm_stage_05, for monsters without a theme of their
                                         # own (Sunken Hollow's rule; GU kept the Ruined Pinnacle's before 1.2.0)
-append = {area_moves = 1}               # its own data file (maps/heavens_mount/gen/heavens_mount.bin, with the core's,
+append = {area_moves = 1}               # its own data file (maps/4u/heavens_mount/gen/heavens_mount.bin, with the core's,
                                         # 2026-12-06): 4U's own exit / entry points of the GU monsters' area moves here
                                         # (AR4U, tools/leave4u.py; module/area4u.c); its board name stays Stygian
                                         # Zinogre's. Its data slot comes before Sunken Hollow's (map order), but it
                                         # appends no records (no TBLA / TXTA / items), so no shipped ID moves
 
 [[map]]
-name = "sunken_hollow"                  # maps/sunken_hollow (4U m02, issue #14)
+name = "sunken_hollow"                  # maps/4u/sunken_hollow (4U m02, issue #14)
 quests = [744, 10445, 11137]
                                         # Harvest Tours as GU's Primal Forest ones (its host, GU stage 13): Village 7* 744
                                         # (4U m704), Hub 4* 10445 (4U m10403), G1 11137 (4U m10808)
 append_after = "blue_yian_kut_ku"       # after the last entry's quests (the shipped ones up to G-rank Crimson Fatalis,
                                         # then Black Diablos' and Blue Yian Kut-Ku's): no index moves
-append = {stage_name = 1}               # its own data file (maps/sunken_hollow/gen/sunken_hollow.bin, with the core's):
+append = {stage_name = 1}               # its own data file (maps/4u/sunken_hollow/gen/sunken_hollow.bin, with the core's):
                                         # the board name "S. Hollow" (TXTA), as no monster of it names the stage yet
 bgm_ids = [0x905]                       # its own battle theme, 4U bgm_stage_02, for monsters without a theme of their
                                         # own (the maintainer, 2026-11-29; module/bgm.c map_theme)
 
 [[map]]
-name = "battlequarters"                 # maps/battlequarters (4U m19), required by Gogmazios and the apex package
-append = {stage_name = 1}               # its own data file (maps/battlequarters/gen/battlequarters.bin, with the
+name = "battlequarters"                 # maps/4u/battlequarters (4U m19), required by Gogmazios and the apex package
+append = {stage_name = 1}               # its own data file (maps/4u/battlequarters/gen/battlequarters.bin, with the
                                         # core's): the board name "Battlequarters" (TXTA) of every quest on it
                                         # (playtest 2, 2026-11-30: they showed GU's "Fortress"); no Harvest Tours,
                                         # so no quests / append_after
 
 [[map]]
-name = "dunes_night"                    # maps/dunes_night (4U m18, the night Dunes; stage alias of GU's Dunes, stage 5)
+name = "dunes_night"                    # maps/4u/dunes_night (4U m18, the night Dunes; stage alias of GU's Dunes, stage 5)
 quests = [844, 11399]                   # Harvest Tours as Heaven's Mount's (GU's Volcanic Hollow templates): Village 8*
                                         # 844 (4U caravan q813), G3 11399 (4U G2 q10908). 844 / 11399 (2026-12-07): no
                                         # q%07d.arc, no loose questData, no quest_group entry in the v1.4 RomFS, in no
                                         # worktree's allocations.toml (11369 is the old MHF worktree's, skipped), C
 append_after = "berserk_tetsucabra"     # after Berserk Tetsucabra's quests (the maintainer's review of #78: after
                                         # azure_rathalos it would move the 54 Apex Deviant quests' save bits)
-append = {stage_name = 1}               # its own data file (maps/dunes_night/gen/dunes_night.bin): the board name
+append = {stage_name = 1}               # its own data file (maps/4u/dunes_night/gen/dunes_night.bin): the board name
                                         # "Dunes (Night)" (TXTA), as no monster of it names the stage yet
 bgm_ids = [0x90b]                       # its own battle theme, 4U bgm_stage_18, for monsters without a theme of their
                                         # own (Sunken Hollow's rule, module/bgm.c map_theme)
 
 [[map]]
-name = "great_desert"                   # maps/great_desert (4U m06, the Dragonship's sand sea; stage alias of GU's
+name = "great_desert"                   # maps/4u/great_desert (4U m06, the Dragonship's sand sea; stage alias of GU's
                                         # Fortress, stage 26, folder m33), for Dah'ren Mohran's quests (2026-12-10)
-append = {stage_name = 1}               # its own data file (maps/great_desert/gen/great_desert.bin): the board name
+append = {stage_name = 1}               # its own data file (maps/4u/great_desert/gen/great_desert.bin): the board name
                                         # "Great Desert" (TXTA); no Harvest Tours (4U has none on m06), no bgm_ids:
                                         # 4U m06 has no stage battle theme (bgm_st_06 = Dah'ren's own tracks, C)
 
 [[map]]
-name = "tower_summit"                   # maps/tower_summit (4U m07, the top of the Tower; stage alias of GU's Sanctuary,
+name = "tower_summit"                   # maps/4u/tower_summit (4U m07, the top of the Tower; stage alias of GU's Sanctuary,
                                         # stage 18, folder m34), for Pink Rathian's 10678 / Azure Rathalos' 10679
                                         # (2026-12-13)
-append = {stage_name = 1}               # its own data file (maps/tower_summit/gen/tower_summit.bin): the board name
+append = {stage_name = 1}               # its own data file (maps/4u/tower_summit/gen/tower_summit.bin): the board name
                                         # "Tower Summit" (TXTA); no Harvest Tours (4U has none on m07, C), no bgm_ids:
                                         # GU picks no stage theme on the Sanctuary (module/bgm.c gu_stage_theme 18 -> 0),
-                                        # so module/bgm.c map_theme would never swap one in (maps/tower_summit/notes/
+                                        # so module/bgm.c map_theme would never swap one in (maps/4u/tower_summit/notes/
                                         # plan.md: open)
 
 [[map]]
-name = "everwood"                       # maps/everwood (4U m13, the Everwood; stage alias of GU's Ruined Pinnacle, stage
+name = "everwood"                       # maps/4u/everwood (4U m13, the Everwood; stage alias of GU's Ruined Pinnacle, stage
                                         # 24, folder m35): the chain of 4U m01001 (Apex Seregios), 2026-12-14; its quest
-                                        # is not in the list yet (maps/everwood/notes/plan.md "Quest": open)
-append = {stage_name = 1}               # its own data file (maps/everwood/gen/everwood.bin): the board name "Everwood"
+                                        # is not in the list yet (maps/4u/everwood/notes/plan.md "Quest": open)
+append = {stage_name = 1}               # its own data file (maps/4u/everwood/gen/everwood.bin): the board name "Everwood"
                                         # (TXTA); no Harvest Tours (4U's Expeditions 45000..45002 are generated: open)
 bgm_ids = [0x90f]                       # its own battle theme, 4U bgm_stage_13 (bgm_st_13 request 11), for monsters
                                         # without a theme of their own (Sunken Hollow's rule, module/bgm.c map_theme)
 
 [[map]]
-name = "everwood_kirin"                 # maps/everwood_kirin (4U m13, the Everwood, in the chain of 4U m01010: pieces
+name = "everwood_kirin"                 # maps/4u/everwood_kirin (4U m13, the Everwood, in the chain of 4U m01010: pieces
                                         # 7 / 2 / 4 / 5; stage alias of GU's Ruined Pinnacle, stage 24, folder m36),
                                         # 2026-12-14: GU loads one layout per stage folder, so another 4U chain is
-                                        # another map package (maps/everwood/notes/plan.md 6); built by
-                                        # maps/everwood/tools/build_everwood.py --map everwood_kirin
-append = {stage_name = 1}               # its own data file (maps/everwood_kirin/gen/everwood_kirin.bin): the board
+                                        # another map package (maps/4u/everwood/notes/plan.md 6); built by
+                                        # maps/4u/everwood/tools/build_everwood.py --map everwood_kirin
+append = {stage_name = 1}               # its own data file (maps/4u/everwood_kirin/gen/everwood_kirin.bin): the board
                                         # name "Everwood" (TXTA)
 bgm_ids = [0x910]                       # the Everwood's battle theme (4U bgm_stage_13) for its own folder: the next
                                         # free sequence ID past 0x90f, in no worktree (C)
 
 [[map]]
-name = "everwood_wmonoblos"             # maps/everwood_wmonoblos (4U m13, the Everwood, in the chain of 4U m01021: pieces
+name = "everwood_wmonoblos"             # maps/4u/everwood_wmonoblos (4U m13, the Everwood, in the chain of 4U m01021: pieces
                                         # 4 / 11 / 12 / 11, set X; stage alias of GU's Ruined Pinnacle, stage 24, folder
                                         # m37), 2026-12-14, for White Monoblos' 1076; built by
-                                        # maps/everwood/tools/build_everwood.py --map everwood_wmonoblos
-append = {stage_name = 1}               # its own data file (maps/everwood_wmonoblos/gen/everwood_wmonoblos.bin): the
+                                        # maps/4u/everwood/tools/build_everwood.py --map everwood_wmonoblos
+append = {stage_name = 1}               # its own data file (maps/4u/everwood_wmonoblos/gen/everwood_wmonoblos.bin): the
                                         # board name "Everwood" (TXTA)
 bgm_ids = [0x911]                       # the Everwood's battle theme (4U bgm_stage_13) for its own folder: the next
                                         # free sequence ID past 0x910, in no worktree (C)
 
-# ---- shared packages (shared/<name>) that own quest IDs, never a registry index ------------------------------------
+# ---- shared packages (shared/<game>/<name>) that own quest IDs, never a registry index ------------------------------------
 # Their quests ([[quest]] in the package's package.toml) are appended to the quest list right after the quests (and
 # tours) of `append_after`, like a map's tours (module/quest.c, tools/alloc.py pkg_quests); the order never changes.
 # One with [shared.append] items has a data file of its own (nativeNX/mhgu_de/<name>.bin, shipped in core like a
 # monster's): its items come right after those of `append_after` (tools/alloc.py data_entries).
 
 [[shared]]
-name = "frenzy"                         # shared/frenzy: 4U's frenzy quests of GU-native monsters (notes/frenzy-apex.md
+name = "frenzy"                         # shared/4u/frenzy: 4U's frenzy quests of GU-native monsters (notes/frenzy-apex.md
                                         # "Frenzy quests"), in 4U number order: 513 517 603 606 615 616 620 622 908 909 910
                                         # 2628 10319 10322 10323 10522 10528 10529 10530 10618 10827 60001 60121 60142
                                         # 60242 62201 62203, then the Sunken Hollow ones (2026-11-30, map
@@ -2453,9 +2453,9 @@ append_after = "blue_yian_kut_ku"       # after the last monster entry and the S
 items = [3070, 3078]                    # appended: 4U 1645 Pure Frenzy Crystal, the frenzy engine's G-rank crystal
                                         # (module/frenzy.c, tools/frenzy4u.py CRYSTAL_GU), then 4U's 8 Wystones 3071..3078
                                         # (Lv1 1237..1240, Lv2 1813..1816: Brace, Element, Force, Drive; module/wystone.c),
-                                        # in the package's own data file frenzy.bin (shared/frenzy/tools/items_frenzy.py;
+                                        # in the package's own data file frenzy.bin (shared/4u/frenzy/tools/items_frenzy.py;
                                         # 2026-11-29, the stones 2026-11-30: the Apex items moved after them, unreleased)
-bgm_ids = [0x906, 0x907, 0x908, 0x909]   # its own STQR (shared/frenzy/tools/bgm_frenzy.py, module/frenzy.c frenzy_bgm):
+bgm_ids = [0x906, 0x907, 0x908, 0x909]   # its own STQR (shared/4u/frenzy/tools/bgm_frenzy.py, module/frenzy.c frenzy_bgm):
                                         # 4U com 14 bgm_VirusFind_loop, bat 38 bgm_Perfect, com 21 bgm_Perfect_loop,
                                         # com 10 bgm_Find_loop (the spotted loop, frenzy.c frenzy_find_loop)
 
@@ -2463,7 +2463,7 @@ bgm_ids = [0x906, 0x907, 0x908, 0x909]   # its own STQR (shared/frenzy/tools/bgm
 items = 9                               # Pure Frenzy Crystal, the 8 Wystones (items above)
 
 [[shared]]
-name = "apex_deviants"                 # shared/apex_deviants: GU's 18 Deviants in 4U's Apex state (a non-4U addition,
+name = "apex_deviants"                 # shared/4u/apex_deviants: GU's 18 Deviants in 4U's Apex state (a non-4U addition,
                                         # notes/apex-deviants.md), G2 / G4 / EX per Deviant in permit line order; filed in
                                         # the Frenzy category's own lists, never on a star board (module/quest.c)
 quests = [2040112, 2040114, 2040116, 2040212, 2040214, 2040216, 2040312, 2040314, 2040316,
@@ -2476,7 +2476,7 @@ append_after = "azure_rathalos"         # after the last monster entry: no earli
 
 [[shared]]
 name = "frenzy_stones"                  # the frenzy package's second entry (package below, data file frenzy_stones.bin
-package = "frenzy"                      # from shared/frenzy/tools/items_frenzy.py): the 11 Wystones the Wystone rework
+package = "frenzy"                      # from shared/4u/frenzy/tools/items_frenzy.py): the 11 Wystones the Wystone rework
                                         # adds (WYSTONES.md, the maintainer's 2026-12-10, not 4U): Focus, Siphon,
                                         # Breaker, Evade, Bulwark, Ward, Status, Impact, Rally, Rider, Overdrive
                                         # (module/wystone.h order). The frenzy entry's 3070..3078 are followed by
@@ -2488,10 +2488,10 @@ items = [3101, 3111]
 items = 11
 
 [[shared]]
-name = "palico"                        # shared/palico: Palico materials of the ported monsters; so far the scraps their
+name = "palico"                        # shared/4u/palico: Palico materials of the ported monsters; so far the scraps their
                                         # weapons give (GU's rule, notes/gear-weapons.md "Scraps"; the maintainer's
                                         # decision of 2026-12-14): 4U 1696 Monoblos Scrap+, then the mod's own families
-                                        # (shared/palico/tools/items_palico.py SCRAPS); its Palico gear: palico_gear
+                                        # (shared/4u/palico/tools/items_palico.py SCRAPS); its Palico gear: palico_gear
 append_after = "azure_rathalos"         # after the last monster entry: no shipped item ID moves
 items = [3112, 3150]                    # 3137..3150: issue #82's ports' families (2026-12-15, SCRAPS after Azure's)
 
@@ -2500,7 +2500,7 @@ items = 39
 
 [[shared]]
 name = "forge4u"                        # the palico package's second entry (data file forge4u.bin, from
-package = "palico"                      # shared/palico/tools/forge_4u.py): create rows of 6 ported weapons 4U also
+package = "palico"                      # shared/4u/palico/tools/forge_4u.py): create rows of 6 ported weapons 4U also
                                         # forges outright, which their packages reach by upgrading only (a create row
                                         # inserted in their shipped blocks would move the later rows' listed save bits,
                                         # module/gear.c)
@@ -2511,7 +2511,7 @@ weapon_create = {w01 = 2, w02 = 2, w10 = 2}   # SnS, Hammer, Bow
 
 [[shared]]
 name = "palico_gear"                    # the palico package's third entry (data file palico_gear.bin, from
-package = "palico"                      # shared/palico/tools/gear_palico.py): 4U's Palico sets and weapons of Dalamadur
+package = "palico"                      # shared/4u/palico/tools/gear_palico.py): 4U's Palico sets and weapons of Dalamadur
                                         # (High Rank and G), Monoblos and Gogmazios (the maintainer's decision of
                                         # 2026-12-14), appended after GU's in 4U order
 append_after = "azure_rathalos"
@@ -2524,5 +2524,5 @@ ot_weapon_create = 4                    # otWeaponCreate rows 508..511
 
 # ---- reservations (tools/alloc.py check_reserved): IDs of a port in progress before its [[monster]] entry -------------
 # Nothing is built from them. The registry index, appended name entry and Notes entry are positional: the entry takes
-# the next free ones when it becomes a [[monster]] (monsters/<name>/notes/plan.md says which it expects).
+# the next free ones when it becomes a [[monster]] (monsters/<game>/<name>/notes/plan.md says which it expects).
 

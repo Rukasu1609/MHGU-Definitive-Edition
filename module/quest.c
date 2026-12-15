@@ -1,11 +1,11 @@
-/* The ported monsters' quests on GU's boards (monsters/gogmazios/notes/stage.md section 8; for Gogmazios quests
- * 11491 / 11492, monsters/gogmazios/tools/build_gog_quest.py). Two ways (allocations.toml): quest_slots = each
+/* The ported monsters' quests on GU's boards (monsters/4u/gogmazios/notes/stage.md section 8; for Gogmazios quests
+ * 11491 / 11492, monsters/4u/gogmazios/tools/build_gog_quest.py). Two ways (allocations.toml): quest_slots = each
  * installed monster's quests take unused DUMMY entries of the quest list (a monster that is not installed keeps them
- * DUMMY); quest_append = its quests are new entries after GU's (quest_group_append, monsters/stygian_zinogre/notes/
+ * DUMMY); quest_append = its quests are new entries after GU's (quest_group_append, monsters/4u/stygian_zinogre/notes/
  * quests.md 3). quest_group (loc/arc/village/common.arc) in memory: [[0x188ad90]+0xb4], count +0x64, entries +0x6c
  * (12 B: +4 quest ID, +8 group byte, +9, +10 name colour row). The loader step 0x3b7de8 walks it and loads loose
  * questData_%07d.ext for Hub G-rank IDs, then 0x3bb318 sorts them onto the star boards. Nothing real is replaced.
- * A map's Harvest Tours (port_tours: allocations.toml [[map]], maps/<map>/package.toml [[tour]]) are appended too, right
+ * A map's Harvest Tours (port_tours: allocations.toml [[map]], maps/<game>/<map>/package.toml [[tour]]) are appended too, right
  * after the quests of their append_after monster. A tour's intruders are GU's own (questData +0xCC.., tools/tour4u.py):
  * GU rolls them, online as in its own quests. A shared package's quests (the frenzy quests: allocations.toml [[shared]])
  * are port_tours rows too (tour 0): listed the same way, but anchored on their boards and unlocked with them as the

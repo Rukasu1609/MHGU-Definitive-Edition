@@ -1,0 +1,38 @@
+# Dalamadur package: Dalamadur, Shah Dalamadur and their tail halves (allocations.toml entries dalamadur,
+# shah_dalamadur, dalamadur_tail, shah_dalamadur_tail), what the installer shows and installs, and the version
+# written into the entries' data files.
+name = "dalamadur"
+kind = "monster"
+title = "Dalamadur"
+game = "4u"                # the game it is ported from: "4u" or "3u"
+class = "Elder Dragon"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
+version = "1.0.10"      # bump on every published change of this package's files (data, assets or code); 1.0.10
+                        # (2026-12-10, unpublished, not played): module/dala_walk.c's hunter ground / camera hooks
+                        # also serve Dah'ren Mohran's back (weak calls into its em092_walk.c, 4U's remote window
+                        # 120 for it) and tell Dah'ren's AI (its condition 15) whether its target hunter stands on
+                        # the body (dala_walk_hunter_on, 4U's hunter byte +0x9a8); Dalamadur's own walking
+                        # unchanged; 1.0.9:
+                        # the four arcs' material animation entries without constant-buffer tracks name no
+                        # cb list (offset 0, as 4U's own; tools/mrl_anim.py build), same content; 1.0.8:
+                        # rebuilt on Arch: arcs recompressed, music re-encoded, same content; 1.0.7:
+                        # 4U's fully random reward lists (flags 0x8003) as GU condition 2 (tools/quest4u.py rem_4u;
+                        # was 1: their first item always drawn): 10792's row B; the meteor impact's explosion
+                        # shown again (module dala_shell003.c: its shell outlives the effect attached to it);
+                        # armor defense (issue #50, tools/gear_em090.py): EX Rebellion 79 / 40 (was 73 / 37, below
+                        # HR Rebellion), X 134 / 81 and Z 137 / 82 (were 132 / 77, 134 / 78: all four Elder X
+                        # anchors); 1.0.6:
+                        # its Chinese text (lang/zh_TW.toml, zh_CN.toml; core 2.1.0)
+requires_core = "1.6.0"    # oldest core module (exefs) that runs this version: its quests' board icon (byte 200)
+                           # is the core's own atlas
+requires = ["speartip_crag"]  # packages it needs besides the core (maps/<game>/<name>; later shared utilities)
+
+[classes]                  # C prefix of each entry's class (module/build.py): <code>_register_class(), g_<code>_dti
+dalamadur = "em090"        # uEm090_00: the head half, both variants (4U uEm024 runs em024 and em110)
+shah_dalamadur = "em090"
+dalamadur_tail = "em091"   # uEm091_00: the tail half, both variants (4U uEm083 runs em083 and em111)
+shah_dalamadur_tail = "em091"
+
+[size]                     # quest-result size record (module/main.c size_data): 4U table 0xf32008 + 16 x em {f32 base
+                           # cm, mini, silver, gold}; em024 / em110 = 4039.7 with crowns -1 (none) -> [base]
+dalamadur = [4039.7]
+shah_dalamadur = [4039.7]

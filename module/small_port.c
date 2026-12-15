@@ -1,5 +1,5 @@
 /* small_port.c: what GU's small-monster code needs for a ported SMALL monster (allocations.toml [[monster]] with a
- * small em_id 0x1000 | em, the first: Delex 0x1031; monsters/delex/notes/plan.md "Small-only tables").
+ * small em_id 0x1000 | em, the first: Delex 0x1031; monsters/4u/delex/notes/plan.md "Small-only tables").
  *
  * GU code that reads a small monster by its em number (checked 2026-12-11, GU 1.4 main, C unless marked):
  *  - the resident small-monster records (resident.arc enemy\resident\em_resident_dtbase, sEnemy +0x2580: count byte

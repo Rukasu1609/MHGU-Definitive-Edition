@@ -1,5 +1,5 @@
 """hagi4u.py : MH4U carve tables -> GU carve files (enemy\\hagi\\hagi_s0..s4_<em>, monster arc manifest fields 46-50),
-shared by the monsters' carve tools (monsters/<name>/tools/hagi_*.py).
+shared by the monsters' carve tools (monsters/<game>/<name>/tools/hagi_*.py).
 
 GU format (346 B, MHGU_Editor tools/monster_carves.py; rHagi load 0x39ad9c checks the magic and copies the rest):
   +0  03 01 12 14, u16 (above the used entries in every GU file; 16 in GU's filler files), then 20 index bytes:

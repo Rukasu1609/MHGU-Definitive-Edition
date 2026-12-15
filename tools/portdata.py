@@ -30,9 +30,9 @@ Sections (written by the monster tools, consumed by module/*.c):
   KIRX  u32 n, n x {u8 class NN, u8 weapon ID (mNo), u8 mLevel, u8 mKireType (the GU row its record holds), u16
         mSlash[7], u16 0}: a weapon's own sharpness past the full kireajiData (tools/weapons4u.py exact)  (gear.c)
   GPTS  u32 n, n x {u8 GU rank, u8 list, u16 0, u32 offset}, lists {u8 weight, u8 qty, u16 item} closed by weight
-        0xff: a monster's runtime gather-point item lists (monsters/dalamadur/module/dala_gather.c)
+        0xff: a monster's runtime gather-point item lists (monsters/4u/dalamadur/module/dala_gather.c)
   WALK  u32 n, n x {u16 joint, u16 triangles, u32 offset}, triangles x 9 f32 bone-local vertices: 4U walk strips
-        for the module's copy of 4U's ground query (monsters/dalamadur/module/dala_walk.c, tools/walk_em090.py)
+        for the module's copy of 4U's ground query (monsters/4u/dalamadur/module/dala_walk.c, tools/walk_em090.py)
   AR4U  u32 n, n x 40-B entries: 4U's own exit / entry points of the area moves, written at pack time from the 4U
         dump for the entries tools/leave4u.py places() names (format there)                          (area4u.c)
   SP4U  u32 n, n x 24-B {u16 em ID, u8 GU map, u8 area, u8 kind (0 sleep, 1 eat), u8 variant, u16 4U yaw (0xffff
@@ -175,7 +175,7 @@ def name_section(name, entry, names, rom):
 
 
 def sec_dir(name):
-    """where an entry's section files live: monsters/<name>/gen, or gen/<entry> in a package of several entries"""
+    """where an entry's section files live: monsters/<game>/<name>/gen, or gen/<entry> in a package of several entries"""
     return paths.gen(name) if paths.package(name) == name else os.path.join(paths.gen(name), name)
 
 

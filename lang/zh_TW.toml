@@ -1266,7 +1266,7 @@ everwood_kirin = { board = "未知樹海", full = "未知樹海" }   # the same 
 "itemData.6221" = { text = "更易騎乘，壓制更強。\r\n暈眩時更難掙脫。\r\n發動中攻擊極限個體不會被彈開。", en = "27dc8403" }
 "itemData.6222" = { text = "抗龍石：超載", en = "902ba34d" }
 "itemData.6223" = { text = "提升所有傷害。\r\n持續流失體力，可能致死。\r\n發動中攻擊極限個體不會被彈開。", en = "0b5d2a8f" }
-"itemData.6224" = { text = "一角龍的上級餘料", en = "d6d812f2" }   # the palico package's scraps (shared/palico/tools/items_palico.py)
+"itemData.6224" = { text = "一角龍的上級餘料", en = "d6d812f2" }   # the palico package's scraps (shared/4u/palico/tools/items_palico.py)
 "itemData.6225" = { text = "殘缺的優質素材。\r\n形狀不規則，如果收集起來的話，\r\n能夠製作隨從的武具。", en = "81c36afe" }
 "itemData.6226" = { text = "巨戟龍的貴重餘料", en = "e14061c5" }
 "itemData.6227" = { text = "殘缺的高級素材。\r\n形狀不規則，如果收集起來的話，\r\n能夠製作隨從的武具。", en = "fa608629" }

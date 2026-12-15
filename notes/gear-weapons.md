@@ -213,7 +213,7 @@ pass); 0x6fbcfc adds each non-zero pair to the item box (0x1990dc, room from 0x1
 
 The ports follow it (tools/weapons4u.py scrap_family, the maintainer's decision of 2026-12-14): every create record
 and every level-1 record with upgrade materials gives 2 of the weapon's monster's family at its tier. 4U has no
-subspecies family and no G-rank tier, so each port gets its own from the palico package (shared/palico/tools/
+subspecies family and no G-rank tier, so each port gets its own from the palico package (shared/4u/palico/tools/
 items_palico.py); Dalamadur's Scrap+ is the 4U one its package appends, a Dalamadur weapon whose recipe holds a Shah
 material gives Shah Dalamadur's own family (weapons4u SCRAP_VARIANT), the G-rank Crimson Fatalis gives GU's Heavy
 C.Fatalis Scrap. Issue #82's ports (2026-12-15) follow the same rule: the subspecies' families come from the palico
@@ -414,7 +414,7 @@ Common to all 28 entries:
   weapon keeps its create record and its level-1 process record holds its 4U upgrade recipe (`upgrade_4u`), as GU's
   362 weapons with both a parent and a create record. Titania -> Auberon, Executioner (4U) -> Cera Cigil (2026-12-14).
 - A weapon 4U forges outright deep in a ported line (weapons4u forges a line at its first weapon): a create row of
-  its own in the palico package's forge4u entry (shared/palico/tools/forge_4u.py, weapons4u `forge_rows`), after the
+  its own in the palico package's forge4u entry (shared/4u/palico/tools/forge_4u.py, weapons4u `forge_rows`), after the
   last monster's rows; its package's shipped create block cannot take a row in between, as every later row's listed
   save bit would move (module/gear.c). Blue Kut-Ku Stave III, Gypcer Francisca, Gypcer Rammer, Thor Rigindora,
   Bleeding Basher+, Bloodcurdler+ (2026-12-14).

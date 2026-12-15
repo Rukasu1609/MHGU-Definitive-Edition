@@ -22,7 +22,7 @@
  * At quest start 0xb3bc00 the chosen stones become fixed item-bar entries {item, 99} (the pouch copies removed).
  *
  * The stones are the appended items STONE_FIRST + (level - 1) * 4 + type - 1, right after the Pure Frenzy Crystal in
- * the frenzy package's items (allocations.toml [[shared]] frenzy, shared/frenzy/tools/items_frenzy.py: 4U's
+ * the frenzy package's items (allocations.toml [[shared]] frenzy, shared/4u/frenzy/tools/items_frenzy.py: 4U's
  * 1237..1240 / 1813..1816 with their own records
  * and text), never in the pouch or box. GU sites (C as read unless marked):
  *  - the use goes through GU's own item use: the item bar's request handler 0x2e9d54 takes the selected slot

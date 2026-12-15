@@ -2,9 +2,9 @@
 
   snd_bgm.py all [--keep]        battle + stage below
   snd_bgm.py battle [--keep]     Gogmazios' themes: extract, decode, encode, level, write the opus files into
-                                 monsters/gogmazios/romfs/nativeNX/sound/bgm/battle/ + his battle STQR (dump/converted)
+                                 monsters/4u/gogmazios/romfs/nativeNX/sound/bgm/battle/ + his battle STQR (dump/converted)
   snd_bgm.py stage               the Battlequarters streams (map package): the opus files into
-                                 maps/battlequarters/romfs/nativeNX/sound/bgm/map/m28d/ + bgm_m28.json + the m28d STQR
+                                 maps/4u/battlequarters/romfs/nativeNX/sound/bgm/map/m28d/ + bgm_m28.json + the m28d STQR
                                  (dump/converted; tools/stage4u2gu.py alias packs them). Work files: dump/converted/bgm/
   snd_bgm.py check FILE.opus     parse a GU (Capcom) opus stream, decode it, print levels
   snd_bgm.py stqr                only rebuild bgm_bt.stqr from the already written opus files

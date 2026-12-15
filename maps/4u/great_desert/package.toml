@@ -1,0 +1,48 @@
+# Great Desert map package (maps/4u/great_desert): 4U stage 6 (m06, the sand sea of the Dragonship fight against Dah'ren
+# Mohran) as a stage alias of GU stage 26, the Fortress, loaded from its own stage folder m33 while a quest of the map
+# runs (module/stage_alias.c). Built by build.py (tools/build_great_desert.py); state, choices and the module work it
+# still needs: notes/plan.md; the 4U study: notes/study-4u.md.
+name = "great_desert"
+kind = "map"
+title = "Great Desert"
+game = "4u"                # the game it is ported from: "4u" or "3u"
+version = "0.1.5"          # bump on every published change of the map's files
+                           # 0.1.5 (2026-12-15, not played): area 1 gets a solid floor under the painted ship shadow
+                           # (4U's floor has a hole there that only the blended decal covered; Dah'ren's body showed
+                           # through it as black): stage4u2gu convert_models(opaque_fill={6: 5}), 117 triangles, look
+                           # unchanged (the decal covers it at alpha 255); study-black-body-sand.md
+                           # 0.1.4 (2026-12-10 night, not played): area 2 gets an arrival from area 1 (variant 0) at
+                           # its reference point, where 4U puts a hunter Dah'ren takes along to area 2 (4U 0x6c6d24;
+                           # tools/build_great_desert.py arrival_fallbacks FORCED)
+                           # 0.1.3 (2026-12-10, test 2 fixes, not played): the two cannonball points (4U kind 18,
+                           # read by GU as a mining point: mining prompt, no cannonballs) as GU gathering points
+                           # (kind 0, as GU's Fortress ammo piles)
+                           # 0.1.2 (2026-12-10): the area-2 Dragonator spear at 4U's own area-2 angle (GU sub-type 2
+                           # files), arrivals in areas 1 / 2 from the camp at 4U's fallback point (GU found none),
+                           # not played
+                           # 0.1.1 (2026-12-10): in-quest maps from 4U m06_map.arc (area maps 1 / 2 = 4U's two ship
+                           # pictures, area 0 empty, whole map = area 1's ship; tools/build_great_desert_ui.py), not
+                           # played
+                           # 0.1.0 (2026-12-10): first build, not played: areas 0..2 (camp, the Dragonship, its second
+                           # stand) with 4U's models, sets, lights, area sounds and streams; the ship as GU KowareObj
+                           # area 1 k01 with its 14 tilt actions and its moving floor / wall / camera collision
+                           # (4U's ScrollCollisionSbc, run by GU's own class); collision, area info, gathering,
+                           # siege-weapon models and the Dragonator positions of 4U m06 (notes/plan.md)
+requires_core = "5.1.0"    # the core it is built and checked on (module/core.toml); stage aliases need 2.0.0, a map's
+                           # own data file (board name) 3.2.0
+gu_stage = 26              # the GU stage it is an alias of (the Fortress, 3 areas as 4U m06)
+folder = 33                # its own RomFS stage folder m33 (allocations.toml stage_folder pool; 28..32 are taken)
+stage_4u = 6               # 4U stage m06: its quest-board name per language is 4U's mapName[6]
+
+[stage]                    # the Great Desert as an alias of the Fortress (module/stage_alias.c; tools/build_great_desert.py)
+kinds = [49, 54, 55, 56, 58]   # arc paths -> m33: mapUI, map_com, language map_com, stage, area
+                           # (tools/build_great_desert_ui.py: 4U m06 has no area maps, C; it always shows its whole map,
+                           # one ship picture per ship area, layout ui256: notes/plan.md "In-quest maps")
+maprec = [[0.6666667, 54, 2], [0.6666667, 0, 0], [0.6666667, 0, 0]]
+                           # area maps 0..2 {k, x, y}: 4U's WHOLE-map transform (0xb832ac, W 30000, aMap06 offsets
+                           # area 0 (12700, 400), 1 / 2 (0, 0), C): k = 20000 / W, off = off4U * 128 / W (area 0
+                           # rounded, G); checked by build_great_desert_ui.py
+wholemap_k = 2.0           # whole map: GU dims[26] / 4U m06 W = 60000 / 30000 (build_great_desert_ui.py)
+hold_kobj_areas = [1]      # area 1: the Dragonship KowareObj (k01, actions 15..28) stays at rest at quest start: GU's
+                           # quest-start command 0 is kept off it (it has no action 0 anyway, C; the hold is a safety,
+                           # S); 4U plays its tilts only from Dah'ren's attacks (0x832d00 -> 0x6c5e28, C)

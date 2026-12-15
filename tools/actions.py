@@ -5,7 +5,7 @@ heuristic tokenizer): the module swaps the pick where GU's selector starts one o
 GU's numbering, the one the class dispatches (a port that renumbers 4U's actions lists its own numbers, e.g. Monoblos'
 (c, 208 + n)). Table of a monster: its arc's own enemy\\cmd_tbl\\emNNN_VV_cmdtbl, else the shared one it ships (GU
 variants, Shah Dalamadur's), never a 4U source copy (*_4u).
-Names: a port keeps monsters/<package>/actions.toml (every entry of the package; `check` refuses a port whose table picks
+Names: a port keeps monsters/<game>/<package>/actions.toml (every entry of the package; `check` refuses a port whose table picks
 a pair the file lacks, so a port's AI change updates it); GU's own monsters may get names in
 data/gu_actions/emNNN_VV.toml, same format, optional. A file:
     [[monster]]

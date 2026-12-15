@@ -1,10 +1,10 @@
-/* Stage aliases (core): a ported arena as an alias of a GU stage (monsters/gogmazios/notes/stage.md "Alias design",
- * monsters/dalamadur/notes/speartip-crag.md section 6).
+/* Stage aliases (core): a ported arena as an alias of a GU stage (monsters/4u/gogmazios/notes/stage.md "Alias design",
+ * monsters/4u/dalamadur/notes/speartip-crag.md section 6).
  *
  * A package's converted stage arcs keep the GU stage's INTERNAL paths (stage\m26d\..., stage\m18d\...), so every file
  * ID the game computes for that stage resolves (by path hash, 0x152960) to them; they ship at new RomFS paths (folder
  * m<NN>, allocations.toml stage_alias = [GU stage, folder]) and the GU stage's own files stay untouched. While a quest
- * of that monster (or a Harvest Tour of that map, maps/<map>/package.toml [[tour]]) runs, the arc path builder writes the folder number for the GU stage number (stage_path_c) for the
+ * of that monster (or a Harvest Tour of that map, maps/<game>/<map>/package.toml [[tour]]) runs, the arc path builder writes the folder number for the GU stage number (stage_path_c) for the
  * kinds the package lists (package.toml [stage] kinds), and GU's quest-start KowareObj command 0 is held for the
  * areas it lists (hold_kobj_areas: 4U stages start with their breakables intact, GU opens every one).
  *
@@ -18,7 +18,7 @@
  * Hook stage_kobj_bcast @0x500d18 (inside 0x500cb4, r0 = kobj): GU's quest start (0x42e8 -> 0x500cb4, host, non-siege)
  * sends command 0 to EVERY kobj; for a held area it becomes command 1 (no case in 0x514f9c: returns).
  * Hooks stage_maprec / stage_wholerec: the map records of the converted mapUI / whole-map arcs (kinds 49 / 55; see
- * there and monsters/gogmazios/notes/port-checklist.md "Arena 4", Map UI). */
+ * there and monsters/4u/gogmazios/notes/port-checklist.md "Arena 4", Map UI). */
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
@@ -96,7 +96,7 @@ int stage_kobj_more_c(uint32_t *regs)
     return 0;
 }
 
-/* GU monster area moves on a map's alias (maps/sunken_hollow/notes/sunken-hollow.md section 18). The area-move setup
+/* GU monster area moves on a map's alias (maps/4u/sunken_hollow/notes/sunken-hollow.md section 18). The area-move setup
  * 0x8f004 reads the host map's resident area_link record (resident.arc enemy\area_link\enemy, enemy+0x762c =
  * 0x69d9e8(res, map) at 0x70c48; never released, 0x6edb8 clears the pointer), which describes the GU stage: +6
  * mCeilingArea (a flyer in such an area walks out: move type 0 -> 1, 6 -> 5, C 0x8f3a4) and its hop table
@@ -106,7 +106,7 @@ int stage_kobj_more_c(uint32_t *regs)
  * ceiling_areas = [] says "no ceiling area" (port.h has_ceiling with a zero mask: the alias's block holds 0, so no
  * area move of the alias walks out for the host's sake): Heaven's Mount, whose host the Ruined Pinnacle has
  * mCeilingArea 3 / 4 / 5 (resident area_link record of map 24, C) while 4U lists no no-take-off ledge for stage 5 in
- * any monster's emd word 16 (C, maps/heavens_mount/tools/routes_heavens_mount.py check_stage). Absent = the host's.
+ * any monster's emd word 16 (C, maps/4u/heavens_mount/tools/routes_heavens_mount.py check_stage). Absent = the host's.
  * stage_ceiling @0x8f3a4 (`ldrh r2, [r2, #6]`, r2 = the record): r2 -> a 4-u16 block holding the alias's mask at +6.
  * stage_direct @0xb317c (entry): the answer from the alias's exits.
  * mCeilingArea only changes the area move's type (C): r1 = the type just read from the area_act_tbl row (0x8f380),
@@ -123,7 +123,7 @@ int stage_kobj_more_c(uint32_t *regs)
  * holds (C; its HP ratio at or below a threshold: the weakened monster, S). */
 #define EN_MOVE_HOLD 0x140a        /* u8: bit 4 set -> the mask changes nothing (0x8f3b0..0x8f3bc, C) */
 #define EN_FLOOR     0x1065        /* u8 floor id: byte 5 of the ground record this+0x1060, EMC op 0x51's (0x833a4, S
-                                      for the record: monsters/red_khezu/module/em003_01.c) */
+                                      for the record: monsters/4u/red_khezu/module/em003_01.c) */
 int stage_ceiling_c(uint32_t *regs)
 {
     static uint16_t s_rec[4];
@@ -668,7 +668,7 @@ int stage_walk_watch_c(uint32_t *regs)
  * either table, and no other; no GU stage is 254: GU's per-stage tables stop at 27, e.g. 0x61b5ac below).
  * For the ports listed (GU's AI table with their 4U bodies behind op 0x92, each in a table of its own, manifest field
  * 37: Red Khezu's em003_01_cmdtbl is GU's with 4U's g0 s1 and g1 s87 stage-2 cases added as 254 (g0 s1 also with
- * 4U's stage-4 case as GU's 14), monsters/red_khezu/tools/ai_em003_01.py; Purple Gypceros' em009_01_cmdtbl is GU's
+ * 4U's stage-4 case as GU's 14), monsters/4u/red_khezu/tools/ai_em003_01.py; Purple Gypceros' em009_01_cmdtbl is GU's
  * with 4U's g0 s1 stage-2 case added as 254 (area 3: no patrol walk) and its stage-3 case as GU's 13, monsters/
  * purple_gypceros/tools/ai_em009_01.py) the value becomes that number while their own
  * package's alias runs and reads the host's number: their 4U stage-2 bodies run there, their Primal Forest bodies
@@ -683,9 +683,9 @@ int stage_walk_watch_c(uint32_t *regs)
  * (`ldr r1, [r0, #0x9c]; blx r1`, then `cmp r0, #254`): Khezu's AI condition 3 (slot 133 d221ec, the twin of 4U
  * 0x7fcda0) and Gypceros' condition 0 (slot 133 d569b8 + its point pick d619b8, the twins of 4U 0x701aa8 / 0x6ffa74).
  * A port's module hooks such a read and takes GU's 254 branch when port_ai_stage gives it 254 (build.py refuses to
- * displace the `blx`: a MID_EXIT before it; monsters/red_khezu/module/em003_01.c), or answers in its place when GU's
+ * displace the `blx`: a MID_EXIT before it; monsters/4u/red_khezu/module/em003_01.c), or answers in its place when GU's
  * 254 branch is not 4U's (Purple Gypceros' condition 0: GU's 0-based point numbers against 4U's case numbers; his
- * em009_01.c answers 4U's pick and query, with the map's 4U stage-2 points, maps/sunken_hollow package.toml
+ * em009_01.c answers 4U's pick and query, with the map's 4U stage-2 points, maps/4u/sunken_hollow package.toml
  * [patrol]). Their other stage reads hold no 4U stage-2 case (sweep 2026-11-30): 4U's two classes read W+0x14b only in
  * 0x6ffa74 / 0x701aa8 / 0x703080 (uEm009) and 0x7fcda0 / 0x7fd964 (uEm036; the other hits 0x7ee1a8 / 0x7ee1d0 /
  * 0x6f6b00 / 0x6f6cd8 / 0x7fedbc are uEm034's, uEm007's and uEm038's by the DTI vtables), GU's add their own stage 1 /
@@ -809,7 +809,7 @@ int stage_name_board_c(uint32_t *regs)
     return 0;
 }
 
-/* Area map placement (tools/mapui4u2gu.py, monsters/dalamadur/tools/build_speartip_ui.py). cUIOEnlargeMap setup
+/* Area map placement (tools/mapui4u2gu.py, monsters/4u/dalamadur/tools/build_speartip_ui.py). cUIOEnlargeMap setup
  * 0x61c318 (this = r4, stage +0x94, area +0x98) loads r0 = table[stage][area] (0x1774dec, 14 pointers per stage) and
  * stores it at this+0x15c (site 0x61c394). Record (0x34 B, .rodata): +0..+0x10 GUI file IDs per language (0x61c288),
  * +0x1c / +0x24 / +0x28 GUI object ids, +0x2c f32 k, +0x30 / +0x32 s16 offset; icons 0x61cacc: map = world x / z *
@@ -990,7 +990,7 @@ int stage_wholerec_c(uint32_t *regs)
     return 0;
 }
 
-/* Whole-map icons on a node diagram (Everwood, maps/everwood/tools/build_everwood_ui.py). 4U draws the Everwood's
+/* Whole-map icons on a node diagram (Everwood, maps/4u/everwood/tools/build_everwood_ui.py). 4U draws the Everwood's
  * whole map as a START -> GOAL diagram and puts every icon on its area's node, not at its world position (0xb832ac ->
  * 0x5a7ca0: table 0xeec0f0 + 8 * area, s16 x, y in 4U px of the 128 picture, C). GU's whole-map icon point
  * 0x61bde8(this, const vec *world, vec *out, area) (this +0xe0 = the whole-map record, +0x94 = the stage; every caller

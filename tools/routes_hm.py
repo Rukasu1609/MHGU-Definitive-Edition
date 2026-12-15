@@ -1,8 +1,8 @@
 """routes_hm.py : a GU-native monster's 4U Heaven's Mount area behaviour (4U stage 5, m05) on the mod's alias of it
-(GU map 24, maps/heavens_mount) -> its GU area files (manifest fields 40 area_link, 41 area_eat, 42 map_info,
+(GU map 24, maps/4u/heavens_mount) -> its GU area files (manifest fields 40 area_link, 41 area_eat, 42 map_info,
 43 area_select), for the frenzy arcs (tools/frenzy_arc.py HEAVENS_MOUNT). Stygian Zinogre's heavens_mount_plan
-(monsters/stygian_zinogre/tools/build_em057_01_arc.py, whose alias_graph is repeated here) for any 4U em; the readers
-and writers are monsters/desert_seltas/tools/routes_seltas.py's (formats in its docstring, C).
+(monsters/4u/stygian_zinogre/tools/build_em057_01_arc.py, whose alias_graph is repeated here) for any 4U em; the readers
+and writers are monsters/4u/desert_seltas/tools/routes_seltas.py's (formats in its docstring, C).
 
 Per species (C unless marked): areas = the rows of its 4U stage-5 hop table (emd word 14; the reader runs past the
 stage's 9 areas into the next data, so rows from 9 up are not areas: they hold no 0 on the diagonal, and word 15's
@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths, emc
 sys.path.insert(1, paths.GU_PY)
 import arcpack
-sys.path.insert(0, os.path.join(paths.ROOT, 'monsters', 'desert_seltas', 'tools'))
+sys.path.insert(0, os.path.join(paths.monster('desert_seltas'), 'tools'))
 import routes_seltas as routes
 
 MAP, STAGE, N_AREAS = 24, 5, 9                     # GU map of the alias, 4U stage, 4U areas (camp + 8: C)

@@ -1,5 +1,5 @@
 """snd4u2gu.py : MH4U (3DS) monster sound effects -> MHGU (Switch) formats: Gogmazios (em089) here, any monster through
-monster_entries(spec) (monsters/tigerstripe_zamtrios/tools/build_em067_01_arc.py).
+monster_entries(spec) (monsters/4u/tigerstripe_zamtrios/tools/build_em067_01_arc.py).
 
   snd4u2gu.py convert [--keep-volume] [OUTDIR]   convert em089's 4U sound call / bank / request / waves; write them
                                                  as OUTDIR/<arc path>.<type hash> (default dump/converted/em089/snd)

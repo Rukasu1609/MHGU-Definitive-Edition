@@ -1,7 +1,7 @@
 # Palico gear (GU tables, the forge, the ported sets)
 
 The ported Palico gear: 4U's sets and weapons of Dalamadur (High Rank and G), Monoblos and Gogmazios, in the palico
-package (allocations.toml `[[shared]] palico_gear`, `shared/palico/tools/gear_palico.py`). Its port rules are in that
+package (allocations.toml `[[shared]] palico_gear`, `shared/4u/palico/tools/gear_palico.py`). Its port rules are in that
 tool's docstring. C = confirmed, S = strong, G = guess.
 
 ## GU tables
@@ -85,7 +85,7 @@ tool's docstring. C = confirmed, S = strong, G = guess.
 - 4U keeps a weapon's sounds in its o_weNNN.arc (otm_wpNNN up / down waves, SBK, SRQ); GU puts them in
   otomo/wp_se/NNN.arc (neko_wpNNN waves, the hit waves of a material class, SBKR, SRQR; the rules and the rebuild of
   GU's own arcs: tools/palico4u2gu.py docstring, `soundtest`). A ported weapon's arc is its pair weapon's (Akantor 019,
-  Diablos 009: shared/palico/build.py SOUNDS) with 4U's two waves. GU ships a placeholder wp_se/063.arc (generic
+  Diablos 009: shared/4u/palico/build.py SOUNDS) with 4U's two waves. GU ships a placeholder wp_se/063.arc (generic
   swing sounds, no waves of its own, played by no GU weapon): the palico package's 063 replaces it, 092 and 094 are
   new.
 

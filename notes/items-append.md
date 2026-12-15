@@ -54,7 +54,7 @@ dump/scratch/dalamadur-session/sites.py.
   count, read as key 0), then a quicksort 0x149560 of (key, index) pairs: no per-ID array, nothing to patch.
 - Checked: simulated n = 30 gives 31 patch words; the real build (n = 0) installs no item hook or patch.
 - Shared packages: a [[shared]] entry with `items` + `[shared.append] items` (the frenzy package's Pure Frenzy
-  Crystal 3070) has a data file of its own, nativeNX/mhgu_de/<name>.bin (shared/<name>/gen, header em_id 0),
+  Crystal 3070) has a data file of its own, nativeNX/mhgu_de/<name>.bin (shared/<game>/<name>/gen, header em_id 0),
   loaded by port.c as data index PORT_N + k. Order (tools/alloc.py data_entries, port.c port_data_order): its records
   come right after those of its `append_after` monster, before any later monster's, in every appended table and in
   TBLA / TXTA application, so a monster added later appends after it and no shipped ID moves. The file ships in core

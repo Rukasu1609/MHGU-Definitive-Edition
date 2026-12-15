@@ -16,7 +16,7 @@
  *    machine that controls the monster (EN_CONTROLLED), the material animations on every machine.
  *  - frenzy_pick 0x85a10 (the AI selector's setAction of an EMC pick, controller only: module/nextact.c): a pending
  *    frenzy swaps the pick for the start action; an Apex pick of a number its GU class has no case for becomes its
- *    base twin first (monsters/apex/module/apex_acts.c). Since Nachtrag 9 the frenzy start and the Apex action come
+ *    base twin first (monsters/4u/apex/module/apex_acts.c). Since Nachtrag 9 the frenzy start and the Apex action come
  *    from frenzy_think 0x82a9c (GU's think choice where 4U asks for its groups 16 / 21, 4U's tests 0x94b848 / 0x94ca24
  *    in full, a one-action script); before, frenzy_pick swapped an attack pick (category 7, G for those tests) and,
  *    for a pending Apex, any pick in combat.
@@ -158,7 +158,7 @@
  *    monster's flag-4 record without any active Wystone (the rework; 4U: Drive / Proto), MID_EXIT to the conditional
  *    zeroing with the flags still NE from the trampoline's test (bounce), the skipped `mov r1, r4` done through
  *    regs. Not ported: 4U's attack +0x44 bit 1 condition on the Wystone test (meaning G). GU's own bodydata lost most flag-4 records: each Apex arc
- *    carries its parent's with 4U's flags put back per volume (monsters/apex/tools/build_apex_arc.py hard_bodydata).
+ *    carries its parent's with 4U's flags put back per volume (monsters/4u/apex/tools/build_apex_arc.py hard_bodydata).
  *  - Apex bounce mark (4U 0xbea0fc: attack +0x95 |= 0x40 with the bounce): 4U's bounce check 0xb1fb04 lets Mind's
  *    Eye (skill effects 18 / 270, S) and the hunter state [+0xa29c]+0x800 (G) lift a bounce class 0 only while no
  *    active attack record (+5 == 1, +6 != 255) holds the mark (0xb4440c, C). GU's twin 0x2a87a8 (hunter vt 0x26c,
@@ -294,7 +294,7 @@ typedef int (*rageShort_t)(void *self);
 typedef void (*scriptRun_t)(void *self, const void *script, uint32_t mode);
 #define scriptRun  FN(scriptRun_t, 0xa134c)          /* reaction script runner [4U 0x9197c0] (S) */
 typedef void *(*matGet_t)(void *self, uint32_t i);
-#define matGet     FN(matGet_t, 0x890adc)            /* material i < this+0xfc (C, monsters/monoblos em007_01_mat.c) */
+#define matGet     FN(matGet_t, 0x890adc)            /* material i < this+0xfc (C, monsters/4u/monoblos em007_01_mat.c) */
 typedef int (*animFind_t)(void *set, const char *name);
 #define animFind   FN(animFind_t, 0xb0bb0c)          /* the material's animation set obj+0x74, by name (C) */
 typedef int (*selfInt_t)(void *self);
@@ -334,7 +334,7 @@ static const struct frenzy_quest s_quests[] = {
 #endif
     { 11255, 0x108, 2, 0 }, /* test: Blue Yian Kut-Ku's hub G2 quest (an addition; no fixed 4U quest frenzies him) */
 #endif
-    /* the ports' frenzied bosses and their GU-native partners (in shared/frenzy's em0NN_15 arcs), the state byte +0xF
+    /* the ports' frenzied bosses and their GU-native partners (in shared/4u/frenzy's em0NN_15 arcs), the state byte +0xF
      * of each 4U quest's boss spawn (C) */
     { 10778, 0x139, 2, 0 }, { 10778, 0x39, 2, 0 }, { 10779, 0x139, 2, 0 },    /* Stygian m10612 (+ Zinogre) m10616 */
     { 1024, 0x139, 1, 0 }, { 1024, 0x4d, 1, 0 },                              /* m01029 (+ Seregios) */
@@ -367,7 +367,7 @@ static const struct frenzy_quest s_quests[] = {
     { 11428, 0x47, FRENZY_ARC_ONLY, 0 },   /* Stygian m11010: Gore Magala, 4U Heaven's Mount routes (em071_15, area only) */
     { 11395, 0x39, FRENZY_ARC_ONLY, 0 },   /* m10915: Zinogre (4U state 0, C), em057_15's Heaven's Mount routes */
     { 11395, 0x101, 1, 0 },                /* m10915: Pink Rathian herself (+0xF 1), her arc's frenzy layer (phase 3) */
-    /* Azure Rathalos' quests (monsters/azure_rathalos/tools/build_em002_01_quest.py FRENZY / ARC_ONLY, asserted there);
+    /* Azure Rathalos' quests (monsters/4u/azure_rathalos/tools/build_em002_01_quest.py FRENZY / ARC_ONLY, asserted there);
      * his own frenzy (m10613 / m10617 state 2, m11012 state 1) on his arc's frenzy layer (phase 3, 2026-12-01) */
     { 10798, 0x102, 2, 0 }, { 10799, 0x102, 2, 0 }, { 11398, 0x102, 1, 0 },  /* m10613 / m10617 / m11012: Azure */
     { 10796, 0x4c, FRENZY_ARC_ONLY, 0 },   /* m10602: the Seltas intruder, em076_15's Heaven's Mount routes */
@@ -377,17 +377,17 @@ static const struct frenzy_quest s_quests[] = {
     { 11397, 0x42, 1, 3 }, { 11397, 0x17, 1, 5 },   /* m10917 intruders: (Berserk) Tetsucabra slot 2, Rajang slot 4 */
     { 11397, 0x142, 1, 3 },   /* ... Berserk Tetsucabra itself on GU's Tetsucabra slot (its guest_in: the stand-in swap) */
     { 11398, 0x3f, 1, 0 },                                                   /* m11012: Brachydios */
-    /* Emerald Congalala's quests (monsters/emerald_congalala/tools/build_em021_01_quest.py frenzy, asserted there):
+    /* Emerald Congalala's quests (monsters/4u/emerald_congalala/tools/build_em021_01_quest.py frenzy, asserted there):
      * his own (m10919 state 1) on his 4U model's frenzy groups 50 / 51 */
     { 11261, 0x41, 1, 3 }, { 11261, 0x17, 1, 4 },                            /* m10811 intruders Kecha Wacha, Rajang */
     { 11262, 0x115, 1, 0 }, { 11262, 0x45, 1, 0 }, { 11262, 0x4c, 1, 0 },    /* m10919 (+ Seltas Queen, Seltas) */
-    /* Ash Kecha Wacha's quests (monsters/ash_kecha_wacha/tools/build_em065_01_quest.py frenzy, asserted there): 4U's
+    /* Ash Kecha Wacha's quests (monsters/4u/ash_kecha_wacha/tools/build_em065_01_quest.py frenzy, asserted there): 4U's
      * spawn state +0xF of each boss and intruder (C) */
     { 1071, 0x141, 1, 0 },                                                   /* m01020 */
     { 11143, 0x41, 1, 3 }, { 11143, 0x17, 1, 4 },                            /* m10804 intruders Kecha Wacha, Rajang */
     { 11144, 0x41, 1, 0 }, { 11144, 0x141, 1, 0 },                           /* m10817 (+ Kecha Wacha) */
     { 11145, 0x141, 1, 0 }, { 11145, 0x44, 1, 0 },                           /* m10832 (+ Najarala) */
-    /* Plum Daimyo Hermitaur's (monsters/plum_daimyo_hermitaur/tools/build_em019_01_quest.py frenzy, asserted there) */
+    /* Plum Daimyo Hermitaur's (monsters/4u/plum_daimyo_hermitaur/tools/build_em019_01_quest.py frenzy, asserted there) */
     { 11146, 0x11, 1, 3 }, { 11146, 0x13, 1, 4 }, { 11146, 0x17, 1, 5 },     /* m10820 intruders Cephadrome, Daimyo, Rajang */
     { 11147, 0x13, 1, 0 }, { 11147, 0x113, 1, 0 },                           /* m10829 (+ Daimyo Hermitaur) */
     /* the four guests added to another package's quest (allocations.toml guest_add, asserted by their quest
@@ -396,7 +396,7 @@ static const struct frenzy_quest s_quests[] = {
     { 11493, 0x101, 1, 4 },   /* Tigerstripe's m10821: Pink Rathian, GU boss slot 3 (guest_add) */
     { 11370, 0x143, 1, 5 },   /* Shrouded Nerscylla's m10902: Tigerstripe Zamtrios, GU boss slot 4 (guest_add) */
     { 11142, 0x142, 1, 5 },   /* Purple Gypceros' m10812: Berserk Tetsucabra, GU boss slot 4 (guest_add) */
-    /* the frenzy package's quests (shared/frenzy/tools/build_frenzy_quest.py QUESTS): GU slot k holds 4U's k-th boss
+    /* the frenzy package's quests (shared/4u/frenzy/tools/build_frenzy_quest.py QUESTS): GU slot k holds 4U's k-th boss
      * spawn, intruders from slot 2 */
     { 431, 0x03, 1, 1 }, { 431, 0x03, 2, 2 },                                /* 4U 513 */
     { 642, 0x20, 2, 0 },                                                     /* 517 */
@@ -427,7 +427,7 @@ static const struct frenzy_quest s_quests[] = {
     { 11377, 0x2b, 1, 0 },                                                   /* 62203 */
     { 525, 0x0f, 1, 0 }, { 525, 0x03, 2, 0 },                                /* 609 (Sunken Hollow) */
     { 11315, 0x46, 1, 0 }, { 11315, 0x42, 1, 0 },                            /* 10837 (Sunken Hollow) */
-    /* the apex package's quests (monsters/apex/tools/build_apex_quest.py QUESTS): the Apex IDs (their records name the
+    /* the apex package's quests (monsters/4u/apex/tools/build_apex_quest.py QUESTS): the Apex IDs (their records name the
      * parent, swapped at spawn: module/main.c standin_swap) and 11386's frenzied GU-native bosses, 4U's state +0xF */
     { 1065, 0x307, 22, 0 }, { 1065, 0x34d, 22, 0 }, { 1065, 0x32b, 9, 3 },   /* 4U 1028 (+ intruder Apex Deviljho) */
     { 11391, 0x339, 9, 0 },                                                  /* 11017 */
@@ -697,7 +697,7 @@ static const struct start_step s_em107_later[] = {
 /* Great Jaggi (uEm015, the port's own class em093; PR 89 Nachtrag 4): first 1/42 (0x71ad08: flags A + B, motion 20 b6,
  * at its end the 300 f with cond-0 2 and pose 2) -> 1/43 (0x71ae00: 0x309 b4, MEF 1016 + 1019 and the sting at its
  * start) -> 1/44 = 0x71917c(0) (motion 2 b4); later 1/45 = 0x71917c(1) (motion 17 b4, MEF 1026 + the sting at frame
- * 127). C for the handlers (monsters/great_jaggi/module/em093_cat1.c, read 2026-12-15); the pose bytes 1 / 3 / 4 of
+ * 127). C for the handlers (monsters/4u/great_jaggi/module/em093_cat1.c, read 2026-12-15); the pose bytes 1 / 3 / 4 of
  * the class's vt47 as the other classes' (S, side-session audit-missing-moves.md) */
 static const struct start_step s_em015_first[] = {
     { .mot = 20, .blend = 6, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
@@ -844,7 +844,7 @@ static const struct frenzy_step s_top_elderfrost[] = {
  * all of them but the ones kept below (Grimclaw 1/2, 1/3, 1/5 + 1/27; Silverwind 1/26, 1/27; Boltreaver 1/10, 1/34;
  * Hellblade and Nightcloak 1/10; Stonefist and Rustrazor 1/27 + 1/30 + 1/31). Dreadqueen and Dreadking share their
  * table (em001_00_cmdtbl)
- * `eye`: the red eye's group in the Deviant's arc (shared/apex_deviants/tools/look_arc.py: the first free group from
+ * `eye`: the red eye's group in the Deviant's arc (shared/4u/apex_deviants/tools/look_arc.py: the first free group from
  * 50; 0 = no eye mesh), shown while Apex with GU's eye groups `hide` hidden (two where the eye has two parts states,
  * Silverwind's and Boltreaver's, C) */
 static const uint8_t s_idle_redhelm[] = { 1, 1, 1, 5, 0xff };
@@ -957,7 +957,7 @@ static const struct aura_row s_aura[] = {
     { 0x102, 3, { 40, 20, 30, 40 } },   /* Azure Rathalos: em001_0 in em004.arc */
     { 0x120, 3, { 40, 20, 30, 40 } },   /* Brute Tigrex: em011_0 in em012.arc (his arc's PEL u, add_aura: joint 3) */
     /* the Apex Deviants (s_dev): their Apex donor's 4U MEF 1013 every 40 f (every 4U Apex MEF, C) on the head joint
-     * of shared/apex_deviants/tools/look_arc.py DEVIANTS; Apex only, so no enraged / tired / pose records */
+     * of shared/4u/apex_deviants/tools/look_arc.py DEVIANTS; Apex only, so no enraged / tired / pose records */
     { 0x43c, 3, { 40, 0, 0, 0 } }, { 0x43d, 3, { 40, 0, 0, 0 } }, { 0x413, 1, { 40, 0, 0, 0 } },
     { 0x401, 3, { 40, 0, 0, 0 } }, { 0x442, 3, { 40, 0, 0, 0 } }, { 0x425, 2, { 40, 0, 0, 0 } },
     { 0x42d, 3, { 40, 0, 0, 0 } }, { 0x412, 3, { 40, 0, 0, 0 } }, { 0x402, 3, { 40, 0, 0, 0 } },
@@ -1935,7 +1935,7 @@ int frenzy_act_c(uint32_t *regs)
 #ifdef TEST_NEXT_ACTION
 int nextact_pick_c(uint32_t *regs);   /* module/nextact.c: one hook per site */
 #endif
-void apex_act_pick(uint32_t *regs);   /* monsters/apex/module/apex_acts.c: the same site */
+void apex_act_pick(uint32_t *regs);   /* monsters/4u/apex/module/apex_acts.c: the same site */
 
 /* 4U's think choice of the two frenzy groups (Nachtrag 9, 2026-12-16; C unless marked). 4U's selector 0x945e60
  * (called by the interpreter at a script's end, 0x954040, and at its start) takes, in this order, groups 14, 9, then
@@ -1952,9 +1952,9 @@ void apex_act_pick(uint32_t *regs);   /* monsters/apex/module/apex_acts.c: the s
  * hunter list with 0x91f8bc(this, i, 0). 0x94ca24: not Apex (W+0x7e80 & 0x20), W+0x7ae0 <= 0 (apex_pending), vt+0x14c,
  * 0x68cac0(em: 112..115 / 119..122 -> 1, 116..118 -> 0), W+0x34c == 1, the same hunter test.
  * 0x91f8bc(this, t, 0): t present (0x6832c8 = GU 0x49240(t+0x1051)), t's state +0x371 != 8, t's area == W+0x14c (GU
- * t+0x1054 == EN_AREA), as GU translated it inline (monsters/stygian_zinogre em057_01_shell046.c): GU's translation
+ * t+0x1054 == EN_AREA), as GU translated it inline (monsters/4u/stygian_zinogre em057_01_shell046.c): GU's translation
  * has no state test (S: a carted hunter is out of the area anyway). The hunter list: *(main+0x1885b58) + 0x1c + 4 i
- * with the uPlayer DTI check (monsters/gogmazios em089_act.c hunter_at), 4U's 0xaf9ab0(mgr, i) for i < [mgr+0xaa8].
+ * with the uPlayer DTI check (monsters/4u/gogmazios em089_act.c hunter_at), 4U's 0xaf9ab0(mgr, i) for i < [mgr+0xaa8].
  * vt+0x14c (able): 4U's base 0x949624 = 1; three classes override it: uEm022 0x75d108 (em 22 / 92: REC_MODE & 3 == 2
  * -> 0) = GU's Zamtrios class slot 286 0xf6a228 (vtable 0x17e4800), uEm023 0x76c188 (state 0 and [work]+0 == 0) =
  * GU's Najarala class slot 286 0xf8b144 (vtable 0x17e6250), uEm038 0x809be4 (em 38 / 39 only: W+0x556 -> 0, no row
@@ -2345,7 +2345,7 @@ uint32_t frenzy_flag(void *self, uint32_t field)
  * test). GU's pairs: the area unit+0x1054 == playerArea() and the alert rec+0x2c0 1 / 2 (GU's scan 0x4e4224, C).
  * Here the answer for module/bgm.c's theme pick: the sequence of the strongest pose among our monsters (8 / 9 >
  * 7 > 2; S that 0x3056bc ranks the pose-2 and pose-7 slots so), 0 = none. Our own STQR mhgu_de\bgm_frenzy
- * (shared/frenzy/tools/bgm_frenzy.py, allocations.toml frenzy bgm_ids) loads at the first monster with a frenzy state
+ * (shared/4u/frenzy/tools/bgm_frenzy.py, allocations.toml frenzy bgm_ids) loads at the first monster with a frenzy state
  * and is kept, as se4u.c's request; not installed (no frenzy package): no answer, GU's theme stays. */
 #define BGM_STQR      "mhgu_de\\bgm_frenzy"
 #define BGM_STQR_FILE "app:/nativeNX/mhgu_de/bgm_frenzy.stqr"
@@ -2432,7 +2432,7 @@ int frenzy_wait_fight_c(uint32_t *regs) { wait_4u(regs, 0.5f * 30.0f); return 0;
 /* playtest 3's silence at alert 2 on Battlequarters only, cause not found statically: GU's music state ctl+0x1b92, this
  * unit's scan entry (state +0x1b5b, notice flag +0x1b5c; key +0x1b5e = rec+0x1b6), ctl+0x24 and channel 1, on change.
  * 0x4e5480 / 0x4e5584 start bgm_Find_loop on channel 1 only while ctl+0x24 != 0 and +0x1ab0 == 0 (C) */
-#define SND_MGR_PTR 0x1896f5cu      /* sSoundControl (monsters/gogmazios/module/em089_snd.c) */
+#define SND_MGR_PTR 0x1896f5cu      /* sSoundControl (monsters/4u/gogmazios/module/em089_snd.c) */
 static void bgm_diag(struct frz *f)
 {
     uint8_t *c = *(uint8_t **)MAIN(SND_MGR_PTR), st = 0xff, seen = 0xff;

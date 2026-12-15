@@ -1,10 +1,10 @@
-"""steps.py : the step runner of every monsters/<name>/build.py (Linux and Windows, no shell needed).
+"""steps.py : the step runner of every monsters/<game>/<name>/build.py (Linux and Windows, no shell needed).
 
 A package's build.py lists its steps in order, (name, comment, function); each function returns the commands of that
 step, made with py() / armor() / weapon() below. The runner then works as the old build.sh did:
 
-  python3 monsters/<name>/build.py [STEP ...]     default: every step, in order
-  python3 monsters/<name>/build.py --list         the steps, one "name<TAB>comment" line each (install.sh reads it)
+  python3 monsters/<game>/<name>/build.py [STEP ...]     default: every step, in order
+  python3 monsters/<game>/<name>/build.py --list         the steps, one "name<TAB>comment" line each (install.sh reads it)
 
 One line per step on stdout; the step's own output goes to $BUILD_LOGS/<step>.log (default dump/build_logs/<name>/).
 A step stops at its first failing command; the next steps still run; the exit code is 1 when any step failed.

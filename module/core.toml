@@ -70,7 +70,7 @@ version = "5.1.0"          # 5.1.0: see the "5.1.0 (unreleased)" block below (4U
                            #        quest flag, the arrive script once then the next step) or 4U's "no route";
                            #        every other monster, map and call runs GU's code unchanged
                            # 5.1.0 (unreleased), part 26 (2026-12-16, PR 89 Nachtrag 7, not played): hooks
-                           #        gj_pk_* (12, module/build.py HOOKS; code monsters/great_jaggi/module/
+                           #        gj_pk_* (12, module/build.py HOOKS; code monsters/4u/great_jaggi/module/
                            #        em093_pack.c): Great Jaggi's ID 0x5d is the leader of GU's pack kind 3 (= 4U's
                            #        Jaggi kind 6) and 4U's tired step 5 is back; every hook acts only on his ID
                            #        (one, only in his quests), GU quests without him unchanged
@@ -110,19 +110,19 @@ version = "5.1.0"          # 5.1.0: see the "5.1.0 (unreleased)" block below (4U
                            #        and measurement logs out (the roar log + hook snd_req_entry, the bgm play line
                            #        in every port's quest, b0gate's per-port budget back to one 60-line counter,
                            #        hooks area_nohop_a / _b, em011_01_strike, ports' test lines); log only: Delex's
-                           #        deck leap lines (monsters/delex/notes/plan.md);
+                           #        deck leap lines (monsters/4u/delex/notes/plan.md);
                            # 5.1.0 (unreleased), part 18 (2026-12-15, not played): map_routes accepts an own = true
-                           #        [port_routes] entry's opt-in keys donor / sleep / eat / patrol (maps/sunken_hollow
+                           #        [port_routes] entry's opt-in keys donor / sleep / eat / patrol (maps/4u/sunken_hollow
                            #        build_sunken_hollow.py PORT_OWN_KEYS) and checks the port's donor against
                            #        `donor` when given (Great Jaggi em093_00 on the Sunken Hollow, donor Great Maccao);
                            #        no C change, no other entry's data changes;
                            # 5.1.0 (unreleased), part 16 (2026-12-14 night, not played): hook em011_01_efx at GU
-                           #        Kirin's slot 116 0xd76f94 (entry; Oroshi Kirin 0x10b only, monsters/oroshi_kirin/
+                           #        Kirin's slot 116 0xd76f94 (entry; Oroshi Kirin 0x10b only, monsters/4u/oroshi_kirin/
                            #        module/em011_01.c): GU Kirin's lightning aura posts 1001 / 1002 / 1003 answered 0
                            #        (4U Oroshi has no lightning; oroshi_kirin 0.6.3); Kirin unchanged;
                            # 5.1.0 (unreleased), part 15 (2026-12-14 night, not played): hook em007_05_remap at GU
                            #        Diablos' slot-127 remap 0xd35318 (entry, returns 0; White Monoblos 0x507 only,
-                           #        monsters/white_monoblos/module/em007_05_limp.c): 4U uEm101 slot 46's limp, his
+                           #        monsters/4u/white_monoblos/module/em007_05_limp.c): 4U uEm101 slot 46's limp, his
                            #        walks 2/0 2/2 2/9 -> 2/6 while weak (white_monoblos 0.2.2); Monoblos unchanged;
                            # 5.1.0 (unreleased), part 14 (2026-12-14 night, not played): [stage] kobj_extra, KowareObj
                            #        past GU's k01..k04 per area (hook stage_kobj_more at GU 0x4feb28, the end of
@@ -157,7 +157,7 @@ version = "5.1.0"          # 5.1.0: see the "5.1.0 (unreleased)" block below (4U
                            #        tables only (alloc.h, port_monsters.c, modsave_quests.h), no code change;
                            # 5.1.0 (unreleased), part 6 (2026-12-14, not played): Apex Seregios' Everwood quest
                            #        1073 (4U m01001) in module/frenzy.c s_quests (its 4U Apex state 9), data only;
-                           #        the map package everwood (maps/everwood) as a port stage;
+                           #        the map package everwood (maps/4u/everwood) as a port stage;
                            # 5.1.0 (unreleased), part 5 (2026-12-13, not played): 4U's flight up of an area move
                            #        (AR4U way 7 + section AR4K, a map's [stage] fly_up_4u; hooks area4u_kind7 0x95adc,
                            #        area4u_kind9 0x963fc: the take-off runs the class's own 4U scripts that GU's table
@@ -188,7 +188,7 @@ version = "5.1.0"          # 5.1.0: see the "5.1.0 (unreleased)" block below (4U
                            #        steps in order (section AR4W, area4u_follow), Desert Seltas digs (module/
                            #        area_kinds.c: a port's own area_act_tbl record, section AATO);
                            #        2026-12-12: hook dah_rope_act (0x2cbfcc, the hunter's kind-1 action switch:
-                           #        Dah'ren's rope pull-back on the Great Desert, monsters/dahren_mohran em092_rope.c);
+                           #        Dah'ren's rope pull-back on the Great Desert, monsters/4u/dahren_mohran em092_rope.c);
                            #        2026-12-13: hook dah_rope_sink (0x27c354, the hunter's vt+0xc8 before the drawn
                            #        matrix: the hunter sinks into the sand in that action's first step, em092_rope.c);
                            #        2026-12-13: hook dah_faint (0x2c312c, the hunter's handler of the faint kind: a
@@ -403,7 +403,7 @@ version = "5.1.0"          # 5.1.0: see the "5.1.0 (unreleased)" block below (4U
                            # 3.0.0: the mod's own save files (notes/mod-save-format.md): everything added to a
                            #        character moves from GU's save to mhgu_de_N.bin next to it (savefile.c,
                            #        modsave.c); GU's save keeps vanilla data only;
-                           # 2.2.0: Harvest Tours: a map's tours (allocations.toml [[map]], maps/<map>/
+                           # 2.2.0: Harvest Tours: a map's tours (allocations.toml [[map]], maps/<game>/<map>/
                            #        package.toml [[tour]]) listed after their append_after monster, one quest per
                            #        4U intruder outcome rolled at accept (online: the host's), the stage alias
                            #        moved to the maps (port_stages); Heaven's Mount's 3 tours;

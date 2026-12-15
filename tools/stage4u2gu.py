@@ -6,7 +6,7 @@
                                                    [--keep-relation] [--keep-doors] [--keep-cart]
                                                    [--keep-static-doors] [--keep-static-cannons] [--keep-items]
                                                    [--keep-camera] [--keep-gate]
-                                                   build the alias stage arcs (default maps/battlequarters/romfs); the --keep-*
+                                                   build the alias stage arcs (default maps/4u/battlequarters/romfs); the --keep-*
                                                    flags fall back to the Fortress data of one session-5 change
                                                    (bisecting aid if the in-game test fails at area load)
 
@@ -706,7 +706,7 @@ _U4IDX = None
 
 def set_source(u4dir, main):
     """use another 4U stage (its arcs unpacked in u4dir/<arc>/, main = the stage-wide arc) for u4_find /
-    convert_texture (monsters/dalamadur/tools/build_speartip.py: dump/m08_unpacked, 'm08')"""
+    convert_texture (monsters/4u/dalamadur/tools/build_speartip.py: dump/m08_unpacked, 'm08')"""
     global U4, U4_MAIN, _U4IDX, _TEX4
     U4, U4_MAIN, _U4IDX, _TEX4 = u4dir, main, None, None
 
@@ -907,7 +907,7 @@ ALIAS_COLLISION = {'m26a00d': 'm19a00d', 'm26a01d': 'm19a01d', 'm26a02d': 'm19a0
 # an area-3 twin right behind it (new_area_entry): the 5 collision kinds, the area info and the relation table
 # (GU file IDs 0xa37e / 0xa4ea / 0xa656 / 0xa7c2 / 0xa92e, 0xaa9a, 0xd3c5: in GU's file table, C), and the monsters'
 # point_pos / way_point files (GU numbers those per stage without a free slot: the core maps the next stage's first
-# IDs to these paths while the alias runs, maps/battlequarters/package.toml [stage] extra_files). point_pos: the
+# IDs to these paths while the alias runs, maps/4u/battlequarters/package.toml [stage] extra_files). point_pos: the
 # Fortress's empty file (no monster exit / entry record on map 26 at all, C); way_point: its empty graph.
 NEW_MAP_AREA = ('m26a02', 'm26a03')
 SBC_KINDS = ('-a-g00', '-a-w00', '-a-g00-shell', '-a-w00-shell', '-a-cam')
@@ -1131,9 +1131,8 @@ def build_map_com(report):
     out = [(p, t, rocket_spots(d, spots) if (p, t) == ('stage\\m26d\\m26d', T_WMAP) else d) for p, t, d in out]
     rows.append(('stage\\m26d\\m26d', 'supply rocket landing points -> %s (4U floors, rocket_spot)' % spots))
     # the monsters' moves between the arena and the new area (package.toml [stage_area3] routes / port_routes,
-    # maps/battlequarters/tools/routes_battlequarters.py: map-26 area files from their 4U stage-19 data)
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'maps', 'battlequarters',
-                                    'tools'))
+    # maps/4u/battlequarters/tools/routes_battlequarters.py: map-26 area files from their 4U stage-19 data)
+    sys.path.insert(0, os.path.join(paths.map_dir('battlequarters'), 'tools'))
     import routes_battlequarters
     am = routes_battlequarters.A3['areas_4u']    # THE area table: this file's SIS table must say the same
     assert {a4: SIS_AREA[a4][0] for a4 in SIS_AREA} == {a4: a for a, a4 in enumerate(am)}, (SIS_AREA, am)
@@ -1824,7 +1823,7 @@ def build_stage_arc(report):
 # 0x15542770, u32 0}; paths `sound\bgm\map\m26d\wav\m26a0Nd` = loose nativeNX/sound/bgm/map/m26d/wav/*.opus.
 # The sound agent's converted 4U streams are picked up from BGM_JSON when it exists:
 #   [{"stream": 0..3, "samples": n, "channels": c, "rate": r, "loop_start": a, "loop_end": b}, ...] with the opus at
-#   maps/battlequarters/romfs/nativeNX/sound/bgm/map/m28d/wav/m28a0<stream>d.opus; listed streams get the m28d path
+#   maps/4u/battlequarters/romfs/nativeNX/sound/bgm/map/m28d/wav/m28a0<stream>d.opus; listed streams get the m28d path
 #   (same string length), the others keep the Fortress stream.
 T_STQR = 0x167dbbff
 BGM_JSON = os.path.join(ROOT, 'dump', 'converted', 'bgm_m28.json')
@@ -1864,7 +1863,7 @@ def bgm_stqr(d):
 
 # The new area 3 (4U m19 area 2, 2026-12-13) is always built since 2026-12-15 (the user's choice; it was the build
 # switch GOG_DEFINES="BQ_AREA3" before): tools/snd_area.py, snd_bgm.py, mapui4u2gu.py and module/build.py (the core's
-# area count, file map and area-map record for it) build it too (maps/battlequarters/notes/README.md).
+# area count, file map and area-map record for it) build it too (maps/4u/battlequarters/notes/README.md).
 
 
 def alias(outroot):

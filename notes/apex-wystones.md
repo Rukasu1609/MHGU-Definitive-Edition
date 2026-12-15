@@ -41,7 +41,7 @@ offsets. W = the 4U enemy work `[enemy + 0xe28]`; rec = the GU enemy record.
     only read while Apex.
   - Frenzy block (etd word 32): the base's (frenzy-apex.md). Lv2 look: the MRL VirusLv2 entries (frenzy_arc.py --lv2).
     Apex EFLs: MEF ids 1027, 1028, 1030 are group 120, in the Apex arcs, not the base's
-    (monsters/tidal_najarala/notes/plan.md).
+    (monsters/4u/tidal_najarala/notes/plan.md).
 
 ### A2. 4U Apex mechanics
 - **Spawn states** (frenzy-apex.md): 9 = Apex at spawn, cyclic; 10..19 = countdown 60 / 120 / 180 / 300 s or an HP
@@ -134,7 +134,7 @@ files and saves see the Apex. Then:
 **Registry entries** (allocations.toml): 8 [[monster]] entries, registry_index 151..158 (the pool ends at 160: 2
 left after this), em_id 0x3NN, donor = the base species, name_entry = the base's GU entry (needs alloc.py to accept a
 GU entry outside the pool), save = "lease", no notes entry, file_ids 64 each, `gu_class` = the base's class. The
-shared packages cannot own a registry index (allocations.toml rule), so one package **monsters/apex** holds all 8
+shared packages cannot own a registry index (allocations.toml rule), so one package **monsters/4u/apex** holds all 8
 entries (precedent: dalamadur + dalamadur_tail are two entries; alloc.py must accept 8 in one package).
 
 **Arcs** (per Apex, em0NN_03.arc in the apex package): GU's base arc + 4U's Lv1 and Lv2 frenzy layers
@@ -158,7 +158,7 @@ load, no cross-package dependency).
 - ranks: 4U G★10 guild -> GU hub G4 (no free 114NN ID is left: 113NN IDs with questData G4, as 11377); caravan 1001 /
   1028 -> village ★10 (10NN); DLC events -> hub G4. IDs from the usual free check (no q%07d.arc, no quest_group entry,
   not in the catalog 0x1595e98). Stat rows by the multi-vs-multi rule; Apex rows as the Tidal note's r step.
-- package: the 14 in monsters/apex (they need its registry entries), requiring frenzy (11037's frenzied bosses) and
+- package: the 14 in monsters/4u/apex (they need its registry entries), requiring frenzy (11037's frenzied bosses) and
   their maps. Board icons: base species' icons (4U shows the base's, inferred).
 - the port quests' Apex intruders: 10805 (Desert Seltas: Apex Rajang 20) and 10923 (Apex Seregios 20) become real
   Apex rows (frenzy.c rows by slot); a cross-package guest (the apex package) as Tigerstripe in 11370: same rule.
@@ -182,7 +182,7 @@ load, no cross-package dependency).
 | 5a | static research: 7 Apex start chains (kind 21 per class), rec+0xb5f0 users in the 8 classes, GU op 0x91 handler, the 4U flag-4 record + GU's hitzone / bounce path, the weaken SE and group-120 effects per species | M | yes, with 5b |
 | 5b | tools: frenzy_arc.py --lv2 for the 8, Apex AI graft (emc.py), Apex em_data diffs (emdata4u.py), group 120 EFLs, SE 0x1ae | M | yes |
 | 5c | core: Apex states 9..24, the Apex bit, Apex start chain rows, weakening, hardness hook, LDN bit, crystals | M | after 5a's GU sites |
-| 5d | alias + the 9 gate hooks + Tidal's 0x344 checks, registry entries / package monsters/apex / alloc | M | after 5b |
+| 5d | alias + the 9 gate hooks + Tidal's 0x344 checks, registry entries / package monsters/4u/apex / alloc | M | after 5b |
 | 5e | quests: 14 + 11453 switch + the 2 port intruders | M | after 5d |
 | 5g | one playtest (solo + LDN): one Apex of each GU-gated class (Seregios, Deviljho) and one gate-less (Tigrex), weaken cycle, bounce + Drive, 11037 waves | - | last |
 
@@ -285,7 +285,7 @@ weakening, recharge cuts by hits while the monster is knocked out of Apex (modul
 ### B4. Items
 - The 8 stones are appended items 3071..3078 (Lv1 Brace, Element, Force, Drive, then Lv2), right after the Pure Frenzy
   Crystal in the frenzy package's own block (allocations.toml [[shared]] frenzy items [3070, 3078], frenzy.bin,
-  shared/frenzy/tools/items_frenzy.py; the unreleased Apex items moved to 3079..3081). Each from GU's Whetstone record
+  shared/4u/frenzy/tools/items_frenzy.py; the unreleased Apex items moved to 3079..3081). Each from GU's Whetstone record
   56 (type, carry, flags byte +9, category; icon 42) with 4U's rarity (5 / 6) and colour (7 / 6 / 1 / 5), price 0,
   4U's names and descriptions (3 lines of ~28 characters, no markup: the shape of GU's item descriptions), Chinese in
   lang/zh_*.toml itemData.6142..6157. GU's record getter, names and descriptions work unhooked.

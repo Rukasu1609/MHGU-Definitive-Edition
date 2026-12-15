@@ -1,6 +1,6 @@
 """mapui4u2gu.py : in-quest area maps (mapUI, kind 49) of the Battlequarters alias (stage 26 -> m28) from MH4U m19.
 
-  mapui4u2gu.py            write maps/battlequarters/romfs/nativeNX/<lang>/arc/stage/mapUI/m28d/a0N_ui_<lang>.arc
+  mapui4u2gu.py            write maps/4u/battlequarters/romfs/nativeNX/<lang>/arc/stage/mapUI/m28d/a0N_ui_<lang>.arc
                            (eng fre ger ita spa)
                            and the whole map <lang>/arc/stage/map_com/m28_<lang>.arc (kind 55, see wholemap())
   mapui4u2gu.py preview    also save the composed maps as PNG into the dir given by $UI_PREVIEW
@@ -49,7 +49,7 @@ ZH = ('chT', 'chS')                     # GU's Chinese map arcs are byte copies 
 AREAS = ((0, 0), (1, 1), (2, 3))        # alias area -> 4U m19 area (stage4u2gu.py alias: 0 -> 0, 1 -> 1, 3 -> 2)
 STAGE4U = 19
 MAPTAB4U = 0xeebe0c                     # 0x5a5f40 literal: 0x18-byte entries per 4U stage, +0xc = record array
-# = maps/battlequarters/package.toml [stage] maprec, which the module applies (both checked by main())
+# = maps/4u/battlequarters/package.toml [stage] maprec, which the module applies (both checked by main())
 MAPREC = {0: (1.8, 17, 11), 1: (2.0, 0, -8), 2: (1.1, 0, -1)}
 GLYPH = {1: (128, 0, 8, 16), 2: (136, 0, 12, 16), 3: (148, 0, 12, 16)}   # ui299a00_1 / ui299a01_2 / ui299a00_3 UVs
 CAMP = (192, 127, 16, 16)               # ui299a01_camp UV (0.75, 0.248, 0.0625, 0.03125) on 4U cmn_icon 256x512
@@ -60,7 +60,7 @@ LABEL_DIST = 13                         # G: 4U px from the exit point outward (
 # The new area 3 = 4U m19 area 2 (2026-12-13; always built since 2026-12-15, before the build switch BQ_AREA3). GU has
 # no area-3 map of stage 26 (its record pointer is 0, C: table 0x1774dec): the arc is area 1's with the GUI and its
 # picture renamed to m26a03dn (same lengths), the core gives the record and maps the GUI file IDs it names
-# (maps/battlequarters/package.toml [stage_area3], module/stage_alias.c). The atlas' big '2' becomes the '3' of 4U a03.
+# (maps/4u/battlequarters/package.toml [stage_area3], module/stage_alias.c). The atlas' big '2' becomes the '3' of 4U a03.
 AREAS += ((3, 2),)
 MAPREC[3] = (1.8, 12, 37)
 BIGNUM[2] = (3, (10, 88, 40, 118), (95, 0, 128, 40))
@@ -257,7 +257,7 @@ def gui_dump(path):
 # GU icon = 2 * (u - 64): texture = m19d_ID at 2x, no fit. GUI map26dn: the Fortress area highlights area01 / area02
 # take 4U's ui269_area01 / ui269_area03 panes (alias areas 1 / 2), the fort HP icon players go off-screen.
 WMAP_W4U, WMAP_WGU = 40000, 60000       # 4U 0x6596dc (W passed to 0x6c2ac8), GU dims[26] (0x5058d0)
-WMAP_K = WMAP_WGU / WMAP_W4U            # = maps/battlequarters/package.toml [stage] wholemap_k (checked by main())
+WMAP_K = WMAP_WGU / WMAP_W4U            # = maps/4u/battlequarters/package.toml [stage] wholemap_k (checked by main())
 WMAP_PANES = {1: 1, 2: 3}               # alias area -> 4U ui269_areaNN (GU GUI instance areaNN = alias area)
 # area labels baked into m19d_ID (4U numbering), as on the area maps: the arena's '3' -> the '2' glyph, the '2' of 4U a02
 # (area dropped by the alias, its piece stays as a passage) erased. Seed boxes of the white digit pixels (4U px).

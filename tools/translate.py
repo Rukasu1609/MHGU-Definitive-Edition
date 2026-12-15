@@ -36,13 +36,13 @@ LANG_DIR = os.path.join(ROOT, 'lang')
 GAME = {'zh_TW': 'chT', 'zh_CN': 'chS'}     # translated code -> GU text language (portdata.ZH order)
 LATIN = {'fr': 'fre', 'es': 'spa', 'de': 'ger', 'it': 'ita'}   # codes 4U gives text in, but not for OWN_TEXT quests
 # shared packages whose quests are the mod's own (no 4U quest): only these questData fields are new text, the others
-# are GU's own in every language (shared/apex_deviants/tools/build_quests.py)
+# are GU's own in every language (shared/4u/apex_deviants/tools/build_quests.py)
 OWN_TEXT = {'apex_deviants': ('title', 'client', 'desc')}
 
 
 def own_items():
     """item IDs whose itemData strings are the mod's own (no 4U text: needed in LATIN too): the Wystone rework's 15
-    stones (shared/frenzy/tools/items_frenzy.py STONES): the frenzy entry's four Lv1 stones after its crystal and
+    stones (shared/4u/frenzy/tools/items_frenzy.py STONES): the frenzy entry's four Lv1 stones after its crystal and
     every frenzy_stones item"""
     import alloc
     f, (a, b) = alloc.data_entry('frenzy')['items'][0], alloc.data_entry('frenzy_stones')['items']
@@ -131,9 +131,9 @@ def quest_texts():
     import gmd
     from arc import arc_entries, arc_read
     out = []
-    for p in sorted(glob.glob(os.path.join(ROOT, 'monsters', '*', 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q*.arc')) +
-                    glob.glob(os.path.join(ROOT, 'maps', '*', 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q*.arc')) +
-                    glob.glob(os.path.join(ROOT, 'shared', '*', 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q*.arc'))):
+    for p in sorted(glob.glob(os.path.join(ROOT, 'monsters', '*', '*', 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q*.arc')) +
+                    glob.glob(os.path.join(ROOT, 'maps', '*', '*', 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q*.arc')) +
+                    glob.glob(os.path.join(ROOT, 'shared', '*', '*', 'romfs', 'nativeNX', 'loc', 'arc', 'quest', 'q*.arc'))):
         d = open(p, 'rb').read()
         own = OWN_TEXT.get(os.path.basename(p.split(os.sep + 'romfs' + os.sep)[0]))
         for e in arc_entries(d):

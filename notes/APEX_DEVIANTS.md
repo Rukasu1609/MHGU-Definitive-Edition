@@ -3,7 +3,7 @@
 GU's 18 Deviants in 4U's Apex state: 54 new quests, three per Deviant, under a red "Apex Deviants" row of the Hub
 quest counter. This is not from 4U: it reuses 4U's Apex mechanics on GU monsters, as an addition (the maintainer,
 2026-12-06 / 2026-12-09). Its data stays apart from the 4U-derived tables. The traces behind each point are in
-`notes/apex-deviants.md`; the package is `shared/apex_deviants`, which requires the frenzy package.
+`notes/apex-deviants.md`; the package is `shared/4u/apex_deviants`, which requires the frenzy package.
 
 ## The quests
 
@@ -67,4 +67,4 @@ card, and the red OUTBREAK icon on each quest. GU's own Special Permit is unchan
 
 A purple tint (each donor's 4U one), a red eye (a copy of the eye mesh with its own red, glowing material), and the
 smoke from the mouth. Stonefist, Rustrazor and Soulseer have no eye mesh: tint and smoke only. Each Deviant has its
-own model file, `emNNN_14.arc`, built from GU's `emNNN_04.arc` by `shared/apex_deviants/tools/look_arc.py`.
+own model file, `emNNN_14.arc`, built from GU's `emNNN_04.arc` by `shared/4u/apex_deviants/tools/look_arc.py`.

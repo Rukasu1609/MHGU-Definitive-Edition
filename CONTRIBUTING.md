@@ -83,7 +83,7 @@ source .venv/bin/activate          # fish: source .venv/bin/activate.fish
 # put your dumps in dump/ (table above), then:
 python3 tools/setup.py             # makes the rest of dump/ (a few minutes; safe to re-run)
 python3 tools/doctor.py            # every line must be "ok"; each failure prints its fix
-python3 monsters/gogmazios/build.py   # one monster (each one has its own build.py), about a minute
+python3 monsters/4u/gogmazios/build.py   # one monster (each one has its own build.py), about a minute
 python3 module/build.py            # the code module (all monsters) -> module/out/
 GOG_MOD_ROOT=~/.config/Ryujinx/mods python3 module/build.py install   # into your Ryujinx mods folder
 ```
@@ -111,7 +111,7 @@ isolated test setup (`tools/ryutest.sh`, Linux only).
 
 A monster's `build.py` runs its steps in order, one line each, with the step's own output in
 `dump/build_logs/<monster>/<step>.log`. `build.py STEP ...` re-runs only those steps; `build.py --list` lists them.
-A ported arena is a map package of its own (`maps/<map>/build.py`, same runner): build the map a monster `requires`
+A ported arena is a map package of its own (`maps/<game>/<map>/build.py`, same runner): build the map a monster `requires`
 (its `package.toml`) too; `module/build.py install` installs the required maps with the monster. A new arena = a new
 map package (`notes/porting-guide.md`, Phase 5).
 
@@ -244,8 +244,8 @@ a stage survey once called Gogmazios' pile bunker unreachable because it never l
 
 ## Rules
 
-- **No game data in git.** That covers ROMs, RomFS files, converted assets (`monsters/*/romfs/`), generated tables
-  (`monsters/*/gen/`) and anything else holding 4U / GU bytes or text. `.gitignore` covers the usual places. Add files
+- **No game data in git.** That covers ROMs, RomFS files, converted assets (`monsters/*/*/romfs/`), generated tables
+  (`monsters/*/*/gen/`) and anything else holding 4U / GU bytes or text. `.gitignore` covers the usual places. Add files
   by explicit path, check `git status` before every commit, and never use `git add -f` on ignored paths.
 - **No keys or secrets**, anywhere.
 - **IDs are claimed in `allocations.toml`.** Every game-wide ID a port takes (registry index, em number, file IDs, save

@@ -125,7 +125,7 @@ The 54 matching quests: 34 solo, 20 with more bosses (rebalanced as solo quests)
 of lines 04, 08..10 and 15..18. A rebalanced quest's rows can come from the line's own ladder (the step after its
 previous solo level): to be settled with each quest's setup.
 
-## Quest setup (shared/apex_deviants/quests.toml)
+## Quest setup (shared/4u/apex_deviants/quests.toml)
 
 The maintainer's choices of 2026-12-09: a new map, title, client and description per quest; time limit 50 / 40 / 30
 minutes and carts 3 / 2 / 1 at G2 / G4 / EX. GU facts behind the setup (C):
@@ -147,7 +147,7 @@ minutes and carts 3 / 2 / 1 at G2 / G4 / EX. GU facts behind the setup (C):
 - Objective, failure, subquest and small-monster lines come from GU's own quests (7 languages); only title, client
   and description are new text (lang/<code>.toml [quests] for the other 6 languages, keyed on the built English).
 
-Built by shared/apex_deviants/tools/build_quests.py (its docstring: every byte's source). GU facts it rests on (C):
+Built by shared/4u/apex_deviants/tools/build_quests.py (its docstring: every byte's source). GU facts it rests on (C):
 - GU's failure line follows the objective type and the carts: one line on its 3-cart hunts (1023 quests, no count
   named), one on its 1-cart hunts (17, one faint named), one on its 3-cart captures (77). A 2-cart quest takes the
   3-cart line.
@@ -191,7 +191,7 @@ em001_00_cmdtbl.
 No Deviant's AI table holds a 4U-style Apex block (C), so an Apex Deviant runs GU's own AI with the Apex state (aura,
 hardness, the Apex roar), without Apex-only moves. em001_00_cmdtbl holds 21 GU op 0x91 em switches (cases 1, 2; C), and
 frenzy_op91 enters any `91 00` while the monster is Apex (C): on an Apex Dreadqueen or Dreadking it would skip the
-Rath branches (S). The hook must leave Deviants to GU's switch (or test as monsters/apex/tools/apex_ai.py blocks()
+Rath branches (S). The hook must leave Deviants to GU's switch (or test as monsters/4u/apex/tools/apex_ai.py blocks()
 does: a `91 00` followed by `91 01` is GU's). No other Deviant table has op 0x91 (C). Every table has op 0x92 variant
 switches (1..43); Snowbaron, Stonefist and Deadeye have no case 4 and take the else branch (C).
 
@@ -294,7 +294,7 @@ and model size (sphere radius, Deviant vs donor), G unless marked:
 - No eye mesh: Stonefist, Rustrazor, Soulseer (C). These three get the tint and the mouth smoke only (the maintainer,
   2026-12-09).
 
-The look arcs (shared/apex_deviants/tools/look_arc.py: emNNN_14.arc = GU's emNNN_04.arc, paths kept):
+The look arcs (shared/4u/apex_deviants/tools/look_arc.py: emNNN_14.arc = GU's emNNN_04.arc, paths kept):
 - Tint: Normal_to_VirusLv2 / VirusLv2_to_Normal on every material that is opaque (first state BSSolid; a 5th BS*
   state is another kind), has meshes, is not the eye and whose GU animations leave fAlbedoColor / fSpecularColor alone
   (1..10 per Deviant). The entries are the Apex donor's 4U ones of its body material (the first with both entries on
@@ -341,8 +341,8 @@ Tigrex 44 -> 44, Glavenus 43 -> 43, Malfestio 21 -> 25 (adds bone 141), Ceanatau
 45 -> 45, Gammoth 37 -> 37, Diablos 30 -> 40. GU flag 4 (+12) is set only on Diablos (12 records) and Bloodbath (16
 records), in both exactly the twins of 4U Apex Diablos' hard volumes: 4U leftovers (C).
 
-shared/apex_deviants/tools/look_arc.py "hard" sets each Deviant's (C for what the files hold):
-- The three with a 4U Apex: monsters/apex/tools/build_apex_arc.py hard_bodydata's twin match. Grimclaw vs 4U em121:
+shared/4u/apex_deviants/tools/look_arc.py "hard" sets each Deviant's (C for what the files hold):
+- The three with a 4U Apex: monsters/4u/apex/tools/build_apex_arc.py hard_bodydata's twin match. Grimclaw vs 4U em121:
   22 hard, 4U 22 / 29 without a GU twin, GU 0 / 1 without a 4U one; Thunderlord vs em114: 9 hard (0, 1, 6..12, as
   Apex Zinogre), 4U 5 / 8 (the thighs, which GU merged into the shins) without; Bloodbath vs em119: GU's own 16, so its
   bodydata stays GU's (its horns and tail club have no 4U twin and stay soft, as 4U Apex Diablos').

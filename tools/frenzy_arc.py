@@ -15,7 +15,7 @@ kept (same order, names and contents) except the model, its MRL and its parts st
        meshes (frenzy_plan: eyes, add glows, Zinogre's light) in groups 50 / 51, each on a material of its own
        (MRL, TEX).
   MRL  GU's MRL + the overlay material(s) on Capcom's constant-colour overlay preset (GU em076_00 mat 3 'add_const',
-       Capcom's conversion of 4U's CBMaterialConstant overlays: monsters/desert_seltas) with 4U's blend, depth and
+       Capcom's conversion of 4U's CBMaterialConstant overlays: monsters/4u/desert_seltas) with 4U's blend, depth and
        raster states (the depth bias: 4U lifts the coplanar overlay with RSMeshBiasN, without it the overlay
        z-fights with the body, Gogmazios' tar lesson), its type and its constant colour; the frenzy eye on the unlit
        preset with 4U's own constants (EYE_TEMPLATE); + 4U's frenzy material
@@ -34,7 +34,7 @@ kept (same order, names and contents) except the model, its MRL and its parts st
        ports'), the records at the end of GU's PEL u list 2 as ids + 3000 (pel_record with the MEF flag rule: 4U's code post
        0x390f9c applies the record flags as its motion-sequence post does, C). GU's records stay as they are.
 AREA the species of HEAVENS_MOUNT: GU's area_link / area_eat / map_info / area_select with map 24 (the Heaven's
-       Mount alias, maps/heavens_mount) from 4U's stage-5 data of the species (tools/routes_hm.py), as Stygian
+       Mount alias, maps/4u/heavens_mount) from 4U's stage-5 data of the species (tools/routes_hm.py), as Stygian
        Zinogre's; GU's other maps' records stay as they are.
 AREA_ONLY: a species 4U cannot frenzy whose Heaven's Mount quests need that area data too gets GU's arc with only
        AREA changed, under the same name emNNN_15.arc (the core loads it for a quest row of state FRENZY_ARC_ONLY,
@@ -57,7 +57,7 @@ SPECIES = {'em001_00': 1, 'em002_00': 2, 'em008_00': 7, 'em009_00': 9, 'em032_00
            'em068_00': 23, 'em076_00': 25, 'em069_00': 26, 'em070_00': 27, 'em018_00': 30, 'em003_00': 36,
            'em004_00': 38, 'em005_00': 40, 'em043_00': 42, 'em063_00': 44, 'em061_00': 47, 'em057_00': 48,
            'em077_00': 88, 'em007_00': 99, 'em017_00': 105, 'em019_00': 107}
-# The species of the frenzy quests on Heaven's Mount (shared/frenzy/package.toml map = "heavens_mount"; + Rajang, a
+# The species of the frenzy quests on Heaven's Mount (shared/4u/frenzy/package.toml map = "heavens_mount"; + Rajang, a
 # frenzied intruder of Stygian Zinogre's 11427 there): GU id -> its 4U class' sleep / eating areas on stage 5 (vtable
 # slot 66: the weakened move 0x93e0ac, the hunger move 0x942358; C). Their GU area files carry the Ruined Pinnacle's
 # map-24 records or none, so map 24 comes from their 4U stage-5 data (tools/routes_hm.py), as Stygian Zinogre's.
@@ -415,9 +415,9 @@ def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS + OVERCOME_IDS, need=AURA_I
          scale=1.0, shift=0.0, intensity=True):
     """[(path, type, bytes)] of the aura's EFLs and their resources, GU's PEL u path and its bytes with the aura records
     appended to list 2, notes. ids / need / groups: the MEF records taken / required and the EFL groups besides the
-    species' own (the Apex records 1027 / 1028 / 1030 of group = the 4U Apex em: monsters/apex/tools/build_apex_arc.py);
+    species' own (the Apex records 1027 / 1028 / 1030 of group = the 4U Apex em: monsters/4u/apex/tools/build_apex_arc.py);
     code: [(efl path, record)] our module posts, with their own ids (WYSTONE_RECS); joint: the joint of the records 4U
-    puts on one, for another species' skeleton (shared/apex_deviants/tools/look_arc.py); scale: the records' size
+    puts on one, for another species' skeleton (shared/4u/apex_deviants/tools/look_arc.py); scale: the records' size
     and offset, for another species' body (look_arc.py aura_scale); shift: forward offset added to the records on no
     joint, which spawn at the monster's position (look_arc.py AURA_SHIFT); intensity: efl4u2gu.convert_efl's
     (default the plain bake, as before; 'hue' opt-in per port: Ash Kecha Wacha, looks pass 2026-12-10)"""

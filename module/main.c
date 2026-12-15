@@ -288,7 +288,7 @@ int stats_add_c(uint32_t *regs)
     logf("mhgu-de: %s quest-end tally kind %u -> save slot %u%s", port_monsters[m].name,
          FIELD(uint32_t, regs, 32 + 0x3c), regs[R0], port_lease(m) ? " (leased)" : "");
     /* the quest clears when its rule's objectives are done (quest+0xe8 from questData +0x1d; check 0x3a027c): a
-     * one-hunt quest needs +0x1d = 0 (Tigerstripe test 2026-10-21, monsters/tigerstripe_zamtrios/notes/plan.md) */
+     * one-hunt quest needs +0x1d = 0 (Tigerstripe test 2026-10-21, monsters/4u/tigerstripe_zamtrios/notes/plan.md) */
     return 0;
 }
 

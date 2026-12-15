@@ -5,7 +5,7 @@ Pause the game, pick the monster and the action here, unpause: the module swaps 
 category for it, once (a 7/x request replaces its next attack).
 The request is one UDP datagram to 127.0.0.1:47123 (the module listens there; Ryujinx's sockets are the PC's), so
 it reaches the game at once. What the monsters pick, and when a request applied, comes from the module's "nextact:" lines in the latest Ryujinx log. Action lists and names: tools/actions.py
-(a port's monsters/<package>/actions.toml, GU's own from its AI table).
+(a port's monsters/<game>/<package>/actions.toml, GU's own from its AI table).
 
   nextact.py                          the GUI (Textual): monsters seen in the log, their actions, Enter = request;
                                       typing cat/num + Enter in the filter requests a pair the list lacks (class code

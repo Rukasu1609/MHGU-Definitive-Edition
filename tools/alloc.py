@@ -23,7 +23,7 @@ in only while it is installed, else the GU stand-in spawns as itself, module/mai
 package unlocks its Notes entry through such a quest only once it has spawned there, module/notes.c, which keys that
 bit in the save by the quest's index here: append only once shipped, tools/release.py checks),
 `variant_alias = ID` (a variant of its parent ID's em that GU's class runs with
-the parent's variant byte, as the Apex monsters: monsters/apex/module/apex_alias.c; it shows the parent's name, so its
+the parent's variant byte, as the Apex monsters: monsters/4u/apex/module/apex_alias.c; it shows the parent's name, so its
 name_entry is the parent's, GU's registry index or the parent entry's name_entry, which it may share),
 `upgrade_in = [quest, ...]` (with variant_alias: quests of another package's entry whose boss or intruder of the alias
 ID becomes this entry while it is installed: the alias parent's own quests (Apex Tidal Najarala in Tidal's 11453), or,
@@ -51,20 +51,20 @@ port_guest_add, table PORT_GUEST_ADDS of the header; `quest`, `slot` (GU boss sl
 `size_table`, `stamina`, `area`, `angle` (degrees), `pos` (x, y, z: 4U's); the entry's quest builder asserts the row
 against 4U's file and the owner's built quest, tools/quest4u.py guest_add_check. Azure Rathalos in Black Gravios'
 11430).
-[[map]] entries: a map package (maps/<name>) that owns quest IDs, never a registry index: its Harvest Tours (`quests`,
+[[map]] entries: a map package (maps/<game>/<name>) that owns quest IDs, never a registry index: its Harvest Tours (`quests`,
 described by the map's package.toml [[tour]] tables: tours()), appended to the quest list right after the quests of
 the monster `append_after` (module/quest.c).
-[[shared]] entries: a shared package (shared/<name>) that owns quest IDs (the frenzy package's quests): `quests`,
+[[shared]] entries: a shared package (shared/<game>/<name>) that owns quest IDs (the frenzy package's quests): `quests`,
 described by its package.toml [[quest]] tables {quest, from_4u: its 4U quest (none: the package's own quest), map: the
 map package whose stage alias it runs on, optional}, appended after the quests and tours of the monster
 `append_after`, like a map's tours (pkg_quests()). A shared package may append items too (`items` + `[shared.append]
-items`, as a monster): it then has a data file nativeNX/mhgu_de/<name>.bin (shared/<name>/gen, tools/portdata.py),
+items`, as a monster): it then has a data file nativeNX/mhgu_de/<name>.bin (shared/<game>/<name>/gen, tools/portdata.py),
 which the core loads like a monster's (module/port.c data index PORT_N + k), and its records follow those of
 `append_after` in every appended table (data_entries()).
 [[reserved]] entries: IDs a port in progress holds before its [[monster]] entry exists (nothing is built from them, the
 core does not see them): `name`, `title`, `em_id` (a small monster's ID = 0x1000 | em: bit 12, variant 0, an em number
 no GU small monster has), `file_ids`. Positional IDs (registry index, appended name entry, Notes entry) are not held:
-the entry takes the next ones when it becomes a [[monster]] (check_reserved()). monsters/delex is the first.
+the entry takes the next ones when it becomes a [[monster]] (check_reserved()). monsters/4u/delex is the first.
 """
 import os, struct, sys, tomllib
 
@@ -142,13 +142,13 @@ def battle_stqr_path(folder):
 
 def route_path(em, kind, folder):
     """path of a map's copy of GU monster em's (e.g. 'em021_00') area file `kind` (ROUTE_FIELDS), shipped in its
-    map_com arc (maps/<map>/package.toml [routes]); module/build.py puts its hash in port_stages[].routes (module/port.c
+    map_com arc (maps/<game>/<map>/package.toml [routes]); module/build.py puts its hash in port_stages[].routes (module/port.c
     route_c)"""
     return 'enemy\\%s\\%s_m%02d' % (kind, em, folder)
 
 
 def tours(reg=None):
-    """every tour quest, in quest-list order: [dict(quest, map, after, spec)], from maps/<map>/package.toml [[tour]]"""
+    """every tour quest, in quest-list order: [dict(quest, map, after, spec)], from maps/<game>/<map>/package.toml [[tour]]"""
     return [dict(quest=t['quest'], map=mp['name'], after=mp.get('append_after'), spec=t)
             for mp in maps(reg) for t in paths.package_toml(mp['name']).get('tour', [])]
 
@@ -210,7 +210,7 @@ def packages(reg=None):
 
 
 def stage_map(m):
-    """the map package (maps/<name>) holding the stage alias of entry m (its allocations.toml stage_alias): the one
+    """the map package (maps/<game>/<name>) holding the stage alias of entry m (its allocations.toml stage_alias): the one
     map in its package's `requires` whose package.toml folder is stage_alias[1]; None without stage_alias"""
     if 'stage_alias' not in m: return None
     maps = [r for r in paths.requires(m['name']) if paths.package_toml(r).get('kind') == 'map']
@@ -537,7 +537,7 @@ def check_maps(reg, seen):
     for mp in maps(reg):
         name = mp.get('name')
         if name not in paths.maps():
-            errs.append('map entry %r: no maps/%s/package.toml' % (name, name)); continue
+            errs.append('map entry %r: no maps/<game>/%s/package.toml' % (name, name)); continue
         extra = set(mp) - {'name', 'quests', 'append_after', 'append', 'bgm_ids'}
         if extra: errs.append('map %s: unknown keys %s' % (name, sorted(extra)))
         if len(mp.get('bgm_ids', [])) > 1:
@@ -581,7 +581,7 @@ def check_shared(reg, seen):
     for e in shared(reg):
         name = e.get('name')
         if package(e) not in paths.shared():
-            errs.append('shared entry %r: no shared/%s/package.toml' % (name, package(e))); continue
+            errs.append('shared entry %r: no shared/<game>/%s/package.toml' % (name, package(e))); continue
         extra = set(e) - {'name', 'package', 'quests', 'append_after', 'items', 'append', 'bgm_ids'}
         if extra: errs.append('shared %s: unknown keys %s' % (name, sorted(extra)))
         for v in e.get('bgm_ids', []):
@@ -633,8 +633,8 @@ def check_shared(reg, seen):
 
 
 def check_packages(reg=None):
-    """package dependencies: every `requires` names a map package (maps/<name>/package.toml, kind "map") or a shared
-    one (shared/<name>/package.toml, kind "utility"), an entry with stage_alias requires exactly one map whose folder
+    """package dependencies: every `requires` names a map package (maps/<game>/<name>/package.toml, kind "map") or a shared
+    one (shared/<game>/<name>/package.toml, kind "utility"), an entry with stage_alias requires exactly one map whose folder
     is stage_alias[1], every map is required by a monster"""
     errs, used = [], set()
     maps = paths.maps()
@@ -642,7 +642,7 @@ def check_packages(reg=None):
         for r in paths.package_toml(p).get('requires', []):
             if not (r in maps and paths.package_toml(r).get('kind') == 'map' or
                     r in paths.shared() and paths.package_toml(r).get('kind') == 'utility'):
-                errs.append('%s: requires %r, which is no map or shared package (maps/<name>, shared/<name>)' % (p, r))
+                errs.append('%s: requires %r, which is no map or shared package (maps/<game>/<name>, shared/<game>/<name>)' % (p, r))
             used.add(r)
     for m in monsters(reg):
         try:
@@ -657,13 +657,13 @@ def check_packages(reg=None):
     for mp in maps:
         t = paths.package_toml(mp)
         if t.get('name') != mp or t.get('kind') != 'map' or not isinstance(t.get('folder'), int):
-            errs.append('maps/%s/package.toml: name = its folder, kind = "map" and a folder number' % mp)
+            errs.append('maps/<game>/%s/package.toml: name = its folder, kind = "map" and a folder number' % mp)
         if mp not in used:
             errs.append('map %s is required by no monster and no bundle' % mp)
     for s in paths.shared():
         t = paths.package_toml(s)
         if t.get('name') != s or t.get('kind') != 'utility':
-            errs.append('shared/%s/package.toml: name = its folder and kind = "utility"' % s)
+            errs.append('shared/<game>/%s/package.toml: name = its folder and kind = "utility"' % s)
         for r in t.get('requires', []):     # the installer installs a utility's requires with it, theirs too
             if r not in maps and (r not in paths.shared() or r == s):    # (installer manifest.rs closure)
                 errs.append('shared %s: requires %r, which is no map or other shared package' % (s, r))

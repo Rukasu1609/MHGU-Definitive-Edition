@@ -9,7 +9,7 @@ Tidal Najarala, Shrouded Nerscylla, Desert Seltas Queen / Desert Seltas, G-rank 
 Spike weapon class from MHF-ZZ.
 
 **No game data is in git.** Every asset and every table holding 4U text or records is rebuilt locally from your own
-4U / 3U / GU dumps by the converters in `tools/` and `monsters/<name>/tools/`.
+4U / 3U / GU dumps by the converters in `tools/` and `monsters/<game>/<name>/tools/`.
 
 New contributor? Start with `CONTRIBUTING.md` (setup, quick start, workflow), then this file, then
 `notes/porting-guide.md` before porting a monster.
@@ -22,8 +22,8 @@ A release is one mod folder, `MHGU Definitive Edition/`, loaded by the emulator 
 |---|---|---|
 | `exefs/subsdk1` | `module/` (C) + each monster's `module/` | Code injected into GU: hooks and the ported monster classes |
 | `exefs/<build id>.ips` | `module/build.py` | Patch to GU's `main` that branches into the hooks (trampolines) |
-| `romfs/nativeNX/mhgu_de/<name>.bin` | `monsters/<name>/gen/`, `shared/<name>/gen/` (`tools/portdata.py`) | Per-monster data file read by the code at run time (also a shared package that appends items: the frenzy package) |
-| `romfs/nativeNX/...` (arcs, textures, sounds) | `monsters/<name>/romfs/`, `maps/<map>/romfs/` | Converted 4U assets (layeredFS) |
+| `romfs/nativeNX/mhgu_de/<name>.bin` | `monsters/<game>/<name>/gen/`, `shared/<game>/<name>/gen/` (`tools/portdata.py`) | Per-monster data file read by the code at run time (also a shared package that appends items: the frenzy package) |
+| `romfs/nativeNX/...` (arcs, textures, sounds) | `monsters/<game>/<name>/romfs/`, `maps/<game>/<map>/romfs/` | Converted 4U assets (layeredFS) |
 
 Release = `core-<v>.zip` (exefs + data files) + one optional zip per monster (its assets) + one per map (a ported
 arena, `map-<map>-<v>.zip`, needed by the monsters that `require` it, with its Harvest Tours) + one per bundle (an
@@ -74,7 +74,7 @@ tools/                ~60 Python scripts (shared by every port):
                       sis.py (stage area info) mrl_build mrl_check mrl_anim (GU material lists from templates)
   sound               snd_bgm.py (BGM -> Opus + STQR) snd_area.py (area sounds)
   4U data readers     quest4u items4u weapons4u gear4u emdata4u notes4u extdata4u (DLC quests)
-  tour4u.py           a map's Harvest Tours from 4U's (maps/<map>/package.toml [[tour]], allocations.toml [[map]])
+  tour4u.py           a map's Harvest Tours from 4U's (maps/<game>/<map>/package.toml [[tour]], allocations.toml [[map]])
   board_order.py      each ported quest's place on its star board, from GU's own block order (module/build.py
                       generates port_boards; `show` / `html OUT` preview it)
                       hagi4u (carve tables -> GU carve files) hsum4u (summarise a 4U action handler)
@@ -88,19 +88,19 @@ tools/                ~60 Python scripts (shared by every port):
   setup               setup.py (makes dump/ from your own dumps, step by step; its 3u_* steps only when the 3U ROM
                       is there), doctor.py (checks the machine,
                       inputs and outputs), gu_stage_files.txt (the GU stage files setup.py copies),
-                      steps.py (the step runner of every monsters/<name>/build.py: Linux and Windows, no shell)
+                      steps.py (the step runner of every monsters/<game>/<name>/build.py: Linux and Windows, no shell)
   gulib/              GU readers vendored from MHGU_Editor: romfs (Ryujinx folder or image), arc, gmd, asm
                       (index of GU main's disassembly), vt, build_assets subset, monster-index.csv; tools put it
                       first on sys.path (paths.GU_PY), so its arc.py shadows tools/arc.py there
   pipeline            release.py (build, check, package, publish), ryutest.sh (isolated Ryujinx test run;
                       maintainer's machine: Hyprland, fixed NSP path)
-monsters/<name>/      One port each: gogmazios, dalamadur, stygian_zinogre, tigerstripe_zamtrios
+monsters/<game>/<name>/      One port each: gogmazios, dalamadur, stygian_zinogre, tigerstripe_zamtrios
   build.py              rebuilds every output of this monster from the dumps, step by step (tools/steps.py)
   tools/                monster-specific generators (arc build, quests, gear, action tables)
   module/               the monster's C code (class, actions, shells, effects, stage gimmicks),
                         compiled into subsdk1 with the core
   notes/                study notes, behaviour notes, port checklist, release notes
-maps/<map>/           One ported arena each: battlequarters (m28), speartip_crag (m29), heavens_mount (m30, with its
+maps/<game>/<map>/           One ported arena each: battlequarters (m28), speartip_crag (m29), heavens_mount (m30, with its
                       Harvest Tours)
 bundles/<name>/       Installer packages with no files, only `requires`: harvest_tours (every map with tours)
   package.toml          kind "map", version, folder (= the monsters' stage_alias), [stage] (compiled into the core)
@@ -122,10 +122,10 @@ notes/                Project docs: porting-guide (start here), 3u-formats, port
 
 ```
 dump/                 Game dumps and everything derived from them (detailed below)
-monsters/*/romfs*/    Converted assets of each monster (its assets package; romfs-<donor>/ = alternative or
+monsters/*/*/romfs*/    Converted assets of each monster (its assets package; romfs-<donor>/ = alternative or
                       experimental builds)
-monsters/*/gen/       Generated tables holding 4U text / records -> packed into <name>.bin
-maps/*/romfs/         Converted assets of each map package
+monsters/*/*/gen/       Generated tables holding 4U text / records -> packed into <name>.bin
+maps/*/*/romfs/         Converted assets of each map package
 ryuroot/              Isolated Ryujinx data dir used by tools/ryutest.sh (keys, mods, test save)
 module/out/           Build output (subsdk1, IPS, alloc.h)
 installer/target|dist Rust build output
@@ -222,8 +222,8 @@ stay local; `notes/` records what came out of them.
 ```
 your 4U / GU dumps (dump/)
   -> python3 tools/setup.py        derived inputs in dump/ (once; tools/doctor.py checks everything)
-  -> python3 monsters/<name>/build.py   converters write monsters/<name>/romfs/ and gen/
-  -> python3 maps/<map>/build.py        the arenas' converters write maps/<map>/romfs/
+  -> python3 monsters/<game>/<name>/build.py   converters write monsters/<game>/<name>/romfs/ and gen/
+  -> python3 maps/<game>/<map>/build.py        the arenas' converters write maps/<game>/<map>/romfs/
   -> python3 module/build.py       core + every monster's module/ -> subsdk1 + IPS (reads allocations.toml)
   -> python3 tools/release.py all  build + checks + the all-in-one zip (or its parts) and the update zips into
                                    dump/release/v<core version>/
@@ -240,7 +240,7 @@ release builds use none of the test switches.
 2. **Assets**: convert models, textures, animations, collision, effects, sounds into GU arcs.
 3. **Register**: add the class to the relocated registry (`module/port.c`), name, icon, save slot (a new monster:
    `save = "lease"`, `module/save.c`).
-4. **Behaviour**: reimplement the 4U AI / actions / shells in C under `monsters/<name>/module/`, mapping 4U engine
+4. **Behaviour**: reimplement the 4U AI / actions / shells in C under `monsters/<game>/<name>/module/`, mapping 4U engine
    calls to GU's (`tools/apimap*`).
 5. **Content**: quests (at the rank matching 4U), arena / stage, music, items, armor, weapons, skills, Hunter's
    Notes, drops, gathering.

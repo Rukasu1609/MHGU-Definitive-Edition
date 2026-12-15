@@ -292,7 +292,7 @@ static struct pick *cached(uint32_t en, uint32_t from, uint32_t to)
  * +0xba50 0) walks to the move's exit point +0xb9e0: its path (0xb4b10, from the setup 0x8f0f4) is a search over the
  * area's way_point graph (0x9ff964 on enemy+0xb800, path points 0xb50f0, the next one taken by 0x97624) when the area
  * has one (0xb4a80: bit 30 of +0xba44), else the straight line; the alias maps ship GU's empty way_point form
- * (Heaven's Mount: all areas, maps/heavens_mount/tools/build_heavens_mount.py), so there it walks straight. It ends
+ * (Heaven's Mount: all areas, maps/4u/heavens_mount/tools/build_heavens_mount.py), so there it walks straight. It ends
  * when the ground-plane distance to +0xb9e0 is at most +0xba2c (and the height within a limit): 0x97458..0x97544.
  * area4u_follow @0x97130 (entry): while such a move walks to a step before its exit, the follower walks to that step
  * instead (+0xb9e0 holds the step during the call; the path planned anew to it by 0xb4b10, as the setup does for the
@@ -979,7 +979,7 @@ uint32_t area4u_pick(uint32_t en, uint32_t t)
 }
 
 /* 4U's flight up (WAY_FLY_UP; 2026-12-13, the user: "Fliegen wie in 4U"; first case: Gypceros / Purple Gypceros leaving
- * the Sunken Hollow's area 3 for 2 / 8; tools/leave4u.py FLY_TO / WAY_FLY_UP, maps/sunken_hollow/notes section 14). C
+ * the Sunken Hollow's area 3 for 2 / 8; tools/leave4u.py FLY_TO / WAY_FLY_UP, maps/4u/sunken_hollow/notes section 14). C
  * unless marked.
  * 4U's class leaves by scripts of its own: after its walk (route 0) g1 s59 takes off (3/60), rises to its own point
  * 2's height (3/54), turns (3/4), flies to own point 1 (3/8) and rises to the area's height limit - 1000 (3/28); then

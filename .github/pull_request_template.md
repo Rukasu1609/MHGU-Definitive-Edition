@@ -22,4 +22,4 @@ in-game; for output changes, what differs from the last release and why), and wh
 - [ ] New IDs claimed in `allocations.toml`, shipped IDs unchanged (`python3 tools/alloc.py`)
 - [ ] `python3 tools/ci_compile.py` passes
 - [ ] Tested in-game (or explained why not)
-- [ ] Notes / docs updated (`monsters/<name>/notes/`, `ARCHITECTURE.md`, `CONTRIBUTING.md` if the setup changed)
+- [ ] Notes / docs updated (`monsters/<game>/<name>/notes/`, `ARCHITECTURE.md`, `CONTRIBUTING.md` if the setup changed)

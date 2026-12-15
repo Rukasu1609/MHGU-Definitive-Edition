@@ -1,5 +1,5 @@
 /* A port's own area-move record (2026-12-08, first user: Desert Seltas 0x14c, his 4U dig on every area move,
- * monsters/desert_seltas/notes/plan.md "Area moves by digging"). C unless marked.
+ * monsters/4u/desert_seltas/notes/plan.md "Area moves by digging"). C unless marked.
  *
  * GU's enemy init 0x70c5c reads the monster's area_act_tbl record: index = byte enemy+0xb5f6 (0x70c7c, EN_ID + 6),
  * `bl 0x69c258(res [[g]+0x2590], index)` at 0x70c88 (its only caller; a port's index is turned into its donor's by
@@ -16,7 +16,7 @@
  * (one copy per port, made again if GU's record object moves). Generic: any port may carry AATO.
  *
  * AATO: u32 n, n x {u16 em_id, u8 types[4] (0xff = keep the donor's), u8 kinds[26] (0 = keep the donor's)} = 32 B
- * (monsters/desert_seltas/tools/build_seltas_arc.py area_kinds). The donor's +4 string pointer is copied as it is
+ * (monsters/4u/desert_seltas/tools/build_seltas_arc.py area_kinds). The donor's +4 string pointer is copied as it is
  * (S: the resident record outlives every quest; the copy is never destroyed, so no reference is taken or dropped). */
 #include <stdint.h>
 #include "util.h"

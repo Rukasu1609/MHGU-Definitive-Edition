@@ -1,0 +1,246 @@
+"""routes_em007_01.py : Monoblos' 4U area behaviour on the Dunes -> his GU area files (manifest fields 40 area_link,
+42 map_info, 43 area_select; the user, 2026-11-05: "where he spawns and where he walks must come from MH4U").
+
+4U keeps a monster's area behaviour per stage (C; the layout the Sunken Hollow work traced, its tools/routes4u.py,
+re-implemented here read-only for this one monster):
+  emd word 14  {u8 stage, pad, u32 offset} list -> per area a row of 11 s8 hop distances (-1 = never), word 15 = the
+               areas it stays in, word 17 = per area {u8 area, pad, u16 x3} stay timers in frames.
+  EMC          `2a CASE stage > 07 CASE area` blocks: `03 01 Z` = walk toward Z, by the area it came from (`22`, 0xff =
+               none) and weighted (`4a`, the case value = %); the normal mode is the `40 ELSE` branch.
+  class code   sleep / eating area: vtable slot 66 (uEm101 0x8e0bd4 = uEm099 0x8d65e0's code): stages 17 / 18 -> the
+               weakened move 0x93e0ac to area 5, the hunger move 0x942358 to area 7 (C).
+4U em101 on stage 17 (the Dunes by day, his quests m00801 / m01018; m00818's night Dunes 18 -> GU's Dunes too) =
+4U em099 Diablos' data byte for byte (C, 2026-11-05). GU em007_00's map-5 records differ (C): its hop table links
+1 <-> 2 (4U never walks it), its next-area shares and stay timers are GU's own. GU area semantics (C, the Sunken Hollow
+work's section 17): area_select Status 0 = next areas (came from nowhere), 2 = arrived from BackArea, 4 = weakened;
+area_link = hop tables per travel kind; map_info = 86-B block per map: u16 areas / eat / sleep / prey bit masks, then
+per AREA NUMBER a u16 triple (block +8 + 6 * area) of stay timers in seconds (GU's maps hold 4U's frames / 60, S).
+"""
+import copy, os, struct, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import paths, emc, emdata4u, xfs, routes4u   # noqa: E402
+sys.path.insert(0, paths.GU_PY)
+import arcpack                      # noqa: E402
+
+EM4U, STAGE_4U, MAP_GU = 'em101', 17, 5
+SLEEP, EAT = [5], [7]               # 4U uEm101 slot 66 for stages 17 / 18 (C)
+N_AREAS = 11
+MAP_INFO_HEAD, MAP_INFO_BLOCK = 12, 86
+_L = None
+
+
+def lens():
+    global _L
+    if _L is None:
+        _L = list(open(paths.GU_MAIN, 'rb').read()[0x1732c8c:0x1732c8c + 167])
+    return _L
+
+
+def tokens(s):
+    """(op, kind, args): kind '' (plain), 'IF', 'CASE', 'ELSE', 'END' (GU's instruction lengths = 4U's for these ops)"""
+    L, i, out = lens(), 0, []
+    while i < len(s):
+        op = s[i]
+        if op == 0xff: out.append((op, '', b'')); i += 1; continue
+        if op >= len(L): break
+        n = L[op]
+        if n < 0x80:
+            out.append((op, '', s[i + 1:i + 1 + n])); i += 1 + n; continue
+        sub = s[i + 1]
+        if sub == 0x00: out.append((op, 'IF', s[i + 2:i + 2 + (n & 15)])); i += 2 + (n & 15)
+        elif sub == 0x01:
+            w = {0x80: 1, 0x90: 2, 0xa0: 3, 0xb0: 4}.get(n & 0xf0, 1)
+            out.append((op, 'CASE', s[i + 2:i + 2 + w])); i += 2 + w
+        elif sub == 0x02: out.append((op, 'ELSE', b'')); i += 2
+        elif sub == 0xff: out.append((op, 'END', b'')); i += 2
+        else: i += 2
+    return out
+
+
+def tree(toks):
+    stack, blocks = [[]], []
+    for op, kind, args in toks:
+        if kind == 'IF':
+            b = ['BLOCK', op, args, [('IF', [])]]
+            stack[-1].append(b); blocks.append(b); stack.append(b[3][-1][1])
+        elif kind in ('CASE', 'ELSE') and blocks:
+            stack.pop(); b = blocks[-1]
+            b[3].append(('ELSE' if kind == 'ELSE' else 'CASE %d' % int.from_bytes(args, 'little'), []))
+            stack.append(b[3][-1][1])
+        elif kind == 'END' and blocks:
+            blocks.pop(); stack.pop()
+        elif kind == '':
+            stack[-1].append((op, args))
+    return stack[0]
+
+
+def _stage_blocks(items, stage, path):
+    for it in items:
+        if it[0] != 'BLOCK': continue
+        for lab, sub in it[3]:
+            p = path + [(it[1], lab)]
+            if it[1] == 0x2a and lab == 'CASE %d' % stage: yield p, sub
+            else: yield from _stage_blocks(sub, stage, p)
+
+
+def _dests(items, w=1.0):
+    out = []
+    for it in items:
+        if it[0] == 'BLOCK':
+            cs = [(lab, sub) for lab, sub in it[3] if sub or lab != 'IF']
+            if it[1] == 0x4a:
+                tot = sum(int(lab.split()[1]) for lab, _ in cs if lab.startswith('CASE')) or 1
+                for lab, sub in cs:
+                    if lab.startswith('CASE'): out += _dests(sub, w * int(lab.split()[1]) / tot)
+            else:
+                for lab, sub in cs: out += _dests(sub, w / max(len(cs), 1))
+        elif it[0] == 0x03 and len(it[1]) >= 2 and it[1][0] in (1, 2) and it[1][1] < N_AREAS:
+            out.append((w, it[1][1]))
+    return out
+
+
+def _by_back(items):
+    for it in items:
+        if it[0] == 'BLOCK' and it[1] == 0x22:
+            res = {}
+            for lab, sub in it[3]:
+                if lab == 'IF' and not sub: continue
+                res.setdefault(None if lab == 'ELSE' else int(lab.split()[1]), []).extend(_dests(sub))
+            return res
+    return {None: _dests(items)}
+
+
+def routing(cmd, stage):
+    """(where, {area: {back area (0xff = none, None = any other): [(weight, destination)]}}) of the stage's routing
+    script: the one with the most areas, the normal mode (`40 ELSE`) first. Read by tools/routes4u.py routing_scripts
+    (Nachtrag 5, 2026-12-16): the em number EM4U (op 0x46; the table is the Diablos class's, shared by em099 / em100 /
+    em101 / em119) and op 0x35 (HP low -> its ELSE, the normal moves) resolved; before, both were split evenly, which
+    flattened his area-4 came-from switch under the `35` (side-session analysis-D-areas.md)"""
+    return routes4u.routing_scripts(emc.parse(cmd)[1], stage, routes4u.class_const(EM4U))
+
+
+def _stage_list(d, word):
+    p = struct.unpack_from('<I', d, 4 * word)[0]; out = {}
+    while p and p + 8 <= len(d) and d[p] != 0xff:
+        if d[p + 1:p + 4] != b'\0\0\0': return {}
+        out[d[p]] = struct.unpack_from('<I', d, p + 4)[0]; p += 8
+    return out
+
+
+def emd_stage(em, stage):
+    """{'dist': {area: [s8 per target]}, 'stay': [areas], 'timers': {area: (f1, f2, f3) frames}}"""
+    d = emdata4u.load_4u(em)['emd']
+    out = {'dist': {}, 'stay': [], 'timers': {}}
+    o = _stage_list(d, 14).get(stage)
+    if o:
+        for a in range(N_AREAS):
+            r = struct.unpack_from('<I', d, o + 4 * a)[0]
+            if r: out['dist'][a] = list(struct.unpack_from('<%db' % N_AREAS, d, r))
+    p = _stage_list(d, 15).get(stage)
+    while p and d[p] != 0xff: out['stay'].append(d[p]); p += 1
+    p = _stage_list(d, 17).get(stage)
+    while p and d[p] != 0xff:
+        out['timers'][d[p]] = struct.unpack_from('<3H', d, p + 2); p += 8
+    return out
+
+
+def plan(cmd):
+    """his area plan on the Dunes: areas, neighbours (hop 1), 4U hop table, routing, timers"""
+    e = emd_stage(EM4U, STAGE_4U)
+    where, route = routing(cmd, STAGE_4U)
+    areas = sorted(a for a in e['dist'] if a)
+    adj = {a: [b for b, v in enumerate(e['dist'][a]) if v == 1 and b != a] for a in areas}
+    assert sorted(e['stay']) == areas and set(e['timers']) == set(areas), 'his 4U stay areas / timers / hop table differ'
+    return dict(areas=areas, adj=adj, dist=e['dist'], route=route, timers=e['timers'], where=where)
+
+
+def _path(adj, a, z):
+    """shortest walk a -> z over his neighbours (BFS, smallest area first)"""
+    prev, fr = {a: None}, [a]
+    while fr and z not in prev:
+        nx = []
+        for x in fr:
+            for y in sorted(adj.get(x, ())):
+                if y not in prev: prev[y] = x; nx.append(y)
+        fr = nx
+    if z not in prev: return None
+    p = [z]
+    while p[-1] != a: p.append(prev[p[-1]])
+    return p[::-1]
+
+
+def mask(areas):
+    return sum(1 << a for a in areas)
+
+
+def area_link_file(data, P, notes):
+    """map-5 rows of his three travel kinds from his 4U hops: kind 1 (normal) and kind 2 (hunger, to eat area 7) = his 4U hop
+    table (-1 -> 255, self 0), kind 4 (weakened, reason 1 0xb870c) = his way to sleep area 5 in GU's sparser form: each row
+    names only the areas on that way (index along it).
+    0.4.8 (the user's long hunt of 10784, log 2026-11-08 13-52-00, and "Ja, umstellen"): kinds 2 / 4 were GU Diablos' rows
+    until 0.4.7, so at 6 % he went 7 -> 3 -> 5, while his 4U hops are 7: 2 / 10, 3: 1 / 4, 5: 4 (C); now 7 -> 10 -> 4 -> 5."""
+    root = xfs.parse(data)
+    arr = root['RouteFindDataResource']['mpArray']
+    arr = arr if isinstance(arr, list) else [arr]
+    mine = [o for o in arr if o['mMapNo'] == MAP_GU]
+    assert sorted(o['mKind'] for o in mine) == [1, 2, 4], [o['mKind'] for o in mine]
+    weak = {a: _path(P['adj'], a, SLEEP[0]) for a in P['areas']}
+    assert all(weak.values()), ('an area of his has no way to his sleep area', weak)
+    for o in mine:
+        rows = o['mAreaSelDataArray']['mpArray']
+        for r, row in enumerate(rows):
+            for c in range(1, 13):
+                if o['mKind'] == 4 and r in weak:
+                    way = {x: i for i, x in enumerate(weak[r])}
+                    row['A%02d' % c] = way.get(c, 255)
+                else:
+                    v = P['dist'][r][c] if r in P['dist'] and c < N_AREAS else (0 if c == r else -1)
+                    row['A%02d' % c] = 255 if v < 0 else v
+    notes.append('area_link map %d: kinds 1, 2 = his 4U hop table (neighbours %s); kind 4 = his way to area %d: %s'
+                 % (MAP_GU, P['adj'], SLEEP[0], weak))
+    return xfs.build(data, root)
+
+
+def area_select_file(data, P, notes):
+    """map-5 rows from his 4U routing (tools/routes4u.py select_4u: Status 4 = 4U's 'from nowhere' (0xff) case, Status 2
+    = its case for the area it came from, Status 0 = its ELSE case; Next = 4U's destination, GU walks the areas on the
+    way without stopping; weights = 4U's `4a` shares, at most 4); until 2026-12-06 the first area of the walk to it"""
+    root = xfs.parse(data)
+    arr = root['RouteFindDataResource']['mpArray']
+    arr = arr if isinstance(arr, list) else [arr]
+    mine = {o['mAreaNo']: o for o in arr if o['mMapNo'] == MAP_GU}
+    assert sorted(mine) == P['areas'], ('GU map-5 select areas', sorted(mine))
+    first = mine[P['areas'][0]]['mAreaSelDataArray']['mpArray']
+    e0 = copy.deepcopy(first[0] if isinstance(first, list) else first)
+    adj, route = P['adj'], P['route']
+
+    log = {}
+    for a in P['areas']:
+        rows = routes4u.select_4u(route.get(a, {}), e0, P['areas'], a)   # Next = 4U's destination (tools/routes4u.py)
+        mine[a]['mAreaSelDataArray']['mpArray'] = rows
+        log[a] = [(x['Status'], x['BackArea'], [(x['Next%dArea' % i], x['Next%dRand' % i]) for i in range(1, 5)
+                                                 if x['Next%dArea' % i] != 255]) for x in rows]
+    notes.append('area_select map %d from his 4U routing (%s): %s' % (MAP_GU, P['where'], log))
+    return xfs.build(data, root)
+
+
+def map_info_file(data, P, notes):
+    """block 5: his areas, eat 7, sleep 5, prey 0 (GU's Diablos has none), triples = his 4U stay timers / 60"""
+    n = (len(data) - MAP_INFO_HEAD) // MAP_INFO_BLOCK
+    assert len(data) == MAP_INFO_HEAD + n * MAP_INFO_BLOCK and n > MAP_GU, len(data)
+    o = MAP_INFO_HEAD + MAP_INFO_BLOCK * MAP_GU
+    gu = data[o:o + MAP_INFO_BLOCK]
+    assert struct.unpack_from('<4H', gu, 0) == (mask(P['areas']), mask(EAT), mask(SLEEP), 0), \
+        ('GU Diablos map-5 masks differ from his 4U areas / eat / sleep', struct.unpack_from('<4H', gu, 0))
+    trip = {a: tuple(round(x / 60) for x in t) for a, t in P['timers'].items()}
+    b = bytearray(MAP_INFO_BLOCK)
+    struct.pack_into('<4H', b, 0, mask(P['areas']), mask(EAT), mask(SLEEP), 0)
+    for a, t in trip.items():
+        struct.pack_into('<3H', b, 8 + 6 * a, *t)
+    gu_trip = {a: struct.unpack_from('<3H', gu, 8 + 6 * a) for a in P['areas']}
+    notes.append('map_info block %d: areas %s, eat %s, sleep %s (= GU Diablos\'), stay timers his 4U (s) %s (GU '
+                 'Diablos %s)' % (MAP_GU, P['areas'], EAT, SLEEP, trip, gu_trip))
+    return data[:o] + bytes(b) + data[o + MAP_INFO_BLOCK:]

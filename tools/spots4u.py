@@ -25,7 +25,7 @@ Facing: 4U's lie-down / eat actions read here do not turn (1/14 of the Zinogre c
 classes not read, G); the monster lies the way it walked in. yaw = the heading of the last walked leg (route step 1 ->
 step 0, or the target set before the spot -> the spot, or the in-area route the class walks toward that point when it is
 still far: its step 1 -> step 0), as a u16 in the convention of the 4U-converted point_pos angles
-(maps/heavens_mount/tools/build_heavens_mount.py: atan2(dx, dz) / pi * 32768), always S; None when no leg is known
+(maps/4u/heavens_mount/tools/build_heavens_mount.py: atan2(dx, dz) / pi * 32768), always S; None when no leg is known
 (the section then says 0xffff = keep the facing he walked in with). Some classes run a cat-2 action between the walk
 and the lie-down (the Rath class 2/7): it is named in `how`; whether it turns to a set angle is not read (G).
 
@@ -51,7 +51,7 @@ GATES = (0x3f, 0x61, 0x54)     # false when no area move runs (leave4u: `61` a m
 MAX_STEPS = 3_000_000
 
 # 4U action (cat, num) of each class's lie-down (sleep) and eating, in 4U's numbering. Found per class by the symbolic
-# run below over its own AI table in its sleep / eat area (the [behaviour] areas of maps/*/package.toml = vtable slot 66,
+# run below over its own AI table in its sleep / eat area (the [behaviour] areas of maps/*/*/package.toml = vtable slot 66,
 # C), compared with GU's area_act_tbl kind 2 (sleep) / kind 3 (eat) script of the same class (resident.arc
 # enemy\area_act_tbl, the class's emNNN_00 cmd_tbl; kind 2 = the sleep kind on arrival, 0x8bd20, C; kind 3 = eat, S):
 #   op 6b before the act: the clear GU's own sleep kind of the Zinogre class runs first too (em057_00 g1 s162, C).

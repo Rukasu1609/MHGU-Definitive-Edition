@@ -1,7 +1,7 @@
 # Frenzy and Apex (4U) -> GU
 
 The frenzy / Apex engine is core code (module/frenzy.c); the 29 GU-native frenzy arcs and the frenzy quests ship in
-the optional "frenzy" package (shared/frenzy), the Apex monsters and quests in the "apex" package (monsters/apex).
+the optional "frenzy" package (shared/4u/frenzy), the Apex monsters and quests in the "apex" package (monsters/4u/apex).
 Wystones and the Apex design details: notes/apex-wystones.md. Facts are read in code or data unless marked
 "inferred" (strong) or "not verified". Addresses: 4U = MH4U v1.1 (dump/exefs_v11/mem.bin, base 0x100000), GU = MHGU
 v1.4 main offsets. W = the 4U enemy work struct `[enemy + 0xe28]`; GU rec = the GU enemy record (module/game.h).
@@ -325,9 +325,9 @@ s8, Shrouded g0 s2 (the old else-only transform of each new script gives the old
 - Frenzy crystals: frenzy_tally (GU 0x3a6108 = 4U 0x6aaaa8) adds a break-list entry with cond 240 for a monster killed
   / captured while frenzied or after its first frenzy; frenzy_crystal_group (0x354484) answers the species' 4U break
   group 1 at the quest's rank (frenzy4u.py CRYSTAL_GU; Pure Frenzy Crystal 1645 = the appended item 3070, in the frenzy
-  package's own data file frenzy.bin, shipped in core: shared/frenzy/tools/items_frenzy.py, notes/items-append.md). An
+  package's own data file frenzy.bin, shipped in core: shared/4u/frenzy/tools/items_frenzy.py, notes/items-append.md). An
   Apex ID (variant 3) rolls its 4U Apex em's own group 1 instead, the Zenith Wyvern Gems 3079 / 3080 (apex package,
-  monsters/apex/notes/plan.md "Rewards").
+  monsters/4u/apex/notes/plan.md "Rewards").
 - Frenzy-only meshes: 25 species get 4U's cond-10 eye / add / light meshes (the frenzy eye = a copy of the normal eye
   with shifted UVs), 19 on GU's own material. Tigrex has none: the "red eyes" seen on him are the vein glow beside them
   (inferred). Yian Garuga's eye 4U 12 = GU 11 (mesh match, inferred).
@@ -498,7 +498,7 @@ created only by uEm028 (Gore, Shagaru, Chaotic Gore), and no 4U poster for a fre
   33, 38, 50, 58, 72, 84, 87, 88 (0x4e4d38).
 
 ### Port
-- shared/frenzy/tools/bgm_frenzy.py (frenzy step `bgm`) converts 4U com 14 VirusFind_loop, bat 38 Perfect, com 21
+- shared/4u/frenzy/tools/bgm_frenzy.py (frenzy step `bgm`) converts 4U com 14 VirusFind_loop, bat 38 Perfect, com 21
   Perfect_loop and com 10 bgm_Find_loop (tools/snd_bgm.py: 4U loop points, 4U dB + the anchor median -1.48 dB = -1.48 /
   -4.58 / -2.98 dB, Find_loop -1.0 dB; priority 120 > GU's 110 maximum) into mhgu_de\bgm_frenzy.stqr + opus streams,
   sequences 0x906 / 0x907 / 0x908 / 0x909 (allocations.toml [[shared]] frenzy bgm_ids). One owner, the frenzy package,
@@ -673,10 +673,10 @@ created only by uEm028 (Gore, Shagaru, Chaotic Gore), and no 4U poster for a fre
 - Three Apex quests run on the Battlequarters alias (questData stage 26): 11383 (Apex Seregios), 11385 (Apex Rajang),
   11392 (Apex Tigrex). On stage 26 a fortress HP of 0 fails the quest at once (the frenzy quest builder took its G4
   template's questPlus_0000: fortress HP 0 / 0, no Dragonator); the Gogmazios builder's bq_plus ships 600 / 600,
-  Dragonator usable at once, reuse 600 s (monsters/gogmazios/tools/build_gog_quest.py). The boss must spawn in alias
-  area 2 (4U m19's areas a00 / a01 / a03 = the alias' 0 / 1 / 2; maps/battlequarters/package.toml maprec; Gogmazios'
+  Dragonator usable at once, reuse 600 s (monsters/4u/gogmazios/tools/build_gog_quest.py). The boss must spawn in alias
+  area 2 (4U m19's areas a00 / a01 / a03 = the alias' 0 / 1 / 2; maps/4u/battlequarters/package.toml maprec; Gogmazios'
   builder: 4U area byte 3 = alias area 2, BQ_AREA); area 3 does not exist on the alias.
-- The Battlequarters gimmick drivers (monsters/gogmazios/module/stage_*.c: 4U's Dragonator, doors / wall, cart loop,
+- The Battlequarters gimmick drivers (monsters/4u/gogmazios/module/stage_*.c: 4U's Dragonator, doors / wall, cart loop,
   Demolisher, floor cannons) tested stage_alias_active(), true for Gogmazios' two quests only; without them GU's
   Fortress logic runs on the alias (4 spears, a Dragonator waiting for a siege phase, GU's linear rail). 4U's own
   conditions: the Dragonator for every quest (0x6b0ce0, reuse 10 min), the doors / wall trigger for every quest
@@ -735,8 +735,8 @@ own PEL u em007_02u (field 17, file ID 0x10ccd; it shared GU's em007_00u), Blue 
 
 ## Packaging
 - The 29 GU-native frenzy arcs (em0NN_15.arc) and the GU-native frenzy quests ship in one optional "frenzy" package
-  with its own installer card; core stays small. shared/frenzy (package.toml kind "utility", build.py step `arcs`:
-  tools/frenzy_arc.py per species into shared/frenzy/romfs/nativeNX/arc/enemy/emNNN_15.arc, ~450 MB). tools/release.py
+  with its own installer card; core stays small. shared/4u/frenzy (package.toml kind "utility", build.py step `arcs`:
+  tools/frenzy_arc.py per species into shared/4u/frenzy/romfs/nativeNX/arc/enemy/emNNN_15.arc, ~450 MB). tools/release.py
   zips it as shared-frenzy-<v>.zip; the installer reads the kind as Utility (installer/core/src/manifest.rs): installed
   only with a package whose `requires` names it (tools/alloc.py accepts map and shared packages there).
 - Port packages whose quests have a frenzied GU-native boss require "frenzy" (Stygian, Black Gravios, Desert Seltas,
@@ -766,14 +766,14 @@ Scan of all 620 4U quests (500 ROM, 120 DLC; table in dump/frenzy_quests.csv, gi
   Heaven's Mount quests (620, 622, 10323, 10528, 10529, 10530, 60001, 60142) require heavens_mount and need area data
   for their GU-native bosses on m30 (in the frenzy arc). Subquest 0x2004 (610, 909, 60244) = topple while mounted = GU
   type 9.
-- Sunken Hollow (frenzy / apex packages, although maps/sunken_hollow/notes/sunken-hollow.md lists them among its
+- Sunken Hollow (frenzy / apex packages, although maps/4u/sunken_hollow/notes/sunken-hollow.md lists them among its
   future quests; not verified in game): 525 = 4U m00609 (village 5 Low Rank, Gendrome 1 + Khezu 2, hunt all, wound
   Gendrome's head; rows 21/25/4 (4U 1.73 / 1.26 over m00408 on q522's) and 19/24/4 (Khezu: 4U ratio to the Gendrome,
   no GU village 5 record)), 11315 = 4U m10837 (G3, Nerscylla 1 + Tetsucabra 1, wound Tetsucabra's back = 3; rows
   61/94/86 and 58/97/86 on q11348's multi rows), both frenzy package with map = "sunken_hollow" (the package requires
   it; module/port.c port_tour_present keeps them off without the map); 11394 = 4U m11018 (apex package, G4, Apex Tigrex
   9, wound head; 89/111/87, 4U 1.09 / 1.44 over m60229 on q11405), apex_tigrex's, its map from allocations.toml
-  quest_maps (module/port.c port_quest_stage; monsters/apex/notes/plan.md). No intruders in the three. Routes: every
+  quest_maps (module/port.c port_quest_stage; monsters/4u/apex/notes/plan.md). No intruders in the three. Routes: every
   frenzied boss keeps GU's ID and registry manifest (the Apex shares its parent's area file IDs,
   emNNN_03_manifest.json fields 40..44), the frenzy arc only replaces the arc file, and area files resolve by manifest
   file ID through 0x152960 (port.c file_id_c -> route_c, by port_running_alias = the quest's map while its stage is 13),
@@ -817,7 +817,7 @@ Scan of all 620 4U quests (500 ROM, 120 DLC; table in dump/frenzy_quests.csv, gi
 ## Open
 - Battlequarters' Apex sheen and black parts: the sky-dome fix did not bring the sheen back (playtest 9), and the sky
   is not the cause: the monsters looked the same while Battlequarters 1.1.0's arena sky blinked off and on (2026-12-06,
-  its looping Draw keys: monsters/gogmazios/notes/stage.md).
+  its looping Draw keys: monsters/4u/gogmazios/notes/stage.md).
 - The GU_ATLAS / ON_GU_MATERIAL texture choice for Yian Kut-Ku, Khezu, Deviljho overlays.
 - Voice ids +500 / +700 (not ported).
 - Which GU rank is 4U's rank class 2.

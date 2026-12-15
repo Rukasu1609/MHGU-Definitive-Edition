@@ -1,4 +1,4 @@
-"""ai4u.py : shared helpers for the ports' AI tables (monsters/*/tools/ai_*.py): 4U's patrol bodies in GU's language and
+"""ai4u.py : shared helpers for the ports' AI tables (monsters/*/*/tools/ai_*.py): 4U's patrol bodies in GU's language and
 the reachability check every table asserts (PR 89 Nachtrag 3, 2026-12-15; side-session audit-missing-moves.md). C unless
 marked.
 
@@ -10,7 +10,7 @@ area-move engine picks by number (the monster's area_act_tbl record, `aat_kinds`
 
 Patrol (`patrol_4u`): a 4U patrol body (g0 s1 of most classes) in GU's language, Capcom's own conversion where it has one:
   - 4U's route patrol `4e 00, 4e 02, 36 00 00, 4e ff, 4d 00` -> GU's engine patrol `4e 00, 4e 02, 96 00 00, 4e ff, 97 00`
-    (Capcom's conversion, asserted in monsters/purple_gypceros/tools/ai_em009_01.py and Great Jaggi's g0 s5);
+    (Capcom's conversion, asserted in monsters/4u/purple_gypceros/tools/ai_em009_01.py and Great Jaggi's g0 s5);
   - every op-0x35 block (weakened) whose IF arm walks one of 4U's own routes (op 0x06, the route op GU runs as a no-op,
     handler 0x8470c) -> GU's engine patrol in that arm: 4U walks a weakened monster to its sleep spot by such a route,
     GU walks it there through its patrol (the weakened path of the patrol op, as for Oroshi Kirin, Pink Rathian's note);

@@ -7,15 +7,17 @@ same name):
   GU_ROMFS     dump/gu_romfs: Ryujinx, Extract Data > RomFS (update 1.4 selected), or a RomFS image file
   GU_CODE      dump/gu_main: made by `tools/setup.py gu_code` from GU_EXEFS: mem.bin (main, flat), main32.elf, main.asm
 GU_PY = tools/gulib: the GU readers (romfs, arc, gmd, asm ...), vendored from MHGU_Editor.
-Repo layout: tools/ + module/ + notes/ = shared core; monsters/<package>/{module,tools,notes} = one package,
-monsters/<package>/{gen,romfs} = its generated tables and converted RomFS (gitignored: game data). A package holds one
+Repo layout: tools/ + module/ + notes/ = shared core; monsters/<game>/<package>/{module,tools,notes} = one package
+ported from <game> (GAMES, its package.toml `game`), monsters/<game>/<package>/{gen,romfs} = its generated tables and
+converted RomFS (gitignored: game data). A package holds one
 allocations.toml entry, or several (their `package` key, e.g. Dalamadur, Shah Dalamadur and their tail halves): the
 functions below take an entry name and resolve its package; gen/ keeps one data file per entry.
-maps/<map>/{package.toml,build.py,tools,notes} = a map package (a ported arena: stage arcs, map UI, map_com, stage
-BGM), required by the monsters whose package.toml lists it in `requires`; maps/<map>/romfs = its converted RomFS
+maps/<game>/<map>/{package.toml,build.py,tools,notes} = a map package (a ported arena: stage arcs, map UI, map_com,
+stage BGM), required by the monsters whose package.toml lists it in `requires`; maps/<game>/<map>/romfs = its RomFS
 (gitignored). A map has no allocations.toml entry: its stage folder is the stage_alias of the monsters requiring it.
-shared/<name>/{package.toml,build.py} = a shared package (kind "utility": files that packages requiring it use, e.g.
-shared/frenzy = the frenzy arcs); shared/<name>/romfs = its converted RomFS (gitignored).
+shared/<game>/<name>/{package.toml,build.py} = a shared package (kind "utility": files that packages requiring it
+use, e.g. shared/4u/frenzy = the frenzy arcs); shared/<game>/<name>/romfs = its converted RomFS (gitignored).
+bundles/<name> = a bundle (no files, no game).
 """
 import glob, os, tomllib
 
@@ -35,7 +37,22 @@ GU_PY = os.path.join(TOOLS, 'gulib')                 # romfs.py, asm.py, arc.py 
 GU_MAIN = os.path.join(GU_CODE, 'mem.bin')           # MHGU 1.4 main, flat
 
 
+# the games packages are ported from, each a folder under monsters/, maps/ and shared/
+GAMES = ('4u', '3u')
 _PACKAGES = None
+
+
+def _find(kind, name):
+    """<kind>/<game>/<name>: the game folder holding package `name` (GAMES[0] for one that does not exist yet)"""
+    for g in GAMES:
+        d = os.path.join(ROOT, kind, g, name)
+        if os.path.isdir(d): return d
+    return os.path.join(ROOT, kind, GAMES[0], name)
+
+
+def _names(kind):
+    """the package names under <kind>/<game>/<name>/package.toml, sorted"""
+    return sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(ROOT, kind, '*', '*', 'package.toml')))
 
 
 def package(name):
@@ -50,40 +67,37 @@ def package(name):
 
 
 def monster(name):
-    """monsters/<package of name>"""
-    return os.path.join(ROOT, 'monsters', package(name))
+    """monsters/<game>/<package of name>"""
+    return _find('monsters', package(name))
 
 
 def romfs(name):
-    """monsters/<package>/romfs: mirror of the game RomFS (nativeNX/...), shared by the package's entries"""
+    """monsters/<game>/<package>/romfs: mirror of the game RomFS (nativeNX/...), shared by the package's entries"""
     return os.path.join(monster(name), 'romfs')
 
 
 def gen(name):
-    """monsters/<package>/gen: generated tables and the entries' data files <name>.bin; maps/<name>/gen for a map with
-    a data file of its own (allocations.toml [map.append]), shared/<name>/gen for a shared package (its data file,
-    allocations.toml [shared.append])"""
-    if os.path.exists(os.path.join(ROOT, 'maps', name, 'package.toml')): return os.path.join(ROOT, 'maps', name, 'gen')
-    if os.path.exists(os.path.join(SHARED, package(name), 'package.toml')):
-        return os.path.join(SHARED, package(name), 'gen')
+    """monsters/<game>/<package>/gen: generated tables and the entries' data files <name>.bin; maps/<game>/<name>/gen
+    for a map with a data file of its own (allocations.toml [map.append]), shared/<game>/<name>/gen for a shared
+    package (its data file, allocations.toml [shared.append])"""
+    if os.path.exists(os.path.join(map_dir(name), 'package.toml')): return os.path.join(map_dir(name), 'gen')
+    if os.path.exists(os.path.join(shared_dir(package(name)), 'package.toml')):
+        return os.path.join(shared_dir(package(name)), 'gen')
     return os.path.join(monster(name), 'gen')
 
 
-MAPS = os.path.join(ROOT, 'maps')
-
-
 def maps():
-    """map package names (maps/<name>/package.toml), sorted"""
-    return sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(MAPS, '*', 'package.toml')))
+    """map package names (maps/<game>/<name>/package.toml), sorted"""
+    return _names('maps')
 
 
 def map_dir(name):
-    """maps/<name>"""
-    return os.path.join(MAPS, name)
+    """maps/<game>/<name>"""
+    return _find('maps', name)
 
 
 def map_romfs(name):
-    """maps/<name>/romfs: the map's converted RomFS (nativeNX/...)"""
+    """maps/<game>/<name>/romfs: the map's converted RomFS (nativeNX/...)"""
     return os.path.join(map_dir(name), 'romfs')
 
 
@@ -95,27 +109,29 @@ def bundles():
     return sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(BUNDLES, '*', 'package.toml')))
 
 
-SHARED = os.path.join(ROOT, 'shared')
-
-
 def shared():
-    """shared package names (shared/<name>/package.toml, kind "utility"), sorted"""
-    return sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(SHARED, '*', 'package.toml')))
+    """shared package names (shared/<game>/<name>/package.toml, kind "utility"), sorted"""
+    return _names('shared')
+
+
+def shared_dir(name):
+    """shared/<game>/<name>"""
+    return _find('shared', name)
 
 
 def package_dir(name):
-    """the folder of any package: maps/<name> for a map, bundles/<name> for a bundle, shared/<name> for a shared
-    package, else monsters/<package of name>"""
+    """the folder of any package: maps/<game>/<name> for a map, bundles/<name> for a bundle, shared/<game>/<name> for
+    a shared package, else monsters/<game>/<package of name>"""
     if os.path.exists(os.path.join(map_dir(name), 'package.toml')): return map_dir(name)
     if os.path.exists(os.path.join(BUNDLES, name, 'package.toml')): return os.path.join(BUNDLES, name)
-    if os.path.exists(os.path.join(SHARED, package(name), 'package.toml')): return os.path.join(SHARED, package(name))
+    if os.path.exists(os.path.join(shared_dir(package(name)), 'package.toml')): return shared_dir(package(name))
     return monster(name)
 
 
 def package_toml(name):
     """the package.toml of any package: a map, or the package of a monster entry (KeyError: no such package)"""
     p = os.path.join(package_dir(name), 'package.toml')
-    if not os.path.exists(p): raise KeyError('no package %r (maps/<name>, shared/<name> or monsters/<name>)' % name)
+    if not os.path.exists(p): raise KeyError('no package %r (maps/<game>/<name>, shared/<game>/<name> or monsters/<game>/<name>)' % name)
     with open(p, 'rb') as f:
         return tomllib.load(f)
 

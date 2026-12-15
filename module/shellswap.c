@@ -9,16 +9,16 @@
  * copies are for some posts only) or here at the request's start 0x48c4f8 (r1 = the request: +0x4 shell id, +0xc
  * owner) when the owner's port takes every post of that id (struct shellswap any). The owner is looked up among the
  * 10 monster slots before its ID is read (requests also come from hunters and stage objects).
- * Users: Desert Seltas / Queen (monsters/desert_seltas/module/seltas_shots.c, its copies by tools/shots_seltas.py),
- * G-rank Crimson Fatalis (monsters/g_crimson_fatalis/module/em013_06_alias.c: GU Crimson's fireball families with the
- * clods hidden), Purple Gypceros (monsters/purple_gypceros/module/em009_01_shots.c: every request of Gypceros' families
- * 118..123 he owns, his shots' children included), Red Khezu (monsters/red_khezu/module/em003_01_shots.c: the
- * family-101 posts of his 7/65 and 7/86 only), Azure Rathalos (monsters/azure_rathalos/module/em002_01.c: every
+ * Users: Desert Seltas / Queen (monsters/4u/desert_seltas/module/seltas_shots.c, its copies by tools/shots_seltas.py),
+ * G-rank Crimson Fatalis (monsters/4u/g_crimson_fatalis/module/em013_06_alias.c: GU Crimson's fireball families with the
+ * clods hidden), Purple Gypceros (monsters/4u/purple_gypceros/module/em009_01_shots.c: every request of Gypceros' families
+ * 118..123 he owns, his shots' children included), Red Khezu (monsters/4u/red_khezu/module/em003_01_shots.c: the
+ * family-101 posts of his 7/65 and 7/86 only), Azure Rathalos (monsters/4u/azure_rathalos/module/em002_01.c: every
  * request of Rathalos' families 87 / 93 he owns, his copies with the kinds GU posts for variant 1), Pink Rathian
- * (monsters/pink_rathian/module/em001_01.c: every request of Rathian's family 90 she owns, her copy with Gold's kinds
- * 3..5 / 38..40), Apex Deviljho (monsters/apex/module/apex_shells.c: every request of Deviljho's stomp family 213 he
- * owns, his copy with the Apex kinds 1 / 2), Apex Rajang (monsters/apex/module/apex_shells.c: the family-170 post of
- * his Apex lift 1/61 only, his copy held at 4U's joint), Molten Tigrex (monsters/molten_tigrex/module/em032_02.c: the
+ * (monsters/4u/pink_rathian/module/em001_01.c: every request of Rathian's family 90 she owns, her copy with Gold's kinds
+ * 3..5 / 38..40), Apex Deviljho (monsters/4u/apex/module/apex_shells.c: every request of Deviljho's stomp family 213 he
+ * owns, his copy with the Apex kinds 1 / 2), Apex Rajang (monsters/4u/apex/module/apex_shells.c: the family-170 post of
+ * his Apex lift 1/61 only, his copy held at 4U's joint), Molten Tigrex (monsters/4u/molten_tigrex/module/em032_02.c: the
  * family-189 post of his 7/58 rock only, his copy with kind 18). Multiplayer: every
  * machine runs GU's handlers and posts its own shells; the swap is local and lasts one call. Log: "mhgu-de: shell
  * swap". */

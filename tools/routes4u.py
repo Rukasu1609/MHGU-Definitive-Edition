@@ -53,7 +53,7 @@ no area_select row: their destination is map_info's sleep / eat area (0xb8568 / 
 sleep: 0x69e1e4(.., map, bit) -> this+0x7618 / 0x761c / 0x7620, picked by the reason in 0xb31a0). select_file builds
 a map's records that way.
 
-EMC instruction lengths: GU's table (main 0x1732c8c, 167 entries, monsters/tigerstripe_zamtrios/notes/area-move.md);
+EMC instruction lengths: GU's table (main 0x1732c8c, 167 entries, monsters/4u/tigerstripe_zamtrios/notes/area-move.md);
 the 4U interpreter (0x94f488) uses the same op ids and lengths for the ops read here (C on every script parsed).
 """
 import os, struct, sys

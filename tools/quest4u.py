@@ -1,5 +1,5 @@
 """quest4u.py : MH4U quest data -> MHGU quest files, shared by the monsters' quest builders
-(monsters/<name>/tools/build_*_quest.py). Formats (layouts checked on GU's own quests; Gogmazios' notes/stage.md):
+(monsters/<game>/<name>/tools/build_*_quest.py). Formats (layouts checked on GU's own quests; Gogmazios' notes/stage.md):
 
 questData (v1.4: 369 B, little endian; MHXX rQuestData layout, mhff wiki; v1.0 had 329 B, without the chT / chS refs):
   +0x00 'KC' header (u32 0x434b0000, u32 1, u32 0)  +0x0C u32 quest id
@@ -435,7 +435,7 @@ def battlequarters_plus(d, fort_hp=600):
     mRailReuseTime @14 (Rail* = stage 9 only, 0x504e64), u8 mIsGekiryu @16, u16 mGekiryuStartTime @17,
     mGekiryuReuseTime @19 (seconds: GU 0x503c18 / 0x503fa8 multiply by 60 frames), u16 mFortHpS @21, mFortHpL @23).
     Dragonator as 4U Battlequarters: usable at once, reuse after 600 s (4U 0x6b0ce0: fps * 10 * 60). Needs
-    monsters/gogmazios/module/stage_gimmick.c (alias Dragonator without siege).
+    monsters/4u/gogmazios/module/stage_gimmick.c (alias Dragonator without siege).
     fort_hp: mFortHpS / L (default 600 = every quest built so far; the Great Desert's Dah'ren quests pass 4U's 1000)."""
     b = bytearray(d)
     assert len(b) == 25 and b[:8] == bytes.fromhex('0000803f01000000') and not any(b[8:]), b.hex()
@@ -510,7 +510,7 @@ def port_items(pkg, mod):
     """{4U item: GU item} of another port's own materials (its items tool's ITEMS_4U on its allocations.toml items),
     for a partner's rewards: they ship with the core whether that package is installed or not"""
     import alloc, importlib
-    sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'monsters', pkg, 'tools'))
+    sys.path.insert(0, os.path.join(paths.monster(pkg), 'tools'))
     items = importlib.import_module(mod).ITEMS_4U
     first, last = alloc.monster(pkg)['items']
     assert last - first + 1 == len(items), (pkg, 'allocations.toml items', first, last, len(items))
@@ -522,7 +522,7 @@ NIGHT_MAPS = ('dunes_night',)    # map packages whose quests need Hot Drinks (ni
 
 def night_quest(qid):
     """True when allocations.toml quest_maps puts quest qid on a NIGHT_MAPS map (2026-12-08: the night Dunes, whose
-    areas 2 / 7 are cold: 4U m18's temperatures, maps/dunes_night/tools/build_dunes_night.py temperatures)"""
+    areas 2 / 7 are cold: 4U m18's temperatures, maps/4u/dunes_night/tools/build_dunes_night.py temperatures)"""
     import alloc
     return any(q == qid and mp in NIGHT_MAPS for m in alloc.monsters(alloc.load()) for q, mp in m.get('quest_maps', []))
 
@@ -581,7 +581,7 @@ def guest_add_check(R, guest, owner_arc, qid, q4, em4u, gu_ref, log=print):
     the owner's built file (slot empty, its chance = 4U's kept share without the guest). Returns the row.
     gu_ref = (GU quest, slot, kin): where GU has no intruder of the guest's species at that rank, the record of kin, a
     species of the same GU intruder row group (GU splits its intruder rows by species into groups at every star:
-    monsters/purple_gypceros/tools/build_em009_01_quest.py, Boss records); the caller says why."""
+    monsters/4u/purple_gypceros/tools/build_em009_01_quest.py, Boss records); the caller says why."""
     import alloc
     g = alloc.monster(guest)
     assert qid in g.get('guest_in', []), (guest, qid, 'not in its guest_in')

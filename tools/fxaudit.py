@@ -3,7 +3,7 @@
   fxaudit.py 4U_ARC GU_ARC [--pel PATH] [--all]   4U_ARC = the 4U monster arc (dump/romfs/data/emNNN.arc), GU_ARC =
                                                   the built arc (or a GU RomFS path); PATH default
                                                   effect\\pel\\em\\<GU arc name>u; --all lists every paired record
-  fxaudit.py --ports [--all]                      every built monsters/*/romfs/nativeNX/arc/enemy/*.arc with its own
+  fxaudit.py --ports [--all]                      every built monsters/*/*/romfs/nativeNX/arc/enemy/*.arc with its own
                                                   PEL u, its 4U arc derived (below), then a table of the counts
 
 Pairing (build_pel's layout: one list-1 record per MEF record, id and joint kept, EFL path = the MEF group / file):
@@ -199,7 +199,7 @@ def run(arc4u, arcgu, pel_path, mod_dir, show_all):
     psl = psl_ids(G)
     print('4U %s | GU %s %s: %d list-1 records' % (arc4u, arcgu, pel_path, len(recs)))
     print('  module tables: %s' % (', '.join(mod['names']) or 'none named *b0* / *ground* / *gjoint*' if mod else
-                                   'not searched (GU arc not under monsters/<package>/)'))
+                                   'not searched (GU arc not under monsters/<game>/<package>/)'))
     used = collections.Counter(m[0] for _, m in pr['path'])
     for p in sorted({m[0] for m in mefs}):
         print('  MEF %s: %d of %d records paired' % (p, used[p], sum(1 for m in mefs if m[0] == p)))
@@ -240,12 +240,12 @@ def run(arc4u, arcgu, pel_path, mod_dir, show_all):
 
 def package_module(arcgu):
     rel = os.path.relpath(os.path.abspath(arcgu), os.path.join(paths.ROOT, 'monsters'))
-    return None if rel.startswith('..') else os.path.join(paths.ROOT, 'monsters', rel.split(os.sep)[0], 'module')
+    return None if rel.startswith('..') else os.path.join(paths.ROOT, 'monsters', *rel.split(os.sep)[:2], 'module')
 
 
 def ports(show_all):
     rows = []
-    for arc in sorted(glob.glob(os.path.join(paths.ROOT, 'monsters', '*', 'romfs', 'nativeNX', 'arc', 'enemy', '*.arc'))):
+    for arc in sorted(glob.glob(os.path.join(paths.ROOT, 'monsters', '*', '*', 'romfs', 'nativeNX', 'arc', 'enemy', '*.arc'))):
         stem = os.path.splitext(os.path.basename(arc))[0]
         pel = 'effect\\pel\\em\\%su' % stem
         G = entries(arc)

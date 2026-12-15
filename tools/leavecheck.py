@@ -110,7 +110,7 @@ _CODE = {}
 
 # 4U em -> its class's DTI name beyond tools/flyin4u.EM_CLASS (S, as there: the base species' em number, the
 # subspecies run the same scripts; the names as the ports' notes use them). Tetsucabra (em021 / em091: no DTI name
-# found, maps/sunken_hollow package.toml), Zamtrios / Najarala (em092 / em093), Gravios (em041 / em115) and Gendrome
+# found, maps/4u/sunken_hollow package.toml), Zamtrios / Najarala (em092 / em093), Gravios (em041 / em115) and Gendrome
 # (em013) are not resolved: category 2 = walk for them (S), printed as a note.
 MORE_CLASSES = {'em097': 'uEm028', 'em020': 'uEm020', 'em090': 'uEm020', 'em026': 'uEm026', 'em095': 'uEm026',
                 'em027': 'uEm027', 'em096': 'uEm027', 'em042': 'uEm042', 'em043': 'uEm042', 'em113': 'uEm042',

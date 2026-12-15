@@ -2,11 +2,11 @@
 tables start.
 
   python3 tools/aiclosure.py TABLE TABLE [...]
-      TABLE = an .arc file (4U: dump/romfs/data/emNNN.arc; a built port: monsters/<pkg>/romfs/nativeNX/arc/enemy/
+      TABLE = an .arc file (4U: dump/romfs/data/emNNN.arc; a built port: monsters/<game>/<pkg>/romfs/nativeNX/arc/enemy/
               emNNN_VV.arc) or gu:NAME for GU's RomFS arc nativeNX/arc/enemy/NAME.arc; every EMC entry of an arc is
               one table
   e.g. aiclosure.py dump/romfs/data/em095.arc dump/romfs/data/em026.arc gu:em069_00 \\
-           monsters/desert_seltas/romfs/nativeNX/arc/enemy/em069_01.arc
+           monsters/4u/desert_seltas/romfs/nativeNX/arc/enemy/em069_01.arc
 
 The porting guide (lessons from Desert Seltas): GU keeps the code of actions only a subspecies' 4U table starts, but no
 GU table reaches it; test those first. Scripts are cut into instructions by the game's own length table (GU main

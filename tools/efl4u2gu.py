@@ -5,7 +5,7 @@
   efl4u2gu.py check FILE.efl     structural check of a GU (or 4U) EFL
   efl4u2gu.py report             conversion report only (no files)
 Library (tools/build_em089_arc.py): entries() -> [(path, type hash, bytes)] in arc load order, PEL_U, PSL[4];
-other monsters: effect_set(spec, log) (monsters/tigerstripe_zamtrios/tools/build_em067_01_arc.py).
+other monsters: effect_set(spec, log) (monsters/4u/tigerstripe_zamtrios/tools/build_em067_01_arc.py).
 
 What is converted (all formats were compared on both games' code and on corpora, see notes/port-checklist.md
 "## Effects (effects agent)"):
@@ -479,7 +479,7 @@ def convert_effect_mod(d, white_mats=(), solid_fill=(255, 255, 255, 255), blend_
     colour of the other colourless meshes, for a model whose own Capcom conversion fills them otherwise (Purple
     Gypceros' ef_em009: GU em009_00_001 = its groups 2 / 3, group 3 at (109, 109, 109, 255), C); default black.
     keep: 4U mesh indices to convert (None = all); with it the bounding sphere / box are those of the kept meshes
-    (Dah'ren's rope line: qe000_000 mesh 34 alone, monsters/dahren_mohran/tools/ropeline_em092.py)."""
+    (Dah'ren's rope line: qe000_000 mesh 34 alone, monsters/4u/dahren_mohran/tools/ropeline_em092.py)."""
     import numpy as np
     m = modlib.parse(d)
     assert m['version'] == 0xE6 and m['bones'] == 0, 'effect models are boneless'

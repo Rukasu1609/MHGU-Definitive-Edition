@@ -1,0 +1,29 @@
+# Speartip Crag map package: 4U m08 as an alias of GU stage 18 (the Sanctuary), loaded from folder m29 while the
+# quests of a monster requiring it run (module/stage_alias.c): stage arcs, area maps, map_com, area streams. Notes:
+# monsters/4u/dalamadur/notes/speartip-crag.md (maps/4u/speartip_crag/notes/README.md).
+name = "speartip_crag"
+kind = "map"
+title = "Speartip Crag"
+game = "4u"                # the game it is ported from: "4u" or "3u"
+version = "1.0.3"          # bump on every published change of this map's files. 1.0.3: 4U's sun for the shadow and 4U's camera light on monsters (GU's EM02, camera-space: tools/stage4u2gu.py
+                           # sun_shadow / camera_light); 1.0.2:
+                           # rebuilt on Arch: arcs recompressed, music re-encoded, same content;
+                           # 1.0.1: supply rockets land on
+                           # its floors (map_com landing points, issue #47)
+requires_core = "2.0.0"    # oldest core that knows map packages (module/port.c port_installed: a monster whose
+                           # map is missing counts as not installed)
+gu_stage = 18              # the GU stage it is an alias of (the Sanctuary): = allocations.toml
+                           # stage_alias[0] of every monster requiring it (tools/alloc.py checks it)
+folder = 29                # its RomFS stage folder m29 = allocations.toml stage_alias[1] of every monster
+                           # requiring it (tools/alloc.py checks it)
+stage_4u = 8               # 4U stage m08: its quest-board name per language is 4U's mapName[8] (the installer's title)
+quest_map_cut = [0, 0, 64, 64]   # the installer's map: the top-left quarter of 4U's quest map (x0, y0, x1, y1), the
+                           # intact crag; the other quarters hold its two broken states (tools/ui_icons.py map_icons)
+
+[stage]                    # Speartip Crag as an alias of the Sanctuary (allocations.toml stage_alias,
+                           # module/stage_alias.c)
+kinds = [49, 54, 55, 56, 58]   # arc paths -> m29: mapUI, map_com, language map_com, stage, area
+hold_kobj_areas = [1]      # arena: the three breakables (spire k02 = mId 3) stand until Dalamadur breaks them
+maprec = [[5.0, 24, -12], [1.5, 4, -20]]   # area maps: 4U m08 a00 / a01 records {k, x, y}
+                           # (4U table 0xeebe0c + 0x18 * 8, checked by tools/build_speartip_ui.py)
+wholemap_k = 1.3333333     # whole map: GU dims[18] / 4U m08 W = 40000 / 30000 (build_speartip_ui.py)

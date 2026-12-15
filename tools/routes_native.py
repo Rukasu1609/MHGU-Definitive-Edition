@@ -1,7 +1,7 @@
 """routes_native.py : a port's 4U area behaviour on one of GU's own maps (not an alias) -> its GU area files (manifest
 fields 40 area_link, 41 area_eat, 42 map_info, 43 area_select), the map's records replaced (2026-12-06, the user's
 rule: every area change as in 4U, read from 4U's data and code; the area-move audit's group 2). routes_hm.py for
-GU's native maps; the readers and writers are monsters/desert_seltas/tools/routes_seltas.py's (formats in its
+GU's native maps; the readers and writers are monsters/4u/desert_seltas/tools/routes_seltas.py's (formats in its
 docstring, C).
 
 Per map (C unless marked): areas, one-hop links = the 4U stage's hop table (emd word 14) as it is, stay timers =
@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths, emc, xfs
 sys.path.insert(1, paths.GU_PY)
 import arcpack
-sys.path.insert(0, os.path.join(paths.ROOT, 'monsters', 'desert_seltas', 'tools'))
+sys.path.insert(0, os.path.join(paths.monster('desert_seltas'), 'tools'))
 import routes_seltas as routes
 import routes_hm
 
@@ -101,7 +101,7 @@ def move_types(rom, gmap, gu_em, a, b, links=None):
 def plan(rom, e4, stage, scripts, sleep, eat, gu_em, notes, links=None, routing=None):
     """routes_seltas' map plan of 4U em e4's stage on its GU map; hops without GU points left out (p['blocked']);
     links: an alias's direct exits (move_types); routing: (where, route) read by the caller (a class switch the
-    reader cannot resolve, maps/dunes_night/tools/routes_dunes_night.py), else routes_seltas.routing"""
+    reader cannot resolve, maps/4u/dunes_night/tools/routes_dunes_night.py), else routes_seltas.routing"""
     gmap = MAPS[stage]
     e = routes.emd_stage('em%03d' % e4, stage)
     areas = sorted(a for a in e['dist'] if a and e['dist'][a][a] == 0)   # rows past the stage's areas are other data
@@ -159,7 +159,7 @@ def area_files(rom, e4, cmd, files, maps, gu_em, notes, donor=DONOR, scripts=Non
     """{kind: data}: GU's area files of the port (files = {kind: data}, the four of FILES; others are passed through)
     with each map of maps = [(4U stage, sleep areas, eating areas)] from 4U em e4's data; cmd = its 4U em_cmd (EMC),
     or scripts = its scripts already reduced to em e4; gu_em = the GU species whose move types run it (its donor).
-    links: a map alias's direct exits (move_types; maps/dunes_night: the night Dunes on GU's map 5); routing: the
+    links: a map alias's direct exits (move_types; maps/4u/dunes_night: the night Dunes on GU's map 5); routing: the
     caller's (where, route) for every map of maps (plan).
     Returns (files, blocked hops per map)"""
     if scripts is None:

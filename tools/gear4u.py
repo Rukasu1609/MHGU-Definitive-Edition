@@ -1,5 +1,5 @@
 """gear4u.py : MH4U armor -> records appended to GU's loaded armor tables (data file sections TBLA / TXTA,
-tools/portdata.py; module/gear.c), shared by the monsters' gear tools (monsters/<name>/tools/gear_*.py, which give the
+tools/portdata.py; module/gear.c), shared by the monsters' gear tools (monsters/<game>/<name>/tools/gear_*.py, which give the
 spec); also the 4U text / item helpers the weapon tool (tools/weapons4u.py) uses.
 
   import gear4u
@@ -298,7 +298,7 @@ def armors(name, materials, specs, R=None, exe=None):
 
 
 # 4U's Arcana tree (140; +10 = Enlightened Blade 273 = Awaken + Element Atk Up + Status Atk Up) as GU tree 206 / skill
-# 328 (the v1.0 table counts), first ported for Gogmazios (monsters/gogmazios/tools/gear_em089.py). Its effect is
+# 328 (the v1.0 table counts), first ported for Gogmazios (monsters/4u/gogmazios/tools/gear_em089.py). Its effect is
 # module/gear.c's has-skill hook: SKIL answers yes for Element Atk Up 76 and Status Atk +1 79 (GU has no Awaken).
 CLS_SKILL_TYPE = (0x4cd4e0, 0x4cd51c, 0x4cd548, 0x4cda28, 24)
 CLS_SKILL = (0x4cc3fc, 0x4cc438, 0x4cc464, 0x4ccc10, 24)

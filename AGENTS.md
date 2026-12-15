@@ -7,10 +7,10 @@ Instructions for AI coding assistants working in this repo (Claude Code, Codex, 
 2. `ARCHITECTURE.md`: what lives where, how the mod runs in the game, the build flow.
 3. `notes/porting-guide.md`: how a monster port is done, with lessons from each port. Read it before touching a
    port. Its "ground rules" are the project's working rules.
-4. The monster's own `monsters/<name>/notes/` before changing that monster.
+4. The monster's own `monsters/<game>/<name>/notes/` before changing that monster.
 
 ## Hard rules
-- **Never commit, paste or print game data**: ROM / RomFS bytes, converted assets, `monsters/*/gen/`, 4U / GU text
+- **Never commit, paste or print game data**: ROM / RomFS bytes, converted assets, `monsters/*/*/gen/`, 4U / GU text
   tables, anything under `dump/`. Add files by explicit path; never `git add -A`, `git add .` or `git add -f`.
 - **Never read, print or commit keys or credentials** (`prod.keys`, `title.keys`, anything in Ryujinx `system/`,
   `ryuroot/`, `*.env`).
@@ -26,12 +26,12 @@ Instructions for AI coding assistants working in this repo (Claude Code, Codex, 
 ## Working
 - Environment: `source .venv/bin/activate`, then `python3 tools/doctor.py` must be all "ok". GU inputs come from
   `tools/paths.py` (`GU_EXEFS`, `GU_ROMFS`, `GU_CODE`), and the GU readers are in `tools/gulib/`.
-- Build one monster: `python3 monsters/<name>/build.py [STEP ...]`, then the module: `python3 module/build.py`. Step
+- Build one monster: `python3 monsters/<game>/<name>/build.py [STEP ...]`, then the module: `python3 module/build.py`. Step
   logs go to `dump/build_logs/<name>/`.
 - The build runs on Linux and Windows: no shell scripts or Unix-only commands in it (a new step goes in the monster's
   `build.py`, through `tools/steps.py`), paths through `os.path`, and new text files opened with `encoding='utf-8'`.
 - In-game tests need a human tester. After the run, read the Ryujinx log (Gogmazios:
-  `monsters/gogmazios/tools/gogreport.py`) and ask the tester only about what a log can't show (visuals, sound).
+  `monsters/4u/gogmazios/tools/gogreport.py`) and ask the tester only about what a log can't show (visuals, sound).
 - Releases are the maintainer's (`CONTRIBUTING.md`, Releases): one release on this repository (the installer and the
   mod's zip), left as a draft for the maintainer.
 

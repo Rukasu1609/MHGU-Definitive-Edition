@@ -1,5 +1,5 @@
 """items4u.py : MH4U item records and text -> the data file sections ITEM and BUI (tools/portdata.py; module/items.c).
-Shared by the monsters' item tools (monsters/<name>/tools/items_*.py), which list their materials and rewards.
+Shared by the monsters' item tools (monsters/<game>/<name>/tools/items_*.py), which list their materials and rewards.
 
   import items4u
   m = items4u.Materials('gogmazios', items=[(4U id, GU category)], decos=[(4U id, GU id)], other={4U id: GU id},
@@ -284,7 +284,7 @@ RANK_4U_GU = {0: 1, 2: 2, 3: 4}          # 4U rank (0x6bc55c: 0 / 1 low, 2 high,
 
 
 def breaks_em(exe, em, groups, rank, gu_item):
-    """4U break rewards of em through the game's lookup (C: 0x68effc, monsters/tigerstripe_zamtrios/notes/
+    """4U break rewards of em through the game's lookup (C: 0x68effc, monsters/4u/tigerstripe_zamtrios/notes/
     content-data.md): table [BREAK_TABLES_4U + 4 * (s32 [BREAK_BASE_4U + 4 * em] + 4 * group + rank)], 6-byte {u16
     chance, u16 item, u16 count} closed by 0xFFFF. groups = [(4U group, GU cond)] -> [(GU cond, [(chance, count, GU
     item)])]; a group without entries at that rank is left out."""

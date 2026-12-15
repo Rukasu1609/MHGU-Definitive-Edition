@@ -50,7 +50,7 @@ WALKS = {
     'apex_deviljho': ({3: 13}, [(20, 0)]),
     # Monoblos' think on the Dunes (4U stages 17 / 18 = GU 5 / 248): 4U em101 g0 s1, weakened in area 5 `06 01 00`
     # (prog 0 in all his quests, spots4u.used_prog), then `6b`, 1/7; in area 7 under `41 00 14` route 2 (17) / 3 (18),
-    # then 1/25 (monsters/monoblos/tools/build_em007_01_arc.py g0s1_4u)
+    # then 1/25 (monsters/4u/monoblos/tools/build_em007_01_arc.py g0s1_4u)
     'monoblos': ({17: 5, 18: 248}, [(0, 1)]),
     # Nachtrag 11 (2026-12-16; C, the audit of every built table's `06` reached from g0 s0 / group 2+ / the area
     # kinds): the in-area walks of group-1 scripts the built tables keep as 4U's.
@@ -66,7 +66,7 @@ WALKS = {
     # STAGE_CASE (4U 13 = GU 250 is no place of his: no stage-13 walk)
     'great_jaggi': ({1: 11, 2: 254, 17: 5}, [(1, 14), (1, 41)]),
     # Stygian Zinogre (PR 89 update, 2026-12-16): his 4U patrol g0 s2 (4U em048 for em 49), weakened `35`: own point
-    # 10..13, `06 n 00`, then 1/14 (monsters/stygian_zinogre/tools/build_em057_01_arc.py g0s2_4u); stage map = its
+    # 10..13, `06 n 00`, then 1/14 (monsters/4u/stygian_zinogre/tools/build_em057_01_arc.py g0s2_4u); stage map = its
     # STAGES (4U 4 / 5 / 15 = GU 14 / 182 / 12)
     'stygian_zinogre': ({4: 14, 5: 182, 15: 12}, [(0, 2)]),
 }

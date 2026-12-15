@@ -109,7 +109,7 @@ Consumers: 0x4a858 (load, caller 0x7079c), 0x4acc4, 0x4afe4, 0x4b0e0, 0x4b1d8, 0
 4. RomFS addition: nativeNX/arc/enemy/em089_00.arc whose internal paths hash to the manifest entries.
 
 ## Packages and companions
-- A package (monsters/<package>/) may hold several allocations.toml entries (key `package`): one registry index,
+- A package (monsters/<game>/<package>/) may hold several allocations.toml entries (key `package`): one registry index,
   em ID, data file (gen/<entry>.bin, sections in gen/<entry>/) and manifest each; one module dir, one romfs, one
   release zip, one package.toml (`[classes]` entry = C prefix; entries sharing a class register it once).
   tools/paths.py resolves an entry name to its package, so tools keep passing entry names.

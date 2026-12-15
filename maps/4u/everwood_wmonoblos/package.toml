@@ -1,0 +1,64 @@
+# Everwood map package in the chain of 4U m01021 (maps/4u/everwood_wmonoblos): 4U stage 13 (m13, the Everwood) strung as
+# 4U m01021 "The Silvery Spear" (White Monoblos) strings it: camp + pieces 4 / 11 / 12 / 11 as areas 1..4 (piece 11
+# twice, C: 4U's record 0xfc8b18), gathering set m13d_X, as a stage alias of GU stage 24, the Ruined Pinnacle (its own
+# folder m37; maps/4u/everwood holds m01001's chain in m35, maps/4u/everwood_kirin m01010's in m36: the quest decides,
+# allocations.toml quest_maps). Built by maps/4u/everwood/tools/build_everwood.py --map everwood_wmonoblos (the same
+# builder and rules as everwood); every 4U fact: maps/4u/everwood/notes/plan.md, this chain's: notes/plan.md.
+name = "everwood_wmonoblos"
+kind = "map"
+title = "Everwood (White Monoblos)"
+game = "4u"                # the game it is ported from: "4u" or "3u"
+version = "0.1.4"          # bump on every published change of the map's files
+                           # 0.1.4 (2026-12-16, PR 89 Nachtrag 5, not played): White Monoblos' stay areas from 4U's
+                           # stage-13 piece mask (routes_everwood.py hop13, C): area 2 -> 3 always, map_info areas
+                           # [2, 3, 4]
+                           # 0.1.3 (2026-12-14 night, not played): 4U's breakable rocks as everwood 0.1.3: areas 2 and
+                           # 4 piece 11's seven rocks each (k05..k07 via [stage] kobj_extra), area 3 piece 12's pillar;
+                           # each area its own break states (4U shares them by piece)
+                           # 0.1.2 (2026-12-14, not played): 4U's in-quest maps, as everwood 0.1.2
+                           # (maps/4u/everwood/tools/build_everwood_ui.py --map everwood_wmonoblos)
+                           # 0.1.1 (2026-12-14, not played): the area info's exits / arrivals get GU's walking value
+                           # (+00 = 0.0; 4U's gate numbers 1.0 .. 8.0 there made the camp exit and every gate no
+                           # walking exit, user test 11154 / 11155: the camp could not be left); no supply box point:
+                           # 4U's Everwood camp has none (maps/4u/everwood/notes/plan.md 5)
+                           # 0.1.0 (2026-12-14): first build, not played: the chain of 4U m01021: camp + pieces 4 / 11 /
+                           # 12 / 11 as areas 1..4, their gates opened / walled as 4U does for that chain, area info
+                           # linked along it, gathering set m13d_X with GU items, 4U models, set schedulers, lights,
+                           # area sounds and streams, the battle theme; White Monoblos' area data for the chain
+                           # ([routes] on GU Diablos' files, his 4U em102 data); no in-quest map pictures yet
+requires_core = "5.1.0"    # the core it is built and checked on (module/core.toml)
+gu_stage = 24              # the GU stage it is an alias of (the Ruined Pinnacle, 10 areas: 5 used)
+folder = 37                # its own RomFS stage folder m37 (allocations.toml stage_folder pool; 28..36 are taken)
+stage_4u = 13              # 4U stage m13: its quest-board name per language is 4U's mapName[13]
+chain_4u = 1021            # the 4U quest whose chain it builds (build_everwood.py CHAINS: m01021, set m13d_X)
+
+[stage]                    # Everwood as an alias of the Ruined Pinnacle (module/stage_alias.c; build_everwood.py)
+kinds = [49, 54, 55, 56, 58]   # arc paths -> m37: mapUI, map_com, language map_com, stage, area
+hold_kobj_areas = [2, 3, 4]   # the breakable rocks' areas (pieces 11 / 12 / 11): 4U starts with them intact
+                           # (asserted by build_everwood.py)
+kobj_extra = [[2, 10, 1], [2, 10, 2], [2, 10, 3], [4, 10, 4], [4, 11, 1], [4, 11, 2]]   # piece 11's k05..k07 in
+                           # areas 2 and 4, from the host's KowareObj files of areas 10 / 11 (never asked; as everwood)
+maprec = [[2.0, -4, 24], [1.0, 0, 0], [1.2, -7, 0], [1.0, 0, 7], [1.2, -7, 0]]   # area maps 0..4: the 4U record of
+                           # each area's piece (pieces 0 / 4 / 11 / 12 / 11; asserted by build_everwood_ui.py)
+wholemap_k = 1.0           # whole map: unused for the chain's areas (their icons sit on wholemap_nodes)
+wholemap_nodes = [[25, 121], [21, 74], [56, 91], [91, 73], [54, 51]]   # 4U's whole-map icon points of areas 0..4
+                           # (0xeec0f0, as everwood)
+links = [[1, 2], [2, 3], [3, 4]]   # the exits monsters use: the chain's links (4U's stage-13 hop table is the straight
+                           # line |a - b|, 0x68cbc4 -> 0x1004b5c, C)
+ceiling_areas = []         # no ceiling area: White Monoblos digs or walks (uEm101 / GU uEm007_00; notes/plan.md)
+
+[routes]                   # GU monsters' area files rebuilt for the chain (maps/4u/everwood/tools/routes_everwood.py with
+                           # tools/routes_hm.py's writers; module/port.c route_c serves the copies while a quest on the
+                           # alias runs): GU Diablos (the stand-in and donor of White Monoblos, 4U m01021's boss); a
+                           # kind is listed where its copy differs from GU's file (asserted); area_eat too: GU Diablos
+                           # has eating rows (his 4U eat area 3, sleep area 4: m01021's record +0xD0, C)
+em007_00 = ["area_link", "area_eat", "map_info", "area_select"]   # Diablos
+
+[routes_4u]                # the 4U data the [routes] copies are built from, where it is not the GU species' own 4U
+                           # class (routes_everwood.py M4U): the quest's boss, White Monoblos (4U em102, uEm101), not
+                           # Diablos (em099)
+em007_00 = "em102"
+
+[port_routes]              # ported monsters whose own area files take a [routes] copy here (module/build.py map_routes):
+                           # White Monoblos em007_05 (4U em102) on GU Diablos' copies built from his own 4U data
+em007_05 = { routes = "em007_00", monster_4u = "em102" }

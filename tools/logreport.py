@@ -3,7 +3,7 @@
 usage: python3 tools/logreport.py [LOG] [--port PREFIX]    (default: the newest ~/.config/Ryujinx/Logs/*.log)
 
 The mod's lines come through `KernelSvc OutputDebugString: <prefix>: ...`. The prefixes and the action-start formats
-are read from the source (logf("<prefix>: ...") in module/ and monsters/*/module/, struct port_bgm's first field), so
+are read from the source (logf("<prefix>: ...") in module/ and monsters/*/*/module/, struct port_bgm's first field), so
 a log of an older build can hold prefixes or formats the source no longer has: those prefixes are listed with their
 counts, and --port PREFIX summarizes any prefix (its action starts only where the current formats match).
 Reports: session end (the last line's time), the crash block (raw lines from the first Unhandled exception /
@@ -14,7 +14,7 @@ action starts per monster (a start format names the monster in up to two words, 
 `motion ffff` lines (absent motion, porting guide), and the longest gaps between one monster's consecutive action
 starts inside one quest (quest_prep quest to the next): frozen-AI candidates only, as a sleep, a long action or a
 hunter away from the monster also makes a gap; a port that stops logging (line cap) makes none. Monster-specific
-reports stay in monsters/<name>/tools/ (gogreport.py, tzreport.py).
+reports stay in monsters/<game>/<name>/tools/ (gogreport.py, tzreport.py).
 """
 import argparse, collections, glob, os, re, sys
 
@@ -39,7 +39,7 @@ GAPS = 3
 def source_formats():
     """({prefix}, {prefix: [regex of an action-start body]}) from the module source the build compiles"""
     files = glob.glob(os.path.join(paths.ROOT, 'module', '*.[ch]'))
-    files += glob.glob(os.path.join(paths.ROOT, 'monsters', '*', 'module', '*.[ch]'))
+    files += glob.glob(os.path.join(paths.ROOT, 'monsters', '*', '*', 'module', '*.[ch]'))
     prefixes, starts = set(), collections.defaultdict(list)
     for f in sorted(files):
         src = open(f, encoding='utf-8', errors='replace').read()

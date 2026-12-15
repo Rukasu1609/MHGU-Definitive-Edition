@@ -1,6 +1,6 @@
 /* Ported gear (armor, skills, jewels, weapons, sharpness) as records appended to GU's loaded tables, and every text
  * append, from the monsters' data files (sections TBLA / TXTA / SKIL / PWLF, tools/portdata.py; for Gogmazios
- * monsters/gogmazios/tools/gear_em089.py and gear_weapons_em089.py, notes/content-plan.md). The tables live in
+ * monsters/4u/gogmazios/tools/gear_em089.py and gear_weapons_em089.py, notes/content-plan.md). The tables live in
  * loc/arc/resident.arc (replaced by UI mods) and arc/facility/blacksmith.arc (v1.0 here: shipping it could undo
  * update changes), so the loaded copies grow instead.
  *

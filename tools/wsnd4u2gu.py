@@ -3,7 +3,7 @@ for the Gogmazios weapons. Formats from tools/snd4u2gu.py (imported, not modifie
 
   wsnd4u2gu.py convert NN IN.arc OUT.arc [--model M]  4U weapon arc (data/pl_<pfx>NNN.arc) -> GU snd arc MMM
   wsnd4u2gu.py gogma DIR4U [OUTDIR]                    the 14 Gogma weapons (DIR4U/pl_<pfx>NNN.arc) ->
-                                                       OUTDIR/wNN/snd/NNN.arc (default monsters/gogmazios/romfs/
+                                                       OUTDIR/wNN/snd/NNN.arc (default monsters/4u/gogmazios/romfs/
                                                        nativeNX/arc/weapon)
   wsnd4u2gu.py check NN OUT.arc [IN.arc]               parse back: waves (bit-identical to IN.arc), bank keys, request
                                                        IDs vs every GU snd arc of the class, request -> bank keys

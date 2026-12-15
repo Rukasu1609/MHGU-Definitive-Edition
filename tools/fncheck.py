@@ -1,7 +1,7 @@
 """fncheck.py : every FN() call target of the module code against the argument registers its GU function reads.
 
-  python3 tools/fncheck.py [--src ROOT]       ROOT: a checkout to scan instead of this one (module/, monsters/*/module/,
-                                              maps/*/module/ *.c / *.h under it)
+  python3 tools/fncheck.py [--src ROOT]       ROOT: a checkout to scan instead of this one (module/, monsters/*/*/module/,
+                                              maps/*/*/module/ *.c / *.h under it)
 
 The FN() typedef is a call's whole contract (porting guide, lessons: Dalamadur's timerUp without its float ran at
 whatever s0 held). For each `#define X FN(T, ADDR)` / inline `FN(T, ADDR)` (T a typedef name visible in the file or its
@@ -450,8 +450,8 @@ def main(argv):
         if len(argv) < 2 or not os.path.isdir(argv[1]): sys.exit('fncheck: --src needs a folder')
         root = os.path.abspath(argv[1]); argv = argv[2:]
     if argv: sys.exit(__doc__)
-    mods = sorted(glob.glob(os.path.join(root, 'monsters', '*', 'module'))) + \
-        sorted(glob.glob(os.path.join(root, 'maps', '*', 'module')))
+    mods = sorted(glob.glob(os.path.join(root, 'monsters', '*', '*', 'module'))) + \
+        sorted(glob.glob(os.path.join(root, 'maps', '*', '*', 'module')))
     incdirs = [os.path.join(root, 'module')] + mods
     files = [f for d in incdirs for f in sorted(glob.glob(os.path.join(d, '*.[ch]')))]
     if not files: sys.exit('fncheck: no module sources under %s' % root)

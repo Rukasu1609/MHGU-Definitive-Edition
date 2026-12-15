@@ -31,7 +31,7 @@ no 4U source, 4U has no hit waves), then the class's bank (the number masked: 16
 weapons, 047 and 063) and request. So an arc is GU's template arc TPL renamed to N with 4U's two waves in place of
 its own: that rebuilds 46 of the 61 from their class majority; 13 differ in GU's request volumes (word 9, set per
 weapon, while 4U's requests do not vary there), 047 in its bank, 084 in its waves. TPL = the pair weapon's bank
-(shared/palico/build.py SOUNDS), the class majority in both of its classes.
+(shared/4u/palico/build.py SOUNDS), the class majority in both of its classes.
 """
 import collections, os, re, struct, sys
 import numpy as np

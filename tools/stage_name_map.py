@@ -9,7 +9,7 @@ lang/zh_*.toml [text] "questMessage.<index>" (tools/portdata.py pack).
   stage_name_map.py MAP show     print it only
 
 Text = 4U's own board name, mapName[package.toml stage_4u] of core_common (eng "S. Hollow", "Battlequarters": the form
-4U shows; C), as Stygian's Heaven's Mount (monsters/stygian_zinogre/tools/stage_name_em057_01.py).
+4U shows; C), as Stygian's Heaven's Mount (monsters/4u/stygian_zinogre/tools/stage_name_em057_01.py).
 """
 import os, sys
 

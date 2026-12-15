@@ -1,6 +1,6 @@
 """weapons4u.py : MH4U weapons -> records appended to GU's loaded weapon tables (data file sections TBLA / TXTA /
 PWLF, tools/portdata.py; read by module/gear.c) and module/gear_hooks.txt, shared by the monsters' weapon tools
-(monsters/<name>/tools/gear_weapons_*.py, which give the spec). Spec of the tables: notes/gear-weapons.md (sections
+(monsters/<game>/<name>/tools/gear_weapons_*.py, which give the spec). Spec of the tables: notes/gear-weapons.md (sections
 1-8; section numbers below refer to it).
 
   import weapons4u
@@ -232,7 +232,7 @@ def gu_weapon_id(res, name, nn, k):
 def port_weapon_id(res, nn, pkg, mod, i4):
     """GU weapon ID of 4U weapon i4 of class nn in package pkg (gu_weapon_id): its weapons tool `mod`'s LINES (nn,
     stand-in, parent, ids4u, ...) give its place among the package's weapons of the class"""
-    sys.path.insert(0, os.path.join(paths.ROOT, 'monsters', pkg, 'tools'))
+    sys.path.insert(0, os.path.join(paths.monster(pkg), 'tools'))
     ids = [i for l in importlib.import_module(mod).LINES if l[0] == nn for i in l[3]]
     return gu_weapon_id(res, pkg, nn, ids.index(i4))
 
@@ -261,7 +261,7 @@ SCRAP_VARIANT = {'dalamadur': ('S.Dalamadur', 'shah_dalamadur')}  # the 4U Shah 
 
 def scrap_family(name):
     """{'+' / 'H': GU item ID, or the English name of one} of the scraps entry `name`'s weapons give"""
-    sys.path.insert(0, os.path.join(paths.ROOT, 'shared', 'palico', 'tools'))
+    sys.path.insert(0, os.path.join(paths.shared_dir('palico'), 'tools'))
     return dict(importlib.import_module('items_palico').families().get(name, {}), **SCRAP_FAMILY.get(name, {}))
 
 

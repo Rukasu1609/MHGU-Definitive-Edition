@@ -39,10 +39,10 @@ SPEED_MAX = 8                      # pairs per speed table (the longest 4U table
 # reward screen from the em's group 1 at the quest's rank (getter 0x68effc; rank 0x6bc55c = 1 low, 2 high, 3 G).
 # Group 1 holds only the crystals: 4U 688 Frenzy Shard, 689 Frenzy Crystal, 690 Vile Frenzy Crystal -> GU 2134..2136;
 # 1645 Pure Frenzy Crystal (G rank) has no GU item: the frenzy package's appended one (allocations.toml [[shared]]
-# frenzy items, its data file frenzy.bin: shared/frenzy/tools/items_frenzy.py).
+# frenzy items, its data file frenzy.bin: shared/4u/frenzy/tools/items_frenzy.py).
 # The 4U Apex ems have a group 1 of their own (C, items4u.breaks_em of em 112..122): 4U 1646 Zenith Wyvern Gem / 1647
 # Zenith Wyvern Gem L, no GU item: the apex package's appended ones (allocations.toml apex_rajang items,
-# monsters/apex/tools/items_apex.py); an Apex registry ID rolls its Apex em's group (frenzy.c frenzy_crystal_group).
+# monsters/4u/apex/tools/items_apex.py); an Apex registry ID rolls its Apex em's group (frenzy.c frenzy_crystal_group).
 CRYSTAL_GU = {688: 2134, 689: 2135, 690: 2136, 1645: alloc.data_entry('frenzy')['items'][0],
               1646: alloc.data_entry('apex_rajang')['items'][0], 1647: alloc.data_entry('apex_rajang')['items'][0] + 1}
 CRYSTAL_RANKS = (1, 2, 3)

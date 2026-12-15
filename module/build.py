@@ -20,7 +20,7 @@ QUESTS_PER_ENTRY = alloc.QUESTS_PER_ENTRY   # port.h PORT_QUESTS
 
 
 def package(m):
-    """monsters/<package>/package.toml: version, code = C prefix (<code>_register_class, g_<code>_dti), gu_class =
+    """monsters/<game>/<package>/package.toml: version, code = C prefix (<code>_register_class, g_<code>_dti), gu_class =
     name of the GU class that runs the monster instead (its donor's: a GU variant, e.g. uEm067_00 for em067_01); a
     package of several entries names each entry's class in [classes] (entry name = code; entries may share one), and
     the GU class of each in [gu_classes] when they run on different ones (Desert Seltas and the Queen)"""
@@ -82,12 +82,12 @@ HOOKS = [
     ('small_res_d', 0x6901C),  # 0x69008 past its small test: r1 = ID (NULL record -> callers read through it)
     ('small_spawn', 0x5FA14),  # (group, set record): spawn of one emSetList record (ID at record +4)
     ('dlx_pack_ai13', 0x86970),  # AI command 0x13 (pack query; entry, r0 = enemy, r1 = its arguments): a Delex asks
-                                 # the port's own pack, GU's manager has no Delex kinds (monsters/delex ems049_ai13.c)
+                                 # the port's own pack, GU's manager has no Delex kinds (monsters/4u/delex ems049_ai13.c)
     ('dlx_pack_kind', 0x492D0),  # pack kind of (ID, spawn variant), the wrapper every AI pack command and the target
-                                 # search call (entry): Delex's ID -> a private kind (monsters/delex ems049_pack.c)
+                                 # search call (entry): Delex's ID -> a private kind (monsters/4u/delex ems049_pack.c)
     ('dlx_pack_find', 0x492A8),  # pack record of (kind, group), the same callers (entry): the private kind -> the
                                  # port's own record in GU's layout; every other kind untouched
-    # Great Jaggi leads 4U's Jaggi pack (4U kind 6 = GU kind 3; monsters/great_jaggi/module/em093_pack.c): each hook
+    # Great Jaggi leads 4U's Jaggi pack (4U kind 6 = GU kind 3; monsters/4u/great_jaggi/module/em093_pack.c): each hook
     # acts only on his ID 0x5d (gj_pk_free: only in his quests)
     ('gj_pk_kind', 0x62E24),     # kind of an ID (entry): 0x5d -> 3
     ('gj_pk_rec', 0x6347C), ('gj_pk_member', 0x63AFC), ('gj_pk_spawn', 0x63D84), ('gj_pk_frame', 0x61A10),
@@ -281,7 +281,7 @@ HOOKS = [
     ('ot_forge_wpage', 0x73F404), ('ot_forge_apage', 0x73F638),   # its weapon / armor page fills read that list
     ('gear_has_skill', 0xE0DA0),   # (skills, id) -> has skill: Enlightened Blade counts as Element / Status Atk Up
     ('em067_01_act', 0xF78F98),    # uEm067_00 slot 125 action dispatcher: Tigerstripe (variant 1) action / motion
-                                   # log (monsters/tigerstripe_zamtrios/module/em067_01_diag.c)
+                                   # log (monsters/4u/tigerstripe_zamtrios/module/em067_01_diag.c)
     ('em067_01_post', 0x48C4F0),   # shell request post: no 2/7 tremor for Tigerstripe, as 4U (em067_01_gaps.c);
                                    # restores the variant byte at the three ball posts
     ('em067_01_ball', 0xF72700),   # Tigerstripe's paralysis balls: GU's variant-0 post path (em067_01_shells.c)
@@ -292,13 +292,13 @@ HOOKS = [
     ('em067_01_amove', 0x8F004),   # area move setup / transfer: Tigerstripe log lines (em067_01_diag.c)
     ('em067_01_atransfer', 0xB5D6C),
     ('em057_01_act', 0xF03620),    # uEm057_00 slot 125 action dispatcher: Stygian Zinogre (variant 1) action / motion
-                                   # log and its own actions (monsters/stygian_zinogre/module/em057_01_diag.c, _moves.c)
+                                   # log and its own actions (monsters/4u/stygian_zinogre/module/em057_01_diag.c, _moves.c)
     ('em057_01_remap', 0xEEF31C),  # uEm057_00 slot 127 action remap: 4U's remap for variant 1 (em057_01_moves.c)
     ('em057_01_atk', 0x7DC2C),     # GU attackEx: Stygian's attack indices in the GU handlers it keeps (em057_01_fix.c)
     ('em057_01_start', 0xEEFED0),  # uEm057_00 slot 129 action start: 4U's start work for variant 1 (em057_01_start.c)
     ('em057_01_glow', 0xEF3214),   # uEm057_00 slot 132 material charge glow (GU only): skipped for variant 1 (_fix.c)
     ('em057_01_sndvar', 0xB1D1C),  # uFestaEnemy slot 282 sound-call condition getter: 4U's vars 30 / 100 (_fix.c);
-                                    # shared: Great Jaggi's 4U vars 104 / 96 first (monsters/great_jaggi em093_sndvar)
+                                    # shared: Great Jaggi's 4U vars 104 / 96 first (monsters/4u/great_jaggi em093_sndvar)
     ('em057_01_efx', 0xF060C4),    # uEm057_00 slot 116 effect gateway: 4U Stygian's records for variant 1 (_efx.c)
     ('em057_01_pstance', 0xEF4484),  # mid hooks (return 0) at GU's pillar frame loops, whose posts GU removed: the 4U
     ('em057_01_pwalk1', 0xEF6450),   # posts for variant 1: charge stance 1/6.. (ef4280 step 1), charge walk 2/40 steps
@@ -310,13 +310,13 @@ HOOKS = [
     ('apex_zinogre_shot2', 0xF00E40),  # 7/33 34 66 87: Apex Zinogre's orbs (apex_orbs.c)
     ('em057_01_psl', 0x70028),     # uFestaEnemy slot 75 PSL post (uEm057_00's too): 4U's ground set for variant 1 (_efx.c)
     ('em005_01_beam', 0xD2E3EC),   # uEm004_00 beam handler d2e0b4, step 1 every frame: 4U Black Gravios' heat burst
-                                   # (monsters/black_gravios/module/em005_01_beam.c)
+                                   # (monsters/4u/black_gravios/module/em005_01_beam.c)
     ('em005_01_spit', 0xD2C734),   # uEm004_00 spit d2bd2c, step 1 every frame: 4U's gas puff at frame 150
-                                   # (monsters/black_gravios/module/em005_01_spit.c)
+                                   # (monsters/4u/black_gravios/module/em005_01_spit.c)
     ('em005_01_laser', 0xD2DFE0),  # uEm004_00 7/57 / 7/71 d2da3c, before its frame-160 shell post: 4U's laser look
-                                   # em041_101 (monsters/black_gravios/module/em005_01_laser.c)
+                                   # em041_101 (monsters/4u/black_gravios/module/em005_01_laser.c)
     ('em005_01_act', 0xD31128),    # uEm004_00 slot 125 action dispatcher: Black Gravios (variant 1) action / motion
-                                   # log (monsters/black_gravios/module/em005_01_diag.c)
+                                   # log (monsters/4u/black_gravios/module/em005_01_diag.c)
     ('b0gate', 0x70050),           # uFestaEnemy slot 75 PSL post, after its request setup: the ports' 4U effect
                                    # records only under their 4U condition bit (module/b0gate.c: Black Gravios, Tidal
                                    # Najarala, Shrouded Nerscylla, the Desert Seltas Queen)
@@ -325,33 +325,33 @@ HOOKS = [
     ('em005_01_eat_pre', 0xD27D58),   # uEm004_00 1/18 (d27c8c) around its 0x9cf7c(this, 1) call: Black Gravios'
     ('em005_01_eat_post', 0xD27D64),  # 4U eating cost (em005_01_fx.c)
     ('em007_01_act', 0xD35E58),    # uEm007_00 slot 125 action dispatcher: Monoblos (variant 1) action / motion log
-                                   # (monsters/monoblos/module/em007_01_diag.c); Black Diablos (variant 2): his log and
-                                   # 2/17 (monsters/black_diablos/module/em007_02.c em007_02_act)
+                                   # (monsters/4u/monoblos/module/em007_01_diag.c); Black Diablos (variant 2): his log and
+                                   # 2/17 (monsters/4u/black_diablos/module/em007_02.c em007_02_act)
     ('em007_05_remap', 0xD35318),  # uEm007_00 slot 127 action remap: White Monoblos only (ID 0x507), 4U uEm101 slot 46
-                                   # 0x8df6c8's limp (weak: 2/0 2/2 2/9 -> 2/6) (monsters/white_monoblos/module/
+                                   # 0x8df6c8's limp (weak: 2/0 2/2 2/9 -> 2/6) (monsters/4u/white_monoblos/module/
                                    # em007_05_limp.c); returns 0, GU's remap still runs
     ('em007_01_motion', 0xD38C0C), # uEm007_00 slot 130, every frame: his attacks tied to motions (em007_01_mv_j.c)
     ('em007_01_parts', 0xD39FC8),  # uEm007_00 slot 132, every frame: GU's parts states, which skip variant 1: his mesh
-                                   # groups by his 4U rows (monsters/monoblos/module/em007_01_mat.c)
-    # Black Diablos (uEm007_00 variant 2; monsters/black_diablos/module/em007_02.c): variant 0's branch at GU's variant
+                                   # groups by his 4U rows (monsters/4u/monoblos/module/em007_01_mat.c)
+    # Black Diablos (uEm007_00 variant 2; monsters/4u/black_diablos/module/em007_02.c): variant 0's branch at GU's variant
     # loads of slot 132 (parts states), slot 119 (broken horns) and slot 86 (shell preload 112), the load's offset
     # pointed at a zero byte; his 4U eating cost around 1/5's 0x9cf7c(this, 1) call
     ('em007_02_parts', 0xD39FD8), ('em007_02_horns', 0xD359C0), ('em007_02_preload', 0xD48404),
     ('em007_02_eat_pre', 0xD3AA20), ('em007_02_eat_post', 0xD3AA2C),
-    # Blue Yian Kut-Ku (uEm008_00 variant 1; monsters/blue_yian_kut_ku/module/em008_01.c): his 4U eating cost around the
+    # Blue Yian Kut-Ku (uEm008_00 variant 1; monsters/4u/blue_yian_kut_ku/module/em008_01.c): his 4U eating cost around the
     # 0x9cf7c(this, 1) calls of GU Yian Kut-Ku's two eating actions 1/18 d4aa9c / 1/21 d4abfc (slot 125 d52f50 ->
     # d4b040, table d4b068; until 2026-11-29 wrongly at d576b8.. = Gypceros' uEm009_00 twins)
     ('em008_01_eat_pre', 0xD4AB08), ('em008_01_eat_post', 0xD4AB14),
     ('em008_01_eat_pre2', 0xD4AC68), ('em008_01_eat_post2', 0xD4AC74),
     ('em008_01_act', 0xD52F50),    # uEm008_00 slot 125 action dispatcher: Blue Yian Kut-Ku's action / motion log only
-    # Red Khezu (uEm003_00 variant 1; monsters/red_khezu/module/em003_01.c): slot 86's shell preload (d236bc, em 3
+    # Red Khezu (uEm003_00 variant 1; monsters/4u/red_khezu/module/em003_01.c): slot 86's shell preload (d236bc, em 3
     # variant 0 only) at its else path d23724; his 4U eating costs around the 0x9cf7c(this, 1) calls of 1/11 (d13c20)
     # and 3/82 (d182d8); his action / motion log at slot 125 d227d0
     ('em003_01_preload', 0xD23724),
     ('em003_01_eat_pre', 0xD13C18), ('em003_01_eat_post', 0xD13C24),
     ('em003_01_eat_pre2', 0xD182D0), ('em003_01_eat_post2', 0xD182DC),
     ('em003_01_act', 0xD227D0),
-    # his own shots, which GU's twins aim but never post (monsters/red_khezu/module/em003_01_shots.c): right after the
+    # his own shots, which GU's twins aim but never post (monsters/4u/red_khezu/module/em003_01_shots.c): right after the
     # aim 0xc1190 of d1d200 (7/47 7/54 7/75) and d1ef4c (7/83..85), `mov r0, r4; bl 0xb0a84` replayed
     ('em003_01_ball_a', 0xD1D5AC), ('em003_01_ball_b', 0xD1F390),
     # 7/76's 4U frame-85 ball (uShell001 80) in d17010's step 1, before its frame-96 test; 7/65 (d199b4 mode 1): mode 0
@@ -366,12 +366,12 @@ HOOKS = [
     # his entry (slot 137 d1360c, the same `ldr r0, [r4]; ldr r1, [r0, #0x9c]` before its slot-39 call): GU's fixed
     # stage-7 / 14 position left out for him, 4U's slot 54 reads no stage (MID_EXIT, em003_01.c)
     ('em003_01_entry', 0xD1361C),
-    # Purple Gypceros (uEm009_00 variant 1; monsters/purple_gypceros/module/em009_01.c): his 4U eating cost around the
+    # Purple Gypceros (uEm009_00 variant 1; monsters/4u/purple_gypceros/module/em009_01.c): his 4U eating cost around the
     # 0x9cf7c(this, 1) calls of 1/18 (d576c0) and 1/21 (d57928); his action / motion log at slot 125 d6059c
     ('em009_01_eat_pre', 0xD576B8), ('em009_01_eat_post', 0xD576C4),
     ('em009_01_eat_pre2', 0xD57920), ('em009_01_eat_post2', 0xD5792C),
     ('em009_01_act', 0xD6059C),
-    # his own 4U shots (monsters/purple_gypceros/module/em009_01_shots.c; the families swapped by module/shellswap.c):
+    # his own 4U shots (monsters/4u/purple_gypceros/module/em009_01_shots.c; the families swapped by module/shellswap.c):
     # 7/23's variant skip of its shell-120 post (d5e384 mode 2, r1 = 0xb5f5 before the load at d5e4a8: a zero byte),
     # the clouds' slope limit after GU's `vmov.f32 s4, #10.0` in the shell classes' 121 posts d62cc0 / d63ccc, and
     # the 4U sloped-ground drift 700 in the new cloud's param reader d6451c (shell44's vt +0x14c) at its last store,
@@ -384,7 +384,7 @@ HOOKS = [
     # pick and query (0x6ffa74 / 0x701aa8) answered by em009_01.c (MID_EXIT): stage 2 on his alias, stage 3 on GU's
     # own Primal Forest
     ('em009_01_cond0', 0xD569E0),
-    # Emerald Congalala (uEm021_00 variant 1; monsters/emerald_congalala/module/em021_01_moves.c): 4U's em-18 lines of
+    # Emerald Congalala (uEm021_00 variant 1; monsters/4u/emerald_congalala/module/em021_01_moves.c): 4U's em-18 lines of
     # the remapper dd1f88 (entry) and his category-7 actions GU sends to the no-case thunk (dispatcher dd95b0, entry)
     ('em021_01_remap', 0xDD1F88), ('em021_01_act7', 0xDD95B0),
     # his own shots on his copy of family 161 (em021_01_shots.c): 7/20 / 7/65's gas at dd7f84's step change, 7/64's at
@@ -393,33 +393,33 @@ HOOKS = [
     ('em021_01_fart', 0xDD8180), ('em021_01_gas64', 0xDD8340), ('em021_01_gas23', 0xDD7AD0),
     ('em021_01_gaskind', 0xDD7B7C), ('em021_01_death', 0xDD2B88), ('em021_01_dung', 0xDD853C),
     ('em021_01_yaw', 0xDDC1F4), ('em021_01_fan', 0xDD79E4),
-    # Plum Daimyo Hermitaur (uEm019_00 variant 1; monsters/plum_daimyo_hermitaur/module/em019_01.c): its 4U slam attack
+    # Plum Daimyo Hermitaur (uEm019_00 variant 1; monsters/4u/plum_daimyo_hermitaur/module/em019_01.c): its 4U slam attack
     # 50 at slot 130's frame-30 block (MID_EXIT), its 4U eating cost 20 around 0xdba428's 0x9cf7c call, variant 0's
     # parts-state path in slot 132 and variant 0's G shell kind pick in 0xdbcc00 (variant loads pointed at a zero byte)
     ('em019_01_slam', 0xDB88B8), ('em019_01_eat_pre', 0xDBA48C), ('em019_01_eat_post', 0xDBA498),
     ('em019_01_parts', 0xDB99B4), ('em019_01_gkind', 0xDBCCD8),
-    # Rusted Kushala Daora (uEm024_00 variant 1; monsters/rusted_kushala_daora/module/em024_01.c): slot 132 0xdffdd8's
+    # Rusted Kushala Daora (uEm024_00 variant 1; monsters/4u/rusted_kushala_daora/module/em024_01.c): slot 132 0xdffdd8's
     # entry (every frame, every machine): on the Polar Field (stage 20) its reflection once to Battlequarters' strength
     ('em024_01_mat', 0xDFFDD8),
-    # Oroshi Kirin (uEm011_00 variant 1; monsters/oroshi_kirin/module/em011_01.c): entry hooks (return 0) at the GU twins
+    # Oroshi Kirin (uEm011_00 variant 1; monsters/4u/oroshi_kirin/module/em011_01.c): entry hooks (return 0) at the GU twins
     # of 4U's ice-effect sites, whose posts GU removed: 1/6 0xd71e54, slot 130 0xd710dc (the timed aura), the ice
     # actions 0xd748d4 / 0xd758ec
     ('em011_01_rest', 0xD71E54), ('em011_01_aura', 0xD710DC), ('em011_01_ice', 0xD748D4),
     ('em011_01_ice63', 0xD758EC),
     # uEm011_00 slot 116 entry (0.6.3): GU Kirin's lightning aura posts 1001 / 1002 / 1003 answered 0 for Oroshi only
     ('em011_01_efx', 0xD76F94),
-    # its own shells (monsters/oroshi_kirin/module/em011_01_shell.c; mid hooks, return 0): the strike processor's
+    # its own shells (monsters/4u/oroshi_kirin/module/em011_01_shell.c; mid hooks, return 0): the strike processor's
     # meeting point after the point 0xd70b9c (4U 0x7ec3c0's post, which GU dropped), kinds 12 / 13's ground-ray end
     # 0xd70f8c, 7/57's frame-27 test 0xd76354 (its ice patch)
     ('em011_01_spost', 0xD70B9C), ('em011_01_sray', 0xD70F8C), ('em011_01_patch', 0xD76354),
-    # Molten Tigrex (uEm032_00 variant 2, ID 0x220; monsters/molten_tigrex/module/em032_02.c): slot 132 0xe25530's entry
+    # Molten Tigrex (uEm032_00 variant 2, ID 0x220; monsters/4u/molten_tigrex/module/em032_02.c): slot 132 0xe25530's entry
     # (every frame, every machine; returns 0): his glow groups and glow material, and his blast shots (uShell041) at
     # the 4U frames of the cat-7 handlers GU kept without their posts
     ('em032_02_frame', 0xE25530),
     # his 7/58 frame-70 burst + rock (4U 0x709ee0..0x709f8c), which GU's twin e2d8e8 aims but never posts: right after
     # its new group (`bl 0x16b920` at e2dab4; r0 = the group), `movw r0, #0xcac0` replayed
     ('em032_02_rock', 0xE2DAB8),
-    # Ash Kecha Wacha (uEm065_00 variant 1; monsters/ash_kecha_wacha/module/em065_01.c): its four shot handlers' variant
+    # Ash Kecha Wacha (uEm065_00 variant 1; monsters/4u/ash_kecha_wacha/module/em065_01.c): its four shot handlers' variant
     # load (`mov rX, r4; ldrb r0, [rX, r0]!`) pointed at a zero byte (GU's Kecha posts, its family copies swapped in by
     # shellswap.c) after 4U's sound 206 frame step
     ('em065_01_shot_a', 0xF53950), ('em065_01_shot_b', 0xF53BF8), ('em065_01_shot_c', 0xF56B40),
@@ -429,8 +429,8 @@ HOOKS = [
     # tail (d613b4: the unit) and at its 12-frame reset (d61468: his 4U effect posted)
     ('em009_01_light', 0xD61614), ('em009_01_lightset', 0xD565F8),
     ('em009_01_fxself', 0xD613B4), ('em009_01_crestfx', 0xD61468),
-    # Pink Rathian (uEm001_00 variant 1 of em 1; monsters/pink_rathian/module/em001_01.c), one handler each for her and
-    # Azure Rathalos (variant 1 of em 2, monsters/azure_rathalos: his own shell families are a module/shellswap.c
+    # Pink Rathian (uEm001_00 variant 1 of em 1; monsters/4u/pink_rathian/module/em001_01.c), one handler each for her and
+    # Azure Rathalos (variant 1 of em 2, monsters/4u/azure_rathalos: his own shell families are a module/shellswap.c
     # user, no hook of his own): slot 86's shell preload (d0ca90, variants 0 / 2 / 4 only) at its tail d0cbc0; slot
     # 129's partner calls (cf0658: GU's default Rathalos for every ID it does not know) at the `mov r0, r4; bl` pair of
     # each of its seven 0xbe5ec / 0xbe9e8 calls (4U's partner map, Pink <-> Azure); their action / motion log at slot
@@ -443,7 +443,7 @@ HOOKS = [
     # their AI condition 2's stage (slot 133 cf48d8, case 2: `mov r6, #0; cmp r0, #0` right after its vt slot 39 call):
     # the core's port_ai_stage in r0, so 4U's stage-5 case (GU's 182) runs on the Heaven's Mount alias (em001_01.c)
     ('em001_01_cond2', 0xCF48E8),
-    ('em068_01_act', 0xF8903C),    # uEm068_00 slot 125: Tidal Najarala (variant 1) log, 4U's 7/20 speed (monsters/tidal_najarala/module/em068_01.c)
+    ('em068_01_act', 0xF8903C),    # uEm068_00 slot 125: Tidal Najarala (variant 1) log, 4U's 7/20 speed (monsters/4u/tidal_najarala/module/em068_01.c)
     ('em068_01_start', 0xF7CED8),  # uEm068_00 slot 129 action start: her water scales GU dropped
     ('em068_01_fire', 0xF7D634),   # uEm068_00's scale request: her launches of 7/60 7/61 7/25
     ('em068_01_blast', 0xF85944),  # 7/24's blast post: GU's variant-0 path for her (mid hooks, return 0)
@@ -455,21 +455,21 @@ HOOKS = [
     ('em068_01_pair', 0xB0170),    # the pair motion start: a longer blend when her slither is cut short (em068_01.c)
     ('em068_01_pair2', 0xB0230),   # the pair started again at a quadrant change, GU's blend 0: keeps that longer blend (em068_01.c)
     ('em068_01_spit403', 0xF8672C),  # her spit f861b0, its start of 0x403 with blend 0: 8 frames (em068_01.c)
-    ('em070_01_act', 0xFAE550),    # uEm070_00 slot 125: Shrouded Nerscylla (variant 1) log (monsters/shrouded_nerscylla/module/em070_01.c)
+    ('em070_01_act', 0xFAE550),    # uEm070_00 slot 125: Shrouded Nerscylla (variant 1) log (monsters/4u/shrouded_nerscylla/module/em070_01.c)
     ('em070_01_line', 0xF9F3EC),   # uEm070_00 slot 130's web line sound, GU's variant test: GU's variant-0 path for her (mid hooks, return 0)
     ('em070_01_line2', 0xF9F534),
     # the Apex monsters (variant 3 of their parents): the parent's variant in the variant byte after GU's setup stores it
-    # (monsters/apex/module/apex_alias.c; mid hook, returns 0)
+    # (monsters/4u/apex/module/apex_alias.c; mid hook, returns 0)
     ('apex_alias_setup', 0x6FB48),
     # Gravios' class picks its per-frame slots 123 / 124 by the full ID (5 / 4): Apex Gravios 0x305 takes Gravios' (MID_EXIT)
     ('apex_gravios_s123', 0xD317C4), ('apex_gravios_s124', 0xD317F4),
-    # Apex Deviljho's breath hits (monsters/apex/module/apex_shells.c; mid hooks, return 0): uEm043_00 0xe7cb10
+    # Apex Deviljho's breath hits (monsters/4u/apex/module/apex_shells.c; mid hooks, return 0): uEm043_00 0xe7cb10
     # (r2 = its Apex flag) and its line stepper 0xe771dc past the ground stores
     ('apex_breath_mouth', 0xE7CB30), ('apex_breath_line', 0xE77410),
     # Apex Rajang's boulder (apex_shells.c; entry hook, returns 0): uEm023_00 slot 129 starts 1/60 / 1/61 as 1/63 / 1/57
     ('apex_rajang_rock', 0xDE5384),
     # G-rank Crimson Fatalis (uEm013_00 variant 6): variant 1's branch where GU switches on 0 / 1 / 2 only
-    # (monsters/g_crimson_fatalis/module/em013_06_alias.c): slot 86's shell preload and slot 79's flags (MID_EXIT),
+    # (monsters/4u/g_crimson_fatalis/module/em013_06_alias.c): slot 86's shell preload and slot 79's flags (MID_EXIT),
     # four shot posts (register rewrites, one MID_EXIT)
     ('em013_06_preload', 0xD8E334), ('em013_06_flags', 0xD8E0F8), ('em013_06_shot_d', 0xD89840),
     ('em013_06_shot_a', 0xD831CC), ('em013_06_shot_b', 0xD851C4), ('em013_06_shot_c', 0xD89320),
@@ -480,9 +480,9 @@ HOOKS = [
     ('em013_06_spawn', 0xD808F0), ('em013_06_state', 0xD81A08), ('em013_06_frame', 0xD80EEC),
     ('em013_06_meat', 0xD815D0), ('em013_06_act7', 0xD8BC74), ('em013_06_dtor', 0xD807F0),
     ('em013_06_delete', 0xD80844),
-    ('seltas_ds_act', 0xFDC074),   # uEm076_00 slot 125: Desert Seltas (variant 1): his 4U entry and death (monsters/desert_seltas/module/seltas.c)
+    ('seltas_ds_act', 0xFDC074),   # uEm076_00 slot 125: Desert Seltas (variant 1): his 4U entry and death (monsters/4u/desert_seltas/module/seltas.c)
     ('seltas_dsq_react', 0xF9BE10),  # uEm069_00 category 10, which GU ends at once for a variant: her 4U reactions (seltas_react.c)
-    # their own 4U shots (monsters/desert_seltas/module/seltas_shots.c): GU's variant skips before a post (MID_EXIT: on to
+    # their own 4U shots (monsters/4u/desert_seltas/module/seltas_shots.c): GU's variant skips before a post (MID_EXIT: on to
     # the post) and the marks (the swap itself: module/shellswap.c, below)
     ('seltas_shot_a', 0xFD531C), ('seltas_shot_b', 0xFD6130), ('seltas_shot_c0', 0xFD7C78), ('seltas_shot_c', 0xFD7F30),
     ('seltas_shot_d', 0xFD8240), ('seltas_shot_e', 0xFD86E4), ('seltas_shot_q', 0xF987D0),
@@ -507,9 +507,9 @@ HOOKS = [
     ('seltas_dsq_call', 0xBE5EC), ('seltas_ds_stay', 0xFC768C), ('seltas_ds_popout', 0xFD4594),
     # her hold points (seltas_hold.c, 0.1.19): her action dispatcher and GU's twin of 4U 0x798fe0 in her 16/5
     ('seltas_dsq_hold', 0xF9C8B4), ('seltas_dsq_hold3', 0xF9BAF4),
-    ('berserk_act', 0xF662F8),     # uEm066_00 slot 125: Berserk Tetsucabra (variant 1) log (monsters/berserk_tetsucabra/module/berserk.c)
+    ('berserk_act', 0xF662F8),     # uEm066_00 slot 125: Berserk Tetsucabra (variant 1) log (monsters/4u/berserk_tetsucabra/module/berserk.c)
     ('berserk_cond', 0xF660BC),    # uEm066_00 slot 133, the AI condition switch: its 4U conditions 14 (tusk level) and 15 (is it
-                                   # Berserk Tetsucabra) (monsters/berserk_tetsucabra/module/berserk.c)
+                                   # Berserk Tetsucabra) (monsters/4u/berserk_tetsucabra/module/berserk.c)
     ('berserk_tusk_pick', 0xF615E0),  # uEm066_00's tusk attack choice: its 4U tusk hits 50 / 52 (berserk.c)
     ('berserk_tusk_swing1', 0xF61038), ('berserk_tusk_swing2', 0xF62840),  # the tusk swings: its hit 51 (berserk.c)
     ('berserk_tusk_g122', 0xF631FC), ('berserk_tusk_g121', 0xF632E4),  # 7/121 / 7/122 step 0: 4U's G-rank second hit 48 / 49 (berserk.c)
@@ -647,7 +647,7 @@ HOOKS = [
     ('wyb_form_near', 0x563350),   # cUIOFormItemWindow's neighbour slot call, the same (MID_EXIT)
 ]
 # weapon / sharpness table load exits (gear.c GEAR_HOOK wrappers, out/gear_hooks.inc), "name 0xSITE", written by
-# monsters/gogmazios/tools/gear_weapons_em089.py (gu_class finds and checks each class's site)
+# monsters/4u/gogmazios/tools/gear_weapons_em089.py (gu_class finds and checks each class's site)
 _GEAR_HOOKS = os.path.join(HERE, 'gear_hooks.txt')
 if os.path.exists(_GEAR_HOOKS):
     HOOKS += [(l.split()[0], int(l.split()[1], 16)) for l in open(_GEAR_HOOKS) if l.strip()]
@@ -877,7 +877,7 @@ def movw_imm(word, v):
 
 
 # Quest board manager L (loaded quests and star boards; a helper's trace 2026-11-22, C, notes of
-# monsters/g_crimson_fatalis/notes/plan.md 12): GU loads at most 864 quests in a hub (L+0x24, a heap array of
+# monsters/4u/g_crimson_fatalis/notes/plan.md 12): GU loads at most 864 quests in a hub (L+0x24, a heap array of
 # resource pointers, past it the loader stops silently) and puts at most 99 on a star board (18 boards of 99 u32 IDs
 # in one heap block at L+0x34, u16 counts; board_put returns silently past 99: G★4 held 98 with our quests). Both
 # raised for the ports' quests, every site of a bound together (a partial patch overruns the heap); the counts and
@@ -932,7 +932,7 @@ if 'GEAR_REFRESH_OFF' not in os.environ.get('GOG_DEFINES', '').split():
     HOOKS += [('net_new', 0x2259C4)]   # the net manager's vptr store: a vtable copy that sends from the Item Box (itembox.c)
 if 'NET_GEAR_LOG' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: gear packets in a lobby (itembox.c)
     HOOKS += [('net_gear_send', 0x227D68)]
-# the Battlequarters' fourth area (4U m19 area 2; maps/battlequarters/package.toml [stage_area3], stage_alias.c "More
+# the Battlequarters' fourth area (4U m19 area 2; maps/4u/battlequarters/package.toml [stage_area3], stage_alias.c "More
 # areas than the host"; always built since 2026-12-15, before the build switch BQ_AREA3): GU's area-count reads of the
 # stage loaders (SIS, relation, way points, points, collision, stage points) and the area-map GUI loader's record read
 # (0 for the new area)
@@ -1434,7 +1434,7 @@ def stage_alias_of(mp):
     which no area move flies out of or into (walk_areas: stage_alias.c stage_walk_c)"""
     st = paths.package_toml(mp).get('stage')
     if not st or not st.get('kinds'):
-        sys.exit('maps/%s/package.toml: [stage] needs kinds' % mp)
+        sys.exit('maps/<game>/%s/package.toml: [stage] needs kinds' % mp)
     assert all(48 <= k < 80 for k in st['kinds']) and all(0 <= a < 8 for a in st.get('hold_kobj_areas', [])), st
     assert (49 in st['kinds']) == bool(st.get('maprec')) and len(st.get('maprec', [])) <= PORT_STAGE_AREAS, st
     assert (55 in st['kinds']) == bool(st.get('wholemap_k')), st
@@ -1510,7 +1510,7 @@ def map_routes(mp):
         assert em_id(em) in port and gu in routes and (set(spec) == {'routes', 'monster_4u'} or (
             spec.get('own') and {'routes', 'monster_4u', 'own'} <= set(spec) <= {'routes', 'monster_4u', 'own',
                                                                                  'donor', 'sleep', 'eat', 'patrol'})), (
-            mp, em, spec)                           # own = true's opt-in keys: maps/sunken_hollow build_sunken_hollow.py
+            mp, em, spec)                           # own = true's opt-in keys: maps/4u/sunken_hollow build_sunken_hollow.py
         m = MONSTERS[port[em_id(em)]]               # PORT_OWN_KEYS (donor = the GU arc its copies come from)
         assert m['donor_index'] == pairs[em_id(spec.get('donor', gu))], (mp, em, 'its donor is not',
                                                                          spec.get('donor', gu))
@@ -1524,7 +1524,7 @@ def map_routes(mp):
 
 
 def stage_alias(m):
-    """[stage] of the map an entry with allocations.toml stage_alias requires (maps/<map>/package.toml, alloc.stage_map;
+    """[stage] of the map an entry with allocations.toml stage_alias requires (maps/<game>/<map>/package.toml, alloc.stage_map;
     module/stage_alias.c): kinds = arc path kinds
     redirected to the folder (49 mapUI, 54 map_com, 55 language map_com, 56 stage, 58 area), hold_kobj_areas = areas
     whose KowareObjs keep GU's quest-start command 0 from playing, maprec = the area map records [k, x, y] per area
@@ -1536,7 +1536,7 @@ def stage_alias(m):
         sys.exit(str(e))
     st = paths.package_toml(mp).get('stage')
     if not st or not st.get('kinds'):
-        sys.exit('%s: stage_alias needs [stage] kinds in maps/%s/package.toml' % (m['name'], mp))
+        sys.exit('%s: stage_alias needs [stage] kinds in maps/<game>/%s/package.toml' % (m['name'], mp))
     assert all(48 <= k < 80 for k in st['kinds']) and all(0 <= a < 8 for a in st.get('hold_kobj_areas', [])), st
     assert (49 in st['kinds']) == bool(st.get('maprec')) and len(st.get('maprec', [])) <= PORT_STAGE_AREAS, st
     assert (55 in st['kinds']) == bool(st.get('wholemap_k')), st
