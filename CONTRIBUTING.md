@@ -63,6 +63,7 @@ Everything comes from games you own. The tools check versions by SHA-256 (`tools
 | MHGU **v1.4 ExeFS** | `dump/gu_exefs/` | Ryujinx: right-click MHGU > Manage Title Updates > **1.4.0**, then right-click > Extract Data > **ExeFS**. |
 | MHGU **v1.4 RomFS** | `dump/gu_romfs/` | Ryujinx, with 1.4.0 still selected: right-click > Extract Data > **RomFS** (12 GB). |
 | *(optional)* 4U DLC extdata | `dump/extdata_4u/` | Your 3DS extdata. Only the event-quest builders use it. |
+| *(optional)* 3U DLC extdata | `dump/3u/extdata/` | Your 3DS extdata of MH3U (Checkpoint): `quest1`..`quest4` hold the downloaded event quests. |
 | *(optional for now)* MH3U **EUR**, decrypted `.3ds` | `dump/3u/base/` | GodMode9, as MH4U (3U never got an update). Needed once a 3U monster ships; until then `doctor.py` only warns. |
 
 Only the EUR 4U and 3U are supported: the tools read fixed code addresses of EUR 4U v1.1 and EUR 3U. Both MHGU
