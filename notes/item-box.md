@@ -145,6 +145,29 @@ writer of a count is a method capped at 99, GU's loader or the mod file's record
 - Page tabs / page number: not found statically (cUIOItemBox does not read the page count; G: a generic widget of
   the cursor class).
 
+## The full box everywhere
+
+Built in (module/build.py, after WORD_PATCHES; off with `FULL_ITEM_BOX_OFF` in GOG_DEFINES): every limited box opens
+the house's full box. C unless marked:
+
+- The interact handler 0x297f24 switches on the action kind (record +0x11) of the point the hunter stands at (0x5083f0,
+  the area's rAreaConnect list: 0x30-byte records, type byte +0x20). Type 8 -> kind 3: `0x55e854(ui, _, 0, 0, 0)`;
+  type 0xf -> kind 4: 0x28dfcc(pl, 0), 0x2831e0(pl, 2, 0x3ef, 0), then `0x55e854(ui, 1, 0, 0, 1)`, the mode from
+  `mov r1, #1` at 0x298298. The patch makes it 0; nothing else in case 4 changes.
+- The type-0xf points: one per village main area, v00..v07 area 0 (rAreaConnect file IDs `0xe427 + 3 x village +
+  area`, loaded at 0x506ce8); the type-8 points are in the a01 areas. v03a02 and v06a02 have neither.
+- 0x55e854 refuses both kinds the same way (0x1b844 != 0, or a box already open at ui+0x160).
+- Mode (uUIItemBox +0x3c): mode 0 shows the nine rows (eight while Provision Division is locked), mode 1 maps its
+  five rows to actions 0, 1, 2, 3, 8 (table 0x16502f4): Store, Take, Item Sets, Combine/Manage, Provision Division.
+  The four added: Change Appearance, Manage Equipment, Equipment Sets, Change Style/Arts. GU refuses all four (SE 3)
+  in mode 0 for a Prowler (player +0x13cc bit 2, set at creation for weapon type 15; 0x714180).
+- Mode 0 only, besides the rows: the notice flag 0x5aab8c / 0x5ab320 (set while a sub-screen is open, cleared when it
+  closes; 0x65ed60 holds kind-7 popups meanwhile), and each frame +0x146e = 0 on the hunters 0x259058 / 0x259124
+  return, as about ten other menus do (0x16031c, 0x2f6bd0, 0x4ad3b4, 0x4af658, ...).
+- Online (the maintainer, with the same patch as a cheat): it works; a partner sees changed gear only after a map
+  change.
+- MHGU Recomp: 0x297f24 runs interpreted (one function, on the interact press only).
+
 ## Conflicts with the mod
 
 - module/items.c item_box_sort (REPLACE 0x199ae4, then installed only with appended items): 2300 slots, the sorted

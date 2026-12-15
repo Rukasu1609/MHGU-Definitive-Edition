@@ -667,6 +667,13 @@ WORD_PATCHES = [
     # 0x20, so an Apex sees, hears and takes hits as any monster (GU never sets that bit: only frenzy.c's Apex)
     (0x7F29C, 0xE3A010FD, 0xE3A010DD),
 ]
+# The full Item Box everywhere (the maintainer's cheat, built in): the limited boxes (action point type 0xf, each
+# village's main area) open uUIItemBox in mode 1, five of the house box's nine rows (table 0x16502f4). The interact
+# handler 0x297f24's case 4 passes that mode to 0x55e854 from r1 (`str r1, [sp]`; its second argument is unused): 1 -> 0
+# gives the house's mode, the rest of case 4 stays GU's. GU's refusals still hold in that box (a Prowler's four
+# equipment rows, 0x714180). Online, a partner sees changed gear only after a map change (notes/item-box.md).
+if 'FULL_ITEM_BOX_OFF' not in os.environ.get('GOG_DEFINES', '').split():
+    WORD_PATCHES.append((0x298298, 0xE3A01001, 0xE3A01000))
 # monsterName entries appended past GU's 268 (tools/alloc.py NAME_GU_COUNT, portdata.name_section: a TXTA append): the
 # Notes detail page reads the list record's name entry (+0, a u32 GU fills with bytes 1..3 zero, C) as a byte, so an
 # appended entry would name another monster there. Its three reads (each right after 0x5b0cf4, the shown entry's
