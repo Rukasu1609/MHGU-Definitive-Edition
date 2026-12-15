@@ -1,0 +1,43 @@
+# Ash Kecha Wacha package: what the installer shows and installs, and the version written into its data file.
+name = "ash_kecha_wacha"
+kind = "monster"
+title = "Ash Kecha Wacha"
+class = "Fanged Beast"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
+version = "0.1.6"       # bump on every published change of this monster's files (data, assets or code); 0.1.6
+                        # (2026-12-14 night, not played): the ear / mask flame shows always (user's order; parts
+                        # states, tools/build_em065_01_arc.py ear_flame), body01 its own alpha-255 albedo (the black
+                        # saw-tooth shapes, textures() opaque); 0.1.5
+                        # (2026-12-14, not played): supply boxes as in 4U (quest4u.box_4u), hub quests no longer
+                        # take a GU box; 0.1.4
+                        # (2026-12-13, not played): its fur tufts are cut out by GU Kecha Wacha's 1024 mask on the
+                        # islands where Ash's 4U mask equals Kecha Wacha's (user: "black marks in the fur look
+                        # odd" = 4U's one-texel hair teeth as blocks); colours unchanged, albedo 1024 (tools/
+                        # build_em065_01_arc.py fur_mask_hd); log only: each shot handler once per action; 0.1.3
+                        # (2026-12-12, not played): area moves after user test 4 ("runs into an invisible wall"):
+                        # 4U's last route leg of the Kecha Wacha class is its leap 3/11, not a walk (C); it now
+                        # leaves from the step before it with GU's take-off (tools/leave4u.py JUMP_STEP_SCRIPTS,
+                        # core 5.1.0); items renumbered 3122..3126 (rebase on 5.0.0); log only: each shot
+                        # handler's first passes (the downward shots are still missing: not found); 0.1.2
+                        # (2026-12-11, not played): its sound bank and request after the GU waves they name in its
+                        # arc (GU's order, tools/snd4u2gu.py sound_order): the bank sat before 169 of its 175
+                        # waves, which GU's bank drops, so its roar and nearly every sound of it stayed silent
+                        # (user test 2026-12-11); 0.1.1
+                        # (2026-12-10 night, not played): its map-11 area_link (one kind-7 record) carries the full
+                        # 4U hops, not only the way to its sleep area: GU's move setup found no next area (from area
+                        # 3 to 8 among others), and after one such failure GU makes no area move for the monster any
+                        # more (the user's two tests without an area change; monsters/desert_seltas/tools/
+                        # routes_seltas.py area_link_file); 0.1.0
+                        # (2026-12-10, not played, no module code yet): the data side on core 4.2.0: GU Kecha Wacha's
+                        # class as variant 1 with its 4U model, tuning, AI table (4U's em-90 bodies), area data of
+                        # the Ancestral Steppe / Primal Forest, carves, items, gear, Notes and its four 4U quests
+                        # (1071, 11143, 11144, 11145); its shots, sound 206 and frenzy rows are module work
+                        # (notes/plan.md "Module work")
+requires_core = "5.1.0"    # oldest core module (exefs) that runs this version
+requires = ["frenzy"]      # 4U frenzies it in m01020 / m10817 / m10832 and m10804's intruders (Kecha Wacha, Rajang);
+                           # Najarala in m10832: module/frenzy.c rows (notes/plan.md "Module work")
+code = "em065_01"          # C prefix of its module code (hooks gated on GU variant 1)
+gu_class = "uEm065_00"     # GU's Kecha Wacha class runs it as variant 1 (module/build.py: registry DTI = donor's)
+
+[size]                     # quest-result size record (module/main.c size_data): 4U table 0xf32008 + 16 x em {f32 base
+                           # cm, mini, silver, gold}; em090 (= Kecha Wacha em020's: 886.1, 0.9, 1.09, 1.14; C)
+ash_kecha_wacha = [886.1, 0.9, 1.09, 1.14]
