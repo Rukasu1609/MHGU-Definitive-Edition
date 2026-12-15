@@ -1,0 +1,23 @@
+# Great Jaggi package: what the installer shows and installs, and the version written into its data file.
+name = "great_jaggi"
+kind = "monster"
+title = "Great Jaggi"
+class = "Bird Wyvern"      # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
+version = "0.4.0"          # 0.4.0 (2026-12-15, unreleased, not played): his 4U armor ADDED next to GU's Jaggi sets,
+                           # every name "(4U)": Jaggi + Jaggi S (Blademaster + Gunner) and the Jaggi Mask, 4U's
+                           # skills / resists / slots / rarity / recipes with his materials, GU's models
+                           # (tools/gear_em093.py, notes/armor.md). 0.3.0 (2026-12-15, unreleased, not played): his 4U intruder-only quests 236 (village 2,
+                           # Sunken Hollow, Seltas), 351 (village 3, Sunken Hollow), 845 (village 8, Dunes), 10137
+                           # (hub 1, Ancestral Steppe); his Sunken Hollow area files (maps/sunken_hollow [port_routes]
+                           # em093_00). 0.2.0 (2026-12-15, unreleased, not played): his own class em093 (4U uEm015, module/) runs
+                           # him: 4U's actions, the pack call, slots 48 / 54 / 61 / 66, conditions 2 / 5; area moves in
+                           # GU's ops with his own area-move kinds (section AATO) and his 4U own points (field 44); his
+                           # 4U battle theme (bgm 0x912). 0.1.0 (2026-12-14 night): IDs, package, data side on GU's
+                           # Great Maccao class (notes/plan.md)
+requires_core = "5.1.0"    # the core it is built and checked on (module/core.toml)
+requires = ["sunken_hollow"]   # 236 / 351 are on the Sunken Hollow (maps/sunken_hollow, allocations.toml stage_alias)
+code = "em093"             # C prefix of his module code: em093_register_class(), g_em093_dti (his own class uEm093_00)
+
+[size]                     # quest-result size record (module/main.c size_data): 4U table 0xf32008 + 16 x em {f32 base
+                           # cm, mini, silver, gold}; em015: 934.4, 0.9, 1.15, 1.23 (C)
+great_jaggi = [934.4, 0.9, 1.15, 1.23]
