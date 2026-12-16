@@ -529,3 +529,4 @@ seltas_alert, seltas_snd, seltas_dsq_act (hooks 0xF9C8B4 0xBCB9C 0x4E34AC 0x2F1C
 | 0.1.19 | add_const for every constant additive material; no alert write; +0x14 not copied; hold points; controller-only launch death / 6/3; reactions 30 / 31 / 187 from 4U; dttune +0xc8 end record |
 | 0.1.20 | HP rows of 11374 / 11373 (issue #49) |
 | 0.1.21 | 11373 spawn type 3, rounds 0, quest type 5 (issue #53) |
+| 0.1.28 | Nachtrag 5: Steppe 4 -> 2 / 7 / 8 / 9 walks own point 2 first (AR4W pre-points by the entry's own condition, tools/leave4u.py pre_points k / m); routing through tools/routes4u.routing_scripts (class constants, `35` ELSE) |

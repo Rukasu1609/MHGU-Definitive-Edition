@@ -3,7 +3,16 @@ name = "purple_gypceros"
 kind = "monster"
 title = "Purple Gypceros"
 class = "Bird Wyvern"      # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.1.2"       # bump on every published change of this monster's files (data, assets or code); 0.1.2
+version = "0.1.6"       # 0.1.6 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+                        # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
+                        # bump on every published change of this monster's files (data, assets or code); 0.1.5
+                        # (2026-12-16, PR 89 Nachtrag 6, not played): his landing keeps 4U's own points 0 1 (section
+                        # OP4U, they were dropped before, C); 0.1.4
+                        # (2026-12-16, PR 89 Nachtrag 5, not played): in the Primal Forest (map 13) area 3, which
+                        # he only passes, he goes on to 5 by 4U's `07 ELSE` (tools/routes4u.py routing_scripts
+                        # areas_of, C), no longer without a record; 0.1.3
+                        # (2026-12-15, PR 89 Nachtrag 4, not played): 4U's arrival g20 s0 as his landing kind 8
+                        # (AATO, module/area_kinds.c), reachability assert (tools/ai4u.py); 0.1.2
                         # (2026-12-14, not played): supply boxes as in 4U, village and hub (quest4u.box_4u); 0.1.1
                         # (2026-12-06, area moves): its data file carries 4U's own exit / entry points of his area
                         # moves (AR4U, tools/leave4u.py; core 4.1.0's module/area4u.c, older cores ignore it);

@@ -470,6 +470,87 @@ def ai_table(entry, img=None, rom=None, parent=None):
                          STAND_IN.get(entry))
 
 
+# Nachtrag 6 (2026-12-16): 4U's arrival g20 s0 of each Apex (its table is the base's; reduced to the Apex em and the
+# stages of its quests), C unless marked. The parent's g20 s0 is GU's `88 a0 00 00 a1 00` (asserted).
+#   - walkers (Zinogre, Gravios, Deviljho): g20 s0 = 4U's body after GU's walk-in ops (tools/ai4u.py arrival_g20;
+#     own points -> section OP4U, tools/leave4u.py OWN_POINTS_FOR). Zinogre stage 5: area x came-from own-point walks,
+#     2/33, weakened 2/30 else 2/82, `88`, g1 s89; Gravios stage 3: g1 s54 (posture 4 -> 6/1), area 5 from 2 -> own
+#     point 13 + 2/13, `88`; Deviljho stage 3: area 3 from 4 -> 4U's route walk `06 03 00`, `88`, tired-at-0x19 ->
+#     g1 s54 (-> s12: posture 4 -> 6/5; tired -> 13/0). GU emptied Deviljho's s54 (`ff`): written out as 4U's.
+#     Deviljho's `06 03 00`: GU's handler 0x8470c skips op 0x06; since PR 89 Nachtrag 10 module/route4u.c runs 4U's
+#     0x9411a8 for it (section RT4U, tools/route4u.py WALKS 'apex_deviljho': route 3 = own point 12, radius 600, his
+#     step script g2 s4 = 4U's, asserted; 4U's 10-pass / radius rule 0x954058, then back to after the `06`).
+#   - Diablos (a digger): 4U's body (posture 4 -> 6/45 7/15, `88`) is GU Diablos' own kind 5 (surfacing) script, as
+#     for Black Diablos (asserted; nothing to build).
+#   - Tigrex: 4U's `88`, g1 s48 = 3/2 (the landing), tired-at-0x14 -> g1 s0 (tired -> 13/0) are GU Tigrex' own kinds 8
+#     (s155 = 3/2, after the leap) and 17 (s157 = 13/0, op 0xa1's state 130): Capcom's conversion (C for the scripts,
+#     S that the triggers match; asserted), as for Tigerstripe Zamtrios.
+#   - Seregios (a flier): stage 17 flying `0c 01` -> area 5: own point 1, `58 00` case 5 else 3/33 3/20, `88`, 3/86;
+#     stage 13 flying -> `88`, 3/83: his kind 8 (landing; GU's s146 for leap types 0 / 1) = 4U's body without `88`
+#     (section AATO, as Azure Rathalos'), own point 1 -> OP4U.
+APEX_ARRIVAL = {'apex_zinogre': ('g20', [(5, 182)]), 'apex_gravios': ('g20', [(3, 13)]),
+                'apex_deviljho': ('g20', [(3, 13)]), 'apex_diablos': ('kind5', [(17, 5), (18, 248)]),
+                'apex_tigrex': ('gu', [(2, 254)]), 'apex_seregios': ('kind8', [(17, 5), (13, 250)])}
+APEX_KIND8 = {}
+
+
+def arrival(entry, sp, table, img, notes):
+    if entry not in APEX_ARRIVAL: return table
+    import ai4u
+    how, stages = APEX_ARRIVAL[entry]
+    lens = img[emc.LEN_TABLE:emc.LEN_TABLE + emc.LEN_COUNT]
+    ver, out = emc.parse(table)
+    u4 = [[emc.em_only(s, sp['e4a'], lens) for s in grp] for grp in emc.parse(ca_of(sp['e4a']))[1]]   # 23 groups
+    assert ai4u.hexes(out[20][0], lens) == ['88', 'a00000', 'a100', 'ff'], (entry, ai4u.hexes(out[20][0], lens))
+    view = lambda st: ai4u.stage_view(u4, st, lens)
+    label = entry.replace('_', ' ').title()
+    if how == 'g20':
+        out[20][0] = ai4u.arrival_g20(u4, lens, dict(stages), notes, 'g20 s0 (arrival)', ours=out,
+                                      allow={0x06} if entry == 'apex_deviljho' else ())
+        ai4u.check_own_points(out[20][0], lens, 'em%03d' % sp['e4a'], stages, label + ' arrival', notes,
+                              entry=entry)
+    elif how == 'kind5':
+        k5 = ai4u.aat_kinds(sp['parent'])
+        import routes_hm
+        pairs = routes_hm._MOVE[0]
+        rec = routes_hm._MOVE[1][12 + 44 * pairs[sp['gu_em']]:][:44]
+        for st, _ in stages:
+            assert ai4u.hexes(view(st)[20][0], lens) == ['0c00', '0c0104', '00062d', '00070f', '0c02', '0cff', '88',
+                                                         'ff'], (entry, st)
+        assert ai4u.hexes(out[1][rec[5]], lens) == ['00062d', '00070f', 'ff'], (entry, 'GU kind 5', k5)
+    elif how == 'gu':
+        for st, _ in stages:
+            v = view(st)
+            assert ai4u.hexes(v[20][0], lens) == ['88', '1430', '410014', '1400', '4102', '41ff', 'ff'], (
+                entry, ai4u.hexes(v[20][0], lens))
+            assert ai4u.hexes(v[1][48], lens) == ['000302', 'ff'] and ai4u.hexes(v[1][0], lens) == [
+                '7e0000', '000d00', '7e02', '7eff', 'ff'], (entry, 'g1 s48 / s0 on stage', st)
+        assert ai4u.hexes(out[1][155], lens) == ['000302', 'ff'] and ai4u.hexes(out[1][157], lens) == ['000d00', 'ff']
+        notes.append('arrival: 4U g20 s0 = GU Tigrex\' kinds 8 (s155 = 3/2) and 17 (s157 = 13/0) + GU\'s g20 s0')
+    elif how == 'kind8':
+        import routes_hm
+        ai4u.aat_kinds(sp['parent'])
+        pairs = routes_hm._MOVE[0]
+        rec = routes_hm._MOVE[1][12 + 44 * pairs[sp['gu_em']]:][:44]
+        assert rec[8] == 146 and ai4u.hexes(out[1][146], lens)[-1] == 'ff', (entry, rec[8])
+        out[1].append(ai4u.arrival_g20(u4, lens, dict(stages), notes, 'kind 8 (landing)', ours=out, evt=b'',
+                                       head=b''))
+        APEX_KIND8[entry] = len(out[1]) - 1
+        ai4u.check_own_points(out[1][-1], lens, 'em%03d' % sp['e4a'], [s for s in stages if s[0] != 13],
+                              label + ' arrival', notes, entry=entry)
+    # reach: every action 4U's arrival (g20 s0 and what it calls) can start on the map is started by our arrival (g20
+    # s0 and the area kinds GU's engine runs at the arrival, with what they call). The whole table is the parent's GU
+    # AI with 4U's Apex blocks (tools/apex_ai.py, notes/ai-review.md): 4U's base scripts and action numbers differ
+    # from GU's by design there, so a whole-table comparison lists those, not missing Apex moves
+    kinds = ai4u.aat_kinds(sp['parent']) + ([APEX_KIND8[entry]] if entry in APEX_KIND8 else [])
+    ai4u.check_reach(u4, out, lens, stages, kinds, APEX_GAP.get(entry, {}), notes, label=label + ' arrival',
+                     roots4=[(20, 0)], roots=[(20, 0)])
+    return emc.build(out, ver)
+
+
+APEX_GAP = {}             # per entry: its 4U arrival actions not reached (Nachtrag 6; the check asserts the lists)
+
+
 def ca_of(e4):
     """the 4U em's em_cmd (EMC) bytes"""
     d = [x for p, t, x in arc_4u(e4)[1] if t == T['EMC']]
@@ -588,6 +669,7 @@ def build(entry, img, rom, review):
     if entry in CODE_FX: ents = CODE_FX[entry](p4a, ents, pel, notes)
     # ---- AI, tuning
     table, rep = ai_table(entry, img, rom, par)
+    table = arrival(entry, sp, table, img, notes)
     review += apex_ai.report_lines(entry, rep) + actions_check(entry, rep, img)
     repl = {par.field(37): table}
     # ---- carves: the 4U Apex tables in the parent's hagi layout (tools/items_apex.py carves)
@@ -694,6 +776,9 @@ def build(entry, img, rom, review):
     for fid, p, t in new_files:
         sec.u32(phash(p), t)
     print('wrote', portdata.write_section(entry, sec))
+    if entry in APEX_KIND8:               # Nachtrag 6: his own landing kind 8 = 4U's arrival (module/area_kinds.c)
+        import ai4u
+        print('wrote', portdata.write_section(entry, ai4u.aato_section(a['em_id'], {8: APEX_KIND8[entry]})))
     print('%s: %d entries, %.1f MB -> %s; own file IDs %s' % (entry, len(ents), len(arc) / 1e6, dst,
           '0x%x..0x%x (%d)' % (base_id, base_id + len(new_files) - 1, len(new_files)) if new_files else 'none'))
     for n in notes: print(' ', n)

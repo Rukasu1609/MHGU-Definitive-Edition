@@ -8,7 +8,14 @@ main = "desert_seltas_queen"  # the entry the installer shows (name, icon; "with
                               # keeps him first (its order orders the appended quests)
 class = "Neopteron"        # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 0.1.24 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "0.1.27"      # bump on every published change of this package's files (data, assets or code); 0.1.27
+version = "0.1.30"      # 0.1.30 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds of Desert Seltas
+                        # and the Queen (emd word 7, section PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
+                        # bump on every published change of this package's files (data, assets or code); 0.1.29
+                        # (2026-12-16, PR 89 Nachtrag 6, not played): the Queen's routes whose first point 4U picks
+                        # by a condition (section AR4V, evaluated on the controlling machine, C); 0.1.28
+                        # (2026-12-16, PR 89 Nachtrag 5, not played): Desert Seltas on the Steppe walks to his own
+                        # point 2 before his route on 4 -> 2 / 7 / 8 / 9 (AR4W pre-points: the start traces of that
+                        # entry's own condition agree, tools/leave4u.py pre_points k / m, C); 0.1.27
                         # (2026-12-14, supply box as in 4U: village + hub boxes and delivery triggers from the 4U quest,
                         # quest4u.box_4u; no GU template box, no Map added, nothing moved); 0.1.26
                         # (2026-12-08, his area moves by digging as in 4U): Desert Seltas walks his 4U route on the

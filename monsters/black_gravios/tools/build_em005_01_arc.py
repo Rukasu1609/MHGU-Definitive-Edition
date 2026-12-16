@@ -69,7 +69,11 @@ OWN_LATE = [40, 41, 42, 43]      # own since 2026-12-06 (below), IDs after the s
 # em005_00's map-13 area_link lacks 4U em041's one-hop 5>9 (C), so his area files carry the Primal Forest (map 13) from
 # 4U em041's stage-3 data (tools/routes_native.py: hops, stay timers, routing; sleep 9 / eat 5 = 4U uEm038 vtable slot
 # 66 0x809914 on stage 3, C). GU's other maps untouched (the Volcanic Hollow's hops are all 4U's already, C).
-NATIVE_MAPS = [(3, [9], [5])]
+# Nachtrag 5 (2026-12-16): the Volcanic Hollow (GU map 12, 4U stage 15) from 4U em041's stage-15 data too; until then
+# GU Gravios' map-12 area_select (area 6 -> GU 8, 4U 7; area 7 -> GU 6, 4U 2; C, side-session analysis-D-areas.md).
+# Sleep 9 / eat 2 = uEm038 slot 66 on stage 15 (0x809998 -> 0x8099c4 `mov r1, #9` before the weakened move 0x93e0ac;
+# 0x8099f8 `moveq r1, #2` before the hunger move 0x942358, C)
+NATIVE_MAPS = [(3, [9], [5]), (15, [9], [2])]
 AREA_KINDS = {40: 'area_link', 41: 'area_eat', 42: 'map_info', 43: 'area_select'}
 DT_DIR = os.path.join(ROOT, 'dump/converted/em041')           # build.py step dt
 MODELS = (('em041', 'em005_01', 0), ('em041_tail', 'em005_01_tail', 1))    # 4U name, ours, manifest field
@@ -267,7 +271,28 @@ def cmdtbl(d4, gu, img, notes):
                      ['g%d s%d..s%d' % (gi, len(u4[gi]), len(g[gi]) - 1) for gi in range(21)
                       if gi not in EMC_GU_GROUPS and len(g[gi]) > len(u4[gi])]))
     notes.append('AI table: GU\'s appended selector g0 s22 calls our 4U versions of g1 %s' % sorted(loose))
+    # Nachtrag 6 (2026-12-16, C): g20 s0 = 4U's arrival after GU's walk-in ops (tools/ai4u.py arrival_g20). 4U em041
+    # stage 3: g1 s54 (posture `0c` case 4 -> 6/1), area 5 from 2 -> own point 13 + 2/13, `88`; stage 15: s54 per
+    # area, area 9: s54, `88`, `01 00 05 02 14` (setTarget kind 5 sub 2, GU's same op: S) + 2/0, `88`. GU's g20 s0
+    # was `88 a0 00 00 a1 00` (asserted)
+    import ai4u
+    assert ai4u.hexes(out[20][0], lens) == ['88', 'a00000', 'a100', 'ff'], ai4u.hexes(out[20][0], lens)
+    u41 = [[emc.em_only(s, 41, lens) for s in grp] for grp in u4]
+    out[20][0] = ai4u.arrival_g20(u41, lens, {3: 13, 15: 12}, notes, 'g20 s0 (arrival)', ours=out)
+    assert ai4u.own_points(out[20][0], lens) == [13], ai4u.own_points(out[20][0], lens)
+    ai4u.check_own_points(out[20][0], lens, 'em041', [(3, 13), (15, 12)], 'Black Gravios arrival', notes,
+                          entry='black_gravios')
+    ai4u.check_reach(u41, out, lens, [(3, 13), (15, 12)], ai4u.aat_kinds('em005_00'), GAP_4U, notes,
+                     label='Black Gravios')
     return emc.build(out, ver)
+
+
+# his 4U actions not reached by this table (Nachtrag 6; the check asserts the list): group 16 (notes/plan.md "Gaps
+# checked"; 4U's think starts it at 0x946074 when 0x94b848 holds, GU's never does). BUILT in the core (Nachtrag 9):
+# module/frenzy.c frenzy_think asks 4U's 0x94b848 where GU's think choice skipped it (0x82a9c), and the next pick
+# becomes the core's frenzy start (1, ACT_START) = g16 s0's actions (s_em038_first / _later), in his frenzy quests
+GAP_4U = {(1, 38): 'BUILT (core): 4U g16 s0, first frenzy start (frenzy.c frenzy_think + ACT_START, s_em038_first)',
+          (1, 41): 'BUILT (core): 4U g16 s0, later frenzy start (the same, s_em038_later)'}
 
 
 # Effects (notes/plan.md "His own AI and effects"). 4U em041.arc loads em040's MEF em040_0 (Gravios' records, ids

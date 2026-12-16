@@ -115,24 +115,11 @@ def _by_back(items):
 
 def routing(cmd, stage):
     """(where, {area: {back area (0xff = none, None = any other): [(weight, destination)]}}) of the stage's routing
-    script: the one with the most areas, the normal mode (`40 ELSE`) first"""
-    best = None
-    for gi, g in enumerate(emc.parse(cmd)[1]):
-        for si, s in enumerate(g):
-            for path, sub in _stage_blocks(tree(tokens(s)), stage, []):
-                areas = {}
-                for it in sub:
-                    if it[0] == 'BLOCK' and it[1] == 0x07:
-                        for lab, items in it[3]:
-                            if lab.startswith('CASE'):
-                                r = _by_back(items)
-                                if any(r.values()): areas[int(lab.split()[1])] = r
-                if not areas: continue
-                score = (any(o == 0x40 and l == 'ELSE' for o, l in path),
-                         not any(o == 0x40 and l != 'ELSE' for o, l in path), len(areas))
-                if best is None or score > best[0]:
-                    best = (score, 'g%d s%d' % (gi, si), areas)
-    return (best[1], best[2]) if best else (None, {})
+    script: the one with the most areas, the normal mode (`40 ELSE`) first. Read by tools/routes4u.py routing_scripts
+    (Nachtrag 5, 2026-12-16): the em number EM4U (op 0x46; the table is the Diablos class's, shared by em099 / em100 /
+    em101 / em119) and op 0x35 (HP low -> its ELSE, the normal moves) resolved; before, both were split evenly, which
+    flattened his area-4 came-from switch under the `35` (side-session analysis-D-areas.md)"""
+    return routes4u.routing_scripts(emc.parse(cmd)[1], stage, routes4u.class_const(EM4U))
 
 
 def _stage_list(d, word):

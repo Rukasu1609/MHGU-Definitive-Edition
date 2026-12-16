@@ -4,7 +4,17 @@ kind = "monster"
 title = "Black Gravios"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 1.0.7 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "1.0.11"      # bump on every published change of this monster's files (data, assets or code); 1.0.11
+version = "1.0.15"      # 1.0.15 (2026-12-16, PR 89 Nachtrag 9, not played): 4U's group 16 (his frenzy start
+                        # 1/38 / 1/41) started where 4U's think starts it (core 5.1.0 part 28, frenzy_think);
+                        # GAP_4U texts say so;
+                        # 1.0.14 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+                        # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
+                        # bump on every published change of this monster's files (data, assets or code); 1.0.13
+                        # (2026-12-16, PR 89 Nachtrag 6, not played): his arrival g20 s0 is 4U em041's, own point 13
+                        # from section OP4U (module/area4u.c area4u_point, C); 1.0.12
+                        # (2026-12-16, PR 89 Nachtrag 5, not played): the Volcanic Hollow (map 12) area records from
+                        # 4U em041's own stage 15 (NATIVE_MAPS: sleep 9 / eat 2 = uEm038 slot 66 0x8099c4 / 0x8099fc,
+                        # C), no longer GU's; 1.0.11
                         # (2026-12-14, supply box as in 4U: quest4u.box_4u writes +0x58..+0x63 always; his 8 quest
                         # arcs come out byte-identical); 1.0.10
                         # (2026-12-14, not played): every boss of his 8 quests faces 4U's spawn angle (the u16 at

@@ -4,7 +4,18 @@ kind = "monster"
 title = "Tigerstripe Zamtrios"
 class = "Amphibian"        # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 1.1.10 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "1.1.11"      # bump on every published change of this monster's files (data, assets or code); 1.1.11
+version = "1.1.14"      # bump on every published change of this monster's files (data, assets or code); 1.1.14
+                        # (2026-12-16, PR 89 Nachtrag 14, not played): his g0 s1 = 4U em092's (g1 s150, his idle
+                        # round) instead of GU's patrol, which has no Dunes route and left him standing at the
+                        # quest start; GU's patrol only first when weakened (GU's sleep start); 1.1.13
+                        # (2026-12-16, PR 89 Nachtrag 9, not played): 4U's group 16 (his frenzy start 1/69 /
+                        # 1/77) started where 4U's think starts it, with his class's able test (GU Zamtrios slot
+                        # 286 = 4U 0x75d108; core 5.1.0 part 28, frenzy_think); GAP_4U texts say so; 1.1.12
+                        # (2026-12-16, PR 89 Nachtrag 5, not played): as Shrouded Nerscylla's 11370 intruder on the
+                        # night Dunes he moves on 4U em092's stage 18 (maps/dunes_night [port_routes] em067_01: the
+                        # night's hops 5 -> 3 / 7 -> 3 over the larger area 3; sleep 3 / eat 4 = 0x75d294, C) and
+                        # his data file carries 4U's exit / entry points and spots there (tools/leave4u.py PORTS);
+                        # 1.1.11
                         # (2026-12-06, area moves): its Dunes (map 5) records from 4U em092's own stage-17 data instead
                         # of GU Diablos' (4U's one-hops incl. 5 -> 7, stay timers, routing; sleep 3 / eat 4;
                         # tools/routes_native.py), and its data file carries 4U's own exit / entry points of its area

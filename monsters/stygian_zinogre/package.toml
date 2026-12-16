@@ -4,7 +4,23 @@ kind = "monster"
 title = "Stygian Zinogre"
 class = "Fanged Beast"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 1.0.11 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "1.0.16"      # bump on every published change of this monster's files (data, assets or code); 1.0.16
+version = "1.0.21"      # 1.0.21 (2026-12-16, PR 89 update, not played): his unalerted patrol g0 s2 is 4U em048's
+                        # for em 49 (tools/build_em057_01_arc.py g0s2_4u): where 4U's word 7 has no route (Heaven's
+                        # Mount: all areas but 1 / 5 / 7) he walks 4U's g1 s61 random walk instead of standing still
+                        # (user report); weakened route walks `06` via module/route4u.c (section RT4U);
+                        # 1.0.20 (2026-12-16, PR 89 Nachtrag 9, not played): his sound-call getter hook
+                        # (em057_01_sndvar) asks Great Jaggi's em093_sndvar first (one hook per site; his own
+                        # answers unchanged); his frenzy start by 4U's think test (core 5.1.0 part 28);
+                        # 1.0.19 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+                        # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
+                        # bump on every published change of this monster's files (data, assets or code); 1.0.18
+                        # (2026-12-16, PR 89 Nachtrag 6, not played): his arrival g20 s0 is 4U em063's, own points
+                        # from section OP4U (module/area4u.c area4u_point; a point past 4U's list read as 4U reads
+                        # it, C); 1.0.17
+                        # (2026-12-16, PR 89 Nachtrag 5, not played): the Deserted Island (map 14) area records from
+                        # 4U em049's own stage 4 (NATIVE_MAPS: sleep 4 / eat 7 = uEm048 slot 66 0x858a60 / 0x858b30,
+                        # C), no longer GU's; weakened on Heaven's Mount from 5 he goes to 6 (AR4R, 4U's selector);
+                        # 1.0.16
                         # (2026-12-14, not played; issue #86): the charge hull's tips fade as in 4U (4U per-vertex
                         # alpha kept as GU vertex alpha, mod4u2gu vcolour_alpha; was: hard tips); his route legs walk
                         # straight where 4U's ray sees the next step (module/area4u.c STRAIGHT_LEGS, Stygian only,

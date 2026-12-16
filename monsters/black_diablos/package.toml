@@ -4,7 +4,15 @@ kind = "monster"
 title = "Black Diablos"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 0.2.9 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "0.2.12"       # bump on every published change of this monster's files (data, assets or code); 0.2.12
+version = "0.2.15"       # 0.2.15 (2026-12-16, PR 89 Nachtrag 9, not played): 4U's group 16 (his frenzy start
+                         # 1/20 / 1/23) started where 4U's think starts it (core 5.1.0 part 28, frenzy_think);
+                         # BD_GAP_4U texts say so;
+                         # 0.2.14 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+                         # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
+                         # bump on every published change of this monster's files (data, assets or code); 0.2.13
+                        # (2026-12-16, PR 89 Nachtrag 5, not played): his Dunes routing with 4U em100's class
+                        # constants and em number (tools/routes4u.py class_const / resolve): area 4's next areas
+                        # are 4U's; 0.2.12
                         # (2026-12-14, not played): supply boxes as in 4U (quest4u.box_4u), no GU hub box; night
                         # Dunes drinks unchanged; 0.2.11
                         # (2026-12-14, not played): 11378's Brute Tigrex intruder as in 4U m10921 (weight 30 of 40 /

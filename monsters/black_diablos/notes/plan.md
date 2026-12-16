@@ -255,3 +255,5 @@ hold Hot Drinks, so it swaps 0 slots; 11379 (GU's day Dunes) keeps 4U m10926's C
 - Name: monsterName's last dummy (222) is his; Blue Yian Kut-Ku proposes entry 249 (empty).
 - m10921's Brute Tigrex intruder: in since 0.2.11 as Brute Tigrex's guest (above; until then left out, Rathian 57 /
   Diablos 43).
+- 0.2.13 (Nachtrag 5, 2026-12-16, not played): routing reads 4U em100's class constants and em number (op 0x46) and
+  takes `35` (HP low) as ELSE with the came-from switch kept (tools/routes4u.py resolve, C): area 4 of the Dunes is 4U's.

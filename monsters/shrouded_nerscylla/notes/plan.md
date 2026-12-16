@@ -212,3 +212,14 @@ without it to thunder. Body volumes are GU's file.
 - Spawn positions on GU's Dunes: 4U's floats, area 7 (2650, -275, 597), area 4 (-74, 119, 1743): the geometry is
   inferred to be equal (Monoblos' quests stand on it); no wrong spawn seen in the tests so far.
 - Logs: prefix `snport:` (per-unit diag lines).
+
+## Nachtrag 5 (0.1.23, 2026-12-16, not played)
+Routing through tools/routes4u.routing_scripts with class_const('em096') (C): Dunes area 4 from 10 -> 5, from 5 -> 10,
+else 5 95 / 10 5, as 4U's came-from switch.
+
+## Nachtrag 6 (0.1.24, 2026-12-16, not played)
+Arrival: g20 s0 = GU's walk-in ops, then 4U em096's g20 body (call s21 kept). Corrected in Nachtrag 10 (0.1.27, C):
+the own points 1 4 5 7 9 17 of g1 s44 are only in its stage-2 / stage-3 cases (Sunken Hollow, Primal Forest); her
+Dunes case (stages 17 / 18) is `14 15` alone, so her data file carries no OP4U (tools/leave4u.py OWN_POINTS_FOR, which
+had her by mistake: her arc build failed in ai4u.check_own_points from Nachtrag 6 to 10). Reach assert; 1/31, 1/40 only from think group 16 (GU never starts it): BUILT in the core
+(Nachtrag 9, 0.1.26, not played: module/frenzy.c frenzy_think, 4U's 0x94b848 at GU's think choice 0x82a9c).

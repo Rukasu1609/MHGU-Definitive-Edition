@@ -363,3 +363,16 @@ GU quests:
 4. MEF 2061 / 2062 (frame 100 of motion 0x232) never reached the PSL gate in one log while 2051 / 2052 did: not
    explained.
 5. The capture-quest kill: needs a capture-kill objlog line.
+
+## Nachtrag 5 (1.0.12, 2026-12-16, not played)
+Volcanic Hollow (map 12) area records from 4U em041 stage 15 (build_em005_01_arc.py NATIVE_MAPS (15, [9], [2]):
+uEm038 slot 66 0x809914, stage 15 sleep 0x8099c4 `mov r1, #9`, eat 0x8099fc `moveq r1, #2`, C; the stage-list test at
+0x809930 read as covering 15: S). Before: GU's records of the map.
+
+## Nachtrag 6 (1.0.13, 2026-12-16, not played)
+Arrival: g20 s0 = GU's walk-in ops `a0 00 00 a1 00` (G: an AR4U arrival does not arm them otherwise), then 4U em041's
+g20 body with its `88`s (stages 3 -> 13, 15 -> 12; call s54 kept, tools/ai4u.py arrival_g20). Own point 13 -> 13 |
+0x80, answered by module/area4u.c area4u_point from section OP4U (4U's emd word 18 read as 0x689f7c reads it, C).
+Reach assert; 1/38, 1/41 only from think group 16, which GU never starts: BUILT in the core (Nachtrag 9, 1.0.15,
+not played): module/frenzy.c frenzy_think asks 4U's 0x94b848 at GU's think choice 0x82a9c, the next pick becomes the
+frenzy start (1, ACT_START) = g16 s0's actions.

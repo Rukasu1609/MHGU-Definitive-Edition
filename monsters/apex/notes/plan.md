@@ -230,3 +230,20 @@ maps/battlequarters/notes/README.md "The monsters' moves 2 <-> 3". Built, not pl
 The Lv2 look and the Apex effects 4027 / 4028 / 4030 (visual); the alias (each class runs its parent's code: Diablos,
 Gravios, Tidal first); the grafted AI (an Apex picks its Apex attacks only while Apex); HP; that GU's own monster of
 the same species beside an Apex still looks and acts as GU's (own paths).
+
+## Nachtrag 5 (0.0.11, 2026-12-16, not played)
+- Apex Diablos: Dunes routing with the class constants (tools/routes4u.py class_const / resolve, C).
+- Apex Zinogre: weakened on Heaven's Mount from 5 -> 6 (AR4R, tools/leave4u.py dests; C for the script, S that the
+  weakened move runs the selector).
+- Apex Seregios: Everwood sleep spot from the stage-13 run (tools/spots4u.py spots13: area 2, piece 12 route 3, own
+  point 5, S for the yaw); no 4U eating walk on stage 13 (C, every category searched): GU's spot, named.
+
+## Nachtrag 6 (0.0.12, 2026-12-16, not played)
+- Arrival (build_apex_arc.py arrival, APEX_ARRIVAL): Apex Zinogre / Gravios / Deviljho g20 s0 = GU's walk-in ops
+  then 4U's g20 body (own points from section OP4U for Zinogre and Gravios; Deviljho's stage 3 and the Arena name
+  none). Apex Seregios: section AATO kind 8 = 4U's arrival (own point 1). Apex Diablos (kind 5 6/45 7/15) and Apex
+  Tigrex (kind 8 s155, kind 17 s157) already carry 4U's arrival in Capcom's conversion: asserted (C for the scripts,
+  S that the triggers are the same).
+- OPEN: Apex Deviljho's stage-3 arrival from area 4 into 3 runs 4U's route walk `06 03 00` (handler 0x9411a8:
+  setTarget kind 8, then per route step the group-2 script the step names, C); GU has no such op (no-op 0x8470c), so
+  it stays a no-op there until an op-06 emulation is built.

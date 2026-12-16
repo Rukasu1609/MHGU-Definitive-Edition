@@ -92,6 +92,8 @@ void mbmv_8d7f08(void *self, const uint8_t *p);    /* em007_01_mv_a.c: charge ru
 void mbmv_8d8518(void *self, const uint8_t *p);    /* em007_01_mv_a.c: fast charge run 2/10 */
 void mbmv_1_1(void *self, const uint8_t *p);       /* em007_01_mv_e.c: idle loop 1/1 (sub 0x8ddf24 inline) */
 void mbmv_1_motion(void *self, const uint8_t *p);  /* em007_01_mv_e.c: one motion 1/4 19 35 (sub 0x8ddf24 inline) */
+void mbmv_8d9e8c(void *self, const uint8_t *p);    /* em007_01_mv_e.c: sleep 1/7, then 1/9 */
+void mbmv_8da034(void *self, const uint8_t *p);    /* em007_01_mv_e.c: waking up 1/9, then 1/10 */
 void mbmv_8dabd8(void *self, const uint8_t *p);    /* em007_01_mv_f.c: double horn swing 7/2 7/19 */
 void mbmv_8dbf80(void *self, const uint8_t *p);    /* em007_01_mv_f.c: half-turn horn swing 7/31 7/32 */
 void mbmv_7_1(void *self, const uint8_t *p);       /* em007_01_mv_f.c: horn swing 7/1 (sub 0x8db020 inline) */
@@ -174,6 +176,8 @@ static const struct move s_moves[] = {
     MV(7, 4, mbmv_8db998, 0, 4, 0, 0, 0x8db998),
     MV(7, 21, mbmv_8db998, 1, 21, 24, 0, 0x8db998),
     MV(1, 10, mbmv_1_motion, 0x10, 10, 0x03, 0, 0x8da0f4), /* motion 0x310 */
+    MV(1, 7, mbmv_8d9e8c, 0, 0, 0, 0, 0x8d9e8c),          /* the sleep (PR 89 Nachtrag 10) */
+    MV(1, 9, mbmv_8da034, 0, 0, 0, 0, 0x8da034),          /* waking up */
     MV(2, 12, mbmv_8d89d0, 0, 2, 0, 0, 0x8d89d0),
     MV(2, 14, mbmv_8d89d0, 1, 2, 0, 0, 0x8d89d0),
     MV(2, 18, mbmv_8d89d0, 2, 2, 0, 0, 0x8d89d0),

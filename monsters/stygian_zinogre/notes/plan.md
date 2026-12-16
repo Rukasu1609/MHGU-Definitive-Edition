@@ -338,3 +338,25 @@ C = read in code / data, S = strong, G = guess.
    models, sounds), skills and decorations.
 7. Heaven's Mount: stage alias of a GU field, then its three quests.
 8. Release (by the maintainer).
+
+## Nachtrag 5 (1.0.17, 2026-12-16, not played)
+- Deserted Island (map 14 = 4U stage 4): area records from em049's own stage 4 (build_em057_01_arc.py NATIVE_MAPS
+  (4, [4], [7]): uEm048 slot 66 0x8589c8, stage 4 sleep 0x858a60 `moveq r1, #4`, eat 0x858ad0 -> 0x858b30 `mov r1, #7`, C).
+  Before: GU's Zinogre records there.
+- Heaven's Mount: weakened from 5 -> 6 (AR4R, tools/leave4u.py dests), then on to his sleep area 7.
+
+## Nachtrag 6 (1.0.18, 2026-12-16, not played)
+- Arrival: g20 s0 = GU's walk-in ops, then 4U em063's g20 body (stages 4 -> 14, 5 -> 182, 15 -> 12; call s89 kept),
+  own points from section OP4U (module/area4u.c area4u_point, C). Stage 15 area 1 names point 13 of an 11-point list:
+  4U reads the bytes after it (no count test, 0x689f7c, C); OP4U holds those bytes (routes4u.emd_points_4u).
+- OPEN: 2/1 and 0/255 only from 4U's patrol g1 s61 (via g0 s2, GU's patrol here), 2/78 only from 4U's area script
+  s88 (GU's here).
+
+## PR 89 update (1.0.21, 2026-12-16, not played)
+- User report: on Heaven's Mount he stood still at the quest start. Cause (C): his g0 s2 was GU's `4e 96 97`; his
+  PT4U place (Nachtrag 8) has 4U routes on Heaven's Mount only in areas 1 / 5 / 7, so elsewhere op 0x96 was 4U's "no
+  route" and the think ended with nothing.
+- Built: g0 s2 = 4U em048 g0 s2 for em 49 (build_em057_01_arc.py g0s2_4u, tools/ai4u.patrol_4u keep_routes): the
+  route patrol where word 7 has a route, `41 00 14` -> g1 s62, weakened `35` own point + `06 n 00` (module/route4u.c,
+  tools/route4u.py WALKS) then 1/14, else g1 s61 (his random walk). 2/1 and 0/255 are reached now (GAP_4U shorter).
+- Core part 34 (module/patrol4u.c) also runs GU's patrol in any area without a 4U route, for every monster.

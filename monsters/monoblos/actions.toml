@@ -6,6 +6,7 @@ em = 0x107
 entry = "monoblos"
 actions = [
   { cat = 0, num = 0, name = "", needs = "" },
+  { cat = 0, num = 1, name = "", needs = "" },
   { cat = 0, num = 2, name = "", needs = "" },
   { cat = 0, num = 3, name = "", needs = "" },
   { cat = 0, num = 10, name = "", needs = "" },
@@ -21,6 +22,7 @@ actions = [
   { cat = 1, num = 209, name = "", needs = "" },
   { cat = 1, num = 212, name = "", needs = "" },
   { cat = 1, num = 214, name = "", needs = "" },
+  { cat = 1, num = 215, name = "", needs = "" },
   { cat = 1, num = 218, name = "", needs = "" },
   { cat = 1, num = 228, name = "", needs = "" },
   { cat = 1, num = 229, name = "", needs = "" },

@@ -4,7 +4,18 @@ title = "Tidal Najarala"
 class = "Snake Wyvern"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 0.2.17: her water jet also in the Apex numbers 7/68-75 (em068_01_jet.c), so Apex Tidal shoots it
 # 0.2.16 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "0.2.20"      # bump on every published change of this monster's files (data, assets or code); 0.2.20
+version = "0.2.24"      # 0.2.24 (2026-12-16, PR 89 Nachtrag 10, not played): she walks out of an area with 4U's
+                        # walk (area kind 1 = 4U g1 s16's pass: s33, s41 = 2/45 2/46 2/5; section AATO), not GU's
+                        # 2/2 / 2/4; 4U's exit points stay (AR4U)
+                        # 0.2.23 (2026-12-16, PR 89 Nachtrag 9, not played): GAP_4U texts: 4U's groups 16 / 21
+                        # do not run in her quests in 4U either (spawn state 0; Apex Tidal 0x344's g21 = the
+                        # core's Apex action, started by 4U's think test, core 5.1.0 part 28);
+                        # 0.2.22 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+                        # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
+                        # bump on every published change of this monster's files (data, assets or code); 0.2.21
+                        # (2026-12-16, PR 89 Nachtrag 6, not played): her arrival g20 s0 is 4U em093's (GU's walk-in
+                        # ops first, tools/ai4u.py arrival_g20, C); routes whose first point 4U picks by a condition
+                        # (section AR4V, controlling machine, C); 0.2.20
                         # (2026-12-14 night, not played): the water jet's flight effect handle is polled every frame
                         # before GU's base move and dropped once dead (it was never polled): no freed effect is stopped
                         # (Oroshi Kirin's 0x32a400 crash, the same held-handle bug); 0.2.19

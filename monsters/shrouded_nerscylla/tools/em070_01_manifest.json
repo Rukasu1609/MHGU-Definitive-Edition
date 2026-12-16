@@ -488,6 +488,9 @@
   "motions bank 4: GU's tracks in 16 slots, her event blocks kept; 0 slots stay 4U's; file 220968 B -> 263744 B",
   "motions bank 4: her 4U list + GU's animations in the slots she lacks [7, 8]",
   "AI table: 4U em027_cmd for em 96; GU's [(0, 0), (0, 1), (0, 12), (0, 17), (1, 83), (1, 84), (20, 0)]; GU's group [16]; GU extra entries appended (['g0 s24..s24', 'g1 s107..s126']); 112 scripts equal to GU's, her own bodies in [(0, 2), (0, 3), (0, 6), (0, 18), (0, 19), (0, 20), (0, 21), (0, 22), (0, 23), (1, 7), (1, 44), (1, 53), (1, 65), (1, 68), (1, 75), (1, 76), (1, 78), (1, 80), (1, 81), (1, 82), (1, 85), (1, 86), (1, 89), (1, 90), (1, 94), (1, 95), (1, 98), (1, 99), (1, 100), (1, 101), (1, 102), (1, 103), (1, 104), (1, 105), (1, 106), (4, 0), (12, 0), (13, 0)]",
+  "g20 s0 (arrival): 4U's arrival g20 s0 in GU's language (tools/ai4u.py arrival_g20, Nachtrag 6): head `a0 00 00 a1 00`, calls kept [21], others written out, `88` -> `88`, own points [1, 4, 5, 7, 9, 17] as n | 0x80 (OP4U), dropped none, 209 bytes",
+  "Shrouded Nerscylla, reachability on 4U stage 17 / GU stage 5: every 4U action reached but 1/31 (BUILT (core): 4U g16 s0, first frenzy start (frenzy.c frenzy_think + ACT_START, s_em027_first)), 1/40 (BUILT (core): 4U g16 s0, later frenzy start (the same, s_em027_later)); GU-only reached: [(3, 12), (6, 0), (6, 2)]",
+  "Shrouded Nerscylla, reachability on 4U stage 18 / GU stage 5: every 4U action reached but 1/31 (BUILT (core): 4U g16 s0, first frenzy start (frenzy.c frenzy_think + ACT_START, s_em027_first)), 1/40 (BUILT (core): 4U g16 s0, later frenzy start (the same, s_em027_later)); GU-only reached: [(3, 12), (6, 0), (6, 2)]",
   "effect area colour: Dunes soil median (211, 165, 117, 255) (11 areas)",
   "effects: 5 records on her ground [50, 500, 501, 503, 504] (world posts, module/em070_01_fx.c), 3 records end with their event range",
   "effects bank 0: GU's common effects in 11 motions; GU's forest debris not taken (slot, id): [(6, 151)]",
@@ -528,7 +531,7 @@
   "area_link map 5: kinds 1, 2 = her 4U hops over the links {4: [5, 10], 5: [4], 7: [10], 10: [4, 7]}; kind 4 = her way to area 5: {4: [4, 5], 5: [5], 7: [7, 10, 4, 5], 10: [10, 4, 5]}",
   "area_eat map 5: GU Nerscylla's eating row (of 2)",
   "map_info block 5: areas [4, 5, 7, 10], eat [4], sleep [5], stay timers her 4U (s) {4: (120, 120, 240), 5: (120, 120, 300), 7: (120, 120, 360), 10: (30, 30, 60)}",
-  "area_select map 5 from her 4U routing (g0 s12), sleep [5]: {4: [(0, 255, [(5, 82), (10, 18)])], 5: [(0, 255, [(4, 100)])], 7: [(4, 255, [(10, 100)]), (0, 255, [(10, 100)])], 10: [(2, 7, [(4, 100)]), (2, 4, [(7, 100)]), (0, 255, [(4, 20), (7, 80)])]}",
+  "area_select map 5 from her 4U routing (g0 s12), sleep [5]: {4: [(2, 10, [(5, 100)]), (2, 5, [(10, 100)]), (0, 255, [(5, 95), (10, 5)])], 5: [(2, 10, [(4, 100)]), (0, 255, [(4, 100)])], 7: [(4, 255, [(10, 100)]), (0, 255, [(10, 100)])], 10: [(2, 7, [(4, 100)]), (2, 4, [(7, 100)]), (0, 255, [(4, 20), (7, 80)])]}",
   "shared from em070_00: 576 files kept, 33 dropped (replaced or its model)",
   "effects: GU Diablos' records () in her PEL u (GU em007_00) + 1401 (1400 placed once), 0 files added: []",
   "effects: 48 files moved before her PEL u"

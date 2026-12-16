@@ -41,6 +41,18 @@ OP_STAGE, OP_AREA, OP_CALL, OP_COND = 0x2a, 0x07, 0x14, 0x6f
 OP_WEAK, OP_TIRED, OP_EAT, OP_FLAG, OP_GOTO = 0x35, 0x41, 0x67, 0x76, 0x20
 COND_SEX = 9
 STAGES = {2: 254, 5: 182, 17: 5, 15: 12}            # 4U stage -> GU number in this table (docstring)
+EM_PINK, DONOR_INDEX, KIND8_GU = 3, 0, 190            # 4U em 3; GU Rathian's area record 0; its kind 8 (Nachtrag 4)
+ARRIVAL = {}
+EM_AZURE, DONOR_AZURE = 4, 3                          # 4U em 4; GU Rathalos' area record 3 (Nachtrag 6)
+STAGES_AZURE = {5: 182, 15: 12}                       # his quests: Heaven's Mount (4U 5), Volcanic Hollow (4U 15)
+GAP_4U = {   # 4U em-3 actions on her maps not started by a reachable script here (Nachtrag 4), C unless marked
+    (1, 12): 'g1 s74 `24 -> 1/12 else 1/11`, then 4U\'s route walk (op 0x06) to an own point: 4U\'s no-target '
+             'think g1 s15 (the tired eating walk, condition 9 case 0) -> g1 s74; this table runs GU\'s patrol body '
+             'there (GU\'s patrol start walks to the eating spot itself). GU\'s Rath class has no 1/11 / 1/12: both '
+             'fall to its default bc8b0 (C, the module text), so starting them would play nothing of 4U\'s: a class '
+             'action port, not built',
+    (1, 11): 'the same (g1 s74)'}
+GAP_AZURE = dict(GAP_4U)   # his 4U actions not reached here (Nachtrag 6): the same class script g1 s74 (C, the check)
 TAKE = {0: (2, 5, 17), 'else': (5, 15)}             # condition-9 arm -> the 4U stages of the two ports' quests
 PATROL_4U = [bytes.fromhex(x) for x in ('4e00', '4e02', '360000', '4eff', '4d00')]
 PATROL_GU = [bytes.fromhex(x) for x in ('4e00', '4e02', '960000', '4eff', '9700')]
@@ -199,4 +211,32 @@ def cmdtbl(gu, tbl_4u, lens, notes, path):
                  '(patrol, sleep and eating walks as GU\'s patrol body; the flag block 3/57 and g0 s28 as 4U), GU\'s '
                  'patrol body for every other stage; %d -> %d bytes; every other script GU\'s (tools/ai_em001_01.py)'
                  % (path, len(old), len(s1)))
+    # PR 89 Nachtrag 4 (2026-12-15, "bau alles wie in MH4U"), C unless marked: 4U's arrival g20 s0 (flying: on stage
+    # 17 / 18 area 5 g1 s102, then the landing 3/86, on stage 15 area 2 3/95) as her area kind 8 (GU's s190 `14 1e`,
+    # the landing of leap types 0 / 1), appended to group 1 (section AATO, module/area_kinds.c); then every 4U action
+    # of her maps reached but GAP_4U (Oroshi Kirin's rule, tools/ai4u.py)
+    import ai4u
+    if path.endswith('em001_01_cmdtbl'):
+        assert ai4u.hexes(back[1][KIND8_GU], lens) == ['141e', 'ff'], 'GU Rathian kind 8 changed'
+        u3 = [[emc.em_only(s, EM_PINK, lens) for s in grp] for grp in emc.parse(emc.to_gu(tbl_4u))[1]]
+        back[1].append(ai4u.arrival_4u(u3[20][0], lens, STAGES, notes, 'kind 8 (landing)'))
+        ARRIVAL.update(kind8=len(back[1]) - 1)
+        ai4u.check_reach(u3, back, lens, sorted(STAGES.items()), ai4u.aat_kinds(DONOR_INDEX) + [ARRIVAL['kind8']],
+                         GAP_4U, notes, label='Pink Rathian')
+        out = emc.build(back, ver)
+    # Nachtrag 6 (2026-12-16, C): Azure Rathalos the same way. His 4U g20 s0 (em 4): stage 5 `0c CASE 1 -> 88, 3/86`;
+    # stage 15 `0c CASE 1 -> 88, area 2 -> 3/95, else 3/86` (flying in: the landing). GU's Rathalos record (index 3)
+    # lands leap types 0 / 1 by kind 8 = g1 s190 `14 1e` (asserted); his own kind 8 = 4U's body (88 dropped), section
+    # AATO (monsters/azure_rathalos/tools/build_em002_01_arc.py).
+    elif path.endswith('em002_01_cmdtbl'):
+        assert ai4u.hexes(back[1][KIND8_GU], lens) == ['141e', 'ff'], 'GU Rathalos kind 8 changed'
+        import routes_hm
+        ai4u.aat_kinds(DONOR_AZURE)                    # loads routes_hm._MOVE
+        assert routes_hm._MOVE[1][12 + 44 * DONOR_AZURE + 8] == KIND8_GU, 'GU Rathalos record: kind 8 is not s190'
+        u4 = [[emc.em_only(s, EM_AZURE, lens) for s in grp] for grp in emc.parse(emc.to_gu(tbl_4u))[1]]
+        back[1].append(ai4u.arrival_4u(u4[20][0], lens, STAGES_AZURE, notes, 'kind 8 (landing)'))
+        ARRIVAL.update(kind8=len(back[1]) - 1)
+        ai4u.check_reach(u4, back, lens, sorted(STAGES_AZURE.items()),
+                         ai4u.aat_kinds(DONOR_AZURE) + [ARRIVAL['kind8']], GAP_AZURE, notes, label='Azure Rathalos')
+        out = emc.build(back, ver)
     return out

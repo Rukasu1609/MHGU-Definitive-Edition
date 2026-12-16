@@ -133,7 +133,11 @@ MAP_INFO_HEAD, MAP_INFO_BLOCK = 12, 86
 # eat 7 (uEm048 slot 66 0x8589c8 on stage 15: 0x858a78 mov 2, 0x858b30 mov 7, C). 4U's 7 -> 1 has no exit / entry
 # point of his group on GU's map (the hunters' drop); it is kept since core 4.1.0, which walks him to 4U's own exit
 # point and puts him at 4U's own entry point (AR4U in his data file, tools/leave4u.py, module/area4u.c)
-NATIVE_MAPS = [(15, [2], [7])]                 # [(4U stage, sleep, eat)]
+# Nachtrag 5 (2026-12-16): the Frozen Seaway (GU map 14, 4U stage 4) from 4U em049's stage-4 data too; until then GU
+# Zinogre's map-14 records (area 3 from 6: GU 9 60 / 6 40, 4U 4; area 6 entered from nowhere: GU 3 40 / 5 60, 4U 3; C,
+# side-session analysis-D-areas.md). Sleep 4 / eat 7 = uEm048 slot 66 on stage 4 (0x858a60 `moveq r1, #4` before the
+# weakened move 0x93e0ac; 0x858ad0 -> 0x858b30 `mov r1, #7` before the hunger move 0x942358, C)
+NATIVE_MAPS = [(15, [2], [7]), (4, [4], [7])]  # [(4U stage, sleep, eat)]
 # Heaven's Mount (his quests m10607 m10930 m11010, each spawning him in area 6) runs on GU map 24 = the alias of the
 # Ruined Pinnacle with 4U m05's geometry and area numbers (maps/heavens_mount). Zinogre's own map-24 records are the
 # Ruined Pinnacle's: he roamed every hunter exit (into area 6 from the south, where his straight walk to the next exit
@@ -867,7 +871,56 @@ def cmdtbl(d4, gu, img, notes):
                  'entries appended (groups %s); GU extras call 4U-differing scripts %s' % (
                      kept, sorted(EMC_GU_AREA), [(gi, len(u4[gi]), len(g[gi])) for gi in range(21)
                                                  if len(g[gi]) > len(u4[gi])], differs))
+    out[0][2] = g0s2_4u(u4, out, lens, notes)
+    arrival(u4, out, lens, notes)
     return emc.build(out, ver)
+
+
+# Nachtrag 6 (2026-12-16, C): g20 s0 = 4U em049's arrival after GU's walk-in ops (tools/ai4u.py arrival_g20): per
+# stage (4U 4 / 5 / 15) an op-0x2a switch (GU's numbers 14 / 182 / 12) of `07` area x `22` came-from cases, each an
+# own-point target (`01 00 05 08 n` -> n | 0x80, section OP4U), then 2/33, weakened `35` -> 2/30 else 2/82, `88`, g1
+# s89 (tired-at-0x14 `41 14` -> `7e 00` -> 13/1). GU's g20 s0 was `88 a0 00 00 a1 00` (asserted). Every 4U action of
+# his maps reached by a script of ours (Oroshi Kirin's rule), but GAP_4U
+STAGES = [(4, 14), (5, 182), (15, 12)]
+# not reached, none an arrival action, OPEN (C): see GAP_4U. (Until PR 89's update 4U's g1 s61, the random walk, was
+# listed here too: since g0s2_4u below it is reached.)
+GAP_4U = {(2, 78): 'OPEN: 4U g1 s59 `05 00 -> 2/78, 3/4` (a leave, stage 15), called only by 4U\'s area script g1 '
+                   's88, which this table takes from GU (EMC_GU_AREA; GU\'s s59 is the same bytes, no GU script '
+                   'calls it)'}
+
+
+# PR 89 update (2026-12-16, the user: "Stygian Zinogre bleibt auf dem Himmelsberg am Anfang stehen"; C unless marked):
+# his g0 s2 (the unalerted think's patrol, `20 02` of g0 s0) was GU em057_00's `4e 96 97` (GU's engine patrol).
+# Since Nachtrag 8 his places carry PT4U (tools/patrol4u.py): 4U's word 7 has routes on Heaven's Mount (4U stage 5)
+# only in areas 1, 5 and 7, so in every other area op 0x96 is 4U's "no route" and the think ended with nothing: he
+# stood (the same cause as Tigerstripe's / White Monoblos' g0 s1, Nachtrag 14). 4U em048 g0 s2 for em 49 (C):
+# per stage (`2a`) and area (`07`): the route patrol `4e 36 4d` where word 7 has a route, `41 00 14` -> g1 s62, the
+# weakened walk (`35`: own point 10..13, `06 n 00`, then 1/14; to his sleep spot: S), else `14 3d` = g1 s61, his random
+# walk between near points (2/1, 2/0, 0/255). Built: 4U's script (tools/ai4u.patrol_4u, keep_routes: the `06` walks
+# run in module/route4u.c, tools/route4u.py WALKS 'stygian_zinogre'); the stage cases 3 / 13 / 16 dropped (not his
+# maps). GU's g0 s2 is the same patrol op sequence 4U uses where a route exists, so nothing else changes there.
+def g0s2_4u(u4, out, lens, notes):
+    import ai4u
+    s = emc.em_only(u4[0][2], 49, lens)
+    assert ai4u.hexes(out[0][2], lens) == ai4u.PATROL_GU + ['ff'], 'GU\'s g0 s2 is no longer its engine patrol'
+    b = ai4u.patrol_4u(s, lens, dict(STAGES), notes, out[1], what='g0 s2 (4U, PR 89 update)', keep_routes=True)
+    ops = {t[0] for t in emc.tokens(b, lens)}
+    assert 0x96 in ops and 0x06 in ops and not ops & {0x36, 0x4d}, 'his 4U g0 s2 changed'
+    assert '143d' in ai4u.hexes(b, lens), 'no g1 s61 call'
+    notes.append('AI table (PR 89 update): g0 s2 = 4U em048 g0 s2 for em 49 (route patrol where word 7 has a route, '
+                 'else g1 s61 his random walk; weakened sleep walks by route4u.c)')
+    return b
+
+
+def arrival(u4, out, lens, notes):
+    import ai4u
+    assert ai4u.hexes(out[20][0], lens) == ['88', 'a00000', 'a100', 'ff'], ai4u.hexes(out[20][0], lens)
+    u49 = [[emc.em_only(s, 49, lens) for s in grp] for grp in u4]
+    out[20][0] = ai4u.arrival_g20(u49, lens, dict(STAGES), notes, 'g20 s0 (arrival)', ours=out)
+    assert ai4u.own_points(out[20][0], lens), 'his arrival names no own point any more'
+    ai4u.check_own_points(out[20][0], lens, 'em049', STAGES, 'Stygian Zinogre arrival', notes,
+                          entry='stygian_zinogre')
+    ai4u.check_reach(u49, out, lens, STAGES, ai4u.aat_kinds('em057_00'), GAP_4U, notes, label='Stygian Zinogre')
 
 
 def attackdata(gu, notes):

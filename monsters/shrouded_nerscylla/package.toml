@@ -3,7 +3,21 @@ name = "shrouded_nerscylla"
 title = "Shrouded Nerscylla"
 class = "Temnoceran"       # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 0.1.20 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "0.1.22"      # bump on every published change of this monster's files (data, assets or code); 0.1.22
+version = "0.1.27"      # 0.1.27 (2026-12-16, PR 89 Nachtrag 10, not played): her arc builds again (it failed
+                        # since Nachtrag 6, so the test folder still had the 10:09 arc): 4U's g1 s44 names own
+                        # points only in its Sunken Hollow / Primal Forest cases, her Dunes case is `14 15` alone
+                        # (C), so her data file carries no OP4U (tools/leave4u.py OWN_POINTS_FOR);
+                        # 0.1.26 (2026-12-16, PR 89 Nachtrag 9, not played): 4U's group 16 (her frenzy start
+                        # 1/31 / 1/40) started where 4U's think starts it (core 5.1.0 part 28, frenzy_think);
+                        # GAP_4U texts say so;
+                        # 0.1.25 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+                        # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
+                        # bump on every published change of this monster's files (data, assets or code); 0.1.24
+                        # (2026-12-16, PR 89 Nachtrag 6, not played): her arrival g20 s0 is 4U em096's, own points
+                        # 1 4 5 7 9 17 from section OP4U (module/area4u.c area4u_point, C); 0.1.23
+                        # (2026-12-16, PR 89 Nachtrag 5, not played): her Dunes routing with 4U em096's class
+                        # constants and em number (tools/routes4u.py class_const / resolve): area 4 by the area she
+                        # came from, as 4U (from 10 -> 5, from 5 -> 10, else 5 95 / 10 5); 0.1.22
                         # (2026-12-14, supply box as in 4U: village + hub boxes and delivery triggers from the 4U quest,
                         # quest4u.box_4u; no GU template box, no start items moved); 0.1.21
                         # (2026-12-08, night Dunes): 1062 / 11370 / 11371 on the night Dunes (allocations.toml quest_maps, maps/dunes_night: 4U's night

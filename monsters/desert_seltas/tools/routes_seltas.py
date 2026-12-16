@@ -120,24 +120,11 @@ def _by_back(items):
     return {None: _dests(items)}
 
 
-def routing(scripts, stage):
-    """the 4U next-area rules of a stage from the AI table's scripts (reduced to the monster's em): {area: {back area / None: [(weight, area)]}}"""
-    best = None
-    for gi, g in enumerate(scripts):
-        for si, s in enumerate(g):
-            for path, sub in _stage_blocks(tree(tokens(s)), stage, []):
-                areas = {}
-                for it in sub:
-                    if it[0] == 'BLOCK' and it[1] == 0x07:
-                        for lab, items in it[3]:
-                            if lab.startswith('CASE'):
-                                r = _by_back(items)
-                                if any(r.values()): areas[int(lab.split()[1])] = r
-                if not areas: continue
-                score = (any(o == 0x40 and l == 'ELSE' for o, l in path), not any(o == 0x40 and l != 'ELSE' for o, l in path), len(areas))
-                if best is None or score > best[0]:
-                    best = (score, 'g%d s%d' % (gi, si), areas)
-    return (best[1], best[2]) if best else (None, {})
+def routing(scripts, stage, em=None, areas_of=None):
+    """the 4U next-area rules of a stage from the AI table's scripts (reduced to the monster's em): {area: {back area / None: [(weight, area)]}}.
+    Read by tools/routes4u.py routing_scripts (Nachtrag 5, 2026-12-16): op 0x35 (HP low) takes its ELSE body, and with em (the 4U class, 'em004') its
+    class constants (leave4u.CLASS_CONST) take their case; the scripts are already reduced to the em's op-0x46 case by the callers (emc.em_only)"""
+    return routes4u.routing_scripts(scripts, stage, routes4u.class_const(em, own_em=False) if em else None, areas_of)
 
 
 def _stage_list(d, word):

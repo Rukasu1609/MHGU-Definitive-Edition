@@ -67,6 +67,7 @@ actions = [
   { cat = 3, num = 27, name = "", needs = "" },
   { cat = 3, num = 29, name = "", needs = "" },
   { cat = 3, num = 30, name = "", needs = "" },
+  { cat = 3, num = 35, name = "", needs = "" },
   { cat = 3, num = 36, name = "", needs = "" },
   { cat = 3, num = 42, name = "", needs = "" },
   { cat = 3, num = 43, name = "", needs = "" },
@@ -121,4 +122,5 @@ actions = [
   { cat = 10, num = 2, name = "", needs = "" },
   { cat = 12, num = 0, name = "", needs = "" },
   { cat = 12, num = 2, name = "", needs = "" },
+  { cat = 13, num = 1, name = "", needs = "" },
 ]

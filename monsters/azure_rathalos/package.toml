@@ -4,7 +4,18 @@ kind = "monster"
 title = "Azure Rathalos"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 0.1.1 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "0.1.4"       # bump on every published change of this monster's files (data, assets or code); 0.1.4
+version = "0.1.8"       # 0.1.8 (2026-12-16, PR 89 Nachtrag 11, not played): 4U's in-area route walks of his g1 s14
+                        # (`06`, section RT4U, tools/route4u.py; needs core 5.1.0 part 30); 0.1.7 (2026-12-16, PR
+                        # 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+                        # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
+                        # bump on every published change of this monster's files (data, assets or code); 0.1.6
+                        # (2026-12-16, PR 89 Nachtrag 6, not played): his landing (GU kind 8) is 4U em004's arrival
+                        # g20 s0 (section AATO kind 8, C); routes whose first point 4U picks by a condition (section
+                        # AR4V, evaluated on the controlling machine, C); 0.1.5
+                        # (2026-12-16, PR 89 Nachtrag 5, not played): routing with 4U em004's class constants
+                        # (tools/routes4u.py class_const: `6f 09` = 1, the em number, `35` ELSE); weakened he goes
+                        # to the area 4U's selector names (AR4R, condition 12: Heaven's Mount 1 / 2 / 6 -> 8,
+                        # Volcanic Hollow 1 / 2 / 4 / 6 / 8 -> 9); 0.1.4
                         # (2026-12-14, not played): supply boxes as in 4U (quest4u.box_4u), village start items
                         # stay at the start, hub quests no longer take a GU box; 0.1.3
                         # (2026-12-13, not played): 10679 = 4U m10724 "Advanced: King Slayer" on Tower Summit

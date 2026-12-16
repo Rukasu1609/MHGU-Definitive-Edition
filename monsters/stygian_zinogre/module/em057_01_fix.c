@@ -85,13 +85,19 @@ int em057_01_glow_c(uint32_t *regs)
  *   [*0xfb6b7c + 0xc90]; GU has no case 100 (0).
  * The others his table reads give the same in both (C: 14 17 18 24 32 36 37 use the same helpers / fields); 96 is 4U's
  * W+0x790d in {1, 6} (GU: no case, 0), a byte this port never stores (sz_snd_w790d stubs: 2 / 7 only) (S). Entry hook:
- * return 1 = the getter returns regs[R0]. */
+ * return 1 = the getter returns regs[R0].
+ * The site is shared (a site has one hook, Nachtrag 9): Great Jaggi's 4U conditions 104 / 96 are answered first by
+ * em093_sndvar (monsters/great_jaggi/module/em093.c), which answers only for his ID (0x5d) and leaves regs untouched
+ * otherwise, so Stygian's path below is unchanged. */
 typedef uint32_t (*fix_playerArea_t)(void);
 #define fixPlayerArea FN(fix_playerArea_t, 0x4971c)    /* the local player's area [*0xfb6b7c +0xc90] */
+
+int em093_sndvar(uint32_t *regs);         /* monsters/great_jaggi/module/em093.c */
 
 int em057_01_sndvar_c(uint32_t *regs)
 {
     void *self = (void *)regs[R0];
+    if (em093_sndvar(regs)) return 1;
     if (!self || FIELD(uint16_t, self, EN_ID) != STYGIAN_ZINOGRE_EM_ID) return 0;
     if (regs[R1] == 30) {
         uint8_t num = FIELD(uint8_t, self, EN_ACT_NUM);

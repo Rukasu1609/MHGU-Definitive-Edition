@@ -353,3 +353,13 @@ have none. module/port.c logs every call for a ported monster ("item drop call")
 GU Diablos' handlers for 0/2, 3/0, 3/7, 6/14 and his burrowed-and-tired area moves (6/18, 6/42, 6/45); the quick turn in
 every state; hub copies of his quests; 1058's Cool Drinks; GU's ground effect when burrowed and GU's air on the roar
 (actions.md); dttune sub byte of the word-29 records.
+
+## Nachtrag 5 (1.0.8, 2026-12-16, not played)
+Routing (routes_em007_01.py -> tools/routes4u.routing_scripts with class_const('em101')): 4U's `6f` class constants and
+the em number (`46`) resolved, `35` (HP low) read as ELSE so the came-from switch (`22`) stays (C). Dunes area 4 by the
+area he came from: 1: 1 10 / 3 30 / 10 60; 3: 1 30 / 3 10 / 10 60; 10: 1 60 / 3 30 / 10 10; else 1 30 / 3 40 / 10 30.
+
+## Nachtrag 6 (1.0.9, 2026-12-16, not played)
+Arrival: 4U em101's g20 s0 surfaces with 6/1 6/2 (ours 6/209 6/210); GU's kind 5 ran Diablos' 6/45 7/15. Now his
+section AATO kind 5 = 4U's arrival (C). Reach assert per port (tools/ai4u.py check_reach). OPEN (GU never starts
+them): 4U's think group 16 (0x946074) and g0 s1 area 5 while weakened.

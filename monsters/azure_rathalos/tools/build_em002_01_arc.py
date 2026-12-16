@@ -506,6 +506,10 @@ def main():
     for fid, p, t in new_files:
         sec.u32(phash(p), t)
     print('wrote', portdata.write_section(NAME, sec))
+    # Nachtrag 6: his own landing kind 8 = 4U's arrival g20 s0 (section AATO, module/area_kinds.c; pink_rathian
+    # tools/ai_em001_01.py cmdtbl)
+    import ai4u, ai_em001_01
+    print('wrote', portdata.write_section(NAME, ai4u.aato_section(ALLOC['em_id'], {8: ai_em001_01.ARRIVAL['kind8']})))
     print('arc: %d entries, %.1f MB -> %s' % (len(ents), len(arc) / 1e6, OUT_ARC))
     print('own file IDs 0x%x..0x%x (%d)' % (FILE_ID_BASE, FILE_ID_BASE + len(new_files) - 1, len(new_files)))
     for n in notes: print(' ', n)
