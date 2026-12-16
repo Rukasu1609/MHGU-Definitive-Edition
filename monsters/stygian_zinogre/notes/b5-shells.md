@@ -311,7 +311,8 @@ build.py checks the moved pairs (no pc-relative, no branch); the efa930 / eefda4
   class of a GU hit stays 4U's rule on GU's attribute word (inferred, as sz_effect_c094e8).
 ### 8c. Other issue-#6 items checked for step 4
 - Dust colour: 4U tints mode-5 units by the stage's ground colour (+0x239 picks soil / water / lava / poison / vines);
-  GU has no tint; the port's arc bakes the 4U Arena soil (176, 146, 107) (arena_soil, known deviation).
+  GU has no tint; the port's arc bakes the 4U Arena soil (176, 146, 107) (arena_soil, known deviation). Since 1.0.14
+  his common qe006 ground dust plays GU Zinogre's cm202 dust on GU's maps instead (plan.md "Issue #86 changes").
 - Placement: GU's own Zinogre slams post the blast as a GU shell at the ground point with the monster's angles (f00684
   0xf00a70, efd9ac 0xefddf4: the ground basis is computed but the request takes this+0xfe8). Dalamadur's "charging at
   the wrong location" comes from its motion-effect lists / shell spawn points (Dalamadur-specific, not traced).

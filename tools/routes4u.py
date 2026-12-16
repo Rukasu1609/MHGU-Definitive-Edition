@@ -21,6 +21,15 @@
              of an area ((area << 8) | n: the walk-to-point op `01 00 05 08 n` through setTarget kind 5 sub 8, and the
              classes' own picks, e.g. Gypceros 0x6ffa74 / 0x701aa8), the position only; who reads the radius is not
              traced (C for the layout, every area of every stage of em009 / em010 parses to n == n). emd_points.
+    word 19: a pointer to a list-form table (2026-12-06, C) -> per area 8-B entries {u8 area, s8 count, u16, u32
+             routes} closed by 0xff -> count 12-B patrol routes {u8 0xfc, ..., u32 steps, ...} -> 12-B steps {u16 own
+             point n (word 18), pad, f32 radius (300 / 500), ...} closed by 0xffff. The EMC op `06 n 00` (0x9411a8)
+             walks route n of the current area: rec+0xb04 = the em_cmd resource + 104 (0x915afc; the loader 0x682cc8
+             puts "emNNN_cmd" in the slot), setTarget kind 8 (0x92ed9c) -> 0x9459c4 -> 0x68ef40 reads this word
+             (record +0x44); n = 255 picks the route whose first byte = the next area. Used as an in-area patrol (GU's
+             area_patrol: Rathian stage 2 has 1 route per area, area 4 two, area 7 three, and her g1 s14 picks 1 / 2
+             there) and, before a move, as 4U's route exit: the monster walks the route to its step 0 and leaves
+             there (tools/leave4u.py, module/area4u.c; 2026-12-06; until then read as a patrol only).
 - EMC (cmdtbl of dump/romfs/data/emNNN.arc): `2a CASE stage > 07 CASE area` blocks with `03 01 Z` = go toward area Z
   (4U op 0x03 = 0x9361e4, kind 1 0x936264: destination Z, next hop by the word-14 table; kind 2 the same with checks;
   kind 6 direct; 0xfd = the target the move logic set in +0x1f4), switched on `22` (the area it came from, 0xff =
@@ -145,26 +154,82 @@ def emc_of(em):
     return [d for p, t, d in ents if t == T_EMC][0]
 
 
-def routing(em, stage):
+def class_const(em, own_em=True):
+    """the switches whose case is a constant of 4U class em (C): tools/leave4u.py CLASS_CONST (the Rath class's
+    `6f 09` / `6f 0d`), and with own_em op 0x46 = the em number (W+0x1c0, emc.em_only's reduction)"""
+    import leave4u
+    out = dict(leave4u.CLASS_CONST.get(em, {}))
+    if own_em: out['46'] = int(em[2:])
+    return out
+
+
+def resolve(items, const=None):
+    """the tree with the blocks whose case the routing knows reduced to that body (Nachtrag 5, 2026-12-16; C, the
+    4U interpreter takes one body as 4U's emulated runs do, scratch dest4u.py): a switch named in const (class_const)
+    -> its CASE, else its ELSE; op 0x35 IF (4U 0x9517ec: the HP ratio at or below the weakened threshold) -> its ELSE,
+    the normal moves' body (the IF body belongs to the weakened move, whose destination is map_info's sleep area and
+    takes no area_select row: module doc, GU's side). Before, _dests split every such block evenly between its bodies
+    and _by_back did not look into them, so the came-from switch `22` under a `35` was flattened and a class constant
+    read both tables (Rath class `6f 09`: Rathian's and Rathalos' halves)"""
+    const = const or {}
+    out = []
+    for it in items:
+        if it[0] != 'BLOCK':
+            out.append(it)
+            continue
+        op, cond, cs = it[1], it[2], it[3]
+        switch = any(lab.startswith('CASE') for lab, _ in cs)
+        key = '%02x%s' % (op, (':' + cond.hex()) if cond else '')
+        if switch and key in const:
+            body = next((s for lab, s in cs if lab == 'CASE %d' % const[key]), None)
+            out += resolve(body if body is not None else next((s for lab, s in cs if lab == 'ELSE'), []), const)
+        elif op == 0x35 and not switch:
+            out += resolve(next((s for lab, s in cs if lab == 'ELSE'), []), const)
+        else:
+            out.append(['BLOCK', op, cond, [(lab, resolve(s, const)) for lab, s in cs]])
+    return out
+
+
+def routing(em, stage, areas_of=None):
     """(where, {area: {back area (0xff = none, None = any other): [(weight, destination)]}}) of the stage's routing
-    script: the one with the most areas, the normal mode (`40 ELSE`) first, the weakened (`40 CASE`) last"""
+    script: the one with the most areas, the normal mode (`40 ELSE`) first, the weakened (`40 CASE`) last; the class
+    constants and em number of em applied (resolve); areas_of: routing_scripts"""
+    return routing_scripts(emc.parse(emc_of(em))[1], stage, class_const(em), areas_of)
+
+
+def routing_scripts(scripts, stage, const=None, areas_of=None):
+    """routing() over scripts (groups of EMC script bytes) with the switches of const resolved (resolve; op 0x35
+    always): the one reader every port's routing goes through (routes_seltas, routes_em007_01, routes_em070_01,
+    routes_em068_01 call it). areas_of (Nachtrag 5): the monster's areas on the stage; each of them without a `07 CASE`
+    of its own takes the script's `07 ELSE` body, as 4U's switch does (C: Red Khezu em037 stage 2 g0 s10 `07 ELSE`
+    `03 01 03` for his pass-through areas 1 / 6; Purple Gypceros em010 stage 2 area 4 -> 3, stage 3 area 3 -> 5).
+    Without areas_of no ELSE is used (the readers that write only 4U's own cases)"""
     best = None
-    for gi, g in enumerate(emc.parse(emc_of(em))[1]):
+    for gi, g in enumerate(scripts):
         for si, s in enumerate(g):
-            for path, sub in _stage_blocks(tree(tokens(s)), stage, []):
-                areas = {}
+            for path, sub in _stage_blocks(resolve(tree(tokens(s)), const), stage, []):
+                areas, other, cased = {}, None, set()
                 for it in sub:
                     if it[0] == 'BLOCK' and it[1] == 0x07:
                         for lab, items in it[3]:
                             if lab.startswith('CASE'):
+                                cased.add(int(lab.split()[1]))      # a case of its own, even one without a move
                                 r = _by_back(items)
                                 if any(r.values()): areas[int(lab.split()[1])] = r
+                            elif lab == 'ELSE':
+                                r = _by_back(items)
+                                if any(r.values()): other = r
                 if not areas: continue
                 score = (any(o == 0x40 and l == 'ELSE' for o, l in path),
                          not any(o == 0x40 and l != 'ELSE' for o, l in path), len(areas))
                 if best is None or score > best[0]:
-                    best = (score, 'g%d s%d' % (gi, si), areas)
-    return (best[1], best[2]) if best else (None, {})
+                    best = (score, 'g%d s%d' % (gi, si), areas, other, cased)
+    if not best: return (None, {})
+    route = dict(best[2])
+    if areas_of is not None and best[3]:
+        for a in areas_of:
+            if a not in best[4]: route[a] = {k: list(v) for k, v in best[3].items()}
+    return (best[1], route)
 
 
 def _stage_list(d, word):
@@ -211,17 +276,35 @@ def emd_stage(em, stage):
 
 def emd_points(em, stage):
     """{area: [(x, y, z, radius)]} of the 4U data class `em` on `stage`: emd word 18 (layout above), the list index =
-    4U's point number n; {} where the emd has none"""
+    4U's point number n (0x689f7c reads the position by list index alone, C); radius = the extra whose own index is n
+    (some lists number their extras otherwise: Black Gravios' stage 3 area 5, the Seltas Queen's stage 17 area 10), else
+    RADIUS_NONE; {} where the emd has none"""
     d = emdata4u.load_4u(em)['emd']
     out, p = {}, _stage_list(d, 18).get(stage)
     while p and d[p] != 0xff:
         a, n, pad, pts, n2, ext = struct.unpack_from('<BBHIII', d, p)
         assert pad == 0 and n == n2, (em, stage, a, 'emd word 18 entry')
-        out[a] = []
-        for i in range(n):
-            own, r = struct.unpack_from('<If', d, ext + 8 * i)
-            assert own == i, (em, stage, a, i, 'extras index')
-            out[a].append(struct.unpack_from('<3f', d, pts + 12 * i) + (r,))
+        rad = dict(struct.unpack_from('<If', d, ext + 8 * i) for i in range(n))
+        out[a] = [struct.unpack_from('<3f', d, pts + 12 * i) + (rad.get(i, RADIUS_NONE),) for i in range(n)]
+        p += 16
+    return out
+
+
+RADIUS_NONE = 300.0       # GU's own miss radius (0xb3e08), for a point without an extra of its number (G)
+
+
+def emd_points_4u(em, stage, upto):
+    """emd_points with each area's list read on to `upto` points the way 4U's 0x689f7c reads it (C: the list address
+    + 12 n, no test against the list's count n): a number past the list gives the bytes after it (its extras) as the
+    position, radius RADIUS_NONE. Some 4U scripts name such a number (Stygian Zinogre, stage 15 area 1: point 13 of
+    11); 4U walks it to those bytes, so ours does too."""
+    d = emdata4u.load_4u(em)['emd']
+    out = emd_points(em, stage)
+    p = _stage_list(d, 18).get(stage)
+    while p and d[p] != 0xff:
+        a, n, _, pts, _, _ = struct.unpack_from('<BBHIII', d, p)
+        out[a] += [struct.unpack_from('<3f', d, pts + 12 * i) + (RADIUS_NONE,) for i in range(n, upto)
+                   if pts + 12 * i + 12 <= len(d)]
         p += 16
     return out
 
@@ -275,6 +358,29 @@ def select_entries(cases, e0):
     return out
 
 
+def select_4u(cases, e0, areas, a):
+    """the area_select rows of area a from 4U's routing cases there (select_entries: Next = 4U's destination itself,
+    2026-12-06): GU's move setup steps toward it one area at a time, a random one of the nearest at each step as 4U's
+    0x68eb34 does, and goes on through the areas on the way (setup 0x8f14c writes the destination to +0x73f9, the
+    transfer 0xb5e74 keeps the move while it is not the area entered; 4U keeps W+0x202, 0x918c60; C). Until then the
+    map builders wrote the first area of one fixed path (GU stopped in every area on the way) and filled an origin
+    without a 4U case with equal shares of the neighbours (G). A 4U destination = a itself (Deviljho's Heaven's Mount
+    3, its 0xff case: 80 % 3) is "no move" in 4U: 0x68eb34 returns a for from == to (0x68eb7c -> 0x68ec60) and op 03
+    sets the move flag W+0x1f2 only when that next hop is not the area it is in (0x9363f0..0x936404, C); its share
+    becomes Next 255, the value GU's own pick writes when an area has no entry (0xb84e0; GU's pick 0xb84a4.. takes
+    each Next with Rand >= 1, so 255 is picked with that share, C; GU then makes no move as with no entry, S). Until
+    2026-12-06 that share went to the other destinations (G). Asserted: every other destination one of the monster's
+    areas here; a 4U area without cases has no 4U destination (asserted none here: say so first). A case that sets no
+    destination (an empty `22` ELSE: 4U em099 / em100 / em101 / em119 night Dunes area 3, entered from none of 1 / 4 /
+    7, C: no `03` op in it, only the route call after the switch) is no move as well: Next 255 (2026-12-08)"""
+    assert cases, (a, 'no 4U routing case in this area')
+    cases = {b: c or [(1.0, a)] for b, c in cases.items()}
+    for c in cases.values():
+        for w, z in c:
+            assert z in areas or z == a, (a, z, 'a 4U destination outside its areas here')
+    return select_entries({b: [(w, 0xff if z == a else z) for w, z in c] for b, c in cases.items()}, e0)
+
+
 def next_hops(hops, a, z):
     """the areas GU's 0xb31a0 picks from (at random) for one step from a toward z over a hop table {area: {area: n}}
     (z itself when one hop away, else the one-hop neighbours nearest to z; 4U's route step 0x947658 is taken to use
@@ -283,6 +389,46 @@ def next_hops(hops, a, z):
     v = {i: hops.get(i, {}).get(z, 0xff) for i in range(13) if i != a and hops.get(a, {}).get(i) == 1}
     m = min(v.values(), default=0xff)
     return {i for i, x in v.items() if x == m} if m < 100 else set()
+    # Not the same where a row says "no way" (-1 / 255): step_4u / step_gu below are both games' exact steps (C).
+
+
+def step_4u(dist, a, z):
+    """the areas 4U picks from (at random) for one step from a toward z over its emd word-14 rows (emd_stage 'dist',
+    s8, -1 = no way; C, 2026-12-10): 0x68eb34 returns z when the row of a says 0 or 1 toward it, 255 when that row is
+    missing or says -1, else the one-hop neighbours (row value 1) whose own row is lowest toward z, compared signed with
+    no test for -1 (0x68ec94..0x68eca0): a neighbour that has no way there (Gypceros' stage-2 dead end 4) is the
+    nearest; none: 255. The route step 0x947658 turns 255 into z itself (stage not 13), so the monster goes there
+    directly. Stage 13's own branch (0x68ec20) is not modelled."""
+    if a == z: return {z}
+    r = dist.get(a)
+    if r is None or r[z] == -1 or r[z] in (0, 1): return {z}
+    v = {i: dist[i][z] for i in range(len(r)) if i != a and r[i] == 1}
+    m = min(v.values(), default=None)
+    return {z} if m is None else {i for i, x in v.items() if x == m}
+
+
+def step_gu(rows, a, z):
+    """the areas GU's 0xb31a0 picks from (at random) for one step from a toward z over an area_link record ({area:
+    {area: value}}, link_hops; C, 2026-12-10): z when the row of a says 1; else per area i of 0..12 but a, in order:
+    row a says 1 -> i's row toward z (0x69a33c, s8: negative = 255, the move setup fails, 0xb3258 -> 0xb3374), row a
+    says 0 -> z itself (0xb3238 -> 0xb3388); the lowest of these, below 100, else 255. Area 0 reads 255 (the row's
+    byte +4, no property: A01..A12 are +5..+16, 0x698528..; the row's new-instance code 0x69845c..0x6984b4 sets
+    every area byte to 255)"""
+    def d(x, y):
+        v = rows.get(x, {}).get(y, 0xff) if y else 0xff
+        return v - 256 if v > 127 else v
+    if d(a, z) == 1: return {z}
+    v = {}
+    for i in range(13):
+        if i == a: continue
+        h = d(a, i)
+        if h == 1:
+            if d(i, z) < 0: return {0xff}
+            v[i] = d(i, z)
+        elif h == 0:
+            return {z}
+    m = min(v.values(), default=100)
+    return {i for i, x in v.items() if x == m} if m < 100 else {0xff}
 
 
 def gu_against_4u(link, map_info, gu_map, em, stage, eat, sleep):
@@ -315,7 +461,8 @@ def gu_against_4u(link, map_info, gu_map, em, stage, eat, sleep):
 def select_pick(ents, prev):
     """((Next area, Rand), ..) GU's 0xb7b1c takes from an area's entries for the area it came from (prev, 255 = none):
     the matching entry with the highest Status (the first of them), else the Status-0 entry (the last one), else the
-    last entry (module doc: GU's side)"""
+    last entry (module doc: GU's side); a slot counts when its Rand is >= 1 as a signed byte (0xb84a8: 0xff = -1 is
+    an empty slot), so Next 255 with a share is listed (no move, select_4u)"""
     best = None
     for e in ents:
         s = e['Status'] & 6
@@ -325,7 +472,7 @@ def select_pick(ents, prev):
     if best is None:
         best = ([e for e in ents if not e['Status'] & 6] or ents)[-1]
     return tuple((best['Next%dArea' % i], best['Next%dRand' % i]) for i in range(1, 5)
-                 if best['Next%dArea' % i] != 0xff)
+                 if 1 <= best['Next%dRand' % i] < 0x80)
 
 
 def select_file(data, gu_map, em, stage, link=None):

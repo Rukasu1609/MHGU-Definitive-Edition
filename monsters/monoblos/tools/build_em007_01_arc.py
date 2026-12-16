@@ -44,6 +44,7 @@ import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
 import alloc, arcpack, emc, emdata4u, frenzy_arc, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, portdata, tex
+import ai4u
 
 NAME = 'monoblos'
 ALLOC = alloc.monster(NAME)
@@ -139,14 +140,15 @@ def textures(S, r4, slots, out, gu_tex, spec_type=1):
     return paths_of
 
 
-def model(S, rom, src_name, dst_name, gu_tex, notes):
+def model(S, rom, src_name, dst_name, gu_tex, notes, nm_key='solid_nm'):
     """one em101 MOD + MRL (+ the textures it is the first to use) -> [(path, type, data)], the parsed 4U MOD.
     Templates as stygian_zinogre's model(): additive -> 'add', normal-mapped -> 'solid_nm', emissive (4U CBMaterialStd
     emission > 0, diffuse 0) -> 'unlit', else 'solid'; alpha-tested (MRL w7 bit 24 on BSSolid) -> 'solid_at' / 'tar'.
     4U BSBlendAlpha -> 'blend' with the 4U material's own emission, diffuse and specular; one with animations starts in
     the first frame of its first one, the resting state 4U's class plays at spawn (his rage veins: alpha 0, module
     em007_01_mat.c). Until 0.4.5 both went through 'add' with alpha 1. Every 4U material animation is converted. MRL
-    before MOD, as in GU's arcs."""
+    before MOD, as in GU's arcs. nm_key: the normal-mapped template ('solid_nm'; White Monoblos passes 'diablos_body',
+    monsters/white_monoblos/tools/build_em007_05_arc.py)."""
     d4 = S[(P4 + 'mod\\' + src_name, T['MOD'])]
     d4m = S[(P4 + 'mod\\' + src_name, T['MRL'])]
     m4, r4 = modlib.parse(d4), mrl.read(d4m)
@@ -171,7 +173,7 @@ def model(S, rom, src_name, dst_name, gu_tex, notes):
         std = struct.unpack_from('<8f', mm['block'], 0x60)       # emission rgba, diffuse rgba
         emissive = max(std[0:3]) > 0 and max(std[4:7]) == 0
         key = 'blend' if 'BSBlendAlpha' in states else 'add' if 'BSAddAlpha' in states else \
-              ('solid_nm' if 'tNormalMap' in slots else 'unlit' if emissive else 'solid')
+              (nm_key if 'tNormalMap' in slots else 'unlit' if emissive else 'solid')
         alpha_test = 'BSSolid' in states and mm['words'][7] & mrl_build.W7_ALPHATEST
         if alpha_test:
             key = 'solid_at' if 'tNormalMap' not in slots else 'tar'
@@ -319,7 +321,8 @@ def dttune_ai(out_keep, c101_keep, c101_ai, notes):
 # - g0 s0: 4U's area-move step `14 0c` (his 4U g1 s12) -> GU's `9e 00 00`, the rest his, natives too (0.4.7: 0.4.0..
 #   0.4.6 left its two, 6/8 when he lies burrowed and 1/35 under op 0x68, as raw GU numbers, so GU Diablos' handlers ran
 #   them: 6/8 = GU's base rest 0xd37270, 1/35 = Diablos' dig-in 0xd3c3c8, C); g0 s8 (his area move: s0's `3f` branch) =
-#   GU's g0 s1; g0 s1 (his patrol: s0's default) = GU's g0 s2; g20 s0 = GU's (ops 0xa0 / 0xa1); group 7 = GU's (none in
+#   GU's g0 s1; g0 s1 (his patrol: s0's default) = his 4U one (Nachtrag 10, g0s1_4u below; White Monoblos' case 102:
+#   GU's g0 s2); g20 s0 = GU's (ops 0xa0 / 0xa1); group 7 = GU's (none in
 #   4U); group 16 = GU's (empty: 4U's rest group, which GU never selects, Black Gravios' check);
 # - group 1 = his 65 scripts, then GU's numbers 65..140 empty (`a6 ff`, GU's own empty form) except the scripts
 #   area_act_tbl names for the donor (Diablos: 121..127, read from resident.arc), which are GU's, with every script
@@ -331,6 +334,8 @@ def dttune_ai(out_keep, c101_keep, c101_ai, notes):
 # GU's scripts run for variant 1 as their op-0x92 else bodies (GU's variant switch, cases 0 and 4 only): imported so.
 EMC_LEN_TABLE, EMC_LEN_COUNT = emc.LEN_TABLE, emc.LEN_COUNT
 EMC_TYPE = 0x3AABBA02
+EM_CASE = 101                            # the 4U em whose op-0x46 cases the table keeps (White Monoblos' builder,
+                                         # monsters/white_monoblos/tools/build_em007_05_arc.py, sets 102)
 PORT_BASE = 208
 KEEP = {(0, 255), (11, 38)}              # GU 0/255 = END (0xca10c), 11/38 = base 0xa134c = 4U base 0x9197c0 (C)
 # 4U action: GU action (the handler pairs of scratch twins.py: equal motion sets, 0x404 / 0x40e = GU 0x004 / 0x00e;
@@ -348,6 +353,7 @@ APPROX = set()                           # his attack twins (7/0 5 6 7 9 18 20 2
 # records
 EMC_4U_ONLY = {0x03, 0x06, 0x07, 0x22, 0x2a, 0x36, 0x40, 0x41, 0x46, 0x49, 0x4a, 0x4d, 0x63, 0x8b, 0x91}
 AAT_PATH = 'enemy\\area_act_tbl\\enemy'
+ARRIVAL = {}                             # cmdtbl(): {'kind5': his group-1 script of 4U's arrival} (Nachtrag 6)
 MOVES_C = os.path.join(MON, 'module', 'em007_01_moves.c')
 
 
@@ -375,13 +381,39 @@ def aat_scripts(rom, index):
     return sorted({b for b in e[:32] if b})
 
 
+# PR 89 Nachtrag 10 (2026-12-16, C unless marked): his g0 s1 = 4U's (em101 g0 s1, case 101), no longer GU's engine
+# patrol alone. 4U on the Dunes (stage 17 / 18 = GU 5 / 248): areas 1 2 3 4 10 his route patrol (`36` -> GU's engine
+# patrol `96`, Capcom's conversion, ai4u.patrol_4u); area 7 `41 00 14` (GU op 0x41 = 4U's: GU 0x87c94 / 4U 0x951ccc,
+# the same tests in the same order) -> 4U's in-area route 2 / 3 `06`, then 1/25; area 5 weakened (`35`, GU 0x87898 = 4U
+# 0x9517ec: the same weakened test) -> `63` by the quest's prog type: 0 in all his 4U quests on both stages (spots4u.
+# used_prog, asserted; reduced here, as patrol4u._reduced does) -> route 1 `06 01 00`, then `6b` (GU 0x84ef8 = 4U
+# 0x952d3c) and his sleep 1/7 (em007_01_mv_e.c); else (stage 18) `20 09`. The route walks run in module/route4u.c
+# (section RT4U, tools/route4u.py WALKS 'monoblos'); the stage-13 case (4U ops 8a / 8b) is dropped (not his map).
+# The ops GU runs as 4U does that EMC_4U_ONLY (an early, wider list) names: 0x07 (GU 0x83de0: the area this+0x1054),
+# 0x2a (the stage, GU numbers: ai4u.GU_STAGE), 0x41 and 0x06 (module/route4u.c).
+G0S1_GU_OPS = {0x06, 0x07, 0x2a, 0x41}
+G0S1_PROG = 0                            # 4U op 0x63: the quest's prog type (4U W+0x7982)
+
+
+def g0s1_4u(s4, g1, lens, notes):
+    """his 4U g0 s1 (case 101) in GU's language (above)"""
+    import spots4u
+    for st, _ in MB_STAGES:
+        assert spots4u.used_prog('em101', st) == G0S1_PROG, ('his prog type on stage %d changed' % st)
+    s = emc.em_only(s4, G0S1_PROG, lens, 0x63)
+    b = ai4u.patrol_4u(s, lens, dict(MB_STAGES), notes, g1, what='g0 s1 (4U, PR 89 Nachtrag 10)', keep_routes=True)
+    ops = {t[0] for t in emc.tokens(b, lens)}
+    assert 0x63 not in ops and 0x06 in ops and 0x41 in ops and 0x96 in ops, 'his 4U g0 s1 changed'
+    return b
+
+
 def cmdtbl(d4, gu, img, aat, notes):
     """4U em101_cmd in GU's language (see above) -> EMC bytes"""
     lens = img[EMC_LEN_TABLE:EMC_LEN_TABLE + EMC_LEN_COUNT]
     ver, u4 = emc.parse(d4)
     _, g = emc.parse(gu)
     assert len(u4) == 23 and len(g) == 21 and not u4[21] and not u4[22], 'EMC group layout changed'
-    m = [[emc.em_only(s, 101, lens) for s in gr] for gr in u4[:21]]
+    m = [[emc.em_only(s, EM_CASE, lens) for s in gr] for gr in u4[:21]]
     gv = [[emc.em_only(s, 1, lens, 0x92) for s in gr] for gr in g]
     ops = lambda s: {t[0] for t in emc.tokens(s, lens)}
     n1 = len(m[1])
@@ -415,6 +447,14 @@ def cmdtbl(d4, gu, img, aat, notes):
 
     assert aat and all(n1 <= k < len(g[1]) for k in aat), ('area_act_tbl scripts inside his range', aat)
     for k in aat: gu_script(k)
+    # Nachtrag 6 (2026-12-16, C): 4U's arrival is his g20 s0 `0c CASE 4 -> 6/1 6/2, 88` (4U's think starts g20 s0 at
+    # each arrival: 0x918a30 sets event bit 16, 0x94f7f0 -> 0x93d584(this, 20, 0, 0)); arriving burrowed (his area
+    # moves dig: types 9) GU's engine surfaces him by area kind 5 (0x96374 case 64 for type 9), which for the Diablos
+    # record is GU's g1 s126 = GU Diablos' 6/45 7/15. Kind 5 = 4U's body (ai4u.arrival_4u: its `88` dropped, the
+    # surfacing runs before the think returns to g20), his actions by action_of below (4U 6/1 6/2 -> 6/209 6/210,
+    # module/em007_01_moves.c rows MV(6, 1) / MV(6, 2)); section AATO (main below). GU's g20 s0 stays (`88 a0 a1`).
+    g1.append(ai4u.arrival_4u(m[20][0], lens, {}, notes, 'kind 5 (surfacing)'))
+    ARRIVAL['kind5'] = len(g1) - 1
     groups = [None, g1]
     # group 0
     g0 = list(m[0])
@@ -425,12 +465,15 @@ def cmdtbl(d4, gu, img, aat, notes):
     assert gv[0][1] == b'\x94\x00\x00\x95\x00\x00\xff' and {0x96, 0x97} <= ops(gv[0][2])
     assert ops(m[0][8]) & EMC_4U_ONLY and ops(m[0][1]) & EMC_4U_ONLY, 'his g0 s1 / s8 are not his area scripts'
     g0[8], g0[1] = imported(gv[0][1]), imported(gv[0][2])
+    if EM_CASE == 101:
+        g0[1] = g0s1_4u(m[0][1], m[1], lens, notes)
     groups[0] = g0
     for gi in range(2, 21):
         if gi in (7, 20): groups.append([imported(s) for s in gv[gi]])
         elif gi == 16: groups.append([])
         else: groups.append(list(m[gi]))
-    gu_made = {(0, 1), (0, 8)} | {(7, k) for k in range(len(gv[7]))} | {(20, 0)}     # g0 s0 is his but one token
+    gu_made = {(0, 8)} | {(7, k) for k in range(len(gv[7]))} | {(20, 0)}     # g0 s0 is his but one token
+    if EM_CASE != 101: gu_made.add((0, 1))
     gu_made |= {(1, k) for k in placed.values()}
     # what his own scripts reach (roots: group 0 and groups 2..20; 0x14 calls into group 1, 0x20 gotos in group 0)
     reach, todo = set(), [(0, k) for k in range(len(g0))] + [(gi, k) for gi in range(2, 21) for k in
@@ -443,7 +486,8 @@ def cmdtbl(d4, gu, img, aat, notes):
             if t[0] == 0x14 and (gi, k) not in gu_made: todo.append((1, t[1]))
             if t[0] == 0x20 and gi == 0: todo.append((0, t[1]))
     his = sorted((gi, k) for gi in range(21) for k in range(len(groups[gi])) if (gi, k) not in gu_made)
-    left = {(gi, k): sorted(ops(groups[gi][k]) & EMC_4U_ONLY) for gi, k in his if (gi, k) in reach}
+    left = {(gi, k): sorted(ops(groups[gi][k]) & (EMC_4U_ONLY - G0S1_GU_OPS if (gi, k) == (0, 1) else EMC_4U_ONLY))
+            for gi, k in his if (gi, k) in reach}
     assert not any(left.values()), ('4U-only op in a script his table reaches', {k: v for k, v in left.items() if v})
     # natives: his scripts -> GU's dispatch
     used = set()
@@ -475,6 +519,30 @@ def cmdtbl(d4, gu, img, aat, notes):
     stray = sorted(rows & (KEEP | set(TWINS)))
     assert not stray, ('C rows for actions the table gives to GU', stray)
     return emc.build(groups, ver)
+
+
+MB_STAGES = [(17, 5), (18, 248)]         # his quests: the Dunes (4U stage 17 = GU 5) and the night Dunes (18 = 248)
+# his 4U actions not started by a reachable script of ours (C: 4U stage view of em101_cmd case 101). OPEN, found by this
+# check (Nachtrag 6), not part of the arrival work; listed so the build names them instead of hiding them:
+GAP_4U = {
+    # (1, 7 + 208), the area-5 weakened sleep after the route walk: built in Nachtrag 10 (g0s1_4u, module/route4u.c)
+    # Nachtrag 9: 4U starts g16 only for a frenzy state (0x94b848: W+0x53b pending), which 4U's spawn byte +0xF gives;
+    # every boss spawn of his 4U quests has 0 (C, quest log), so 4U never runs it in his quests either. For a frenzy
+    # state the core starts it where 4U does (module/frenzy.c frenzy_think, ACT_START = s_em101_first / _later)
+    (1, 22 + 208): 'not in his quests, as in 4U (spawn state 0); 4U g16 s0 CASE 0 = the core\'s first frenzy start '
+                   '(frenzy.c frenzy_think + ACT_START) for a frenzy state',
+    (1, 34 + 208): 'the same (g16 s0 ELSE, the later frenzy start)'}
+
+
+def reach_check(cmd, d4, img, aat, notes):
+    """Nachtrag 6: every action 4U's em101_cmd can start on his maps is started by a script of ours reachable there,
+    area kind 5 (4U's arrival) included (tools/ai4u.py check_reach)"""
+    lens = img[EMC_LEN_TABLE:EMC_LEN_TABLE + EMC_LEN_COUNT]
+    g = emc.parse(cmd)[1]
+    u4 = [[emc.em_only(s, EM_CASE, lens) for s in gr] for gr in emc.parse(d4)[1][:21]]
+    m4 = [[b''.join(bytes((0, *action_of((t[1], t[2])))) if t[0] == 0 and len(t) == 3 else t
+                    for t in emc.tokens(s, lens)) for s in gr] for gr in u4]
+    ai4u.check_reach(m4, g, lens, MB_STAGES, sorted(set(aat) | {ARRIVAL['kind5']}), GAP_4U, notes, label='Monoblos')
 
 
 def moves_c_twins():
@@ -729,8 +797,9 @@ def main():
     gu_cmd = [d for p, t, d in gents if p == 'enemy\\cmd_tbl\\em007_00_cmdtbl' and t == EMC_TYPE]
     assert len(gu_cmd) == 1 and fileid_entry(img, gman[37]) == (phash('enemy\\cmd_tbl\\em007_00_cmdtbl'), EMC_TYPE)
     aat = aat_scripts(rom, ALLOC['donor_index'])
-    ents.append(('enemy\\cmd_tbl\\em007_01_cmdtbl', EMC_TYPE,
-                 cmdtbl(S[(P4 + 'data\\em101_cmd', EMC_TYPE)], gu_cmd[0], img, aat, notes)))
+    cmd = cmdtbl(S[(P4 + 'data\\em101_cmd', EMC_TYPE)], gu_cmd[0], img, aat, notes)
+    reach_check(cmd, S[(P4 + 'data\\em101_cmd', EMC_TYPE)], img, aat, notes)
+    ents.append(('enemy\\cmd_tbl\\em007_01_cmdtbl', EMC_TYPE, cmd))
     own[37] = ('enemy\\cmd_tbl\\em007_01_cmdtbl', EMC_TYPE)
     assert moves_c_twins() == TWINS, 'module/em007_01_moves.c TW rows differ from TWINS'
     assert gman[ATK2_FIELD] == gman[HTS2_FIELD] == -1, 'GU em007_00 uses the second attack table now'
@@ -848,6 +917,8 @@ def main():
     for fid, p, t in new_files:
         sec.u32(phash(p), t)
     print('wrote', portdata.write_section(NAME, sec))
+    # Nachtrag 6: area kind 5 (his surfacing on arrival) = 4U's arrival g20 s0 (cmdtbl ARRIVAL), module/area_kinds.c
+    print('wrote', portdata.write_section(NAME, ai4u.aato_section(ALLOC['em_id'], {5: ARRIVAL['kind5']})))
     print('arc: %d entries, %.1f MB -> %s' % (len(ents), len(arc) / 1e6, OUT_ARC))
     print('own file IDs 0x%x..0x%x (%d)' % (FILE_ID_BASE, FILE_ID_BASE + len(new_files) - 1, len(new_files)))
     for n in notes: print(' ', n)

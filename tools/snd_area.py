@@ -40,7 +40,9 @@ OUT = os.path.join(ROOT, 'dump', 'converted', 'area_snd')
 OUT_JSON = os.path.join(ROOT, 'dump', 'converted', 'area_snd.json')
 T_SES4, T_SESG = 0x68CD2933, 0x2543B93E
 SES_V4, SES_GU = 0x20120623, 0x20160706
-AREAS = [(0, 'a00', True), (1, 'a01', True), (2, 'a03', False)]     # (GU area, 4U area, replace bank + request)
+AREAS = [(0, 'a00', True), (1, 'a01', True), (2, 'a03', False),     # (GU area, 4U area, replace bank + request)
+         (3, 'a02', True)]    # 4U area 2 = alias area 3 (2026-12-13): the Fortress a03.arc's bank / request / call
+                              # (no waves) -> 4U m19a02d's; G: whether GU's ballista code finds its request IDs in it
 GU_AREA_ARC = '/nativeNX/arc/stage/%sd/a%02d.arc'
 
 
@@ -97,8 +99,14 @@ def convert_area(k, a4, full, log, u4=U4, s4='m19', sg='m26'):
         b4p = os.path.join(src, 'sound/se/map/%s/%s%sd/snd_%s%sd' % (s4, s4, a4, s4, a4))
         b4 = snd4u2gu.bank_parse(open(b4p + '.%08x' % snd4u2gu.T4['BANK'], 'rb').read())
         p4 = 'sound\\se\\map\\%s\\%s%sd\\wave\\' % (s4, s4, a4)
-        rename = lambda p: gdir + 'wav\\' + p[len(p4):] if p.startswith(p4) else (_ for _ in ()).throw(
-            AssertionError(p))
+        px = 'sound\\se\\map\\%s\\' % s4        # a wave of another area's folder shipped in this area's arc (4U
+        # m19a02d's bank plays 4 waves of m19a03d\wave, C; two names exist in both folders): <folder>_<name>
+
+        def rename(p):
+            if p.startswith(p4): return gdir + 'wav\\' + p[len(p4):]
+            f = p[len(px):].split('\\')
+            assert p.startswith(px) and len(f) == 3 and f[1] == 'wave', p
+            return gdir + 'wav\\' + f[0] + '_' + f[2]
         used = []
         for p, _, _ in b4['ents']:
             if p not in used: used.append(p)

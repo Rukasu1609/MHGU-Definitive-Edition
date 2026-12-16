@@ -55,8 +55,15 @@ BASE_CATEGORY = {'tigerstripe_zamtrios': ('Zamtrios',), 'stygian_zinogre': ('Zin
                  'shrouded_nerscylla': ('Nerscylla',), 'desert_seltas': ('Seltas',),
                  'desert_seltas_queen': ('Seltas Queen',), 'black_diablos': ('Diablos',),
                  'blue_yian_kut_ku': ('Yian Kut-Ku',), 'red_khezu': ('Khezu',), 'purple_gypceros': ('Gypceros',),
-                 'pink_rathian': ('Rathian', 'Rath'), 'azure_rathalos': ('Rathalos', 'Rath')}
-OWN_CATEGORY = {'gogmazios': 'gogmazios', 'dalamadur': 'dalamadur', 'shah_dalamadur': 'dalamadur'}   # -> owner
+                 'pink_rathian': ('Rathian', 'Rath'), 'azure_rathalos': ('Rathalos', 'Rath'),
+                 # issue #82's ports (2026-12-15), the same rule; GU's family category where every material of the base
+                 # carries one (Congalala: Conga; Great Jaggi = GU's Jaggi species: Bird Wyvern)
+                 'emerald_congalala': ('Congalala', 'Conga'), 'berserk_tetsucabra': ('Tetsucabra',),
+                 'ash_kecha_wacha': ('Kecha Wacha',), 'plum_daimyo_hermitaur': ('Hermitaur',),
+                 'rusted_kushala_daora': ('Kushala',), 'oroshi_kirin': ('Kirin',), 'white_monoblos': ('Diablos',),
+                 'brute_tigrex': ('Tigrex',), 'molten_tigrex': ('Tigrex',), 'great_jaggi': ('Jaggi', 'Bird Wyvern')}
+OWN_CATEGORY = {'gogmazios': 'gogmazios', 'dalamadur': 'dalamadur', 'shah_dalamadur': 'dalamadur',   # -> owner
+                'dahren_mohran': 'dahren_mohran'}      # no GU Mohran: its own, as the two (issue #82, 2026-12-15)
 
 
 _CATS = {}

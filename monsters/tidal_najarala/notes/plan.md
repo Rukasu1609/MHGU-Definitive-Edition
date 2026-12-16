@@ -6,6 +6,11 @@ models: monsters/tigerstripe_zamtrios (a 4U subspecies run by GU's own class), m
 ported handlers and shells). Built on the save store core + Monoblos. Issue #21, one PR (#23) with Shrouded Nerscylla.
 Facts are read in code or data unless marked "inferred" (strong reading, not proven) or "guess". Current version 0.2.11.
 
+2026-12-14 supply box as in 4U (0.2.19, user rule; not played): 11368 / 11453 take the 4U quest's box with its start
+items and own delivery triggers (quest4u.box_4u, questData +0x58..+0x63) instead of GU's q11330 / q11433 box; +0x58
+stays 01 01 .. 04 04 (4U: time + subquest). 4U's Hot Drinks now come at the start; 4U's Torches are left out (GU has
+none). No drink swap (Frozen Seaway, cold in both games).
+
 ## Identification
 - 4U emName: 23 Najarala, 93 Tidal Najarala, 120 Tidal Najarala again (Apex, as 119 is Apex Diablos). 4U class: only
   uEm023 (DTI 0x10b6540, size 36328, vtable 0xe66a9c, slot 44 0x7693c8, slot 39 0x761768, slot 40 0x761ab8, slot 46
@@ -245,7 +250,7 @@ g0 s9 as 4U's. The Arena needs none of it: GU's own. g0 s18's stage case 4 -> GU
 What GU's engine does with them (tools/routes_em068_01.py has the addresses):
 - area_link kind 4 is the way to the sleep area (reason 1, 0xb870c): GU Zamtrios' leads to his area 7 (the record shape's source), so his would never start her move to 6. Hers now: 2 -> 7 -> 6, 3 -> 6, 7 -> 6.
 - area_eat needs map 14: without it the only reader 0xb7e90 gives chance 0 (no eating). GU Najarala's own eating row now (20 % when tired, rec+0x505 state 2 / 3, else 10 % at stamina up to 100).
-- 4U's step 2 -> 3 does not exist on GU's stage (a deviation): she dives (types 4 / 3) and surfaces at the next area's flags-0x20 point whichever area she left, but travels to the current area's exit point of that step, and area 2 has none (exits to 1 and 7 only; area 3 has one to 2, for all groups, variant 0). Without the point nothing is written and she would travel toward the last exit she knew. So area 2 only leaves to 7, her 30 % for 3 included, and the weakened way from 2 runs through 7, not 3. 3 -> 2 stays, as all her other steps.
+- 4U's step 2 -> 3 does not exist on GU's stage (a deviation): she dives (types 4 / 3) and surfaces at the next area's flags-0x20 point whichever area she left, but travels to the current area's exit point of that step, and area 2 has none (exits to 1 and 7 only; area 3 has one to 2, for all groups, variant 0). Without the point nothing is written and she would travel toward the last exit she knew. So area 2 only leaves to 7, her 30 % for 3 included, and the weakened way from 2 runs through 7, not 3. 3 -> 2 stays, as all her other steps. **Since 0.2.17 (2026-12-06, the user's wish, core 4.1.0):** the step is hers again: her data file's AR4U entries give it 4U's own points (route 0 of area 2 = own point 6 (-1306, 0, 450), entry own point 0 of area 3 = its center (0, 331, 0), both states, C: emd words 18 / 19), module/area4u.c walks her there and surfaces her there. Area 2 now leaves to 3 (30 %) and 7 (70 %) as in 4U; the weakened way from 2 to 6 runs 2 -> 3 -> 6 (3 and 7 are both two steps from 6; the lower area is taken, S).
 - area_patrol stays GU's (nothing on her maps, as GU's Zinogre on map 14). Sleep in 6 and eating in 7 are places GU's own monsters use on this map (em003 / em066 sleep in 6; most eat in 7).
 
 ## Items, carves, breaks, shiny

@@ -131,11 +131,58 @@ def alpha_tested_4u(mrl4):
             if [s for s in m['states'] if s][0] == 'BSSolid' and m['words'][7] & mrl_build.W7_ALPHATEST}
 
 
-def convert_models(sources, drop_groups=(), solid_alpha=()):
+def strip_triangles(idx):
+    """4U / GU triangle strips with 0xFFFF restarts -> [(a, b, c)] in drawn winding (odd strip position: the first two
+    swapped); degenerate triangles skipped"""
+    out = []; seq = []
+    for v in list(idx) + [0xFFFF]:
+        if v != 0xFFFF:
+            seq.append(int(v)); continue
+        for k in range(len(seq) - 2):
+            a, b, c = seq[k], seq[k + 1], seq[k + 2]
+            if a == b or b == c or a == c: continue
+            out.append((b, a, c) if k & 1 else (a, b, c))
+        seq = []
+    return out
+
+
+def opaque_fill_mesh(d, m, src_ib, fill_mi, donor_mi):
+    """the triangles of 4U mesh fill_mi whose three vertex alphas are 255, as indices local to that mesh (drawn
+    winding), checked to face the same way as the opaque donor mesh's triangles (normal y sign). Great Desert area 1
+    (2026-12-15, study-black-body-sand.md): 4U's floor mesh 5 has a hole exactly under the painted ship shadow (mesh 6,
+    blended); in GU, things below the floor (Dah'ren's body) showed through it."""
+    def tris(x):
+        idx = src_ib[x['indexStart']:x['indexStart'] + x['numIndices']].astype(np.int64)
+        idx = np.where(idx == 0xFFFF, 0xFFFF, idx - x['vertexStart'])
+        return strip_triangles(idx)
+
+    def ny(pos, t):
+        t = np.array(t, np.int64)
+        return np.cross(pos[t[:, 1]] - pos[t[:, 0]], pos[t[:, 2]] - pos[t[:, 0]])[:, 1]
+    xf, xd = m['mesh_list'][fill_mi], m['mesh_list'][donor_mi]
+    pf, _, _, cf = read_mesh_4u(d, m, xf)
+    pd = read_mesh_4u(d, m, xd)[0]
+    full = [t for t in tris(xf) if all(cf[v, 3] == 255 for v in t)]
+    assert full, 'opaque_fill: no full-alpha triangles'
+    sd = np.sign(ny(pd, tris(xd)))
+    up = 1 if (sd > 0).sum() >= (sd < 0).sum() else -1
+    share = float((sd == up).mean())
+    sf = np.sign(ny(pf, full))
+    assert (sf == up).all(), ('opaque_fill: triangles facing unlike the donor', int((sf != up).sum()), len(full))
+    return full, up, share
+
+
+def convert_models(sources, drop_groups=(), solid_alpha=(), opaque_fill=None, fill_info=None):
     """sources: [(4U MOD bytes, material-name suffix)] -> (GU MOD bytes, [(new material name, src index, old name)]).
     Several 4U models are merged into one GU model (meshes concatenated, materials renamed per source).
     drop_groups: 4U mesh group ids left out (a group the 4U stage code always hides, e.g. m05a00d group 1);
-    solid_alpha: 4U material name hashes whose vertex alpha is written 255 (alpha_tested_4u)."""
+    solid_alpha: 4U material name hashes whose vertex alpha is written 255 (alpha_tested_4u).
+    opaque_fill: {4U mesh: 4U donor mesh} (one source only): after the source's meshes, one extra solid mesh per entry
+    = that mesh's full-alpha triangles (opaque_fill_mesh) on its own vertex block, each as its own 3-index strip + 0xFFFF,
+    with the donor's material, drawMode and draw fields. Default None: output byte-identical to before (2026-12-15,
+    Great Desert area 1). fill_info: a dict that gets {mesh: (triangles, facing sign, donor share facing it)}."""
+    opaque_fill = dict(opaque_fill or {})
+    assert not opaque_fill or len(sources) == 1, 'opaque_fill: one source only'
     vb = bytearray(); ib = bytearray(); meshes = []; envs = []; mats = []; groups = None
     vcount = 0; icount = 0; edges = 0
     lo = np.full(3, np.inf); hi = np.full(3, -np.inf)
@@ -155,9 +202,11 @@ def convert_models(sources, drop_groups=(), solid_alpha=()):
         if len(src_ib) < m['indices']:
             src_ib = np.concatenate([src_ib, np.full(m['indices'] - len(src_ib), src_ib[-1], np.uint16)])
         eo = m['envelopes_off']
+        vstart = {}
         for mi, x in enumerate(m['mesh_list']):
             pos, nrm, uv, col = read_mesh_4u(d, m, x)
             if hidden_4u(col, m['material_names'][x['material']]) or x['group'] in drop_groups: continue
+            vstart[mi] = vcount
             if mrllib.name_hash(m['material_names'][x['material']]) in solid_alpha: col[:, 3] = 255
             if VCOL_FLOOR:
                 c = col[:, :3].astype(np.float64)
@@ -190,6 +239,33 @@ def convert_models(sources, drop_groups=(), solid_alpha=()):
                                       vcount, 0, GU_FMT, new_is, x['numIndices'], 0, 0, 1, len(meshes) + 1,
                                       vcount, vcount + x['numVertices'] - 1, 0))
             vcount += x['numVertices']
+        for fmi, dmi in sorted(opaque_fill.items()):
+            assert fmi in vstart and dmi in vstart, ('opaque_fill: mesh not converted', fmi, dmi)
+            xf, xd = m['mesh_list'][fmi], m['mesh_list'][dmi]
+            assert xf['prim'] == xd['prim'], 'opaque_fill: other primitive type than the donor'
+            full, up, share = opaque_fill_mesh(d, m, src_ib, fmi, dmi)
+            if fill_info is not None:
+                fill_info[fmi] = (len(full), up, share)
+            v0 = vstart[fmi]
+            idx = []
+            for t in full:
+                idx += [v0 + v for v in t] + [0xFFFF]
+            idx.pop()                     # the mesh's own count stops before its last restart, as above
+            live = [i for i in idx if i != 0xFFFF]
+            assert v0 <= min(live) and max(live) < min(v0 + xf['numVertices'], 0xFFFF)
+            new_is = icount
+            ib += struct.pack('<%dH' % len(idx), *idx) + struct.pack('<H', 0xFFFF)
+            icount += len(idx) + 1
+            env = bytearray(d[eo + 144 * fmi: eo + 144 * (fmi + 1)])
+            env[4:16] = b'\0' * 12
+            envs.append(bytes(env))
+            d0 = xf['group'] | ((xd['material'] + mat_base) << 12) | (xf['lod'] << 24)
+            d1 = (1 | (xd['shape'] << 1) | (xd['sort'] << 2) | (xd['alpha'] << 8) | (GU_STRIDE << 16) |
+                  (xd['prim'] << 24) | (xd['binflip'] << 30))
+            meshes.append(struct.pack('<HHIIIIIIIIBBHHHI', xd['drawMode'], xf['numVertices'], d0, d1,
+                                      v0, 0, GU_FMT, new_is, len(idx), 0, 0, 1, len(meshes) + 1,
+                                      v0, v0 + xf['numVertices'] - 1, 0))
+            edges += len(full)
         edges += m['edges']
     assert vcount < 0xFFFF, 'too many vertices for 16-bit indices'
     names = b''.join(struct.pack('<128s', n.encode('ascii')) for n, _, _ in mats)
@@ -421,7 +497,15 @@ ALIAS_MODELS = {
     # c00..c03 are drawn by the converted 4U set scheduler m19a03d-a02 (ALIAS_SETS); c04 (in 4U's -f) is a
     # camera-checked uStageSet -> FILTER_SETS; the sky domes -> SKY_MODELS (not merged: SKY_MODELS' note).
     'a02': ('stage\\m26d\\m26a02d\\m26a02d', [('m19a03', 'stage\\m19d\\m19a03d\\m19a03d')]),
+    # 4U area 2 (2026-12-13): the Fortress has no area-3 model (its a03.arc holds 3 sound entries), GU's file table
+    # has every per-area ID of stage 26 area 3 (C) -> a new arc from NEW_AREAS' template
+    'a03': ('stage\\m26d\\m26a03d\\m26a03d', [('m19a02', 'stage\\m19d\\m19a02d\\m19a02d')]),
 }
+# alias areas the Fortress has no stage model for: area -> the Fortress area whose filter scheduler "-f" is the
+# template of its own (m26a02d-f holds the same objects as 4U m19a02d-f / m19a03d-f: no ColorCorrectFilter, C).
+# The area's arc = that filter under its own path + the converted 4U textures / models / set scheduler + the
+# Fortress a03.arc entries (its area sound, replaced by area_sound).
+NEW_AREAS = {'a03': 'a02'}
 
 # GU area set scheduler "-a00" (draws the area's props) <- the 4U scheduler drawing the same area's props, converted
 # with tools/sdl.py; its models are converted one by one and shipped under their 4U paths (the scheduler resolves its
@@ -430,6 +514,7 @@ ALIAS_SETS = {
     'a00': ('stage\\m26d\\m26a00d\\sdl\\m26a00d-a00', 'stage\\m19d\\m19a00d\\sdl\\m19a00d-a00'),
     'a01': ('stage\\m26d\\m26a01d\\sdl\\m26a01d-a00', 'stage\\m19d\\m19a01d\\sdl\\m19a01d-a00'),
     'a02': ('stage\\m26d\\m26a02d\\sdl\\m26a02d-a00', 'stage\\m19d\\m19a03d\\sdl\\m19a03d-a02'),
+    'a03': ('stage\\m26d\\m26a03d\\sdl\\m26a03d-a00', 'stage\\m19d\\m19a02d\\sdl\\m19a02d-a00'),   # GU file ID 0xb450 (C)
 }
 T_SDL = 0x4c0db839
 USTAGESET = 0x2516a76b
@@ -448,7 +533,8 @@ FILTER_SETS = {'a02': ['c04']}
 # monsters lit (playtests 7 / 8, the maintainer: "fine"). (4U scheduler, object name) per area.
 UBASEMODEL = 0x45a468ee
 SKY_MODELS = {'a01': ('stage\\m19d\\m19a01d\\sdl\\m19a01d-sky', 'm19a01d-sky'),
-              'a02': ('stage\\m19d\\m19a03d\\sdl\\m19a03d-f', 'sky00')}
+              'a02': ('stage\\m19d\\m19a03d\\sdl\\m19a03d-f', 'sky00'),
+              'a03': ('stage\\m19d\\m19a02d\\sdl\\m19a02d-f', 'sky00')}     # 4U draws m19a02d-sky00 from its -f too (C)
 # GU camera-checked sets / kowareModels all carry mDrawMode 13 (m26a02d-a00 c00, m26a01d-k01..k03, m26a02d-k01/k02);
 # 4U's carry 5 (or 1) -> 5 becomes 13 (bit 3 added) on camera-checked uStageSets.
 DRAWMODE_CAMCHECK = {5: 13}
@@ -485,7 +571,7 @@ def sdl_drop_ctrl(cls, name):
 # StableShadow, MhFilter_top...) and GU-only tracks stay GU's; only same-class objects and same-name tracks are
 # copied). Bloom thresholds / tone tracks are NOT copied (GU's HDR pipeline differs: G).
 ALIAS_FILTERS = {'a00': 'stage\\m19d\\m19a00d\\sdl\\m19a00d-f', 'a01': 'stage\\m19d\\m19a01d\\sdl\\m19a01d-f',
-                 'a02': 'stage\\m19d\\m19a03d\\sdl\\m19a03d-f'}
+                 'a02': 'stage\\m19d\\m19a03d\\sdl\\m19a03d-f', 'a03': 'stage\\m19d\\m19a02d\\sdl\\m19a02d-f'}
 FILTER_MAP = [  # (GU object names, 4U object name, tracks)
     (('EM01-InfiniteLight', 'DEF01-InfiniteLight'), 'base01-InfiniteLight', ('mColor', 'mDir', 'mBalance')),
     (('EM03-HemiSphereLight', 'DEF03-HemiSphereLight'), 'base01-HemiSphereLight', ('mColor', 'mDir', 'mRevColor')),
@@ -586,7 +672,7 @@ def camera_light(g, go, u, uo, done):
     done.append('EM02-InfiniteLight <- 4U CameraLight (mMode %d, mAttr %#x, camera space)' % (CAMERA_MODE, CAMERA_ATTR))
 
 
-def port_filter(gu, u4d):
+def port_filter(gu, u4d, new=False):
     import sdl
     g = sdl.parse(gu); u = sdl.parse(u4d)
     go = {n: (c, tr) for i, n, c, tr in sdl.objects(g)}
@@ -604,6 +690,11 @@ def port_filter(gu, u4d):
     if 'MhFilter' in uo and sdl.values(u, uo['MhFilter'][1]['Draw']) == [0] and 'MhFilter_top' in go:
         t = go['MhFilter_top'][1]['Draw']                     # 4U draws no gradient filter at all here
         sdl.set_values(g, t, [0] * len(t['times'])); done.append('MhFilter_top.Draw=0')
+    if new and 'MhFilter' not in uo:   # a NEW_AREAS filter whose 4U scheduler has no gradient filter object
+        for n in ('MhFilter_top', 'MhFilter'):   # (m19a02d-f, C): the template's two (another area's) are not drawn
+            if n in go and 'Draw' in go[n][1]:
+                t = go[n][1]['Draw']
+                sdl.set_values(g, t, [0] * len(t['times'])); done.append('%s.Draw=0' % n)
     if STAGE_LIGHTS: stage_lights(g, go, u, uo, done)
     sun_shadow(g, go, uo, done)
     camera_light(g, go, u, uo, done)
@@ -655,6 +746,13 @@ def build_area(area, report):
     ver, ents = arcpack.read(open(os.path.join(GUX, 'arc', 'stage', 'm26d', area + '.arc'), 'rb').read())
     if area not in ALIAS_MODELS:
         return ents
+    if area in NEW_AREAS:                       # no Fortress model arc: the template area's filter scheduler first
+        assert not any(e[1] in (T_TEX, T_MOD, T_MRL, T_SDL) for e in ents), area
+        tpl = NEW_AREAS[area]
+        tf = [d for p, t, d in arcpack.read(open(os.path.join(GUX, 'arc', 'stage', 'm26d', tpl + '.arc'), 'rb').read())[1]
+              if p == 'stage\\m26d\\m26%sd\\sdl\\m26%sd-f' % (tpl, tpl) and t == T_SDL]
+        assert len(tf) == 1 and sdl.resource_paths(sdl.parse(tf[0])) == ['system\\texture\\DefaultCube_CM'], area
+        ents = [('stage\\m26d\\m26%sd\\sdl\\m26%sd-f' % (area, area), T_SDL, tf[0])] + list(ents)
     gpath, srcs = ALIAS_MODELS[area]
     if area == 'a02' and 'sets' in KEEP:        # Fortress set scheduler kept -> 4U c00..c03 merged (session-4 build)
         srcs = srcs + [('m19a03', 'stage\\m19d\\m19a03d\\m19a03d-c%02d' % k) for k in range(4)]
@@ -671,8 +769,9 @@ def build_area(area, report):
     new_sdl = None
     if area in ALIAS_SETS and 'sets' not in KEEP:
         gsdl, usdl = ALIAS_SETS[area]
-        old = [e for e in ents if e[0] == gsdl and e[1] == T_SDL][0][2]
-        replaced |= set(sdl.resource_paths(sdl.parse(old)))          # the Fortress props it drew
+        if area not in NEW_AREAS:
+            old = [e for e in ents if e[0] == gsdl and e[1] == T_SDL][0][2]
+            replaced |= set(sdl.resource_paths(sdl.parse(old)))      # the Fortress props it drew
         # drop_keyless: camp torch billboards a10-00 / a10-01 carry keyless mScale (+ mAngle): GU never has those
         new_sdl = sdl.convert_4u(u4_find(usdl, T_SDL), drop_ctrl=sdl_drop_ctrl, drop_keyless=True)
         ns = sdl.parse(new_sdl)
@@ -735,7 +834,8 @@ def build_area(area, report):
         if t == T_MRL:
             (old_tex if p in replaced else keep).update(mrl_textures(d))
     drop = old_tex - keep
-    first_tex = min(k for k, e in enumerate(ents) if e[1] == T_TEX)    # GU puts the filter scheduler "-f" first
+    # GU puts the filter scheduler "-f" first (a NEW_AREAS arc: the textures right after it)
+    first_tex = 1 if area in NEW_AREAS else min(k for k, e in enumerate(ents) if e[1] == T_TEX)
     out = list(ents[:first_tex]) + [(p, T_TEX, convert_texture(p)) for p in texs]
     for p, t, d in ents[first_tex:]:
         if t == T_TEX and (p in drop or p in texs): continue
@@ -753,7 +853,7 @@ def build_area(area, report):
     if area in ALIAS_FILTERS and 'filters' not in KEEP:
         fpath = 'stage\\m26d\\m26%sd\\sdl\\m26%sd-f' % (area, area)
         k = [j for j, e in enumerate(out) if e[0] == fpath and e[1] == T_SDL][0]
-        d, done = port_filter(out[k][2], u4_find(ALIAS_FILTERS[area], T_SDL))
+        d, done = port_filter(out[k][2], u4_find(ALIAS_FILTERS[area], T_SDL), new=area in NEW_AREAS)
         out[k] = (fpath, T_SDL, d)
         report[area]['filter'] = dict(source=ALIAS_FILTERS[area], ported=done)
     report[area]['dropped_fortress_textures'] = len(drop)
@@ -802,7 +902,14 @@ T_SBC = 0x51fc779f
 # GU alias area (Fortress name) <- 4U Battlequarters area. Per area GU loads 5 SBC kinds (file-ID bases 0xa229 g00,
 # 0xa395 w00, 0xa501 / 0xa66d shells, 0xa7d9 cam). A missing 4U kind: shell <- the main file of the same family
 # (m19a00d has no shells), cam -> the Fortress one is kept (m19a00d has none; GU's camp cam is a flat 20000 plane).
-ALIAS_COLLISION = {'m26a00d': 'm19a00d', 'm26a01d': 'm19a01d', 'm26a02d': 'm19a03d'}
+ALIAS_COLLISION = {'m26a00d': 'm19a00d', 'm26a01d': 'm19a01d', 'm26a02d': 'm19a03d', 'm26a03d': 'm19a02d'}
+# 4U area 2 = alias area 3 (2026-12-13). The Fortress map_com has no area-3 file: each of these area-2 entries gets
+# an area-3 twin right behind it (new_area_entry): the 5 collision kinds, the area info and the relation table
+# (GU file IDs 0xa37e / 0xa4ea / 0xa656 / 0xa7c2 / 0xa92e, 0xaa9a, 0xd3c5: in GU's file table, C), and the monsters'
+# point_pos / way_point files (GU numbers those per stage without a free slot: the core maps the next stage's first
+# IDs to these paths while the alias runs, maps/battlequarters/package.toml [stage] extra_files). point_pos: the
+# Fortress's empty file (no monster exit / entry record on map 26 at all, C); way_point: its empty graph.
+NEW_MAP_AREA = ('m26a02', 'm26a03')
 SBC_KINDS = ('-a-g00', '-a-w00', '-a-g00-shell', '-a-w00-shell', '-a-cam')
 
 
@@ -816,12 +923,13 @@ def collision_4u(area4, kind):
 
 
 # ------------------------------------------------------------------ area info (SIS, same format in both games)
-# 4U topology: camp 0 <-> 1, 0 <-> 3; 1 <-> 2, 1 <-> 3; 2 <-> 3 (arena = 3). The alias has 0, 1, 2 (= 4U 3): 4U area 2
-# is dropped, its two passages become a second (variant 1) link a01 <-> a02, the way Fortress links a00 <-> a01
-# twice (exit variant v -> arrival variant v in the target area, checked on m26a00d/m26a01d).
-ALIAS_SIS = {'m26a00d': 'm19a00d', 'm26a01d': 'm19a01d', 'm26a02d': 'm19a03d'}
-SIS_AREA = {0: (0, 0), 1: (1, 0), 3: (2, 0), 2: None}        # 4U area -> (GU area, variant); None = per area below
-SIS_VIA_DROPPED = {'m19a01d': (2, 1), 'm19a03d': (1, 1)}      # 4U a01's link to a02 -> arena v1; arena's -> a01 v1
+# 4U topology: camp 0 <-> 1, 0 <-> 3; 1 <-> 2, 1 <-> 3; 2 <-> 3 (arena = 3). The alias has 0, 1, 2 (= 4U 3) and,
+# since 2026-12-13, 3 (= 4U 2): every 4U exit / arrival keeps its place and leads where 4U's does. Until then 4U
+# area 2 was dropped and its two passages were a second (variant 1) link a01 <-> a02, the way Fortress links a00 <->
+# a01 twice (exit variant v -> arrival variant v in the target area, checked on m26a00d/m26a01d): SIS_VIA_DROPPED.
+ALIAS_SIS = {'m26a00d': 'm19a00d', 'm26a01d': 'm19a01d', 'm26a02d': 'm19a03d', 'm26a03d': 'm19a02d'}
+SIS_AREA = {0: (0, 0), 1: (1, 0), 3: (2, 0), 2: (3, 0)}      # 4U area -> (GU area, variant); None = per area below
+SIS_VIA_DROPPED = {}                                          # was {'m19a01d': (2, 1), 'm19a03d': (1, 1)}
 T_SIS = 0x065375d5
 
 
@@ -852,14 +960,21 @@ def convert_sis(area4):
 # 4U picture at 2x, so GU icon = 2 * (4U u - 64). The other record fields (Fortress' gameplay flags) stay.
 T_WMAP = 0x6ff78212
 WMAP_4U = 0xdee2b4                    # 4U v1.1 whole-map records (24 B), m19 = 4U areas a00..a03
-WMAP_AREAS = {0: 0, 1: 1, 2: 3}       # alias area -> 4U area (as ALIAS_SIS)
+WMAP_AREAS = {0: 0, 1: 1, 2: 3, 3: 2}  # alias area -> 4U area (as ALIAS_SIS)
+WMAP_NEW = {3: 1}                     # an alias area the Fortress file has no record for: its other fields = this
+                                      # area's (a01: an open area; bytes +8..+11 are 16 39 0 0 in all three, C)
 
 
 def wholemap_offsets(d):
     m = open(os.path.join(ROOT, 'dump', 'exefs_v11', 'mem.bin'), 'rb').read()   # flat from 0x100000
     b = bytearray(d)
     n = struct.unpack_from('<I', b, 4)[0]
-    assert n == len(WMAP_AREAS) and len(b) == 8 + 20 * n, (n, len(b))
+    assert n + len(WMAP_NEW) == len(WMAP_AREAS) and len(b) == 8 + 20 * n, (n, len(b))
+    for a, src in sorted(WMAP_NEW.items()):
+        assert a == n, (a, n)
+        b += b[8 + 20 * src:8 + 20 * src + 20]
+        n += 1
+    struct.pack_into('<I', b, 4, n)
     new = []
     for a, a4 in WMAP_AREAS.items():
         off = struct.unpack_from('<2i', m, WMAP_4U + 24 * a4 - 0x100000)
@@ -874,11 +989,12 @@ def wholemap_offsets(d):
 # that height, then offers its item through a kind-36 interaction record of radius 150 / height 200 (0x499a08): only a
 # hunter within ~1 m of that height reaches it. An alias kept the GU stage's points, which miss the 4U floors (the
 # Heaven's Mount camp's hangs 11 m up), while all 10 of GU m24's lie within 1 m of its own floor.
-def rocket_spot(g00, sis_d):
+def rocket_spot(g00, sis_d, up=50):
     """(x, y, z) on a flat floor of the area: 5 m (then 4, 6, 3, 7, 8, 2, 10 m) from one of its SIS arrival points
     (the quest start's first), at the height of the floor a hunter lands on there (the highest up to 6 m below the
-    point: some 4U arrivals drop in), with floor within 30 of that height all around at 150 (the pickup reach); None
-    when no arrival has one"""
+    point: some 4U arrivals drop in, or up to `up` above it), with floor within 30 of that height all around at 150
+    (the pickup reach); None when no arrival has one. up=100: the Everwood's piece 2 (4U m13), whose two arrival
+    points lie 0.54 / 0.69 m under its floor (C: build_everwood --map everwood_kirin)"""
     import sbc, sis
     s = sbc.parse(g00)
     V = np.frombuffer(s['verts'], '<f4').reshape(-1, 4)[:, :3]
@@ -903,7 +1019,7 @@ def rocket_spot(g00, sis_d):
     arr = [(r[0x11], struct.unpack_from('<3f', r, 4)) for r in sis.parse(sis_d)['sec'][2]]
     for _, (ax, ay, az) in sorted(arr, key=lambda e: e[0] != 0xff):
         h = floors(ax, az)
-        h = h[(h <= ay + 50) & (h >= ay - 600)]
+        h = h[(h <= ay + up) & (h >= ay - 600)]
         if not len(h): continue
         for r in (500, 400, 600, 300, 700, 800, 200, 1000):
             for k in range(24):
@@ -923,13 +1039,51 @@ def rocket_spots(d, spots):
     return bytes(b)
 
 
+T_PPOS, T_WAYP = 0x450a16e3, 0x5f36b659
+
+
+def new_area_entry(p, t, d0, rows, ground, sis_d):
+    """the area-3 twin (path, type, bytes) of the Fortress area-2 map_com entry (p, t, d0), or None (NEW_MAP_AREA)"""
+    import sbc
+    old, new = NEW_MAP_AREA
+    name = p.split('\\')[-1]
+    q = p.replace(old, new)
+    area = int(new[4:6])
+    if t == T_SBC and name[:7] == old + 'd' and name[7:] in SBC_KINDS and p.startswith('stage\\m26d\\' + old + 'd\\'):
+        area4 = ALIAS_COLLISION[new + 'd']
+        src, d4 = collision_4u(area4, name[7:])
+        assert src == name[7:], (area4, name[7:])           # 4U m19a02d has all five kinds (C)
+        d = sbc.convert_4u(d4)
+        s = sbc.parse(d)
+        rows.append((q, area4 + src + ' (new area)', len(s['parts']), s['nA'], s['nB'], s['nC']))
+        if name[7:] == '-a-g00': ground[area] = d
+        return q, t, d
+    if t == T_SIS and name == old + 'd-info':
+        d = convert_sis(ALIAS_SIS[new + 'd'])
+        sis_d[area] = d
+        rows.append((q, ALIAS_SIS[new + 'd'] + '-info (new area, area numbers remapped)'))
+        return q, t, d
+    if t == T_REL and p == 'relation\\m26\\' + old:
+        area4 = ALIAS_RELATION[q]
+        d, what = relation_for(sbc.convert_4u(collision_4u(area4, '-a-g00')[1]), d0)
+        rows.append((q, '%s floors -> %s (new area)' % (area4, what)))
+        return q, t, d
+    if (t, p) in ((T_PPOS, 'stage\\_point_pos\\map26\\' + old), (T_WAYP, 'stage\\_way_point\\map26\\' + old)):
+        assert t == T_WAYP or d0 == b'RPP\0ow3\x01' + bytes(4), p    # the Fortress's empty point file (C)
+        rows.append((q, 'the Fortress area-2 file (empty: no point, no way-point graph) for the new area'))
+        return q, t, d0
+    return None
+
+
 def build_map_com(report):
     import sbc
     ver, ents = arcpack.read(open(os.path.join(GUX, 'loc', 'arc', 'stage', 'map_com', 'm26.arc'), 'rb').read())
     rows = []
     out = []
     ground, sis_d = {}, {}               # alias area -> its converted ground collision / SIS (rocket_spot)
+    assert not any('m26a03' in p for p, t, d in ents), 'the Fortress map_com has area-3 files'
     for p, t, d in ents:
+        d0 = d                            # the Fortress file (new_area_entry's template)
         if t == T_SBC:
             name = p.split('\\')[-1]
             area = name[:7]
@@ -969,10 +1123,27 @@ def build_map_com(report):
             d, what = relation_for(sbc.convert_4u(g00), d)
             rows.append((p, '%s floors -> %s' % (area4, what)))
         out.append((p, t, d))
+        new = new_area_entry(p, t, d0, rows, ground, sis_d) if NEW_MAP_AREA else None
+        if new: out.append(new)
+    assert not NEW_MAP_AREA or sum(1 for p, t, d in out if NEW_MAP_AREA[1] in p) == 9, 'the new area\'s 9 map_com files'
     spots = {a: rocket_spot(ground[a], sis_d[a]) for a in WMAP_AREAS}  # 4U m19 has no per-area point (WMAP_4U)
     assert all(spots.values()), ('no supply rocket spot', spots)
     out = [(p, t, rocket_spots(d, spots) if (p, t) == ('stage\\m26d\\m26d', T_WMAP) else d) for p, t, d in out]
     rows.append(('stage\\m26d\\m26d', 'supply rocket landing points -> %s (4U floors, rocket_spot)' % spots))
+    # the monsters' moves between the arena and the new area (package.toml [stage_area3] routes / port_routes,
+    # maps/battlequarters/tools/routes_battlequarters.py: map-26 area files from their 4U stage-19 data)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'maps', 'battlequarters',
+                                    'tools'))
+    import routes_battlequarters
+    am = routes_battlequarters.A3['areas_4u']    # THE area table: this file's SIS table must say the same
+    assert {a4: SIS_AREA[a4][0] for a4 in SIS_AREA} == {a4: a for a, a4 in enumerate(am)}, (SIS_AREA, am)
+    rrep = {}
+    for p, t, d in routes_battlequarters.routes_entries(rrep):
+        assert not any(x[0] == p for x in out), p
+        out.append((p, t, d))
+        rows.append((p, 'GU %s with map 26 from 4U %s stage 19 (routes_battlequarters)' % (
+            p.split('\\')[1], routes_battlequarters.route_source(p))))
+    report['routes'] = rrep
     report['collision'] = rows
     return out
 
@@ -996,7 +1167,8 @@ def build_map_com(report):
 # pile's mesh and the summed counts 8 / 6, flags 0x01 as the Fortress' (deviation: the small-pile stage is not shown).
 T_IPS, T_IPL = 0x52776ab1, 0x25fd693f
 IPS_4U = 'stage\\m19d\\m19d'
-IPS_AREAS = (0, 1, 3)                   # 4U area of GU area 0, 1, 2
+IPS_AREAS = (0, 1, 3, 2)                # 4U area of GU area 0, 1, 2, 3 (4U m19a02d = the new area 3: no gather
+                                        # point, asserted in convert_ips; its section 2 / 3 blocks move as they are)
 IPL_4U = {'stage\\m26d\\m26d_low': 'stage\\m19d\\m19d', 'stage\\m26d\\m26d_high': 'stage\\m19d\\m19d_high',
           'stage\\m26d\\m26d_g': 'stage\\m19d\\m19d_g'}
 # 4U item -> GU item (same English name: Ballista Ammo, Cannon Ammo, Stone, Whetstone, EZ Max Potion, EZ Lifepowder,
@@ -1295,7 +1467,8 @@ def edit_st006(d):
 # 1-3 / 1-4 (ramps: shared vertices, 1), 1-5 / 1-7 (1700, 8), 1-6 (950, 4), 2-3, 3-4 (walk). 4U itself has no route
 # tables (its AI walks on SIS + collision), so this is GU's convention applied to 4U's floors (G for the AI use).
 T_REL = 0x1e329efc
-ALIAS_RELATION = {'relation\\m26\\m26a01': 'm19a01d', 'relation\\m26\\m26a02': 'm19a03d'}
+ALIAS_RELATION = {'relation\\m26\\m26a01': 'm19a01d', 'relation\\m26\\m26a02': 'm19a03d',
+                  'relation\\m26\\m26a03': 'm19a02d'}      # the new area's: new_area_entry (template = area 2's)
 
 
 def collision_floors(d):
@@ -1687,6 +1860,11 @@ def bgm_stqr(d):
                          s['loop_start'], s['loop_end'])
         done.append(new)
     return bytes(b), 'streams -> %s' % done
+
+
+# The new area 3 (4U m19 area 2, 2026-12-13) is always built since 2026-12-15 (the user's choice; it was the build
+# switch GOG_DEFINES="BQ_AREA3" before): tools/snd_area.py, snd_bgm.py, mapui4u2gu.py and module/build.py (the core's
+# area count, file map and area-map record for it) build it too (maps/battlequarters/notes/README.md).
 
 
 def alias(outroot):

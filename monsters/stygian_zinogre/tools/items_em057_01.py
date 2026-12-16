@@ -49,8 +49,9 @@ OTHER_4U_GU = {825: 2128,   # Wyvern Tear
                # same-name GU item, to decide with their quests: 480 S.Queen Concentrate (m10607; GU has S.Queen
                # Extract / D.S.QueenConcentrate), 510 511 513 Azure Rathalos (m10607), 578..581 Brute Tigrex (m10608),
                # 1643 Strong Armor Sphere (m10930)
-               # Brute Tigrex is not in GU: m10608 names Tigrex in its place (build_em057_01_quest.py PARTNER_GU, a
-               # DEVIATION), so its reward rows give the matching Tigrex materials (GU id = itemData_eng index / 2)
+               # Brute Tigrex: since 2026-12-14 m10608's rows give his own B.Tigrex items (Brute Tigrex's appended
+               # IDs, build_em057_01_quest.py GUEST_ITEMS, taken before this table); the four rows 578..581 below
+               # (the Tigrex materials of his parts, GU id = itemData_eng index / 2) are no longer read by the quests
                # the DLC event m60205 (extdata), same English name (C): 1723 Immenseness Ticket has none (NO_GU_4U)
                1297: 699,   # Rubbery Finehide
                1298: 704,   # Gypceros Hardhead

@@ -61,6 +61,18 @@ int frenzy_apex_state(void *self, int *level);
  * pointer: never dereferenced) */
 int frenzy_active(void *self);
 
+/* a port class's own 4U frenzy writes (frenzy.c, PR 89 Nachtrag 4: Great Jaggi): pose byte W+0x790d, frenzy on (vt47),
+ * 0x937664 + its MEF post, a start-family MEF post, the start sting 0x2fd110; no-ops for a monster without a state */
+void frenzy_class_pose(void *self, uint8_t pose);
+/* the pose byte W+0x790d (0 without a frenzy state; any pointer: never dereferenced) */
+uint8_t frenzy_pose(void *self);
+void frenzy_class_on(void *self);
+void frenzy_class_overcome(void *self, uint16_t mef);
+void frenzy_class_post(void *self, uint16_t mef);
+void frenzy_class_sting(void *self);
+/* the class's own 10/217 player for the core's overcome action when tools/frenzy4u.py has no script for the species */
+void frenzy_class_react(uint16_t gu_id, void (*fn)(void *self, uint32_t num));
+
 /* a loaded monster with a frenzy state (its frenzy / Apex arc carries wystone.c's effect records), 0 = none; its entry
  * goes at its destruction (frenzy_dtor) */
 void *frenzy_monster(void);

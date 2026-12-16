@@ -4,7 +4,32 @@ kind = "monster"
 title = "Azure Rathalos"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 0.1.1 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "0.1.1"       # bump on every published change of this monster's files (data, assets or code); 0.1.0: the
+version = "0.1.8"       # 0.1.8 (2026-12-16, PR 89 Nachtrag 11, not played): 4U's in-area route walks of his g1 s14
+                        # (`06`, section RT4U, tools/route4u.py; needs core 5.1.0 part 30); 0.1.7 (2026-12-16, PR
+                        # 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+                        # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
+                        # bump on every published change of this monster's files (data, assets or code); 0.1.6
+                        # (2026-12-16, PR 89 Nachtrag 6, not played): his landing (GU kind 8) is 4U em004's arrival
+                        # g20 s0 (section AATO kind 8, C); routes whose first point 4U picks by a condition (section
+                        # AR4V, evaluated on the controlling machine, C); 0.1.5
+                        # (2026-12-16, PR 89 Nachtrag 5, not played): routing with 4U em004's class constants
+                        # (tools/routes4u.py class_const: `6f 09` = 1, the em number, `35` ELSE); weakened he goes
+                        # to the area 4U's selector names (AR4R, condition 12: Heaven's Mount 1 / 2 / 6 -> 8,
+                        # Volcanic Hollow 1 / 2 / 4 / 6 / 8 -> 9); 0.1.4
+                        # (2026-12-14, not played): supply boxes as in 4U (quest4u.box_4u), village start items
+                        # stay at the start, hub quests no longer take a GU box; 0.1.3
+                        # (2026-12-13, not played): 10679 = 4U m10724 "Advanced: King Slayer" on Tower Summit
+                        # (maps/tower_summit; Rathalos, him, then Silver Rathalos; he is named by Dreadking Rathalos
+                        # there, allocations.toml standin_alt); requires tower_summit; 0.1.2
+                        # (2026-12-06, area moves): its data file carries 4U's own exit / entry points of his area
+                        # moves (AR4U, tools/leave4u.py; core 4.1.0's module/area4u.c, older cores ignore it);
+                         # (2026-12-06, area moves): his Volcanic Hollow (map 12) records from 4U's stage-15 data (4U's
+                         # one-hops 4 > 2 and 8 > 9 were missing, stay timers, routing; sleep 9 / eat 8;
+                         # tools/routes_native.py, the user's rule: every area change as in 4U);
+                        # (2026-12-06): his Heaven's Mount area files take his 4U hops as they are (2 -> 3, 5 -> 2,
+                        # 5 <-> 8 without an alias exit are GU's non-direct move, his donor's sub move types;
+                        # tools/routes_hm.py check_moves), no walk over other areas (user rule: no invented detours);
+                        # 0.1.0: the
                         # foundation (GU Rathalos' model in his 4U colours, his 4U tuning on GU's balance with his own
                         # dt / bodydata / dtbparts (eating cost 20), 4U's motion 0x407 GU's Rathalos bank lacks (GU
                         # Silver's tracks), his own shell families em002_01 (GU Rathalos' + the kinds GU posts for
@@ -16,10 +41,11 @@ version = "0.1.1"       # bump on every published change of this monster's files
                         # packages' quests (core 3.4.0: 10776 swapped in, 11430's intruder added while installed;
                         # 2026-12-02, not played)
 requires_core = "3.4.0"    # oldest core module (exefs) that runs this version
-requires = ["heavens_mount", "frenzy"]   # 10796 / 10797 / 11396 on Heaven's Mount; frenzy: the frenzied GU partners
+requires = ["heavens_mount", "frenzy", "tower_summit"]   # 10796 / 10797 / 11396 on Heaven's Mount; frenzy: the
+                           # frenzied GU partners
                            # (11398's Brachydios, 10798's Rathalos, 11397's Tetsucabra / Rajang intruders) and the
                            # Heaven's Mount area data of 10797's GU Rathian fallback, 10796's Seltas and 11396's
-                           # Tigrex in its em0NN_15 arcs (module/frenzy.c rows)
+                           # Tigrex in its em0NN_15 arcs (module/frenzy.c rows); 10679 on Tower Summit
 code = "em002_01"          # C prefix of its module code (hooks gated on GU variant 1)
 gu_class = "uEm001_00"     # GU's Rathian / Rathalos class runs it as variant 1 of em 2 (module/build.py: registry DTI =
                            # donor's)

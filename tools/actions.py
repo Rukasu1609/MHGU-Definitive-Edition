@@ -33,6 +33,7 @@ GU_NAMES = os.path.join(ROOT, 'data', 'gu_actions')
 
 
 def arc_name(em):
+    if alloc.is_small(em): return 'ems%03d_%02d' % (em & 0xff, em >> 8 & 0xf)   # a small monster (path builder 0x15339c)
     return 'em%03d_%02d' % (em & 0xff, em >> 8)
 
 
@@ -54,13 +55,17 @@ def table(em):
         data = RomFS(paths.GU_ROMFS).read('/nativeNX/arc/enemy/%s.arc' % name)
     tabs = {p: d for p, t, d in arcpack.read(data)[1] if t == T_EMC and not p.endswith('_4u')}
     own = 'enemy\\cmd_tbl\\%s_cmdtbl' % name
+    if not tabs and m and alloc.is_small(em):
+        return None      # a small port before its AI is ported (Delex phase 2): it never spawns (module/small_port.c)
     assert tabs, 'no AI table in %s.arc' % name
     return tabs.get(own) or tabs[sorted(tabs)[0]]
 
 
 def pairs(em):
     """the native (cat, num) pairs its AI table names, sorted"""
-    _, groups = emc.parse(table(em))
+    t = table(em)
+    if t is None: return []
+    _, groups = emc.parse(t)
     return sorted({p for g in groups for s in g for p in emc.refs(s)[0]})
 
 

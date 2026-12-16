@@ -57,6 +57,8 @@ STAGE = [   # Battlequarters area streams (4U str_m19) -> alias m28d stream slot
     ('sound/bgm/str_map/m19/wav/m19_a00d.mca', 'sound\\bgm\\map\\m28d\\wav\\m28a00d', 0),
     ('sound/bgm/str_map/m19/wav/m19_a01d.mca', 'sound\\bgm\\map\\m28d\\wav\\m28a01d', 1),
     ('sound/bgm/str_map/m19/wav/m19_a03d.mca', 'sound\\bgm\\map\\m28d\\wav\\m28a02d', 2),
+    # 4U area 2 = alias area 3 (2026-12-13): the Fortress STQR's stream 3 (m26a03d) is that slot
+    ('sound/bgm/str_map/m19/wav/m19_a02d.mca', 'sound\\bgm\\map\\m28d\\wav\\m28a03d', 3),
     # 4U stage jingle of bgm_st_19 (request 10, -2.7 dB, non-looping) = GU's camp jingle mNNcmpd (map STQR request
     # 0x32, non-looping 20-30 s, same category 1); the Fortress has none -> added as stream 4 of the m28d STQR
     ('sound/bgm/stage/wav/bgm_map_19.mca', 'sound\\bgm\\map\\m28d\\wav\\m28cmpd', None),

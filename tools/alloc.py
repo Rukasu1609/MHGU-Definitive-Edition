@@ -61,6 +61,10 @@ map package whose stage alias it runs on, optional}, appended after the quests a
 items`, as a monster): it then has a data file nativeNX/mhgu_de/<name>.bin (shared/<name>/gen, tools/portdata.py),
 which the core loads like a monster's (module/port.c data index PORT_N + k), and its records follow those of
 `append_after` in every appended table (data_entries()).
+[[reserved]] entries: IDs a port in progress holds before its [[monster]] entry exists (nothing is built from them, the
+core does not see them): `name`, `title`, `em_id` (a small monster's ID = 0x1000 | em: bit 12, variant 0, an em number
+no GU small monster has), `file_ids`. Positional IDs (registry index, appended name entry, Notes entry) are not held:
+the entry takes the next ones when it becomes a [[monster]] (check_reserved()). monsters/delex is the first.
 """
 import os, struct, sys, tomllib
 
@@ -82,9 +86,10 @@ ICON_PAGE2 = 196            # UI index of our atlas' cell 0 = 4U's '?' (tools/ui
 ICON_OUTBREAK = ICON_PAGE2 + 48
 ICON_OUTBREAK_APEX = ICON_PAGE2 + 47
 BOARD_FIRST = 200           # quest board icon byte of that cell (module/icons.c BOARD_FIRST)
-DATA_POOL = 1024 * 1024     # the module's memory for every monster's data file (module/port.c POOL_SIZE; checked by
+DATA_POOL = 1536 * 1024     # the module's memory for every monster's data file (module/port.c POOL_SIZE; checked by
                             # module/build.py). 256 KB until Monoblos, which left 864 bytes of it free; 512 KB until core
-                            # 3.2.0 (98 % used with the frenzy and Apex packages)
+                            # 3.2.0 (98 % used with the frenzy and Apex packages); 1 MB until Dah'ren Mohran and the
+                            # three subspecies with it (850,720 B used before them, 2026-12-09; they need ~200-280 KB)
 
 
 def board_byte(ui_index):
@@ -121,7 +126,7 @@ def map_entry(name, reg=None):
 
 def map_data(reg=None):
     """the [[map]] entries with a data file of their own ([map.append]: a map no monster names, Sunken Hollow, carries
-    its board name), in allocations.toml order: data slots PORT_N + k (module/port.h, port_data_names), their records
+    its board name; area_moves: Heaven's Mount, 4U's exit / entry points of its GU monsters), in allocations.toml order: data slots PORT_N + k (module/port.h, port_data_names), their records
     after every monster's and shared package's (data_entries)"""
     return [mp for mp in maps(reg) if mp.get('append')]
 
@@ -259,6 +264,11 @@ def values(m, key):
     return list(v) if isinstance(v, list) else [v]
 
 
+def is_small(em_id):
+    """a small monster's ID: bit 12 (registry.md, decoder 0x4ecf8)"""
+    return em_id >> 12 == 1
+
+
 def check(reg=None, gu_main=paths.GU_MAIN):
     reg = reg or load()
     pools, ms, errs = reg['pools'], reg['monster'], []
@@ -279,6 +289,13 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             if key not in m: errs.append('%s: missing %s' % (m.get('name', k), key))   # module/build.py needs them
         if m.get('notes', True) not in (True, False) or (no_notes and 'notes_entry' in m):
             errs.append('%s: notes is true or false, and notes = false takes no notes_entry' % m.get('name', k))
+        small = is_small(m.get('em_id', 0))
+        if small and (m.get('em_id') >> 8 & 0xf or m['em_id'] >> 13 or 'mapicon_class' in m or 'standin_id' in m
+                      or m.get('quests') or 'variant_alias' in m or 'companion_of' in m or 'guest_in' in m):
+            # a small port (module/small_port.c): variant 0, no map icon (GU draws no small monster on the map, S),
+            # no GU stand-in, no quests of its own (it spawns from other entries' quest sets)
+            errs.append('%s: small em_id %#x: variant 0, no mapicon_class / standin_id / quests / variant_alias / '
+                        'companion_of / guest_in' % (m.get('name', k), m['em_id']))
         if m.get('em_id', 0) >> 8 == 0 and 'mapicon_class' not in m:   # a new em number has no GU size class
             errs.append('%s: missing mapicon_class' % m.get('name', k))
         if ('ui_icon' in m) != ('icon_4u' in m):                        # a cell and its art (tools/ui_icons.py)
@@ -447,6 +464,7 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             errs.append('%s: upgrade_only takes upgrade_in quests of a GU-native alias parent' % m['name'])
     errs += check_maps(reg, seen)
     errs += check_shared(reg, seen)
+    errs += check_reserved(reg, seen, gu_main)
     errs += check_packages(reg)
     if gu_main and os.path.exists(gu_main):        # the em IDs must be free in GU's own registry
         img = open(gu_main, 'rb').read()
@@ -463,9 +481,51 @@ def check(reg=None, gu_main=paths.GU_MAIN):
                 errs.append('%s: name_entry %s, its GU parent %#x has entry %d (= its registry index)' % (
                     m['name'], m.get('name_entry'), va, gu_index[va]))
             em = m.get('em_id', 0) & 0xff
+            if is_small(m.get('em_id', 0)):           # a small port: an em number no GU small monster has
+                if any(is_small(g) and g & 0xff == em for g in gu_ids):
+                    errs.append('%s: em_id %#x: GU has a small monster of em %d' % (m['name'], m['em_id'], em))
+                continue
             if m.get('em_id', 0) >> 8 and em not in gu_ids | ported:   # a variant: variant 0 must exist (GU or ours)
                 errs.append('%s: em_id %#x is a variant of em %d, which neither GU nor a port has' %
                             (m['name'], m['em_id'], em))
+    return errs
+
+
+def reserved(reg=None):
+    return (reg or load()).get('reserved', [])
+
+
+def check_reserved(reg, seen, gu_main=paths.GU_MAIN):
+    """[[reserved]] entries (module docstring): known keys, values in their pools, none taken by an entry; a small
+    monster's em_id has bit 12 and an em number no GU small monster has (GU's registry pairs), a large one's the em
+    number pool's rules"""
+    errs, pools = [], reg['pools']
+    gu_ids = set()
+    if gu_main and os.path.exists(gu_main):
+        img = open(gu_main, 'rb').read()
+        gu_ids = {struct.unpack_from('<I', img, GU_PAIRS + 8 * i)[0] for i in range(GU_COUNT)}
+    names = {m.get('name') for m in monsters(reg)}
+    for r in reserved(reg):
+        name = r.get('name')
+        extra = set(r) - {'name', 'title', 'em_id', 'file_ids'}
+        if extra: errs.append('reserved %s: unknown keys %s' % (name, sorted(extra)))
+        if name in names: errs.append('reserved %s: a [[monster]] entry has its name (drop the reservation)' % name)
+        em = r.get('em_id')
+        if em is not None:
+            small = em >> 12 == 1
+            if (em >> 8) & 0xf or em >> 13 or (not small and not pools['em_number'][0] <= em <= pools['em_number'][1]):
+                errs.append('reserved %s: em_id %#x is no small ID (0x1000 | em) and no free large em number' % (name, em))
+            if small and gu_ids and any(g >> 12 == 1 and g & 0xff == em & 0xff for g in gu_ids):
+                errs.append('reserved %s: em_id %#x: GU has a small monster of em %d' % (name, em, em & 0xff))
+            if ('em_id', em) in seen: errs.append('reserved %s: em_id %#x already taken by %s' % (name, em, seen['em_id', em]))
+            seen['em_id', em] = name
+        if 'file_ids' in r:
+            lo, hi = pools['file_ids']
+            if not lo <= r['file_ids'][0] <= r['file_ids'][1] <= hi:
+                errs.append('reserved %s: file_ids outside the pool' % name)
+            taken = sorted({seen[k] for k in (('file_ids', v) for v in values(r, 'file_ids')) if k in seen})
+            if taken: errs.append('reserved %s: file_ids overlap %s' % (name, taken))
+            for v in values(r, 'file_ids'): seen['file_ids', v] = name
     return errs
 
 
@@ -487,11 +547,11 @@ def check_maps(reg, seen):
                 errs.append('map %s: bgm_id %#x outside the pool' % (name, v))
             if ('bgm_ids', v) in seen: errs.append('map %s: bgm_id %#x already taken by %s' % (name, v, seen['bgm_ids', v]))
             seen['bgm_ids', v] = name
-        if set(mp.get('append', {})) - {'stage_name'} or mp.get('append', {}).get('stage_name', 1) != 1:
-            errs.append('map %s: [map.append] holds only stage_name = 1 (its board name)' % name)
+        if set(mp.get('append', {})) - {'stage_name', 'area_moves'} or                 any(v != 1 for v in mp.get('append', {}).values()):
+            errs.append('map %s: [map.append] holds only stage_name = 1 (its board name) / area_moves = 1 (AR4U)' % name)
         named = [m['name'] for m in monsters(reg) if m.get('append', {}).get('stage_name') and
                  m.get('stage_alias', [0, 0])[1] == paths.package_toml(name).get('folder')]
-        if mp.get('append') and named:
+        if mp.get('append', {}).get('stage_name') and named:
             errs.append('map %s: its board name is also %s\'s ([monster.append] stage_name)' % (name, named))
         if mp.get('quests') and mp.get('append_after') not in names:     # where its tours go in the quest list
             errs.append('map %s: append_after %r is no monster entry' % (name, mp.get('append_after')))
@@ -504,7 +564,7 @@ def check_maps(reg, seen):
         if sorted(listed) != sorted(mp.get('quests', [])):
             errs.append('map %s: quests %s, its package.toml tours name %s' % (name, mp.get('quests'), listed))
         for t in ts:
-            extra = set(t) - {'quest', 'from_4u', 'template'}
+            extra = set(t) - {'quest', 'from_4u', 'template', 'drinks_4u', 'standin', 'box_4u'}   # tools/tour4u.py
             if extra: errs.append('map %s: tour %s: unknown keys %s' % (name, t.get('quest'), sorted(extra)))
             for key in ('from_4u', 'template'):
                 if not isinstance(t.get(key), int): errs.append('map %s: tour %s: no %s' % (name, t.get('quest'), key))

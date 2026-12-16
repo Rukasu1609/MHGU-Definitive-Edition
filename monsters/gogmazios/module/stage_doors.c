@@ -178,13 +178,17 @@ static void doors_tick(void *mgr)
     }
 }
 
+void dah_gong_tick(void) __attribute__((weak, visibility("hidden")));
+
 /* 0x503c7c(mgr): stage gimmick manager per frame (Dragonator controller) */
 int stage_frame_c(uint32_t *regs)
 {
     void *mgr = (void *)(uintptr_t)regs[R0];
     uint8_t *g = *(uint8_t **)MAIN(GAME_PTR);
     /* GU 0x503c7c skips only when +0x60 == 0 AND +0x64 (paused) is set; 0 at +0x60 is the normal state */
-    if (!mgr || !stage_alias_active() || !g || (!FIELD(uint32_t, g, 0x60) && FIELD(uint8_t, g, 0x64))) return 0;
+    if (!mgr || !g || (!FIELD(uint32_t, g, 0x60) && FIELD(uint8_t, g, 0x64))) return 0;
+    if (dah_gong_tick) dah_gong_tick();   /* the Great Desert's Hunting Gong (dahren_mohran em092_gong.c) */
+    if (!stage_alias_active()) return 0;
 #ifndef STAGE_DOORS_OFF
     doors_tick(mgr);
 #endif

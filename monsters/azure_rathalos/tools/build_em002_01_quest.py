@@ -34,9 +34,16 @@ rechecked 2026-12-01 over all 508 quests: 13): caravan -> village, guild -> hub 
          Gravios 30, Rajang 20 (+0xF 1), 30 % from minute 10, 10 %; subquest wound his head
   11398  m11012 G3 "Advanced: Lab Partners", Volcanic Hollow: hunt a Brachydios (area 2) and him (area 8), both +0xF 1;
          subquest suppress the Brachydios' frenzy once
+  10679  m10724 guild 7 "Advanced: King Slayer", Tower Summit (4U 7, maps/tower_summit): 4U objective kind +0xA0 8
+         (the 4U wave quests', text "Hunt all large monsters", C): a Rathalos (list 0, area 1), then him (list 0,
+         +0xC 1), then a Silver Rathalos (list 1); no subquest, no intruders (2026-12-13). Placement: 4U guild 7, the
+         last High Rank level -> hub 7 (S, as his guild-6 quests), the 106NN ID 10679 (no 107NN ID is free).
+         Template q10719 (hub 7 type 5 hunt-all, spawn type 5 = 4U's waves [2, 1]; fee 3700 = 4U's), re-staged
+         9 -> 18; all three records q10719's first (28 / 65 / 52; 4U's rows differ by slot: logged); box q10764 (hub
+         7 on stage 18); he is named by Dreadking 0x402 (standin_alt, a real Rathalos is there), Silver Rathalos GU's
   Not built here: m10607 (Stygian Zinogre's 10776, GU's Rathalos swapped to him while installed) and m10923 (Black
   Gravios' 11430, his intruder entry added by the core while installed): GUEST_SWAP / GUEST_ADD, checked only, the
-  owners' files stay as shipped. Left out: m10724 (Tower Summit: no map); m21005 (Arena).
+  owners' files stay as shipped. Left out: m21005 (Arena).
 Placement (porting guide: each quest sits where its monster's MH4U rank falls among MHGU's quests of the same species; 4U's
 base species against GU's, Red Khezu's rule): 4U Rathalos' lowest High Rank
 caravan hunt is caravan 8 (m00824), GU's lowest High Rank village Rathalos hunts village 9 (q903 / q917): m00904 /
@@ -97,9 +104,10 @@ Sources (C unless marked):
                {em, n} -> SUBQ_FRENZY {GU ID, n} (module/frenzy.c; sub money of GU's wound kind, the frenzy package's
                rule). Sub money (+0x3D, +0x49, +0x51): the template's where its subquest is of the same kind, else
                sub_money: village 10 delivery q1007, hub 7 wound / sever q10750, hub 7 delivery q10702, G4 wound q11463.
-  Supply box   village: the 4U quest's with one Map at the start. Hub: a GU hub box of the same star (supp_tpl) with its
-               delivery groups: Volcanic Hollow q10705 (hub 7), q11309 (G3), q11463 (G4); Heaven's Mount q11308 (G3);
-               hub 7 has no box on stage 24: q10703's (Primal Forest, no drinks; supp_any_stage, DEVIATION logged).
+  Supply box   village and hub: the 4U quest's as 4U gives it (2026-12-14, user rule "supply box as in 4U";
+               quest4u.box_4u): its start box, its deliveries by 4U's trigger records (questData +0x58..+0x63); no
+               start item moved, no Map added, no GU box. Before: village one Map at the start, hub a GU hub box
+               (q10705 / q10703 / q11309 / q11463 / q11308 / q10764).
   Rewards      his own materials (items_em002_01.py), 10797's partner Pink Rathian's (quest4u.port_items: her items
                ship with the core, installed or not) and the other 4U items as its OTHER_4U_GU, else by English name;
                a 4U item GU lacks is left out, logged.
@@ -133,9 +141,10 @@ ALLOC = alloc.monster(NAME)
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x102; Rathalos 0x2, swapped at spawn
 ALT_ID, ALT_QUESTS = ALLOC['standin_alt'][0], ALLOC['standin_alt'][1:]
 EM_4U, RATHALOS = 4, 0x2
-STAGE_GU = {15: 12, 5: 24}          # Volcanic Hollow -> GU's own (12); Heaven's Mount -> its alias (24)
+STAGE_GU = {15: 12, 5: 24, 7: 18}   # Volcanic Hollow -> GU's own (12); Heaven's Mount -> its alias (24); Tower
+                                    # Summit -> its alias (18, quest_maps)
 ICON = alloc.board_byte(ALLOC['ui_icon'])
-ICON_GU = {0x2: 10603, 0x20: 10602, 0x3f: 1003}   # GU quests whose first boss is that monster: its board icon (C)
+ICON_GU = {0x2: 10603, 0x20: 10602, 0x3f: 1003, 0x202: 10750}   # GU quests whose first boss is that monster (C)
 INTRUDER_FLAG = 0x8
 URGENT = 0x1
 NAME_4U = dict(tour4u.NAME_4U)      # 43 Savage Deviljho
@@ -150,7 +159,8 @@ FRENZY_C = os.path.join(ROOT, 'module', 'frenzy.c')
 # ('break', 4U em, 4U part, GU code) | ('deliver', 4U item) | ('frenzy', 4U em); objective 'hunt' / 'capture' / 'all';
 # extra = 4U ems spawned but no target; fee_tpl = the template's money (its fee is not 4U's); frenzy = {4U em: state}
 # kept for GU natives (rows in module/frenzy.c); frenzy_dropped = 4U ems whose frenzy is left out; arc_only = GU IDs
-# with a FRENZY_ARC_ONLY row; supp_any_stage = a hub box of another stage
+# with a FRENZY_ARC_ONLY row; empty_tpl = the GU quest whose empty boss slot b_m00em000_00 is taken when the template
+# has none (q10719; until 2026-12-14 this was the supp_tpl box quest, the same q10764)
 QUESTS = [
     dict(k=0, num=904, tpl=1003, star=10, tier=3, roles=[(1003, 0, 0x3f), (1003, 0, 0x3f)], extra={88},
          sub=('deliver', LWT), sub_money=1007, gate=True),
@@ -158,24 +168,27 @@ QUESTS = [
          sub=('deliver', LWT), sub_money=1007, gate=True),
     dict(k=2, num=10602, tpl=10705, tpl_stage=12, star=7, tier=3, roles=[(10705, 0, 0x3f)],
          intruders={25: (10705, 2, 0x2), 42: (10705, 4, 0x2b), 43: (10710, 4, 0x52b)},
-         sub=('break', 4, 3, 2), sub_money=10750, supp_tpl=10703, supp_any_stage=True, arc_only={0x4c}, gate=False),
+         sub=('break', 4, 3, 2), sub_money=10750, arc_only={0x4c}, gate=False),
     dict(k=3, num=10609, tpl=10717, tpl_stage=9, type=5, star=7, tier=3, roles=[(10717, 0, 0x3d), (10717, 0, 0x3d)],
-         objective='all', sub=('deliver', LWT), sub_money=10702, supp_tpl=10703, supp_any_stage=True, fee_tpl=True,
+         objective='all', sub=('deliver', LWT), sub_money=10702, fee_tpl=True,
          arc_only={0x1}, gate=False),
     dict(k=4, num=10613, tpl=10703, tpl_stage=13, star=7, tier=3, roles=[(10703, 0, 0x52), (10703, 1, 0x4f)],
-         sub=('break', 4, 7, 7), sub_money=10750, supp_tpl=10705, fee_tpl=True, frenzy={2: 2, 4: 2},
+         sub=('break', 4, 7, 7), sub_money=10750, fee_tpl=True, frenzy={2: 2, 4: 2},
          gate=False),
     dict(k=5, num=10617, tpl=10705, star=7, tier=3, roles=[(10705, 0, 0x3f)], objective='capture',
          intruders={14: (10705, 2, 0x2), 42: (10705, 4, 0x2b), 43: (10710, 4, 0x52b)},
-         sub=('break', 4, 3, 2), sub_money=10750, supp_tpl=10705, fee_tpl=True, frenzy={4: 2}, gate=False),
+         sub=('break', 4, 3, 2), sub_money=10750, fee_tpl=True, frenzy={4: 2}, gate=False),
     dict(k=6, num=10905, tpl=11359, tpl_stage=8, star=13, tier=5, roles=[(11359, 0, 0x24), (11359, 0, 0x24)],
-         sub=('deliver', LWT), supp_tpl=11308, arc_only={0x20}, gate=False),
+         sub=('deliver', LWT), arc_only={0x20}, gate=False),
     dict(k=7, num=10917, tpl=11309, star=13, tier=5, roles=[(11309, 0, 0x5)],
          intruders={91: (11309, 2, 0x12), 40: (11309, 3, 0x2d), 19: (11309, 3, 0x2d)},
-         sub=('break', 4, 2, 1), supp_tpl=11309, fee_tpl=True, frenzy={91: 1, 19: 1}, gate=False),
+         sub=('break', 4, 2, 1), fee_tpl=True, frenzy={91: 1, 19: 1}, gate=False),
     dict(k=8, num=11012, tpl=11467, tpl_stage=8, star=14, tier=5, roles=[(11467, 0, 0x50), (11467, 0, 0x50)],
-         sub=('frenzy', 44), sub_money=11463, supp_tpl=11463, fee_tpl=True, frenzy={44: 1, 4: 1},
+         sub=('frenzy', 44), sub_money=11463, fee_tpl=True, frenzy={44: 1, 4: 1},
          gate=False),
+    # lists = 4U spawn lists (waves); sub None = no subquest (4U's none, the template's none)
+    dict(k=9, num=10724, tpl=10719, tpl_stage=9, type=5, star=7, tier=3, roles=[(10719, 0, 0x12)] * 3,
+         objective='all', lists=2, sub=None, empty_tpl=10764, gate=False),
 ]
 # 4U quests of other packages with him (allocations.toml guest_in; nothing is built here, the owners' files stay as
 # shipped): 10776 = Stygian Zinogre's m10607, whose wave-2 record names GU's Rathalos (his stand-in: swapped while he is
@@ -275,7 +288,7 @@ def build(R, ems, gu_item, names, zmap, others, fz, out, spec, hp_table=None):
     qid = ALLOC['quests'][k]
     sid, m4 = '%07d' % qid, 'm%05d' % num
     village = qid < 10000
-    assert village == bool(spec['gate']) == ('supp_tpl' not in spec), (qid, 'village: gate and the 4U box')
+    assert village == bool(spec['gate']), (qid, 'village: gate')
     q4 = DS.quest_4u(num)
     sp = DS.spawns_4u(q4)
     names4 = msg4u('eng')['emName']
@@ -285,7 +298,7 @@ def build(R, ems, gu_item, names, zmap, others, fz, out, spec, hp_table=None):
                    role=spec['roles'][i])
               for i, (s, r, a) in enumerate(zip(sp, DS.rounds(sp), angs))]
     assert len(bosses) == len(spec['roles']) and all(b['count'] == 1 for b in bosses) and \
-        EM_4U in [b['em'] for b in bosses] and len({s[4] for s in sp}) == 1, (m4, sp)
+        EM_4U in [b['em'] for b in bosses] and len({s[4] for s in sp}) == spec.get('lists', 1), (m4, sp)
     intr = []
     o = struct.unpack_from('<I', q4, tour4u.INTRUDERS_4U)[0]
     if o and struct.unpack_from('<I', q4, o)[0] != 0xffff:
@@ -329,6 +342,10 @@ def build(R, ems, gu_item, names, zmap, others, fz, out, spec, hp_table=None):
         assert gid in [gu_of(b['em'], qid, ems)[0] for b in bosses], (m4, 'ARC_ONLY of a GU ID not in it', hex(gid))
         rows.append('{%d, %#x, ARC_ONLY}' % (qid, gid))
     want_rows = {gu_of(em, qid, ems)[1] for em in kept} | set(spec.get('arc_only', ()))
+    # a port swapped in for a frenzied GU stand-in here (its guest_in; Berserk Tetsucabra on 11397's Tetsucabra) has its own
+    # row, its em_id being the spawned monster's ID (module/frenzy.c quest_state)
+    want_rows |= {m['em_id'] for m in alloc.monsters() if qid in m.get('guest_in', []) and m.get('standin_id') in
+                  {gu_of(em, qid, ems)[1] for em in kept}}
     assert {g for q, g in fz if q == qid} == want_rows, (m4, 'module/frenzy.c rows of this quest differ')
     stage = STAGE_GU[q4[0xC4]]
     tpl = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % tpl_id))
@@ -361,7 +378,13 @@ def build(R, ems, gu_item, names, zmap, others, fz, out, spec, hp_table=None):
     targets = sorted(b['em'] for b in bosses if 'weight' not in b and b['em'] not in spec.get('extra', ()))
     kind = spec.get('objective', 'hunt')
     want = {'hunt': 1, 'all': 1, 'capture': 0x81}[kind]
-    assert q4[0xA0] in (2, 3) and all(t == want for t, _, _ in objs) and 1 <= len(objs) <= 2, (m4, objs)
+    if q4[0xA0] == 8:                      # a 4U wave quest (docstring: 10679): its record names the last list's bosses
+        last = max(s[4] for s in sp)
+        targets = sorted(s[0] for s in sp if s[4] == last)
+        assert kind == 'all' and spec.get('lists', 1) > 1, (m4, 'a 4U wave quest: hunt-all')
+    else:
+        assert q4[0xA0] in (2, 3), (m4, q4[0xA0])
+    assert all(t == want for t, _, _ in objs) and 1 <= len(objs) <= 2, (m4, objs)
     assert sorted(e for _, e, n in objs for _ in range(n)) == targets, (m4, objs, targets)
     if kind == 'all':
         assert bytes(qd[0x1F:0x29]) == HUNT_ALL and qd[0x1D] == 0 and not intr, (tpl_id, 'not a hunt-all template')
@@ -374,7 +397,9 @@ def build(R, ems, gu_item, names, zmap, others, fz, out, spec, hp_table=None):
             qd[0x10] = 2                   # GU's capture quests are type 2 (docstring: Template)
     # subquest
     sub = spec['sub']
-    if sub[0] == 'break':
+    if sub is None:                        # no 4U subquest: the template's none (asserted)
+        assert sub4 == (0, 0, 0) and not any(qd[0x29:0x2E]), (m4, sub4, qd[0x29:0x2E].hex())
+    elif sub[0] == 'break':
         assert sub4 == (0x204, sub[1], sub[2]), (m4, 'the 4U subquest is not this wound', sub4)
         struct.pack_into('<BHH', qd, 0x29, 8, gu_of(sub[1], qid, ems)[1], sub[3])
     elif sub[0] == 'deliver':
@@ -398,21 +423,10 @@ def build(R, ems, gu_item, names, zmap, others, fz, out, spec, hp_table=None):
         for o in (0x3D, 0x49, 0x51):
             qd[o:o + 4] = mq[o:o + 4]
         sub_money = 'GU q%d\'s' % spec['sub_money']
-    if village:
-        supp, groups = quest4u.supp_4u(q4, text_4u('eng')[0], names)
-        qd[0x58:0x60] = groups or bytes(8)
-        supp = DS.map_only_start(supp, names['Map'][0], m4)
-        box = 'the 4U box, one Map at the start'
-    else:
-        st_id = spec['supp_tpl']
-        st = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % st_id))
-        supp = st['quest\\supp\\' + DS.link_names(st, st_id)[1][13]][1]
-        sq = st['loc\\quest\\questData\\questData_%07d' % st_id][1]
-        assert (sq[0x12], sq[0x13], sq[0x1F]) == (qd[0x12], qd[0x13], 1) and \
-            (sq[0x14] == stage) != bool(spec.get('supp_any_stage')), ('supp_tpl of another star / rank / map', st_id)
-        qd[0x58:0x60] = sq[0x58:0x60]
-        box = 'GU q%d%s' % (st_id, ' (stage %d: DEVIATION, no hub box of this star on stage %d)' % (sq[0x14], stage)
-                            if sq[0x14] != stage else '')
+    # supply box as in 4U, village and hub (2026-12-14, docstring: Supply box)
+    supp = quest4u.box_4u(qd, q4, text_4u('eng')[0], names)
+    supp = DS.map_only_start(supp, names['Map'][0], m4)     # since 2026-12-14 a check only: the box stays 4U's
+    box = 'the 4U box'
 
     # --- boss records
     recs, info = [bytes(13)] * 5, []
@@ -470,7 +484,9 @@ def build(R, ems, gu_item, names, zmap, others, fz, out, spec, hp_table=None):
         assert others.get(path, {bytes(se)}) == {bytes(se)}, ('setEmMain %s differs from another quest\'s' % n)
         res.append((path, T_SET, bytes(se)))
         setrefs[b['slot']] = n
-    res.append(('quest\\boss\\setEmMain\\b_m00em000_00', T_SET, tpl['quest\\boss\\setEmMain\\b_m00em000_00'][1]))
+    empty = 'quest\\boss\\setEmMain\\b_m00em000_00'   # GU's empty boss slot; a template with 5 bosses (q10719) has
+    src = tpl if empty in tpl else arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % spec['empty_tpl']))  # none
+    res.append((empty, T_SET, src[empty][1]))
     esl_data, nzak, zak_out = DS.esl_4u(q4, zmap)
     esl = ['z_m%02dd_%d' % (stage, qid), 'z_m00d_000', 'z_m00d_000']
     res.append(('quest\\zako\\emSetList\\' + esl[0], T_ESL, esl_data))

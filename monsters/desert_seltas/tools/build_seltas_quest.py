@@ -82,10 +82,11 @@ Sources (C unless marked):
   Small monsters 4U's first set (+0x2C) per area as a GU emSetList (esl_4u, format below); species GU lacks (Delex) are left
                  out, logged. 4U's sets 1 / 2 are not used (what switches them is not traced on either side, G; only m10815's
                  set 1 differs). m10815 needs its Bnahabra and Konchu: GU's Dunes sets hold few (C: q605).
-  Supply box     village: the 4U quest's (quest4u.supp_4u) with one Map at the start (map_only_start), Hot Drinks -> Cool
-                 Drinks on GU's Dunes. Hub: a GU hub box of the same stars, objective type and map (supp_tpl, else the
-                 template's) with its delivery groups (+0x58): 4 Maps for 4 players, Cool Drinks on the Dunes (q11111 G1,
-                 q11327 / q11352 G3).
+  Supply box     village and hub (2026-12-14, user rule "supply box as in 4U"): the 4U quest's box, start items and
+                 deliveries with 4U's own triggers (quest4u.box_4u: questData +0x58..+0x63, zeros when 4U delivers
+                 nothing); no Map added, nothing moved (map_only_start is a check). Hot Drinks -> Cool Drinks on GU's
+                 day Dunes; Cool -> Hot on the night Dunes (the Queen's 11374: quest4u.night_drinks, 2026-12-08). The
+                 GU hub template boxes (supp_tpl q11111 / q11327 / q11352) are no longer used.
   Rewards        their own materials (items_seltas.py, appended IDs), the other 4U items as items_seltas OTHER_4U_GU /
                  SUBSTITUTES, else by English name in GU itemData_eng; a 4U item GU lacks is left out, logged. Reward slots
                  3 / 4 = GU's empty row rem_000000.
@@ -133,7 +134,7 @@ URGENT = 0x1                        # questData +0x16F bit 0 = an urgent (key) q
 COMPANION = 99                      # 4U spawn count of a boss that comes back (the Queen's Desert Seltas, C: m10924 / m10928)
 REM_EMPTY = struct.pack('<fI', 1.0, 1) + bytes(176)     # GU's rem_000000 (184 B, no group; C: q10706)
 # Quests: owner entry and k = index in its allocations.toml quests; num = 4U quest; tpl = GU template (tpl_stage: its stage
-# when re-staged); supp_tpl = the GU hub quest whose box replaces the template's; rows = per boss in spawn order, the intruder
+# when re-staged); rows = per boss in spawn order, the intruder
 # last: (GU quest, GU ID[, nth record of it]) whose record gives rows / restore / difficulty / size table / stamina; ratio = per
 # boss index: (4U quest, its stat block[, GU quest]) whose 4U HP row the HP is scaled against (none: GU's rows as they are),
 # on the HP row of that GU quest's record of the boss's GU ID (default: the rows record's); sub =
@@ -142,12 +143,12 @@ REM_EMPTY = struct.pack('<fI', 1.0, 1) + bytes(176)     # GU's rem_000000 (184 B
 QUESTS = [
     dict(owner='desert_seltas', k=0, num=1030, tpl=1012, tpl_stage=2, rows=[(1012, 0x202)], sub=('break', 94, 1)),
     dict(owner='desert_seltas', k=1, num=10805, tpl=11109, rows=[(11103, 0x4c), (11108, 0x17)]),
-    dict(owner='desert_seltas', k=2, num=10815, tpl=11114, tpl_stage=24, supp_tpl=11111, rows=[(11103, 0x4c)],
+    dict(owner='desert_seltas', k=2, num=10815, tpl=11114, tpl_stage=24, rows=[(11103, 0x4c)],
          ratio={0: (10805, 0)}, sub=('slay', 73), sub_money=11105),
     dict(owner='desert_seltas', k=3, num=10818, tpl=11127, rows=[(11103, 0x4c, 0), (11103, 0x4c, 1)], sub=('deliver', 822)),
-    dict(owner='desert_seltas_queen', k=0, num=10924, tpl=11305, tpl_stage=101, supp_tpl=11327,
+    dict(owner='desert_seltas_queen', k=0, num=10924, tpl=11305, tpl_stage=101,
          rows=[(11305, 0x45), (11305, 0x4c)], ratio={1: (10911, 1)}, sub=('break', 95, 4)),
-    dict(owner='desert_seltas_queen', k=1, num=10928, tpl=11306, tpl_stage=2, supp_tpl=11352,
+    dict(owner='desert_seltas_queen', k=1, num=10928, tpl=11306, tpl_stage=2,
          rows=[(11360, 0x11), (11305, 0x45), (11305, 0x4c)], ratio={1: (10919, 1, 1011003), 2: (10919, 2, 1011003)},
          sub=('like', 10924, 95, 4), sub_money=11305),
 ]
@@ -323,8 +324,20 @@ def hp_row(rows, base_row, r):
 
 
 def map_only_start(supp, map_id, m4):
+    """since 2026-12-14 (user rule "supply box as in 4U", audit-supply-boxes.md): 4U's start box stays as it is (the
+    Cool / Hot Drinks etc. at the start, as 4U gives them), so nothing moves to delivery 1 and no Map is added to a box
+    4U ships without one. Kept as a function (every builder calls it): it returns the box unchanged and logs its Maps.
+    The old rule (one Map at the start, the other start items moved to the front of group 1) is map_only_start_old."""
+    slots = [struct.unpack_from('<HBB', supp, 8 + 4 * s) for s in range(32)]
+    g = [s for s in range(32) if slots[s][2]]
+    start = [x for x in slots[:g[0] if g else 32] if x[0]]
+    print('%s: 4U start box kept: %d item(s), %d Map(s)' % (m4, len(start), sum(x[1] for x in start if x[0] == map_id)))
+    return supp
+
+
+def map_only_start_old(supp, map_id, m4):
     """GU supp bytes with one Map at the start, as GU's village boxes (Shrouded Nerscylla's builder): the box's other start
-    items go to the front of delivery group 1, the extra Maps go"""
+    items go to the front of delivery group 1, the extra Maps go (used until 2026-12-14)"""
     slots = [list(struct.unpack_from('<HBB', supp, 8 + 4 * s)) for s in range(40)]
     g1 = [s for s in range(32) if slots[s][2]]
     assert len(g1) == 1 and slots[g1[0]][2] == 1, ('box without a single delivery group 1', m4, g1)
@@ -444,25 +457,20 @@ def build(R, exe, nando, gu_item, names, zmap, out, spec, hp_table=None):
         for o in (0x3D, 0x49, 0x51):
             qd[o:o + 4] = mq[o:o + 4]
     if village:
-        assert not struct.unpack_from('<I', qd, 0x3D)[0] and not spec.get('supp_tpl'), (m4, 'village template with sub money')
-        supp, groups = quest4u.supp_4u(q4, text_4u('eng')[0], names)
-        qd[0x58:0x60] = groups or bytes(8)
-        supp = map_only_start(supp, names['Map'][0], m4)
-        ia, ib, supp = names['Hot Drink'][0], names['Cool Drink'][0], bytearray(supp)
-        hits = [s for s in range(40) if struct.unpack_from('<H', supp, 8 + 4 * s)[0] == ia] if stage == 5 else []
-        for s in hits:
-            struct.pack_into('<H', supp, 8 + 4 * s, ib)
-        supp = bytes(supp)
-        box = 'the 4U box, one Map at the start%s' % (', %d Hot Drink slot(s) -> Cool Drink' % len(hits) if hits else '')
-    else:                                                   # a GU hub box (4 players) with its delivery groups
-        st_id = spec.get('supp_tpl', tpl_id)
-        st = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % st_id))
-        supp = st['quest\\supp\\' + link_names(st, st_id)[1][13]][1]
-        sq = st['loc\\quest\\questData\\questData_%07d' % st_id][1]
-        assert (sq[0x12], sq[0x13], sq[0x1F], sq[0x14]) == (qd[0x12], qd[0x13], qd[0x1F], stage), (
-            'supp_tpl of another rank / objective type / map', st_id)
-        qd[0x58:0x60] = sq[0x58:0x60]
-        box = 'GU q%d' % st_id
+        assert not struct.unpack_from('<I', qd, 0x3D)[0], (m4, 'village template with sub money')
+    # village and hub: 4U's box and its delivery conditions (quest4u.box_4u writes +0x58..+0x63, 2026-12-14)
+    supp = quest4u.box_4u(qd, q4, text_4u('eng')[0], names)
+    supp = map_only_start(supp, names['Map'][0], m4)        # since 2026-12-14 a check: the box stays 4U's
+    ia, ib, supp = names['Hot Drink'][0], names['Cool Drink'][0], bytearray(supp)
+    hits = [s for s in range(40) if struct.unpack_from('<H', supp, 8 + 4 * s)[0] == ia] \
+        if stage == 5 and not quest4u.night_quest(qid) else []
+    for s in hits:                                          # GU's day Dunes are hot: Hot Drink -> Cool Drink
+        struct.pack_into('<H', supp, 8 + 4 * s, ib)
+    supp = bytes(supp)
+    if hits:
+        print('%s: supply Hot Drink -> Cool Drink in %d slot(s) (GU\'s day Dunes)' % (m4, len(hits)))
+    box = 'the 4U box%s' % (', %d Hot Drink slot(s) -> Cool Drink' % len(hits) if hits else '')
+    supp = quest4u.night_drinks(R, qid, supp)   # 11374 on the night Dunes: Hot Drinks (quest4u.night_drinks)
 
     # --- boss records: GU's own record of the species (rows, restore, difficulty, size table, stamina), 4U's size
     recs, info = [bytes(13)] * 5, []

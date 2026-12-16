@@ -1,0 +1,179 @@
+# Dunes (night) map package (maps/dunes_night): 4U stage 18 (m18, the night Dunes) as a stage alias of GU stage 5, the
+# Dunes (GU's own day map, Capcom's port of 4U m17, stays untouched), with its Harvest Tours. It comes with the
+# installer's Harvest Tours card (bundles/harvest_tours). Notes: notes/dunes-night.md.
+name = "dunes_night"
+kind = "map"
+title = "Dunes (Night)"
+version = "0.2.8"          # bump on every published change of the map's files
+                           # 0.2.8 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds of the GU monsters on
+                           # it (emd word 7, section PT4U, tools/patrol4u.py; needs core 5.1.0 part 27); GU's
+                           # Nerscylla not (GU emptied 4U's scripts in its own table: tools/patrol4u.py NOT_BUILT)
+                           # 0.2.7 (2026-12-16, PR 89 Nachtrag 6, not played): routes whose first point 4U picks by a
+                           # condition (sections AR4U / AR4V / AR4W per case, evaluated on the controlling machine, C);
+                           # 0.2.6 (2026-12-16, PR 89 Nachtrag 5, not played): Tigerstripe Zamtrios (11370's intruder)
+                           # gets his own stage-18 area files ([port_routes] em067_01); every routing reads its
+                           # class's constants (tools/routes4u.py resolve, this file's own reader gone)
+                           # 0.2.5 (2026-12-14, not played): no sun beside the moon any more: GU's day-sun effect list
+                           # (map_com effect\pel\st\m05_100, st100_000: flare, sun disc, glare) written empty; 4U m18
+                           # has no sun (notes/dunes-night.md section 6); its two tours' supply boxes as in 4U
+                           # (box_4u): 4U's box, the Paw Pass Ticket at minute 2 as GU delivery type 5 (in GU's code,
+                           # no GU quest uses it: needs an in-game test), m813 / m10908's restock after the subquest as
+                           # group 4, Torch left out
+                           # 0.2.4 (2026-12-14, not played): Tigrex / Brute Tigrex area data for 4U stage 18 ([routes]
+                           # em032_00, [port_routes] em032_01, [behaviour.em032_00]: sleep 3, eat 10): Brute Tigrex is
+                           # Black Diablos' 11378 intruder (GU's Tigrex when he is absent)
+                           # 0.2.3 (2026-12-13, area-walls audit, notes/area-walls-audit.md, not played): Seregios
+                           # 5 -> 4 no longer walks toward 4U's own point 8 in the sky (y 20000, no floor under it);
+                           # it walks 4U's route 0 on the ground, takes off and flies in (tools/leave4u.py SKY_Y)
+                           # 0.2.2 (2026-12-10 night, not played): Daimyo Hermitaur's map-5 area_link (em019_00_m32,
+                           # one kind-7 record) carries the full 4U hops, not only the way to its sleep area: GU's
+                           # move setup found no next area (area 3 had no way out) and then stopped all its area moves
+                           # (monsters/desert_seltas/tools/routes_seltas.py area_link_file; Ash Kecha Wacha's test)
+                           # 0.2.1 (2026-12-08, core 4.2.0): its monsters change areas the way 4U does: AR4U names 4U's
+                           # way of each move (dig where it stands / dig at a route step / jump / fly-in point, from
+                           # the route steps' own scripts, tools/leave4u.py dig_way, C) and AR4W 4U's in-area route
+                           # steps (module/area4u.c follow); notes/dunes-night.md section 8
+                           # 0.2.0 (2026-12-08, after the user's test): the white veil before area changes (4U's
+                           # night mist textures keep their alpha), no sun beside the moon (GU's day sun rays
+                           # removed), GU's heat shimmer off; the night quests' monsters move on 4U's stage-18 area
+                           # moves ([stage] links / ai_stage, [routes], [port_routes], [behaviour]: routes_dunes_night.py)
+                           # 0.1.0 (2026-12-07): first build: map, area maps, its two Harvest Tours (test build)
+requires_core = "5.1.0"    # 5.1.0: 4U's area moves / spots (module/area4u.c, spots4u.c); map packages (2.0.0), tours (2.2.0), its own data file / board name (3.2.0); built and
+                           # checked on the 4.0.2 core
+gu_stage = 5               # the GU stage it is an alias of (the Dunes)
+folder = 32                # its own RomFS stage folder: m32
+stage_4u = 18              # 4U's m18: the installer shows 4U's own board name for it, per language
+
+[stage]                    # the night Dunes as an alias of the Dunes (module/stage_alias.c;
+                           # tools/build_dunes_night.py, notes/dunes-night.md)
+kinds = [49, 54, 55, 56, 58]   # arc paths -> m32: mapUI, map_com, language map_com, stage, area
+hold_kobj_areas = [5, 7]   # areas 5 (k01..k04) and 7 (k02 / k03): 4U starts with its breakables intact (state table A
+                           # {5, 1..4}, {7, 2..3}); GU's quest-start command 0 would open them. Area 10's k01 can't be
+                           # held (the core's mask holds areas 0..7): it opens as on GU's day Dunes (DEVIATION)
+maprec = [[2.7, 4, -2], [1.75, -2, 10], [1.2, -10, -12], [1.6, 5, -10], [1.55, -2, 4], [1.4, 2, 6], [2.0, -13, 15],
+          [1.0, 0, -5], [2.0, -12, 12], [2.0, -18, -9], [1.6, -1, 4], [3.2, -8, 2]]
+                           # area maps 0..11: 4U m18 records {k, x, y} (4U table 0xeebe0c + 0x18 * 18, checked by
+                           # tools/build_dunes_night_ui.py; m17's differ only in area 3, the larger night area)
+wholemap_k = 1.0           # whole map: GU dims[5] / 4U m18 W = 60000 / 60000 (GU 0x505858: dims + 0x28 = 0xea60, C;
+                           # 4U literal 0x659258: W 60000, C)
+ai_stage = 248             # GU's number for 4U stage 18 in GU's AI tables (module/stage_alias.c: em001_00_cmdtbl's op 0x2a
+                           # case lists align 4U 17 -> 5, 18 -> 248, C): what the entries listing this map in
+                           # allocations.toml ai_stage_maps see on the alias (Pink Rathian's and Desert Seltas' tables
+                           # hold 248 cases, C: their cmdtbl op 0x2a case labels)
+links = [[1, 3], [1, 4], [2, 6], [2, 7], [3, 4], [3, 7], [3, 11], [4, 5], [4, 10], [5, 8], [7, 8], [7, 9], [7, 10],
+         [10, 11]]
+                           # the exits monsters use: 4U m18's SIS exits made two-way (tools/routes_dunes_night.py
+                           # alias_graph, asserted): the alias's direct-exit test (module/stage_alias.c stage_direct).
+                           # Without it GU's day rows of map 5 would hold: area 3 has no exit to 7 by day (4U m17), at
+                           # night it has (m18). No ceiling_areas: the host's mask stays (the same caves, S)
+
+[routes]                   # GU monsters' area files with map 5 from their 4U stage-18 data (tools/routes_dunes_night.py,
+                           # tools/routes_native.py; module/port.c route_c serves them while a quest of this map runs).
+                           # area_eat only where it differs from GU's file (its map-5 record is the species' own);
+                           # area_patrol stays GU's (its points lie on the night floors too: same ground)
+em001_00 = ["area_link", "map_info", "area_select"]                # Rathian
+em007_00 = ["area_link", "map_info", "area_select"]                # Diablos
+em017_00 = ["area_link", "map_info", "area_select"]                # Cephadrome
+em019_00 = ["area_link", "map_info", "area_select"]                # Daimyo Hermitaur
+em023_00 = ["area_link", "map_info", "area_select"]                # Rajang
+em069_00 = ["area_link", "area_eat", "map_info", "area_select"]   # Seltas Queen
+em070_00 = ["area_link", "area_eat", "map_info", "area_select"]   # Nerscylla
+em076_00 = ["area_link", "area_eat", "map_info", "area_select"]   # Seltas
+em077_00 = ["area_link", "map_info", "area_select"]                # Seregios
+em032_00 = ["map_info", "area_select"]                            # Tigrex: GU's Tigrex when Brute Tigrex is absent
+                                                                   # from Black Diablos' 11378 (its guest_in), and
+                                                                   # Brute's donor (2026-12-14); its area_link /
+                                                                   # area_eat equal GU's (the tool's compare)
+
+[port_routes]              # ported monsters of the night quests (module/build.py map_routes): the donor's copy where
+                           # their 4U class gives the same files, else own = true (routes_dunes_night.py, compared byte
+                           # for byte; C, their 4U stage-18 data): Monoblos and Black Diablos pick other next areas
+                           # in area 3 than Diablos, Apex Diablos stays longer (stay timers), Shrouded Nerscylla has
+                           # stay timers (4U's Nerscylla em027 has none on stage 18: GU's default, it leaves by other
+                           # moves only); Pink Rathian, both Desert Seltas give the donor's files
+em001_01 = { routes = "em001_00", monster_4u = "em003" }          # Pink Rathian
+em007_01 = { routes = "em007_00", monster_4u = "em101", own = true }   # Monoblos
+em007_02 = { routes = "em007_00", monster_4u = "em100", own = true }   # Black Diablos
+em007_03 = { routes = "em007_00", monster_4u = "em119", own = true }   # Apex Diablos
+em069_01 = { routes = "em069_00", monster_4u = "em095" }          # Desert Seltas Queen
+em070_01 = { routes = "em070_00", monster_4u = "em096", own = true }   # Shrouded Nerscylla
+em076_01 = { routes = "em076_00", monster_4u = "em094" }          # Desert Seltas
+em032_01 = { routes = "em032_00", monster_4u = "em012" }          # Brute Tigrex (11378's intruder, a guest)
+em067_01 = { routes = "em007_00", monster_4u = "em092", own = true, donor = "em067_00", sleep = [3], eat = [4] }
+                           # Tigerstripe Zamtrios (Nachtrag 5): Shrouded Nerscylla's 11370 intruder (its guest_in). Its
+                           # own arc carries the day Dunes' map 5 (4U stage 17), whose hops differ on the night (stage
+                           # 18: 5 -> 3 and 7 -> 3 over the larger area 3); donor GU Diablos as in its arc
+                           # (monsters/tigerstripe_zamtrios/tools/build_em067_01_arc.py AREA_DONOR); sleep 3 / eat 4 =
+                           # 4U uEm022 slot 66 0x75a800 -> 0x75d294 (em 92) for stage 18: 0x75d2f0 mov r1 #3,
+                           # 0x75d328 mov r1 #4 (C), not Diablos' 5 / 7; donor = GU Zamtrios (em067_00): its GU move
+                           # types and donor_index (module/build.py map_routes), as its day arc's routes_native call;
+                           # the files stay Diablos' (routes_dunes_night.py build)
+
+[behaviour]                # where each [routes] monster sleeps / eats on the night Dunes (map_info word 2 = sleep, word
+                           # 1 = eat): 4U class vtable slot 66, stage 18 (the weakened move 0x93e0ac = sleep, the hunger
+                           # move 0x942358 = eating; every class reads stages 17 and 18 alike, C, tools/dis4u.py)
+[behaviour.em001_00]       # Rathian: uEm001 0x6ec464 (Pink Rathian em003 too, no species test for 17 / 18, C)
+sleep = [5]
+eat = [4]
+[behaviour.em007_00]       # Diablos: uEm099 0x8d65e0 (Black Diablos em100, Apex em119; Monoblos' uEm101 0x8e0bd4 is the
+sleep = [5]                # same code, C: monsters/monoblos/tools/routes_em007_01.py)
+eat = [7]
+[behaviour.em017_00]       # Cephadrome: uEm105 0x8fa070 (0x8fa0dc / 0x8fa128, C)
+sleep = [3]
+eat = [7]
+[behaviour.em019_00]       # Daimyo Hermitaur: uEm107 0x904578 (0x904650 / 0x9046b0, C)
+sleep = [3]
+eat = [3]
+[behaviour.em023_00]       # Rajang: uEm019 0x7392cc (0x739398 / 0x739434, C)
+sleep = [10]
+eat = [4]
+[behaviour.em069_00]       # Seltas Queen: uEm026 0x79953c (Desert Seltas Queen em095 too, no species test, C)
+sleep = [5]
+eat = [4]
+[behaviour.em070_00]       # Nerscylla: uEm027 0x7a946c (Shrouded Nerscylla em096 too, C)
+sleep = [5]
+eat = [4]
+[behaviour.em076_00]       # Seltas: uEm025 0x788c64 (Desert Seltas em094 too: its species test is on stage 1, C)
+sleep = [3]
+eat = [10]
+[behaviour.em077_00]       # Seregios: uEm088 0x8b53fc (C)
+sleep = [5]
+eat = [10]
+[behaviour.em032_00]       # Tigrex: uEm011 0x716548, no species test (Brute Tigrex em012 too): stages 17 / 18 sleep
+sleep = [3]                # in 3 (0x93e0ac r1), eat in 10 (0x942358 r1) (C, monsters/brute_tigrex/tools/
+eat = [10]                 # build_em032_01_arc.py)
+
+[monsters_4u]              # each [routes] monster's 4U data class (dump/romfs/data/emNNN.arc; = tools/frenzy_arc.py
+                           # SPECIES): tools/routes4u.py reads its stage-18 area table, stay timers and routing, and
+                           # tools/leave4u.py its own exit / entry points (MAP_ALIASES)
+em001_00 = "em001"         # Rathian
+em007_00 = "em099"         # Diablos
+em017_00 = "em105"         # Cephadrome
+em019_00 = "em107"         # Daimyo Hermitaur
+em023_00 = "em019"         # Rajang
+em069_00 = "em026"         # Seltas Queen
+em070_00 = "em027"         # Nerscylla
+em076_00 = "em025"         # Seltas
+em077_00 = "em088"         # Seregios
+em032_00 = "em011"         # Tigrex
+
+# Harvest Tours (tools/tour4u.py; allocations.toml [[map]] dunes_night quests): 4U's two night Dunes tours, placed as
+# 4U places them (caravan -> village, guild -> hub) on Heaven's Mount's GU templates (GU's Volcanic Hollow tours: 4U
+# caravan 8* -> village 8*, 4U G2 -> GU G3). 4U has no High Rank guild tour of the night Dunes.
+[[tour]]
+quest = 844                # Village 8*
+from_4u = 813              # 4U caravan "Harvest Tour: Dunes (Night)": Rathian 100 % in area 2
+template = 821             # GU's Volcanic Hollow Village 8* tour
+drinks_4u = true           # its box's Cool Drinks -> Hot Drinks, as 4U's box (areas 2 and 7 are cold at night); with
+                           # box_4u no swap is needed (4U's night box holds Hot Drinks itself)
+box_4u = true              # the supply box as in 4U (tools/tour4u.py, quest4u.box_4u; 2026-12-14)
+
+[[tour]]
+quest = 11399              # Hub G3
+from_4u = 10908            # 4U G2 "Harvest Tour: Dunes (Night)": Pink Rathian 100 % in area 2
+template = 11343           # GU's Volcanic Hollow G3 tour
+drinks_4u = true
+box_4u = true
+standin = {"Pink Rathian" = "pink_rathian"}   # she spawns as her GU stand-in Rathian: the core swaps a port in only
+                           # in its own or its guest_in quests, never in a map's tour (tools/tour4u.py standin_of;
+                           # DEVIATION, notes/dunes-night.md)

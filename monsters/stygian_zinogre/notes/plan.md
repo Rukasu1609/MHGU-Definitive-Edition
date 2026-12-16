@@ -213,9 +213,19 @@ state equal GU's (nothing sets the flags).
   allocations standin_alt [0x439, 10778] (module/port.c port_standin, main.c standin_swap / em_arc_request, items.c
   bui_record, build.py), so m10612's real Zinogre stays Zinogre. Reward rows use OTHER_4U_GU (items_em057_01.py): every
   same-name item of the 10 ROM quests' rows mapped; 9 4U items have no same-name GU item (S.Queen Concentrate, Azure
-  Rathalos x3, Brute Tigrex x4, Strong Armor Sphere). Deviations: Brute Tigrex -> Tigrex (m10608), the 4U frenzy spawn
+  Rathalos x3, Brute Tigrex x4, Strong Armor Sphere). Deviations: the 4U frenzy spawn
   states (m10612 m10616 m01029), m60205's Immenseness Ticket, Azure Rathalos -> Rathalos, 4U small monsters other than
   Ioprey dropped on Heaven's Mount.
+- Brute Tigrex in 10777 (1.0.13, 2026-12-14, the user; not played): 4U m10608 spawns em 12 = Brute Tigrex (area 1, +0xF
+  0) with him (C, 4U spawn list). A guest (allocations.toml brute_tigrex guest_in): the record names his stand-in Tigrex
+  0x20 (unchanged), the core swaps him in while his package is installed, else GU's Tigrex (module/main.c
+  standin_swap). The texts keep 4U's name (NAME_SUB 12 gone), his board cell (GUEST_ICON), his items 3157..3160 for 4U's
+  B.Tigrex Scale+ / Carapace / Claw+ / Fang+ (quest4u.port_items, GUEST_ITEMS; OTHER_4U_GU's Tigrex rows 578..581 no
+  longer read). GU's hunt-all (questData +0x10 5, objective 3, rule 0) for 4U's two hunts (guest_all: a hunt objective
+  names one ID and would never clear with the other; Pink Rathian's 10553 rule, a DEVIATION); the tail subquest on his
+  spawned ID 0x120 (with GU's Tigrex it cannot clear). Brute's quest builder asserts it (GUEST_SWAP). Decoded before /
+  after: only the icon byte, objective / type bytes, the subquest ID, row A's four items and the obj / sub texts (+
+  zh_TW / zh_CN 10777.obj / .sub) changed.
 - Heaven's Mount (heavens-mount.md): 4U m05 as an alias of GU stage 24 (Ruined Pinnacle, folder 30). Core limit: 4 map
   records per alias (port.h map_k[4], stage_alias.c s_maprec[4]); areas 4..8 use resampled GU records until it is
   raised to 9+.
@@ -247,6 +257,60 @@ state equal GU's (nothing sets the flags).
 - Follow-ups: the first move 6 -> 7 (routes_seltas Status 4 reading); the 4U rotation rule for the other ports
   (mef_rotation).
 
+## Issue #86 changes (1.0.14, 2026-12-14, not played)
+C = read in code / data, S = strong, G = guess.
+- Intensity bake (build_em057_01_arc.py INTENSITY_1X, efl4u2gu spec intensity=True, Tidal's switch). 4U EFL particle
+  units carry Intensity (unit +0x18 bits 12-15, PICA RGB x2 / x4, C); the converter cleared it, so every Intensity-1 /
+  -2 unit drew at 1/2 / 1/4 of 4U (C). True = clamp(2^I x colour) x texel against 4U's clamp(2^I x colour x texel):
+  never brighter than 4U (C, the converter's math), paler than 4U only where 4U's own core goes white. Kept at 1x: the
+  common qe000 / 006 / 008 / 013 families (DUST_1X lesson) and the own soil files em048_006 008 014, em049_003 018 (all
+  their Intensity-1 units are soil units, C). Baked although mixed (intensity audit, C): em048_021 (2 blue electric
+  units, 4U (158, 255, 255), were (79, 163, 202); its 3 soil units x2 with them) and em049_007 (record 3008, motion
+  0x218: 5 orange units; its 2 soil units x2 with them). Changed files (arc compare, C): em049_000 aura (3 of its 4 I1
+  units; the fourth is white, a no-op), em049_011 enraged aura (3), em049_010 last howl (1), em049_013, em049_019 (4 of
+  5), em049_020, em049_022 (1 of 2), em049_023, em048_030 frenzy aura start (3), em048_031 (2), em048_102 (2). Unchanged
+  (white or models only): em049_002 / 004 / 005 charge bursts, em049_012 / 021 (I0). Brightest-channel factors x1.00 ..
+  x2.00 (em049_000 x1.05 / 1.25 / 1.05, em049_011 x1.06 / 1.00 / 1.45, em048_030 x1.96 / 1.89 / 1.96); the other channels
+  double, so saturated colours become paler. The back slam's em049_018 is soil dust (kept 1x): its "missing lightning"
+  is not explained by Intensity (C: its lightning units are I0) and may remain.
+- GU dust on GU maps (build_em057_01_arc.py GU_DUST / gu_dust_records / gu_dust_first, em057_01_efx.c k_gjoint column
+  gu, gjoint_post). 4U picks the plain ground set on snow too (C, ground kinds of every 4U stage) and tints it by the
+  stage's soil at run time (C); the arc bakes the Arena's soil into every map, so his dust was brown on the Frozen Seaway.
+  Now his 4U common ground dust on a joint (qe006: tail swirl 0 / 4, chin 3, steps 1 / 2 / 11 / 12, 23 / 24) plays GU
+  Zinogre's own common dust of the same role on stages 14 / 12 / 9: PEL u list-1 records 4000 + id = GU em057_00c
+  records 6 (cm202_021), 5 (cm202_020), 0 (cm202_001), 2 (cm202_002) with GU's mask and stage-tint bytes, world tail,
+  4U's scale (Tidal Najarala's snow way). Role = the GU common in the same frame-equal motions (C data; "same role" from
+  the majority, S); the steps are the clearest case (1 / 2 -> cm202_001 in all five motions, on the same joints 13 / 9,
+  C). On the Frozen Seaway the plain set (3) is named as GU's white set 0x100 (Tidal's gu_set; how GU picks a set for its
+  own -1 records is not found, G); Volcanic Hollow / Arena take 4U's rule on GU's ground word. cm202_001 / 002 / 020 /
+  021 and the 33 files they name are moved before PEL u in the arc (S: a record finds what the arc has loaded).
+  Heaven's Mount (24, 4U m05 geometry) keeps 4U's dust. DEVIATION (GU's look on GU's maps). Log: "szport: em057_01 GU
+  dust ..." (12 lines). A kind-3 guard in em057_01_psl_c leaves GU PEL c posts alone (his PSLs hold kind 4 only, C).
+- Not changed: his own em048 / em049 soil dust (14, 9 10 15 16 20 25, 18, 3000 3001 3008: still the Arena soil on every
+  map; 18 = em048_021 and 3008 = em049_007 now with 4U's Intensity, see above), qe006_005 13 / 19 (no ground flag), his lightning and bolt records, models and materials.
+- Open (study-stygian-86): which move E1 is, E2 (4U shows the upward-sweep bolt only charged, C), A1 / A2 logs, G1 hull
+  tips, G2 material, A3-A5 hunger engine (design decision).
+
+## Issue #86, second round (1.0.16, 2026-12-14, not played)
+- G1 hull tips: 4U's hull 'XfBAN__IW_0__m00_effect_' is one mesh (443 vertices, one bone weight each, bones 1 / 2 /
+  18) whose N.w is 0 or 127 (191 / 252 vertices) = alpha 0 / 1, interpolated per pixel = the soft tips (C). GU monster
+  models carry vertex colour in 0xCBF6C01A (Brachydios em063 / em071_05, C). The hull is now written in that format
+  with RGBA (255, 255, 255, N.w / 127 x 255) in its own stream (mod4u2gu vcolour_alpha; drawMode 0xEFFF as Capcom's
+  monster colour meshes; material 'blend' unchanged). Checked: only the em057_01 MOD changed in the arc (43 meshes,
+  same materials, the hull now 0xCBF6C01A, alphas {0, 255}, local indices 0..442); Tidal Najarala's monster, armor
+  and weapon arcs rebuilt byte-identical (the option is off by default). That GU's blend shader multiplies the vertex
+  alpha: S (Capcom's weapons with FAlbedoMapColorOnly can only get their alpha from it). If the tips stay hard in
+  game: fallback the IA state IASkinTBC2wt (em080_04 mat 2), then effect models per spike (prep-stygian-86-rest.md).
+- G2 body sheen: ON HOLD until a GU day screenshot is compared (the five materials stay as they are; the tint values
+  in the prep are estimates, not 4U data).
+- A2 janky exit 9 -> 3: module/area4u.c STRAIGHT_LEGS, gated to his em id: a route leg whose step he sees by 4U's own
+  ray (step_sees) is planned and followed with GU's way-point-graph bit (bit 30 of +0xba44) cleared, so GU walks
+  straight to the step as 4U does (C: 0xb4b10 / 0xb50f0 / 0x97624 read the bit; S: 4U walks straight between steps);
+  the exit leg too when he sees 4U's exit step. A straight leg without progress for STEP_STALL frames falls back to
+  GU's graph once. Log lines: "area4u: em 139 area A -> B: leg to step K: straight | GU path" and his position every
+  60 frames on a leg ("step K straight at x y z"). Other ports unchanged (gate). Sync: GU's follower runs on the
+  controlling machine and GU syncs the position (S).
+
 ## Verified in game
 - No crash over several G-rank-forced and HR runs; charged actions, clear write "list index 1509 of 1520", quest shown
   cleared; name entry 110 = Stygian Zinogre on the result screen.
@@ -274,3 +338,25 @@ state equal GU's (nothing sets the flags).
    models, sounds), skills and decorations.
 7. Heaven's Mount: stage alias of a GU field, then its three quests.
 8. Release (by the maintainer).
+
+## Nachtrag 5 (1.0.17, 2026-12-16, not played)
+- Deserted Island (map 14 = 4U stage 4): area records from em049's own stage 4 (build_em057_01_arc.py NATIVE_MAPS
+  (4, [4], [7]): uEm048 slot 66 0x8589c8, stage 4 sleep 0x858a60 `moveq r1, #4`, eat 0x858ad0 -> 0x858b30 `mov r1, #7`, C).
+  Before: GU's Zinogre records there.
+- Heaven's Mount: weakened from 5 -> 6 (AR4R, tools/leave4u.py dests), then on to his sleep area 7.
+
+## Nachtrag 6 (1.0.18, 2026-12-16, not played)
+- Arrival: g20 s0 = GU's walk-in ops, then 4U em063's g20 body (stages 4 -> 14, 5 -> 182, 15 -> 12; call s89 kept),
+  own points from section OP4U (module/area4u.c area4u_point, C). Stage 15 area 1 names point 13 of an 11-point list:
+  4U reads the bytes after it (no count test, 0x689f7c, C); OP4U holds those bytes (routes4u.emd_points_4u).
+- OPEN: 2/1 and 0/255 only from 4U's patrol g1 s61 (via g0 s2, GU's patrol here), 2/78 only from 4U's area script
+  s88 (GU's here).
+
+## PR 89 update (1.0.21, 2026-12-16, not played)
+- User report: on Heaven's Mount he stood still at the quest start. Cause (C): his g0 s2 was GU's `4e 96 97`; his
+  PT4U place (Nachtrag 8) has 4U routes on Heaven's Mount only in areas 1 / 5 / 7, so elsewhere op 0x96 was 4U's "no
+  route" and the think ended with nothing.
+- Built: g0 s2 = 4U em048 g0 s2 for em 49 (build_em057_01_arc.py g0s2_4u, tools/ai4u.patrol_4u keep_routes): the
+  route patrol where word 7 has a route, `41 00 14` -> g1 s62, weakened `35` own point + `06 n 00` (module/route4u.c,
+  tools/route4u.py WALKS) then 1/14, else g1 s61 (his random walk). 2/1 and 0/255 are reached now (GAP_4U shorter).
+- Core part 34 (module/patrol4u.c) also runs GU's patrol in any area without a 4U route, for every monster.

@@ -163,9 +163,12 @@ typedef void (*rageAdd_t)(void *self, int32_t n);
  * later. */
 static struct { void *from; uint32_t frame; uint16_t kind; uint8_t part[2]; } s_rx;
 
+void dah_gong_dmg_end(void *self) __attribute__((weak, visibility("hidden")));   /* dahren_mohran em092_gong.c */
+
 int dala_dmg_end_c(uint32_t *regs)
 {
     void *self = (void *)regs[0], *p = dala_partner(self);
+    if (dah_gong_dmg_end) dah_gong_dmg_end(self);   /* the gong's hit: pending reaction 24 before the dispatcher */
     if (!p) return 0;
     uint8_t *rec = REC(self);
     static uint32_t s_n;

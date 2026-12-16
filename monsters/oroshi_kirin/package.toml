@@ -1,0 +1,104 @@
+# Oroshi Kirin package: what the installer shows and installs, and the version written into its data file.
+name = "oroshi_kirin"
+kind = "monster"
+title = "Oroshi Kirin"
+class = "Elder Dragon"     # its class, GU's name: the installer's subtitle in every language (GU's Kirin is one)
+version = "0.7.8"       # bump on every published change of this monster's files (data, assets or code); 0.7.8
+                        # (2026-12-16, PR 89 update): the test builds' log-only lines okprobe and bushprobe (0.7.3,
+                        # 0.7.6, 0.7.7; module/em011_01.c) are removed, nothing else changes. User test 2026-12-16
+                        # (Ryujinx, 11154 / 1074): he walks to the bush and leaves there (core part 33), the quests
+                        # end at his kill (0.7.5); 0.7.5
+                        # (2026-12-16, PR 89 Nachtrag 12, not played): 1074 / 11154's objective targets his real ID
+                        # 0x10b (it named the stand-in 0x0b, so his kill never ended the quest; user test 11154, C:
+                        # tools/build_em011_01_quest.py docstring Objective); 0.7.4
+                        # (2026-12-16, PR 89 Nachtrag 6, not played): his arrival is 4U em035's g1 s67 (own point 8
+                        # from the Everwood's stage-13 table, section OP4U, C; GU's `88` kept, S); 0.7.3
+                        # (2026-12-16, Nachtrag 5, not played): his Everwood stay areas from 4U's stage-13
+                        # piece mask (maps/everwood_kirin: area 3 -> 2 always, area 4 is no stay area); 0.7.2
+                        # (2026-12-15, not played; the user's "JA BAU ES SO"): his bush walk in area 3 gives up as
+                        # 4U does, after 10 passes of the step script whatever the progress (core: area4u.c
+                        # PASSES_4U, the AR4W walk flag of tools/leave4u.py, set for him only), then he changes area
+                        # where he stands; his calm walk alone on the Everwood is 4U's g1 s71 (target kind 5 sub 2 /
+                        # 3 / 1 / 0, 2/9, 2/0, 1/0 / 1/3 / 1/4 / 1/5; GU's patrol when weakened or in his sleep area
+                        # 2; ai_stage 250 on maps/everwood_kirin); the blue line of his ice charge (4U's em035_005
+                        # entry 1, a Polyline) off by element mask 0; GU Kirin's PEL u list-1 records 200 / 201 /
+                        # 261..265 masked too (a belt, no visible change expected); 0.7.1
+                        # (2026-12-15, not played): his AI table takes 4U's g1 s45 (`6a CASE 6`: 7/62 80 % /
+                        # 7/29 20 %, GU's class runs 7/62 -> 7/63 itself; quest rank 6, which neither game gives
+                        # his quests) and 4U's g1 s73 (GU's repeat guard `6e CASE 0x51 -> 14 19` out); 0.7.0
+                        # (2026-12-15, not played): 4U's area moves on the Everwood m36 (m01010): each hop walks
+                        # 4U's route 0 of the piece to its bush and arrives at the next piece's bush with 4U's
+                        # facing (piece 5 = area 4 has none: its centre), one hop per move (tools/leave4u.py
+                        # records13, AR4U / AR4W / AR4S); his own AI table em011_01_cmdtbl (manifest field 37,
+                        # tools/ai_em011_01.py): 4U Oroshi's g0 s22 / s14 / s18 back, GU Kirin's lightning charge
+                        # 7/17 / 7/18 and hop series 2/32 / 2/33 / 2/35 no longer reached; items moved to
+                        # 3191..3194 behind main's Palico items, his scraps from the palico package; 0.6.9
+                        # (2026-12-15, not played): rage aura (EAN entry 1 users em035_002..005 / 201 / 202)
+                        # fixed the same way: aura texture rows 125..127 x columns 64..128 alpha 0 too
+                        # (AURA_TEX_COLS); 4U's strike line back; the test switches TEST_STRIKE_LINE_OFF /
+                        # TEST_AURA_OFF, the core's diag_efx log and the log-only hook em011_01_strike
+                        # removed (notes/plan.md "0.6.9"); 0.6.8
+                        # (2026-12-15, not played): calm ice aura ON again (TEST_AURA_OFF = False); its white
+                        # streaks fixed: aura texture rows 125..127 x columns 0..64 alpha 0 (the rows a v-flipped
+                        # puff wraps to at its edge; build_em011_01_arc.py AURA_TEX_WRAP_ROWS, notes/plan.md
+                        # "0.6.8"); 0.6.6 masks, diag_efx and TEST_STRIKE_LINE_OFF kept; 0.6.7
+                        # (2026-12-15, TEST BUILD ONLY, not played): calm ice aura (PEL u list 2 id 3502,
+                        # em035_000) off by element mask 0 (TEST_AURA_OFF) for one run; REVERT after the test,
+                        # whatever the result (notes/plan.md "0.6.7"); 0.6.6
+                        # (2026-12-15, TEST BUILD, not played): GU Kirin's sky bolt (PEL u list 1 350..352,
+                        # em011_00_000) and blue horn flash (230, em011_00_003) off on Oroshi by element mask 0
+                        # (4U Oroshi has no Kirin lightning; the white streaks' top candidate); diag_efx log and
+                        # TEST_STRIKE_LINE_OFF kept (notes/plan.md "0.6.6"); 0.6.5
+                        # (2026-12-14 night, TEST BUILD + DIAGNOSTIC, not played): em035_001 entry 1 off by its
+                        # element mask 0 (alpha bytes 4U's again); core's TEST-ONLY module/diag_efx.c logs every
+                        # effect post / bind on 1074 / 11154 (notes/plan.md "0.6.5"; remove both before a release); 0.6.4
+                        # (2026-12-14 night, TEST BUILD, not played): em035_001's strike line (entry 1, Polyline) at
+                        # alpha 0, to see whether the white streaks at the ice strikes go away (tools/
+                        # build_em011_01_arc.py TEST_STRIKE_LINE_OFF; not a fix, set False for the normal look); 0.6.3
+                        # (2026-12-14 night, not played): GU Kirin's blue lightning aura (posts 1001 / 1002 / 1003
+                        # through slot 116, every variant) no longer shows on him: 4U Oroshi has no lightning
+                        # (module/em011_01.c em011_01_efx); 0.6.2
+                        # (2026-12-14 night, not played): crash fix: its shells' and its live effect's kept effect
+                        # handles are polled every frame and dropped once dead (GU's EmBase rule), so no freed effect
+                        # is stopped (the 0x32a400 crash at a patch's end, study-kirin-crash.md); ef_em035's solid
+                        # meshes at fill 127 (solid_fill: 1x the 4U unit colour, not 2x = the white ice); 0.6.1
+                        # (2026-12-14, supply box as in 4U: 1074 and 11154 take 4U m01010's EMPTY box, no Map added,
+                        # no GU hub box; quest4u.box_4u); 0.6.0
+                        # (2026-12-14, not played): + quest 11154, the hub G3 copy of 1074 (multiplayer; NOT in 4U,
+                        # an addition as Monoblos' hub copies, the user's wish): GU Kirin's hub G3 rows and box
+                        # (template q11316), the same Everwood chain (quest_maps), 4U's rewards and text, no gate;
+                        # 1074 unchanged (byte-identical); 0.5.1
+                        # (2026-12-14, not played): the Frostsword's recipe takes the real Argent Stouthorn
+                        # (White Monoblos' item 3156) instead of the Diablos Hardhorn substitute; 0.5.0
+                        # (2026-12-14, not played): its own 4U shells as real shells (module/em011_01_shell.c,
+                        # tools/shells_em011_01.py, its family em011_01_shell01): the ice burst's hit (uShell003
+                        # 108), its ice strikes (uShell039, posted where GU's strike processor dropped the post)
+                        # and the ice patch of 7/57 (uShell054), their em035 effects and sounds, the burst's four
+                        # sounds; 0.4.0
+                        # (2026-12-14, not played, the user's gear decision): Kirin Icehorn (item 3153; its
+                        # source a stand-in: m01010's two nectar entries GU lacks), the High Rank Kirin U armor
+                        # (4U model 200), the whole 4U weapon lines (GS, SnS, LBG, SA with their High Rank
+                        # weapons, the DB Ritual line, the IG Icephantom), substitutes listed in the gear
+                        # tools and notes/plan.md 12; 0.3.0
+                        # (2026-12-14, not played): its own 4U ice effects from module code (module/em011_01.c,
+                        # its PEL u em011_01u: the 1/6 effects, the timed body aura, the ice actions' ice burst
+                        # and live effect), GU Kirin's own lightning slots out of its bank-4 PSL (4U Oroshi has
+                        # no lightning); the ice attack's hit (4U uShell003 108) and the 4U ice look of its
+                        # strikes (uShell039) and 7/57 shells (uShell054) stay open (notes/plan.md 11). 0.2.0
+                        # (2026-12-14, not played): + 4 of its 5 4U G weapons (GS King Frostsword, SnS Icemaster
+                        # Kirin, LBG Frigid Kirin King, SA Bitterbeast Kirin; tools/gear_weapons_em011_01.py), each
+                        # forged from its 4U upgrade recipe; the DB, its ice effects and the element trace stay open
+                        # (notes/plan.md 9). 0.1.0
+                        # (2026-12-14, not played): the data side on core 5.1.0: GU Kirin's class as variant 1 (its
+                        # 4U AI is GU's own Kirin table: GU kept 4U's species switches as variant switches, C),
+                        # GU Kirin's model with its 4U colours, tuning, carves, breaks, items, Kirin Z armor,
+                        # Notes and its one 4U quest 1074 (4U m01010, Everwood, maps/everwood_kirin);
+                        # notes/plan.md lists what is open (ice effects, element, G weapons)
+requires_core = "5.1.0"    # oldest core module (exefs) that runs this version
+requires = ["everwood_kirin"]   # 1074 runs on 4U m01010's Everwood chain (allocations.toml quest_maps)
+code = "em011_01"          # C prefix of its module code (module/em011_01.c: hooks gated on its full ID 0x10b)
+gu_class = "uEm011_00"     # GU's Kirin class runs it as variant 1 (module/build.py: registry DTI = donor's)
+
+[size]                     # quest-result size record (module/main.c size_data): 4U table 0xf32008 + 16 x em {f32 base
+                           # cm, mini, silver, gold}; em035 = em034 (Kirin): 549.8, 0.9, 1.17, 1.23 (C)
+oroshi_kirin = [549.8, 0.9, 1.17, 1.23]

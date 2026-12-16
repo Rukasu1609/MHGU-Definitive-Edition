@@ -258,8 +258,15 @@ q10768 (49 / 82 / 84, x1.57 / x4.70), G4 q11448 (107 / 108 / 97, x3.85 / x7.90).
   10784 / 10785 / 11452 checked free.
 - Emergency quest: questData +0x16F bit 0 = urgent (28 quests, one per star); q10768 is HR7's, so 10784's template is
   q10728, a plain HR7 Dunes hunt; the build asserts no template has the bit.
-- Supply boxes: every box starts with the Map(s) only (map_only_start; all GU HR / G boxes read); hub boxes = GU's
-  (supp_tpl: q10768, q10706, q11448: 4 Maps, 4 players); 1058's Hot Drinks -> Cool Drinks (day Dunes, deviation).
+- Supply boxes (until 2026-12-14): every box starts with the Map(s) only (map_only_start; all GU HR / G boxes read);
+  hub boxes = GU's (supp_tpl: q10768, q10706, q11448: 4 Maps, 4 players); 1058's Hot Drinks -> Cool Drinks (day Dunes,
+  deviation; since 2026-12-08 on the night Dunes with Hot Drinks, quest4u.night_drinks).
+- 2026-12-14 supply box as in 4U (1.0.7, not played): user rule "supply box as in 4U": all six quests take 4U's box via
+  quest4u.box_4u (C: 4U's start box, Map + 2 Cool / Hot Drinks, its deliveries from 4U's trigger records at quest
+  +0x0C / +0x14, questData +0x58..+0x63 always written); map_only_start is a no-op, supp_tpl is gone, night_drinks
+  stays (swaps 0 slots now: 4U's night box already has Hot Drinks). Hubs 10784 / 10785 / 11452 = the 4U box of
+  m00801 / m00818 / m01018 (1 Map; 4U ships these as one-player boxes). 10784 gets 4U's group 4 (after the horn
+  subquest), which the GU template lacked. Torch left out (GU has none).
 - 1058: capture, deliver 4U item 791 -> GU 2065. Subquest "horn" = 4U part 2 -> GU code 1 (quest texts). Village
   templates q1002 (village ★10 hunt, small monsters of q1036) and q1036 (village ★10 capture, stage 5).
 - Quest rewards carry his materials (4U-only items GU lacks left out, logged).
@@ -346,3 +353,13 @@ have none. module/port.c logs every call for a ported monster ("item drop call")
 GU Diablos' handlers for 0/2, 3/0, 3/7, 6/14 and his burrowed-and-tired area moves (6/18, 6/42, 6/45); the quick turn in
 every state; hub copies of his quests; 1058's Cool Drinks; GU's ground effect when burrowed and GU's air on the roar
 (actions.md); dttune sub byte of the word-29 records.
+
+## Nachtrag 5 (1.0.8, 2026-12-16, not played)
+Routing (routes_em007_01.py -> tools/routes4u.routing_scripts with class_const('em101')): 4U's `6f` class constants and
+the em number (`46`) resolved, `35` (HP low) read as ELSE so the came-from switch (`22`) stays (C). Dunes area 4 by the
+area he came from: 1: 1 10 / 3 30 / 10 60; 3: 1 30 / 3 10 / 10 60; 10: 1 60 / 3 30 / 10 10; else 1 30 / 3 40 / 10 30.
+
+## Nachtrag 6 (1.0.9, 2026-12-16, not played)
+Arrival: 4U em101's g20 s0 surfaces with 6/1 6/2 (ours 6/209 6/210); GU's kind 5 ran Diablos' 6/45 7/15. Now his
+section AATO kind 5 = 4U's arrival (C). Reach assert per port (tools/ai4u.py check_reach). OPEN (GU never starts
+them): 4U's think group 16 (0x946074) and g0 s1 area 5 while weakened.

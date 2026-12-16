@@ -55,6 +55,11 @@ module/               Core C module (the shared engine of the port):
                           reference, installer/core/src/modsave.rs the installer's copy, tools/test_modsave.py
                           compares the three, tools/test_savefile.py runs savefile.c's hooks)
   stage_alias.c           maps 4U stages onto GU stage slots (port_stages: one per map package with a [stage])
+  area4u.c                4U's own exit / entry points of the area moves (the data files' AR4U sections, tools/leave4u.py)
+  patrol4u.c              4U's patrol rounds (emd word 7) for op 0x96 / 0x97 (the data files' PT4U sections,
+                          tools/patrol4u.py)
+  route4u.c               4U's route walks inside an area, op 0x06 (the data files' RT4U sections,
+                          tools/route4u.py)
   b0gate.c b0gate.h       4U's condition bit (MEF byte 0) of the ports' motion effects, by their per-port tables
   game.h util.c util.h    GU structures and helpers
   core.toml               core version and build config

@@ -355,8 +355,10 @@ testable alone (a smithy check or one quest).
   and should start in the first frame of its resting animation, or it shows all the time. Look at the texture and the
   animation list of every BA material. Among the earlier ports only Stygian's 'XfBAN__IW_0__m00_effect_' is one (shipped
   additive through 'add' until issue #8, 2026-11-19: now 'blend' with its 4U constants, its 4U DSZTest and its autoplay
-  UV scroll). A 4U per-vertex alpha (N.w) on such a mesh has no GU counterpart on monster models (only GU's effect
-  models blend by vertex alpha, through the EflEmu functions): the panes lose their soft tips.
+  UV scroll). A 4U per-vertex alpha (N.w) on such a mesh: GU monster models can carry vertex colour too (format
+  0xCBF6C01A on Capcom's Brachydios em063_00 / _05 and em071_05, alpha 0..255, C), so mod4u2gu.convert(vcolour_alpha=
+  (material names,)) writes that mesh in this format with the 4U alpha (Stygian's hull since 1.0.16, 2026-12-14;
+  that GU's blend shader uses it: S, not seen in game yet). Until then the panes had hard tips.
 - **Constant-colour multipliers.** A 4U material's static CBMaterialConstant fMaterialConstantBase (Stygian's lights:
   1.2) goes to $Globals.fConstantColor (Capcom's mapping, mrl_anim.CONSTANT_MAP), not only its animated tracks: the
   template's 1.0 drew Stygian's body marks a sixth dimmer (issue #8).
@@ -817,6 +819,13 @@ Notes: monsters/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-a
   tools/routes4u.py; module/port.c route_c), [stage] ceiling_areas / links (module/stage_alias.c stage_ceiling /
   stage_direct) and battle_sound_khezu (GU silences Khezu's battle music off its arena maps; 4U does not). A map
   without them keeps the host's.
+- area_select Next = 4U's destination, never the first area on the way (tools/routes4u.py select_4u). GU walks a
+  multi-area move hop by hop itself (0xb31a0, as 4U 0x68eb34) and keeps the move while it passes areas (transfer
+  0xb5e74 compares +0x73f9, the destination, with the area entered); naming the first hop made GU stop in every area,
+  where 4U passes areas without a stay timer. Where 4U's class code ends a weakened / hunger move at the first stay
+  area on the way (op 03 kind 2), the core does that from the data file's AR4S section (tools/leave4u.py stops);
+  where it goes straight to the destination (op 03 kind 6: no area on the way), from section AR4D (directs): GU's
+  setup then takes the destination as the next area, its own path for move reasons 6 / 9 (vt+0x470, 0x8f15c).
 - Board name: a map that no monster names yet gets a data file of its own (allocations.toml [[map]] append =
   {stage_name = 1}: maps/<map>/gen/<map>.bin with the TXTA string, in the core zip). When a monster of the map takes
   [monster.append] stage_name later, the map's goes.
@@ -825,6 +834,58 @@ Notes: monsters/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-a
   tools/tour4u.py cannot take them as templates.
 - Gathering: check every 4U item of the IPL lists against GU's names first (maps/sunken_hollow/tools
   build_sunken_hollow.py ITEM_SUBSTITUTES): the nectars of 4U's kinsect have GU jellies of the same icon and colour.
+- **How a monster leaves an area: read the ACTIONS after a point, not the point** (Gypceros / Purple Gypceros,
+  area 3 of the Sunken Hollow, 2026-12-13; confirmed in game by the tester: the flight out fits). The symptom was a
+  monster walking against a wall for 15 s before an area change. An own point in a 4U leave script (`01 00 05 08 n`)
+  only sets the target; the actions after it say how it is reached. `tools/leave4u.py` had taken the last point of
+  a trace as a walk target, but 4U reached it flying (3/54 rises to the target's height, then 3/8 flies to it). How
+  to check any monster on any ported map (details and addresses: maps/sunken_hollow/notes/sunken-hollow.md,
+  sections 13 and 14):
+  1. `python tools/leave4u.py emNNN <4U stage>` prints the hops; `leave4u.run_traces(..., acts=True)` gives each
+     trace with its actions. For every hop write down: route steps walked, own points targeted, and the class
+     actions after each point.
+  2. Read what those category-3 actions are in the class (4U category-3 table -> handler; for a GU-own class the GU
+     twin table): a rise / flight / leap / dig after a point means the point is reached in the air or below ground
+     and is NO walk target (leave4u.py: FLY_TO, _flown).
+  3. Test each remaining walk target against the area's floors and walls (`tools/stagenav.py sbc_tris` on the
+     converted 4U collision: floor ids per triangle, wall attribute words): it must stand on a floor that the walk
+     can reach from the route before it. A point in the air or on another floor level is the same trap.
+  4. Compare with what the log shows: `area4u: em .. area a -> b` (which way was chosen) and the stall line of
+     module/stage_alias.c (position, floor, edge point) when a walk made no progress.
+  5. Where 4U flies under a map's walk_areas rule, it is the tester's decision per case (here: fly as 4U does, only
+     for this hop: package.toml `[stage] fly_up_4u`, data section AR4K, module/area4u.c "4U's flight up").
+- **The audit of every port and map (2026-12-13, notes/area-walls-audit.md): run `tools/leavecheck.py`.** Steps 1
+  and 2 are automatic now: for every own point a port walks to (leave4u's walk target and the AR4W pre-points) it
+  reads every 4U trace from the point to the next target op and asks of each action's code whether it reaches 4U's
+  passed-target test 0x92dd04 (the action GOES to the target); the first such action must be a category-2 one (a
+  walk), or a `16 00` CASE (already near) must come first. Anything else prints OPEN. Its first full run found one
+  more case of the Gypceros kind: Seregios / Apex Seregios on the Dunes, 5 -> 4, walked toward an own point at y 20000
+  (4U flies there with 3/9). Also: a point at y 15000 or more is never a walk target (leave4u SKY_Y), and a
+  condition can be decided by the data when its target is such a point (op 0x73 = |target y - own y| <= 100 * case).
+- **4U's patrol is emd word 7, not word 19** (PR 89 Nachtrag 8). 4U's `4e 00 4e 02 36 r 00 4e ff 4d 00` walks route r
+  of word 7 (stage -> area -> routes of 3-B steps {own point, far script, arrive script}); word 19 belongs to op 0x06's
+  route walks. GU's op 0x96 / 0x97 is the same engine with GU's records: the core gives it 4U's routes for every
+  place `tools/leave4u.py places()` names (section PT4U, module/patrol4u.c). `python tools/patrol4u.py NAME` prints a
+  port's routes and checks that the built table calls 0x96 with every route index 4U's table uses there and that no
+  live script keeps 4U's 0x36 / 0x4d (GU no-ops: Brute's g1 s35 did). A far / arrive script must be the same script
+  at the same index in the built table (or an action-number shift / GU-weights case listed in the tool).
+- **A think in GU's language must never end with nothing** (PR 89 update, the user's three "stands still at the
+  start" reports). 4U's own tables ask `36` only in areas where word 7 has a route and run another script elsewhere
+  (Stygian's g1 s61 random walk, Tigerstripe's g1 s150 idle round); GU's head / patrol asks op 0x96 in every area.
+  With 4U's "no route" there the monster stood until it saw a hunter. The core now runs GU's patrol in an area
+  without any 4U route (core part 34); where the monster's think is ported, port 4U's own script (Tigerstripe g0 s1,
+  White Monoblos g0 s1, Stygian g0 s2). Check a new port: every op 0x96 its built think reaches on a place must have a
+  4U route in that area, or the area must have none (then GU's patrol runs).
+- **4U's route walk inside an area is op `06 a b`** (PR 89 Nachtrag 10). GU runs op 0x06 as a no-op; 4U walks route
+  a of emd word 19 (head 250 / 252 / 254 = inside the area) step by step down to step 0, each step running its
+  group-2 script, 10 passes or the step's radius per step (0x9411a8 / 0x954058), then goes on after the `06`. The
+  core does it for the walks `tools/route4u.py` WALKS lists (section RT4U, module/route4u.c); a new walk needs the
+  entry, its 4U stage, its GU stage number and the caller script there, and the step scripts must be 4U's at the same
+  group-2 index. `python tools/route4u.py NAME` prints them. An `06` whose route head is an area is an area move
+  (tools/leave4u.py), not this. A weakened walk to a sleep spot is often such a walk (Monoblos' area 5).
+- **GU's area kinds run as group 2 script 0** (a `14 n ff` the engine writes at enemy+0xba34, 0x935a0): GU's group-2
+  end path (0x85c0c -> 0x8d418) is its area-move driver, and its group-2 event restores read +0x7340 / 41 / 44, the
+  twins of 4U's W+0xb50 / b51 / b54 (the caller of a `06`).
 
 ## Lessons from Black Diablos and Blue Yian Kut-Ku (two subspecies on GU's own classes)
 - **Find every 4U species test first, then its GU twin.** `tools/xref.py 4u em N` (and the parent's number) lists the

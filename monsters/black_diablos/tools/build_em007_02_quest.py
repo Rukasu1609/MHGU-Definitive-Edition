@@ -43,17 +43,22 @@ Sources (C unless marked):
                Bloodbath Diablos 0x407 (allocations.toml standin_alt; the same GU class, the Stygian / Black Gravios rule).
   Intruders    4U's list (+0x30, tour4u.intruders_4u): weight per entry; 4U's chance / first minute / first check
                (tour4u.intrude_4u) -> +0xCC / +0xCD / +0xCE; GU's weights of slots 2..4 at +0xD2..; limits +0xCF..+0xD1
-               0 (as tour4u; G3 quests hold 00 00 0a, meaning G). Brute Tigrex (4U em12) is no GU monster: left out, the
-               other weights scaled to 100 (Rathian 57, Diablos 43), a DEVIATION (logged).
+               0 (as tour4u; G3 quests hold 00 00 0a, meaning G). Brute Tigrex (4U em12, 2026-12-14, the user): a
+               guest of another package (allocations.toml brute_tigrex guest_in), named by his stand-in Tigrex 0x20 in
+               slot 4 with 4U's weight 30, area, point and angle, swapped to 0x120 at spawn while he is installed, else
+               GU's Tigrex comes (module/main.c standin_swap; the project's rule 2026-11-29: ported monsters as
+               intruders, the GU stand-in as fallback); size table / stamina bytes his stand-in's; his 4U frenzy
+               (+0xF 1) = module/frenzy.c row {11378, 0x120, 1, 5}; the night Dunes' routes for him / Tigrex
+               (maps/dunes_night [port_routes] em032_01, [routes] em032_00). Until package 0.2.10 he was left out
+               and the other weights scaled to 100 (Rathian 57, Diablos 43).
   Waves        m11011: GU's quest start spawns slots 0 / 1 only; the boss spawn type +0xB2 = the row of 4U's waves
                (quest4u.spawn_type), quest type 5, every round 0 (the Desert Seltas' rule, GU's q11363 / q11360).
   Subquest     4U 0x204 {em, part} -> GU type 8 {spawn ID, code}: part 2 horn = code 1, part 3 back = code 2 (C: GU
                q11406 "Break Diablos's horns" code 1, q11464 "Wound Diablos's back" code 2).
-  Supply box   a GU G4 hub box on the Dunes of the same objective type (supp_tpl) with its delivery groups (+0x58): 4 Maps,
-               Cool Drinks (GU's Dunes is the hot day map; 4U's night Dunes 18 -> GU 5, a DEVIATION with the stage,
-               Shrouded Nerscylla's rule): q11445's (G4 hunt). The hunt-all takes q11363's (G3 hunt-all on the Dunes,
-               supp_star): GU has no G4 hunt-all there, and GU's G3 and G4 Dunes boxes share their base items and
-               delivery groups (C: q11327 against q11445), only the quest's own extras differ.
+  Supply box   the 4U quest's as 4U gives it (2026-12-14, user rule "supply box as in 4U"; quest4u.box_4u): its start
+               box, its deliveries by 4U's trigger records (questData +0x58..+0x63); then quest4u.night_drinks (Cool ->
+               Hot Drinks on the night Dunes, 11378 / 11380, allocations.toml quest_maps; unchanged). Before: GU G4 / G3
+               hub boxes q11445 / q11363 with their delivery groups.
   Sub money    where the template's subquest is another kind (sub_money): GU's own Diablos G4 wound subquest of the same
                part: q11406 "Break Diablos's horns" (code 1, 4500 / 450 / 100), q11464 "Wound Diablos's back" (code 2,
                the Dunes, 4500 / 450 / 120).
@@ -62,7 +67,7 @@ Sources (C unless marked):
   Frenzy       m11011's spawn byte +0xF (Seregios 1, Black Diablos 1, Rajang 3; C): the core frenzy engine's rows
                (module/frenzy.c s_quests, by the spawned ID); Seregios and Rajang load the frenzy package's arcs
                (package.toml requires "frenzy"). Board: 4U's OUTBREAK icon after the boss icons (quest4u.outbreak_icons,
-               4U's +0xE8 order). m10921's one frenzied monster is its Brute Tigrex intruder, left out with him.
+               4U's +0xE8 order). m10921's one frenzied monster is its Brute Tigrex intruder (a guest, Intruders).
   Small monsters 4U's first set per area (the Desert Seltas' esl_4u).
 """
 import argparse, collections, os, struct, sys
@@ -95,22 +100,22 @@ INTRUDER_SLOTS = tour4u.INTRUDER_SLOTS
 INTRUDER_FLAG = 0x8                 # questData +0x16F bit 3: set exactly with +0xCC (C)
 URGENT = 0x1
 NAME_4U = {12: 'Brute Tigrex'}      # 4U emName names it like its base ("Tigrex"): no GU monster
-NO_GU = {12}                        # 4U intruders with no GU monster: left out (docstring: Intruders)
+NO_GU = set()                       # 4U intruders with no GU monster: left out (docstring: Intruders); none since 2026-12-14
+GUEST = {12: 'brute_tigrex'}        # 4U ems of another port, named by its standin_id (its allocations.toml guest_in)
 REM_EMPTY = struct.pack('<fI', 1.0, 1) + bytes(176)     # GU's rem_000000 (184 B, no group; C: q10706)
 REWARD_SUBST = {1538: 1430,         # 4U Twisted Stouthorn (Diablos' G horn, m10926's rewards) -> GU Diablos Hardhorn
                                     # (GU Diablos' G horn; the weapons' substitute, Tidal Najarala's rule)
                 1643: 351}          # Strong Armor Sphere -> King Armor Sphere (Gogmazios' / G Crimson's choice)
 # k = index in allocations.toml quests; num = 4U quest; tpl = GU template (tpl_stage: its stage when re-staged);
-# supp_tpl = the GU hub quest whose box replaces the template's (supp_star: its star when another, docstring: Supply
-# box); roles = per boss in spawn order: (GU quest, slot) whose record gives restore / rows / byte 7; intruder = the same
+# roles = per boss in spawn order: (GU quest, slot) whose record gives restore / rows / byte 7; intruder = the same
 # for every intruder; sub = ('break', 4U em, GU code); sub_money = the GU quest whose sub money it takes where the
 # template's subquest is another kind (docstring: Sub money)
 QUESTS = [
-    dict(k=0, num=10921, tpl=11406, tpl_stage=22, supp_tpl=11445, roles=[(11406, 0)], intruder=(11403, 3),
+    dict(k=0, num=10921, tpl=11406, tpl_stage=22, roles=[(11406, 0)], intruder=(11403, 3),
          sub=('break', 100, 1)),
-    dict(k=1, num=10926, tpl=11467, tpl_stage=8, supp_tpl=11445, roles=[(11467, 1), (11467, 1)], sub=('break', 99, 1),
+    dict(k=1, num=10926, tpl=11467, tpl_stage=8, roles=[(11467, 1), (11467, 1)], sub=('break', 99, 1),
          sub_money=11406),
-    dict(k=2, num=11011, tpl=11485, tpl_stage=2, supp_tpl=11363, supp_star=13, roles=[(11485, 1)] * 3,
+    dict(k=2, num=11011, tpl=11485, tpl_stage=2, roles=[(11485, 1)] * 3,
          sub=('break', 100, 2), sub_money=11464),
 ]
 _SETS = {}           # setEmMain name -> data over every quest built: one content per name, as GU's
@@ -139,6 +144,10 @@ def gu_of(em, qid, ems):
     """(the GU ID a boss record names, its GU ID at spawn) of a 4U em in quest qid"""
     if em == EM_4U:
         return (ALT if qid in ALT_QUESTS else BOSS_ID), EM_ID
+    if em in GUEST:                        # another port: its stand-in (the core swaps it in while it is installed);
+        g = alloc.monster(GUEST[em])       # its stand-in's species bytes (a guest's, Pink Rathian's rule)
+        assert qid in g.get('guest_in', []), (GUEST[em], qid, 'not in its guest_in')
+        return g['standin_id'], g['standin_id']
     gid = ems[msg4u('eng')['emName'][em]]
     return gid, gid
 
@@ -157,7 +166,7 @@ def gu_icon(R, gid):
     return d[0xD6]
 
 
-def build(R, ems, gu_item, zmap, out, spec, hp_table=None):
+def build(R, ems, gu_item, zmap, out, spec, hp_table=None, names=None):
     k, num, tpl_id = spec['k'], spec['num'], spec['tpl']
     qid = ALLOC['quests'][k]
     sid, m4 = '%07d' % qid, 'm%05d' % num
@@ -233,14 +242,9 @@ def build(R, ems, gu_item, zmap, out, spec, hp_table=None):
         sub_money = 'GU q%d\'s' % spec['sub_money']
     else:
         assert 'sub_money' not in spec, (tpl_id, 'the template has a wound subquest: its own sub money')
-    # a GU hub box (4 players) with its delivery groups
-    st_id = spec['supp_tpl']
-    st = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % st_id))
-    supp = st['quest\\supp\\' + DS.link_names(st, st_id)[1][13]][1]
-    sq = st['loc\\quest\\questData\\questData_%07d' % st_id][1]
-    assert (sq[0x12], sq[0x13], sq[0x1F], sq[0x14]) == (spec.get('supp_star', qd[0x12]), qd[0x13], qd[0x1F], stage), (
-        'supp_tpl of another rank / objective type / map', st_id)
-    qd[0x58:0x60] = sq[0x58:0x60]
+    # supply box as in 4U (2026-12-14, docstring: Supply box)
+    supp = quest4u.box_4u(qd, q4, text_4u('eng')[0], names)
+    supp = quest4u.night_drinks(R, qid, supp)   # 11378 / 11380 on the night Dunes: Hot Drinks (quest4u.night_drinks)
 
     # --- boss records: the role's record (restore, rows, byte 7), the species' bytes 9 / 10, 4U's size %
     recs, info = [bytes(13)] * 5, []
@@ -325,9 +329,9 @@ def build(R, ems, gu_item, zmap, out, spec, hp_table=None):
     quest4u.write(out, quest4u.assemble(res, link, gmds, qd, sid))
     frenzy = ['%s %d' % (names4[b['em']], b['frenzy']) for b in bosses if b['frenzy']]
     print('quest %d = 4U %s (tpl q%d): star %d class %d stage %d, %d min, %s %s rule %d, type %d spawn type %d, sub %s '
-          '(money %s); bosses %s; icons %s; box GU q%d; small monsters %d%s%s%s%s; "%s"' % (
+          '(money %s); bosses %s; icons %s; box %s; small monsters %d%s%s%s%s; "%s"' % (
               qid, m4, tpl_id, qd[0x12], qd[0x13], stage, qd[0x16], kind, qd[0x1F:0x29].hex(' '), qd[0x1D], qd[0x10],
-              qd[0xB2], qd[0x29:0x2E].hex(' '), sub_money, info, list(qd[0xD6:0xDB]), st_id, nzak,
+              qd[0xB2], qd[0x29:0x2E].hex(' '), sub_money, info, list(qd[0xD6:0xDB]), 'the 4U box', nzak,
               ' (left out: %s)' % ', '.join(zak_out) if zak_out else '',
               '; intruders +0xCC %s' % qd[0xCC:0xD5].hex(' ') if intr else '',
               '; 4U intruders with no GU monster LEFT OUT (deviation): %s' % [(w, NAME_4U.get(e, names4[e]))
@@ -360,7 +364,7 @@ def main():
     zmap = DS.small_gu()
     for spec in QUESTS:
         if a.only in (None, ALLOC['quests'][spec['k']]):
-            build(R, ems, gu_item, zmap, a.out, spec, a.hp_table)
+            build(R, ems, gu_item, zmap, a.out, spec, a.hp_table, names)
 
 
 if __name__ == '__main__':

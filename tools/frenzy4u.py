@@ -87,6 +87,25 @@ SPECIES = {
     # Pink Rathian (Rathian variant 1), Azure Rathalos (Rathalos variant 1) on uEm001 0x6e9118: its 10/217 case
     # (0x6e96d0) takes no em test, Rathian's / Rathalos' script (C, 2026-12-01)
     0x101: (3, 0xfd1de8), 0x102: (4, 0xfd1de8),
+    # Berserk Tetsucabra (Tetsucabra variant 1) on uEm022 0x757068: its mode byte W+0x1c9 is read for ems 22 / 92 only,
+    # so em 91 takes the plain form, Tetsucabra's script (C, 2026-12-05: disp4u.py 0x757068 0x1c0 0x1cb=217 -> 0xfd9d64
+    # for 21 / 22 / 91 / 92)
+    0x142: (91, 0xfd9d64),
+    # Emerald Congalala (Congalala variant 1) on uEm017 0x72b664: 10/217 and 10/227 resolve to the same scripts for 17 and
+    # 18 (C, disp4u.py 0x72b664; the side-session site map)
+    0x115: (18, 0xfd773c),
+    # Ash Kecha Wacha (Kecha Wacha variant 1) on uEm020 0x744984, Plum Daimyo Hermitaur (Daimyo variant 1) on uEm107's
+    # 10/x dispatcher 0x902010 (slot 44 0x903010's case 10): 10/217 takes no em test, the parent's script (C,
+    # 2026-12-10: disp4u.py 0x744984 / 0x902010 0x1c0 0x1cb=217 -> 0xfd93ec / 0xffc9d4 for every em)
+    0x141: (90, 0xfd93ec), 0x113: (108, 0xffc9d4),
+    # Brute Tigrex (Tigrex variant 1) on uEm011 0x712728: 10/217 takes no em test, Tigrex's script (C, 2026-12-14:
+    # disp4u.py 0x712728 0x1c0 0x1cb=217 -> 0xfd4ff8 for ems 0 / 11 / 12 / 80 / 121)
+    0x120: (12, 0xfd4ff8),
+    # Great Jaggi (his own class em093 = 4U uEm015; PR 89 Nachtrag 4): uEm015's 10/x dispatcher 0x71b07c gives the
+    # runner 0x9197c0 the script 0xfd6190 for every em, at 10/217 and 10/225 alike (C, 2026-12-15: disp4u.py 0x71b07c
+    # 0x1c0 0x1cb=217 / 0x1cb=225). Its type-10 op and the 0x303 record's movement data point into 4U's image, so it
+    # is not filled here: his class plays its own converted copy (em093_react.inc T_fd6190, frenzy_class_react)
+    0x5d: (15, 0),
 }
 
 

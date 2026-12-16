@@ -60,7 +60,7 @@ sys.path.insert(1, paths.GU_PY)
 from romfs import RomFS
 import alloc, arcpack, dt_convert, efl4u2gu, emc, emdata4u, frenzy_arc, guemu, gu_schema, lmt, portdata
 import mod as modlib
-import apex_ai, items_apex, orbs_apex, rock_apex, shots_apex
+import apex_ai, items_apex, orbs_apex, rock_apex, routes_native, shots_apex
 
 # entry -> parent arc (GU id or port arc), 4U base em, 4U Apex em, GU em, the parent's variant (the alias), slot 125 of
 # the parent's GU class (vtable slot 125, the action dispatcher, C; Rajang's Apex parts pick no action, so none)
@@ -127,6 +127,16 @@ EXTRA = {'apex_deviljho': (shots_apex, [('AD_SHELL04_FILE', 'AD_FAM04_ID', shots
 EXTRA_LATE = {'apex_rajang'}
 # an entry's code-posted effects into PEL u list 2: f(4U Apex arc, ents, PEL u path, notes) -> ents
 CODE_FX = {'apex_zinogre': orbs_apex.effects, 'apex_deviljho': shots_apex.effects}
+# 4U area behaviour on GU's own maps (tools/routes_native.py; the area-move audit's group 2, 2026-12-06): entry -> its
+# Apex quests' 4U stages [(4U stage, sleep areas, eating areas)] (vtable slot 66 of the 4U class, C: uEm038 0x809914
+# Gravios stage 3 sleeps 9 / eats 5; uEm042 0x817a78 Deviljho stage 3 sleeps 9 / eats 9; uEm099 0x8d65e0 Diablos
+# stage 17 / 18 sleeps 5 / eats 7; uEm088 0x8b53fc Seregios stage 17 / 18 sleeps 5 / eats 10). Data from the 4U Apex
+# em's emd / em_cmd (its own, C). Gravios / Diablos / Deviljho shared GU's area files until 0.0.5: their own copies take
+# IDs after every shipped one (NATIVE_LATE, append only).
+NATIVE = {'apex_gravios': [(3, [9], [5])], 'apex_deviljho': [(3, [9], [9])], 'apex_diablos': [(17, [5], [7])],
+          'apex_seregios': [(17, [5], [10])]}
+NATIVE_LATE = {'apex_gravios': [40, 41, 42, 43], 'apex_deviljho': [40, 41, 42, 43], 'apex_diablos': [40, 41, 42, 43]}
+AREA_KINDS = {40: 'area_link', 41: 'area_eat', 42: 'map_info', 43: 'area_select'}
 SHELL_TABLE_GOT = 0x48C404 + 0x13B1450   # GU shell table pointer (0x48c388: rows of 12 B {class, param DTI, file ID})
 HP = 0x38                         # dttune file offset of the base HP (u16; notes/data.md: obj+0x64 = 4U etd +0x10)
 REVIEW = os.path.join(MON, 'notes', 'ai-review.md')
@@ -460,6 +470,94 @@ def ai_table(entry, img=None, rom=None, parent=None):
                          STAND_IN.get(entry))
 
 
+# Nachtrag 6 (2026-12-16): 4U's arrival g20 s0 of each Apex (its table is the base's; reduced to the Apex em and the
+# stages of its quests), C unless marked. The parent's g20 s0 is GU's `88 a0 00 00 a1 00` (asserted).
+#   - walkers (Zinogre, Gravios, Deviljho): g20 s0 = 4U's body after GU's walk-in ops (tools/ai4u.py arrival_g20;
+#     own points -> section OP4U, tools/leave4u.py OWN_POINTS_FOR). Zinogre stage 5: area x came-from own-point walks,
+#     2/33, weakened 2/30 else 2/82, `88`, g1 s89; Gravios stage 3: g1 s54 (posture 4 -> 6/1), area 5 from 2 -> own
+#     point 13 + 2/13, `88`; Deviljho stage 3: area 3 from 4 -> 4U's route walk `06 03 00`, `88`, tired-at-0x19 ->
+#     g1 s54 (-> s12: posture 4 -> 6/5; tired -> 13/0). GU emptied Deviljho's s54 (`ff`): written out as 4U's.
+#     Deviljho's `06 03 00`: GU's handler 0x8470c skips op 0x06; since PR 89 Nachtrag 10 module/route4u.c runs 4U's
+#     0x9411a8 for it (section RT4U, tools/route4u.py WALKS 'apex_deviljho': route 3 = own point 12, radius 600, his
+#     step script g2 s4 = 4U's, asserted; 4U's 10-pass / radius rule 0x954058, then back to after the `06`).
+#   - Diablos (a digger): 4U's body (posture 4 -> 6/45 7/15, `88`) is GU Diablos' own kind 5 (surfacing) script, as
+#     for Black Diablos (asserted; nothing to build).
+#   - Tigrex: 4U's `88`, g1 s48 = 3/2 (the landing), tired-at-0x14 -> g1 s0 (tired -> 13/0) are GU Tigrex' own kinds 8
+#     (s155 = 3/2, after the leap) and 17 (s157 = 13/0, op 0xa1's state 130): Capcom's conversion (C for the scripts,
+#     S that the triggers match; asserted), as for Tigerstripe Zamtrios.
+#   - Seregios (a flier): stage 17 flying `0c 01` -> area 5: own point 1, `58 00` case 5 else 3/33 3/20, `88`, 3/86;
+#     stage 13 flying -> `88`, 3/83: his kind 8 (landing; GU's s146 for leap types 0 / 1) = 4U's body without `88`
+#     (section AATO, as Azure Rathalos'), own point 1 -> OP4U.
+APEX_ARRIVAL = {'apex_zinogre': ('g20', [(5, 182)]), 'apex_gravios': ('g20', [(3, 13)]),
+                'apex_deviljho': ('g20', [(3, 13)]), 'apex_diablos': ('kind5', [(17, 5), (18, 248)]),
+                'apex_tigrex': ('gu', [(2, 254)]), 'apex_seregios': ('kind8', [(17, 5), (13, 250)])}
+APEX_KIND8 = {}
+
+
+def arrival(entry, sp, table, img, notes):
+    if entry not in APEX_ARRIVAL: return table
+    import ai4u
+    how, stages = APEX_ARRIVAL[entry]
+    lens = img[emc.LEN_TABLE:emc.LEN_TABLE + emc.LEN_COUNT]
+    ver, out = emc.parse(table)
+    u4 = [[emc.em_only(s, sp['e4a'], lens) for s in grp] for grp in emc.parse(ca_of(sp['e4a']))[1]]   # 23 groups
+    assert ai4u.hexes(out[20][0], lens) == ['88', 'a00000', 'a100', 'ff'], (entry, ai4u.hexes(out[20][0], lens))
+    view = lambda st: ai4u.stage_view(u4, st, lens)
+    label = entry.replace('_', ' ').title()
+    if how == 'g20':
+        out[20][0] = ai4u.arrival_g20(u4, lens, dict(stages), notes, 'g20 s0 (arrival)', ours=out,
+                                      allow={0x06} if entry == 'apex_deviljho' else ())
+        ai4u.check_own_points(out[20][0], lens, 'em%03d' % sp['e4a'], stages, label + ' arrival', notes,
+                              entry=entry)
+    elif how == 'kind5':
+        k5 = ai4u.aat_kinds(sp['parent'])
+        import routes_hm
+        pairs = routes_hm._MOVE[0]
+        rec = routes_hm._MOVE[1][12 + 44 * pairs[sp['gu_em']]:][:44]
+        for st, _ in stages:
+            assert ai4u.hexes(view(st)[20][0], lens) == ['0c00', '0c0104', '00062d', '00070f', '0c02', '0cff', '88',
+                                                         'ff'], (entry, st)
+        assert ai4u.hexes(out[1][rec[5]], lens) == ['00062d', '00070f', 'ff'], (entry, 'GU kind 5', k5)
+    elif how == 'gu':
+        for st, _ in stages:
+            v = view(st)
+            assert ai4u.hexes(v[20][0], lens) == ['88', '1430', '410014', '1400', '4102', '41ff', 'ff'], (
+                entry, ai4u.hexes(v[20][0], lens))
+            assert ai4u.hexes(v[1][48], lens) == ['000302', 'ff'] and ai4u.hexes(v[1][0], lens) == [
+                '7e0000', '000d00', '7e02', '7eff', 'ff'], (entry, 'g1 s48 / s0 on stage', st)
+        assert ai4u.hexes(out[1][155], lens) == ['000302', 'ff'] and ai4u.hexes(out[1][157], lens) == ['000d00', 'ff']
+        notes.append('arrival: 4U g20 s0 = GU Tigrex\' kinds 8 (s155 = 3/2) and 17 (s157 = 13/0) + GU\'s g20 s0')
+    elif how == 'kind8':
+        import routes_hm
+        ai4u.aat_kinds(sp['parent'])
+        pairs = routes_hm._MOVE[0]
+        rec = routes_hm._MOVE[1][12 + 44 * pairs[sp['gu_em']]:][:44]
+        assert rec[8] == 146 and ai4u.hexes(out[1][146], lens)[-1] == 'ff', (entry, rec[8])
+        out[1].append(ai4u.arrival_g20(u4, lens, dict(stages), notes, 'kind 8 (landing)', ours=out, evt=b'',
+                                       head=b''))
+        APEX_KIND8[entry] = len(out[1]) - 1
+        ai4u.check_own_points(out[1][-1], lens, 'em%03d' % sp['e4a'], [s for s in stages if s[0] != 13],
+                              label + ' arrival', notes, entry=entry)
+    # reach: every action 4U's arrival (g20 s0 and what it calls) can start on the map is started by our arrival (g20
+    # s0 and the area kinds GU's engine runs at the arrival, with what they call). The whole table is the parent's GU
+    # AI with 4U's Apex blocks (tools/apex_ai.py, notes/ai-review.md): 4U's base scripts and action numbers differ
+    # from GU's by design there, so a whole-table comparison lists those, not missing Apex moves
+    kinds = ai4u.aat_kinds(sp['parent']) + ([APEX_KIND8[entry]] if entry in APEX_KIND8 else [])
+    ai4u.check_reach(u4, out, lens, stages, kinds, APEX_GAP.get(entry, {}), notes, label=label + ' arrival',
+                     roots4=[(20, 0)], roots=[(20, 0)])
+    return emc.build(out, ver)
+
+
+APEX_GAP = {}             # per entry: its 4U arrival actions not reached (Nachtrag 6; the check asserts the lists)
+
+
+def ca_of(e4):
+    """the 4U em's em_cmd (EMC) bytes"""
+    d = [x for p, t, x in arc_4u(e4)[1] if t == T['EMC']]
+    assert len(d) == 1
+    return d[0]
+
+
 def shells_check(entry, img, fids):
     """the module (apex_shells.c, apex_orbs.c) names each copy by GU shell row and file ID, and the kind / HDS entry /
     effect record it posts: they must be this build's"""
@@ -571,6 +669,7 @@ def build(entry, img, rom, review):
     if entry in CODE_FX: ents = CODE_FX[entry](p4a, ents, pel, notes)
     # ---- AI, tuning
     table, rep = ai_table(entry, img, rom, par)
+    table = arrival(entry, sp, table, img, notes)
     review += apex_ai.report_lines(entry, rep) + actions_check(entry, rep, img)
     repl = {par.field(37): table}
     # ---- carves: the 4U Apex tables in the parent's hagi layout (tools/items_apex.py carves)
@@ -589,6 +688,12 @@ def build(entry, img, rom, review):
     um = emd_unmapped(sp['e4b'], sp['e4a'])
     if um: notes.append('NOT converted: 4U emd sections differing Apex / base (word: bytes) %s (S: part / hitzone '
                         'tables, Phase 5a)' % um)
+    # ---- area data on GU's own maps from the 4U Apex (NATIVE; frenzy_arc's Heaven's Mount records stay)
+    if entry in NATIVE:
+        E = {(p, t): d for p, t, d in ents}
+        files = {kind: E[par.field(k)] for k, kind in AREA_KINDS.items()}
+        new, blocked = routes_native.area_files(rom, sp['e4a'], ca_of(sp['e4a']), files, NATIVE[entry], sp['parent'], notes)
+        repl.update({par.field(k): new[kind] for k, kind in AREA_KINDS.items() if new[kind] != files[kind]})
     ents = [(p, t, repl.get((p, t), d)) for p, t, d in ents]
     # ---- own paths for every parent file whose bytes changed
     P0 = {(p, t): d for p, t, d in par.ents}
@@ -624,19 +729,21 @@ def build(entry, img, rom, review):
     manifest, new_files, src = list(par.man), [], {}
     assert set(own) <= set(OWN_ORDER + OWN_LATE), 'add new own fields at the end of OWN_LATE: %s' % (
         set(own) - set(OWN_ORDER + OWN_LATE))
-    def own_ids(order):
+    late = NATIVE_LATE.get(entry, [])
+    def own_ids(order, what='Apex (own)'):
         for k in [k for k in order if k in own]:
             fid = base_id + len(new_files)
             new_files.append((fid,) + own[k])
-            manifest[k], src[k] = fid, 'Apex (own)'
+            manifest[k], src[k] = fid, what
     def extra_ids():
         for p, t in extra:
             new_files.append((base_id + len(new_files), p, t))
         if extra: shells_check(entry, img, [f[0] for f in new_files[-len(extra):]])
-    own_ids(OWN_ORDER)
+    own_ids([k for k in OWN_ORDER if k not in late])
     if entry not in EXTRA_LATE: extra_ids()
     own_ids(OWN_LATE)
     if entry in EXTRA_LATE: extra_ids()
+    own_ids(late, 'Apex (own, 4U area data)')    # own since 0.0.7: after every shipped ID (NATIVE_LATE)
     assert not new_files or new_files[-1][0] <= last_id, 'file IDs past the allocations.toml range'
     for k in range(51):
         if k not in own and manifest[k] != -1: src[k] = 'shared (%s, its file ID)' % sp['parent']
@@ -669,6 +776,9 @@ def build(entry, img, rom, review):
     for fid, p, t in new_files:
         sec.u32(phash(p), t)
     print('wrote', portdata.write_section(entry, sec))
+    if entry in APEX_KIND8:               # Nachtrag 6: his own landing kind 8 = 4U's arrival (module/area_kinds.c)
+        import ai4u
+        print('wrote', portdata.write_section(entry, ai4u.aato_section(a['em_id'], {8: APEX_KIND8[entry]})))
     print('%s: %d entries, %.1f MB -> %s; own file IDs %s' % (entry, len(ents), len(arc) / 1e6, dst,
           '0x%x..0x%x (%d)' % (base_id, base_id + len(new_files) - 1, len(new_files)) if new_files else 'none'))
     for n in notes: print(' ', n)

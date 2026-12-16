@@ -57,6 +57,14 @@ CAMP = (192, 127, 16, 16)               # ui299a01_camp UV (0.75, 0.248, 0.0625,
 # (4U area, seed box of the white digit pixels, source atlas area, its seed box); a01's '1' already matches
 BIGNUM = {3: (2, (95, 0, 128, 40), (10, 88, 40, 118))}
 LABEL_DIST = 13                         # G: 4U px from the exit point outward (label centre)
+# The new area 3 = 4U m19 area 2 (2026-12-13; always built since 2026-12-15, before the build switch BQ_AREA3). GU has
+# no area-3 map of stage 26 (its record pointer is 0, C: table 0x1774dec): the arc is area 1's with the GUI and its
+# picture renamed to m26a03dn (same lengths), the core gives the record and maps the GUI file IDs it names
+# (maps/battlequarters/package.toml [stage_area3], module/stage_alias.c). The atlas' big '2' becomes the '3' of 4U a03.
+AREAS += ((3, 2),)
+MAPREC[3] = (1.8, 12, 37)
+BIGNUM[2] = (3, (10, 88, 40, 118), (95, 0, 128, 40))
+TEMPLATE = {3: 1}                       # alias area -> the alias area whose GU map arc is its template
 OFFSCREEN = 4000.0                      # GUI px: right of / above the HUD map
 TYPE_TEX, TYPE_GUI = 0x241f5deb, 0x22948394
 
@@ -277,12 +285,18 @@ def wholemap_image():
     x0, y0, x1, y1 = glyph_blob(img, WMAP_DIGIT2)
     two = img[y0:y1, x0:x1].copy()
     img[y0:y1, x0:x1] = 0
+    b2 = (x0, y0, x1, y1)
     x0, y0, x1, y1 = glyph_blob(img, WMAP_DIGIT3)
+    three = img[y0:y1, x0:x1].copy()
     img[y0:y1, x0:x1] = 0
     h, w = two.shape[:2]
     cx, cy = (x0 + x1) // 2 - w // 2, (y0 + y1) // 2 - h // 2
     m = two[:, :, 3] > 0
     img[cy:cy + h, cx:cx + w][m] = two[m]
+    h, w = three.shape[:2]                  # 4U area 2 is the alias's area 3: its piece takes the '3' glyph
+    cx, cy = (b2[0] + b2[2]) // 2 - w // 2, (b2[1] + b2[3]) // 2 - h // 2
+    m = three[:, :, 3] > 0
+    img[cy:cy + h, cx:cx + w][m] = three[m]
     return img
 
 
@@ -325,8 +339,8 @@ def wholemap_check(img2x):
     offs, out = None, []
     for n, t, d in arcpack.read(open(MAPCOM, 'rb').read())[1]:
         if t == 0x6ff78212 and n == 'stage\\m26d\\m26d':
-            offs = [struct.unpack_from('<2i', d, 8 + 20 * a) for a in range(3)]
-    for area in range(3):
+            offs = [struct.unpack_from('<2i', d, 8 + 20 * a) for a in range(len(AREAS))]
+    for area in range(len(AREAS)):
         for x, z, _ in exits(area):
             u = 128 + (x + offs[area][0]) * 256 * WMAP_K / WMAP_WGU
             v = 128 + (z + offs[area][1]) * 256 * WMAP_K / WMAP_WGU
@@ -412,10 +426,12 @@ def blank_like(t):
 def main(preview=None):
     r4 = rec4u()
     import tomllib
-    st = tomllib.load(open(os.path.join(paths.map_dir('battlequarters'), 'package.toml'), 'rb'))['stage']
+    pk = tomllib.load(open(os.path.join(paths.map_dir('battlequarters'), 'package.toml'), 'rb'))
+    st = pk['stage']
+    toml_rec = list(st['maprec']) + [pk['stage_area3']['maprec']]
     for alias, a4 in AREAS:
         got = (round(r4[a4][0], 4), r4[a4][1], r4[a4][2])
-        assert got == MAPREC[alias] == tuple(st['maprec'][alias]), ('4U record / MAPREC / package.toml', alias, got)
+        assert got == MAPREC[alias] == tuple(toml_rec[alias]), ('4U record / MAPREC / package.toml', alias, got)
     assert st['wholemap_k'] == WMAP_K, ('package.toml wholemap_k', st['wholemap_k'], WMAP_K)
     from romfs import RomFS
     rf = RomFS(GU_ROMFS)
@@ -431,8 +447,18 @@ def main(preview=None):
             from PIL import Image
             Image.fromarray(img).save(os.path.join(preview, 'm28a%02d_map.png' % alias))
         for lang in LANGS:
-            src = '/nativeNX/%s/arc/stage/mapUI/m26d/a%02d_ui_%s.arc' % (lang, alias, lang)
+            src = '/nativeNX/%s/arc/stage/mapUI/m26d/a%02d_ui_%s.arc' % (lang, TEMPLATE.get(alias, alias), lang)
             _, ents = arcpack.read(rf.read(src))
+            if alias in TEMPLATE:       # the template's GUI and picture under the new area's names (same lengths)
+                old, new = (b'm26a%02ddn' % TEMPLATE[alias], b'm26a%02ddn' % alias)
+                ren = []
+                for p, t, d in ents:
+                    if t == TYPE_GUI and p.endswith(old.decode()):
+                        assert d.count(old) == 1 and d.count(b'HD_' + old + b'_BM_NOMIP') == 1, (p, d.count(old))
+                        d = d.replace(old, new)
+                    ren.append((p.replace(old.decode(), new.decode()), t, d))
+                assert sum(1 for p, t, d in ren if new.decode() in p) == 2, [p for p, t, d in ren]
+                ents = ren
             out = []
             for p, t, d in ents:
                 base = p.split('\\')[-1]

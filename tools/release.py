@@ -212,12 +212,31 @@ def clean_env():
     return env
 
 
+def build_order():
+    """the package names in build order: packages() with each one after what its build reads, its `requires` (maps /
+    shared packages: Berserk Tetsucabra's arc reads the built Sunken Hollow) and the owner of each of its guest_add
+    quests (tools/quest4u.py guest_add_check reads the owner's built quest: Tigerstripe Zamtrios' in Shrouded
+    Nerscylla's 11370); bundles have nothing to build"""
+    pk = [p for p in packages() if p.get('kind') != 'bundle']
+    owner = {q: alloc.package(m) for m in alloc.monsters() for q in m.get('quests', [])}
+    deps = {p['name']: paths.requires(p['name']) + [owner[g['quest']] for m in p['entries'] for g in m.get('guest_add', [])]
+            for p in pk}
+    out, busy = [], set()
+
+    def visit(n):
+        if n in out: return
+        assert n not in busy, ('build order: a cycle through', n)
+        busy.add(n)
+        for d in deps.get(n, []): visit(d)
+        out.append(n)
+    for p in pk: visit(p['name'])
+    return out
+
+
 def build():
-    for p in packages():
-        if p.get('kind') == 'bundle':        # no files, no build.py (bundles/harvest_tours: its requires only)
-            continue
-        print('== build %s' % p['name'], flush=True)
-        subprocess.run([sys.executable, os.path.join(paths.package_dir(p['name']), 'build.py')], check=True,
+    for name in build_order():
+        print('== build %s' % name, flush=True)
+        subprocess.run([sys.executable, os.path.join(paths.package_dir(name), 'build.py')], check=True,
                        env=clean_env())
     print('== build module', flush=True)
     subprocess.run([sys.executable, os.path.join(ROOT, 'module', 'build.py')], check=True, env=clean_env())

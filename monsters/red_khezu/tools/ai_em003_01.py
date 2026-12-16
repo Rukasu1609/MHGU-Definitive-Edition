@@ -73,6 +73,11 @@ STAGE_4U2, STAGE_4U4, STAGE_4U13, STAGE_GU_4U2, STAGE_GU_14 = 2, 4, 13, 254, 14
 CALLED = (68, 52, 86)                          # s87's callees (s52 calls s86)
 CALLED_S1 = (46, 61, 71, 72, 73, 74, 77, 80, 82, 83)   # what g0 s1's kept arms reach (s80, s82, s83, s46 and theirs)
 EM_4U, VAR_GU = 37, 1                          # 4U em037's bodies (op 0x46), GU variant 1's (op 0x92)
+DONOR_INDEX = 6                                # GU Khezu's area_act_tbl record (allocations.toml donor_index)
+GAP_4U = {   # 4U em-37 actions on his maps not started by a reachable script here (PR 89 Nachtrag 4), C
+    (2, 11): '4U\'s area leave: g1 s78 (`1d 07 -> 2/1`, then 2/11) is the walk to an own exit point of g1 s47 / s63 / '
+             's67, which only 4U\'s area-move script g1 s79 (4U-only op 0x49) and the leave g1 s69 call: GU\'s root runs '
+             'its engine area move there with his area kinds (g1 s100..s109), GU\'s language for the same move, kept'}
 PATROL_4U = [bytes.fromhex(x) for x in ('4e00', '4e02', '360000', '4eff', '4d00')]
 PATROL_GU = [bytes.fromhex(x) for x in ('4e00', '4e02', '960000', '4eff', '9700')]
 SLEEP, REST = bytes([0, 3, 82]), bytes([OP_CALL, 53])    # 4U's 3/82 (the weak arm), g1 s53 = 3/76 (the tired arm)
@@ -332,4 +337,17 @@ def cmdtbl(gu, tbl_4u, lens, notes):
                  'ceiling patrols (route 0 of 254 areas 2 / 7, 14 areas 5 / 6) as g1 s83 on the ceiling) + GU\'s '
                  'body for every other stage; %d -> %d bytes; every other script GU\'s (tools/ai_em003_01.py)'
                  % (len(old), len(s87), len(old1), len(s1)))
+    # PR 89 Nachtrag 4 (2026-12-15): every 4U action of his maps reached but GAP_4U (Oroshi Kirin's rule)
+    import ai4u
+    u37 = [[one4(s) for s in grp] for grp in emc.parse(emc.to_gu(tbl_4u))[1]]
+    # Nachtrag 6 (2026-12-16, C): g20 s0 = 4U's arrival after GU's walk-in ops (tools/ai4u.py arrival_g20): `88`,
+    # then per stage (4U 2 / 4 as 254 / 14) area x came-from (2 <-> 3, 5 <-> 6: the ceiling ways) `01 00 05 02 0a`
+    # (setTarget kind 5 sub 2, GU's same op, S) + g1 s86 (on the ceiling, posture 6: weakened 3/96 else 3/93); s86 is
+    # GU's = 4U's (asserted above: CALLED), so the call stays. GU's g20 s0 was `88 a0 00 00 a1 00` (asserted)
+    stages = [(STAGE_4U2, STAGE_GU_4U2), (STAGE_4U4, STAGE_GU_14)]
+    assert ai4u.hexes(back[20][0], lens) == ['88', 'a00000', 'a100', 'ff'], ai4u.hexes(back[20][0], lens)
+    back[20][0] = ai4u.arrival_g20(u37, lens, dict(stages), notes, 'g20 s0 (arrival)', ours=back)
+    ai4u.check_own_points(back[20][0], lens, 'em037', stages, 'Red Khezu arrival', notes, entry='red_khezu')
+    out = emc.build(back, ver)
+    ai4u.check_reach(u37, back, lens, stages, ai4u.aat_kinds(DONOR_INDEX), GAP_4U, notes, label='Red Khezu')
     return out

@@ -271,8 +271,35 @@ def cmdtbl(d4, gu, img, notes):
     assert [len(x) for x in out] == [len(x) for x in g], 'our table must carry every GU entry number'
     notes.append('AI table: 4U em027_cmd for em 96; GU\'s %s; GU\'s group %s; GU extra entries appended (%s); %d scripts equal to GU\'s, her own bodies in %s' % (
         sorted(EMC_GU), list(EMC_GU_GROUPS), ['g%d s%d..s%d' % (gi, len(u4[gi]), len(g[gi]) - 1) for gi in range(21) if len(g[gi]) > len(u4[gi])], len(same), own))
+    # Nachtrag 6 (2026-12-16, C): her g20 s0 = 4U's arrival (stage 17 / 18 alike: `88`, g1 s44 (-> s21: 2/1, weakened
+    # 2/39 else 2/38), tired `7e 00` -> condition 0x11 case 0 -> 13/1), after GU's walk-in ops `a0 00 00 a1 00`
+    # (tools/ai4u.py arrival_g20); GU's was `88 a0 00 00 a1 00` alone (asserted)
+    import ai4u
+    assert ai4u.hexes(out[20][0], lens) == ['88', 'a00000', 'a100', 'ff'], 'GU g20 s0 changed'
+    u96 = [[emc.em_only(s, 96, lens) for s in grp] for grp in u4]
+    out[20][0] = ai4u.arrival_g20(u96, lens, STAGE_CASE, notes, 'g20 s0 (arrival)', ours=out)
+    assert ai4u.hexes(out[20][0], lens)[:3] == ['a00000', 'a100', '88'], ai4u.hexes(out[20][0], lens)
+    # g1 s44's own-point walks are in its stage-2 / stage-3 cases only (4U Sunken Hollow: area 4 from 5 -> point 5,
+    # from 6 -> 1, ...; Primal Forest = GU 13); its stage-17 / 18 cases (her Dunes = GU 5) are `14 15` alone (C, PR 89
+    # Nachtrag 10). So on her maps she names no own point and her entry carries no OP4U (not in tools/leave4u.py
+    # OWN_POINTS_FOR; check_own_points below asserts both)
+    assert ai4u.own_points(out[20][0], lens), 'g1 s44 names no own point any more'
+    assert not ai4u.own_points(emc.em_only(out[20][0], 5, lens, ai4u.OP_STAGE), lens), 'her Dunes case names points now'
+    ai4u.check_own_points(out[20][0], lens, 'em096', [(17, 5), (18, 5)], 'Shrouded Nerscylla arrival', notes,
+                          entry='shrouded_nerscylla')
+    # every 4U action of her maps reached by a script of ours (Oroshi Kirin's rule, tools/ai4u.py check_reach)
+    ai4u.check_reach(u96, out, lens, [(17, 5), (18, 5)], ai4u.aat_kinds('em070_00'), GAP_4U, notes,
+                     label='Shrouded Nerscylla')
     return emc.build(out, ver)
 
+
+# her 4U actions not reached by this table (Nachtrag 6; the check asserts the list), not an arrival action (C): 4U's
+# think starts group 16 at 0x946074 (0x93d584(this, 16, 0, 0)) when 0x94b848 holds (W+0xe28 +0x53a / +0x53b, vt+0x14c,
+# a per-hunter test 0x91f8bc) and [[W+0xe28]+0xb04]+0x40 is set; GU's think never selects group 16 (Black Gravios'
+# check, notes/plan.md "Gaps checked"). BUILT in the core (Nachtrag 9): module/frenzy.c frenzy_think asks 0x94b848 at
+# GU's think choice (0x82a9c), the next pick becomes the core's frenzy start (1, ACT_START) = g16 s0's actions
+GAP_4U = {(1, 31): 'BUILT (core): 4U g16 s0, first frenzy start (frenzy.c frenzy_think + ACT_START, s_em027_first)',
+          (1, 40): 'BUILT (core): 4U g16 s0, later frenzy start (the same, s_em027_later)'}
 
 # ---- shells (notes/plan.md "Shells"). GU's families = 4U's shells (C): shell00 kinds 0..14, 15..17, 18..35 = 4U uShell001 subtypes by rank: her subtypes (93 95 120 ...) differ from Nerscylla's (11 13 119 ...) only in their effect group
 # (72 instead of 38, the same element numbers), so GU's kinds and sh files are hers too. Family shell13 = 4U uShell012 60 / 61, the same. Family shell01 = 4U uShell003, the web bursts they leave: her 165 / 166 / 167 / 214 equal Nerscylla's 34 / 37 / 25 / 213 but her

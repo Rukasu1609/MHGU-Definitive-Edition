@@ -6,6 +6,12 @@ Source: MH4U em096 (class uEm027, shared with Nerscylla em027). Target: GU Nersc
 (#23) with Tidal Najarala. Facts are read in code or data unless marked "inferred" (strong reading, not proven) or
 "guess". Current version 0.1.15.
 
+2026-12-14 supply box as in 4U (0.1.22, user rule; not played): 1062 / 11370 / 11371 take the 4U quest's box with its
+start items and own delivery triggers (quest4u.box_4u, questData +0x58..+0x63); 1062's start Hot Drinks stay at the
+start (no longer moved to delivery 1), the hubs no longer use GU's q11327 box. +0x58 stays 01 01 .. 04 04 on all three
+(4U: time + subquest; 11371's group 4 now waits for GU's own mount / topple subquest that stands in for 4U's frenzy
+one). Night Dunes: 4U's Hot Drinks kept (night_drinks 0 slots, Hot -> Cool not applied). 4U's Torch left out.
+
 ## Identification
 - 4U emName: 27 Nerscylla, 96 Shrouded Nerscylla (no Apex). 4U class: only uEm027 (DTI 0x10b6900, size 36240, vtable
   0xe670ac; slots 39 0x79f380, 40 0x79f59c, 44 0x7a7200, 46 0x7a7944, 47 0x7a7e78, 48 0x7a7d3c, 50 0x7a848c, 51
@@ -206,3 +212,14 @@ without it to thunder. Body volumes are GU's file.
 - Spawn positions on GU's Dunes: 4U's floats, area 7 (2650, -275, 597), area 4 (-74, 119, 1743): the geometry is
   inferred to be equal (Monoblos' quests stand on it); no wrong spawn seen in the tests so far.
 - Logs: prefix `snport:` (per-unit diag lines).
+
+## Nachtrag 5 (0.1.23, 2026-12-16, not played)
+Routing through tools/routes4u.routing_scripts with class_const('em096') (C): Dunes area 4 from 10 -> 5, from 5 -> 10,
+else 5 95 / 10 5, as 4U's came-from switch.
+
+## Nachtrag 6 (0.1.24, 2026-12-16, not played)
+Arrival: g20 s0 = GU's walk-in ops, then 4U em096's g20 body (call s21 kept). Corrected in Nachtrag 10 (0.1.27, C):
+the own points 1 4 5 7 9 17 of g1 s44 are only in its stage-2 / stage-3 cases (Sunken Hollow, Primal Forest); her
+Dunes case (stages 17 / 18) is `14 15` alone, so her data file carries no OP4U (tools/leave4u.py OWN_POINTS_FOR, which
+had her by mistake: her arc build failed in ai4u.check_own_points from Nachtrag 6 to 10). Reach assert; 1/31, 1/40 only from think group 16 (GU never starts it): BUILT in the core
+(Nachtrag 9, 0.1.26, not played: module/frenzy.c frenzy_think, 4U's 0x94b848 at GU's think choice 0x82a9c).

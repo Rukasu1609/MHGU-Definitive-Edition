@@ -44,6 +44,7 @@ import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
 import alloc, arcpack, emc, emdata4u, frenzy_arc, mod as modlib, mrl, portdata, tex
+import ai4u
 
 NAME = 'black_diablos'
 ALLOC = alloc.monster(NAME)
@@ -290,6 +291,13 @@ STAGE_SCRIPTS = {(1, 12)}
 EMC_4U_ONLY = {0x03, 0x06, 0x07, 0x22, 0x2a, 0x36, 0x40, 0x41, 0x46, 0x49, 0x4a, 0x4d, 0x63, 0x8b, 0x91, 0x92}
 GU_ENDS = {(1, 20), (1, 23)}      # 4U actions GU's dispatcher ends at once (0xca10c): only in his rest group 16
 PORTED = {(2, 17)}                # 4U actions GU's dispatcher ends at once that the module runs for him
+BD_STAGES = [(17, 5), (18, 248)]  # his quests: the Dunes (4U 17 = GU 5), the night Dunes (18 = 248) (arrival_check)
+# his 4U actions no reachable script of ours starts (arrival_check), found by this check (Nachtrag 6). BUILT in the
+# core (Nachtrag 9): module/frenzy.c frenzy_think asks 4U's 0x94b848 at GU's think choice 0x82a9c, the next pick becomes
+# the core's frenzy start (1, ACT_START), whose chains are g16 s0's (CASE 0 = first, s_em099_first; ELSE = later,
+# s_em099_later), played by frenzy_act before his class (so GU's dispatcher ending 1/20 / 1/23 does not matter):
+BD_GAP_4U = {(1, 20): 'BUILT (core): 4U g16 s0 CASE 0, first frenzy start (frenzy.c frenzy_think + ACT_START)',
+             (1, 23): 'BUILT (core): 4U g16 s0 ELSE, later frenzy start (the same)'}
 
 
 AAT_PATH = 'enemy\\area_act_tbl\\enemy'
@@ -390,7 +398,28 @@ def cmdtbl(d4, gu, img, aat, notes):
                  'engine area moves replace): %s' % ['g%d s%d' % x for x in his if x not in live and len(out[x[0]][x[1]]) > 2])
     notes.append('AI table natives (his scripts, GU = 4U numbers): %s; ported in the module: %s' % (
         ' '.join('%d/%d' % k for k in sorted(used)), sorted(PORTED)))
+    arrival_check(u4, out, aat, lens, notes)
     return emc.build(out, ver)
+
+
+def arrival_check(u4, out, aat, lens, notes):
+    """Nachtrag 6 (2026-12-16, C): his 4U arrival is GU's already, asserted. 4U's think starts g20 s0 at each arrival
+    (0x918a30 sets event bit 16; 0x94f7f0 -> 0x93d584(this, 20, 0, 0)); his is `0c CASE 4 -> 6/45 7/15, 88` (surface
+    when burrowed). GU's engine surfaces a type-9 mover by area kind 5 (0x96374 case 64) before the think returns to
+    g20, and the Diablos record's kind 5 is g1 s126 = `6/45 7/15` (his numbers = GU's here, natives above); GU's g20
+    s0 (`88 a0 a1`, EMC_GU) then waits as 4U's `88` does. Arriving not burrowed, 4U's body does nothing: GU's walk-in
+    is the engine's (the AR4U entry stands him at 4U's point). Reachability of every 4U action: ai4u.check_reach on the
+    Black Diablos quests' stages, kind 5 among the engine's roots."""
+    body = ai4u.hexes(emc.em_only(u4[20][0], 100, lens), lens)
+    assert body == ['0c00', '0c0104', '00062d', '00070f', '0c02', '0cff', '88', 'ff'], ('4U g20 s0 changed', body)
+    k5 = ai4u.aat_kinds(ALLOC['donor_index'])
+    import routes_hm
+    rec = routes_hm._MOVE[1][12 + 44 * ALLOC['donor_index']:][:44]
+    assert ai4u.hexes(out[1][rec[5]], lens) == ['00062d', '00070f', 'ff'], ('GU kind 5 changed', rec[5])
+    notes.append('AI table: 4U arrival g20 s0 = %s; GU area kind 5 = g1 s%d `6/45 7/15` plays the same on a burrowed '
+                 'arrival (asserted, Nachtrag 6); kinds %s' % (' '.join(body), rec[5], k5))
+    m4 = [[emc.em_only(s, 100, lens) for s in gr] for gr in u4[:21]]
+    ai4u.check_reach(m4, out, lens, BD_STAGES, sorted(set(aat) | set(k5)), BD_GAP_4U, notes, label='Black Diablos')
 
 
 def main():

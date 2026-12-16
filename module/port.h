@@ -19,6 +19,8 @@
 #define PORT_TOUR_N ((int)PORT_TOUR_COUNT)
 #define PORT_STAGE_N ((int)PORT_STAGE_COUNT)
 #define PORT_STAGE_AREAS 13       /* area map records per alias: GU's table holds 14 pointers per stage (stage_alias.c) */
+#define PORT_STAGE_KOBJ 12        /* [stage] kobj_extra per alias: GU's 52 KowareObj file IDs per stage (13 areas x 4)
+                                     less the host's own (stage_alias.c stage_kobj_more_c) */
 
 /* A map's routes (package.toml [routes]): a GU monster's area file (its registry manifest's file ID) -> the alias's own
  * copy (path hash and type, in the map's map_com arc), module/port.c route_c. A port's (package.toml [port_routes]):
@@ -48,6 +50,8 @@ struct port_stage {
     /* The GU monsters' area moves on the alias (maps/sunken_hollow/notes/sunken-hollow.md section 18): GU reads them
      * from the host map's records, which describe the GU stage. Absent (0) = the host's, as before. */
     uint16_t ceiling;                     /* [stage] ceiling_areas: the alias's mCeilingArea mask (stage_ceiling_c) */
+    uint8_t has_ceiling;                  /* [stage] ceiling_areas given, an empty list too: the alias's mask replaces
+                                             the host's (empty = no ceiling area: Heaven's Mount); absent = the host's */
     uint8_t has_links;                    /* [stage] links given: its own direct exits (stage_direct_c) */
     uint16_t links[PORT_STAGE_AREAS];     /* [stage] links: bit b of links[a] = a direct exit a -> b */
     uint32_t n_routes;                    /* [routes]: GU monsters' area files on the alias (port.c route_c) */
@@ -66,6 +70,19 @@ struct port_stage {
     uint32_t no_climb_walls;              /* [stage] no_climb_walls: wall attribute bit mask (default bits 27 | 10) */
     uint16_t walk;                        /* [stage] walk_areas: area mask; an area move out of or into a listed area
                                              walks all the way instead of flying (stage_alias.c stage_walk_c) */
+    /* An alias with more areas than its host (the Battlequarters' fourth: package.toml
+     * [stage_area3], stage_alias.c "More areas than the host"); 0 = the host's count, as every other alias. */
+    uint8_t areas;                        /* the area count GU's stage loaders read for the host stage on the alias */
+    uint8_t maprec_from;                  /* the area whose GU area-map record an area without one takes */
+    /* [stage] wholemap_nodes (Everwood: 4U pins every whole-map icon to its area's node, 0x5a7ca0): the icon point
+     * of areas 0..node_n - 1 in 4U px of the 128 whole-map picture (stage_alias.c stage_wholeicon_c); 0 = GU's way */
+    uint8_t node_n;
+    uint8_t node_x[PORT_STAGE_AREAS], node_y[PORT_STAGE_AREAS];
+    /* [stage] kobj_extra (Everwood: 4U piece 11's seven breakable rocks): KowareObj schedulers past GU's four per area
+     * (k01..k04, 0x4fe9c0), each created for area kobj_area[i] from the host's KowareObj file kobj_file[i] = file
+     * area * 4 + k - 1, a file area the host never asks (>= its area count; stage_alias.c stage_kobj_more_c) */
+    uint8_t kobj_n;
+    uint8_t kobj_area[PORT_STAGE_KOBJ], kobj_file[PORT_STAGE_KOBJ];
 };
 extern const struct port_stage port_stages[];       /* out/port_monsters.c */
 
@@ -170,6 +187,8 @@ int port_installed(int m);
 int port_quest_present(int m, int k);
 
 int port_by_em(uint32_t em_id);           /* -1 = none */
+/* 1 = id is a small port that cannot spawn now (small_port.c: not installed, or switch SMALL_PORT_SPAWN off) */
+int small_port_blocked(uint32_t id);
 int port_by_index(uint32_t index);
 /* quests: the accepted / running quest ID (0 = none); the monster owning a quest (and its quest number 0 / 1) */
 uint32_t port_quest_id(void);
@@ -191,6 +210,23 @@ void *port_resource(uint32_t hash, uint32_t type);
  * a quest on one of its ai_stage_maps' aliases runs and `stage` is the host's number, else `stage` (a port's
  * class-code hooks ask it) */
 uint32_t port_ai_stage(const void *self, uint32_t stage);
+/* module/area4u.c: at an area move's setup (stage_walk_c), the move's 4U exit / entry entry is picked and the move
+ * type returned follows 4U's way (walk first or dig in place) */
+uint32_t area4u_pick(uint32_t en, uint32_t type);
+/* 1 = that move walks to a 4U point of its own before it leaves (area4u.c) */
+int area4u_walks(uint32_t en);
+int area4u_fly_in(uint32_t en);
+int area4u_walk_exit(uint32_t en);
+int area4u_route_walk(uint32_t en);   /* 1 = walking 4U's route steps to its exit right now */
+/* 4U's flight up (area4u.c, WAY_FLY_UP): 1 = the move just picked is one; the stage number its script's case has in
+ * GU's table while that script runs (0 = none); its per-frame net */
+int area4u_flies_up(uint32_t en);
+uint32_t area4u_fly_stage(uint32_t en);
+void area4u_fly_watch(uint32_t en);
+uint32_t area4u_where(uint32_t en);
+/* 4U's start-step ray of a route step (area4u.c, 4U 0x92ef9c): 1 sees, 0 not, -1 cannot test */
+int area4u_sees(uint32_t en, const uint8_t *st);
+float spots4u_atan2_deg(float y, float x);
 /* 1 = the map's stage arc nativeNX/arc/stage/m<folder>d/m<folder>d.arc is present */
 int port_stage_installed(const struct port_stage *s);
 /* the stand-in ID monster m's quests[k] name (standin_alt where its mask has bit k, else standin_id; 0 = none) */
@@ -250,3 +286,6 @@ struct port_bgm {
     int (*phase2)(void *unit);            /* nonzero = phase 2; unit = its unit found by the boss entry, or 0 */
 };
 void port_bgm_register(const struct port_bgm *b);
+/* an optional third sequence of a registered theme (Dah'ren's 4U bgm_Eiyu): played while phase3(unit) is nonzero,
+ * asked before phase2; its id is pointed at the theme's STQR like ids[0] / ids[1] (module/bgm.c) */
+void port_bgm_third(const struct port_bgm *b, uint32_t id, int (*phase3)(void *unit));

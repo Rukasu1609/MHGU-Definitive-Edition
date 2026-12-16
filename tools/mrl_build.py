@@ -27,6 +27,12 @@ TEMPLATES = {
     # normal-mapped body setup). Until 2026-10-17 this was mat 0 = Rathian's WING (FTransparencyAlpha alpha-test
     # variant, wing flags w6 0x264dc020 / w7 0x8d901400), a poor fit for em089's opaque tar overlays.
     'solid_nm': ('/nativeNX/arc/enemy/em001_00.arc', 'enemy\\em001\\em001_00\\mod\\em001_00', 2),  # tNormal, tAlbedo, tSpecular
+    # Capcom's own conversion of 4U Diablos' body material (2026-12-14, White Monoblos' too-shiny body): GU em007_00
+    # mat 2 has the 4U name hash 0ad30b14 ('XfB_N__E_m00_body01', the body material of 4U em099 / em101 / em102, all
+    # three CBMaterialStd specular 1, reflect 1, specular mask type 2, no env map: C), the same w6 / w7 and features as
+    # 'solid_nm', no animation block; fSpecularColor 0.2, fShininess 20, fReflectiveColor (0.24, 0.224, 0.16) where
+    # 'solid_nm' has 0.4 / 16 / 0.2. White Monoblos only (his 4U body mask em102_01 is a flat 255).
+    'diablos_body': ('/nativeNX/arc/enemy/em007_00.arc', 'enemy\\em007\\em007_00\\mod\\em007_00', 2),  # tNormal, tAlbedo, tSpecular
     # lit body without normal map (em030_00 mat 0: emission 0, diffuse 0.9, specular 0.5, FAlbedoMapColorOnly,
     # tSpecularMap = its BM+A). Until 2026-10-17 'solid' was em004_00 mat 0, which is an UNLIT material
     # (fEmissionColor 1, fDiffuseColor 0, fSpecularColor 0): the em089 body rendered flat/washed out and fogged.
@@ -48,11 +54,26 @@ TEMPLATES = {
     # FTransparencyAlpha (alpha = albedo.a * fTransparency, alpha test), FAlbedoMap (alpha used), FBumpNormalMap,
     # IASkinTBNLA2wt, no 5th state; every other feature equals 'solid_nm' (em001 mat 2). w7 0x8d912f00.
     'tar':      ('/nativeNX/arc/enemy/em082_04.arc', 'enemy\\em082\\em082_04\\mod\\em082_04', 4),  # tNormal, tAlbedo, tSpecular
+    # Capcom's own conversion of 4U's 'XfB_N__E' / 'XfBAN__E0' elder-dragon presets (looks pass 2026-12-10): 4U em032
+    # Teostra -> GU em027_00 (same atlas, BM layout r 0.97). 4U em032's body / alpha materials have exactly Rusted
+    # Kushala Daora's 4U setup (CBMaterialStd: reflection type 3 without an extend map, specular mask type 2 in the
+    # NM_MIRROR alpha, specular colour type 1, ambient 0, diffuse 1, C). GU mat 1 'XfB_N__E_m00_body': FAlbedoMap,
+    # FBumpNormalMap, FReflectGlobalCubeMap with a low warm reflection (0.12 / 0.092 / 0.08), specular 0.3 / 0.1 / 0.18,
+    # shininess 5; mat 2 'XfBAN__E0__m00_Alpha': the same, alpha-tested (w7 0x8d918000, RSMeshCN). No animation block.
+    'teo_body':  ('/nativeNX/arc/enemy/em027_00.arc', 'enemy\\em027\\em027_00\\mod\\em027_00', 1),  # tNormal, tAlbedo, tSpecular
+    'teo_alpha': ('/nativeNX/arc/enemy/em027_00.arc', 'enemy\\em027\\em027_00\\mod\\em027_00', 2),  # tNormal, tAlbedo, tSpecular
     # alpha-tested lit material without normal map (em089's wing: 4U w7 alpha test ref 40, Small / Large w anims).
     # GU em058_00 mat 5 'XfBAN__E0__m52_face_d': BSSolid, FTransparencyAlpha, FAlbedoMap, IASkinTB2wt, no 5th
     # state; features and descriptors otherwise identical to 'solid' (em030 mat 0). w7 0x8d900000.
     'solid_at': ('/nativeNX/arc/enemy/em058_00.arc', 'enemy\\em058\\em058_00\\mod\\em058_00', 5),  # tAlbedo, tSpecular
+    # GU Tigrex's rage veins (2026-12-14, Molten Tigrex's glow): em032_00 mat 1 'XfBA_A0__m01_angry' (BSAddAlpha,
+    # DSZTestWrite, RSMeshBias10, FAlbedoTypeExtendModulate: tAlbedoMap on FUVPrimary (scrolled by fUVTransform) x
+    # tAlbedoBlendMap on FUVExtend (static mask), meshes in GU's 2-UV format 0x64593025; C, tools/mod4u2gu.py UV2_GU).
+    # = 4U's 'XfBA_AW_0' scheme (tAlbedoMap x tExtendMap, uv / uv2). Its animation block is GU's own vein's: dropped
+    # here (ANIM_REPLACED), the caller adds its own (build_em032_02_arc.py glow_model).
+    'vein':     ('/nativeNX/arc/enemy/em032_00.arc', 'enemy\\em032\\em032_00\\mod\\em032_00', 1),  # tAlbedo, tAlbedoBlend
 }
+ANIM_REPLACED = {'vein'}     # templates whose own animation block is dropped (the caller gives the material its own)
 
 # MRL entry w7 (same layout in 4U and GU, checked on every GU enemy MRL): bits 8-15 = alpha-test reference (0..255),
 # bits 16-19 = depth bias N of the RSMeshBiasN state (GU: B12 -> 12 on 72/72, B10 29/29, ...), bit 24 = alpha
@@ -68,13 +89,15 @@ def name_hash(name):
     return zlib.crc32(name.encode('ascii')) ^ 0xFFFFFFFF
 
 
-def load_template(romfs, key):
+def load_template(romfs, key, anim_given=False):
+    """a template's words and parameter block; a template with an animation block only when the caller gives the
+    material its animation (build's extra 'anim': Emerald Congalala's nose takes GU Congalala's own, 2026-12-05)"""
     arc_path, mrl_path, idx = TEMPLATES[key]
     d = romfs.read(arc_path)
     b = [arc_read(d, e) for e in arc_entries(d) if e[1] == 0x2749C8A8 and e[0] == mrl_path][0]
     moff = struct.unpack_from('<I', b, 24)[0]
     w = list(struct.unpack_from('<15I', b, moff + 60 * idx))
-    assert w[12] == 0, 'template has an animation block'
+    assert w[12] == 0 or anim_given or key in ANIM_REPLACED, 'template has an animation block'
     return w, b[w[13]:w[13] + w[2]]
 
 
@@ -159,7 +182,7 @@ def build(romfs, materials, textures):
     for mat in materials:
         name, key, slots = mat[:3]
         extra = mat[5] if len(mat) > 5 else {}
-        w, block = load_template(romfs, key)
+        w, block = load_template(romfs, key, 'anim' in extra)
         for st in (mat[3] if len(mat) > 3 else ()):
             set_state(w, st)
         block = bytearray(block)

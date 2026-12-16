@@ -78,6 +78,30 @@ def attackdata(etd):
         recs.append(bytes(r))
     return struct.pack('<4sIII', b'HDE\0', 0x20160121, len(recs), 0) + b''.join(recs)
 
+def attackdata_small(etd):
+    """a 4U SMALL monster's attack table (no etd word 29: its table ends at its first record whose u16 0 is 0xFFFF).
+    GU's rule for small monsters (C, 2026-12-11: GU's converted 4U small monsters, by vote over 16 pairs found by equal
+    bodydata, e.g. ems044_00 Zamite = 4U em072 9 of 9 records, ems034_00 / ems035_00 6 / 8 of 8; the rest GU retunes):
+    the records up to AND including that 0xFFFF record; byte 28 = 8 (large monsters: 6), 0xFE on an all-zero record
+    and on the 0xFFFF one; bytes 18 / 31 as attackdata()."""
+    a = hw(etd, 28)
+    assert not hw(etd, 29), 'etd word 29 present: attackdata()'
+    recs = []
+    for k in range((len(etd) - a) // 40):
+        r4 = etd[a + 40 * k:a + 40 * k + 40]
+        r = bytearray(r4[:32])
+        end = struct.unpack_from('<H', r4, 0)[0] == 0xFFFF
+        if end or not any(r4):
+            r[28] = 0xFE
+        else:
+            r[18] = r4[18] & 3
+            r[31] = r4[18] >> 2
+            r[28] = 8
+        recs.append(bytes(r))
+        if end:
+            return struct.pack('<4sIII', b'HDE\0', 0x20160121, len(recs), 0) + b''.join(recs)
+    raise AssertionError('small attack table without a 0xFFFF record')
+
 # ---------------------------------------------------------------- hitsize
 
 def hitsize(etd, off2_gu=False):

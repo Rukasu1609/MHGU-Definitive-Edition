@@ -378,6 +378,10 @@ static void jet_move(void *self)
     void *owner;
     float *pos = V(self, SH_POS), *vel = V(self, J_VEL), dt;
     uint32_t hit;
+    /* 0.2.20: the kept flight effect is polled every frame, before GU's base move (which may kill the jet), and dropped
+     * once its unit is dead (GU's EmBase rule, C), so jet_kill / jet_delete never stop a freed (reused) unit (Oroshi
+     * Kirin's crash in 0x32a400, the same held-handle bug) */
+    if (FIELD(void *, self, J_EFX) && !efx_alive(FIELD(void *, self, J_EFX))) FIELD(void *, self, J_EFX) = 0;
     uShell_move(self);
     if ((FIELD(uint32_t, self, SH_STATE) & 7) - 1 >= 2) return;
     owner = FIELD(void *, FIELD(uint8_t *, self, SH_PARAM), 0xc);

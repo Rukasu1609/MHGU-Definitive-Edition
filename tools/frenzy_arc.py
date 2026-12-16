@@ -82,9 +82,10 @@ HEAVENS_MOUNT = {
 # 28 / 29 / 97 (0x690928 -> ctor 0x7bcc34 = uEm028, C)
 AREA_ONLY = {'em071_00': 97}
 HEAVENS_MOUNT['em071_00'] = ([8], [1])   # uEm028 0x7bc4ac: stage 5 sleeps in 8, eats in 1 (stages 1 / 3 / 5 / 13 only, C)
-# Heaven's Mount pass-through areas (routes_hm.pass_through): Gore's 4U flights 1 -> 8 and 5 -> 8 have no alias exit;
-# the alias' area 3 has 1 / 5 <-> 3 <-> 8 (DEVIATION, the maintainer's choice 2026-11-29)
-PASS_THROUGH = {'em071_00': [3]}
+# Heaven's Mount pass-through areas (routes_hm.pass_through): none since 2026-12-06. Gore's 4U flights 1 -> 8 and
+# 5 -> 8 have no alias exit; until then they went over area 3 (the maintainer's choice 2026-11-29); now they are GU's
+# non-direct moves, his sub move type 0 = take off where he stands (routes_hm.check_moves; user rule: no detours)
+PASS_THROUGH = {}
 # overlays sampling the body atlas where GU's keeps 4U's layout (R2 Q5): Kut-Ku, Rajang, Seltas Queen, Khezu, Deviljho
 GU_ATLAS = ('em008_00', 'em023_00', 'em069_00', 'em003_00', 'em043_00')
 LV1 = ('Normal_to_VirusLv1', 'VirusLv1_to_Normal')
@@ -240,10 +241,12 @@ def closest_points(P, T):
     return out, dist
 
 
-def overlay_mod(dg, mg, d4, m4, snap=None, extra=None, extra_names=()):
+def overlay_mod(dg, mg, d4, m4, snap=None, extra=None, extra_names=(), uv2=()):
     """GU MOD bytes with 4U's overlay meshes; returns (bytes, overlay groups, [(4U material name, GU material index)],
     number of vertices moved onto GU's surface). snap: SNAP's GU group, or None. extra: {4U mesh index: (GU group, GU
-    material index)} of the frenzy meshes (frenzy_plan), extra_names: their new material names, after the veins'"""
+    material index)} of the frenzy meshes (frenzy_plan), extra_names: their new material names, after the veins'.
+    uv2: 4U material names whose 4U 0x866B6018 meshes keep their second UV set as GU 0x64593025 (mod4u2gu.UV2_GU);
+    default (): output unchanged (2026-12-14, Molten Tigrex's glow mask)"""
     # the position frame is the AABB's min corner + the cube side; Rajang's AABB max y differs (GU 127.22, 4U 126.31)
     assert mg['aabb'][:3] == m4['aabb'][:3] and mg['invbind'][0][0] == m4['invbind'][0][0], 'model frames differ'
     over = [i for i, n in enumerate(m4['material_names']) if is_overlay(n)]
@@ -280,6 +283,10 @@ def overlay_mod(dg, mg, d4, m4, snap=None, extra=None, extra_names=()):
         gb[w == 0] = 0
         assert (gb[w > 0] != 255).all(), '4U overlay bone without a GU bone of the same id'
         enc, nweights = mod4u2gu.encode_gu_vertices(pos, nrm, uv, gb, w, tan)
+        fmt, stride = mod4u2gu.GU_FMT, mod4u2gu.GU_STRIDE
+        if m4['material_names'][x['material']] in uv2:
+            enc = mod4u2gu.encode_gu_uv2(enc, mod4u2gu.read_4u_uv2(d4, m4, x))
+            fmt, stride = mod4u2gu.UV2_GU, mod4u2gu.UV2_STRIDE
         e = mod4u2gu.envelopes_for(mn + pos * L, gb, w)
         run = np.frombuffer(m4['ib'][2 * x['indexStart']:2 * (x['indexStart'] + x['numIndices'])], '<u2').astype(np.int64)
         assert len(run) == x['numIndices'], 'short 4U index buffer'
@@ -292,9 +299,9 @@ def overlay_mod(dg, mg, d4, m4, snap=None, extra=None, extra_names=()):
         ib += local.tobytes() + b'\xff\xff'
         d0 = target[k][0] | (target[k][1] << 12) | (x['lod'] << 24)
         d1 = (1 | (x['shape'] << 1) | (x['sort'] << 2) | (min(4, max(3, nweights)) << 3) | (x['alpha'] << 8) |
-              (mod4u2gu.GU_STRIDE << 16) | (x['prim'] << 24) | (x['binflip'] << 30))
+              (stride << 16) | (x['prim'] << 24) | (x['binflip'] << 30))
         recs.append(struct.pack('<HHIIIIIIIIBBHHHI', mod4u2gu.gu_drawmode(x['drawMode']), x['numVertices'], d0, d1, 0,
-                                stream, mod4u2gu.GU_FMT, istart, len(local), 0, 0, len(e), mesh_index, 0,
+                                stream, fmt, istart, len(local), 0, 0, len(e), mesh_index, 0,
                                 x['numVertices'] - 1, 0))
         envs += e
         mesh_index += 1
@@ -337,11 +344,12 @@ def gu_mrl(d, r, textures=(), mats=(), anims=None):
     return out + b''.join(a for _, _, a in rows)
 
 
-def overlay_material(rom, r4, name, tex_index, gu_name=None, template=OVERLAY_TEMPLATE):
+def overlay_material(rom, r4, name, tex_index, gu_name=None, template=OVERLAY_TEMPLATE, slots=None):
     """(15 words, parameter block) of one overlay material on OVERLAY_TEMPLATE with 4U's states, type, depth-bias
     nibble and constant colour (CBMaterialConstant -> $Globals.fConstantColor, mrl_anim.CONSTANT_MAP). A frenzy eye
     (EYE_TEMPLATE) takes 4U's CBMaterialStd constants (mrl_anim.static_constants: emission, diffuse, specular), every
-    texture slot on tex_index. gu_name: the material's name in GU when it is not 4U's"""
+    texture slot on tex_index. gu_name: the material's name in GU when it is not 4U's. slots: {texture slot: 1-based
+    index} for slots that do not take tex_index (0 = no texture, as the template has it); default None: unchanged"""
     mm = [x for x in r4['mats'] if x['name'] == mrl.name_hash(name)][0]
     states = [mrl_build.RS_MAP.get(s, s) for s in mm['states'] if s and s[:2] in ('BS', 'DS', 'RS')]
     consts = {}
@@ -356,7 +364,8 @@ def overlay_material(rom, r4, name, tex_index, gu_name=None, template=OVERLAY_TE
         assert std, '%s: not a CBMaterialStd material' % name
         consts = mrl_anim.static_constants(mm['block'][std[0]:], 1.0)
     extra = dict(mtype=int(re.search(r'_m(\d\d)_', name).group(1)), bias=(mm['words'][7] >> 16) & 0xF)
-    b = mrl_build.build(rom, [(gu_name or name, template, {'tAlbedoMap': tex_index}, states, consts, extra)], [])
+    b = mrl_build.build(rom, [(gu_name or name, template, dict({'tAlbedoMap': tex_index}, **(slots or {})), states,
+                               consts, extra)], [])
     w = struct.unpack_from('<15I', b, 0x1C)
     return w, b[w[13]:w[13] + w[2]], states
 
@@ -403,14 +412,15 @@ def aura_path(r, e4, groups=()):
 
 
 def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS + OVERCOME_IDS, need=AURA_IDS, groups=(), code=(), joint=None,
-         scale=1.0, shift=0.0):
+         scale=1.0, shift=0.0, intensity=True):
     """[(path, type, bytes)] of the aura's EFLs and their resources, GU's PEL u path and its bytes with the aura records
     appended to list 2, notes. ids / need / groups: the MEF records taken / required and the EFL groups besides the
     species' own (the Apex records 1027 / 1028 / 1030 of group = the 4U Apex em: monsters/apex/tools/build_apex_arc.py);
     code: [(efl path, record)] our module posts, with their own ids (WYSTONE_RECS); joint: the joint of the records 4U
     puts on one, for another species' skeleton (shared/apex_deviants/tools/look_arc.py); scale: the records' size
     and offset, for another species' body (look_arc.py aura_scale); shift: forward offset added to the records on no
-    joint, which spawn at the monster's position (look_arc.py AURA_SHIFT)"""
+    joint, which spawn at the monster's position (look_arc.py AURA_SHIFT); intensity: efl4u2gu.convert_efl's
+    (default the plain bake, as before; 'hue' opt-in per port: Ash Kecha Wacha, looks pass 2026-12-10)"""
     E = efl4u2gu
     S = E.sources(p4, [])
     mef = 'effect\\mef\\em\\em%03d_0' % EFFECT_FAMILY.get(e4, e4)
@@ -432,7 +442,7 @@ def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS + OVERCOME_IDS, need=AURA_I
         path = aura_path(r, e4, groups)
         d4 = S[(path, E.T['EFL'])]
         if path not in new:
-            new[path] = (E.T['EFL'], E.convert_efl(d4, intensity=True))
+            new[path] = (E.T['EFL'], E.convert_efl(d4, intensity=intensity))
             assert not E.check_efl(new[path][1])[1], path
             need |= set(E.efl_paths(d4))
         if joint is not None and r['joint'] >= 0: r = dict(r, joint=joint)
@@ -451,7 +461,7 @@ def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS + OVERCOME_IDS, need=AURA_I
     for path, r in code:
         if path not in new:
             d4 = S[(path, E.T['EFL'])]
-            new[path] = (E.T['EFL'], E.convert_efl(d4, intensity=True))
+            new[path] = (E.T['EFL'], E.convert_efl(d4, intensity=intensity))
             assert not E.check_efl(new[path][1])[1], path
             need |= set(E.efl_paths(d4))
         body2 += E.pel_record(path, r, S)
@@ -466,10 +476,10 @@ def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS + OVERCOME_IDS, need=AURA_I
     return res + [(p, t, d) for p, (t, d) in new.items()], pel, out, notes
 
 
-def add_aura(gid, e4, p4, ents):
+def add_aura(gid, e4, p4, ents, intensity=True):
     """a port's arc entries with the aura in: its PEL u replaced, the aura's files it does not ship yet put before it
-    (its own conversions of the same paths kept: their soil / chunk colours), notes"""
-    res, pel, pel_u, notes = aura(gid, e4, p4, ents)
+    (its own conversions of the same paths kept: their soil / chunk colours), notes; intensity: aura()'s"""
+    res, pel, pel_u, notes = aura(gid, e4, p4, ents, intensity=intensity)
     have = {(p, t) for p, t, _ in ents}
     add = [e for e in res if (e[0], e[1]) not in have]
     out = []
@@ -490,7 +500,7 @@ def heavens_mount(rom, gid, e4, ents, ents4, notes):
     kinds = {'enemy\\%s\\%s' % (k, gid): k for k in routes_hm.FILES}
     files = {kinds[p]: d for p, t, d in ents if p in kinds}
     assert len(files) == len(kinds) == sum(1 for p, t, d in ents if p in kinds), '%s: area files' % gid
-    new = routes_hm.area_files(rom, e4, cmd[0], files, *HEAVENS_MOUNT[gid], notes, PASS_THROUGH.get(gid, ()))
+    new = routes_hm.area_files(rom, e4, cmd[0], files, *HEAVENS_MOUNT[gid], notes, PASS_THROUGH.get(gid, ()), gid)
     return {p: new[k] for p, k in kinds.items()}
 
 

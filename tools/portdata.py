@@ -33,6 +33,16 @@ Sections (written by the monster tools, consumed by module/*.c):
         0xff: a monster's runtime gather-point item lists (monsters/dalamadur/module/dala_gather.c)
   WALK  u32 n, n x {u16 joint, u16 triangles, u32 offset}, triangles x 9 f32 bone-local vertices: 4U walk strips
         for the module's copy of 4U's ground query (monsters/dalamadur/module/dala_walk.c, tools/walk_em090.py)
+  AR4U  u32 n, n x 40-B entries: 4U's own exit / entry points of the area moves, written at pack time from the 4U
+        dump for the entries tools/leave4u.py places() names (format there)                          (area4u.c)
+  SP4U  u32 n, n x 24-B {u16 em ID, u8 GU map, u8 area, u8 kind (0 sleep, 1 eat), u8 variant, u16 4U yaw (0xffff
+        none), 3 f32 position, u32 0}: 4U's own sleep / eat spots (tools/spots4u.py)                   (spots4u.c)
+  PT4U  u32 n, n x {u16 em ID, u8 GU map, u8 area (0xff = the place mark), u8 4U route, u8 steps, 2 pad} + steps x
+        {f32 x, y, z, radius, u8 far script, u8 arrive script, u8 4U own point, u8 0}: 4U's patrol routes (emd word 7;
+        tools/patrol4u.py; only entries with places)                                                  (patrol4u.c)
+  RT4U  u32 n, n x {u16 em ID, u8 GU map, u8 area (0xff = the place mark), u8 4U route, u8 head, u8 steps, u8 caller
+        group, u8 caller script, 3 pad} + steps x {f32 x, y, z, radius, u8 start flag, u8 tag, u8 step script, u8 own
+        point}: 4U's route walks inside an area, op 06 (tools/route4u.py; only its WALKS)             (route4u.c)
   QGAT  u32 n, n x {u32 quest, u32 conds, 8 x {u32 kind, u32 value}}: a ported village quest is unlocked only when
         every condition holds: kind 1 = GU boss demo `value` seen, kind 2 = GU registry index `value` slain or
         captured once (tools/quest_gates.py: its GU monsters' first meetings)                              (quest.c)
@@ -187,6 +197,16 @@ def version(name):
 def pack(name):
     import alloc
     m = alloc.data_entry(name)             # a monster, a shared package or a map with a data file: em_id 0 (module/port.c)
+    import leave4u
+    leave4u.write_for(name)                # AR4U: 4U's own exit / entry points of its area moves (module/area4u.c)
+    import spots4u
+    sec = Section('SP4U')                  # SP4U: 4U's own sleep / eat spots of those monsters (module/spots4u.c)
+    sec.raw(spots4u.section(name))
+    write_section(name, sec)
+    import patrol4u
+    patrol4u.write_for(name)               # PT4U: 4U's patrol routes (emd word 7) of those monsters (module/patrol4u.c)
+    import route4u
+    route4u.write_for(name)                # RT4U: 4U's route walks inside an area, op 06 (module/route4u.c)
     d = sec_dir(name)
     secs = []
     missing = []

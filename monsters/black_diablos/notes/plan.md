@@ -206,7 +206,15 @@ loader map (tools/gu_schema.py), then a raw diff of the 4U etd files until every
   (asserted).
 - Open, not balance: dttune +0x4cc (etd word 30, point records: GU's Diablos has a second record his 4U lacks), emd
   word 44's tail (AI-side lists).
-- Brute Tigrex (4U em12) is no GU monster: m10921's third intruder has no GU twin (another project ports it).
+- Brute Tigrex (4U em12): m10921's third intruder, a guest since 0.2.11 (2026-12-14, the user; not played): slot 4 names
+  his stand-in Tigrex 0x20 with 4U's weight 30 (of 40 / 30 / 30, chance 30 % from minute 10, first check 10 %), area 7,
+  4U's point and angle (C, 4U +0x30 list), the intruder rows of the other two (q11403 slot 3, the builder's rule) and
+  Tigrex's size table / stamina bytes; swapped to 0x120 while his package is installed, else GU's Tigrex comes (the rule
+  2026-11-29: GU stand-in as fallback); his 4U +0xF 1 = module/frenzy.c {11378, 0x120, 1, 5} (GU's Tigrex fallback is
+  not frenzied). The night Dunes carry Tigrex's / Brute's stage-18 area data (maps/dunes_night 0.2.4) and Brute's AI
+  sees stage 248 there (allocations.toml ai_stage_maps). Brute's quest builder asserts it (GUEST_INTRUDER, tools/
+  quest4u.py guest_intruder_check). Decoded before / after: only slot 4's record and setEmMain, the weights (57 / 43 ->
+  40 / 30 / 30) and the questLink's slot-4 name changed.
 - m10926 holds a real GU Diablos next to him: the name rule of Stygian / Zinogre applies.
 - Board icon (+0xE8): 110 = cell 109 (Black Diablos; 109 Diablos, 111 Monoblos).
 - Stat rows (+0x34): m10921 61 / 104 / 82; m10926 42 / 104 / 56 each; m11011 37 / 107 / 80 each.
@@ -237,7 +245,15 @@ Recipes of the 4U create / upgrade tables.
   Helm / Mail / Hammer and their S forms) is Diablos', which GU has. Their recipes not checked.
 - Music (every bgm_em*.mca of the 4U RomFS): no bgm_em099 / em100: neither Diablos nor he has a theme of his own.
 
+## 2026-12-14 supply box as in 4U (0.2.12)
+All three quests take their 4U quest's box (quest4u.box_4u: start box + deliveries by 4U's trigger records, questData
++0x58..+0x63) instead of GU's q11445 / q11363. quest4u.night_drinks stays (11378 / 11380): 4U's night boxes already
+hold Hot Drinks, so it swaps 0 slots; 11379 (GU's day Dunes) keeps 4U m10926's Cool Drinks. Torch: left out (logged).
+
 ## Open questions (for the issue / PR)
 - G4 IDs: none left; done with 113NN IDs + the core hook quest_award_star (above), to describe in the issue / PR.
 - Name: monsterName's last dummy (222) is his; Blue Yian Kut-Ku proposes entry 249 (empty).
-- m10921's Brute Tigrex intruder: no GU monster (left out; Rathian 57 / Diablos 43).
+- m10921's Brute Tigrex intruder: in since 0.2.11 as Brute Tigrex's guest (above; until then left out, Rathian 57 /
+  Diablos 43).
+- 0.2.13 (Nachtrag 5, 2026-12-16, not played): routing reads 4U em100's class constants and em number (op 0x46) and
+  takes `35` (HP low) as ELSE with the came-from switch kept (tools/routes4u.py resolve, C): area 4 of the Dunes is 4U's.

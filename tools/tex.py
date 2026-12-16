@@ -418,6 +418,21 @@ def decode(t, mip=0):
     return decode_gu(h, mip) if h['version'] == 0xA0 else decode_3ds(h, mip)
 
 
+def nm_mirror_4u_to_gu(n, albedo_shape):
+    """a decoded 4U NM_MIRROR -> the normal map GU samples at the albedo's UVs (looks pass 2026-12-10).
+    A 4U NM_MIRROR twice its albedo's width holds two copies at the albedo's layout: left = the normal map, right = the
+    same with Y (G) negated (4U em082 / em090 / em032: R left vs right r +0.71..0.77, G r -0.74..-0.78, alpha equal), for
+    the mirrored islands. GU samples a normal map with the albedo's UVs, so the whole 2:1 picture lands squeezed over the
+    albedo (alignment with the albedo's edges r ~0, against 0.19..0.34 for one half, C). Capcom's own conversion of the
+    same 4U layout (4U em032 Teostra -> GU em027_00, BM layout r 0.97) is a square map whose R / G follow 4U's RIGHT half
+    (r 0.30 / 0.27; left 0.30 / -0.26), and GU Kushala's em024_00_NM_MIRROR follows 4U em082's right half the same way
+    (G r 0.29, left -0.26): GU's tangent sign does the mirroring. So: the right half. Any other shape (G Crimson's
+    half-height maps, maps the albedo's size) is returned as it is."""
+    if n.shape[0] == albedo_shape[0] and n.shape[1] == 2 * albedo_shape[1]:
+        return np.ascontiguousarray(n[:, n.shape[1] // 2:])
+    return n
+
+
 def save_png(img, path):
     from PIL import Image
     Image.fromarray(np.ascontiguousarray(img), 'RGBA' if img.shape[2] == 4 else 'RGB').save(path)

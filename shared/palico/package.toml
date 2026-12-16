@@ -2,7 +2,7 @@ name = "palico"
 kind = "utility"           # a shared package (shared/<name>): its data files (its allocations.toml [[shared]]
                            # entries) ship in core; its RomFS holds the ported Palico gear's models and weapon sounds
 title = "Palico"
-version = "0.1.0"          # bump on every published change of its data files
+version = "0.1.1"          # bump on every published change of its data files (0.1.1: issue #82's scrap families)
 requires_core = "5.0.0"
 
 [titles]                   # per installer language: GU's own word (its Palico Ticket item names)

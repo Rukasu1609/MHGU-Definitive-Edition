@@ -43,8 +43,8 @@ int em007_01_parts_c(uint32_t *regs)
     void *self = (void *)regs[R0];
     struct mb_state *st;
     uint32_t horn, back, tail, bits;
-    if (FIELD(uint16_t, self, EN_ID) != MONOBLOS_EM_ID) return 0;
-    horn = partRank(self, 6) >= 2;
+    if (!MB_IS_PORT(self)) return 0;                       /* Monoblos and White Monoblos (em007_01.h) */
+    horn =partRank(self, 6) >= 2;
     back = partRank(self, 0) >= 1;
     tail = (FIELD(uint16_t, REC(self), REC_FLAGS) & 1) != 0;
     applyPartsState(self, FIELD(uint8_t, REC(self), 0x5d02) ? XFS_EYES_CLOSED : XFS_EYES_OPEN);

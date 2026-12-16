@@ -21,7 +21,8 @@ notes/phase1-variant-map.md). The source facts are in notes/phase1-assets.md.
                                            records (Stygian's own ids 3000..3041, which the shared motions name next
                                            to Zinogre's 2000..2041), em049's EFL family + the nine em048 EFLs
                                            em049.arc ships, one PSL per motion list; PEL list 2 = GU em057_00u's +
-                                           our code posts 3200..3299 (SHELL_FX)
+                                           our code posts 3200..3299 (SHELL_FX); 4U's Intensity baked (INTENSITY_1X);
+                                           PEL u list 1 + GU Zinogre's dust 4000.. for GU's maps (GU_DUST)
       shell\\em\\em057_01_shell01\\...      shell family: GU em057_00_shell01 renamed, HDS / HTS for Stygian's shells
                                            (shell_family(); def file ID SHELL_FILE_ID, no manifest field)
       sound call / waves / bank / request  tools/snd4u2gu.py monster_entries (4U call em048 + bank snd_em049)
@@ -88,6 +89,7 @@ MODELS = (('em049', 'em057_01', 0), ('em049_tail', 'em057_01_tail', 1))    # 4U 
 # 4U has none), so the roles follow GU. Lights keep 4U's 1 / 2 (GU has one light, type 2 = 4U's light_01 m02); head 4
 # has no GU counterpart.
 MTYPE = {'XfB_N__E_m03_body': 0, 'XfBAN__IW_0__m00_effect_': 3}
+HULL_VALPHA = ('XfBAN__IW_0__m00_effect_',)   # 4U per-vertex alpha (N.w 0 / 127) kept as GU vertex alpha (model())
 # 4U's lights ('XfB__m01_light_02', 'XfB__m02_light_01': BSAddAlpha, DSZTest, RSMeshBias12, IAFilter2, no
 # CBMaterialStd = an unlit additive filter) are Capcom's GU light preset in GU's own Zinogre ('XfB__m02_light':
 # BSAddAlpha, FAlbedoMapConstant, FConstantOutputLite, IASwing2HighPrecision on vertex format 0x14d40022 = ours, C).
@@ -126,6 +128,16 @@ SHELL_FILE_ID = 0x108db          # the def (module: Stygian's shell request) = F
 AREA_FIELDS = {40: 'area_link', 41: 'area_eat', 42: 'map_info', 43: 'area_select', 44: 'area_patrol'}
 AREA_DONOR = ('/nativeNX/arc/enemy/em063_00.arc', 'em063_00', 12)
 MAP_INFO_HEAD, MAP_INFO_BLOCK = 12, 86
+# His Volcanic Hollow (GU map 12, his 4U quests' stage 15) records from 4U em049's stage-15 data (tools/routes_native.py,
+# 2026-12-06: every area change as in 4U; until then GU Brachydios' map-12 records): areas 1 / 2 / 6 / 7 / 8, sleep 2 /
+# eat 7 (uEm048 slot 66 0x8589c8 on stage 15: 0x858a78 mov 2, 0x858b30 mov 7, C). 4U's 7 -> 1 has no exit / entry
+# point of his group on GU's map (the hunters' drop); it is kept since core 4.1.0, which walks him to 4U's own exit
+# point and puts him at 4U's own entry point (AR4U in his data file, tools/leave4u.py, module/area4u.c)
+# Nachtrag 5 (2026-12-16): the Frozen Seaway (GU map 14, 4U stage 4) from 4U em049's stage-4 data too; until then GU
+# Zinogre's map-14 records (area 3 from 6: GU 9 60 / 6 40, 4U 4; area 6 entered from nowhere: GU 3 40 / 5 60, 4U 3; C,
+# side-session analysis-D-areas.md). Sleep 4 / eat 7 = uEm048 slot 66 on stage 4 (0x858a60 `moveq r1, #4` before the
+# weakened move 0x93e0ac; 0x858ad0 -> 0x858b30 `mov r1, #7` before the hunger move 0x942358, C)
+NATIVE_MAPS = [(15, [2], [7]), (4, [4], [7])]  # [(4U stage, sleep, eat)]
 # Heaven's Mount (his quests m10607 m10930 m11010, each spawning him in area 6) runs on GU map 24 = the alias of the
 # Ruined Pinnacle with 4U m05's geometry and area numbers (maps/heavens_mount). Zinogre's own map-24 records are the
 # Ruined Pinnacle's: he roamed every hunter exit (into area 6 from the south, where his straight walk to the next exit
@@ -167,9 +179,12 @@ def heavens_mount_plan(scripts):
     areas = sorted(e['stay'])
     adj = {a: [b for b, v in enumerate(e['dist'][a]) if v == 1 and b != a] for a in areas}
     exits = alias_graph()
-    links = {a: [b for b in adj[a] if b in exits[a]] for a in areas}
-    assert all(set(routes.hops(links, a)) == set(areas) for a in areas), ('his areas are not connected on the alias',
-                                                                          links)
+    links = {a: list(adj[a]) for a in areas}   # his 4U hops as they are (2026-12-06, user rule: no detours; until then
+    assert all(set(routes.hops(links, a)) == set(areas) for a in areas), ('his areas are not connected', links)
+    far = sorted((a, b) for a in areas for b in adj[a] if b not in exits[a])   # 7 -> 5 walked over 6): a hop without
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))                            # an alias exit is GU's non-direct move,
+    import routes_hm                                                           # his donor Zinogre's sub move types
+    assert not far or set(routes_hm.gu_move('em057_00')[0][2:]) <= set(routes_hm.MOVE_FREE), far   # 6 / 5 (C)
     where, route = routes.routing(scripts, HM_STAGE)
     return [dict(stage=HM_STAGE, map=AREA_ALIAS[0], areas=areas, adj=adj, links=links,
                  hops={a: routes.hops(links, a) for a in areas}, dist=e['dist'], route=route, timers=e['timers'],
@@ -240,6 +255,17 @@ MEF_B0 = {42: 5, 43: 5, 3000: 6, 3001: 7, 3019: 2, 3020: 3, 3021: 3, 3022: 3, 30
 # Gogmazios' id rule (efl4u2gu pel_follows, em089's ids 3000 / 3001) until 2026-11-19. S: 4U 0xc4838c updates every
 # effect whose +0x274 flags are set (the ground flag) from its owner each frame, so they move with him there too.
 FOLLOW_IDS = (3000, 3001)
+# 4U's Intensity baked into his own effects (issue #86: aura, charge bursts, howl and bolt effects; Tidal Najarala's
+# switch, efl4u2gu spec intensity). True, not 'hue': True gives clamp(2^I x colour) x texel where 4U draws
+# clamp(2^I x colour x texel), so it is never brighter than 4U (C, the converter's math). Until 1.0.13 none was baked:
+# every Intensity-1 / -2 particle unit drew at 1/2 / 1/4 of 4U (C, unit +0x18 bits 12-15). Kept at 1x: 4U's common
+# families (qe*: the DUST_1X lesson of Shrouded Nerscylla / Desert Seltas / Berserk Tetsucabra, x2 dust draws
+# white-yellow in GU) and every own file whose baked units carry the Arena soil (Seltas 0.1.8 lesson): em048_006 008
+# 014, em049_003 018 (all their Intensity-1 units are soil units, C). Baked although mixed: em048_021 (2 blue electric
+# units, 4U (158, 255, 255), 1x gave (79, 163, 202); 3 soil units) and em049_007 (5 orange units; 2 soil units): the
+# intensity audit (2026-12-14, C), their soil units go x2 with them (4U's value). Model units (type 5) are never baked.
+INTENSITY_1X = tuple('qe%03d_%03d' % (g, k) for g in (0, 6, 8, 13) for k in range(64)) + (
+    'em048_006', 'em048_008', 'em048_014', 'em049_003', 'em049_018')
 # the ground records on a joint of em048_0 (Zinogre's, shipped in em049.arc) and em049_1 (MEF flags 2 + 4: 4U
 # 0xc4838c keeps them at the joint, on the ground, turned with the body, every frame; issue #8: his charged bolts off
 # their spot, the tail swipe's em048_008 standing up) -> id: (joint, offset, rotation in degrees, MEF flags) =
@@ -316,7 +342,10 @@ def model(S, rom, src_name, dst_name, gu_tex, notes):
     hull over the charged spikes, 'XfBAN__IW_0__m00_effect_' (dark red texture, noise in its alpha, emission 1,
     diffuse 0), which went through the lit additive 'add' until issue #8 (pale ghost hull, the reporter: the flaming
     dracoenergy is missing). Its 4U vertex alpha (N.w: the panes fade toward their tips) has no GU counterpart on a
-    monster mesh (only GU's effect models blend by vertex alpha, through the EflEmu functions): DEVIATION, hard tips.
+    monster mesh (only GU's effect models blend by vertex alpha, through the EflEmu functions): DEVIATION, hard tips,
+    until 2026-12-14: now 4U's tip fade as GU vertex alpha (HULL_VALPHA: format 0xCBF6C01A, the vertex-colour format
+    Capcom's own Brachydios em063 / em071_05 and its weapons carry, mod4u2gu vcolour_alpha; the fade in game: S,
+    needs the in-game look).
     Every 4U material animation is converted (constants = the 4U material's own for the variables its tracks drive),
     with 4U's autoplay flag (bit 1, as tools/stage4u2gu.py): only the hull's UV scroll has it; 4U picks the others
     from code (names unknown hashes: notes/phase1-assets.md).
@@ -384,7 +413,8 @@ def model(S, rom, src_name, dst_name, gu_tex, notes):
         notes.append('%s material %s: template %s, type %d, %s, 4U specular mask type %d%s' % (
             dst_name, mname, key, extra['mtype'], sorted(p.split('\\')[-1] for p in gp.values()), spec_type,
             ', %d 4U animations' % len(ents4) if ents4 else ''))
-    mod_bytes = mod4u2gu.convert(d4)
+    # the hull's 4U tip fade (N.w) as GU vertex alpha (2026-12-14, mod4u2gu vcolour_alpha); the tail has no hull
+    mod_bytes = mod4u2gu.convert(d4, vcolour_alpha=tuple(n for n in HULL_VALPHA if n in m4['material_names']))
     mrl_bytes = mrl_build.build(rom, mats, tex_paths)
     assert [m[0] for m in mats] == modlib.parse(mod_bytes)['material_names'], 'MOD / MRL material lists differ'
     out += [(P + 'mod\\' + dst_name, T['MRL'], mrl_bytes), (P + 'mod\\' + dst_name, T['MOD'], mod_bytes)]
@@ -477,7 +507,100 @@ def pel_ids(body):
     return ids
 
 
-def effects(S, gu_pel_u, code, notes):
+# Issue #86 (his tail-swirl / slam / step dust on snow Arena-brown): on GU's own maps (Frozen Seaway 14, Volcanic Hollow
+# 12, Arena 9) his 4U common ground dust (qe006, records on a joint, GROUND_JOINT) plays GU Zinogre's own common dust:
+# Tidal Najarala's snow way (monsters/tidal_najarala/tools/build_em068_01_arc.py pel_ground_records). 4U picks the
+# plain set on snow too (C: ground kind 0 on 69 % of 4U's Frozen Seaway faces, the rest kind 1 on every stage alike) and
+# draws it in the stage's soil colour at run time (C: efl4u2gu UNIT_AREA_MODE); the arc bakes one colour, the 4U Arena's
+# (176, 146, 107), into every map. GU em057_00c's record of the same role = the GU common in the same motions (C:
+# frame-equal motions; qe006_007 steps 1 / 2 -> cm202_001 in 0x05 0x08 0x09 0x302 0x315 on the same joints 13 / 9,
+# 11 / 12 -> cm202_001 in 0x20f 0x212; qe006_000 tail swirl 0 / 4 -> cm202_021 (10 motions, cm202_020 5); qe006_001 3
+# -> cm202_020 (~10, cm202_002 7); qe006_003 23 / 24 -> cm202_002 (0x15 0x1d 0x317); "same role" from the majority: S),
+# added as world records GU_DUST_BASE + id with GU's mask and stage tint bytes (+0x70 1, mode 3, table 7) and 4U's
+# scale. em057_01_efx.c k_gjoint (column gu) posts them on those stages and names GU's white set 0x100 on 14 (GU's sets
+# by element ground word: 0x22 plain ... 0x100 white; how GU picks one for its -1 records is not found, G). 4U's records
+# stay for Heaven's Mount (4U m05 geometry). A DEVIATION (GU's look on GU's maps). Not changed: his own em048 / em049
+# soil dust (14, 9 10 15 16 20 25, 18, 3000 3001 3008) and qe006_005 13 / 19 (no ground flag): still the Arena soil.
+GU_DUST_BASE = 4000
+GU_DUST = {0: 6, 4: 6, 3: 5, 1: 0, 2: 0, 11: 0, 12: 0, 23: 2, 24: 2}     # our id -> GU em057_00c list-1 record
+GU_DUST_EFL = {6: 'effect\\cm\\cm202_021', 5: 'effect\\cm\\cm202_020', 0: 'effect\\cm\\cm202_001',
+               2: 'effect\\cm\\cm202_002'}
+GU_PEL_C = 'effect\\pel\\em\\em057_00c'
+
+
+def gjoint_gu_rows():
+    """the ids of em057_01_efx.c k_gjoint whose column gu is 1"""
+    src = open(os.path.join(MON, 'module', 'em057_01_efx.c'), encoding='utf-8').read()
+    body = src[src.index('k_gjoint[] = {'):]
+    rows = re.findall(r'\{(\d+), 0x[0-9a-f]+, \d+, (\d)\s*,', body[:body.index('};')])
+    assert len(rows) == len(GROUND_JOINT), 'k_gjoint rows: %s' % rows
+    return {int(i) for i, g in rows if g == '1'}
+
+
+def gu_pel_record(pel, li, rid):
+    """(path bytes, 2 bytes, 160 bytes) of a GU PEL record (Tidal's)"""
+    n, body = efl4u2gu.pel_lists(pel)[li]
+    i = 0
+    for _ in range(n):
+        L = body[i]
+        st = body[i + 3 + L:i + 3 + L + 160]
+        if struct.unpack_from('<H', st, 0x30)[0] == rid:
+            return body[i + 1:i + 1 + L], body[i + 1 + L:i + 3 + L], st
+        i += 3 + L + 160
+    raise KeyError(rid)
+
+
+def gu_dust_records(pel, mef, gu_pel_c, notes):
+    """PEL u + list-1 records GU_DUST_BASE + id (GU_DUST), Tidal's world head (pel_ground_records)"""
+    by = {r['id']: r for r in mef}
+    assert gjoint_gu_rows() == set(GU_DUST), 'em057_01_efx.c k_gjoint column gu != GU_DUST'
+    lists = efl4u2gu.pel_lists(pel)
+    n, body = lists[1]
+    taken = set(pel_ids(body)) | set(pel_ids(lists[2][1]))
+    add = b''
+    for rid, gid in sorted(GU_DUST.items()):
+        r = by[rid]
+        assert rid in GROUND_JOINT and r['grp'] == 6, ('not a qe006 ground record', rid)
+        path, two, st = gu_pel_record(gu_pel_c, 1, gid)
+        assert path.decode('ascii') == GU_DUST_EFL[gid] and st[0x3e] == 6 and st[0x70] == 1, ('GU record', gid)
+        assert GU_DUST_BASE + rid not in taken, ('PEL id taken', GU_DUST_BASE + rid)
+        head = bytearray(st)
+        struct.pack_into('<12f', head, 0, *([0.0] * 8), *r['scl'], 0.0)   # the module names the point, 4U's scale
+        struct.pack_into('<Hh', head, 0x30, GU_DUST_BASE + rid, -1)
+        head[0x36], head[0x38], head[0x39], head[0x3a] = 3, 2, 1, 0       # PEL_TAIL_WORLD's mode 3, one shot
+        add += bytes([len(path)]) + path + two + bytes(head)
+    res = pel[:8]
+    for k, (cnt, b) in enumerate(lists):
+        res += struct.pack('<I', cnt + (len(GU_DUST) if k == 1 else 0)) + (b + add if k == 1 else b)
+    assert pel_ids(efl4u2gu.pel_lists(res)[1][1]) == pel_ids(body) + [GU_DUST_BASE + i for i in sorted(GU_DUST)]
+    notes.append('effects: %d GU dust records %s (GU em057_00c %s), posted on stages 14 / 12 / 9 (em057_01_efx.c)' % (
+        len(GU_DUST), [GU_DUST_BASE + i for i in sorted(GU_DUST)], sorted(set(GU_DUST.values()))))
+    return res
+
+
+def gu_dust_first(ents, notes):
+    """GU_DUST_EFL's files and all they name, in the arc's order, before our PEL u: a record finds what the arc has
+    loaded (Tidal's snow_first, S for a PEL). Moving a file up harms nothing: whoever names it later still finds it."""
+    paths_of = {}
+    for e in ents: paths_of.setdefault(e[0], []).append(e)
+    want, todo = set(), list(GU_DUST_EFL.values())
+    while todo:
+        p = todo.pop()
+        if p in want or p not in paths_of: continue
+        want.add(p)
+        for _, _, d in paths_of[p]:
+            todo += [m.decode('ascii') for m in re.findall(rb'effect\\[A-Za-z0-9_\\]+', d)]
+    at = next(i for i, e in enumerate(ents) if e[0] == PEL_U and e[1] == efl4u2gu.T['PEL'])
+    moved = [e for e in ents[at:] if e[0] in want]
+    assert all(p in want for p in GU_DUST_EFL.values()), 'GU dust effect missing from the arc'
+    res = ents[:at] + moved + [e for e in ents[at:] if e[0] not in want]
+    assert len(res) == len(ents)
+    notes.append('effects: %s and %d more files moved before our PEL u' % (
+        sorted(p.split('\\')[-1] for p in GU_DUST_EFL.values()), len(moved) - len(GU_DUST_EFL)))
+    return res
+
+
+def effects(S, gu_pel_u, gu_pel_c, code, notes):
     """em049's effects (tools/efl4u2gu.py effect_set) -> [(path, type, data)]. MEF em048_0 (shared by em048.arc and
     em049.arc: common qe families + group 48 = Zinogre's EFLs; em049.arc ships the nine its records name, em048_004 006
     008 014 018 021 030 031 102 (C, 2026-10-28: dropped until then), not group 114's em114_100 / 101, as in 4U) +
@@ -511,9 +634,11 @@ def effects(S, gu_pel_u, code, notes):
                                       for r in own],
                 lmts=[(P48 + 'mot\\em048_%d' % b, PSL % b) for b in BANKS], pel=PEL_U, soil=arena_soil(notes),
                 list2=list2, extra2=extra2, hide_grey_models='chunks',   # issue #6 white debris (efl4u2gu.CHUNK_MODELS)
-                world=set(GROUND_JOINT), mef_rotation=True)   # issue #8: 3031 on the tail joint turned with the body
+                world=set(GROUND_JOINT), mef_rotation=True,   # issue #8: 3031 on the tail joint turned with the body
+                intensity=True, intensity_skip=INTENSITY_1X)  # issue #86: 4U's Intensity (INTENSITY_1X)
     log = []
     out = efl4u2gu.effect_set(spec, log)
+    out[(PEL_U, efl4u2gu.T['PEL'])] = gu_dust_records(out[(PEL_U, efl4u2gu.T['PEL'])], shared + own, gu_pel_c, notes)
     lists = efl4u2gu.pel_lists(out[(PEL_U, efl4u2gu.T['PEL'])])
     ours = [r['id'] for _, r in extra2]
     before = pel_ids(lists[0][1]) + pel_ids(lists[1][1]) + pel_ids(list2[1])
@@ -746,7 +871,56 @@ def cmdtbl(d4, gu, img, notes):
                  'entries appended (groups %s); GU extras call 4U-differing scripts %s' % (
                      kept, sorted(EMC_GU_AREA), [(gi, len(u4[gi]), len(g[gi])) for gi in range(21)
                                                  if len(g[gi]) > len(u4[gi])], differs))
+    out[0][2] = g0s2_4u(u4, out, lens, notes)
+    arrival(u4, out, lens, notes)
     return emc.build(out, ver)
+
+
+# Nachtrag 6 (2026-12-16, C): g20 s0 = 4U em049's arrival after GU's walk-in ops (tools/ai4u.py arrival_g20): per
+# stage (4U 4 / 5 / 15) an op-0x2a switch (GU's numbers 14 / 182 / 12) of `07` area x `22` came-from cases, each an
+# own-point target (`01 00 05 08 n` -> n | 0x80, section OP4U), then 2/33, weakened `35` -> 2/30 else 2/82, `88`, g1
+# s89 (tired-at-0x14 `41 14` -> `7e 00` -> 13/1). GU's g20 s0 was `88 a0 00 00 a1 00` (asserted). Every 4U action of
+# his maps reached by a script of ours (Oroshi Kirin's rule), but GAP_4U
+STAGES = [(4, 14), (5, 182), (15, 12)]
+# not reached, none an arrival action, OPEN (C): see GAP_4U. (Until PR 89's update 4U's g1 s61, the random walk, was
+# listed here too: since g0s2_4u below it is reached.)
+GAP_4U = {(2, 78): 'OPEN: 4U g1 s59 `05 00 -> 2/78, 3/4` (a leave, stage 15), called only by 4U\'s area script g1 '
+                   's88, which this table takes from GU (EMC_GU_AREA; GU\'s s59 is the same bytes, no GU script '
+                   'calls it)'}
+
+
+# PR 89 update (2026-12-16, the user: "Stygian Zinogre bleibt auf dem Himmelsberg am Anfang stehen"; C unless marked):
+# his g0 s2 (the unalerted think's patrol, `20 02` of g0 s0) was GU em057_00's `4e 96 97` (GU's engine patrol).
+# Since Nachtrag 8 his places carry PT4U (tools/patrol4u.py): 4U's word 7 has routes on Heaven's Mount (4U stage 5)
+# only in areas 1, 5 and 7, so in every other area op 0x96 is 4U's "no route" and the think ended with nothing: he
+# stood (the same cause as Tigerstripe's / White Monoblos' g0 s1, Nachtrag 14). 4U em048 g0 s2 for em 49 (C):
+# per stage (`2a`) and area (`07`): the route patrol `4e 36 4d` where word 7 has a route, `41 00 14` -> g1 s62, the
+# weakened walk (`35`: own point 10..13, `06 n 00`, then 1/14; to his sleep spot: S), else `14 3d` = g1 s61, his random
+# walk between near points (2/1, 2/0, 0/255). Built: 4U's script (tools/ai4u.patrol_4u, keep_routes: the `06` walks
+# run in module/route4u.c, tools/route4u.py WALKS 'stygian_zinogre'); the stage cases 3 / 13 / 16 dropped (not his
+# maps). GU's g0 s2 is the same patrol op sequence 4U uses where a route exists, so nothing else changes there.
+def g0s2_4u(u4, out, lens, notes):
+    import ai4u
+    s = emc.em_only(u4[0][2], 49, lens)
+    assert ai4u.hexes(out[0][2], lens) == ai4u.PATROL_GU + ['ff'], 'GU\'s g0 s2 is no longer its engine patrol'
+    b = ai4u.patrol_4u(s, lens, dict(STAGES), notes, out[1], what='g0 s2 (4U, PR 89 update)', keep_routes=True)
+    ops = {t[0] for t in emc.tokens(b, lens)}
+    assert 0x96 in ops and 0x06 in ops and not ops & {0x36, 0x4d}, 'his 4U g0 s2 changed'
+    assert '143d' in ai4u.hexes(b, lens), 'no g1 s61 call'
+    notes.append('AI table (PR 89 update): g0 s2 = 4U em048 g0 s2 for em 49 (route patrol where word 7 has a route, '
+                 'else g1 s61 his random walk; weakened sleep walks by route4u.c)')
+    return b
+
+
+def arrival(u4, out, lens, notes):
+    import ai4u
+    assert ai4u.hexes(out[20][0], lens) == ['88', 'a00000', 'a100', 'ff'], ai4u.hexes(out[20][0], lens)
+    u49 = [[emc.em_only(s, 49, lens) for s in grp] for grp in u4]
+    out[20][0] = ai4u.arrival_g20(u49, lens, dict(STAGES), notes, 'g20 s0 (arrival)', ours=out)
+    assert ai4u.own_points(out[20][0], lens), 'his arrival names no own point any more'
+    ai4u.check_own_points(out[20][0], lens, 'em049', STAGES, 'Stygian Zinogre arrival', notes,
+                          entry='stygian_zinogre')
+    ai4u.check_reach(u49, out, lens, STAGES, ai4u.aat_kinds('em057_00'), GAP_4U, notes, label='Stygian Zinogre')
 
 
 def attackdata(gu, notes):
@@ -825,7 +999,11 @@ def area_files(rom, gfile, gtype, scripts, notes):
         out[k] = ('enemy\\%s\\em057_01' % kind, gtype[k], data)
         notes.append('area data %s: GU em057_00 + %s map %d (%d record%s)' % (kind, AREA_DONOR[1], m, added,
                                                                           '' if added == 1 else 's'))
-    return out
+    import routes_native                 # map 12 from his 4U stage-15 data (NATIVE_MAPS)
+    kinds = {k: kind for k, kind in AREA_FIELDS.items()}
+    area, _ = routes_native.area_files(rom, 49, None, {kinds[k]: v[2] for k, v in out.items()}, NATIVE_MAPS,
+                                       'em057_00', notes, scripts=scripts)
+    return {k: (p, t, area[kinds[k]]) for k, (p, t, d) in out.items()}
 
 
 def main():
@@ -866,7 +1044,9 @@ def main():
                                                                      img, notes)))
     own[37] = ('enemy\\cmd_tbl\\em057_01_cmdtbl', T['EMC'])
     code = open(CODE_4U, 'rb').read()
-    ents += effects(S, gfile(17), code, notes)
+    gu_pel_c = [d for p, t, d in gents if p == GU_PEL_C and t == efl4u2gu.T['PEL']]
+    assert len(gu_pel_c) == 1, GU_PEL_C
+    ents += effects(S, gfile(17), gu_pel_c[0], code, notes)
     # the frenzy aura (module/frenzy.c): the MEF's aura / start records (1013..1015, 1016, 1018, 1019, 1026) as PEL u list-2 records + 3000 after GU's and SHELL_FX; its
     # EFL em048_030 and the files it names are shipped by effects() already (the start burst's qe013 files added), in his conversion (Arena soil, chunks): kept
     ents, aura_notes = frenzy_arc.add_aura('em057_01', 48, SRC_4U, ents)
@@ -913,6 +1093,7 @@ def main():
                                                                          if p.encode('ascii') in kd][:4]))
         drop -= named
     ents += kept
+    ents = gu_dust_first(ents, notes)            # issue #86: GU's dust before our PEL u (gu_dust_records)
     notes.append('shared from em057_00: %d files kept, %d dropped (replaced or its model)' % (len(kept), len(drop)))
     ents += family
 

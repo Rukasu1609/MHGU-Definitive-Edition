@@ -40,6 +40,7 @@
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
+#include "port.h"                /* port_running_alias: the Great Desert's folder */
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
@@ -53,22 +54,98 @@ int stage_alias_active(void);   /* stage.c */
 #define SPEARS_4U          2u
 #define LR_DRAGONATOR_PHASE 0x503d58u  /* return address of `bl 0x3a5ec4` in 0x503c7c (state 2) */
 
-/* 0x502694 inside the spawner 0x50249c: r4 = index of the spear just spawned, r11 = count (4 for stage 26) */
-int stage_spear_count_c(uint32_t *regs)
+/* The Great Desert (maps/great_desert, folder 33, 4U m06), the second alias of the Fortress (2026-12-10): GU's spawner
+ * 0x50249c runs for every alias of stage 26 with the Fortress' flag word 0x3ec (C), so on m33 it would spawn 4 spears,
+ * the st006 rail-cannon cart and the st007 gate. 4U m06 has one Dragonator spear in area 1 and one in area 2 (st003 FUP
+ * vec 3 / 4 of the map's map_com: 4U's (0, 119, -1593) / (9686, 41, -913), C 0x656a88), no cart and no gate (C: the map's
+ * study; its ballistas / cannons come from its own SIS points kinds 3 / 6). Same mechanism as Battlequarters': the
+ * spear loop ends after 2 (stage_spear_count below), and the flag word the spawner reads at 0x502610 (`ldrh r1, [r1];
+ * tst r1, #4`, r1 = 0x162bd60 + 2 * stage) is read from a copy without bits 0x20 (st006 cart, shell 0x197 at 0x502894)
+ * and 0x40 (st007 gate, shell 408 at 0x50294c) (C): stage_gimmick_flags. Dragonator (2026-12-10, not played): the
+ * controller's siege-phase check is answered 3 on m33 too (stage_siege_phase_c), so GU's questPlus timers run (start 0,
+ * reuse 600 s = 4U's); the firing camera is 4U's record 0 (area 1) / 1 (area 2) of 0xf2d440 (dragonator_camera_gd).
+ * Area-2 spear angle (2026-12-10, not played): uShellSt003 takes its (pitch, yaw) from st003_sh00<k>, k = the spawn
+ * request's sub-type byte +8 (0x4a3164: shell def +0x1384, list +0x10 [request +8], C), 1 for every Fortress spear
+ * ([sp+0x1c] at 0x502670). stage_spear_kind gives the second spear (index 1 = FUP vec 4 = 4U's area-2 Dragonator) on
+ * m33 sub-type 2; the map's own map_com (maps/great_desert, built only for the alias) holds st003_sh002 = its sh001 with
+ * 4U's area-2 rot and ef002 / snd002 / hit002 = copies of its ef001 / snd001 / hit001, so the only difference is the
+ * angle (C for the data, S that the def's other per-sub-type lists are those files). */
+#define GD_FOLDER          33   /* maps/great_desert/package.toml folder */
+#define GD_GIMMICK_OFF     0x60u   /* flag bits 0x20 st006 cart, 0x40 st007 gate */
+static int gd_alias_active(void)
 {
+    const struct port_stage *s = port_running_alias();
+    return s && s->folder == GD_FOLDER;
+}
+
+/* 0x502610 inside the spawner 0x50249c: r1 = &the stage's flag word, before `ldrh r1, [r1]` */
+int stage_gimmick_flags_c(uint32_t *regs)
+{
+    static uint16_t s_flags;
     static uint32_t s_n;
-    if (!stage_alias_active() || regs[R4] != SPEARS_4U - 1) return 0;
-    regs[R4] = 3;                          /* the displaced add makes it 4 = r11: loop done after 2 spears */
-    if (++s_n <= 4) logf("gogport: stage dragonator: 2 spears spawned (4U count), Fortress spears 3/4 skipped");
+    if (!gd_alias_active() || !regs[R1]) return 0;
+    uint16_t gu = *(volatile const uint16_t *)regs[R1];
+    s_flags = (uint16_t)(gu & ~GD_GIMMICK_OFF);
+    regs[R1] = (uint32_t)&s_flags;
+    if (++s_n <= 4) logf("gdport: stage gimmicks on m33: flags %x -> %x (no st006 cart, no st007 gate: not in 4U m06)",
+                         gu, s_flags);
     return 0;
 }
 
-/* 0x3a5ec4(quest) -> u8 siege phase: 3 for the Dragonator controller's stage-26 check while the alias runs */
+/* 0x502674 inside the spawner 0x50249c: `str r2, [r1, #8]; str r0, [r1, #0xc]`, r1 = the spear's request, r2 = its
+ * sub-type (1 on stage 26), r4 = the spear index */
+#define GD_SPEAR_AREA2_KIND 2u
+int stage_spear_kind_c(uint32_t *regs)
+{
+    static uint32_t s_n;
+    if (!gd_alias_active() || regs[R4] != 1) return 0;
+    if (++s_n <= 2) logf("gdport: stage dragonator: area-2 spear sub-type %u -> %u (st003_sh002, 4U area-2 angle)",
+                         regs[R2], GD_SPEAR_AREA2_KIND);
+    regs[R2] = GD_SPEAR_AREA2_KIND;
+    return 0;
+}
+
+/* Spear area on m33 (test 2, 2026-12-10: the area-1 spear was not seen). GU's spawner gives every stage-26 spear the
+ * area byte 2 (`mov r10, #2` in the stage-26 case 0x5025c4, stored at request +0x14 by 0x502688, C: the Fortress
+ * spears stand in its area 2); the spawn 0x48c4f0 runs the shell's init (vt +0x13c = slot 79 0x492a6c) at once, which
+ * sets the shell's area +0x1054 from request +0x14 through slot 41 (C). 4U m06 has spear 0 in area 1 and spear 1 in
+ * area 2 (0x656a88, C: FUP vec 3 / 4 = area 1 (0, 119, -1593) / area 2 (9686, 41, -913)), so on m33 the spear just made
+ * (r0, index r4) gets area r4 + 1 here, after its init. A spear tagged area 2 in area 1 is not drawn (S: GU's
+ * per-area draw check, as the cut objects' 0x7507c). */
+#define SH_AREA_B 0x1054u
+static void gd_spear_area(uint32_t *regs)
+{
+    static uint32_t s_n;
+    uint8_t *sh = (uint8_t *)(uintptr_t)regs[R0];
+    if (!sh || regs[R4] >= SPEARS_4U) return;
+    uint8_t was = FIELD(uint8_t, sh, SH_AREA_B);
+    FIELD(uint8_t, sh, SH_AREA_B) = (uint8_t)(regs[R4] + 1);
+    if (++s_n <= 4) logf("gdport: stage dragonator: spear %u area %u -> %u (4U m06)", regs[R4], was, regs[R4] + 1);
+}
+
+/* 0x502694 inside the spawner 0x50249c: r0 = the spear just spawned, r4 = its index, r11 = count (4 for stage 26) */
+int stage_spear_count_c(uint32_t *regs)
+{
+    static uint32_t s_n;
+    if (gd_alias_active()) gd_spear_area(regs);
+    if ((!stage_alias_active() && !gd_alias_active()) || regs[R4] != SPEARS_4U - 1) return 0;
+    regs[R4] = 3;                          /* the displaced add makes it 4 = r11: loop done after 2 spears */
+    if (++s_n <= 4) logf("gogport: stage dragonator: 2 spears spawned (4U count), Fortress spears 3/4 skipped%s",
+                         gd_alias_active() ? " (Great Desert m33)" : "");
+    return 0;
+}
+
+/* 0x3a5ec4(quest) -> u8 siege phase: 3 for the Dragonator controller's stage-26 check while the alias runs.
+ * Great Desert (2026-12-10): the same answer, so GU's controller runs state 2 -> the questPlus timers (start 0, reuse
+ * 600 s, quest4u.battlequarters_plus) -> ready. 4U m06 has no siege phase either: its switch 0x6bc9dc tests only its
+ * own time flag sQuest+0xdd29 bit 0 against fps * 600 (C, map study 4). Only the controller's call (lr) is answered:
+ * GU's FortHp code keeps reading the real phase (1 on stage 26, 0x3acbb8), which is what lowers the ship gauge. */
 int stage_siege_phase_c(uint32_t *regs)
 {
     static uint32_t s_n;
-    if (regs[LR] - MAIN_BASE != LR_DRAGONATOR_PHASE || !stage_alias_active()) return 0;
-    if (++s_n <= 2) logf("gogport: stage dragonator: siege phase check answered 3 (alias, no siege)");
+    if (regs[LR] - MAIN_BASE != LR_DRAGONATOR_PHASE || (!stage_alias_active() && !gd_alias_active())) return 0;
+    if (++s_n <= 2) logf("gogport: stage dragonator: siege phase check answered 3 (alias%s, no siege)",
+                         gd_alias_active() ? " Great Desert m33" : "");
     regs[R0] = 3;
     return 1;
 }
@@ -81,7 +158,7 @@ int stage_dragonator_fire_c(uint32_t *regs)
     static uint32_t s_n;
     uint8_t *m = (uint8_t *)(uintptr_t)regs[R0];
     if (stage_cannon_fire(regs)) return 1;  /* 4U floor cannon fired instead (kind-11 records at the cannons) */
-    if (!stage_alias_active() || ++s_n > 20) return 0;
+    if ((!stage_alias_active() && !gd_alias_active()) || ++s_n > 20) return 0;
     logf("gogport: stage dragonator: fire (state %u, flags %x, spears %x %x %x %x)", FIELD(uint32_t, m, DRAGONATOR_STATE),
          FIELD(uint16_t, m, GIMMICK_FLAGS), FIELD(uint32_t, m, SPEAR_SLOTS), FIELD(uint32_t, m, SPEAR_SLOTS + 4),
          FIELD(uint32_t, m, SPEAR_SLOTS + 8), FIELD(uint32_t, m, SPEAR_SLOTS + 12));
@@ -131,11 +208,43 @@ int stage_gimmick_camera(void *mgr, float *rec, float frames)
     return r;
 }
 
+/* Great Desert (4U m06): 4U's fire 0x6bc9dc picks record 0 for 6/1 and 1 for 6/2 by the local hunter's area (C, the
+ * header). Values of 4U table 0xf2d440 records 0 / 1 (C: its static initializer 0xd49000 run under unicorn on the 4U
+ * v1.1 ELF, 2026-12-10; records 5 / 6 of the same run equal the values above / stage_demolisher.c): {eye, target, fov,
+ * duration}. GU layout as s_cam4u; up = GU's (stage_gimmick_camera). */
+static float s_cam_gd[2][16] __attribute__((aligned(16))) = {
+    {78.383f, 0.0f, 0.0f, 0.0f, -1033.7631f, 1430.8853f, -824.6252f, 0.0f, -306.1210f, 920.5060f, -2148.2014f, 0.0f,
+     0.0f, 1.0f, 0.0f, 0.0f},
+    {65.0f, 0.0f, 0.0f, 0.0f, 6319.4302f, 1631.4237f, -3130.7832f, 0.0f, 8304.7568f, 736.9594f, 754.9172f, 0.0f,
+     0.0f, 1.0f, 0.0f, 0.0f},
+};
+#define CAM_GD_DURATION 300.0f   /* 4U records 0 / 1 +0x1c */
+typedef uint32_t (*player_area_t)(void);
+#define playerArea FN(player_area_t, 0x4971c)   /* the local hunter's area (module/shell.c) */
+
+static int dragonator_camera_gd(uint8_t *m)
+{
+    static uint32_t s_n;
+    uint32_t a = playerArea();
+    if (a != 1 && a != 2) {                     /* no 4U record for another area of stage 6: no camera */
+        if (++s_n <= 10) logf("gdport: dragonator camera: area %u has no 4U record, none", a);
+        return 1;
+    }
+    float *rec = s_cam_gd[a - 1];
+    int r = stage_gimmick_camera(m, rec, CAM_GD_DURATION);
+    if (++s_n <= 10)
+        logf("gdport: dragonator camera 4U record %u (area %u): eye (%d, %d, %d) target (%d, %d, %d) fov %d for %d frames"
+             " -> push %d", a - 1, a, (int32_t)rec[4], (int32_t)rec[5], (int32_t)rec[6], (int32_t)rec[8], (int32_t)rec[9],
+             (int32_t)rec[10], (int32_t)rec[0], (int32_t)CAM_GD_DURATION, r);
+    return 1;
+}
+
 /* 0x503a5c(mgr) body for the alias: 1 = done (GU's Fortress record not used) */
 int stage_dragonator_camera(uint32_t *regs)
 {
     static uint32_t s_n;
     uint8_t *m = (uint8_t *)(uintptr_t)regs[R0];
+    if (gd_alias_active() && m && *(void **)MAIN(CAMERA_MGR)) return dragonator_camera_gd(m);
     if (!stage_alias_active() || !m || !*(void **)MAIN(CAMERA_MGR)) return 0;
     const float *gu = (const float *)MAIN(GU_CAM_RECORDS + 64u * GU_CAM_FORTRESS);
     int r = stage_gimmick_camera(m, s_cam4u, CAM4U_DURATION);

@@ -22,11 +22,24 @@ Sources (C unless marked), the rules of monsters/stygian_zinogre/tools/build_em0
                subquest kind.
   Subquest     {u8 type 8 = wound / sever, u16 target em, u16 code}: 4U 0x204 {em 41, part 7} = sever the tail -> GU
                code 7 (tail sever, notes/porting-guide.md "Quests").
-  Rewards      Black Gravios' own materials (items_em005_01.py, appended IDs), the other 4U items by English name in
+  Rewards      Black Gravios' own materials (items_em005_01.py, appended IDs), Brute Tigrex's (quest4u.port_items:
+               his B.Tigrex items, appended IDs that ship with the core), the other 4U items by English name in
                GU itemData_eng. Reward slots 3 / 4 = GU's empty row rem_000000 (Stygian's issue #8 fix).
-  Supply box   the 4U quest's (quest4u.supp_4u, Gogmazios' issue #11 fix).
-  Spawn        the template's boss setEmMain record with 4U's area and floats (setEmMain floats = rotation, x, y, z;
-               4U spawn floats = x, y, z, rotation). GU's Volcanic Hollow is 4U's geometry (S, as Stygian's).
+  Brute Tigrex (4U em 12, m10606 / m10927; 2026-12-14, the user): a guest of another package (allocations.toml
+               brute_tigrex guest_in), named by his stand-in Tigrex 0x20 and swapped to 0x120 at spawn while he is
+               installed, else GU's Tigrex comes (module/main.c standin_swap). The texts keep 4U's name, his board
+               cell, his rewards. m10927 (him a target): GU's hunt-all (quest type 5, objective 3, rule 0) for 4U's two
+               hunts (Pink Rathian's 10553 rule: a hunt objective names one ID and would never clear with the other;
+               the hunt-all tally counts a stand-in's swapped ID, module/main.c hunt_all_slot_c), a DEVIATION; its
+               subquest names his spawned ID 0x120 (GU's own Tigrex cannot clear it). Up to package 1.0.8 he was
+               GU's Tigrex with Tigrex's names and items.
+  Supply box   the 4U quest's (Gogmazios' issue #11 fix); since 2026-12-14 (user rule "supply box as in 4U")
+               quest4u.box_4u: 4U's own delivery triggers, questData +0x58..+0x63 always written (zeros when 4U
+               delivers nothing; before only when 4U had a delivery, else the template's groups stayed).
+  Spawn        the template's boss setEmMain record with 4U's area, position and yaw (setEmMain floats = yaw in degrees,
+               x, y, z; 4U spawn record = f32 x, y, z at +0x10, the u16 angle at +0x20, C: tools/quest4u.py intruder
+               layout, tour4u.boss_angles_4u; +0x1C is 0.0). Up to package 1.0.9 the builder took +0x1C as the yaw:
+               every boss faced 0 degrees (Brute in m10606 now 133). GU's Volcanic Hollow is 4U's geometry (S).
                Small monsters: the template's sets.
 4U spawn byte +0xF (m10611: Gravios 2, Black Gravios 3; 4U's frenzy / special states, GU has none): left out, a
 DEVIATION, logged.
@@ -58,16 +71,12 @@ STAGE_GU = {15: 12, 3: 13}          # 4U Volcanic Hollow / Primal Forest -> GU s
 ICON = alloc.board_byte(ALLOC['ui_icon'])   # board icon: Black Gravios' cell (module/icons.c; 4U +0xE8 = 43)
 # the other 4U bosses of his quests -> GU ID (C: 4U em numbers of the spawn lists; GU IDs as Stygian's PARTNER_GU)
 PARTNER_GU = {40: 0x5,              # Gravios
-              12: 0x20,             # Brute Tigrex: not in GU -> Tigrex (a DEVIATION, as Stygian's m10608)
+              12: 0x20,             # Brute Tigrex: named by his stand-in Tigrex, a guest (GUEST, docstring)
               44: 0x3f}             # Brachydios
+GUEST = {12: 'brute_tigrex'}        # 4U ems of another port, named by its standin_id (its allocations.toml guest_in)
 # GU quests with it first, not Hyper (their board icon, C; q10724 was a Hyper Tigrex quest: issue #53)
-ICON_QUEST = {0x5: 10671, 0x20: 10602, 0x3f: 1003}
-# 4U species GU lacks, spawned as their base species: their 4U names in the quest texts become the base species' 4U
-# names (emName, 5 languages): Brute Tigrex 12 -> Tigrex 11 (Stygian's NAME_SUB)
-NAME_SUB = {12: 11}
-# their reward items likewise: 'B.Tigrex X' -> GU 'Tigrex X' when GU has that name (Stygian's m10608 maps the same
-# items by ID in its OTHER_4U_GU)
-SPECIES_ITEMS = [('B.Tigrex ', 'Tigrex ')]
+ICON_QUEST = {0x5: 10671, 0x3f: 1003}
+GUEST_ITEMS = (('brute_tigrex', 'items_em032_01'),)   # the guests' materials (they ship with the core)
 REM_EMPTY = struct.pack('<fI', 1.0, 1) + bytes(176)     # GU's rem_000000 (184 B, no group; C: q10706)
 # Quests (k = index in allocations.toml quests):
 #   num   4U quest            tpl   GU template (same rank, stage and kind)
@@ -114,7 +123,7 @@ QUESTS = [
     # m00902 Black Rock Down (caravan ★9, stage 15, single): village ★10 as m00911; template and base q1003 (GU village
     # ★10 single on stage 12: GU's single rows 37 / 66 / 19, as Stygian's m00907), r = 1; wound the back -> code 2 (S)
     dict(k=4, num=902, tpl=1003, base=(1003, 0x3f), sub=('break', EM_ID, 2)),
-    # m10606 Advanced: Dance with Dragons (Hub HR6, stage 15): three waves (him a8; Brute Tigrex a4 -> Tigrex; Brachydios
+    # m10606 Advanced: Dance with Dragons (Hub HR6, stage 15): three waves (him a8; Brute Tigrex a4, a guest; Brachydios
     # a2), 4U "hunt all large monsters" (rows 19-20 / 64-66 / 52 for all three). GU has no HR7 hunt-all on stage 12 (C):
     # template q10742 (HR7 hunt-all, stage 104) re-staged as Stygian's m10607, small monsters from q10707 (HR7 stage
     # 12); base its own hunt-all record (0x39: 37 / 79 / 56), r = 1, partners his rows; deliver 1 Large Wyvern Tear
@@ -124,10 +133,11 @@ QUESTS = [
     # q10739, ratio over m10524 HR5, base q10767); wound the head -> GU code 1 (C: q919 "Wound Gravios's head")
     dict(k=6, num=10615, tpl=10739, ref=(10524, 0), ref_stars='4U has no HR6 single Gravios', base=(10767, 0x5),
          sub=('break', EM_ID, 1)),
-    # m10927 Advanced: A Black Day (Hub G2, Primal Forest, him + Brute Tigrex -> Tigrex, both +0xF 1 dropped, both
-    # rows 42 / 104 / 56): GU Hub G4 two-hunt on stage 13 q11487 (Gravios 0x5 + 0x46: 84 / 109 / 96) as template and
-    # base, r = 1, Tigrex his rows; break the Tigrex's claw (4U part 2) -> GU code 2 (C: q11405 "Break Tigrex's claws")
-    dict(k=7, num=10927, tpl=11487, base=(11487, 0x5), sub=('break', 0x20, 2)),
+    # m10927 Advanced: A Black Day (Hub G2, Primal Forest, him + Brute Tigrex (a guest), both +0xF 1 = module/frenzy.c
+    # rows 0x105 / 0x120, both rows 42 / 104 / 56): GU Hub G4 two-hunt on stage 13 q11487 (Gravios 0x5 + 0x46: 84 / 109
+    # / 96) as template and base, r = 1, Brute his rows; GU's hunt-all for the two hunts (guest_all, docstring: Brute
+    # Tigrex); break Brute's claw (4U part 2) -> GU code 2 (C: q11405 "Break Tigrex's claws"), his spawned ID 0x120
+    dict(k=7, num=10927, tpl=11487, base=(11487, 0x5), sub=('break', 0x120, 2), guest_all=True),
 ]
 _SETS = {}           # setEmMain name -> data over every quest built: one content per name, as GU's
 
@@ -144,15 +154,17 @@ def quest_4u(num):
 
 
 def spawns_4u(q, waves=False):
-    """4U boss spawn records of the first list, 0x28 B each closed by em 0xffffffff: [(em, area, (x, y, z, rot), +0xF)];
+    """4U boss spawn records of the first list, 0x28 B each closed by em 0xffffffff: [(em, area, (x, y, z, rot), +0xF)],
+    rot = the u16 angle at +0x20 in degrees (quest4u.degrees; +0x1C is 0.0, asserted: Stygian's spawns_4u);
     waves: every list of the table at +0x28 (u32 list pointers, up to 4, 0 = none), in list order (Stygian's)"""
     tbl = struct.unpack_from('<I', q, 0x28)[0]
     out = []
     for rec in [struct.unpack_from('<I', q, tbl + 4 * i)[0] for i in range(4 if waves else 1)]:
         if not rec or rec + 4 > len(q): continue
         while struct.unpack_from('<I', q, rec)[0] != 0xFFFFFFFF:
-            out.append((struct.unpack_from('<I', q, rec)[0], q[rec + 9], struct.unpack_from('<4f', q, rec + 0x10),
-                        q[rec + 0xF]))
+            assert q[rec + 0x1C:rec + 0x20] == bytes(4), (rec, 'spawn +0x1C is not 0.0')
+            out.append((struct.unpack_from('<I', q, rec)[0], q[rec + 9], (*struct.unpack_from('<3f', q, rec + 0x10),
+                        quest4u.degrees(struct.unpack_from('<H', q, rec + 0x20)[0])), q[rec + 0xF]))
             rec += 0x28
     return out
 
@@ -206,20 +218,18 @@ def gu_names(R):
 
 
 def gu_items(names):
-    """gu_item(4U id) -> GU id: Black Gravios' own materials (items_em005_01.py, appended IDs), else by English name
-    (the first id of the name)"""
+    """gu_item(4U id) -> GU id: Black Gravios' own materials (items_em005_01.py, appended IDs), the guests' (Brute
+    Tigrex's, quest4u.port_items), else by English name (the first id of the name)"""
     names4 = text_4u('eng')[0]
     by_name = {n: ids[0] for n, ids in names.items()}
     ours = {k: ALLOC['items'][0] + i for i, k in enumerate(items_em005_01.ITEMS_4U)}
+    for pkg, mod in GUEST_ITEMS:
+        ours.update(quest4u.port_items(pkg, mod))
 
     def gu_item(k):
         n = names4[k]
         if k in ours: return ours[k]
         if n in by_name: return by_name[n]
-        for src, dst in SPECIES_ITEMS:     # a stand-in species' items -> the base species' of the same part
-            if n.startswith(src) and dst + n[len(src):] in by_name:
-                print('reward: 4U %d %s -> GU %s (spawned as its base species)' % (k, n, dst + n[len(src):]))
-                return by_name[dst + n[len(src):]]
         print('reward: 4U %d %s has no GU item' % (k, n))
         return None
     return gu_item
@@ -267,6 +277,9 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
     assert 1 <= len(objs) <= 2 and all(t in (1, 0x81) for t, _, n in objs), (m4, objs)
     if spec.get('hunt_all'):    # 4U "Hunt all large monsters" names the last wave's boss (m10606: Brachydios)
         assert set(e for _, e, _ in objs) <= set(ems) and len(ems) > len(objs), (m4, objs, ems)
+    elif spec.get('guest_all'):  # 4U's hunts of every boss, a guest among them: GU's hunt-all (docstring: Brute Tigrex)
+        assert sorted(e for _, e, n in objs for _ in range(n)) == sorted(ems) and set(ems) & set(GUEST) and \
+            all(t == 1 for t, _, _ in objs), (m4, 'guest_all: not hunts of every boss with a guest', objs, ems)
     else:
         assert sorted(e for _, e, n in objs for _ in range(n)) == sorted(ems), \
             (m4, 'objectives are not the spawned bosses', objs, ems)
@@ -281,10 +294,13 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
     qd[0x16] = struct.unpack_from('<I', q4, 0xB4)[0]       # minutes (4U)
     # objectives: 4U's, targets = the real IDs; two targets = clear rule 1 (+0x1D: objectives 0 AND 1); hunt all =
     # GU type 3, target / count 0, rule 0 (q10742 / Stygian's m10607, C)
-    qd[0x1D] = 0 if spec.get('hunt_all') else len(objs) - 1
+    qd[0x1D] = 0 if spec.get('hunt_all') or spec.get('guest_all') else len(objs) - 1
     qd[0x1F:0x29] = bytes(10)
     if spec.get('hunt_all'):
         qd[0x1F] = 3
+    elif spec.get('guest_all'):            # GU's hunt-all: objective 3 with quest type 5 (C: all 80 of GU's objective-3
+        qd[0x1F] = 3                       # quests have +0x10 5; its two-hunt template q11487 has 0)
+        qd[0x10] = 5
     else:
         for i, (t, e, n) in enumerate(objs):
             target = EM_ID if e == EM_4U else PARTNER_GU[e]
@@ -292,17 +308,17 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
     sub = spec.get('sub')
     if sub and sub[0] == 'break':          # GU code of the 4U part, on the 4U subquest's monster (real ID)
         assert sub4[0] == 0x204, (m4, 'the 4U subquest is not a wound / sever', sub4)
-        assert sub[1] == (EM_ID if sub4[1] == EM_4U else PARTNER_GU[sub4[1]]), (m4, sub, sub4)
+        assert sub[1] == (EM_ID if sub4[1] == EM_4U else alloc.monster(GUEST[sub4[1]])['em_id'] if sub4[1] in GUEST
+                          else PARTNER_GU[sub4[1]]), (m4, sub, sub4)     # a guest: its spawned ID (docstring)
         struct.pack_into('<BHH', qd, 0x29, 8, sub[1], sub[2])
     elif sub and sub[0] == 'deliver':      # GU type 5 {u16 GU item, u16 count} (C: q102 "Deliver 2 Fossilized Bones")
         assert sub4[0] == 2 and gu_item(sub4[1]) is not None, (m4, 'the 4U subquest is not a delivery', sub4)
         struct.pack_into('<BHH', qd, 0x29, 5, gu_item(sub4[1]), sub4[2])
     else:
         qd[0x29:0x2E] = bytes(5)
-    # supply box from the 4U quest (quest4u.supp_4u, as Gogmazios', issue #11); a later delivery sets its group bytes
-    supp, supp_later = quest4u.supp_4u(q4, text_4u('eng')[0], names)
-    if supp_later:
-        qd[0x58:0x60] = supp_later       # the delivery groups (quest4u.supp_4u)
+    # supply box from the 4U quest with its delivery triggers (quest4u.box_4u, 2026-12-14): +0x58..+0x63 always written
+    # (zeros when 4U delivers nothing), so no template group survives
+    supp = quest4u.box_4u(qd, q4, text_4u('eng')[0], names)
 
     # boss records in 4U's spawn order: Black Gravios = the stand-in with the computed rows; partners = the base
     # quest's record of their GU ID when it has one, else his rows
@@ -335,7 +351,11 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
         recs += struct.pack('<HBBBBBBBHBB', gid, 0, 0, r[3][3], r[0], r[1], r[2], r[3][7], size, r[3][9], r[3][10])
         info.append('%#x rows %d/%d/%d size %d' % (gid, r[0], r[1], r[2], size))
     qd[0x64:0x64 + 65] = recs + bytes(65 - len(recs))
-    icons = [ICON if e == EM_4U else partner_icon(R, PARTNER_GU[e]) for e in ems]   # +0xD6 once the intruders are in
+    for e in set(ems) & set(GUEST):        # a guest: named by its stand-in, in its guest_in
+        g = alloc.monster(GUEST[e])
+        assert PARTNER_GU[e] == g['standin_id'] and qid in g.get('guest_in', []), (m4, GUEST[e], 'guest_in')
+    icons = [ICON if e == EM_4U else alloc.board_byte(alloc.monster(GUEST[e])['ui_icon']) if e in GUEST
+             else partner_icon(R, PARTNER_GU[e]) for e in ems]   # +0xD6 once the intruders are in; a guest: its cell
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 
@@ -399,11 +419,7 @@ def build(R, exe, gu_item, names, out, spec, hp_table=None):
     assert len(link) == 308
 
     # --- text (4U, 5 languages) + arc layout + files (tools/quest4u.py)
-    t4 = text4u(q4)
-    for lang, strs in t4.items():           # the stand-in species' names (NAME_SUB, as Stygian's m10608)
-        em_names = msg4u(lang)['emName']
-        for src, dst in NAME_SUB.items():
-            strs[:] = [s.replace(em_names[src], em_names[dst]) for s in strs]
+    t4 = text4u(q4)                         # 4U's texts as they are (Brute Tigrex by his 4U name: a guest)
     gmds = quest4u.quest_gmds(tpl, tpl_id, sid, t4)
     qd = bytes(qd)
     quest4u.write(out, quest4u.assemble(res, link, gmds, qd, sid))

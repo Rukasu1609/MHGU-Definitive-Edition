@@ -4,7 +4,32 @@ kind = "monster"
 title = "Monoblos"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 1.0.5 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "1.0.5"       # bump on every published change of this monster's files (data, assets or code); 1.0.4:
+version = "1.0.12"      # 1.0.12 (2026-12-16, PR 89 Nachtrag 10, not played): his g0 s1 = his 4U one (it was GU's
+                        # engine patrol alone): on the Dunes areas 1 2 3 4 10 his patrol, area 7 `41 00 14` ->
+                        # 4U's in-area route 2 / 3 then 1/25, area 5 weakened -> route 1 to his sleep spot, `6b`,
+                        # his sleep 1/7 and waking up 1/9 (ported, em007_01_mv_e.c); the route walks run in the core
+                        # (module/route4u.c, section RT4U); GAP_4U (1, 215) gone
+                        # 1.0.11 (2026-12-16, PR 89 Nachtrag 9, not played): GAP_4U texts: 4U's group 16 does
+                        # not run in his quests in 4U either (spawn state 0, C from the quest log);
+                        # 1.0.10 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+                        # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27), his far / arrive scripts g1 s4 / s5 =
+                        # 4U's in his own action numbers (+208, C);
+                        # bump on every published change of this monster's files (data, assets or code); 1.0.9
+                        # (2026-12-16, PR 89 Nachtrag 6, not played): his surfacing (GU kind 5) is 4U's arrival
+                        # g20 s0 6/1 6/2 (ours 6/209 6/210, section AATO kind 5, C); 1.0.8
+                        # (2026-12-16, PR 89 Nachtrag 5, not played): his Dunes routing with 4U em101's class
+                        # constants and em number (tools/routes4u.py class_const / resolve): area 4 by the area he
+                        # came from, as 4U (1: 1 10 / 3 30 / 10 60; 3: 1 30 / 3 10 / 10 60; 10: 1 60 / 3 30 / 10
+                        # 10; else 1 30 / 3 40 / 10 30); 1.0.7
+                        # (2026-12-14, not played): supply boxes as in 4U, village and hub (quest4u.box_4u); 1.0.6
+                        # (2026-12-08, night Dunes): 1058 / 10785 on the night Dunes (allocations.toml quest_maps, maps/dunes_night: 4U's night
+                        # area moves there from its stage-18 data, its data file's AR4U for stage 18, Hot Drinks); requires dunes_night;
+                        # (2026-12-06, area moves): its data file carries 4U's own exit / entry points of his area
+                        # moves (AR4U, tools/leave4u.py; core 4.1.0's module/area4u.c, older cores ignore it);
+                        # (2026-12-06): the first area move after it appears is 4U's own case (area_select Status 4 =
+                        # 4U's 0xff case 'came from no area', first; it was an invented rule), as Red Khezu / Purple
+                        # Gypceros already do; nothing else in the arc changed;
+                        # 1.0.4:
                         # 4U's overcome effect in the arc (MEF 1031 -> PEL 4031, tools/frenzy_arc.py aura);
                         # the 4U frenzy aura in the arc (PEL u 4013..4015 from 4U MEF 1013..1015) for the core frenzy
                         # engine; 1.0.3:
@@ -53,7 +78,7 @@ version = "1.0.5"       # bump on every published change of this monster's files
                         # stage 1 (notes/plan.md "Stages"): his model, own motions, dttune, name, icon, size, lease save
                         # and his three 4U quests; GU Diablos' AI and handlers (a deviation until stage 2)
 requires_core = "1.9.0"    # oldest core module (exefs) that runs this version: the save store (save = "lease")
-requires = []              # packages it needs besides the core (maps/<name>; later shared utilities)
+requires = ["dunes_night"]              # packages it needs besides the core (maps/<name>; later shared utilities)
 code = "em007_01"          # C prefix of its module code (hooks gated on GU variant 1)
 gu_class = "uEm007_00"     # GU's Diablos class runs it as variant 1 (module/build.py: registry DTI = donor's; built
                            # with that name at GU 0x50410, the class tools/apialign2.py pairs with 4U uEm099)

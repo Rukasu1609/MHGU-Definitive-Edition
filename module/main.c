@@ -227,6 +227,8 @@ int em_arc_request_c(uint32_t *regs)
     regs[R1] = swap_id(regs[R1] & 0xffff);
 #endif
     uint32_t id = regs[R1] & 0xffff, q = port_quest_id(), lr = regs[LR] - MAIN_BASE;
+    if (small_port_blocked(id)) return 1;   /* a small port that cannot spawn: no arc request (small_port.c); every
+                                               caller (0x3b512c, 0x3a4694, 0x69ef6c, 0x6a0988) ignores the result */
     int m = port_by_em(id);
     if (m >= 0) logf("mhgu-de: em_arc_request %s id=%x lr=%x", port_monsters[m].name, regs[R1], lr);
 #ifdef TEST_FRENZY

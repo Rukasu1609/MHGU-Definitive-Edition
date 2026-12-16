@@ -1,0 +1,39 @@
+# Great Jaggi package: what the installer shows and installs, and the version written into its data file.
+name = "great_jaggi"
+kind = "monster"
+title = "Great Jaggi"
+class = "Bird Wyvern"      # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
+version = "0.4.6"          # 0.4.6 (2026-12-16, PR 89 Nachtrag 11, not played): 4U's in-area route walks of his
+                           # g1 s14 / s41 (`06`, section RT4U, tools/route4u.py; needs core 5.1.0 part 30);
+                           # 0.4.5 (2026-12-16, PR 89 Nachtrag 9, not played): 4U's sound conditions 104 / 96 of
+                           # his call table (module/em093.c em093_sndvar, on Stygian's em057_01_sndvar site; the
+                           # user's "Ja einbauen"); his frenzy start by 4U's think test (core 5.1.0 part 28);
+                           # 0.4.4 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7,
+                           # section PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
+                           # 0.4.3(2026-12-16, PR 89 Nachtrag 7, not played): he leads 4U's Jaggi pack (4U kind 6
+                           # = GU kind 3): his ID is the pack leader at GU's leader / kind sites, 4U's tired step 5
+                           # rebuilt (module/em093_pack.c, notes/plan.md "Nachtrag 7"); needs core 5.1.0 part 26
+                           # 0.4.2 (2026-12-16, PR 89 Nachtrag 5, not played): weakened on the Steppe he goes to
+                           # area 4 from 2 / 3 / 8 / 9, as 4U's g0 s6 -> g1 s33 `03 01 04` says (AR4R, C; then on to
+                           # his sleep area 9 from 4), not straight to 9
+                           # 0.4.1 (2026-12-15, PR 89 Nachtrag 4, not played): his 4U frenzy start 1/42..45
+                           # (core module/frenzy.c START_ROW(0x5d, em015), MEF 1016 / 1019 / 1026 + aura in his
+                           # arc) and overcome 10/217 / 10/225; op 0x8c the 4U way (module/emc4u.c, section OP8C).
+                           # 0.4.0 (2026-12-15, unreleased, not played): his 4U armor ADDED next to GU's Jaggi sets,
+                           # every name "(4U)": Jaggi + Jaggi S (Blademaster + Gunner) and the Jaggi Mask, 4U's
+                           # skills / resists / slots / rarity / recipes with his materials, GU's models
+                           # (tools/gear_em093.py, notes/armor.md). 0.3.0 (2026-12-15, unreleased, not played): his 4U intruder-only quests 236 (village 2,
+                           # Sunken Hollow, Seltas), 351 (village 3, Sunken Hollow), 845 (village 8, Dunes), 10137
+                           # (hub 1, Ancestral Steppe); his Sunken Hollow area files (maps/sunken_hollow [port_routes]
+                           # em093_00). 0.2.0 (2026-12-15, unreleased, not played): his own class em093 (4U uEm015, module/) runs
+                           # him: 4U's actions, the pack call, slots 48 / 54 / 61 / 66, conditions 2 / 5; area moves in
+                           # GU's ops with his own area-move kinds (section AATO) and his 4U own points (field 44); his
+                           # 4U battle theme (bgm 0x912). 0.1.0 (2026-12-14 night): IDs, package, data side on GU's
+                           # Great Maccao class (notes/plan.md)
+requires_core = "5.1.0"    # the core it is built and checked on (module/core.toml)
+requires = ["sunken_hollow"]   # 236 / 351 are on the Sunken Hollow (maps/sunken_hollow, allocations.toml stage_alias)
+code = "em093"             # C prefix of his module code: em093_register_class(), g_em093_dti (his own class uEm093_00)
+
+[size]                     # quest-result size record (module/main.c size_data): 4U table 0xf32008 + 16 x em {f32 base
+                           # cm, mini, silver, gold}; em015: 934.4, 0.9, 1.15, 1.23 (C)
+great_jaggi = [934.4, 0.9, 1.15, 1.23]

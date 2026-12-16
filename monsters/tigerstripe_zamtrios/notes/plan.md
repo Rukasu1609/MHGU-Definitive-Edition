@@ -108,3 +108,16 @@ Notes entry, the kill completing objective 0 (9/143 -> 29).
 - Remove the tally diagnostics (module/main.c stats_add / stats_exit) before a release.
 - Board icon (needs the HD UI files).
 - Tests still to run: the two-instance multiplayer test.
+
+## Nachtrag 5 (1.1.12, 2026-12-16, not played)
+As 11370's intruder on the night Dunes (m32) he moved on his own arc's day records (4U stage 17), whose hops differ
+there (stage 18: 5 -> 3 = 2, 7 -> 3 = 1). Now maps/dunes_night [port_routes] em067_01 (own, donor em067_00 = GU
+Zamtrios' move types and donor_index, files GU Diablos' as in his arc, sleep 3 / eat 4: uEm022 slot 66 0x75a800 ->
+0x75d294 for em 92, stage 18 0x75d2f0 / 0x75d328, C) and tools/leave4u.py PORTS (0x143, 32, em092, 18): 4U's exit /
+entry points and spots there.
+
+## Nachtrag 6 (build check only, no data change)
+Arrival: Capcom's GU kinds already carry 4U em092's arrival (kind 5 s186 -> s102, kind 17 s187 = 13/9; asserted in
+build_em067_01_arc.py arrival_check, C). 1/69, 1/77 (think group 16): BUILT in the core (Nachtrag 9,
+1.1.13, not played: module/frenzy.c frenzy_think, 4U's 0x94b848 with his class's able test at GU's think choice
+0x82a9c). OPEN: 2/32 (4U's leave script g1 s140).

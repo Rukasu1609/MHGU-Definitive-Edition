@@ -499,6 +499,9 @@ int test_bits(void)
     save_bits_set(0xf002, 3);
     hook(save_hunts_id_c, 0, 0x65, 0, &r);
     CHECK(r && R[R0] == 1 && save_bits_get(0xf001, 79) && save_bits_get(0xf002, 3), "both keys and the monster's numbers stay");
+    save_bits_set(0xf011, 0);               /* gear.c LISTED_KEY: the head's armor records 20.. past GU's array */
+    CHECK(save_bits_get(0xf011, 0) && save_bits_get(0xf001, 0) && !save_bits_get(0xf011, 17) && save_bits_get(0xf001, 17),
+          "a part's second key is a record of its own, the first keeps its bits");
     CHECK(changed_outside(STORE_OFF, STORE_END) == 0, "nothing outside the store changed");
     fresh();                                /* data in the block that is not a store */
     for (uint32_t i = STORE_OFF + 8; i < STORE_OFF + 64; i++) g_user[i] = (uint8_t)i;

@@ -37,7 +37,9 @@ int em007_01_act_c(uint32_t *regs)
     if (FIELD(uint16_t, self, EN_ID) == APEX_DIABLOS_EM_ID && FIELD(uint8_t, self, EN_ACT_CAT) == 2 &&
         FIELD(uint8_t, self, EN_ACT_NUM) == 17)
         return em007_02_dive(self);
-    if (FIELD(uint16_t, self, EN_ID) != MONOBLOS_EM_ID) return 0;
+    /* Monoblos, and White Monoblos (0x507, monsters/white_monoblos): 4U runs him on Monoblos' class and table */
+    if (FIELD(uint16_t, self, EN_ID) != MONOBLOS_EM_ID && FIELD(uint16_t, self, EN_ID) != WHITE_MONOBLOS_EM_ID)
+        return 0;
     diag(self);
     return em007_01_moves_run(self);                       /* 1: his port ran, GU's dispatch is skipped */
 }
@@ -70,8 +72,9 @@ static void diag(void *self)
         s_self = self;
         s_act = s_mot = ~0u;
         s_lines++;
-        logf("mbport: em007_01 %x first dispatch, variant %u, index %u, quest %u, hp %d", (uint32_t)(uintptr_t)self,
-             FIELD(uint8_t, self, EN_VARIANT), FIELD(uint8_t, self, EN_ID + 6), s_quest, FIELD(int32_t, rec, REC_HP + 4));
+        logf("mbport: em007_01 %x first dispatch, id %x variant %u, index %u, quest %u, hp %d",
+             (uint32_t)(uintptr_t)self, FIELD(uint16_t, self, EN_ID), FIELD(uint8_t, self, EN_VARIANT),
+             FIELD(uint8_t, self, EN_ID + 6), s_quest, FIELD(int32_t, rec, REC_HP + 4));
     }
     if (self != s_self) return;                            /* the first instance only */
     uint32_t act = (uint32_t)FIELD(uint8_t, self, EN_ACT_CAT) << 8 | FIELD(uint8_t, self, EN_ACT_NUM);

@@ -74,7 +74,24 @@ The [Discord server](https://discord.gg/9J4H4x8Fzc) is where the mod lives betwe
 <td align="center"><img src=".github/icons/Purple_Gypceros.png" width="72" alt=""><br>Purple Gypceros</td>
 <td align="center"><img src=".github/icons/Pink_Rathian.png" width="72" alt=""><br>Pink Rathian</td>
 <td align="center"><img src=".github/icons/Azure_Rathalos.png" width="72" alt=""><br>Azure Rathalos</td>
+<td align="center"><img src=".github/icons/Emerald_Congalala.png" width="72" alt=""><br>Emerald Congalala</td>
+<td align="center"><img src=".github/icons/Berserk_Tetsucabra.png" width="72" alt=""><br>Berserk Tetsucabra</td>
+</tr>
+<tr>
+<td align="center"><img src=".github/icons/Dahren_Mohran.png" width="72" alt=""><br>Dah'ren Mohran</td>
+<td align="center"><img src=".github/icons/Rusted_Kushala_Daora.png" width="72" alt=""><br>Rusted Kushala Daora</td>
+<td align="center"><img src=".github/icons/Ash_Kecha_Wacha.png" width="72" alt=""><br>Ash Kecha Wacha</td>
+<td align="center"><img src=".github/icons/Plum_Daimyo_Hermitaur.png" width="72" alt=""><br>Plum Daimyo Hermitaur</td>
+<td align="center"><img src=".github/icons/Oroshi_Kirin.png" width="72" alt=""><br>Oroshi Kirin</td>
+</tr>
+<tr>
+<td align="center"><img src=".github/icons/White_Monoblos.png" width="72" alt=""><br>White Monoblos</td>
+<td align="center"><img src=".github/icons/Brute_Tigrex.png" width="72" alt=""><br>Brute Tigrex</td>
+<td align="center"><img src=".github/icons/Molten_Tigrex.png" width="72" alt=""><br>Molten Tigrex</td>
+<td align="center"><img src=".github/icons/Great_Jaggi.png" width="72" alt=""><br>Great Jaggi</td>
 <td align="center"><img src=".github/icons/Frenzy.png" width="72" alt=""><br>Frenzied monsters</td>
+</tr>
+<tr>
 <td align="center"><img src=".github/icons/Apex.png" width="72" alt=""><br>Apex monsters</td>
 </tr>
 </table>
@@ -102,7 +119,7 @@ disk space; `tools/doctor.py` checks your machine and tells you what is missing.
 
 ## Credits
 
-- [@Rukasu1609](https://github.com/Rukasu1609): 12 monster ports, from Black Gravios to Azure Rathalos
+- [@Rukasu1609](https://github.com/Rukasu1609): 24 monster ports, from Black Gravios to Great Jaggi
 - [@jM5557](https://github.com/jM5557): support for yuzu, Eden and other yuzu-based emulators
 - [Jeremiah V10](https://fanonmonsterhunter.fandom.com/wiki/User:Jeremiah_V10): the Crimson Fatalis icon
 

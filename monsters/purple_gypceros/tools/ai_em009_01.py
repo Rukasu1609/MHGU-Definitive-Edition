@@ -58,6 +58,16 @@ EM_4U, VAR_GU = 10, 1                          # 4U em010's bodies (op 0x46), GU
 PATROL_4U, PATROL_GU = (0x36, 0x4d), (0x96, 0x97)
 SLEEP_EAT_OPS = {0x35, 0x63, 0x06, 0x6b, 0x00, 0x41, OP_CALL}   # 4U's area-7 / 8 arms (route op 0x06, 1/21, 1/19)
 SLEEP_EAT_ACTS = {(1, 21), (1, 19)}
+# PR 89 Nachtrag 4 (2026-12-15, "bau alles wie in MH4U"), C unless marked: his arrival is 4U's g20 s0 (flying: in area
+# 3 3/59, 3/4 3/8, then 3/5; 4U's own-point targets dropped: GU's flight already ends at the entry point, the Desert
+# Seltas' rule, S) as his area kind 8 (GU's s88 `3/10 3/1`, the landing of leap types 0 / 1), appended to group 1.
+DONOR_INDEX = 8                                # GU Gypceros' area_act_tbl record (allocations.toml donor_index)
+KIND8_GU = 88
+ARRIVAL = {}
+LEAVE = ('4U\'s area leave (g0 s0 `54 .. 14 2a` / g0 s5 -> g1 s42 -> g1 s59: own exit points per area, 3/60 3/54 '
+         '3/4 3/8 3/28 in area 3): GU\'s root runs its engine area move there (`61 .. 9e`) with his area kinds: GU\'s '
+         'language for the same flight, kept')
+GAP_4U = {(3, 54): LEAVE}
 
 
 def is_block(t, lens):
@@ -150,4 +160,18 @@ def cmdtbl(gu, tbl_4u, lens, notes):
                  'its stage-3 area switch as 13 (areas 1 / 3 / 4 / 10: g1 s41, areas 2 / 5 / 6 / 7 / 8 / 9: GU\'s '
                  'patrol body) + GU\'s body for every other stage; %d -> %d bytes, every other script GU\'s '
                  '(tools/ai_em009_01.py)' % (len(old), len(s1)))
-    return out
+    # PR 89 Nachtrag 4: 4U's arrival g20 s0 as his landing kind 8 (section AATO, module/area_kinds.c), appended to
+    # group 1; then every 4U action of his maps reached but GAP_4U (Oroshi Kirin's rule, tools/ai4u.py)
+    import ai4u
+    assert ai4u.hexes(back[1][KIND8_GU], lens) == ['00030a', '000301', 'ff'], 'GU Gypceros kind 8 changed'
+    u10 = [[one4(s) for s in grp] for grp in emc.parse(emc.to_gu(tbl_4u))[1]]
+    # Nachtrag 6 (2026-12-16): with 4U's own-point targets (`01 00 05 08 n` -> n | 0x80, module/area4u.c
+    # area4u_point, section OP4U), no longer dropped: tools/ai4u.py arrival_g20 (no head, `88` out)
+    stages = {STAGE_4U2: STAGE_GU_4U2, STAGE_4U3: STAGE_GU_13}
+    back[1].append(ai4u.arrival_g20(u10, lens, stages, notes, 'kind 8 (landing)', ours=back, evt=b'', head=b''))
+    ARRIVAL.update(kind8=len(back[1]) - 1)
+    ai4u.check_own_points(back[1][-1], lens, 'em010', sorted(stages.items()), 'Purple Gypceros arrival', notes,
+                          entry='purple_gypceros')
+    ai4u.check_reach(u10, back, lens, [(STAGE_4U2, STAGE_GU_4U2), (STAGE_4U3, STAGE_GU_13)],
+                     ai4u.aat_kinds(DONOR_INDEX) + [ARRIVAL['kind8']], GAP_4U, notes, label='Purple Gypceros')
+    return emc.build(back, ver)

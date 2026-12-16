@@ -10,6 +10,12 @@
 #include "game.h"
 #include "util.h"
 
+/* the IDs his ported 4U code runs: Monoblos (0x107) and White Monoblos (0x507, monsters/white_monoblos: 4U runs em102
+ * on Monoblos' class uEm101 with the same AI table, files and attack data, C; its own model, tuning and AI case 102 are
+ * data) */
+#define MB_IS_PORT(self) (FIELD(uint16_t, self, EN_ID) == MONOBLOS_EM_ID || \
+                          FIELD(uint16_t, self, EN_ID) == WHITE_MONOBLOS_EM_ID)
+
 #define REC(self)   FIELD(uint8_t *, self, EN_RECORD)
 #define WORK(self)  FIELD(uint8_t *, self, EN_WORK)
 #define RF(p, off)  FIELD(float, p, off)

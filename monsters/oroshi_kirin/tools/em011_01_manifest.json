@@ -1,0 +1,464 @@
+{
+ "monster": "em011_01 (Oroshi Kirin)",
+ "id": "0x10b",
+ "registry_index": 172,
+ "file_id_base": "0x11080",
+ "file_count": 12,
+ "manifest": [
+  {
+   "field": 0,
+   "file_id": "0x11080",
+   "path": "enemy\\em011\\em011_01\\mod\\em011_01",
+   "type": "0x58a15856",
+   "source": "GU em011_00's model under our path, its 4U colours on GU Kirin's detail"
+  },
+  {
+   "field": 1,
+   "file_id": -1
+  },
+  {
+   "field": 2,
+   "file_id": -1
+  },
+  {
+   "field": 3,
+   "file_id": "0x11081",
+   "path": "enemy\\em011\\em011_01\\mod\\em011_01",
+   "type": "0x7cd0e77e",
+   "source": "GU em011_00 parts states (its model)"
+  },
+  {
+   "field": 4,
+   "file_id": "0x78ee",
+   "path": "enemy\\em011\\em011_00\\mot\\em011_00_0",
+   "type": "0x76820d81",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 5,
+   "file_id": -1
+  },
+  {
+   "field": 6,
+   "file_id": "0x78ef",
+   "path": "enemy\\em011\\em011_00\\mot\\em011_00_2",
+   "type": "0x76820d81",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 7,
+   "file_id": "0x78f0",
+   "path": "enemy\\em011\\em011_00\\mot\\em011_00_3",
+   "type": "0x76820d81",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 8,
+   "file_id": "0x78f1",
+   "path": "enemy\\em011\\em011_00\\mot\\em011_00_4",
+   "type": "0x76820d81",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 9,
+   "file_id": -1
+  },
+  {
+   "field": 10,
+   "file_id": -1
+  },
+  {
+   "field": 11,
+   "file_id": "0x78f2",
+   "path": "enemy\\em011\\em011_00\\mot\\em011_00_cam",
+   "type": "0x39c52040",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 12,
+   "file_id": "0x78f3",
+   "path": "sound\\call\\em\\em011",
+   "type": "0x10ebe843",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 13,
+   "file_id": "0x78f4",
+   "path": "sound\\se\\em\\em011_00\\snd_em011_00",
+   "type": "0x1bcc4966",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 14,
+   "file_id": "0x78fb",
+   "path": "sound\\pts\\em\\em011_00c",
+   "type": "0x4541367c",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 15,
+   "file_id": "0x78fc",
+   "path": "sound\\pts\\em\\em011_00u",
+   "type": "0x4541367c",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 16,
+   "file_id": "0x78f5",
+   "path": "effect\\pel\\em\\em011_00c",
+   "type": "0x5a525c16",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 17,
+   "file_id": "0x11088",
+   "path": "effect\\pel\\em\\em011_01u",
+   "type": "0x5a525c16",
+   "source": "GU em011_00u + its 4U em035 code-posted ice records (list 2)"
+  },
+  {
+   "field": 18,
+   "file_id": "0x78f7",
+   "path": "effect\\psl\\enemy\\em011\\em011_00\\mot\\em011_00_0",
+   "type": "0x254309c9",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 19,
+   "file_id": -1
+  },
+  {
+   "field": 20,
+   "file_id": "0x78f8",
+   "path": "effect\\psl\\enemy\\em011\\em011_00\\mot\\em011_00_2",
+   "type": "0x254309c9",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 21,
+   "file_id": "0x78f9",
+   "path": "effect\\psl\\enemy\\em011\\em011_00\\mot\\em011_00_3",
+   "type": "0x254309c9",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 22,
+   "file_id": "0x11089",
+   "path": "effect\\psl\\enemy\\em011\\em011_01\\mot\\em011_01_4",
+   "type": "0x254309c9",
+   "source": "GU em011_00_4 without Kirin's lightning slots"
+  },
+  {
+   "field": 23,
+   "file_id": -1
+  },
+  {
+   "field": 24,
+   "file_id": -1
+  },
+  {
+   "field": 25,
+   "file_id": "0x78fd",
+   "path": "arc\\shell\\em\\em011_00_shell",
+   "type": "0x73850d05",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 26,
+   "file_id": "0x78fe",
+   "path": "enemy\\hit_data\\em011_00_attackdata",
+   "type": "0x70bb64ba",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 27,
+   "file_id": -1
+  },
+  {
+   "field": 28,
+   "file_id": "0x78ff",
+   "path": "enemy\\hit_data\\em011_00_hitsize",
+   "type": "0x5653c1b0",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 29,
+   "file_id": -1
+  },
+  {
+   "field": 30,
+   "file_id": "0x7900",
+   "path": "enemy\\body_data\\em011_00_bodydata",
+   "type": "0x1ac7b52d",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 31,
+   "file_id": "0x7901",
+   "path": "enemy\\cam_body_data\\em011_00_cambodydata",
+   "type": "0x1ac7b52d",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 32,
+   "file_id": "0x7902",
+   "path": "enemy\\dt_base\\em011_00_dtbase",
+   "type": "0x59d9c3da",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 33,
+   "file_id": "0x11082",
+   "path": "enemy\\dt_tune\\em011_01_dttune",
+   "type": "0x48e8ac29",
+   "source": "GU em011_00_dttune + 4U em034 -> em035 differences"
+  },
+  {
+   "field": 34,
+   "file_id": "0x7904",
+   "path": "enemy\\dt_base\\em011_00_dtbparts",
+   "type": "0x1bbc291e",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 35,
+   "file_id": -1
+  },
+  {
+   "field": 36,
+   "file_id": -1
+  },
+  {
+   "field": 37,
+   "file_id": "0x1108b",
+   "path": "enemy\\cmd_tbl\\em011_01_cmdtbl",
+   "type": "0x3aabba02",
+   "source": "GU em011_00_cmdtbl (variant 1) with 4U Oroshi's g0 s14 / s18 / s22, g1 s45 / s73 and g0 s1 on the Everwood (tools/ai_em011_01.py)"
+  },
+  {
+   "field": 38,
+   "file_id": -1
+  },
+  {
+   "field": 39,
+   "file_id": -1
+  },
+  {
+   "field": 40,
+   "file_id": "0x7906",
+   "path": "enemy\\area_link\\em011_00",
+   "type": "0x4bf84f6f",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 41,
+   "file_id": "0x7907",
+   "path": "enemy\\area_eat\\em011_00",
+   "type": "0x56d892d0",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 42,
+   "file_id": "0x7908",
+   "path": "enemy\\map_info\\em011_00",
+   "type": "0x197e4d7a",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 43,
+   "file_id": "0x7909",
+   "path": "enemy\\area_select\\em011_00",
+   "type": "0x15e98d21",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 44,
+   "file_id": "0x790a",
+   "path": "enemy\\area_patrol\\em011_00",
+   "type": "0x0947f3c8",
+   "source": "shared (GU em011_00, its file ID)"
+  },
+  {
+   "field": 45,
+   "file_id": -1
+  },
+  {
+   "field": 46,
+   "file_id": "0x11083",
+   "path": "enemy\\hagi\\hagi_s0_em011_01",
+   "type": "0x33a84e14",
+   "source": "converted (4U em035)"
+  },
+  {
+   "field": 47,
+   "file_id": "0x11084",
+   "path": "enemy\\hagi\\hagi_s1_em011_01",
+   "type": "0x33a84e14",
+   "source": "converted (4U em035)"
+  },
+  {
+   "field": 48,
+   "file_id": "0x11085",
+   "path": "enemy\\hagi\\hagi_s2_em011_01",
+   "type": "0x33a84e14",
+   "source": "converted (4U em035)"
+  },
+  {
+   "field": 49,
+   "file_id": "0x11086",
+   "path": "enemy\\hagi\\hagi_s3_em011_01",
+   "type": "0x33a84e14",
+   "source": "converted (4U em035)"
+  },
+  {
+   "field": 50,
+   "file_id": "0x11087",
+   "path": "enemy\\hagi\\hagi_s4_em011_01",
+   "type": "0x33a84e14",
+   "source": "converted (4U em035)"
+  }
+ ],
+ "shell01": "0x1108a",
+ "files": [
+  {
+   "file_id": "0x11080",
+   "path": "enemy\\em011\\em011_01\\mod\\em011_01",
+   "type": "0x58a15856",
+   "path_hash": "0x9ad0000f"
+  },
+  {
+   "file_id": "0x11081",
+   "path": "enemy\\em011\\em011_01\\mod\\em011_01",
+   "type": "0x7cd0e77e",
+   "path_hash": "0x9ad0000f"
+  },
+  {
+   "file_id": "0x11082",
+   "path": "enemy\\dt_tune\\em011_01_dttune",
+   "type": "0x48e8ac29",
+   "path_hash": "0x65b44f03"
+  },
+  {
+   "file_id": "0x11083",
+   "path": "enemy\\hagi\\hagi_s0_em011_01",
+   "type": "0x33a84e14",
+   "path_hash": "0xe282835a"
+  },
+  {
+   "file_id": "0x11084",
+   "path": "enemy\\hagi\\hagi_s1_em011_01",
+   "type": "0x33a84e14",
+   "path_hash": "0x0d40e864"
+  },
+  {
+   "file_id": "0x11085",
+   "path": "enemy\\hagi\\hagi_s2_em011_01",
+   "type": "0x33a84e14",
+   "path_hash": "0xe6775367"
+  },
+  {
+   "file_id": "0x11086",
+   "path": "enemy\\hagi\\hagi_s3_em011_01",
+   "type": "0x33a84e14",
+   "path_hash": "0x09b53859"
+  },
+  {
+   "file_id": "0x11087",
+   "path": "enemy\\hagi\\hagi_s4_em011_01",
+   "type": "0x33a84e14",
+   "path_hash": "0xeb692320"
+  },
+  {
+   "file_id": "0x11088",
+   "path": "effect\\pel\\em\\em011_01u",
+   "type": "0x5a525c16",
+   "path_hash": "0x81877fa8"
+  },
+  {
+   "file_id": "0x11089",
+   "path": "effect\\psl\\enemy\\em011\\em011_01\\mot\\em011_01_4",
+   "type": "0x254309c9",
+   "path_hash": "0xf3377dbf"
+  },
+  {
+   "file_id": "0x1108a",
+   "path": "shell\\em\\em011_01_shell01\\em011_01_01",
+   "type": "0x4aa69872",
+   "path_hash": "0xdc6c55d4"
+  },
+  {
+   "file_id": "0x1108b",
+   "path": "enemy\\cmd_tbl\\em011_01_cmdtbl",
+   "type": "0x3aabba02",
+   "path_hash": "0xe035da3a"
+  }
+ ],
+ "notes": [
+  "4U em035.arc: 77 files, own (vs em034): its model, albedo, normal map (RGB = Kirin's), 20 effect files (the code-posted em035_000 / 003..006 converted: effects()); AI table, motions, sound, attackdata / hitsize / bodydata / cambodydata / part rows = em034's",
+  "recolour: 2398 GU triangles matched to their 4U twin (corners within 2e-04), 79 to the nearest whole 4U triangle; 0 with twins on different UV places",
+  "recolour: em011_00_BM (512, 1024), 69.5 % of the texels inside a triangle, detail scale 4.0",
+  "model: GU em011_00 MOD / MRL / XFS / textures under em011_01 paths (GU's entry order), albedo ['em011_00_BM'] recoloured",
+  "dt_tune: GU em011_00 + 23 bytes of 4U em034 -> em035 differences (0x91..0x182); GU's own 3 retuned bytes kept",
+  "carves: 4U em035 G tables in hagi s4 (tools/hagi_em011_01.py)",
+  "effect area colour: Everwood soil median (158, 131, 94, 255) (12 areas)",
+  "0.6.8 / 0.6.9: aura texture em035_000_BM_NOMIP rows [125, 126, 127] x columns 0..64 alpha 255 -> 0 (entry 0, 0.6.8: the texels a flipped puff wraps to at its edge = the white streaks)",
+  "0.6.8 / 0.6.9: aura texture em035_000_BM_NOMIP rows [125, 126, 127] x columns 64..128 alpha 255 -> 0 (entry 1, 0.6.9: the texels a flipped puff wraps to at its edge = the white streaks)",
+  "  aura texture users (file, entry, EAN entry, rect): [('em035_000', 0, 0, (2, 0, 62, 64)), ('em035_000', 1, 0, (2, 0, 62, 64)), ('em035_002', 2, 1, (64, 0, 64, 64)), ('em035_002', 3, 1, (64, 0, 64, 64)), ('em035_003', 2, 1, (64, 0, 64, 64)), ('em035_003', 3, 1, (64, 0, 64, 64)), ('em035_004', 0, 1, (64, 0, 64, 64)), ('em035_005', 2, 1, (64, 0, 64, 64)), ('em035_201', 5, 1, (64, 0, 64, 64)), ('em035_202', 5, 1, (64, 0, 64, 64))]",
+  "0.7.2: the blue charge line off: em035_005 entry 1 element mask 0xffffffff -> 0 (its Polyline; 4U's unit)",
+  "0.6.6 / 0.7.2: GU Kirin lightning off on Oroshi: PEL u list 1 ids [200, 201, 230, 261, 262, 263, 264, 265, 350, 351, 352] element mask (GU [4294967295, 4294967295, 2, 1, 2, 2, 4294967295, 4294967295, 1, 1, 2]) -> 0 (sky bolt em011_00_000, horn flash em011_00_003)",
+  "PSL bank 4: GU em011_00_4 without its lightning slots (PEL u) anim 2: [350]; anim 3: [350]; anim 4: [350, 351, 352]; anim 9: [261, 262, 263, 264, 265]",
+  "effects: PEL u = GU em011_00u (list 1: 12, list 2: 7) + code records [3500, 3501, 3502, 3503, 3504, 3505, 3506, 3507, 3508, 3509, 3510, 3511] (list 2); 27 converted 4U files",
+  "  MEF id 1: group 6 file 3 has no 4U EFL -> no PEL record",
+  "  MEF id 2: group 6 file 20 has no 4U EFL -> no PEL record",
+  "  MEF id 3: group 6 file 3 has no 4U EFL -> no PEL record",
+  "  MEF id 5: group 6 file 9 has no 4U EFL -> no PEL record",
+  "  MEF id 6: group 6 file 5 has no 4U EFL -> no PEL record",
+  "  MEF id 7: group 6 file 3 has no 4U EFL -> no PEL record",
+  "  MEF id 9: group 6 file 20 has no 4U EFL -> no PEL record",
+  "  MEF id 10: group 6 file 2 has no 4U EFL -> no PEL record",
+  "  MEF id 11: group 6 file 2 has no 4U EFL -> no PEL record",
+  "  MEF id 13: group 6 file 2 has no 4U EFL -> no PEL record",
+  "  MEF id 14: group 6 file 3 has no 4U EFL -> no PEL record",
+  "  MEF id 15: group 6 file 3 has no 4U EFL -> no PEL record",
+  "  MEF id 16: group 6 file 5 has no 4U EFL -> no PEL record",
+  "  MEF id 17: group 6 file 9 has no 4U EFL -> no PEL record",
+  "  MEF id 18: group 6 file 6 has no 4U EFL -> no PEL record",
+  "  MEF id 19: group 34 file 10 has no 4U EFL -> no PEL record",
+  "  MEF id 20: group 34 file 10 has no 4U EFL -> no PEL record",
+  "  MEF id 21: group 6 file 3 has no 4U EFL -> no PEL record",
+  "  MEF id 22: group 6 file 3 has no 4U EFL -> no PEL record",
+  "  MEF id 23: group 34 file 200 has no 4U EFL -> no PEL record",
+  "  MEF id 24: group 34 file 200 has no 4U EFL -> no PEL record",
+  "  MEF id 1000: group 13 file 0 has no 4U EFL -> no PEL record",
+  "  MEF id 1001: group 13 file 1 has no 4U EFL -> no PEL record",
+  "  MEF id 1002: group 8 file 0 has no 4U EFL -> no PEL record",
+  "  MEF id 1003: group 8 file 2 has no 4U EFL -> no PEL record",
+  "  MEF id 1004: group 0 file 1 has no 4U EFL -> no PEL record",
+  "  MEF id 1005: group 8 file 4 has no 4U EFL -> no PEL record",
+  "  MEF id 1006: group 8 file 10 has no 4U EFL -> no PEL record",
+  "  EFL effect\\efl\\em\\em035\\em035_000: 2 entries, 1440 B -> 1440 B",
+  "  EFL effect\\efl\\em\\em035\\em035_001: 6 entries, 4048 B -> 4048 B",
+  "  EFL effect\\efl\\em\\em035\\em035_002: 6 entries, 5200 B -> 5200 B",
+  "  EFL effect\\efl\\em\\em035\\em035_003: 8 entries, 6960 B -> 6960 B",
+  "  EFL effect\\efl\\em\\em035\\em035_004: 3 entries, 2240 B -> 2240 B",
+  "  EFL effect\\efl\\em\\em035\\em035_005: 4 entries, 3424 B -> 3424 B",
+  "  EFL effect\\efl\\em\\em035\\em035_006: 10 entries, 7968 B -> 7968 B",
+  "  EFL effect\\efl\\em\\em035\\em035_011: 5 entries, 3808 B -> 3808 B",
+  "  EFL effect\\efl\\em\\em035\\em035_200: 8 entries, 6080 B -> 6080 B",
+  "  EFL effect\\efl\\em\\em035\\em035_201: 6 entries, 4416 B -> 4416 B",
+  "  EFL effect\\efl\\em\\em035\\em035_202: 7 entries, 5232 B -> 5232 B",
+  "  MODEL effect\\base\\em\\em035\\ef_em035: 7 materials",
+  "  MODEL effect\\base\\qe\\qe001\\qe001_000: 2 materials",
+  "  PEL effect\\pel\\em\\em011_01u: 0 records (list 1) + 7 GU records (list 2) + 12 code records [3500, 3501, 3502, 3503, 3504, 3505, 3506, 3507, 3508, 3509, 3510, 3511]; PSL x0 from LMT event group 2",
+  "g20 s0 (arrival): 4U's arrival g20 s0 in GU's language (tools/ai4u.py arrival_g20, Nachtrag 6): head `88 a0 00 00 a1 00`, calls kept none, others written out, `88` -> `88`, own points [1, 8] as n | 0x80 (OP4U), dropped none, 29 bytes",
+  "AI table: GU em011_00_cmdtbl reduced to variant 1, 4U Oroshi's g0 s22 (`0b 01 01`: 4U weights, `14 30` ice combo 7/31 7/29), g0 s14 / s18 (`14 35` hop series), g1 s45 (`6a CASE 6`: 7/62 80 % / 7/29 20 %, quest rank 6), g1 s73 (GU's `6e CASE 0x51 -> 14 19` out) and on the Everwood (stage case 250) g0 s1 = 4U's g1 s71 calm walk (2/9, 2/0, 1/0 / 1/3 / 1/4 / 1/5; GU's patrol when weakened or in area 2) back; actions no longer reached: [(2, 32), (2, 33), (2, 35), (7, 17), (7, 18)] (asserted: none of [(2, 32), (2, 33), (2, 35), (7, 17), (7, 18)]); 4U actions not reached: none",
+  "kept effect\\pel\\em\\em011_00u although replaced: named by ['shell\\\\em\\\\em011_00_shell01\\\\em011_00_01']",
+  "shared from em011_00: 529 files kept, 14 dropped (replaced or its model)",
+  "shells: 4U constants of uShell003 108 / uShell039 / uShell054 / 7/57 / the burst sounds checked",
+  "  HDS 0 ice burst (uShell003 108): window 0+50 power 80 element 0x81 -> HTS 0: volume 90 bone 255 r280",
+  "  HDS 1 strike, first hit (uShell039 record 0): window 20+8 power 50 element 0x81 -> HTS 1: volume 1 bone 255 r160",
+  "  HDS 2 strike, second hit below rank 4 (uShell039 record 1): window 28+99 power 30 element 0x81 -> HTS 2: volume 0 bone 255 r200",
+  "  HDS 3 strike, second hit rank 4 and up (uShell039 record 2): window 28+99 power 30 element 0x81 -> HTS 3: volume 0 bone 255 r200",
+  "shell family shell\\em\\em011_01_shell01\\em011_01_01: 23 files from GU shell\\em\\em011_00_shell01\\em011_00_01 (row 126, PEL effect\\pel\\em\\em011_01u); HDS / HTS: 4 entries"
+ ]
+}

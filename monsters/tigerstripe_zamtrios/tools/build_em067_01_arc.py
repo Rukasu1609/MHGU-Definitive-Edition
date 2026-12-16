@@ -432,7 +432,69 @@ def cmdtbl(d4, gu, notes):
     notes.append('cmdtbl: 4U em092; GU em067_00 versions of %s (shared with em022, adapted by GU); appended %s; em092 '
                  'own %s' % (['g%d s%d' % a for a in adapted], ['g%d s%d' % a for a in added],
                              ['g%d s%d' % a for a in own]))
+    assert (0, 1) in adapted, 'his g0 s1 is no longer GU\'s'
+    ts[0][1] = g0s1_4u(emc.parse(emc.to_gu(d4))[1][0][1], ts[1], notes)
+    arrival_check(emc.parse(emc.to_gu(d4))[1], ts, notes)
     return emc.build(ts)
+
+
+# Nachtrag 6 (2026-12-16): his arrival. 4U em092 g20 s0 (stage 17 / 18 alike, C): `88`, tired `7e 00` -> condition
+# 0x0c case 0 -> 13/9, else g1 s102; not tired -> g1 s102 (s102: posture `6f 01` case 2 -> 6/3 7/13, case 3 -> 7/13,
+# else 0/255). GU's own table splits the same pieces into his area kinds (Capcom's conversion, C for the scripts): kind 5
+# = s186 `14 66` (s102, the surfacing of the dived move), kind 17 = s187 `00 0d 09` (13/9, op 0xa1's state 130), and
+# g20 s0 `88 a0 00 00 a1 00`; s102 is 4U's byte for byte. So his table keeps GU's g20 s0: 4U's whole body in g20 would
+# play s102 / 13/9 a second time after GU's kinds (S: the kind runs at the arrival before g20). Asserted below, with
+# every 4U action of his maps reached (Oroshi Kirin's rule). Not reached, none an arrival action, all OPEN (C): group
+# 16 (4U 0x946074 starts it, GU's think never does: Black Gravios' check), and 2/32 of 4U's leave script g1 s140 (`1d
+# 00 00 07` facing within 7 << 8 -> 2/29, else 2/32, called by s141 from 4U's area-move selector g0 s10, which GU
+# replaced by its engine ops `94 / 95`: GU's area kinds 180.. walk him out instead)
+# Group 16 BUILT in the core (Nachtrag 9): module/frenzy.c frenzy_think asks 4U's 0x94b848 (with his class's able test
+# = GU's Zamtrios slot 286 0xf6a228, 4U uEm022 0x75d108) at GU's think choice 0x82a9c; the next pick becomes the core's
+# frenzy start (1, ACT_START) = g16 s0's actions (s_em022_first / _later)
+GAP_4U = {(1, 69): 'BUILT (core): 4U g16 s0, first frenzy start (frenzy.c frenzy_think + ACT_START, s_em022_first)',
+          (1, 77): 'BUILT (core): 4U g16 s0, later frenzy start (the same, s_em022_later)',
+          (2, 32): 'OPEN: 4U leave script g1 s140 (facing test `1d 00 00 07` -> 2/29 else 2/32), from 4U g0 s10 / '
+                   'g1 s141, which GU replaced by its area engine (`94 00 00 95 00 00`, his kinds 180..)'}
+
+
+# Nachtrag 14 (2026-12-16, the user: "steht am Anfang AFK"; C unless marked): his g0 s1 (the think's default) was GU
+# em067_00's `6f 04: CASE 0 -> 4e / 96 / 97 (GU's engine patrol), ELSE random point + 2/5 2/4`. On the Dunes his
+# area_patrol has no route (GU Zamtrios has none there), so the patrol ended every think with nothing: he stood (0/0)
+# until he saw a hunter (log 2026-12-16 00:25:00..00:25:32). 4U em092 g0 s1 (stage 17 / 18, C): `14 8f` (g1 s143:
+# 1/34 / 1/35 by `6f 05`), `6f 04: CASE 1 -> 0/255, ELSE -> 2a (stage 4 only: its patrol) ELSE 14 96` = g1 s150, his
+# idle round (a near point, 2/29 2/27, then 0/255 or 1/18). Built: 4U's script (tools/ai4u.patrol_4u: the stage-4 case
+# dropped, not his map). One bridge (S): when weakened (op 0x35, GU 0x87898 = 4U's test) the `14 96` arm runs GU's
+# engine patrol first, because GU starts his sleep at the sleep spot inside op 0x96 (module/spots4u.c, move type 129);
+# 4U walks the same round there.
+def g0s1_4u(s4, g1, notes):
+    import ai4u, routes4u
+    lens = routes4u.lens()
+    s = emc.em_only(s4, 92, lens)
+    b = ai4u.patrol_4u(s, lens, {17: 5, 18: 5}, notes, g1, what='g0 s1 (4U, Nachtrag 14)')
+    hx = ai4u.hexes(b, lens)
+    assert hx == ['148f', '6f0004', '6f0101', '0000ff', '6f02', '2a00', '2a02', '1496', '2aff', '6fff', 'ff'], hx
+    gp = ''.join(ai4u.PATROL_GU)
+    b = bytes.fromhex(''.join(hx[:7] + ['3500', gp, '3502', '1496', '35ff'] + hx[8:]))
+    notes.append('AI table (Nachtrag 14): g0 s1 = 4U em092\'s (stage 17 / 18: g1 s150 his idle round; GU\'s patrol first '
+                 'only when weakened, for GU\'s sleep start)')
+    return b
+
+
+def arrival_check(u4, ts, notes):
+    import ai4u, routes4u
+    lens = routes4u.lens()                 # GU's op lengths (main 0x1732c8c)
+    u92 = [[emc.em_only(s, 92, lens) for s in grp] for grp in u4]
+    for st in (17, 18):
+        v = ai4u.stage_view(u92, st, lens)
+        assert ai4u.hexes(v[20][0], lens) == ['88', '7e0000', '6f000c', '6f0100', '000d09', '6f02', '1466', '6fff',
+                                              '7e02', '1466', '7eff', 'ff'], ('4U g20 s0 changed', st)
+    assert ts[1][102] == u92[1][102] and ai4u.hexes(ts[1][102], lens) == [
+        '6f0001', '6f0102', '000603', '00070d', '6f0103', '00070d', '6f02', '0000ff', '6fff', 'ff'], 's102 changed'
+    assert ai4u.hexes(ts[1][186], lens) == ['1466', 'ff'] and ai4u.hexes(ts[1][187], lens) == ['000d09', 'ff']
+    assert ai4u.hexes(ts[20][0], lens) == ['88', 'a00000', 'a100', 'ff'], 'g20 s0 is no longer GU\'s'
+    ai4u.check_reach(u92, ts, lens, [(17, 5), (18, 5)], ai4u.aat_kinds('em067_00'), GAP_4U, notes,
+                     label='Tigerstripe Zamtrios')
+    notes.append('arrival: 4U g20 s0 = GU\'s kinds 5 (s186 -> s102) and 17 (s187 = 13/9) + GU\'s g20 s0 (asserted)')
 
 
 # GU leaves an area with Zamtrios' dive (6/1 0x415 submerge, 6/3 0x416 travel, 6/2 0x417 emerge: shared code, no
@@ -458,11 +520,15 @@ def motion_bank(S, b, notes):
 # Area changes: the five per-monster area files (manifest fields 40 area_link, 41 area_eat, 42 map_info, 43
 # area_select, 44 area_patrol) are keyed by map (XFS records mMapNo; map_info = 86-byte blocks per map). GU Zamtrios'
 # cover map 14 only (its other stages are single-area arenas), so on the Dunes (map 5) Tigerstripe had no next area
-# and never left. 4U keeps no area data in the monster arcs (em022 / em092 have none), so ours are GU Diablos'
-# (em007_00: a large ground monster of the Dunes, map 5 areas 1-5, 7, 10 incl. the spawn area 4; no patrol data,
-# as every GU Dunes route of it).
+# and never left. The files are GU Diablos' (em007_00: a large ground monster of the Dunes, map 5 areas 1-5, 7, 10 incl.
+# the spawn area 4; no patrol data, as every GU Dunes route of it) with their map-5 records from 4U em092's own
+# stage-17 data (2026-12-06, the user's rule: every area change as in 4U; until then Diablos' map-5 records, a wrong
+# species: tools/routes_native.py): areas 1 / 3 / 4 / 5 / 7 / 10 and 4U's hops, stay timers and routing; sleep 3 /
+# eat 4 = 4U uEm022 vtable slot 66 0x75a800 on stage 17 (C, the area-move audit). Its 5 -> 7 has no exit / surface
+# point of its group on GU's map; 4U's own exit / entry points (its data file's AR4U, module/area4u.c) carry it.
 AREA_DONOR = ('/nativeNX/arc/enemy/em007_00.arc', 'em007_00')
 AREA_FIELDS = {40: 'area_link', 41: 'area_eat', 42: 'map_info', 43: 'area_select', 44: 'area_patrol'}
+NATIVE_MAPS = [(17, [3], [4])]                  # [(4U stage, sleep, eat)] (routes_native)
 
 
 def area_files(rom, gtype, notes):
@@ -473,9 +539,12 @@ def area_files(rom, gtype, notes):
         src = [(p, t, d) for p, t, d in g if p == 'enemy\\%s\\%s' % (kind, AREA_DONOR[1])]
         assert len(src) == 1 and src[0][1] == gtype[k], (k, kind)
         out[k] = ('enemy\\%s\\em067_01' % kind, src[0][1], src[0][2])
-    notes.append('area data (fields 40-44): GU %s (map 5 / 22 routes; GU em067_00 covers map 14 only)' %
+    notes.append('area data (fields 40-44): GU %s\'s files (GU em067_00 covers map 14 only), map 5 from 4U em092' %
                  AREA_DONOR[1])
-    return out
+    import routes_native, routes4u
+    area, _ = routes_native.area_files(rom, 92, routes4u.emc_of('em092'), {AREA_FIELDS[k]: v[2] for k, v in out.items()},
+                                       NATIVE_MAPS, 'em067_00', notes)
+    return {k: (p, t, area[AREA_FIELDS[k]]) for k, (p, t, d) in out.items()}
 
 
 def attackdata(gu, notes):
@@ -601,7 +670,7 @@ def main():
         assert fid <= FILE_ID_LAST, 'file IDs past the allocations.toml range: widen file_ids'
         new_files.append((fid,) + own[k])
         manifest[k] = fid
-        src_of[k] = 'GU %s (area data)' % AREA_DONOR[1] if k in AREA_FIELDS else 'converted (4U em092)'
+        src_of[k] = 'GU %s + 4U em092 map 5 (area data)' % AREA_DONOR[1] if k in AREA_FIELDS else 'converted (4U em092)'
     for k in range(51):
         if k not in own and manifest[k] != -1: src_of[k] = 'shared (GU em067_00, its file ID)'
 

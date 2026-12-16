@@ -24,7 +24,11 @@ tools/wsnd4u2gu.py; a 4U arc holding another weapon's set uses GU's arc of that 
 first weapon has no 4U create recipe: it is forged from its own 4U upgrade recipe's materials, the parent left out),
 links={4U ID: [(4U child, GU weapon ID)]} (4U children in another package, gu_weapon_id: derive slots with the
 line's own next weapon in 4U's child order), upgrade_4u=True (the first weapon's 4U parent is another package's that
-links it: its level-1 process record holds its 4U upgrade recipe, the create record stays)).
+links it: its level-1 process record holds its 4U upgrade recipe, the create record stays),
+create_too=(4U IDs of later weapons of the line that have a 4U create recipe of their own: each gets a create row
+from it as well, after the line's first one, with scraps as a create record; opt-in (Great Jaggi, 2026-12-15), for a
+package not shipped yet (a shipped one takes such rows through forge_rows): allocations.toml weapon_lines then counts
+the class's create rows, the line's first plus these)).
 forge_rows: create rows of an entry of its own (a shared entry's [shared.append.weapon_create]) for ported weapons
 that 4U also forges outright, deep in a line another package ships (its create rows can take no row in between).
 
@@ -75,7 +79,7 @@ Rules (notes section 8; port choices made for Gogmazios, kept for every monster)
     create weapon, no provision.
   - Scraps (GU's rule, notes/gear-weapons.md "Scraps"): a create record and a level-1 record with upgrade materials
     give SCRAP_NUM of the weapon's monster's family at the tier of its GU rarity, 4..7 "+", 8..10 "H" (the plain
-    tier, 1..3, no port needs): scrap_family; a variant's (SCRAP_VARIANT) where the recipe holds its material.
+    tier "-", 1..3: only Great Jaggi's and Dah'ren Mohran's low gear needs it): scrap_family; a variant's (SCRAP_VARIANT) where the recipe holds its material.
   - Bowguns: ammo in section 2's slot order (n -> count n enabled, (n) -> count n disabled), from the 4U record
     (ammo_4u). 4U's loadable Slicing / Demon / Armor / WyvernFire / Blast (no GU ammo slot) = GU internal ammo
     (mUniqueShell), clip = the 4U count, quest supply = the 4U item's carry limit. Crouching fire (HBG mDownShot) =
@@ -244,7 +248,11 @@ def link_ids(res, links):
 
 # Scrap families GU or a port's own materials hold (by English name); every other one is the palico package's
 SCRAP_FAMILY = {'dalamadur': {'+': 'Dalamadur Scrap+'},            # 4U's, the Dalamadur package appends it
-                'g_crimson_fatalis': {'H': 'Heavy C.Fatalis Scrap'}}  # GU's Crimson Fatalis family
+                'g_crimson_fatalis': {'H': 'Heavy C.Fatalis Scrap'},  # GU's Crimson Fatalis family
+                # 4U's two (949 / 1711), the Dah'ren Mohran package appends them; its Heavy one is the palico's
+                'dahren_mohran': {'-': "Dah'ren Mohran Scrap", '+': "Dah'renMohran Scrap+"},
+                # GU's own Great Jaggi family (2180..2182): 4U's Great Jaggi is GU's species
+                'great_jaggi': {'-': 'Great Jaggi Scrap', '+': 'Great Jaggi Scrap+', 'H': 'Hvy Great Jaggi Scrap'}}
 SCRAP_NUM = 2                                    # GU: 2 of one scrap (4401 records; 1 + 1 of two: 116)
 # A variant within an entry's lines: a recipe holding its material (English name prefix) gives its family, as GU gives
 # a variant its own (Dreadking apart from Rathalos; the maintainer's decision, 2026-12-14)
@@ -259,9 +267,9 @@ def scrap_family(name):
 
 def scrap_id(fam, rare, item):
     """GU item ID of the scrap of family fam (scrap_family) a weapon of GU rarity rare (1-based) gives (item: English
-    name -> ID)"""
-    tier = 'H' if rare >= 8 else '+'
-    if rare < 4 or tier not in fam:
+    name -> ID); the plain tier '-' (GU rarity 1..3) only where the family has one (GU's Great Jaggi, 4U's Dah'ren)"""
+    tier = 'H' if rare >= 8 else '+' if rare >= 4 else '-'
+    if tier not in fam:
         sys.exit('no %s scrap for GU rarity %d in family %s' % (tier, rare, fam))
     return item(fam[tier]) if isinstance(fam[tier], str) else fam[tier]
 
@@ -610,7 +618,9 @@ def build(spec, exact=None):
         wkey = 'w%02d' % nn
         own = done.get(nn, 0)                                      # this monster's earlier weapons of the class
         own_lines = done_lines.get(nn, 0)
-        done[nn], done_lines[nn] = own + len(ids4u), own_lines + 1
+        too = tuple(cs.get('create_too', ()))                      # later weapons with their own create row
+        assert set(too) <= set(ids4u[1:]), (nn, too)
+        done[nn], done_lines[nn] = own + len(ids4u), own_lines + 1 + len(too)
         off = alloc.offset(name, 'weapons', wkey) + own            # rows of the earlier monsters' and lines' weapons
         lines = sum(weapon_lines(m, wkey) for m in prior) + own_lines   # one create row per line
         w4 = [weapon_4u(exe, nn, ptab, i) for i in ids4u]
@@ -803,6 +813,16 @@ def build(spec, exact=None):
         cn = table(cd, CREATE)[0]
         pn, prc = table(pd, PROCESS)
         c = create_record(ids[0], rec4[0], gu_item, gear_scrap(name, w4[0]['rare'], rec4[0], gu_item))
+        crows = [CREATE.enc(c)]
+        for i4 in too:                                   # create_too: the 4U create recipe of a later weapon
+            hit = [a for a in range(CREATE_4U[0], CREATE_4U[1], 24)
+                   if struct.unpack_from('<HH', exe, a + 4 - EXE_BASE) == (ctype, i4)]
+            assert len(hit) == 1, (ctype, i4, hit)
+            v = struct.unpack_from('<8H', exe, hit[0] + 8 - EXE_BASE)
+            cr = [(t4['eng']['itemName'][it], n_) for it, n_ in zip(v[0::2], v[1::2]) if it]
+            k2 = ids4u.index(i4)
+            crows.append(CREATE.enc(create_record(ids[k2], cr, gu_item, gear_scrap(name, w4[k2]['rare'], cr, gu_item))))
+            log.append('%s %d %s: its own 4U create recipe too %s' % (short, ids[k2], t4['eng'][txt + 'Name'][i4], cr))
         ptpl = [p for p in prc if p['mNo'] == sid and p['mLv'] == 1]
         assert len(ptpl) == 1
         up0 = []
@@ -821,7 +841,7 @@ def build(spec, exact=None):
             if mats:                                     # GU: no scraps on a level-1 record without materials
                 p['mPiece[0]'], p['mPieceNum[0]'] = gear_scrap(name, w4[k]['rare'], mats, gu_item), SCRAP_NUM
             pout.append(PROCESS.enc(p))
-        tables.append(('table\\weaponCreateW%02d' % nn, None, CREATE.size, cn + lines, [CREATE.enc(c)]))
+        tables.append(('table\\weaponCreateW%02d' % nn, None, CREATE.size, cn + lines, crows))
         tables.append(('table\\weaponProcessW%02d' % nn, None, PROCESS.size, pn + off, pout))
     if misses:
         sys.exit('item names not in GU itemData_eng: %s' % ', '.join(sorted(set(misses))))

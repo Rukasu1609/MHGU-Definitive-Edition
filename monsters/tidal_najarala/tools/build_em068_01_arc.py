@@ -292,7 +292,62 @@ def cmdtbl(d4, gu, img, notes):
                  'own bodies: GU\'s variant-1 body equal in %s, different in %s; GU scripts calling her differing scripts: %s' % (
                      sorted(EMC_GU), list(EMC_GU_GROUPS), ['g%d s%d..s%d' % (gi, len(u4[gi]), len(g[gi]) - 1) for gi in range(21) if len(g[gi]) > len(u4[gi])],
                      same, own, loose))
+    # Nachtrag 6 (2026-12-16, C): her g20 s0 = 4U's arrival (stage 4: `88`, g1 s47: unalerted `24` -> tired `7e 00` ->
+    # 13/0, else tired-at-0x0a `41 0a` -> `7e 00` -> 13/0), after GU's walk-in ops `a0 00 00 a1 00` (tools/ai4u.py
+    # arrival_g20); GU's (variant 1) was `88 a0 00 00 a1 00` alone (asserted)
+    import ai4u
+    assert ai4u.hexes(out[20][0], lens) == ['88', 'a00000', 'a100', 'ff'], ai4u.hexes(out[20][0], lens)
+    u93 = [[emc.em_only(s, 93, lens) for s in grp] for grp in u4]
+    out[20][0] = ai4u.arrival_g20(u93, lens, STAGE_CASE, notes, 'g20 s0 (arrival)', ours=out)
+    ai4u.check_own_points(out[20][0], lens, 'em093', [(4, 14)], 'Tidal Najarala arrival', notes,
+                          entry='tidal_najarala')
+    out[1].append(walk_kind1(u93, out, lens, notes))
+    KIND1['script'] = len(out[1]) - 1
+    ai4u.check_reach(u93, out, lens, [(4, 14)], sorted(set(ai4u.aat_kinds('em068_00')) | {KIND1['script']}), GAP_4U,
+                     notes, label='Tidal Najarala')
     return emc.build(out, ver)
+
+
+# PR 89 Nachtrag 10 (2026-12-16, C): her walk out of an area as in 4U. 4U g0 s0 `54 IF` (a move to an area runs) ->
+# `14 10` = g1 s16 every pass: `14 21` (s33: burrowed -> 6/1), per stage / area case her own exit point `01 00 05 08 n`
+# and `14 29` (s41 = `14 00` (2/45 + s35: 2/46 by `6f 00`) and 2/5, her walk), then `14 30` (s48: 4U's leave `06 ff`).
+# GU cut `14 10` from her g0 s0 (its engine moves her) and walks with area kind 1 = GU's g1 s84 (2/2, low HP 2/4 by
+# `9c`): GU's walk action, not hers. The exit points are 4U's already (section AR4U, module/area4u.c); kind 1 becomes
+# 4U's walk: `14 21 14 29` (s16 without its targets, which area4u.c gives, and without s48, GU's leave = its kinds).
+# Section AATO kind 1 (module/area_kinds.c); her other kinds stay GU's (KIND1 below).
+KIND1 = {}
+
+
+def walk_kind1(u93, out, lens, notes):
+    """her kind-1 script: 4U's walk of g1 s16 (above), asserted against 4U's s16 / s41 and our s41 / s0"""
+    import ai4u
+    h = ai4u.hexes(u93[1][16], lens)
+    assert h[0] == '1421' and h[-2:] == ['1430', 'ff'], h
+    pts = [i for i, t in enumerate(h) if t.startswith('0100050' + '8')]
+    assert pts and all(h[i + 1] == '1429' for i in pts), '4U s16: a target without s41 after it'
+    assert ai4u.hexes(out[1][41], lens) == ai4u.hexes(u93[1][41], lens) == ['1400', '000205', 'ff']
+    assert ai4u.hexes(out[1][33], lens) == ai4u.hexes(u93[1][33], lens)
+    assert ai4u.hexes(out[1][0], lens) == ai4u.hexes(u93[1][0], lens)
+    s = bytes.fromhex('1421' '1429' 'ff')
+    notes.append('area kind 1 (her walk out, Nachtrag 10): g1 s%d `14 21 14 29` = 4U g1 s16\'s pass (s33, s41: 2/45 '
+                 '2/46 2/5) after its %d exit targets (module/area4u.c gives them), GU\'s s84 (2/2 / 2/4) no more' % (
+                     len(out[1]), len(pts)))
+    return s
+
+
+# her 4U actions not reached here (Nachtrag 6; the check asserts the list), none an arrival action, all OPEN (C):
+# 4U's think starts group 16 at 0x946074 (when 0x94b848 holds) and group 21 at 0x9460b8 (when 0x94ca24 holds), GU's
+# never does (Black Gravios' check: GU writes 0, 1, 2 or 18 to the think group); 2/5 is 4U g1 s41, called by 4U's
+# g1 s16, which this table takes from GU (EMC_GU, GU's s16 does not call it).
+# Nachtrag 9: both groups are started by the core where 4U starts them (module/frenzy.c frenzy_think: 4U's tests
+# 0x94b848 / 0x94ca24 at GU's think choice 0x82a9c, her class's able test = GU's Najarala slot 286 0xf8b144 = 4U uEm023
+# 0x76c188), for a monster with a frenzy / Apex state. Her own quests give her none, as 4U's do (C: the boss spawn's
+# state byte +0xF of 4U m10822 (quest 11368) is 0; quest 11453's Apex boss is the Apex package's Apex Tidal 0x344, whose
+# Apex action = 4U g21 s0 is the core's (1, ACT_APEX), s_apx_najarala), so in her quests neither group runs, in 4U either
+GAP_4U = {(1, 23): 'not in her quests, as in 4U (spawn state 0); the core starts g16 s0 for a frenzy state (frenzy_think)',
+          (1, 24): 'not in her quests, as in 4U; g21 s0 = the core\'s Apex action of Apex Tidal 0x344 (frenzy_think)',
+          (1, 27): 'the same (g21 s0)',
+          }   # (2, 5): built in Nachtrag 10 (her area kind 1 = 4U s16's walk, walk_kind1)
 
 
 # ---- shells (notes/plan.md "Shells"). GU's uShellEm068_sp_36 (id 0x126) = 4U uShell015, data-driven: per kind a ShellInfo in the family's def (ef / snd / hit / sh
@@ -945,6 +1000,8 @@ def main():
     for fid, p, t in new_files:
         sec.u32(phash(p), t)
     print('wrote', portdata.write_section(NAME, sec))
+    import ai4u
+    print('wrote', portdata.write_section(NAME, ai4u.aato_section(ALLOC['em_id'], {1: KIND1['script']})))
     print('arc: %d entries, %.1f MB -> %s' % (len(ents), len(arc) / 1e6, OUT_ARC))
     print('own file IDs 0x%x..0x%x (%d)' % (FILE_ID_BASE, FILE_ID_BASE + len(new_files) - 1, len(new_files)))
     for n in notes: print(' ', n)

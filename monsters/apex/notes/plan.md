@@ -193,8 +193,15 @@ the arc only once the quest is known (a GU parent's arc is in GU quests too).
 Each Apex boss spawns as the Apex (em_create log 0x3NN); its state (9 / 22: the Apex at spawn / after the countdown);
 the hunt / subquest clears on it; 1065's guests (Seregios, the Deviljho intruder); 11386's waves and its hunt-all
 clear; 11138 / 11430 with and without apex (log line "intruder slot 3 (4d) out" without); the Battlequarters quests
-(start area 0; area moves of GU classes on the alias, with no map-26 area data in their arcs, behaviour unknown;
-Gogmazios' stage code on m28); Apex Zinogre on Heaven's Mount (area data from frenzy_arc).
+(start area 0; Gogmazios' stage code on m28). Area moves there: none, a DEVIATION the user chose (2026-12-06, "die
+map fassen wir nicht an"): 4U moves Apex Tigrex / Seregios / Rajang between its areas 2 and 3 on m19, but the alias
+has 4U's areas 0, 1 and 3 only (maps/battlequarters), so 4U area 2 and its moves would need a map rebuild; their arcs
+carry no map-26 area data, and a GU class without a map's area data never starts a move (C, the 11396 Tigrex log),
+so they stay in the area they start in; Apex Zinogre on Heaven's Mount (area data from frenzy_arc).
+2026-12-13: with the build switch BQ_AREA3 the map has 4U area 2 (alias area 3) and the three Apexes' 4U moves
+between it and the arena are built in the MAP package (its data file and map_com arc; this package is unchanged):
+maps/battlequarters/notes/README.md "The monsters' moves 2 <-> 3". Built, not played; without the switch as above.
+2026-12-15: the switch is gone, the fourth area and these moves are always built (the user's choice).
 
 ## Rewards (tools/items_apex.py; static checks only)
 - Items: 4U 1646 Zenith Wyvern Gem / 1647 Zenith Wyvern Gem L -> GU 3079 / 3080 (placed after the frenzy package's
@@ -223,3 +230,20 @@ Gogmazios' stage code on m28); Apex Zinogre on Heaven's Mount (area data from fr
 The Lv2 look and the Apex effects 4027 / 4028 / 4030 (visual); the alias (each class runs its parent's code: Diablos,
 Gravios, Tidal first); the grafted AI (an Apex picks its Apex attacks only while Apex); HP; that GU's own monster of
 the same species beside an Apex still looks and acts as GU's (own paths).
+
+## Nachtrag 5 (0.0.11, 2026-12-16, not played)
+- Apex Diablos: Dunes routing with the class constants (tools/routes4u.py class_const / resolve, C).
+- Apex Zinogre: weakened on Heaven's Mount from 5 -> 6 (AR4R, tools/leave4u.py dests; C for the script, S that the
+  weakened move runs the selector).
+- Apex Seregios: Everwood sleep spot from the stage-13 run (tools/spots4u.py spots13: area 2, piece 12 route 3, own
+  point 5, S for the yaw); no 4U eating walk on stage 13 (C, every category searched): GU's spot, named.
+
+## Nachtrag 6 (0.0.12, 2026-12-16, not played)
+- Arrival (build_apex_arc.py arrival, APEX_ARRIVAL): Apex Zinogre / Gravios / Deviljho g20 s0 = GU's walk-in ops
+  then 4U's g20 body (own points from section OP4U for Zinogre and Gravios; Deviljho's stage 3 and the Arena name
+  none). Apex Seregios: section AATO kind 8 = 4U's arrival (own point 1). Apex Diablos (kind 5 6/45 7/15) and Apex
+  Tigrex (kind 8 s155, kind 17 s157) already carry 4U's arrival in Capcom's conversion: asserted (C for the scripts,
+  S that the triggers are the same).
+- OPEN: Apex Deviljho's stage-3 arrival from area 4 into 3 runs 4U's route walk `06 03 00` (handler 0x9411a8:
+  setTarget kind 8, then per route step the group-2 script the step names, C); GU has no such op (no-op 0x8470c), so
+  it stays a no-op there until an op-06 emulation is built.

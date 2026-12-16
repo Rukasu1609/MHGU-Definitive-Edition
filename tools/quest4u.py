@@ -181,22 +181,53 @@ def _rem_group(q, row, off, gu_item):
 SUPP_QD = bytes([0, 0, 0, 0, 0, 0, 4, 4])
 SUPP_QD_1 = bytes([1, 1, 0, 0, 0, 0, 4, 4])
 SUPP_GU_NAME = {'Power Coating': 'Power Coating Lv1',      # GU splits coatings into Lv1 / Lv2; GU's own boxes use Lv1
-                'Water S': 'Water S Lv1'}                  # 4U's one Water S level (Black Gravios m10923): GU's Lv1
+                'Water S': 'Water S Lv1',                  # 4U's one Water S level (Black Gravios m10923): GU's Lv1
+                'Freeze S': 'Freeze S Lv1',                # 4U's one level of the element shots: GU names them Lv1
+                'Thunder S': 'Thunder S Lv1',              # (audit-supply-boxes 2026-12-14: they were left out as
+                'Flaming S': 'Flaming S Lv1',              # "no GU item" only because of the name)
+                'Dragon S': 'Dragon S Lv1'}
+# 4U items GU lacks, given as the GU item that does the same job (logged as a substitute; the package notes say so):
+# the Ballista Binder (4U fortress boxes, Dah'ren Mohran) -> GU's One-shot Binder, which GU itself puts in its
+# fortress / tower boxes (S). Not here, left out with a log line: the Torch (GU has no torch and no dark areas).
+SUPP_GU_SUB = {'Ballista Binder': 'One-shot Binder'}
+# 4U trigger records (C, audit-supply-boxes.md 1: box setup 0x6ab2f8, fill 0x6a1f7c): two 8-byte records at quest
+# header +0x0C / +0x14, {u8 kind, s8 type, u16 em, u16 count, u16 0}; type 0 = none. 4U type -> GU (label, type):
+# 1 time with a roll -> (1, 1); 2 N kills of em -> (2, 2) with GU's em id and the count; 3 subquest cleared -> (4, 4)
+# from slot 32 (GU's type 4 needs a subquest, C); 4 minute 2 certain (tours) -> (5, 5) (C in GU code, never used by a
+# GU quest: needs an in-game test). A list kind no record names is never delivered in 4U (C): left out, logged.
+SUPP_REC = (0x0C, 0x14)
+SUPP_GU_OF = {1: (1, 1), 2: (2, 2), 3: (4, 4), 4: (5, 5)}
 
 
-def supp_4u(q, names4u, gu_ids, log=print):
-    """4U quest -> (GU supp bytes, questData +0x58..+0x5f for its delivery groups or None: none). names4u = 4U item
-    names (items4u.text_4u), gu_ids = {GU name: [ids]} (the first id wins: e.g. Normal S Lv2 0x65 as GU's boxes, not
-    0x85). A 4U item GU lacks (4U Torch) is left out."""
+def supp_records(q):
+    """[(kind, type, em, count)] of the 4U quest's delivery records (type != 0)"""
+    out = []
+    for o in SUPP_REC:
+        kind, typ, em, n, z = struct.unpack_from('<BbHHH', q, o)
+        if typ: out.append((kind, typ, em, n))
+    return out
+
+
+def supp_needs_subquest(groups):
+    """True when the questData +0x58 groups hold a GU type-4 (subquest cleared) delivery"""
+    return bool(groups) and any(groups[o + 1] == 4 for o in (0, 6))
+
+
+def supp_4u(q, names4u, gu_ids, log=print, em_ids=None, full=False):
+    """4U quest -> (GU supp bytes, questData +0x58.. for its delivery groups or None: none). names4u = 4U item names
+    (items4u.text_4u), gu_ids = {GU name: [ids]} (the first id wins: e.g. Normal S Lv2 0x65 as GU's boxes, not 0x85);
+    em_ids = {4U em: GU em id} for a type-2 record. A 4U item GU lacks (4U Torch) is left out; SUPP_GU_SUB items are
+    substituted (both logged). Kind 0 = the box at start; the other kinds by the trigger records (SUPP_REC): types 1 /
+    2 / 4 right after the box (in record order), type 3 from slot 32. The subquest group sits in entry 2 (+0x5E), the
+    others in entry 1 then 2 (GU's own layout `01 01 .. 04 04`). full: the 12 bytes +0x58..+0x63 (both entries'
+    target / count); else the 8 bytes +0x58..+0x5f the older builders write (unchanged for kind == type quests)."""
     # entry byte +1 = the table's slot count (S, Black Gravios' 4U quests 2026-11-01: kinds 0 / 1 / 2 / 3 = 12 / 20 /
-    # 0 / 8 or 8 / 24 / 0 / 8 slots, kinds 0 + 1 = 32 = the box; Gogmazios' 32 / 0 / 0 / 8, kinds 1..3 on one table):
-    # the box = kind 0's slots then kind 1's, the delivery = kind 3's (kind 2 has none in every quest read)
+    # 0 / 8 or 8 / 24 / 0 / 8 slots; Gogmazios' 32 / 0 / 0 / 8, kinds 1..3 on one table)
     lst, ents = struct.unpack_from('<I', q, 8)[0], {}
     while q[lst] != 0xFF:
         ents[q[lst]] = (q[lst + 1], struct.unpack_from('<I', q, lst + 4)[0])
         lst += 8
-    assert set(ents) <= {0, 1, 2, 3} and 0 in ents and ents[0][0] + ents.get(1, (0,))[0] <= 32 and \
-        ents.get(2, (0,))[0] == 0 and ents.get(3, (0,))[0] <= 8, 'unexpected 4U supply list %s' % ents
+    assert 0 in ents, 'unexpected 4U supply list %s' % ents
 
     def table(t, slots):
         out = []
@@ -205,19 +236,65 @@ def supp_4u(q, names4u, gu_ids, log=print):
             if not item: continue
             name = names4u[item]
             ids = gu_ids.get(SUPP_GU_NAME.get(name, name))
+            if not ids and name in SUPP_GU_SUB:
+                ids = gu_ids.get(SUPP_GU_SUB[name])
+                assert ids, ('substitute missing in GU', name)
+                log('supply: 4U item %d %s -> GU %s (substitute)' % (item, name, SUPP_GU_SUB[name]))
             if not ids:
                 log('supply: 4U item %d %s has no GU item, left out' % (item, name)); continue
             out.append((ids[0], n))
         return out
     box = table(ents[0][1], ents[0][0])
-    first = table(ents[1][1], ents[1][0]) if 1 in ents else []    # the first delivery (group 1)
-    later = table(ents[3][1], ents[3][0]) if 3 in ents else []    # 8 slots: m11035's runs into the list at +0x80
-    assert len(box) + len(first) <= 32 and len(later) <= 8 and all(n < 256 for _, n in box + first + later)
-    slots = [(i, n, 0) for i, n in box] + [(i, n, 1 if k == 0 else 0) for k, (i, n) in enumerate(first)]
+    recs = supp_records(q)
+    named = {k for k, _, _, _ in recs}
+    for k in sorted(set(ents) - {0} - named):
+        if table(ents[k][1], ents[k][0]):
+            log('supply: 4U kind %d has items but no trigger record: never delivered in 4U, left out' % k)
+    early, later, entries = [], [], []
+    for kind, typ, em, n in recs:
+        assert typ in SUPP_GU_OF and kind in ents, ('4U trigger record', kind, typ, ents)
+        items = table(ents[kind][1], ents[kind][0])
+        label, gtype = SUPP_GU_OF[typ]
+        target = 0
+        if typ == 2:
+            assert em_ids and em in em_ids, ('type-2 delivery: no GU em id for 4U em', em)
+            target = em_ids[em]
+        if typ == 3:
+            assert not later, 'two subquest deliveries'
+            later = items
+            sub = (label, gtype, target, n if typ == 2 else 0)
+            continue
+        early.append((label, items))
+        entries.append((label, gtype, target, n if typ == 2 else 0))
+    if later:
+        assert len(entries) <= 1, ('more than two delivery groups', recs)
+        entries = (entries or [(0, 0, 0, 0)]) + [sub]
+    assert len(entries) <= 2 and len(later) <= 8, recs
+    slots = [(i, n, 0) for i, n in box]
+    for label, items in early:
+        slots += [(i, n, label if k == 0 else 0) for k, (i, n) in enumerate(items)]
+    assert len(slots) <= 32 and all(n < 256 for i, n, _ in slots + [(i, n, 0) for i, n in later]), len(slots)
     slots += [(0, 0, 0)] * (32 - len(slots))
     slots += [(i, n, 4 if k == 0 else 0) for k, (i, n) in enumerate(later)] + [(0, 0, 0)] * (8 - len(later))
-    groups = (SUPP_QD_1 if later else SUPP_QD_1[:6] + bytes(2)) if first else SUPP_QD if later else None
-    return struct.pack('<fI', 1.0, 1) + b''.join(struct.pack('<HBB', *s) for s in slots), groups
+    supp = struct.pack('<fI', 1.0, 1) + b''.join(struct.pack('<HBB', *s) for s in slots)
+    if not entries:
+        return supp, None
+    while len(entries) < 2: entries.append((0, 0, 0, 0))
+    groups = b''.join(struct.pack('<BBHH', *e) for e in entries)
+    if not full:
+        assert all(e[2] == 0 and e[3] == 0 for e in entries), ('a target / count needs the 12-byte form', entries)
+        groups = groups[:8]
+    return supp, groups
+
+
+def box_4u(qd, q, names4u, gu_ids, log=print, em_ids=None):
+    """the 4U box for a GU quest (2026-12-14, audit-supply-boxes.md): supp_4u(full) and its delivery conditions written
+    to questData qd[0x58:0x64] ALWAYS (12 bytes: both entries with target / count; zeros when 4U delivers nothing, so
+    no template group survives); asserts a subquest (qd[0x29]) when a group waits for it (GU type 4). -> supp bytes"""
+    supp, groups = supp_4u(q, names4u, gu_ids, log=log, em_ids=em_ids, full=True)
+    qd[0x58:0x64] = groups or bytes(12)
+    assert not supp_needs_subquest(groups) or qd[0x29], 'a delivery waits for the subquest, but the quest has none'
+    return supp
 
 
 
@@ -351,21 +428,22 @@ def ref(t, name):
     return struct.pack('<I16s', t, n)
 
 
-def battlequarters_plus(d):
+def battlequarters_plus(d, fort_hp=600):
     """the questPlus of a quest on the Battlequarters alias (stage 26: Gogmazios' --bq quests, the Apex quests on 4U
     m19), from a template's plain one (rQuestPlus 0x26bec21c, 25 B: f32 1.0, u32 1, then cQuestPlus fields in
     registration order 0x37ba10: u8 mIsRail @8, u8 mIsRailStart @9, u16 mRailOpenTime @10, mRailStartTime @12,
     mRailReuseTime @14 (Rail* = stage 9 only, 0x504e64), u8 mIsGekiryu @16, u16 mGekiryuStartTime @17,
     mGekiryuReuseTime @19 (seconds: GU 0x503c18 / 0x503fa8 multiply by 60 frames), u16 mFortHpS @21, mFortHpL @23).
     Dragonator as 4U Battlequarters: usable at once, reuse after 600 s (4U 0x6b0ce0: fps * 10 * 60). Needs
-    monsters/gogmazios/module/stage_gimmick.c (alias Dragonator without siege)."""
+    monsters/gogmazios/module/stage_gimmick.c (alias Dragonator without siege).
+    fort_hp: mFortHpS / L (default 600 = every quest built so far; the Great Desert's Dah'ren quests pass 4U's 1000)."""
     b = bytearray(d)
     assert len(b) == 25 and b[:8] == bytes.fromhex('0000803f01000000') and not any(b[8:]), b.hex()
     b[16] = 1
     struct.pack_into('<HH', b, 17, 0, 600)
     # fortress HP: 0 = fortress already destroyed on stage 26 -> instant quest fail (in-game test 2026-10-18, also the
     # first questPlus_0000 Fortress test); Lao's siege questPlus_0026 uses 600 / 600
-    struct.pack_into('<HH', b, 21, 600, 600)
+    struct.pack_into('<HH', b, 21, fort_hp, fort_hp)
     return bytes(b)
 
 
@@ -439,6 +517,34 @@ def port_items(pkg, mod):
     return {k: first + i for i, k in enumerate(items)}
 
 
+NIGHT_MAPS = ('dunes_night',)    # map packages whose quests need Hot Drinks (night_drinks)
+
+
+def night_quest(qid):
+    """True when allocations.toml quest_maps puts quest qid on a NIGHT_MAPS map (2026-12-08: the night Dunes, whose
+    areas 2 / 7 are cold: 4U m18's temperatures, maps/dunes_night/tools/build_dunes_night.py temperatures)"""
+    import alloc
+    return any(q == qid and mp in NIGHT_MAPS for m in alloc.monsters(alloc.load()) for q, mp in m.get('quest_maps', []))
+
+
+def night_drinks(R, qid, supp, log=print):
+    """the supply box of quest qid with Hot Drinks for Cool Drinks when it runs on a night map (night_quest; else
+    unchanged): 4U's night Dunes boxes hold Hot Drinks (C: m00812 / m00818 / m01014 / m10902 / m10914 / m10921 /
+    m10924 / m11011 / m11020), GU's Dunes boxes Cool Drinks (the hot day map). The builders took GU's day boxes or
+    swapped 4U's Hot Drinks for Cool ones while these quests ran on GU's Dunes; slots, counts and groups stay"""
+    if not night_quest(qid):
+        return supp
+    import gmd as gmdlib, gear4u
+    it = gmdlib.gmd_strings(gear4u.gu_arc(R.read('/nativeNX/eng/arc/resident_eng.arc'))['eng\\table\\itemData_eng'])
+    cool, hot = (next(i // 2 for i in range(0, len(it), 2) if it[i] == n) for n in ('Cool Drink', 'Hot Drink'))
+    supp = bytearray(supp)
+    hits = [s for s in range(40) if struct.unpack_from('<H', supp, 8 + 4 * s)[0] == cool]
+    for s in hits:
+        struct.pack_into('<H', supp, 8 + 4 * s, hot)
+    log('q%d (night Dunes): supply Cool Drink -> Hot Drink in %d slot(s)' % (qid, len(hits)))
+    return bytes(supp)
+
+
 def guest_add_rows():
     """allocations.toml [[monster.guest_add]] (module/quest.c port_guest_add): [(quest, id, slot, weight, restore,
     vital, attack, other, diff, size, size_tbl, stamina, area, yaw, x, y, z)] (floats as float32)"""
@@ -472,7 +578,10 @@ def guest_add_check(R, guest, owner_arc, qid, q4, em4u, gu_ref, log=print):
     have built it into the owner's quest (the first empty intruder slot after the owner's, 4U's weight, area, angle,
     position and size, the GU record gu_ref = (GU quest, slot) of an intruder of the guest's species and the quest's
     rank), asserted against module/quest.c, module/frenzy.c (4U's state +0xF on the slot), allocations.toml guest_in and
-    the owner's built file (slot empty, its chance = 4U's kept share without the guest). Returns the row."""
+    the owner's built file (slot empty, its chance = 4U's kept share without the guest). Returns the row.
+    gu_ref = (GU quest, slot, kin): where GU has no intruder of the guest's species at that rank, the record of kin, a
+    species of the same GU intruder row group (GU splits its intruder rows by species into groups at every star:
+    monsters/purple_gypceros/tools/build_em009_01_quest.py, Boss records); the caller says why."""
     import alloc
     g = alloc.monster(guest)
     assert qid in g.get('guest_in', []), (guest, qid, 'not in its guest_in')
@@ -499,7 +608,7 @@ def guest_add_check(R, guest, owner_arc, qid, q4, em4u, gu_ref, log=print):
     d = arc_files(R.read('/nativeNX/loc/arc/quest/q%07d.arc' % gu_ref[0]))[
         'loc\\quest\\questData\\questData_%07d' % gu_ref[0]][1]
     b = struct.unpack_from('<HBBBBBBBHBB', d, 0x64 + 13 * gu_ref[1])
-    assert gu_ref[1] in INTRUDER_SLOTS and b[0] == g['standin_id'] and \
+    assert gu_ref[1] in INTRUDER_SLOTS and b[0] == (gu_ref[2] if len(gu_ref) > 2 else g['standin_id']) and \
         struct.unpack_from('<H', d, 0x16F)[0] & INTRUDER_FLAG and (d[0x12], d[0x13]) == (qd[0x12], qd[0x13]), \
         ('not a GU intruder of the guest species and this rank', gu_ref, hex(b[0]))
     size = struct.unpack_from('<H', q4, STATS_4U + 8 * e['block'])[0] or 100
@@ -517,11 +626,13 @@ def guest_add_check(R, guest, owner_arc, qid, q4, em4u, gu_ref, log=print):
     return want
 
 
-def guest_swap_check(guest, owner_arc, qid, em4u, spawn, log=print):
+def guest_swap_check(guest, owner_arc, qid, em4u, spawn, log=print, yaw=True):
     """A guest that replaces a GU stand-in already in another package's quest (allocations.toml guest_in, the core's
     stand-in swap while installed): the owner's boss records name the guest's standin_id once, its setEmMain holds
-    4U's area, position and angle, and no module/frenzy.c row names the guest there (4U state 0). spawn = (area, (x, y,
-    z), u16 angle, state) of 4U's spawn record."""
+    4U's area, position and angle, and the module/frenzy.c rows naming the guest there are 4U's state: none for state
+    0, else one row of that state on any slot (0) or on its own (Brute Tigrex in Black Gravios' 11451, 2026-12-14).
+    spawn = (area, (x, y, z), u16 angle, state) of 4U's spawn record. yaw=False: the angle is not compared (kept for
+    an owner builder that does not write 4U's u16 angle at +0x20; none since Black Gravios 1.0.10, 2026-12-14)."""
     import alloc
     g = alloc.monster(guest)
     assert qid in g.get('guest_in', []), (guest, qid, 'not in its guest_in')
@@ -531,13 +642,49 @@ def guest_swap_check(guest, owner_arc, qid, em4u, spawn, log=print):
     se = sets[names[slots[0]]]
     area, ang = struct.unpack_from('<If', se, 0x0C)
     pos = struct.unpack_from('<3f', se, 0x14)
-    assert (area, pos, ang) == (spawn[0], tuple(_f32(v) for v in spawn[1]), _f32(degrees(spawn[2]))), (
-        qid, 'set', area, pos, ang, spawn)
+    assert (area, pos, ang if yaw else 0) == (spawn[0], tuple(_f32(v) for v in spawn[1]),
+                                              _f32(degrees(spawn[2])) if yaw else 0), (qid, 'set', area, pos, ang, spawn)
     fz = frenzy_quest_rows()
-    assert not spawn[3] and not any(k[0] == qid and k[1] == g['em_id'] for k in fz), (qid, '4U state', spawn[3])
-    log('guest swap %d (%s): slot %d %#x -> %#x, area %d, pos %s, yaw %.2f (4U em %d, state 0)' % (
-        qid, guest, slots[0], g['standin_id'], g['em_id'], area, pos, ang, em4u))
+    st = {k[2]: v for k, v in fz.items() if k[0] == qid and k[1] == g['em_id']}
+    assert (len(st) == 1 and set(st) <= {0, slots[0] + 1} and list(st.values()) == [spawn[3]]) if spawn[3] else \
+        not st, (qid, '4U state', spawn[3], 'module/frenzy.c rows', st)
+    log('guest swap %d (%s): slot %d %#x -> %#x, area %d, pos %s, yaw %.2f (4U em %d, state %d)' % (
+        qid, guest, slots[0], g['standin_id'], g['em_id'], area, pos, ang, em4u, spawn[3]))
     return slots[0]
+
+
+def guest_intruder_check(guest, owner_arc, qid, q4, em4u, log=print):
+    """A guest that another package's quest builder put in as an intruder under its standin_id (allocations.toml
+    guest_in; Brute Tigrex in Black Diablos' 11378, 2026-12-14): one intruder slot names the stand-in, with 4U's
+    weight (the owner's weights are 4U's, its quest chance 4U's: every 4U intruder is in), its setEmMain holds 4U's
+    area, position and angle, and module/frenzy.c holds 4U's state +0xF on its slot (none for state 0)."""
+    import alloc
+    g = alloc.monster(guest)
+    assert qid in g.get('guest_in', []), (guest, qid, 'not in its guest_in')
+    qd, names, sets = owner_quest(owner_arc, qid)
+    ents = intruders_4u(q4)
+    e = [x for x in ents if x['em'] == em4u]
+    assert len(e) == 1, (qid, em4u, 'not one 4U intruder entry')
+    e = e[0]
+    slots = [s for s in INTRUDER_SLOTS if struct.unpack_from('<H', qd, 0x64 + 13 * s)[0] == g['standin_id']]
+    assert len(slots) == 1, (qid, 'stand-in intruder records', slots)
+    slot = slots[0]
+    assert struct.unpack_from('<H', qd, 0x16F)[0] & INTRUDER_FLAG, (qid, 'no intruder flag')
+    ws = [qd[QD_INTRUDE + 6 + s - 2] for s in INTRUDER_SLOTS]
+    assert sorted(w for w in ws if w) == sorted(x['weight'] for x in ents) and ws[slot - 2] == e['weight'], (
+        qid, 'weights', ws, [x['weight'] for x in ents])
+    assert tuple(qd[QD_INTRUDE:QD_INTRUDE + 3]) == intrude_4u(q4), (qid, 'chance / timing', qd[QD_INTRUDE:QD_INTRUDE + 3])
+    area, ang = struct.unpack_from('<If', sets[names[slot]], 0x0C)
+    pos = struct.unpack_from('<3f', sets[names[slot]], 0x14)
+    assert (area, pos, ang) == (e['area'], tuple(_f32(v) for v in e['pos']), _f32(degrees(e['angle']))), (
+        qid, 'set', area, pos, ang, e)
+    fz = frenzy_quest_rows()
+    st = {k: v for k, v in fz.items() if k[0] == qid and k[1] == g['em_id']}
+    assert st == ({(qid, g['em_id'], slot + 1): e['state']} if e['state'] else {}), ('module/frenzy.c row', st, e)
+    log('guest intruder %d (%s): slot %d %#x -> %#x, weight %d of 4U %s, chance %d %% from minute %d, area %d, pos %s, '
+        'yaw %.2f, state %d' % (qid, guest, slot, g['standin_id'], g['em_id'], e['weight'], [x['weight'] for x in ents],
+                                qd[QD_INTRUDE], qd[QD_INTRUDE + 1], area, pos, ang, e['state']))
+    return slot
 
 
 def spawn_4u_of(q, em):

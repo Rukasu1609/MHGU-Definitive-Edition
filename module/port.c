@@ -29,7 +29,11 @@ typedef void (*fs_close_t)(fs_file f);
                                           refuses a build that does not fit: a file that doesn't is not loaded here, and its monster
                                           then runs on its donor's manifest) */
 #define FORMAT 2u          /* 2: every text in the 7 languages of items.c LANGS (core 2.1.0) */
-static uint8_t s_pool[POOL_SIZE] __attribute__((aligned(16)));
+/* the pool is taken from GU's heap at the first load (pool()), not kept in the module's bss: a 1.5 MiB array put the
+ * module's image past MHGU Recomp's code region (subsdk1 must end by 0x2ab000, else "no room for exefs/subsdk1",
+ * exit 23) */
+static uint8_t *s_pool;
+static uint32_t s_pool_state;           /* 0 not asked, 1 being allocated, 2 asked (s_pool, 0 = no room) */
 static uint32_t s_pool_used;
 static const uint8_t *s_data[PORT_DATA_N];
 static uint32_t s_state[PORT_DATA_N];   /* 0 not tried, 1 loading, 2 loaded, 3 missing / invalid */
@@ -53,6 +57,22 @@ static void sleep_ns(uint32_t ns)          /* svcSleepThread */
 {
     register uint32_t r0 __asm__("r0") = ns, r1 __asm__("r1") = 0;
     __asm__ volatile("svc #0x0b" : "+r"(r0), "+r"(r1) : : "memory");
+}
+
+/* the data pool: POOL_SIZE bytes from sEquipBox's heap ("Resource", equipbox_alloc, kept until the game closes),
+ * asked once. The first load is the boot's rItemData one (items.c item_data_loaded_c), after GU made its heaps */
+static uint8_t *pool(void)
+{
+    uint32_t zero = 0;
+    if (__atomic_compare_exchange_n(&s_pool_state, &zero, 1, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+        uint8_t *p = equipbox_alloc(POOL_SIZE);
+        if (p) logf("mhgu-de: data pool of %u B at %x (GU's heap)", POOL_SIZE, (uint32_t)(uintptr_t)p);
+        else logf("mhgu-de: data pool of %u B could NOT be allocated: no data file loads", POOL_SIZE);
+        s_pool = p;
+        __atomic_store_n(&s_pool_state, 2u, __ATOMIC_RELEASE);
+    }
+    while (__atomic_load_n(&s_pool_state, __ATOMIC_ACQUIRE) == 1) sleep_ns(100000);
+    return s_pool;
 }
 
 /* header 32 B {"MH4P", u16 format, u16 sections, char name[16], u32 version, u32 em_id}, sections 12 B each
@@ -103,19 +123,20 @@ static int load(int m)
         __atomic_fetch_add(&s_missing, 1, __ATOMIC_RELAXED);
         return 0;
     }
-    int ok = !fs_size(&size, f) && size > 0 && size <= POOL_SIZE;
+    uint8_t *pl = pool();
+    int ok = pl && !fs_size(&size, f) && size > 0 && size <= POOL_SIZE;
     if (ok) {
         uint32_t need = ((uint32_t)size + 15u) & ~15u;
         base = __atomic_fetch_add(&s_pool_used, need, __ATOMIC_ACQ_REL);
-        ok = base + need <= POOL_SIZE && !fs_read(&got, f, 0, s_pool + base, (uint32_t)size) && got == (uint32_t)size;
+        ok = base + need <= POOL_SIZE && !fs_read(&got, f, 0, pl + base, (uint32_t)size) && got == (uint32_t)size;
     }
     fs_close(f);
-    if (!ok || !valid(m, s_pool + base, (uint32_t)size)) {
+    if (!ok || !valid(m, pl + base, (uint32_t)size)) {
         logf("mhgu-de: %s: data file %s unreadable (size %u, read %u, pool %u of %u)", name, path, (uint32_t)size, got,
              s_pool_used, POOL_SIZE);
         return 0;
     }
-    s_data[m] = s_pool + base;
+    s_data[m] = pl + base;
     uint32_t v = FIELD(uint32_t, s_data[m], 24);
     logf("mhgu-de: %s data %u.%u.%u loaded (%u bytes, %u sections)", name, v >> 16, (v >> 8) & 0xff, v & 0xff,
          (uint32_t)size, FIELD(uint16_t, s_data[m], 6));
@@ -166,8 +187,9 @@ const uint8_t *port_section(int m, const char *tag, int nth, uint32_t *size)
 int port_installed(int m)
 {
     if (s_installed[m]) return s_installed[m] == 1;
-    uint32_t id = port_monsters[m].em_id, em = id & 0xff, var = id >> 8, type = 0;
-    char path[64], *p = put(path, "app:/nativeNX/arc/enemy/em");
+    uint32_t id = port_monsters[m].em_id, em = id & 0xff, var = id >> 8 & 0xf, type = 0;
+    /* a small monster's arc is enemy\ems%03d_%02d (path builder 0x15339c, bit 12 of the ID; Delex: ems049_00) */
+    char path[64], *p = put(path, id & 0x1000 ? "app:/nativeNX/arc/enemy/ems" : "app:/nativeNX/arc/enemy/em");
     *p++ = (char)('0' + em / 100); *p++ = (char)('0' + em / 10 % 10); *p++ = (char)('0' + em % 10); *p++ = '_';
     *p++ = (char)('0' + var / 10 % 10); *p++ = (char)('0' + var % 10);
     put(p, ".arc");

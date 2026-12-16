@@ -106,7 +106,11 @@ max_s, u16 hp %}; table A 0xf3a2b8 (first frenzy, states 2..5), table B 0xf3a2fe
    W+0x544 = 1); states 2..5 arm W+0x53b at the timer or the HP rule.
 2. Start: the AI picker 0x945e60 (GU 0x8282c) asks 0x94b848; when pending, able to act, in combat and a hunter in
    range, 0x93d584(this, 16) requests action kind 16 from the class table `[W+0xb04] + 0x40`. The class action
-   (per-species table below) sets W+0x53a = 1 and calls 0x9482d4 (W+0x540 = 60 s).
+   (per-species table below) sets W+0x53a = 1 and calls 0x9482d4 (W+0x540 = 60 s). Port (Nachtrag 9): GU's
+   0x8282c lost groups 16 / 21 exactly at 0x82a9c; frenzy_think there runs 4U's tests in full (the class's able test
+   vt+0x14c = GU's class slot 286 for the Zamtrios / Najarala classes, the hunter test as GU's own translation of
+   0x91f8bc), and when one holds that think runs a one-action script of the start (or Apex) action, as 4U's g16 s0
+   / g21 s0 (MID_EXIT 0x8294c, GU's own tail after setting a group).
 3. Overcome: the status evaluator 0x92712c (GU 0x9a34c) feeds the per-hit build-up s16 W+0x4ee into 0x93732c: the
    counter W+0x7af6 grows; it decays 1 per 900 f after 600 f without a hit. At the threshold (0x948174: per-em s16
    table 0xffecb8, alternatives 0xfff186 / 0xffedae, + 180 per earlier overcome), with W+0x540 <= 0 and no other
@@ -338,8 +342,10 @@ s8, Shrouded g0 s2 (the old else-only transform of each new script gives the old
   events (rec+0x362 bits) handled after that return. Fix: module/build.py WORD_PATCHES 0x7f29c `#0xfd` -> `#0xdd` (4U's
   mask). The perception runs on the controlling machine only (this+0x7420 gate). Log: `frenzy: <id> alert <n> (Apex
   <0/1>)`.
-- Re-Apex: frenzy_pick takes any EMC pick while the Apex is due and the alert is 1 (4U W+0x34c == 1); ruled out: only
-  an attack pick (`regs[R1] == 7`), which delayed the Apex. Logs (units of 1/60 s summed from EN_DT, 130 s = 7800):
+- Re-Apex: since Nachtrag 9 the Apex action is the script of a think choice where 4U's 0x94ca24 holds
+  (frenzy_think: not Apex, due, able, 0x68cac0's Apex em, alert 1, a hunter in the area; log `think: 4U group 21 ->
+  the Apex action`). Before: any EMC pick while due and alert 1; ruled out earlier: only an attack pick (`regs[R1] == 7`),
+  which delayed the Apex. Logs (units of 1/60 s summed from EN_DT, 130 s = 7800):
   `Apex due (pending) <n> f after the weakening` (or `the spawn`), `pick <c>/<n> passed over: alert <n>`, `pick
   <c>/<n> -> the Apex action, <n> f after it fell due`.
 - Apex aura: 4U's aura 0x919f38 has an Apex branch (0x91a1b0..0x91a440): while Apex, MEF 1030 (the Apex em's own EFL

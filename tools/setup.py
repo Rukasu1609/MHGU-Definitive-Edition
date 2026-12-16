@@ -49,7 +49,11 @@ def s_4u_exefs():
 
 
 def s_4u_romfs():
+    """every RomFS file, then dump/romfs_extracted.txt: the step is done only once that marker exists, so a partial
+    RomFS (an older dump holding only some files) is extracted whole again"""
     tool('ctr.py', 'x', paths.ROM_4U, '.', os.path.join(D, 'romfs'))
+    with open(os.path.join(D, 'romfs_extracted.txt'), 'w', encoding='utf-8') as f:
+        f.write('every RomFS file of %s\n' % os.path.basename(paths.ROM_4U))
 
 
 def s_4u_asm():
@@ -216,7 +220,7 @@ def s_dt_em089():
 STEPS = [
     ('4u_exefs', [('dump/exefs_v11/code.bin', '4ffd2ebb8c7d212a8a33cd222ccc85e8e337db9ee1ea1467189899e485017722',
                    'MH4U v1.1 (EUR) code'), ('dump/exefs_v11/mem.bin', None, 'MH4U v1.1 code, flat')], s_4u_exefs),
-    ('4u_romfs', [('dump/romfs/data/em_data.arc', None, 'MH4U RomFS')], s_4u_romfs),
+    ('4u_romfs', [('dump/romfs_extracted.txt', None, 'MH4U RomFS, every file')], s_4u_romfs),
     ('4u_asm', [('dump/mh4u_v11.elf', None, 'MH4U code ELF'), ('dump/mh4u.asm', None, 'MH4U disassembly')], s_4u_asm),
     ('4u_m19', [('dump/m19_unpacked/%s/_order.txt' % a, None, '4U stage arc %s, unpacked' % a) for a in M19_ARCS],
      s_4u_m19),

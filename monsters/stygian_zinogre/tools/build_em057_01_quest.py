@@ -9,8 +9,11 @@ Writes (default DIR = monsters/stygian_zinogre/romfs), per quest: the quest arc,
 
 Sources (C unless marked):
   GU template  per quest (QUESTS): a GU quest at the placement (stars / class bytes, board, start area, flags, +0x1A,
-               money, supply box, questPlus, reward slots 3 / 4, GMD unk word) on the same stage with the same kind
+               money, questPlus, reward slots 3 / 4, GMD unk word) on the same stage with the same kind
                (single hunt). Its money is kept: the rank moved (Tigerstripe's rule; 4U's money is lower, S).
+  Supply box   the 4U quest's as 4U gives it (2026-12-14, user rule "supply box as in 4U"; quest4u.box_4u): its start
+               box, its deliveries by 4U's trigger records (questData +0x58..+0x63, zeros when 4U delivers nothing);
+               no GU template box, no template delivery group. Before: the template's box and +0x58 groups.
   Stat rows    (user 2026-10-28, notes/quests.md 3b) r = the 4U Stygian quest's em_nando_tbl value over the 4U Zinogre
                quest's at the comparable tier (HP column 0, attack column 1), target = GU's Zinogre quest at the
                placement x r, the nearest GU em_nando_tbl row never below that quest's own row; the other row is
@@ -48,7 +51,7 @@ sys.path.insert(0, HERE)
 import paths                        # noqa: E402
 sys.path.insert(0, paths.GU_PY)
 import alloc, arcpack, extdata4u, items_em057_01, quest4u   # noqa: E402
-from items4u import EXE, EXE_BASE, msg4u   # noqa: E402
+from items4u import EXE, EXE_BASE, msg4u, text_4u   # noqa: E402
 from quest4u import (arc_files, text4u, ref, LANGS, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS,  # noqa: E402
                      REWARD_ROWS_4U, SUB_ROW_4U, STATS_4U, NANDO_4U)
 from romfs import RomFS             # noqa: E402
@@ -64,7 +67,8 @@ ALT_ID = 0x439       # allocations.toml standin_alt: Thunderlord Zinogre (GU em0
                      # the quests where a real Zinogre fights next to him (module/main.c standin_swap)
 # the other 4U bosses of his quests -> GU ID (C: 4U em numbers of the spawn lists; GU IDs from GU's own quests)
 PARTNER_GU = {48: 0x39,     # Zinogre
-              12: 0x20,     # Brute Tigrex: not in GU -> Tigrex (a DEVIATION, notes/quests.md 5)
+              12: 0x20,     # Brute Tigrex: named by his stand-in Tigrex, swapped to him at spawn while he is installed,
+                            # else GU's Tigrex (allocations.toml brute_tigrex guest_in, 2026-12-14; GUEST below)
               44: 0x3f,     # Brachydios
               88: 0x4d,     # Seregios
               9: 0x9,       # Gypceros
@@ -78,8 +82,15 @@ PARTNER_GU = {48: 0x39,     # Zinogre
 ZAKO_GU = {60: 0x100b}      # Ioprey
 REM_EMPTY = struct.pack('<fI', 1.0, 1) + bytes(176)     # GU's rem_000000 (184 B, no group; C: q10706)
 # 4U species GU lacks, spawned as their base species (PARTNER_GU): their 4U names in the quest texts become the base
-# species' 4U names (emName, 5 languages): Brute Tigrex 12 -> Tigrex 11, Azure Rathalos 4 -> Rathalos 2
-NAME_SUB = {12: 11, 4: 2}
+# species' 4U names (emName, 5 languages): Azure Rathalos 4 -> Rathalos 2. Brute Tigrex (12) keeps his 4U name since
+# 2026-12-14 (a guest: GUEST below; until then 12 -> Tigrex 11)
+NAME_SUB = {4: 2}
+# 4U ems of another port whose quest texts, board cell, rewards and subquest are its own (2026-12-14, the user): named
+# by its stand-in (PARTNER_GU), its allocations.toml guest_in; as a target the quest is GU's hunt-all (guest_all: a hunt
+# objective names one ID and would never clear with the other, module/main.c hunt_all_slot_c counts the swapped ID;
+# Pink Rathian's 10553 rule, a DEVIATION), a subquest on it names its spawned ID (GU's own Tigrex cannot clear it)
+GUEST = {12: 'brute_tigrex'}
+GUEST_ITEMS = (('brute_tigrex', 'items_em032_01'),)   # the guests' materials (quest4u.port_items: they ship with the core)
 # GU break groups (subquest code digits, C from GU's subquest texts): Zinogre 1 head, 2 back, 3 front legs, 7 tail;
 # Tigrex 7 tail (q914 / q10602). 4U's own codes differ (m10603 2 head, m10616 3 front leg, m00907 4 back, 7 tail).
 # Quests (k = index in allocations.toml quests; notes/quests.md 3b / 3c):
@@ -93,7 +104,7 @@ NAME_SUB = {12: 11, 4: 2}
 #             whose rows they take (quest4u.intruders_gu)
 QUESTS = [
     dict(k=0, num=10603, tpl=10724, zin=(10520, 0), base=(10735, 0x39), sub=('break', 0x39, 1)),
-    dict(k=2, num=10608, tpl=10774, zin=(10612, 0), base=(10708, 0x39), sub=('break', 0x20, 7)),
+    dict(k=2, num=10608, tpl=10774, zin=(10612, 0), base=(10708, 0x39), sub=('break', 0x120, 7), guest_all=True),
     dict(k=3, num=10612, tpl=10774, zin=(10612, 0), base=(10708, 0x39), sub=('break', 0x39, 7), alt=True),
     dict(k=4, num=10616, tpl=10706, zin=(10528, 0), base=(10735, 0x39), sub=('break', 0x39, 3)),
     dict(k=5, num=10925, tpl=11463, zin=(10915, None), base=(11488, 0x39), sub=('break', 0x39, 7)),
@@ -168,13 +179,20 @@ def esl_gu(recs):
     """GU emSetList (C: GU's z_m07d_033 / z_m24d_024 layouts): 'esl\\0', u32 2, 14 u32 block offsets, blocks 'ESD\\0' u32
     0x20151214, u16 n, n x 0x24 B {u16 em, u8 area, 0xcd, u8 link (0xff = none), u8 block number, 1, 0, 0, 0, 0xcd, 0xcd,
     f32 x, y, z, u32 0, u16 angle, u16 0, u32 0}. One block per 4U area list; a 4U record = one GU record (G: 4U's
-    count n, 3..5 for Ioprey, has no GU field: GU respawns small monsters itself, S)"""
+    count n, 3..5 for Ioprey, has no GU field: GU respawns small monsters itself, S).
+    The block of area a sits in head slot a - 1 and an area without small monsters leaves its slot 0 (C: all 873 GU
+    lists, 23051 records: byte +5 = slot + 1 always, empty areas as offset 0 between filled ones, e.g. z_m03d_018
+    `###.####`). Until 2026-12-08 the blocks were packed in a row, so after an area with no list every later area's
+    monsters were read as the area before (the night Dunes' tour 844: no list in area 7 (Delex, not in GU) put area
+    10's Apceros into area 9 at area 10's coordinates; the user's test: "in a cave the herbivores jump ~2 m each time
+    I come in"). Lists without such a gap are byte for byte as before."""
     blocks = {}
     for em, n, link, area, pos, ang in recs:
         blocks.setdefault(area, []).append((em, link, pos, ang))
-    assert len(blocks) <= 14
+    assert all(1 <= a <= 14 for a in blocks), ('an area list GU has no slot for', sorted(blocks))
     head, body = bytearray(b'esl\0' + struct.pack('<I', 2) + bytes(56)), bytearray()
-    for b, area in enumerate(sorted(blocks)):
+    for area in sorted(blocks):
+        b = area - 1
         struct.pack_into('<I', head, 8 + 4 * b, 64 + len(body))
         body += b'ESD\0' + struct.pack('<IH', 0x20151214, len(blocks[area]))
         for em, link, pos, ang in blocks[area]:
@@ -234,8 +252,10 @@ def gu_id(em4, spec):
 # GU quests with it first, not Hyper (C; q10735 / q10724 were Hyper Zinogre / Tigrex quests: issue #53)
 ICON_QUEST = {0x39: 10708, 0x20: 10602, 0x3f: 1003, 0x4d: 10706, 0x9: 514,
               0x45: 10605, 0x4c: 703, 0x47: 10604}
-# Azure Rathalos (4U em 4) shows his own board cell, as 4U's +0xE8 (5) in m10607: one release installs every package
-GUEST_ICON = {4: alloc.board_byte(alloc.monster('azure_rathalos')['ui_icon'])}
+# Azure Rathalos (4U em 4) shows his own board cell, as 4U's +0xE8 (5) in m10607: one release installs every package;
+# Brute Tigrex (4U em 12) his, as 4U's +0xE8 (12) in m10608
+GUEST_ICON = {4: alloc.board_byte(alloc.monster('azure_rathalos')['ui_icon']),
+              12: alloc.board_byte(alloc.monster('brute_tigrex')['ui_icon'])}
 
 
 def partner_icon(R, gid):
@@ -252,7 +272,7 @@ def set_name(stage, em4, k):
     return 'b_m%02dem%03d_%02d' % (stage, PARTNER_GU[em4] & 0xff, 80 + k)
 
 
-def build(R, exe, gu_item, out, spec, hp_table=None):
+def build(R, exe, gu_item, out, spec, hp_table=None, gu_names=None):
     k, num, tpl_id = spec['k'], spec['num'], spec['tpl']
     qid = ALLOC['quests'][k]
     sid, m4 = '%07d' % qid, 'm%05d' % num
@@ -272,6 +292,9 @@ def build(R, exe, gu_item, out, spec, hp_table=None):
     assert 1 <= len(objs) <= 2 and all(t in (1, 0x81) for t, _, n in objs), (m4, objs)
     if spec.get('hunt_all'):    # 4U "Hunt all large monsters" names the last wave's bosses (m10607: Seltas Queen, Seltas)
         assert set(e for _, e, _ in objs) <= set(ems) and len(ems) > len(objs), (m4, objs, ems)
+    elif spec.get('guest_all'):  # 4U's hunts of every boss, a guest among them: GU's hunt-all (GUEST)
+        assert sorted(e for _, e, _ in objs) == sorted(ems) and set(ems) & set(GUEST) and \
+            all(t == 1 and n == 1 for t, _, n in objs), (m4, 'guest_all: not hunts of every boss with a guest', objs)
     else:
         assert sorted(e for _, e, _ in objs) == sorted(ems), (m4, 'objectives are not the spawned bosses', objs, ems)
 
@@ -293,6 +316,11 @@ def build(R, exe, gu_item, out, spec, hp_table=None):
         # +0xB2 boss spawn type (quest4u.spawn_type): m10607's 1, 1, 2 = row 2, as GU's Seltas pair quest q10634; the
         # template's row 0 brought the Seltas only after the Queen (issue #44)
         qd[0xB2] = quest4u.spawn_type([sum(1 for s in sp if s[4] == w) for w in sorted({s[4] for s in sp})])
+    elif spec.get('guest_all'):  # GU's hunt-all, rule 0: objective 3 with quest type 5 (C: all 80 of GU's objective-3
+        qd[0x1D] = 0             # quests have +0x10 5; its two-hunt template q10774 has 0); the bosses as the template's
+        qd[0x1F] = 3             # (spawn type 0: both at the start, as 4U's one spawn list)
+        qd[0x10] = 5
+        assert qd[0xB2] == 0 and len({s[4] for s in sp}) == 1, (m4, 'guest_all: one 4U spawn list, spawn type 0')
     else:
         for i, (t, e, n) in enumerate(objs):
             target = EM_ID if e == EM_4U else PARTNER_GU[e]
@@ -300,7 +328,8 @@ def build(R, exe, gu_item, out, spec, hp_table=None):
     sub = spec.get('sub')
     if sub and sub[0] == 'break':          # GU code of the 4U part, on the 4U subquest's monster (real ID)
         assert sub4[0] == 0x204, (m4, 'the 4U subquest is not a wound / sever', sub4)
-        target = EM_ID if sub4[1] == EM_4U else PARTNER_GU[sub4[1]]
+        target = EM_ID if sub4[1] == EM_4U else alloc.monster(GUEST[sub4[1]])['em_id'] if sub4[1] in GUEST else \
+            PARTNER_GU[sub4[1]]             # a guest: its spawned ID (GUEST)
         assert target == (EM_ID if sub[1] == 0x39 and sub4[1] == EM_4U else sub[1]), (m4, sub, sub4)
         struct.pack_into('<BHH', qd, 0x29, 8, target, sub[2])
     elif sub and sub[0] == 'deliver':
@@ -343,6 +372,9 @@ def build(R, exe, gu_item, out, spec, hp_table=None):
     qd[0x64:0x64 + 65] = recs + bytes(65 - len(recs))
     # board icons in 4U's order (4U +0xE8 lists Stygian 50 first in every quest of his): his cell, a partner's =
     # the first icon of a GU quest whose first boss it is (ICON_QUEST)
+    for e in set(ems) & set(GUEST):         # a guest: named by its stand-in, in its guest_in
+        g = alloc.monster(GUEST[e])
+        assert PARTNER_GU[e] == g['standin_id'] and qid in g.get('guest_in', []), (m4, GUEST[e], 'guest_in')
     icons = [ICON if e == EM_4U else GUEST_ICON[e] if e in GUEST_ICON else partner_icon(R, PARTNER_GU[e])
              for e in ems]                  # +0xD6 once the intruders are in
     for i, lang in enumerate(quest4u.QLANGS):
@@ -394,7 +426,9 @@ def build(R, exe, gu_item, out, spec, hp_table=None):
     rem = ['rem_%sa' % m4, 'rem_%sb' % m4, 'rem_000000', 'rem_000000', sub_name]
     for r in sorted(set(rem)):
         res.append(('quest\\rem\\' + r, T_REM, rems[r]))
-    res.append(('quest\\supp\\supp_' + sid, T_SUPP, tpl['quest\\supp\\supp_%07d' % tpl_id][1]))
+    # supply box as in 4U (2026-12-14, docstring: Supply box): writes questData +0x58..+0x63 too
+    supp = quest4u.box_4u(qd, q4, text_4u('eng')[0], gu_names, log=lambda s: print('quest %d: %s' % (qid, s)))
+    res.append(('quest\\supp\\supp_' + sid, T_SUPP, supp))
     plus = tnames[14]
     res.append(('quest\\plus\\questPlus_' + plus, T_PLUS, tpl['quest\\plus\\questPlus_' + plus][1]))
     setnames += ['b_m00em000_00'] * (5 - len(setnames))
@@ -440,10 +474,19 @@ def main():
     a = ap.parse_args()
     R = RomFS(paths.GU_ROMFS)
     exe = open(EXE, 'rb').read()
-    gu_item = items_em057_01.materials(R, exe).gu_item
+    own_item = items_em057_01.materials(R, exe).gu_item
+    guest = {}
+    for pkg, mod in GUEST_ITEMS:            # the guests' own materials first (Brute Tigrex's B.Tigrex items)
+        guest.update(quest4u.port_items(pkg, mod))
+    gu_item = lambda k: guest[k] if k in guest else own_item(k)
+    # {GU English item name: [ids]} for the 4U supply box (quest4u.box_4u); imported here, not at module level, as
+    # tools/tour4u.py and shared/frenzy import this file's 4U readers
+    sys.path.insert(0, os.path.join(ROOT, 'monsters', 'desert_seltas', 'tools'))
+    import build_seltas_quest as DS     # noqa: E402
+    names = DS.gu_names(R)
     for spec in QUESTS:
         if a.only in (None, ALLOC['quests'][spec['k']]):
-            build(R, exe, gu_item, a.out, spec, a.hp_table)
+            build(R, exe, gu_item, a.out, spec, a.hp_table, names)
 
 
 if __name__ == '__main__':

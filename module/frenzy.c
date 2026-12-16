@@ -16,8 +16,10 @@
  *    machine that controls the monster (EN_CONTROLLED), the material animations on every machine.
  *  - frenzy_pick 0x85a10 (the AI selector's setAction of an EMC pick, controller only: module/nextact.c): a pending
  *    frenzy swaps the pick for the start action; an Apex pick of a number its GU class has no case for becomes its
- *    base twin first (monsters/apex/module/apex_acts.c). An attack pick (category 7) stands for 4U's in-combat
- *    (W+0x34c) and hunter range (0x91f8bc) tests (G); a pending Apex takes any pick in combat (REC_ALERT, header: Apex).
+ *    base twin first (monsters/apex/module/apex_acts.c). Since Nachtrag 9 the frenzy start and the Apex action come
+ *    from frenzy_think 0x82a9c (GU's think choice where 4U asks for its groups 16 / 21, 4U's tests 0x94b848 / 0x94ca24
+ *    in full, a one-action script); before, frenzy_pick swapped an attack pick (category 7, G for those tests) and,
+ *    for a pending Apex, any pick in combat.
  *  - frenzy_act 0xa5cb0 (0xa5c40 before its slot-125 call, every machine): our two actions, which no GU class has:
  *    the start (1, ACT_START) plays the species' 4U start motions, the overcome (10, ACT_OVERCOME) runs the 4U topple
  *    script through GU's reaction runner 0xa134c (S: pair of 4U 0x9197c0, same script words; records with float blend
@@ -118,8 +120,9 @@
  *    uniform, S). Countdown (0x93c9bc, every frame): until the first Apex an HP rule ends it (10..13 < 90 %, 14..17 <
  *    75 %, 18 / 19 < 50 %, 22 < 75 %), and it runs while not Apex and W+0x548 <= 0. At 0 the AI's next pick in combat
  *    (REC_ALERT 1) starts the Apex action: 4U asks 0x94ca24 (not Apex, countdown 0, able to act, in combat W+0x34c ==
- *    1, a hunter in range -> kind 21) at every think-list choice (0x945e60), not only before an attack; the hunter
- *    range test has no GU pair found (frenzy_pick).
+ *    1, a hunter in range -> kind 21) at every think-list choice (0x945e60), not only before an attack; all of it
+ *    in frenzy_think since Nachtrag 9 (the hunter test = GU's own inline translation of 0x91f8bc), which runs the
+ *    Apex action as that think's script.
  *  - perception: GU's 0x7f0cc skips looking, listening and hit events while statusBit(0xfd), which holds the Apex bit;
  *    4U's mask is 0xdd (0x91f9f0), so module/build.py's WORD_PATCHES gives GU 4U's.
  *  - the Apex action (ACT_APEX, s_apex_start): a first Apex runs the class's fake sleep, rise and roar with the Apex
@@ -341,6 +344,14 @@ static const struct frenzy_quest s_quests[] = {
     { 11140, 0x14c, 1, 0 }, { 11140, 0x4c, 1, 0 },                            /* Desert Seltas m10818 (+ Seltas) */
     { 11373, 0x14c, 1, 0 }, { 11373, 0x145, 1, 0 }, { 11373, 0x11, 1, 0 },    /* m10928 (+ Cephadrome) */
     { 11380, 0x4d, 1, 0 }, { 11380, 0x207, 1, 0 }, { 11380, 0x17, 3, 0 },     /* B. Diablos m11011 (+ Seregios, Rajang) */
+    { 651, 0x120, 2, 0 }, { 1079, 0x120, 1, 0 }, { 1079, 0x20, 1, 0 },        /* Brute Tigrex m00611, m01026 (+ Tigrex) */
+    { 10681, 0x120, 2, 0 }, { 10681, 0x20, 2, 0 }, { 10682, 0x120, 2, 0 },    /* m10610 (+ Tigrex), m10614 */
+    { 1077, 0x4d, FRENZY_ARC_ONLY, 0 },    /* Brute's m00905: the Seregios intruder, em077_15's Heaven's Mount routes */
+    { 651, 0x42, 1, 3 },                   /* Brute's m00611: the Tetsucabra intruder (+0xF 1), GU boss slot 2 */
+    { 11152, 0x143, 1, 4 }, { 11152, 0x307, 20, 5 },  /* Brute's m10922 intruders: Tigerstripe Zamtrios (+0xF 1)
+                                                         slot 3, Apex Diablos (Apex state 20) slot 4 (guests) */
+    { 11451, 0x120, 1, 0 },   /* Black Gravios' m10927: Brute Tigrex (+0xF 1), a guest (2026-12-14) */
+    { 11378, 0x120, 1, 5 },   /* Black Diablos' m10921: the Brute Tigrex intruder (+0xF 1), GU boss slot 4, a guest */
     /* the ports' GU-native intruders (quest4u.intruders_gu: boss slots 2.. in 4U's order), 4U's state +0xF (C) */
     { 11368, 0x3d, 1, 3 }, { 11368, 0x17, 1, 4 },                            /* Tidal m10822: Lagombi, Rajang */
     { 11370, 0x11, 1, 3 }, { 11370, 0x13, 1, 4 },                            /* Shrouded m10902: Cephadrome, Daimyo */
@@ -364,12 +375,27 @@ static const struct frenzy_quest s_quests[] = {
     { 10798, 0x02, 2, 0 },                                                   /* m10613: Rathalos (+0xF 2) */
     { 11396, 0x20, FRENZY_ARC_ONLY, 0 },   /* m10905: Tigrex, em032_15's Heaven's Mount routes (frenzy package 0.1.2) */
     { 11397, 0x42, 1, 3 }, { 11397, 0x17, 1, 5 },   /* m10917 intruders: (Berserk) Tetsucabra slot 2, Rajang slot 4 */
+    { 11397, 0x142, 1, 3 },   /* ... Berserk Tetsucabra itself on GU's Tetsucabra slot (its guest_in: the stand-in swap) */
     { 11398, 0x3f, 1, 0 },                                                   /* m11012: Brachydios */
-    /* the three guests added to another package's quest (allocations.toml guest_add, asserted by their quest
+    /* Emerald Congalala's quests (monsters/emerald_congalala/tools/build_em021_01_quest.py frenzy, asserted there):
+     * his own (m10919 state 1) on his 4U model's frenzy groups 50 / 51 */
+    { 11261, 0x41, 1, 3 }, { 11261, 0x17, 1, 4 },                            /* m10811 intruders Kecha Wacha, Rajang */
+    { 11262, 0x115, 1, 0 }, { 11262, 0x45, 1, 0 }, { 11262, 0x4c, 1, 0 },    /* m10919 (+ Seltas Queen, Seltas) */
+    /* Ash Kecha Wacha's quests (monsters/ash_kecha_wacha/tools/build_em065_01_quest.py frenzy, asserted there): 4U's
+     * spawn state +0xF of each boss and intruder (C) */
+    { 1071, 0x141, 1, 0 },                                                   /* m01020 */
+    { 11143, 0x41, 1, 3 }, { 11143, 0x17, 1, 4 },                            /* m10804 intruders Kecha Wacha, Rajang */
+    { 11144, 0x41, 1, 0 }, { 11144, 0x141, 1, 0 },                           /* m10817 (+ Kecha Wacha) */
+    { 11145, 0x141, 1, 0 }, { 11145, 0x44, 1, 0 },                           /* m10832 (+ Najarala) */
+    /* Plum Daimyo Hermitaur's (monsters/plum_daimyo_hermitaur/tools/build_em019_01_quest.py frenzy, asserted there) */
+    { 11146, 0x11, 1, 3 }, { 11146, 0x13, 1, 4 }, { 11146, 0x17, 1, 5 },     /* m10820 intruders Cephadrome, Daimyo, Rajang */
+    { 11147, 0x13, 1, 0 }, { 11147, 0x113, 1, 0 },                           /* m10829 (+ Daimyo Hermitaur) */
+    /* the four guests added to another package's quest (allocations.toml guest_add, asserted by their quest
      * builders): 4U's intruder state +0xF 1, each on its arc's frenzy layer */
     { 11430, 0x102, 1, 5 },   /* Black Gravios' m10923: Azure Rathalos, GU boss slot 4 (guest_add) */
     { 11493, 0x101, 1, 4 },   /* Tigerstripe's m10821: Pink Rathian, GU boss slot 3 (guest_add) */
     { 11370, 0x143, 1, 5 },   /* Shrouded Nerscylla's m10902: Tigerstripe Zamtrios, GU boss slot 4 (guest_add) */
+    { 11142, 0x142, 1, 5 },   /* Purple Gypceros' m10812: Berserk Tetsucabra, GU boss slot 4 (guest_add) */
     /* the frenzy package's quests (shared/frenzy/tools/build_frenzy_quest.py QUESTS): GU slot k holds 4U's k-th boss
      * spawn, intruders from slot 2 */
     { 431, 0x03, 1, 1 }, { 431, 0x03, 2, 2 },                                /* 4U 513 */
@@ -419,6 +445,7 @@ static const struct frenzy_quest s_quests[] = {
     { 11389, 0x307, 22, 0 },                                                 /* 60246 */
     { 11390, 0x32b, 9, 0 },                                                  /* 60247 */
     { 11394, 0x320, 9, 0 },                                                  /* 11018 (Sunken Hollow) */
+    { 1073, 0x34d, 9, 0 },                                                   /* 1001 (Everwood, village 10* G) */
     { 11453, 0x344, 9, 0 },   /* Tidal's 4U m11022, upgraded to Apex Tidal while the apex package is installed
                                  (allocations.toml upgrade_in; met only while 0x344 runs) */
     { 11138, 0x317, 20, 3 },  /* Desert Seltas' m10805 intruder (slot 2), Apex Rajang while installed (upgrade_in) */
@@ -667,6 +694,18 @@ static const struct start_step s_em107_first[] = {
 static const struct start_step s_em107_later[] = {
     { .mot = 0x2, .blend = 8, .roar = AB, .pose = 4, .on = 1, .frame = 72, .frame_efx = { 1016, 1026 } }, { 0 } };
 
+/* Great Jaggi (uEm015, the port's own class em093; PR 89 Nachtrag 4): first 1/42 (0x71ad08: flags A + B, motion 20 b6,
+ * at its end the 300 f with cond-0 2 and pose 2) -> 1/43 (0x71ae00: 0x309 b4, MEF 1016 + 1019 and the sting at its
+ * start) -> 1/44 = 0x71917c(0) (motion 2 b4); later 1/45 = 0x71917c(1) (motion 17 b4, MEF 1026 + the sting at frame
+ * 127). C for the handlers (monsters/great_jaggi/module/em093_cat1.c, read 2026-12-15); the pose bytes 1 / 3 / 4 of
+ * the class's vt47 as the other classes' (S, side-session audit-missing-moves.md) */
+static const struct start_step s_em015_first[] = {
+    { .mot = 20, .blend = 6, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x309, .blend = 4, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 2, .blend = 4, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em015_later[] = {
+    { .mot = 17, .blend = 4, .roar = AB, .pose = 4, .on = 1, .frame = 127, .frame_efx = { 1026 } }, { 0 } };
+
 struct start_row { uint16_t gu_id; const struct start_step *first, *later; };
 #define START_ROW(id, cls) { id, s_##cls##_first, s_##cls##_later }
 static const struct start_row s_start[] = {
@@ -681,6 +720,9 @@ static const struct start_row s_start[] = {
     /* the ports: their 4U class's rows (4U picks: BG 1/38 / 1/41, SZ 1/35 / 1/39, TZ 1/69 / 1/77, TN 1/20 / 1/23,
      * DS 1/38 / 1/41, DSQ 1/43 / 1/46, SN 1/31 / 1/40, MB 1/22 / 1/34; no em test on these paths but the Queen's) */
     START_ROW(0x105, em038), START_ROW(0x139, em048), START_ROW(0x143, em022), START_ROW(0x144, em023),
+    /* Berserk Tetsucabra: 4U em 91 runs the Tetsucabra's start paths (0x755d94 1/69, 0x755e84 1/70, 0x74bca4 1/77 test
+     * only em 22, C); its MEF has 1019 / 1026 but no 1016 (build log: start_post logs it and posts nothing, as 4U) */
+    START_ROW(0x142, em022),
     START_ROW(0x14c, em025), START_ROW(0x145, em095), START_ROW(0x146, em027), START_ROW(0x107, em101),
     /* Black Diablos, Blue Yian Kut-Ku: 4U runs them on Diablos' / Kut-Ku's class (uEm099, uEm007) with the same group
      * 16 (em100_cmd's = em099_cmd's, em008.arc ships em007_cmd: C) and their motion banks are GU's (C); no em test in
@@ -690,6 +732,21 @@ static const struct start_row s_start[] = {
      * it, C) and Rathian's / Rathalos' motion banks 0..3 (GU's, C); the frenzy start actions take no em test (S, as
      * Rathian's 10/217 case 0x6e96d0: no em read on that path, C) */
     START_ROW(0x101, em001), START_ROW(0x102, em001),
+    /* Emerald Congalala: 4U runs him on Congalala's class uEm017 with em017_cmd (em018.arc ships it, C) and GU's
+     * Congalala motion banks; no em test on the frenzy start paths (S, the site map's shared-code list: 0x930c00 /
+     * 0x949a30 take 17 and 18 in one arm) */
+    START_ROW(0x115, em017),
+    /* Ash Kecha Wacha / Plum Daimyo Hermitaur: 4U runs them on Kecha Wacha's / Daimyo's class (uEm020 / uEm107) with the
+     * parent's AI table (em090.arc ships em020_cmd, em108.arc em107_cmd: C) and GU's parent motion banks (Ash's bank 0
+     * adds slot 40 only); their 10/x dispatchers give the parent's script for every em (tools/disp4u.py 0x744984 /
+     * 0x902010 with 0x1cb = 217, C), no em test on the start paths (S, as the other ports') */
+    START_ROW(0x141, em020), START_ROW(0x113, em107),
+    /* Brute Tigrex: 4U runs him on Tigrex's class uEm011 with em011_cmd (em012.arc ships it, C) and GU's Tigrex motion
+     * banks; no em test on the frenzy start paths (S, as the other ports': uEm011's 10/217 case takes none, C) */
+    START_ROW(0x120, em011),
+    /* Great Jaggi (PR 89 Nachtrag 4): his own class em093 (4U uEm015) runs (1, ACT_START) through frenzy_act before
+     * its slot 125 as every class (0xa5c40); 4U's group 16 of em015_cmd picks 1/42 / 1/45 by class condition 5 */
+    START_ROW(0x5d, em015),
 };
 
 /* the Apex action per species: 4U kind 21 = the EMC group 21 of the species' table, whose class condition (the one of
@@ -898,6 +955,7 @@ static const struct aura_row s_aura[] = {
     { 0x108, 3, { 40, 20, 30, 40 } },   /* Blue Yian Kut-Ku: em007_0 in em008.arc (1015 on joint 4) */
     { 0x101, 3, { 40, 20, 30, 40 } },   /* Pink Rathian: em001_0 in em003.arc (her arc's PEL u, add_aura) */
     { 0x102, 3, { 40, 20, 30, 40 } },   /* Azure Rathalos: em001_0 in em004.arc */
+    { 0x120, 3, { 40, 20, 30, 40 } },   /* Brute Tigrex: em011_0 in em012.arc (his arc's PEL u, add_aura: joint 3) */
     /* the Apex Deviants (s_dev): their Apex donor's 4U MEF 1013 every 40 f (every 4U Apex MEF, C) on the head joint
      * of shared/apex_deviants/tools/look_arc.py DEVIANTS; Apex only, so no enraged / tired / pose records */
     { 0x43c, 3, { 40, 0, 0, 0 } }, { 0x43d, 3, { 40, 0, 0, 0 } }, { 0x413, 1, { 40, 0, 0, 0 } },
@@ -906,6 +964,10 @@ static const struct aura_row s_aura[] = {
     { 0x439, 3, { 40, 0, 0, 0 } }, { 0x420, 3, { 40, 0, 0, 0 } }, { 0x450, 3, { 40, 0, 0, 0 } },
     { 0x44f, 3, { 40, 0, 0, 0 } }, { 0x414, 1, { 40, 0, 0, 0 } }, { 0x452, 3, { 40, 0, 0, 0 } },
     { 0x451, 3, { 40, 0, 0, 0 } }, { 0x453, 2, { 40, 0, 0, 0 } }, { 0x407, 3, { 40, 0, 0, 0 } },
+    { 0x115, 3, { 40, 20, 30, 80 } },   /* Emerald Congalala: em017_0 in em018.arc (its copy of em017.arc's files) */
+    { 0x113, 1, { 40, 30, 30, 40 } },   /* Plum Daimyo Hermitaur: em107_0 in em108.arc (= Daimyo's records) */
+    { 0x141, 4, { 40, 30, 40, 50 } },   /* Ash Kecha Wacha: its own em090_0 (EFLs em090_017 / _018; 1015 and 1018 on
+                                           joint 3; the intervals equal em020_0's) */
 };
 
 struct frz {
@@ -923,6 +985,7 @@ struct frz {
     uint8_t aura_logged;        /* the aura state last logged + 1 (TEST_FRENZY; the Apex aura in every build) */
     uint8_t crystal;            /* its crystal entry was added (frenzy_tally) */
     uint8_t alert_logged;       /* an Apex row's alert (REC_ALERT) last logged + 1 */
+    uint8_t eye_swap;           /* the s_eye_swap rows frenzy_look swapped (bit per row), undone at the next frame */
     float aura, apex_aura;      /* 4U W+0x7938: the 1013 timer, W+0x793c: the Apex aura's 1030 timer */
     float since;                /* frames since the last weakening (or the spawn), then since the Apex fell due (log) */
     int16_t counter, thr;       /* W+0x7af6, W+0x7af4 */
@@ -1371,6 +1434,21 @@ int frenzy_speed_act_c(uint32_t *regs)
     f->acts[cat == 2 || cat == 4 ? 0 : cat == 7 ? 1 : 2]++;     /* frenzy_frame's summary */
     if (!ACTIVE(f) || !(f->sp->flags & FRZ_SPEED)) return 0;
     s = &FIELD(float, REC(self), REC_SPEED);
+    {   /* 4U action-start callbacks that undo the speed pick while frenzied ((s8)W+0x53a, 0x93731c): 0x94c7cc sets the
+         * factor W+0x7908 = 1.0, then 0x9472a4 = rage speed x 1.0 capped by the block's +0x24 (cap_other). uEm022 0x75a9b4
+         * 7/13 (0x75ad64) for em 21 / 91. Only Berserk Tetsucabra here (C); GU's 0x42 / 0x43 / 0x143 keep the pick. */
+        static const struct { uint16_t id; uint8_t cat, num; } s_reset[] = { { 0x142, 7, 13 } };
+        uint8_t num = FIELD(uint8_t, self, EN_ACT_NUM);
+        for (uint32_t i = 0; f->on && i < sizeof s_reset / sizeof s_reset[0]; i++) {
+            if (s_reset[i].id != f->id || s_reset[i].cat != cat || s_reset[i].num != num) continue;
+            v = *s > f->sp->cap_other ? f->sp->cap_other : *s;
+            if (f->speed_n < 30 && ++f->speed_n)
+                logf("frenzy: %x action %u/%u: 4U speed reset 0x94c7cc: speed %u -> %u (/1000), no pick", f->id, cat, num,
+                     (uint32_t)(*s * 1000.0f), (uint32_t)(v * 1000.0f));
+            *s = v;
+            return 0;
+        }
+    }
     if (f->sp->flags & FRZ_SPEEDPICK) {
         if (cat == 2 || cat == 4) factor = speed_pick(f->sp->other, f->sp->n_other);
         else if (cat == 7) factor = speed_pick(f->sp->atk, f->sp->n_atk);
@@ -1486,6 +1564,10 @@ static void patch_frame(struct frz *f, void *self)
     typeof(s_patch[0]) *q = &s_patch[f - s_frz];
     uint8_t cat = FIELD(uint8_t, self, EN_ACT_CAT), num = FIELD(uint8_t, self, EN_ACT_NUM);
     uint16_t serial = FIELD(uint16_t, self, EN_ACT_SERIAL);
+    /* 5.1.0: the kept patch effect is polled every frame and dropped once its unit is dead (GU's EmBase rule, C), so
+     * patch_end never stops a freed (reused) unit (Oroshi Kirin's crash in 0x32a400, the same held-handle bug) */
+    struct virus_area *va = &s_area[f - s_frz];
+    if (va->eff && !efx_alive(va->eff)) va->eff = 0;
     if (q->gap > 0.0f) timerDown(self, &q->gap, 1.0f);
     if (q->live && timerDown(self, &s_area[f - s_frz].life, 1.0f) == 1) patch_end(f, self);
     if (q->live && timerDown(self, &q->hum, 1.0f) == 1) {
@@ -1598,11 +1680,33 @@ int frenzy_dev_idle_c(uint32_t *regs)
     return 0;
 }
 
+/* frenzied eyes (looks pass 2026-12-10, C): 4U's Kecha Wacha class (em 20 and em 90 share it) writes condition 7 (W+0x7814)
+ * at 0x73cfa0..0x73d008 = its part bits | the eye: tired (0x92e998) -> 64, else 32, and while frenzied (0x93731c =
+ * W+0x53a) 256 / 128 instead; em090's rows show group 14 on bit 32, 15 on 64, 51 on 128, 52 on 256: the open / tired
+ * eye and their red twins (eye material, the right half of em090_02, the same vertices). GU's Kecha model dropped 51 /
+ * 52; Ash's arc keeps them, hidden in every GU parts state. While frenzied, frenzy_look swaps the eye GU's parts states
+ * chose for its red twin; frenzy_frame (the next update, before the parts states: its group-50 check) puts the plain
+ * eye back first, so GU's states always see their own bits (a state that leaves 14 / 15 alone keeps GU's eye) */
+static const struct { uint16_t gu_id; uint8_t plain, red; } s_eye_swap[] = { { 0x141, 14, 51 }, { 0x141, 15, 52 } };
+#define VIS_BIT(self, g) (FIELD(uint32_t, self, EN_GROUP_VIS + 4 * ((g) >> 5)))
+
+static void eye_undo(struct frz *f, void *self)
+{
+    for (uint32_t i = 0; f->eye_swap && i < sizeof s_eye_swap / sizeof s_eye_swap[0]; i++)
+        if (f->eye_swap >> i & 1) {
+            uint32_t p = s_eye_swap[i].plain, r = s_eye_swap[i].red;
+            VIS_BIT(self, p) |= 1u << (p & 31);
+            VIS_BIT(self, r) &= ~(1u << (r & 31));
+        }
+    f->eye_swap = 0;
+}
+
 int frenzy_frame_c(uint32_t *regs)
 {
     void *self = (void *)regs[R0];
     struct frz *f = state_of(self);
     if (!f) return 0;
+    eye_undo(f, self);
     bgm_diag(f);
     f->dt_sum += FIELD(float, self, EN_DT);
     float x = FIELD(float, REC(self), REC_POS_X), z = FIELD(float, REC(self), REC_POS_X + 8), d2;
@@ -1737,6 +1841,8 @@ static void start_post(const struct frz *f, void *self, uint16_t mef, const char
          eff ? "" : " (no PEL record: tools/frenzy_arc.py)");
 }
 
+static void (*class_react_of(uint16_t id))(void *, uint32_t);   /* below: frenzy_class_react */
+
 int frenzy_act_c(uint32_t *regs)
 {
     void *self = (void *)regs[R4];
@@ -1817,7 +1923,9 @@ int frenzy_act_c(uint32_t *regs)
     }
     if (cat == 10 && num == ACT_OVERCOME) {
         const struct frenzy_step *t = f->dev && f->dev->topple ? f->dev->topple : f->sp->overcome;
+        void (*cls)(void *, uint32_t) = t ? 0 : class_react_of(f->sid);
         if (t) scriptRun(self, t, 0);
+        else if (cls) cls(self, 217);                   /* the class's own 10/217 (frenzy_class_react) */
         else VCALL0(self, SLOT_ACTION_END);
         return 1;
     }
@@ -1829,6 +1937,111 @@ int nextact_pick_c(uint32_t *regs);   /* module/nextact.c: one hook per site */
 #endif
 void apex_act_pick(uint32_t *regs);   /* monsters/apex/module/apex_acts.c: the same site */
 
+/* 4U's think choice of the two frenzy groups (Nachtrag 9, 2026-12-16; C unless marked). 4U's selector 0x945e60
+ * (called by the interpreter at a script's end, 0x954040, and at its start) takes, in this order, groups 14, 9, then
+ * 16 when 0x94b848 holds, 21 when 0x94ca24 holds, then 19, else 0. GU's twin 0x8282c (its callers 0x83dac, 0x83ea0,
+ * 0x85e80, 0x86298: the interpreter's own script-end paths) takes 13, 8, 14, 9 and goes on at 0x82a9c to 19 / 0: the
+ * two groups were cut exactly there. Neither group's script exists in GU's tables; 4U's g16 s0 / g21 s0 are one action
+ * each (BD's g16 s0: `6f 00` CASE 0 -> 1/20, ELSE 1/23, the first / later start), the core's (1, ACT_START) / (1,
+ * ACT_APEX), which pick first / later themselves (f->once, S: the same class condition). So frenzy_think @0x82a9c (mid,
+ * r4 = the monster, r6 = +0x1408 as the tail needs) runs 4U's tests in 4U's order and, when one holds, sets the think
+ * to a one-action script of that action as GU's own group-19 path sets its group (MID_EXIT 0x8294c): this think runs
+ * 4U's group instead of the normal script, as in 4U. A think that ends earlier (13 / 8 / 14 / 9) takes neither, as 4U's
+ * (14, 9 first; 13 / 8 are GU's). The swap of an EMC pick in frenzy_pick (before: an attack pick, G) is gone.
+ * 0x94b848: W+0x53a != 1 (not on), W+0x53b (pending), vt+0x14c (able), W+0x34c == 1 (REC_ALERT), a hunter i of the
+ * hunter list with 0x91f8bc(this, i, 0). 0x94ca24: not Apex (W+0x7e80 & 0x20), W+0x7ae0 <= 0 (apex_pending), vt+0x14c,
+ * 0x68cac0(em: 112..115 / 119..122 -> 1, 116..118 -> 0), W+0x34c == 1, the same hunter test.
+ * 0x91f8bc(this, t, 0): t present (0x6832c8 = GU 0x49240(t+0x1051)), t's state +0x371 != 8, t's area == W+0x14c (GU
+ * t+0x1054 == EN_AREA), as GU translated it inline (monsters/stygian_zinogre em057_01_shell046.c): GU's translation
+ * has no state test (S: a carted hunter is out of the area anyway). The hunter list: *(main+0x1885b58) + 0x1c + 4 i
+ * with the uPlayer DTI check (monsters/gogmazios em089_act.c hunter_at), 4U's 0xaf9ab0(mgr, i) for i < [mgr+0xaa8].
+ * vt+0x14c (able): 4U's base 0x949624 = 1; three classes override it: uEm022 0x75d108 (em 22 / 92: REC_MODE & 3 == 2
+ * -> 0) = GU's Zamtrios class slot 286 0xf6a228 (vtable 0x17e4800), uEm023 0x76c188 (state 0 and [work]+0 == 0) =
+ * GU's Najarala class slot 286 0xf8b144 (vtable 0x17e6250), uEm038 0x809be4 (em 38 / 39 only: W+0x556 -> 0, no row
+ * of ours: Basarios has none). A class whose slot 286 is one of those two twins asks it; every other answers 1 (4U's
+ * base; GU's other classes' slot 286 is no such test). Multiplayer: the think runs only on the controlling machine
+ * (EN_CONTROLLED, 0x82538), as 4U's (W+0x1d9); the action travels in GU's action message. */
+#define SLOT_ABLE   286
+#define ABLE_ZAM    0xf6a228u   /* GU uEm067 class slot 286 = 4U uEm022 0x75d108 */
+#define ABLE_NAJ    0xf8b144u   /* GU uEm068 class slot 286 = 4U uEm023 0x76c188 */
+#define T_HUNTERS   0x1885b58u
+#define T_DTI_PL    0x1898670u
+#define T_PL_INDEX  0x1051
+#define T_PL_AREA   0x1054
+#define tPlAbsent   FN(int (*)(uint32_t), 0x49240)    /* [0x6832c8(mgr, index)] */
+
+static int think_able(void *self)
+{
+    uint32_t fn = (*(uint32_t **)self)[SLOT_ABLE];
+    if (fn == (uint32_t)MAIN(ABLE_ZAM) || fn == (uint32_t)MAIN(ABLE_NAJ)) return ((int (*)(void *))fn)(self) != 0;
+    return 1;
+}
+
+static void *think_hunter(uint32_t i)
+{
+    uint8_t *list = *(uint8_t **)MAIN(T_HUNTERS);
+    void *pl = list ? *(void **)(list + 0x1c + 4 * i) : 0;
+    const uint8_t *d;
+    if (!pl) return 0;
+    for (d = ((const uint8_t *(*)(void *))(*(uint32_t **)pl)[5])(pl); d; d = *(const uint8_t **)(d + 0x10))
+        if (*(const uint32_t *)(d + 4) == *(const uint32_t *)(MAIN(T_DTI_PL) + 4)) return pl;
+    return 0;
+}
+
+static int think_hunter_here(void *self)
+{
+    for (uint32_t i = 0; i < 4; i++) {
+        uint8_t *pl = think_hunter(i);
+        if (pl && !tPlAbsent(pl[T_PL_INDEX]) && pl[T_PL_AREA] == FIELD(uint8_t, self, T_PL_AREA)) return 1;
+    }                                                   /* the monster's area is at the same +0x1054 (W+0x14c) */
+    return 0;
+}
+
+static int think_apex_em(const struct frz *f)
+{
+    uint32_t em = f->ap ? f->ap->em4u : 0;
+    return em >= 112 && em <= 122 && !(em >= 116 && em <= 118);
+}
+
+/* the group's one-action script, set as GU's think sets a group (0x82adc..0x82b00: +0x72fc group / script, +0x72f8
+ * the script's bytes, +0x7304 = 0, then the common tail 0x8294c): EMC `00 01 n` (setAction 1/n, as GU's own `00 03
+ * 02` = 3/2) and the end `ff`. Group byte 16 (every GU table has 21 groups, 16 among them; 4U's 21 is none of GU's) */
+#define EN_THINK_GS   0x72fc      /* u16: group, script */
+#define EN_THINK_PTR  0x72f8      /* the running script's bytes */
+#define EN_THINK_POS  0x7304      /* u8 its read position */
+#define THINK_GROUP   16
+static const uint8_t s_think_start[] = { 0x00, 0x01, ACT_START, 0xff };
+static const uint8_t s_think_apex[] = { 0x00, 0x01, ACT_APEX, 0xff };
+
+int frenzy_think_c(uint32_t *regs)
+{
+    void *self = (void *)regs[R4];
+    struct frz *f = find(self);
+    const uint8_t *script;
+    if (!f) return 0;
+    if (f->on != 1 && f->pending && think_able(self) && REC(self)[REC_ALERT] == 1 && think_hunter_here(self)) {
+        if (!start_row_of(f->sid)) {                    /* no start motions for the species: the state alone */
+            frenzy_start(f, "start row not filled: no motion");
+            return 0;
+        }
+        logf("frenzy: %x think: 4U group 16 -> the start action (%s chain)", f->id, f->once ? "later" : "first");
+        script = s_think_start;
+    } else if (!f->apex && f->apex_pending && think_able(self) && think_apex_em(f) && REC(self)[REC_ALERT] == 1 &&
+               think_hunter_here(self)) {
+        if (!apex_row_of(f->sid)) {
+            apex_start(f, "no Apex action row: no motion");
+            f->pose = 9;
+            return 0;
+        }
+        logf("frenzy: %x think: 4U group 21 -> the Apex action, %u f after it fell due", f->id, (uint32_t)f->since);
+        script = s_think_apex;
+    } else return 0;
+    FIELD(uint16_t, self, EN_THINK_GS) = THINK_GROUP;   /* group 16, script 0 */
+    FIELD(const uint8_t *, self, EN_THINK_PTR) = script;
+    FIELD(uint8_t, self, EN_THINK_POS) = 0;
+    return 1;                                           /* MID_EXIT 0x8294c */
+}
+
 int frenzy_pick_c(uint32_t *regs)
 {
     struct frz *f;
@@ -1838,31 +2051,6 @@ int frenzy_pick_c(uint32_t *regs)
     apex_act_pick(regs);                                /* an Apex pick GU's class has no case for -> its base twin */
     f = find((void *)regs[R0]);
     if (f && f->dev) f->ai_pick = 1;                    /* dev_idle at its start */
-    if (f && f->apex_pending && !f->apex) {   /* 4U 0x945e60 asks 0x94ca24 at every think, in combat -> kind 21 */
-        uint8_t alert = REC(f->self)[REC_ALERT];
-        if (alert != 1) {                               /* 0x94ca24: W+0x34c == 1 */
-            logf("frenzy: %x pick %u/%u passed over: alert %u", f->id, regs[R1], regs[R2], alert);
-            return 0;
-        }
-        if (apex_row_of(f->sid)) {
-            logf("frenzy: %x pick %u/%u -> the Apex action, %u f after it fell due", f->id, regs[R1], regs[R2],
-                 (uint32_t)f->since);
-            regs[R1] = 1;
-            regs[R2] = ACT_APEX;
-        } else {
-            apex_start(f, "no Apex action row: no motion");
-            f->pose = 9;
-        }
-        return 0;
-    }
-    if (!f || !f->pending || f->on || regs[R1] != 7) return 0;
-    if (start_row_of(f->sid)) {
-        logf("frenzy: %x pick %u/%u -> the start action (%s chain)", f->id, regs[R1], regs[R2], f->once ? "later" : "first");
-        regs[R1] = 1;
-        regs[R2] = ACT_START;
-        return 0;
-    }
-    frenzy_start(f, "start row not filled: no motion");
     return 0;
 }
 
@@ -1962,6 +2150,9 @@ static const struct look_row s_look[] = {
     { 0x0e, 0, 3 }, { 0x0f, 0, 3 }, { 0x10, 0, 3 },   /* the dromes */
     { 0x17, 0, 14 },                            /* Rajang */
     { 0x42, 0, 1 }, { 0x43, 0, 1 }, { 0x143, 0, 1 },  /* Tetsucabra, Zamtrios, Tigerstripe */
+    { 0x141, 0, 0 },    /* Ash Kecha Wacha: 4U em090 ties only 50 to condition 10; 51 / 52 are its red eyes on
+                           condition-7 bits 128 / 256, which 4U's class sets while frenzied: s_eye_swap */
+    { 0x142, 0, 1 },                            /* Berserk Tetsucabra (4U em091: em021's rows; its 4U model's groups) */
     { 0x44, 0, 10 }, { 0x144, 0, 10 },          /* Najarala, Tidal */
     { 0x12, 0, 11 },                            /* Yian Garuga: 4U's 12 (G, above) */
     { 0x05, 0, 19 },                            /* Gravios: 4U's row names 9, the broken-chest mesh (a typo, S:
@@ -2021,6 +2212,16 @@ int frenzy_look_c(uint32_t *regs)
             else *vis_word(self, g) |= 1u << (g & 31);
         }
     if (ACTIVE(f) && row && row->hide) *vis_word(self, row->hide) &= ~(1u << (row->hide & 31));   /* 4U: cond 10 alone */
+    for (uint32_t i = 0; i < sizeof s_eye_swap / sizeof s_eye_swap[0]; i++)
+        if (s_eye_swap[i].gu_id == f->sid) {           /* 4U: 0x93731c alone, no death test */
+            uint32_t p = s_eye_swap[i].plain, r = s_eye_swap[i].red;
+            uint32_t *wp = vis_word(self, p), *wr = vis_word(self, r);
+            if (ACTIVE(f) && (*wp >> (p & 31) & 1)) {
+                *wp &= ~(1u << (p & 31));
+                *wr |= 1u << (r & 31);
+                f->eye_swap |= (uint8_t)(1u << i);
+            } else *wr &= ~(1u << (r & 31));          /* also undoes GROUP_B's show of 51 */
+        }
     if (f->vis_logged != show + 1) {                   /* the playtest's eye question (notes: "Eyes"): every change */
         f->vis_logged = (uint8_t)(show + 1);
         logf("frenzy: %x groups %u / %u %s, extra show %u hide %u (visibility word %x after GU's parts states, %x now; "
@@ -2044,6 +2245,72 @@ int frenzy_active(void *self)
 {
     struct frz *f = find(self);
     return !f ? 0 : f->apex ? 2 : f->on ? 1 : 0;
+}
+
+/* a port class's own 4U frenzy writes (PR 89 Nachtrag 4, first user Great Jaggi em093: his class plays 4U's 1/42..45
+ * and 10/217 / 10/225 itself when its AI asks for them, the core's start / overcome actions play the same chain):
+ * the pose byte W+0x790d, the frenzy on of vt47 (W+0x53a = 1, 0x9482d4: frenzy_start), 0x937664 (frenzy_overcome),
+ * a MEF post of the start family (start_post). No state (no frenzy quest row): nothing but a log, as 4U's writes go
+ * to fields no other code of a monster without a frenzy reads (S). */
+void frenzy_class_pose(void *self, uint8_t pose)
+{
+    struct frz *f = find(self);
+    if (f) f->pose = pose;
+}
+
+/* 4U's W+0x790d as read back (4U sound condition 96, 0x9438c0, Nachtrag 9): 0 for a monster without a frenzy state,
+ * as 4U's byte stays 0 there (every store needs a frenzy, C) */
+uint8_t frenzy_pose(void *self)
+{
+    struct frz *f = find(self);
+    return f ? f->pose : 0;
+}
+
+void frenzy_class_on(void *self)
+{
+    struct frz *f = find(self);
+    if (f && !f->on) frenzy_start(f, "class action");
+}
+
+void frenzy_class_overcome(void *self, uint16_t mef)
+{
+    struct frz *f = find(self);
+    if (!f) return;
+    frenzy_overcome(f);
+    start_post(f, self, mef, "at the class's overcome");
+}
+
+void frenzy_class_post(void *self, uint16_t mef)
+{
+    struct frz *f = find(self);
+    if (f) start_post(f, self, mef, "by the class");
+}
+
+void frenzy_class_sting(void *self)
+{
+    if (find(self)) se4u_sting(self, 0);
+}
+
+/* the class's own overcome reaction for a species whose 4U script tools/frenzy4u.py cannot carry (its records point at
+ * 4U movement data: Great Jaggi's 0xfd6190); called every frame of (10, ACT_OVERCOME), as 4U's dispatcher calls the
+ * reaction player every frame (it reads the table on the first frame only, C: em093_react.c) */
+#define CLASS_REACT_N 4
+static struct { uint16_t id; void (*fn)(void *, uint32_t); } s_class_react[CLASS_REACT_N];
+
+void frenzy_class_react(uint16_t gu_id, void (*fn)(void *self, uint32_t num))
+{
+    for (int i = 0; i < CLASS_REACT_N; i++)
+        if (!s_class_react[i].id || s_class_react[i].id == gu_id) {
+            s_class_react[i].id = gu_id;
+            s_class_react[i].fn = fn;
+            return;
+        }
+}
+
+static void (*class_react_of(uint16_t id))(void *, uint32_t)
+{
+    for (int i = 0; i < CLASS_REACT_N; i++) if (s_class_react[i].id == id) return s_class_react[i].fn;
+    return 0;
 }
 
 int frenzy_apex_state(void *self, int *level)
