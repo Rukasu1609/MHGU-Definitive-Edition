@@ -3,7 +3,11 @@ name = "emerald_congalala"
 kind = "monster"
 title = "Emerald Congalala"
 class = "Fanged Beast"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.1.3"       # bump on every published change of this monster's files (data, assets or code); 0.1.3
+version = "0.1.5"       # 0.1.5 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+                        # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
+                        # bump on every published change of this monster's files (data, assets or code); 0.1.4
+                        # (2026-12-15, PR 89 Nachtrag 3, not played): 4U's em-18 g1 s16 / s17 / s52 (7/19, 7/20, 2/4
+                        # 7/21 7/22), 4U's patrol g0 s1 (tools/ai4u.py), reachability assert; 0.1.3
                         # (2026-12-14, not played): supply boxes as in 4U, village and hub (quest4u.box_4u); 0.1.2
                         # (2026-12-06, after the user's test on 4.0.2; not played): his nose's colour animation
                         # keeps 4U Emerald's rest colour 0.476 0.577 0.577, not Congalala's 0.597 0.5 0.449 (the

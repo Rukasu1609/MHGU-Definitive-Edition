@@ -139,6 +139,15 @@ Hardclaw, Tigrex Lash and Tigrex Mantle in their place. The Molten port builds h
 - zh_TW / zh_CN: ours (G) in GU's terms: 轟龍 / 轰龙 = GU Tigrex; 黑轟龍 / 黑轰龙 = the 4G fan name (community); weapon
   and quest texts ours.
 
+## 2026-12-15 own AI table (0.1.4, PR 89 Nachtrag 3, not played)
+tools/ai_em032_01.py (docstring: every detail, C unless marked): his own cmd_tbl in field 37 (new file ID, the 17th
+of his range) = GU em032_00's variant-1 view + what GU lost of 4U's em-12 path: g8 s0's `0a CASE 0 -> 1/0` (GU's class
+still plays 1/0: cat-1 dispatcher 0xe26f48) and his 4U patrol g0 s1 on his maps (route walks -> GU's engine patrol;
+1/17 before a walk kept). GU-only actions (the user's rule: drop one only if 4U can never reach it): with real roots
+only his area kinds' are GU-only (GU's engine area move, its language for 4U's area leave): nothing dropped. Asserted:
+every action 4U's table starts on his 5 maps is reached, but 1/50 (frenzy start, core) and the area leave (2/43 2/44
+3/12 3/14: GU's engine move, kept).
+
 ## 2026-12-14 supply box as in 4U (0.1.3)
 Every quest takes its 4U quest's box (quest4u.box_4u: start box + deliveries by 4U's trigger records, questData
 +0x58..+0x63). Village: the start items stay at the start (q651's 12, 1078 / 1079's Cool Drinks), no longer moved to
@@ -154,3 +163,9 @@ Torch (4U) has no GU item: left out (logged).
 5. 1079 sub money tier, 1078 slots / night text (G).
 6. Effect colour default soil (G); 0xb09b60 flag purpose (G).
 7. dt clash bytes, etd words 24 / 32 (S/G).
+
+## Nachtrag 5 (0.1.6, 2026-12-16, not played)
+em012 added to tools/flyin4u.py EM_CLASS (uEm011) and tools/spots4u.py ACTS ({(1, 13)} sleep, {(1, 10)} eat: the same
+em011_cmd as Tigrex, C): his 4U fly-in / leap points and sleep / eating spots are in his data file now (analysis D: he
+had none on any of his 5 maps). Routing with his class constants (tools/routes4u.py resolve; Primal Forest: g0 s21 of
+his em-reduced scripts, routes_native).

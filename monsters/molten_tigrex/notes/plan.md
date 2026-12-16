@@ -3,6 +3,12 @@
 C = read in 4U / GU code or data, S = strong (inferred), G = guess. Built 2026-12-14 (0.1.0), not played.
 Scrimas asked (issue #37) to leave the Tigrex subspecies to his bigger project; the user decided to build it anyway.
 
+
+## 2026-12-15 AI audit (0.1.5, PR 89 Nachtrag 3, not played)
+tools/ai_em032_02.py: g8 s0 = 4U's (`0a CASE 0 -> 1/0` while no hunter is noticed; GU cut it, its class still plays
+1/0, C). New assert: every action 4U em080 starts on Tower Summit is reached, but 1/50 (no GU way: Tigrex's class has
+1/0..1/33 only, C) and the area leave 3/12 3/14 (GU's engine area move, kept).
+
 ## 1. Identity
 - GU Tigrex variant 2, em 0x220, on GU's class uEm032_00 (C: GU's AI table keeps 4U em080's cases as variant-2
   cases; GU e23764 still computes his 4U look bits for variant 2). Registry 175, donor 27, stand-in 0x20.

@@ -1,7 +1,8 @@
 # Oroshi Kirin: the AI's native actions (GU numbering, the pairs its cmd_tbl picks) for tools/nextact.py.
 # Kept with the port: tools/actions.py check refuses a missing pair; `init` adds new ones.
 # The table is GU Kirin's own em011_00_cmdtbl (shared, run as variant 1: notes/plan.md section 2); written by
-# `tools/actions.py init oroshi_kirin` (2026-12-14). 4U em035's table also starts 7/62 (g1 s45), which GU's has not (C).
+# `tools/actions.py init oroshi_kirin` (2026-12-14). Since 0.7.0 his own em011_01_cmdtbl (tools/ai_em011_01.py); 0.7.1:
+# 4U's g1 s45 arm back, so 7/62 is in (it needs quest rank 6, C).
 
 [[monster]]
 em = 0x10b
@@ -88,6 +89,7 @@ actions = [
   { cat = 7, num = 57, name = "", needs = "" },
   { cat = 7, num = 58, name = "", needs = "" },
   { cat = 7, num = 59, name = "", needs = "" },
+  { cat = 7, num = 62, name = "", needs = "quest rank 6 (4U's g1 s45 `6a CASE 6`)" },
   { cat = 7, num = 78, name = "", needs = "" },
   { cat = 10, num = 1, name = "", needs = "" },
   { cat = 11, num = 0, name = "", needs = "" },

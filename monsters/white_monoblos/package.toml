@@ -3,7 +3,26 @@ name = "white_monoblos"
 kind = "monster"
 title = "White Monoblos"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.2.4"       # bump on every published change of this monster's files (data, assets or code); 0.2.4
+version = "0.2.11"      # 0.2.11 (2026-12-16, PR 89 Nachtrag 14, not played): his g0 s1 = 4U's stage-13 body
+                        # (8b / 8a = his sleep area 4 / eat area 3 from 4U's quest record, their walks GU's patrol,
+                        # else `20 09` = his 4U idle round g0 s9): no more standing still at the quest start; on
+                        # the Everwood he digs in where he stands to change area (his AR4U way WAY_DIG_START, was
+                        # WAY_WALK = vanished): 4U's step script g18 s3 calls his burrowing g1 s62 (C,
+                        # tools/leave4u.py st13_digs); he arrives burrowed and surfaces (4U g20 s0, AATO kind 5);
+                        # 0.2.10 (2026-12-16, PR 89 Nachtrag 9, not played): GAP_4U texts: 4U's group 16 does
+                        # not run in his quests in 4U either (spawn state 0, asserted);
+                        # 0.2.9 (2026-12-16, PR 89 Nachtrag 8, not played): on the Everwood 4U's patrol finds no
+                        # route (4U's word 7 has no stage 13, C): op 0x96 there = 4U's "no route" (section PT4U mark,
+                        # tools/patrol4u.py; needs core 5.1.0 part 27), not GU's random gallop;
+                        # 0.2.8(2026-12-16, PR 89 Nachtrag 6, not played): his surfacing (GU kind 5) is 4U's
+                        # arrival g20 s0 (section AATO kind 5, as Monoblos, C); 0.2.7 (2026-12-16, PR 89 Nachtrag 5, not played): his Dunes routing with 4U em102's
+                        # class constants (tools/routes4u.py class_const / resolve); on the Everwood he sleeps (area
+                        # 4) and eats (area 3) at 4U's own points (SP4U from the stage-13 run, tools/spots4u.py
+                        # spots13); his Everwood stay areas from 4U's piece mask (maps/everwood_wmonoblos)
+                        # 0.2.6 (2026-12-15, PR 89 Nachtrag 4, not played: op 0x8c the 4U way (OP8C,
+                        # module/emc4u.c): his g18 s3 `8c -> 11/38` runs as in 4U); 0.2.5 (2026-12-15, PR 89 Nachtrag 3, not played: AI: 4U's g0 s1 head (surface 6/8 when
+                        # burrowed), GU's group 7 in its empty form (proof in notes/plan.md), reachability assert);
+                        # bump on every published change of this monster's files (data, assets or code); 0.2.4
                         # (2026-12-15, not played): 4U's area moves on the Everwood m37 (m01021): he walks (limps
                         # when weak) to the piece's own point 1 and changes area there, no dig (4U route 1 of the
                         # stage-13 piece tables), arrives at own point v of the next piece (the quest record's

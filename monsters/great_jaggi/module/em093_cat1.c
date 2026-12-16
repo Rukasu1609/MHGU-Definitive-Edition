@@ -18,11 +18,13 @@
  * this+0x13a0 (S: GU 0xc0644 writes 1.0 there where 4U 0xb05184 writes 1.0 to this+0xd30; Dah'ren em092_act7b.c),
  * 0x93457c(this, k, 255) = GU camEvent(self, k, 255, 0, 0.0) (C, Monoblos / Gogmazios), 0x92213c = cond0Set,
  * 0xb05934 = GU 0x53a984 (C, Gogmazios em089_act.c).
- * No GU site (stub, logged once): 4U 0x390f9c(this+0xc78, id, -1) sound events and 0x2fd110(mgr, this, 0) (as
- * Stygian em057_01_mv_f.c), W+0x790d (the frenzy pose byte, no GU field; Stygian stubs it), 0x933e60 (W+0x78b8 =
+ * The frenzy parts (PR 89 Nachtrag 4): 4U 0x390f9c(this+0xc78, id, -1) MEF posts, 0x2fd110(mgr, this, 0) and
+ * W+0x790d (the frenzy pose byte) go to the core's frenzy state (module/frenzy.c frenzy_class_post / _sting / _pose,
+ * our arc's PEL u list 2 records via tools/frenzy_arc.py add_aura). No GU site (stub, logged once): 0x933e60 (W+0x78b8 =
  * 1200.0) and W+0x78b3 = 1 (cat 13, no GU field read). */
 #include "game.h"
 #include "util.h"
+#include "frenzy.h"
 #include "em093.h"
 
 #define atFrame       FN(int (*)(void *, float), 0xb0a30)                         /* [0x941dbc] */
@@ -150,8 +152,8 @@ void gj_h_71917c(void *self, uint32_t r1)
         setMotion(self, r1 ? 17 : 2, 4.0f, 0.0f);
     } else if (STEP(self) == 1) {
         if (r1 == 1 && atFrame(self, 127.0f)) {
-            gj_stub(self, "sound event 0x390f9c", 0x402, 0);
-            gj_stub(self, "0x2fd110", 0, 0);
+            frenzy_class_post(self, 0x402);          /* MEF 1026 */
+            frenzy_class_sting(self);
         }
         if (isMotionEnd(self)) { gj_end(self); thinkAfter(self, 0, 0); }
     }
@@ -197,7 +199,7 @@ void gj_cat1(void *self, uint32_t num)
             if (!isMotionEnd(self)) return;
             STEP(self)++;
             TIMER(self) = 300.0f;
-            gj_stub(self, "W+0x790d (frenzy pose)", 2, 0);
+            frenzy_class_pose(self, 2);
         } else if (STEP(self) == 2) {
             cond0Set(self, 2);
             if (gj_timer(self)) gj_chain(self, 1, 43);
@@ -209,8 +211,9 @@ void gj_cat1(void *self, uint32_t num)
             gj_begin(self);
             setTargetMode(self, 0);
             setMotion(self, 0x309, 4.0f, 0.0f);
-            gj_stub(self, "sound event 0x390f9c", 1016, 1019);
-            gj_stub(self, "0x2fd110", 0, 0);
+            frenzy_class_post(self, 1016);
+            frenzy_class_post(self, 1019);
+            frenzy_class_sting(self);
         } else if (STEP(self) == 1 && isMotionEnd(self)) gj_chain(self, 1, 44);
         return;
     case 44: gj_h_71917c(self, 0); return;

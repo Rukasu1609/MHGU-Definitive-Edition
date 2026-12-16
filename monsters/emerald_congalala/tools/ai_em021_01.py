@@ -21,13 +21,27 @@ This table (asserted below):
 (GU's twin dd7a78 with 4U's arguments). DEVIATION kept from GU: 4U's 1/90 in g0 s10 / s13 / s14 is out (GU cut it for
 Congalala too: GU has no action 1/90 / 1/91); g0 s2's last block: GU's addition for Congalala (its own g0 s20 first)
 not carried to Emerald (4U's arm).
+0.1.4 (PR 89 Nachtrag 3, 2026-12-15; side-session audit-missing-moves.md, C unless marked):
+  - g1 s16 / s17 / s52: 4U's em-18 bodies (7/19, 7/20 after g1 s84's 2/3; 2/4 then 7/21 / 7/22 = 7/10 / 7/11 by
+    condition 13 and op 0x58, else g1 s13). GU stubbed all three (`a6 ff`) and no GU script calls them; 4U's em-18-only
+    g0 s4 / g0 s17 (ours: 4U's) call them, so until 0.1.3 those picks did nothing. module/em021_01_moves.c already
+    gives 7/19 / 7/20 4U's handler;
+  - g0 s1 (his patrol): 4U's em-18 body in GU's language (tools/ai4u.py patrol_4u) on 4U stages 1 / 2 (GU 11 / 254):
+    per area `24 IF -> g0 s9` and the idle calls g1 s59 (4U's route patrol = GU's engine patrol in place) / g1 s60
+    (points around him, 2/x walk); the weakened arms (4U: a route walk to his sleep spot, then 1/15) are GU's patrol,
+    which walks him there and sleeps him by his sleep kind (S: GU's sleep runs through its patrol); the stage-3 / 5 /
+    13 cases are dropped (no quest of his there; the else arm is 4U's);
+  - arrival: 4U's g20 s0 has an action only on stage 13 (3/56; no Everwood quest of his): GU's `88 a0 00 00 a1 00`
+    stays;
+  - asserted (Oroshi's rule): on 4U stages 1 / 2 every action 4U's em-18 table can start is started by a script
+    reachable here (from g0 s0, groups 2.. and his area kinds), but GAP_4U below.
 """
 import os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import emc
+import ai4u, emc
 
 EMC_TYPE = 0x3AABBA02
 PATH = 'enemy\\cmd_tbl\\em021_01_cmdtbl'
@@ -36,13 +50,22 @@ EM_CONGA, EM_EMERALD, OP_EM = 17, 18, 0x46     # 4U
 VAR0, VAR1, OP_VAR = 0, 1, 0x92                # GU
 SWITCHED = {(0, 2), (1, 5), (1, 67), (1, 83), (5, 1), (1, 10), (1, 11)}
 EM18_ONLY = {(0, 4), (0, 17), (1, 18), (1, 19)}
+# 0.1.4 (PR 89 Nachtrag 3): three more em-18 scripts GU stubbed (`a6 ff`, called by no GU script, C) that 4U's em-18-only
+# g0 s4 / g0 s17 call (C16, C17, C52): 4U's bodies back
+EM18_CALLED = {(1, 16), (1, 17), (1, 52)}
 STUB, STUB_SCRIPT = b'\xa6', b'\xa6\xff'
 ACT_MAP = {(7, 21): (7, 10), (7, 22): (7, 11)}
 # 4U stage -> GU stage in a `2a 01 NN` case of an em-18-only script: GU's own numbers in its twin g0 s3 (4U's cases 2 /
 # 3 / 5 there are GU's 254 / 13 / 182 in the same order, asserted in stage_map; GU re-weighted that script's calls too:
 # a retune of Congalala's, not carried to Emerald's g0 s4, whose weights stay 4U's)
 OP_STAGE = 0x2a
-
+DONOR_INDEX = 121                              # allocations.toml donor_index: his area_act_tbl record (area kinds)
+PATROL_STAGES = {1: 11, 2: 254}                # 4U stage -> the number GU's stage op reads on his maps (Ancestral Steppe
+                                               # 11; Sunken Hollow alias: ai_stage 254, allocations.toml ai_stage_maps)
+# 4U em-18 actions not started by a reachable script of this table on his maps (C unless marked):
+GAP_4U = {(1, 68): 'g16 s0 frenzy start: run by the core, module/frenzy.c START_ROW(0x115, em017)',
+          (1, 72): 'g16 s0 frenzy start: run by the core, module/frenzy.c START_ROW(0x115, em017)',
+          (1, 90): 'DEVIATION kept: g0 s10..s14, GU cut it for Congalala (GU has no action 1/90, cat 1 ends at 71)'}
 
 def stage_map(gs3, us3, lens):
     cases = lambda s: [t[2] for t in emc.tokens(s, lens) if t[0] == OP_STAGE and t[1] == 0x01]
@@ -135,7 +158,7 @@ def cmdtbl(gu, tbl_4u, lens, notes):
             assert has(gs, OP_VAR) == ((gi, k) in SWITCHED), ('GU switch scripts changed', gi, k)
             if us is not None:
                 assert has(us, OP_EM) == ((gi, k) in SWITCHED), ('4U switch scripts changed', gi, k)
-            if (gi, k) in EM18_ONLY:
+            if (gi, k) in EM18_ONLY | EM18_CALLED:
                 assert gs == STUB_SCRIPT, ('GU em-18-only script is no stub', gi, k)
                 body = map_stages(map_actions(emc.em_only(us, EM_EMERALD, lens), lens), lens, smap)
                 assert {t[0] for t in emc.tokens(body, lens)} <= gu_ops, ('4U op GU does not use', gi, k)
@@ -153,6 +176,16 @@ def cmdtbl(gu, tbl_4u, lens, notes):
             assert STUB not in [t[:1] for t in emc.tokens(s, lens)] or (gi, k) not in SWITCHED | EM18_ONLY, (gi, k)
     calls = {(1, t[1]) for grp in out for s in grp for t in emc.tokens(s, lens) if t[0] == 0x14}
     assert all(k < len(out[1]) for _, k in calls), 'a call past group 1'
+    assert not any(emc.tokens(g[gi][k], lens) != [STUB, b'\xff'] for gi, k in EM18_CALLED) and not any(
+        (1, k) in {(1, t[1]) for grp in g for s in grp for t in emc.tokens(s, lens) if t[0] == 0x14}
+        for _, k in EM18_CALLED), 'GU now has its own g1 s16 / s17 / s52'
+    # 0.1.4: g0 s1 = 4U's patrol in GU's language (tools/ai4u.py patrol_4u) on his maps (4U stages 1 / 2 = GU 11 / 254)
+    u18 = [[emc.em_only(s, EM_EMERALD, lens) for s in grp] for grp in u]
+    assert ai4u.hexes(out[0][1], lens) == ai4u.PATROL_GU + ['ff'], 'GU g0 s1 is no longer its engine patrol'
+    out[0][1] = ai4u.patrol_4u(u18[0][1], lens, PATROL_STAGES, notes, g1=out[1])
+    # reachability (Oroshi's rule): every action 4U em 18 can start on his maps is started by a reachable script here
+    ai4u.check_reach([[map_actions(s, lens) for s in grp] for grp in u18], out, lens, list(PATROL_STAGES.items()),
+                     ai4u.aat_kinds(DONOR_INDEX), GAP_4U, notes, label='Emerald')
     notes.append('AI table: GU em021_00_cmdtbl with 4U em017_cmd\'s em-18 bodies: whole 4U body in %s (GU\'s variant 0 = '
                  '4U\'s em 17 there), 4U else arms grafted into GU\'s retuned %s, 4U\'s em-18-only scripts %s (7/21 -> '
                  '7/10, 7/22 -> 7/11, 4U stage cases -> GU %s); the rest GU\'s variant-1 body' % (

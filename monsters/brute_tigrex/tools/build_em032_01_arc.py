@@ -26,8 +26,9 @@ cambodydata and visibility rows equal em011's (asserted in shared_4u). His own:
   area_link / area_eat / map_info / area_select (em032_01)   GU em032_00's with map 24 (Heaven's Mount alias) from 4U
                                            em012's stage-5 data (tools/routes_hm.py) and maps 12 / 13 / 5 from his
                                            stage-15 / 3 / 17 data (tools/routes_native.py); NATIVE_MAPS below
-  shared, GU em032_00 (original paths + file IDs): motion banks, camera, sounds, PEL c, PSL banks 0 / 1 / 3, shells, AI
-      table, attack / hit / body / cambody data, dtbparts, other area data.
+  cmd_tbl\\em032_01_cmdtbl                his AI table (tools/ai_em032_01.py, PR 89 Nachtrag 3)
+  shared, GU em032_00 (original paths + file IDs): motion banks, camera, sounds, PEL c, PSL banks 0 / 1 / 3, shells,
+      attack / hit / body / cambody data, dtbparts, other area data.
 Inputs besides the arcs: dump/converted/em012/dt_*/ (build.py step dt).
 """
 import json, os, re, struct, sys, zlib
@@ -39,7 +40,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
-import alloc, arcpack, emdata4u, frenzy_arc, lmt, mod as modlib, mrl, portdata, tex
+import alloc, arcpack, emc, emdata4u, frenzy_arc, lmt, mod as modlib, mrl, portdata, tex
 
 NAME = 'brute_tigrex'
 ALLOC = alloc.monster(NAME)
@@ -58,7 +59,8 @@ P4 = 'enemy\\em012\\'            # 4U Brute Tigrex's own paths
 P0 = 'enemy\\em032\\em032_00\\'  # GU variant 0
 P = 'enemy\\em032\\em032_01\\'   # ours
 # manifest fields with our own file: IDs are given in this order (append only: IDs never move once shipped)
-OWN_ORDER = [0, 1, 3, 33, 32, 17, 20, 46, 47, 48, 49, 50, 40, 41, 42, 43]
+OWN_ORDER = [0, 1, 3, 33, 32, 17, 20, 46, 47, 48, 49, 50, 40, 41, 42, 43, 37]   # 37: his AI table (PR 89 Nachtrag 3)
+AI_FIELD = 37
 MODEL_FIELDS = {0: 'em032_00', 1: 'em032_00_tail'}
 AREA_FIELDS = {40: 'area_link', 41: 'area_eat', 42: 'map_info', 43: 'area_select'}
 # His area behaviour (C, 4U uEm011 vtable slot 66 0x716548, no species test: Tigrex's and his; read 2026-12-14): stage
@@ -269,6 +271,13 @@ def main():
         assert gp == 'enemy\\%s\\em032_00' % kind, (k, gp)
         ents.append(('enemy\\%s\\em032_01' % kind, typ, area[kind]))
         own[k] = ('enemy\\%s\\em032_01' % kind, typ)
+    # his own AI table (tools/ai_em032_01.py: GU's variant-1 view with 4U's em-12 g8 s0 / patrol back)
+    import ai_em032_01
+    p37, typ = gpath(AI_FIELD)
+    assert p37 == 'enemy\\cmd_tbl\\em032_00_cmdtbl', ('manifest field %d is not GU Tigrex\'s AI table' % AI_FIELD, p37)
+    lens = img[emc.LEN_TABLE:emc.LEN_TABLE + emc.LEN_COUNT]
+    ents.append((ai_em032_01.PATH, typ, ai_em032_01.cmdtbl(gfile(AI_FIELD), cmd[0], lens, notes)))
+    own[AI_FIELD] = (ai_em032_01.PATH, typ)
 
     # ---- the shared GU em032_00 files: everything but what ours replace and em032_00's model (MOD, MRL, textures)
     replaced = {gpath(k) for k in own if gman[k] != -1}
@@ -300,7 +309,9 @@ def main():
         src_of[k] = 'GU em032_00 model, albedo in his 4U colours' if k in MODEL_FIELDS else \
                     'GU em032_00 parts states' if k == 3 else \
                     'GU em032_00 %s, maps 24 / 12 / 13 / 5 from 4U em012\'s data' % AREA_FIELDS[k] if k in AREA_FIELDS \
-                    else 'GU em032_00 + 4U em012 effects' if k in (17, 20) else 'converted (4U em012)'
+                    else 'GU em032_00 + 4U em012 effects' if k in (17, 20) else \
+                    'GU em032_00 variant 1 + 4U em011_cmd\'s em-12 g8 s0 / patrol (ai_em032_01.py)' if k == AI_FIELD \
+                    else 'converted (4U em012)'
     for k in range(51):
         if k not in own and manifest[k] != -1: src_of[k] = 'shared (GU em032_00, its file ID)'
 
@@ -340,6 +351,9 @@ def main():
     for fid, p, t in new_files:
         sec.u32(phash(p), t)
     print('wrote', portdata.write_section(NAME, sec))
+    # his own landing kind 8 = 4U's arrival g20 s0 (section AATO, module/area_kinds.c; tools/ai_em032_01.py, Nachtrag 4)
+    import ai4u
+    print('wrote', portdata.write_section(NAME, ai4u.aato_section(ALLOC['em_id'], {8: ai_em032_01.ARRIVAL['kind8']})))
     print('arc: %d entries, %.1f MB -> %s' % (len(ents), len(arc) / 1e6, OUT_ARC))
     print('own file IDs 0x%x..0x%x (%d)' % (FILE_ID_BASE, FILE_ID_BASE + len(new_files) - 1, len(new_files)))
     for n in notes: print(' ', n)

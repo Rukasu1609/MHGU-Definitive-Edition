@@ -18,7 +18,9 @@
  *       both skipped (no countdown) in action category 11 / 14 or 12/255 (0x94d7a8). Countdown 0xb0709c: t -= this+20
  *       (EN_DT), fires when t <= 0 (then t = 0 before the reset).
  *   the ice actions 7/29, 7/41..44, 7/62 (4U 0x7e9404 r1 = 1, GU 0xd748d4; jump table 0x7ea3a8: 7/27 is r1 = 0 =
- *       Kirin's lightning path, kept GU's) and 7/63 (4U 0x7ea274, GU 0xd758ec):
+ *       Kirin's lightning path, kept GU's) and 7/63 (4U 0x7ea274, GU 0xd758ec); GU's cat-7 dispatcher 0xd75bb0 sends
+ *       7/62 to 0xd748d4 with r1 = 1, r2 = 5 as 4U does, and 0xd74a14 starts 7/63 at frame 170 (C; his AI table picks
+ *       7/62 since 0.7.1, at quest rank 6 as 4U's g1 s45):
  *       step 1 (r1 = 1): frame 143 the ice attack, frame 30 the live effect em035_005 (0x7ee2b0: on joint 2, kept
  *         at 4U rec+0x54); with r2 != 0 at frame 170: r2 == 5 -> 7/63 (GU's), else step 2 + a new live effect;
  *       step 2: frame 143 the ice attack, frame 150 the live effect finished (0xc470dc);

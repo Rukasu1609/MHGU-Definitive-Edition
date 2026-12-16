@@ -58,6 +58,119 @@ P = 'enemy\\em007\\em007_05\\'                      # ours
 OWN_ORDER = [0, 1, 33, 37, 46, 47, 48, 49, 50]      # IDs are given in this order (append only)
 DT_DIR = os.path.join(ROOT, 'dump/converted/em102')            # build.py step dt
 DT_MB = os.path.join(ROOT, 'dump/converted/em101')             # Monoblos' dt step (4U em099 on GU's ranges)
+# PR 89 Nachtrag 3 (2026-12-15, side-session audit-missing-moves.md): his table after Monoblos' cmdtbl(), C unless marked
+WM_STAGES = [(13, 24)]                  # his quests (1076 / 11155): Everwood's alias, the stage his table reads = 24
+HEAD_4U = '0c00 0c0104 000608 0c02 0cff'  # 4U g0 s1's head: burrowed (posture 4) -> 6/8 (his surfacing, 0x8dd310)
+GAP_4U = {   # his 4U actions (in his table's numbers: MB.action_of) on his map not started by a reachable script here
+    (1, 7 + 208): '4U g0 s1 stage-13 arms: after a 4U route walk (op 06) inside blocks 8a / 8b. 4U 0x953a18 / '
+                  '0x953ab4: body iff 0x94865c / 0x94c21c(this) == the area W+0x14c; both read the quest\'s per-unit '
+                  'record (0x6b3c08: quest +0xe1ac + 7 * (unit mod 10), only while quest word +0xad64 holds 0x40000000 '
+                  'or 0x10000, else 0). GU 0x8a278 / 0x8a310 have no such record and answer area == 0. Building it '
+                  'needs that 4U quest record (which area per unit) for his quests: not in GU\'s quest data, C; the '
+                  'arms stay GU\'s engine patrol (`96 97`). Truly impossible without porting 4U\'s record (Nachtrag 4)',
+    (1, 3): '4U 1/25 (TWIN 1/3), the same g0 s1 stage-13 arm (8a): the same (Nachtrag 4)',
+    (1, 22 + 208): '4U g16 s0 (frenzy group): not in his quests, as in 4U: 4U starts it only for a frenzy state '
+                   '(0x94b848, W+0x53b) and his 4U boss spawns have state byte +0xF 0 (C, asserted in '
+                   'build_em007_05_quest.py); the core starts g16 where 4U does (frenzy.c frenzy_think, Nachtrag 9), '
+                   'a frenzy state would need a START_ROW(0x507) first (none: no 4U quest frenzies him)',
+    (1, 34 + 208): 'the same (g16)'}
+# 4U g20 s0 (arrival): burrowed (posture 4) -> 6/1 6/2, else nothing. Nachtrag 6 (2026-12-16): Monoblos' cmdtbl() now
+# builds it as area kind 5 (his surfacing, MB.ARRIVAL, section AATO), so 6/209 6/210 are reached here too. On Everwood
+# he digs where he stands (Nachtrag 14: route 1's step script is g18 s3 = g1 s62, his burrowing; maps/everwood_wmonoblos
+# WAY_DIG_START) and arrives burrowed, so there kind 5 surfaces him (6/209 6/210); GU's walk-in (`88 a0 a1`) is 4U's
+# else arm (Nachtrag 4).
+# Nachtrag 14 (2026-12-16, the user: "steht am Anfang AFK"; C unless marked): 4U's g0 s1 (case 102) on stage 13 is
+# `2a CASE 0d { 8b IF { 35 IF { route 4 / 3, 6b, 1/7 } ELSE { 20 09 } } ELSE { 8a IF { 24 IF { route 6 / 2, 2/3,
+# 1/25 } ELSE { 20 09 } } ELSE { 20 09 } } }`: outside his sleep / eat arms 4U goes to g0 s9 (his idle round: 0/255,
+# 1/4, a walk to a near point with 2/3 2/0). 8b / 8a = 0x953ab4 / 0x953a18: the area == byte 1 / byte 0 of the quest
+# record's monster entry (0x94c21c / 0x94865c `ldrb [r0, #1]` / `ldrb [r0]` after 0x6b3c08, the same helper whose
+# bytes 2.. give his arrival points, leave4u.records13). GU's ops 8a / 8b never enter (GU has no such record,
+# module/emc4u.c), so the old g0 s1 (head + GU's engine patrol `96 97`, whose "no route" on the Everwood ends the think
+# with nothing) left him standing until he saw a hunter (log 2026-12-16: 0/0 from 00:51 to 04:36). Built: 8b / 8a as
+# op-0x07 area cases with the record's areas (read from 4U's record of the map's chain quest); their walk arms stay GU's
+# engine patrol (GU's sleep / eat spots run inside op 0x96: module/spots4u.c; GAP_4U above), every other arm is 4U's
+# `20 09`.
+G0S1_PROG = 0                            # 4U op 0x63 (the quest's prog type) in his stage-13 sleep arm
+
+
+def g0s1_everwood(s4, lens, notes):
+    """his 4U g0 s1 (case 102) in GU's language (above); s4 = 4U's script reduced to case 102"""
+    import ai4u, emc, spots4u
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import leave4u
+    assert spots4u.used_prog('em102', 13) == G0S1_PROG, 'his prog type on stage 13 changed'
+    s = emc.em_only(s4, G0S1_PROG, lens, 0x63)
+    _, pieces, rec = leave4u.st13_chain(37)
+    m = leave4u._mem4u()
+    eat, sleep = m[rec + 0xD0 + 7 * leave4u.ST13_REC_SLOT - 0x100000], m[rec + 0xD0 + 7 * leave4u.ST13_REC_SLOT + 1 -
+                                                                         0x100000]
+    assert eat != sleep and eat in pieces and sleep in pieces, ('his 4U record areas', eat, sleep)
+    toks = emc.tokens(s, lens)
+    out, i = [], 0
+    while i < len(toks):
+        t = toks[i]
+        if t[:2] == b'\x8b\x00':
+            al, j = ai4u.arms(toks, i, lens)
+            assert [a[0] for a in al] == ['if', 'else'], ('4U 8b block changed', al)
+            inner = toks[al[1][1]:al[1][2]]
+            assert inner[0][:2] == b'\x8a\x00' and ai4u.block_end(inner, 0, lens) == len(inner) - 1, '4U 8a changed'
+            bl, _ = ai4u.arms(inner, 0, lens)
+            assert [a[0] for a in bl] == ['if', 'else'], ('4U 8a block changed', bl)
+            out += [b'\x07\x00', bytes((7, 1, sleep))] + toks[al[0][1]:al[0][2]]
+            out += [bytes((7, 1, eat))] + inner[bl[0][1]:bl[0][2]]
+            out += [b'\x07\x02'] + inner[bl[1][1]:bl[1][2]] + [b'\x07\xff']
+            i = j + 1
+            continue
+        out.append(t)
+        i += 1
+    b = ai4u.patrol_4u(b''.join(out), lens, dict(WM_STAGES), notes, what='g0 s1 (4U stage 13, Nachtrag 14)')
+    res = b''.join(bytes((0, *MB.action_of((t[1], t[2])))) if t[0] == 0 and len(t) == 3 else t
+                   for t in emc.tokens(b, lens))
+    hx = ai4u.hexes(res, lens)
+    assert hx.count('2009') >= 3 and '8a00' not in hx and '8b00' not in hx and ''.join(ai4u.PATROL_GU) in ''.join(hx), ('his g0 s1 conversion', hx)
+    notes.append('AI table (PR 89 Nachtrag 14): g0 s1 = 4U\'s stage-13 body: 8b -> area %d (sleep arm), 8a -> area %d '
+                 '(eat arm), their walks GU\'s engine patrol, else `20 09` (his 4U idle round g0 s9)' % (sleep, eat))
+    return res
+
+
+def ai_audit(cmd, d4, img, notes):
+    """his table (Monoblos' cmdtbl, case 102) with 4U's g0 s1 head and group 7 in GU's empty form (asserted proof:
+    4U can never reach GU's group-7 actions), reachability asserted (tools/ai4u.py)"""
+    import ai4u, emc
+    lens = img[MB.EMC_LEN_TABLE:MB.EMC_LEN_TABLE + MB.EMC_LEN_COUNT]
+    ver, g = emc.parse(cmd)
+    u4 = [[emc.em_only(s, MB.EM_CASE, lens) for s in gr] for gr in emc.parse(d4)[1][:21]]
+    # every action 4U's em101_cmd can start, in his table's numbers (MB.action_of: KEEP / TWINS / 208 + n)
+    a4 = {(t[1], t[2]) for gr in u4 for s in gr for t in emc.tokens(s, lens) if t[0] == 0 and len(t) == 3}
+    his = {MB.action_of(a) for a in a4}
+    # 1. g0 s1: 4U's own (Nachtrag 14, g0s1_everwood below): its head, then its stage-13 body with 8b / 8a as area cases
+    assert ai4u.hexes(g[0][1], lens) == ai4u.PATROL_GU + ['ff'], 'his g0 s1 is no longer GU\'s engine patrol'
+    head = bytes.fromhex(HEAD_4U.replace(' ', ''))
+    assert u4[0][1].startswith(head), '4U g0 s1 head changed'
+    g[0][1] = g0s1_everwood(u4[0][1], lens, notes)
+    # 2. group 7: GU's (Monoblos took it); 4U em101_cmd has NO group-7 script (asserted), and no 4U action maps onto a
+    #    GU number below 208 outside KEEP / TWINS, so no root, stage, area move or burrow of 4U's AI can start them
+    assert not emc.parse(d4)[1][7], '4U em101_cmd has a group 7 now'
+    live_all = ai4u.reached(g, lens)
+    live_no7 = ai4u.reached(g, lens, roots=[(0, 0)] + [(gi, k) for gi in range(2, 21) if gi != 7
+                                                       for k in range(len(g[gi]))])
+    only7 = sorted(x for x in live_all - live_no7 if x[0] == 1)
+    dropped = sorted(ai4u.acts(g, {(7, k) for k in range(len(g[7]))} | set(only7), lens))
+    keep = ai4u.acts(g, live_no7, lens)
+    # his own ones there (GU's 2/3 = his turn 2/211, MB.GU_TO_HIS) are started by his other scripts too: nothing of his
+    assert dropped and set(dropped) & his <= keep, ('a 4U action of his only in group 7', set(dropped) & his - keep)
+    g[7] = [b'\xa6\xff'] * len(g[7])                    # GU's empty form (Black Diablos' group 7, tested)
+    for gi, k in only7: g[gi][k] = b'\xa6\xff'
+    notes.append('AI table (PR 89 Nachtrag 3): g0 s1 = 4U\'s head `0c CASE 4 -> 6/8` (his %d/%d) + GU\'s engine patrol; '
+                 'group 7 (%d scripts) and the group-1 scripts only it calls %s -> `a6 ff`: their actions %s are no 4U '
+                 'action of his but those still started elsewhere: %s (4U em101_cmd has no group 7, and MB.action_of '
+                 'maps none of his onto the others; C)' % (MB.action_of((6, 8)) + (len(g[7]), only7, dropped,
+                                                  sorted(set(dropped) & keep) or 'none')))
+    m4 = [[b''.join(bytes((0, *MB.action_of((t[1], t[2])))) if t[0] == 0 and len(t) == 3 else t
+                    for t in emc.tokens(s, lens)) for s in gr] for gr in u4]
+    ai4u.check_reach(m4, g, lens, WM_STAGES, sorted(set(MB.aat_scripts_cached) | {MB.ARRIVAL['kind5']}), GAP_4U,
+                     notes, label='White Monoblos')
+    return emc.build(g, ver)
 MODELS = (('em101', 'em007_01', 0), ('em101_tail', 'em007_01_tail', 1))   # em102's model under Monoblos' names
 
 
@@ -186,7 +299,9 @@ def main():
               if p == 'enemy\\cmd_tbl\\em007_00_cmdtbl' and t == MB.EMC_TYPE]
     MB.EM_CASE = 102
     cnotes = []
-    cmd = MB.cmdtbl(cmd4[0], gu_cmd[0], img, MB.aat_scripts(rom, ALLOC['donor_index']), cnotes)
+    MB.aat_scripts_cached = MB.aat_scripts(rom, ALLOC['donor_index'])
+    cmd = MB.cmdtbl(cmd4[0], gu_cmd[0], img, MB.aat_scripts_cached, cnotes)
+    cmd = ai_audit(cmd, cmd4[0], img, cnotes)
     notes += [n.replace('case 101', 'case 102') for n in cnotes]
     mb_cmd = M[mpath[37]]
     notes.append('AI table: %d bytes (Monoblos\' %d), %s' % (len(cmd), len(mb_cmd),
@@ -263,6 +378,11 @@ def main():
     for fid, p, t in new_files:
         sec.u32(MB.phash(p), t)
     print('wrote', portdata.write_section(NAME, sec))
+    # PR 89 Nachtrag 4: op 0x8c the 4U way (module/emc4u.c): his g18 s3 `8c -> 11/38` runs its body as in 4U
+    import ai4u
+    print('wrote', portdata.write_section(NAME, ai4u.op8c_section()))
+    # Nachtrag 6: area kind 5 = 4U's arrival g20 s0 (Monoblos' cmdtbl ARRIVAL, the same em101_cmd body for case 102)
+    print('wrote', portdata.write_section(NAME, ai4u.aato_section(ALLOC['em_id'], {5: MB.ARRIVAL['kind5']})))
     print('arc: %d entries, %.1f MB -> %s' % (len(ents), len(arc) / 1e6, OUT_ARC))
     print('own file IDs 0x%x..0x%x (%d)' % (FILE_ID_BASE, FILE_ID_BASE + len(new_files) - 1, len(new_files)))
     for n in notes: print(' ', n)

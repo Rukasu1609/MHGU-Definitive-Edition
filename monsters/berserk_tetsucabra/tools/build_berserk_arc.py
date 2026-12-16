@@ -103,6 +103,26 @@ EMC_4U_ONLY = {0x03, 0x05, 0x40, 0x46, 0x49, 0x4a, 0x7e, 0x8a, 0x8b, 0x8c, 0x8d}
 # Arena 11 -> 9, Volcanic Hollow 15 -> 12, Dunes 17 / 18 -> 5; the Primal Forest 3 shares GU's stage 13 with the alias and it has no quest there
 # (no case), Heaven's Mount 5 and 13 have none either
 STAGE_CASE = {1: 11, 2: 13, 3: 0xFF, 4: 14, 5: 0xFF, 11: 9, 13: 0xFF, 15: 12, 17: 5, 18: 5}
+# PR 89 Nachtrag 3 (2026-12-15): his patrol's stages (4U -> the number his table reads: 11141 / 11142 on the Sunken Hollow
+# alias of the Primal Forest 13, 11254 / 11397 on the Volcanic Hollow 12) and the 4U actions not reached there (C)
+DONOR_INDEX = 54                               # GU Tetsucabra's registry index (allocations.toml donor_index)
+PATROL_STAGES = {2: 13, 15: 12}
+LEAVE = ('4U\'s area leave (g0 s0 `61 / 54 .. 14 8d` -> g1 s141 / s140 / s143: own exit points, 2/32 walk): GU\'s root '
+         'runs its engine area move there (`61 .. 9e 00 00`, empty `54` arm) with his area kinds: GU\'s language for the '
+         'same move, kept')
+GAP_4U = {(1, 84): 'g18 s3 `8c -> 1/84, ELSE 1/51`: op 0x8c itself has a core answer now (module/emc4u.c, section '
+                   'OP8C: 4U 0x953b54 = body iff the spawn byte W+0x203 == 0), but GU\'s category-1 switch 0xf5dad0 '
+                   'ends at 1/83 (1/84 takes its default, notes/plan.md, C): the body would start an action his class '
+                   'does not have. Left out until 4U\'s 1/84 is ported into his class (Nachtrag 4: open)',
+          (2, 32): LEAVE}
+# PR 89 Nachtrag 4 (2026-12-15, "bau alles wie in MH4U"), C unless marked:
+#  - arrival: 4U's g20 s0 `88 14 91, 7e 00 00 -> 13/0` as his own area kind 5 (section AATO, module/area_kinds.c) in
+#    place of GU's s175 `7/13` (= g1 s145's burrowed 7/13, which 4U plays first); 0x7e is GU language (ai4u.ARRIVAL_OK)
+#  - g18 s3 stays out (GAP_4U (1, 84)): no OP8C for him
+EMC_HOOKED = set()
+KIND5_GU = 175                                 # GU Tetsucabra's area kind 5: record 54 byte 5 (C, routes_hm)
+ARRIVAL_SLOT = 235                             # GU's first empty extra group-1 entry (`ff`): his arrival script
+ARRIVAL = {}
 SH_MAP_COM = os.path.join(paths.map_romfs('sunken_hollow'), 'nativeNX', 'loc', 'arc', 'stage', 'map_com', 'm31.arc')
 ROUTE_KINDS = {40: 'area_link', 41: 'area_eat', 42: 'map_info', 43: 'area_select'}
 # Its Volcanic Hollow (GU map 12, its 11254) records from 4U em091's stage-15 data (tools/routes_native.py, 2026-12-06:
@@ -439,13 +459,33 @@ def cmdtbl(e, d4, gu, img, notes):
         for k in range(len(g[gi]), len(u4[gi])):        # 4U scripts past GU's count: appended, 4U's body
             mine = emc_em_only(u4[gi][k], e.c['em'], lens)
             mine = stage_cases(mine, lens)
-            if ops(mine) & EMC_4U_ONLY:                   # GU's engine has no such op and GU's class no script there: left out, the rest of the
+            if ops(mine) & (EMC_4U_ONLY - EMC_HOOKED):    # GU's engine has no such op and GU's class no script there: left out, the rest of the
                 left_out.append((gi, k, sorted(ops(mine) & EMC_4U_ONLY)))   # group stays numbered
                 break
             scripts.append(mine)
             dropped.append((gi, k))
         out.append(scripts)
     assert all(len(x) >= len(y) for x, y in zip(out, g)), 'our table must carry every GU entry number'
+    # PR 89 Nachtrag 3 (2026-12-15, side-session audit-missing-moves.md): g0 s1 (patrol, GU's in emc_gu) = 4U's body in
+    # GU's language (tools/ai4u.py), then every 4U action on his maps reached but GAP_4U (Oroshi Kirin's rule)
+    import ai4u
+    assert ai4u.hexes(out[0][1], lens)[-6:] == ai4u.PATROL_GU + ['ff'], 'GU g0 s1 no longer ends in its engine patrol'
+    out[0][1] = ai4u.patrol_4u(emc_em_only(u4[0][1], e.c['em'], lens), lens, PATROL_STAGES, notes, g1=out[1])
+    u91 = [[emc_em_only(s, e.c['em'], lens) for s in grp] for grp in u4[:21]]
+    # PR 89 Nachtrag 4: 4U's arrival g20 s0 as his kind 5 (GU Tetsucabra's s175 `7/13` = 4U's g1 s145 `0c CASE 4 ->
+    # 7/13`, which 4U calls first; then the tired rest `7e 00 00 -> 13/0`)
+    assert ai4u.hexes(out[1][KIND5_GU], lens) == ['00070d', 'ff'] and \
+        ai4u.hexes(out[1][0x91], lens) == ['0c00', '0c0104', '00070d', '0c02', '0cff', 'ff'], 'kind 5 / g1 s145 changed'
+    # group 1 is full (256 scripts: an area kind is a byte), so the script goes into GU's first empty extra entry
+    # (s235..s237 are `ff` in GU em066_00 too, no script and no area kind of his names them; asserted below)
+    assert len(out[1]) == 256 and out[1][ARRIVAL_SLOT] == b'\xff' and ARRIVAL_SLOT >= len(u91[1]), 'slot 235 is no longer free'
+    out[1][ARRIVAL_SLOT] = ai4u.arrival_4u(u91[20][0], lens, PATROL_STAGES, notes, 'kind 5 (arrival)')
+    ARRIVAL.update(kind5=ARRIVAL_SLOT)
+    assert not any(len(t) == 2 and t[0] in (0x14, 0x20) and t[1] == ARRIVAL_SLOT for grp in out for s in grp
+                   for t in emc_tokens(s, lens)), 'a script calls the arrival slot'
+    ai4u.check_reach(u91, out, lens, sorted(PATROL_STAGES.items()), (ai4u.aat_kinds(e.alloc['donor_index'])
+                     if hasattr(e, 'alloc') else ai4u.aat_kinds(DONOR_INDEX)) + [ARRIVAL['kind5']], GAP_4U, notes,
+                     label=e.c['title'])
     # the root's move request (op 0x3f, then `20 NN` = group-0 script NN) must reach GU's move ops 0x94 (setup) and 0x95 (start)
     root = emc_tokens(out[0][0], lens)
     jumps = [root[i + 1][1] for i in range(len(root) - 1) if root[i][:2] == b'\x3f\x00' and root[i + 1][0] == 0x20]
@@ -1235,6 +1275,9 @@ def build(name):
     for fid, p, t in new_files:
         sec.u32(phash(p), t)
     print('wrote', portdata.write_section(name, sec))
+    # PR 89 Nachtrag 4: his own arrival kind 5 (AATO)
+    import ai4u
+    print('wrote', portdata.write_section(name, ai4u.aato_section(e.alloc['em_id'], {5: ARRIVAL['kind5']})))
     print('%s arc: %d entries, %.1f MB -> %s' % (name, len(ents), len(arc) / 1e6, e.out_arc))
     print('own file IDs 0x%x..0x%x (%d)' % (e.fid_base, e.fid_base + len(new_files) - 1, len(new_files)))
     for n in notes: print(' ', n)

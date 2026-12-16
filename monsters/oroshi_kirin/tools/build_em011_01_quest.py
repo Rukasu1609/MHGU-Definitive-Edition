@@ -27,8 +27,11 @@ Sources (C unless marked):
                1074, quest_maps); its money (fee_tpl).
   Start        the camp (start byte 0): Apex Seregios' rule for the Everwood (GU's start byte 1 = a random start
                could pick one of the host's areas 5..9, which no Everwood exit reaches; maps/everwood/notes/plan.md 7).
-  Objective    4U 0x101 (slay) -> GU type 1 {0x0b, 1}: every GU Kirin quest hunts it with type 1 (C: q618 .. q11318),
-               Kirin cannot be captured, so slaying is the only way to clear it in both.
+  Objective    4U 0x101 (slay) -> GU type 1 {0x10b, 1}: every GU Kirin quest hunts it with type 1 (C: q618 .. q11318),
+               Kirin cannot be captured, so slaying is the only way to clear it in both. The target is his real ID, White
+               Monoblos' form (0.7.5, 2026-12-16, user test 11154: killed, the quest never ended; C): the kill tally
+               0x3a75c8 compares the killed enemy's ID (0x10b after the spawn swap, module/main.c stats_add_c) with the
+               objective's target, so a target 0x0b (the stand-in) was never done; 1074 had the same target.
   Boss record  q1011 slot 0 (GU's village 10 G-class one-target hunt record: HP / attack / other tables), the species'
                stamina bytes 9 / 10 (species_bytes: GU Kirin's), 4U's size % (stats block, 100).
   Names        Oroshi Kirin = the stand-in Kirin (allocations.toml standin_id 0x0b), swapped to 0x10b at spawn.
@@ -167,7 +170,7 @@ def build(R, gu_item, names, zmap, others, out, spec, hp_table=None):
     qd[0x15] = 0                                           # docstring: Start (the camp)
     struct.pack_into('<I', qd, 0x0C, qid)
     qd[0x16] = struct.unpack_from('<I', q4, 0xB4)[0]       # minutes (4U)
-    struct.pack_into('<BHH', qd, 0x1F, 1, BOSS_ID, 1)      # docstring: Objective
+    struct.pack_into('<BHH', qd, 0x1F, 1, EM_ID, 1)        # docstring: Objective
     struct.pack_into('<BHH', qd, 0x29, quest4u.SUBQ_MOUNT, 0, sub4[2])
     mq = DS.quest_data(R, spec['sub_money'])
     assert (mq[0x11], mq[0x12], mq[0x29]) == (10, qd[0x12], quest4u.SUBQ_MOUNT) and (spec['sub_money'] >= 10000) == hub, \

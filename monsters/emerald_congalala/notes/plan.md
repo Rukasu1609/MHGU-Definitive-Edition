@@ -4,6 +4,13 @@ C = read in code / data, S = strong, G = guess. 4U = MH4U v1.1 (em 18, class uEm
 GU = MHGU 1.4 (Congalala em021, class uEm021_00; he runs as its variant 1, ID 0x115). Details: `4u-sites.md` (every 4U
 em-18 site and its GU twin, how they were found), `shells.md` (his shell family, effects, sounds).
 
+## 2026-12-15 AI audit fixes (0.1.4, PR 89 Nachtrag 3, not played)
+tools/ai_em021_01.py docstring (0.1.4) has the details, C: 4U's em-18 g1 s16 / s17 / s52 (GU stubbed them, so 4U's
+g0 s4 / s17 picks did nothing), his 4U patrol g0 s1 on his maps (GU 11 / 254; weakened route walks = GU's patrol to
+his sleep spot), arrival stays GU's (4U's has an action only on stage 13, no quest of his there). New assert: every
+action 4U's em-18 table starts on stages 1 / 2 is reached here, but the frenzy start 1/68 / 1/72 (core) and 1/90
+(GU has no such action: Deviation kept).
+
 ## 2026-12-14 supply box as in 4U (0.1.3, not played)
 User rule "supply box as in 4U": every quest (village and hub) takes 4U's box via quest4u.box_4u (C: 4U's start box,
 its deliveries from 4U's trigger records at quest +0x0C / +0x14, questData +0x58..+0x63 always written). The hub's GU

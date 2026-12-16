@@ -69,6 +69,8 @@ GU_RS = DM.GU_RS
 # 17 -> 5, C in em001_00_cmdtbl; 254 / 250 are what the core's port_ai_stage gives on the Sunken Hollow / Everwood
 # aliases, allocations.toml ai_stage_maps). His four built quests run on GU's 11 and 5 (no alias).
 STAGE_CASE = {1: 11, 2: 254, 13: 250, 17: 5}
+REACH_STAGES = [(1, 11), (2, 254), (17, 5)]    # his quests' maps: Ancestral Steppe, Sunken Hollow alias, Dunes
+GAP_4U = {}
 # his area files (fields 40..43, 2026-12-15): Great Maccao's with GU's maps 11 / 5 from his 4U data (tools/
 # routes_native.py: hop table, stay timers, AI routing of the stage case); (4U stage, sleep areas, eating areas) =
 # uEm015 slot 66 0x71c098 (stage 1 sleep 9 / eat 9, stage 17 sleep 5 / eat 4, C; the same areas spots4u finds for 1/3
@@ -337,8 +339,9 @@ def area_kinds_section(kinds):
 # / 5 (4U stages 1 / 17, routes_native.MAPS), key 127 (the own-point lookup 0x69e664 scans (map, area, key) for setTarget
 # kind 5 sub 8: maps/sunken_hollow build_sunken_hollow.py PATROL_KEY, C), radius = 4U's, the other fields the donor's
 # (the same in every record, asserted). His slot 54 entry (em093_slots.c) and his table's `01 00 05 08 n` read them.
-# The donor's records (key 105, map 1 only) are kept as they are (his 4U patrol routes, emd word 19, have no GU form;
-# GU's patrol op 0x96 works from map_info and GU's route follower: notes/plan.md).
+# The donor's records (key 105, map 1 only) are kept as they are. His 4U patrol routes are emd word 7 (op 0x36 / 0x4d;
+# word 19 = op 0x06's route walks): the core gives op 0x96 those routes itself (PR 89 Nachtrag 8: tools/patrol4u.py
+# section PT4U, module/patrol4u.c), so no record here carries them.
 OWN_POINT_KEY = 127
 PATROL_MAPS = ((1, 11), (17, 5))
 
@@ -409,6 +412,11 @@ def cmd_table(S, img, notes, kinds_out=None):
     kinds = area_scripts(out_groups, lens)
     if kinds_out is not None: kinds_out.update(kinds)
     left = collections.Counter(t[0] for gr in out_groups for s in gr for t in emc.tokens(s, lens) if t[0] in FOUR_ONLY)
+    # PR 89 Nachtrag 3 (2026-12-15): every action 4U em015_cmd starts on his maps is started by a reachable script of
+    # ours (roots g0 s0, groups 2.., his area kinds), but GAP_4U (Oroshi Kirin's rule, tools/ai4u.py)
+    import ai4u
+    ai4u.check_reach(groups, out_groups, lens, REACH_STAGES, sorted(set(kinds.values())), GAP_4U, notes,
+                     label='Great Jaggi')
     out = emc.build(out_groups, ver)
     notes.append('command table: %d groups (%s scripts), %d em-number switch tokens (op 0x46) reduced to em 15; op-0x2a '
                  'stage cases 4U -> GU %s; area moves in GU\'s form (g0 s0 / s5 / s6, g20 s0); area-move kinds '
@@ -564,6 +572,11 @@ def main():
     have = {(p, t) for p, t, _ in ents}
     ents += [(p, t, d) for p, t, d in donor_chain if (p, t) not in have]
     notes.append('arc: %d own files + %d donor chain files' % (len(have), len(ents) - len(have)))
+    # PR 89 Nachtrag 4: the frenzy aura, start and overcome effects (module/frenzy.c START_ROW(0x5d, em015), his
+    # class's frenzy_class_post) in his PEL u list 2 from his 4U MEF em015_0 (tools/frenzy_arc.py add_aura, Brute's way)
+    import frenzy_arc
+    ents, aura_notes = frenzy_arc.add_aura(GU, 15, SRC, ents)
+    notes.extend(aura_notes)
 
     # ---- verify before writing anything
     arc = arcpack.build(ents)
@@ -605,6 +618,10 @@ def main():
         sec.u32(DA.phash(p), t)
     print('wrote', portdata.write_section(NAME, sec))
     print('wrote', portdata.write_section(NAME, aat_sec))
+    # PR 89 Nachtrag 4: op 0x8c the 4U way (module/emc4u.c): his g2 s10 / g18 s2 / s3 `8c -> 11/38` run their body as
+    # in 4U (0x953b54: W+0x203 == 0, a byte GU's spawns never set; GU's 0x8a3a8 always skipped it)
+    import ai4u
+    print('wrote', portdata.write_section(NAME, ai4u.op8c_section()))
     print('%s: %d entries, %.1f MB -> %s; own file IDs %d (0x%x..0x%x)' % (GU, len(ents), len(arc) / 1e6, out,
                                                                           len(new_files), base, base + len(new_files) - 1))
     for n in notes: print('  ', n)

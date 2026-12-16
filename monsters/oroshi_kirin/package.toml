@@ -3,7 +3,29 @@ name = "oroshi_kirin"
 kind = "monster"
 title = "Oroshi Kirin"
 class = "Elder Dragon"     # its class, GU's name: the installer's subtitle in every language (GU's Kirin is one)
-version = "0.7.0"       # bump on every published change of this monster's files (data, assets or code); 0.7.0
+version = "0.7.8"       # bump on every published change of this monster's files (data, assets or code); 0.7.8
+                        # (2026-12-16, PR 89 update): the test builds' log-only lines okprobe and bushprobe (0.7.3,
+                        # 0.7.6, 0.7.7; module/em011_01.c) are removed, nothing else changes. User test 2026-12-16
+                        # (Ryujinx, 11154 / 1074): he walks to the bush and leaves there (core part 33), the quests
+                        # end at his kill (0.7.5); 0.7.5
+                        # (2026-12-16, PR 89 Nachtrag 12, not played): 1074 / 11154's objective targets his real ID
+                        # 0x10b (it named the stand-in 0x0b, so his kill never ended the quest; user test 11154, C:
+                        # tools/build_em011_01_quest.py docstring Objective); 0.7.4
+                        # (2026-12-16, PR 89 Nachtrag 6, not played): his arrival is 4U em035's g1 s67 (own point 8
+                        # from the Everwood's stage-13 table, section OP4U, C; GU's `88` kept, S); 0.7.3
+                        # (2026-12-16, Nachtrag 5, not played): his Everwood stay areas from 4U's stage-13
+                        # piece mask (maps/everwood_kirin: area 3 -> 2 always, area 4 is no stay area); 0.7.2
+                        # (2026-12-15, not played; the user's "JA BAU ES SO"): his bush walk in area 3 gives up as
+                        # 4U does, after 10 passes of the step script whatever the progress (core: area4u.c
+                        # PASSES_4U, the AR4W walk flag of tools/leave4u.py, set for him only), then he changes area
+                        # where he stands; his calm walk alone on the Everwood is 4U's g1 s71 (target kind 5 sub 2 /
+                        # 3 / 1 / 0, 2/9, 2/0, 1/0 / 1/3 / 1/4 / 1/5; GU's patrol when weakened or in his sleep area
+                        # 2; ai_stage 250 on maps/everwood_kirin); the blue line of his ice charge (4U's em035_005
+                        # entry 1, a Polyline) off by element mask 0; GU Kirin's PEL u list-1 records 200 / 201 /
+                        # 261..265 masked too (a belt, no visible change expected); 0.7.1
+                        # (2026-12-15, not played): his AI table takes 4U's g1 s45 (`6a CASE 6`: 7/62 80 % /
+                        # 7/29 20 %, GU's class runs 7/62 -> 7/63 itself; quest rank 6, which neither game gives
+                        # his quests) and 4U's g1 s73 (GU's repeat guard `6e CASE 0x51 -> 14 19` out); 0.7.0
                         # (2026-12-15, not played): 4U's area moves on the Everwood m36 (m01010): each hop walks
                         # 4U's route 0 of the piece to its bush and arrives at the next piece's bush with 4U's
                         # facing (piece 5 = area 4 has none: its centre), one hop per move (tools/leave4u.py

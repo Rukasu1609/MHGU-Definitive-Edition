@@ -2,6 +2,14 @@
 
 C = read in code / data, S = strong, G = guess. The 4U facts behind this file: notes/study-4u.md (2026-12-09).
 
+## 2026-12-15 AI audit (0.1.7, PR 89 Nachtrag 3, not played)
+tools/ai_em065_01.py (docstring, C unless marked): g0 s1 is 4U's em-90 patrol on his maps (GU 11 / 13): 4U's route
+patrols = GU's engine patrol in place, his other areas and the else arm go to g0 s14 as in 4U (points around him, 2/0
+2/1 2/5, 3/55 3/56 3/80, and through g1 s70 / s44 3/69 3/66 3/54). Until 0.1.6 GU's engine patrol ran everywhere, so
+those never played. GU had already renumbered g0 s14 / g1 s44's stage cases for its maps (S: GU meant them to run).
+Arrival: GU's, his 4U arrival actions are reached (assert). New assert: every action 4U starts on his maps is reached
+here, but the frenzy start 1/9 / 1/14 (core).
+
 ## State (2026-12-10)
 - Data side done and building: `python monsters/ash_kecha_wacha/build.py` (11 steps, all ok), `tools/alloc.py` OK,
   `tools/check_repo.py --all` OK, `tools/actions.py check` OK, `tools/translate.py check` 0 missing / 0 glyphs,

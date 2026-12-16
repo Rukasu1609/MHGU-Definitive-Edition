@@ -68,10 +68,10 @@ void em093_snore(void *self)
  *        exactly this list; 0xd507cc the same with two pointers). GU ids: Jaggi 0x1022, Jaggia 0x1023. GU's spawner
  *        makes them as GU's own pack calls do, so the other machines get them the same way.
  *   1/42: W+0x790d = 1; 1/43: W+0x53a = 1, W+0x790d = 3, 0x9482d4; 1/44: W+0x790d = 4; 1/45: W+0x53a = 1,
- *        W+0x790d = 4, 0x9482d4 -> the frenzy state: stubs (core frenzy.c is quest-gated, his quests have none)
+ *        W+0x790d = 4, 0x9482d4 -> the core's frenzy state (frenzy.c frenzy_class_pose / _on; Nachtrag 4)
  *   2/41: W+0x7993 = 0 -> GU rec+0x5ccb (Dalamadur dala_react.c, C)
  *   10/100: W+0x14 = 0.0, W+0x10 = 0 (the snore clock)       10/167: 0x911f58(this, W+408, 60, 0) = itemDrop
- *   10/217, 10/225: 0x937664 (no checked GU twin: stub) + sound event 0x407 / 0x408 (stub)
+ *   10/217, 10/225: 0x937664 + sound event 0x407 / 0x408 -> frenzy.c frenzy_class_overcome (Nachtrag 4)
  *   11/18: W+0x14 = 252.0, W+0x10 = 0 */
 typedef void (*em_spawn_t)(void *mgr, uint32_t unit, uint32_t id, uint32_t zero, uint32_t area, uint32_t a,
                            uint32_t b, uint32_t c, uint32_t d, uint32_t e, void *p0, void *p1);
@@ -103,7 +103,11 @@ void em093_action_start(void *self, uint32_t cat, uint32_t num)
             return;
         }
         case 14: flag559Off(self); return;
-        case 42: case 43: case 44: case 45: gj_stub(self, "frenzy state (W+0x53a / W+0x790d / 0x9482d4)", num, 0); return;
+        /* the frenzy writes of vt47 (frenzy.c frenzy_class_*, PR 89 Nachtrag 4; no-ops without a frenzy state) */
+        case 42: frenzy_class_pose(self, 1); return;
+        case 43: frenzy_class_on(self); frenzy_class_pose(self, 3); return;
+        case 44: frenzy_class_pose(self, 4); return;
+        case 45: frenzy_class_on(self); frenzy_class_pose(self, 4); return;
         }
         return;
     }
@@ -111,10 +115,37 @@ void em093_action_start(void *self, uint32_t cat, uint32_t num)
     if (cat == 10) {
         if (num == 100) { GJ_W(float, self, GW_14) = 0.0f; GJ_W(uint8_t, self, GW_10) = 0; }
         else if (num == 167) itemDrop(self, POS(self), 60, 0);
-        else if (num == 217 || num == 225) gj_stub(self, "0x937664 + sound event", num == 217 ? 0x407 : 0x408, 0);
+        else if (num == 217 || num == 225) frenzy_class_overcome(self, num == 217 ? 0x407 : 0x408);   /* 0x937664 */
         return;
     }
     if (cat == 11 && num == 18) { GJ_W(float, self, GW_14) = 252.0f; GJ_W(uint8_t, self, GW_10) = 0; }
+}
+
+/* 4U's two sound-call conditions of his call table (Nachtrag 9, the user's "Ja einbauen"; C): GU's getter 0xb1d1c
+ * (self, var) answers 0 for both, 4U's 0x9431f4 (jump table 0x94320c) answers:
+ *   104 (0x943728): em 15 (W+0x1c0) and the action number W+0x1cb (any category) in 10..13 -> 1, else 0;
+ *   96 (0x9438c0): W+0x790d (the frenzy pose) 1 or 6 -> 1, else 0. Every store to W+0x790d for em 15 (his vt47 1/42 =
+ *       1, 1/43 = 3, 1/44 / 1/45 = 4, 0x71adf4 = 2; the frame's frenzy start 2 / 3 / 4, overcome 0, spawn 4 / 0, Apex 9)
+ *       says 1 = his frenzy fake sleep 1/42; 6 is the Apex fake sleep, kept as 4U's test. frenzy_pose = the core's copy.
+ * Called first by Stygian's hook on the same site (em057_01_sndvar_c: a site has one hook); 1 = answered (regs[R0]).
+ * Only his sounds' choice: no new sound. Multiplayer: every machine plays its own sounds; the inputs (his ID, the
+ * action number GU's action message carries, the pose his action starts write on every machine) are the same on all. */
+int em093_sndvar(uint32_t *regs)
+{
+    void *self = (void *)regs[0];
+    uint8_t num, pose;
+    if (!self || FIELD(uint16_t, self, EN_ID) != EM093_ID) return 0;
+    if (regs[1] == 104) {
+        num = FIELD(uint8_t, self, EN_ACT_NUM);
+        regs[0] = num >= 10 && num <= 13;
+        return 1;
+    }
+    if (regs[1] == 96) {
+        pose = frenzy_pose(self);
+        regs[0] = pose == 1 || pose == 6;
+        return 1;
+    }
+    return 0;
 }
 
 /* GU 143 = 4U slot 60 0x71c028 (C): part 1 and its rank's bit 0 clear (0x94741c = GU partRank 0x9d428) */
@@ -214,6 +245,7 @@ void em093_register_class(void)
     s_vt[2 + 171] = (uint32_t)&em093_net_get;        /* GU 171 / 172 (Dalamadur dala_shah.h) */
     s_vt[2 + 172] = (uint32_t)&em093_net_set;
     em093_slots_register(&s_vt[2]);                   /* GU 130 / 137 / 144 + his battle theme (em093_slots.c) */
+    frenzy_class_react(EM093_ID, gj_cat10);           /* the core's overcome plays his own 10/217 (frenzy.c) */
 
     const uint32_t *base_dvt = (const uint32_t *)DTIVT_uEm001_00;
     for (int i = 0; i < 2 + 3; i++) s_dti_vt[i] = base_dvt[i - 2];

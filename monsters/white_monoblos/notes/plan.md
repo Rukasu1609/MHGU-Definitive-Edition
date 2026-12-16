@@ -3,6 +3,21 @@
 Facts: C = read in 4U / GU code or data, S = strong (follows from C by a stated rule), G = guess. Every fact says
 WHERE / HOW it was found, so the next port can skip the search.
 
+## 2026-12-15 AI audit (0.2.5, PR 89 Nachtrag 3, not played)
+tools/build_em007_05_arc.py ai_audit() (C unless marked). 1) g0 s1: 4U's head (burrowed -> 6/8, his 6/216) before GU's
+engine patrol. The rest of 4U's Everwood patrol uses 4U-only blocks 8a / 8b and route walks (no GU handler): GU's
+patrol stays there (his 1/7 and 1/25 after those walks: no GU way). 2) GU-only actions removed (the user's rule: only
+if 4U can never reach them): group 7 (2 scripts, GU Diablos' 1/11 6/3 6/10 6/11 6/47 6/50 7/95 7/103 7/106 7/112 7/116
+7/200) and g1 s142 / s143 that only group 7 calls (3/2 6/34 6/35 7/15) -> GU's empty form 'a6 ff' (Black Diablos'
+group 7, tested by the user). Proof, asserted at every build: 4U's em101_cmd (which em102.arc ships for him) has NO
+group-7 script, so no root, stage, area move or burrow of 4U's AI can enter it; and his table numbers every 4U action
+of his as KEEP / TWIN / 208 + n (MB.action_of): none of them is one of those GU numbers, but 2/211 (his turn,
+GU_TO_HIS), which his other scripts still start. 7/15 and 3/2 stay where GU's area kinds start them (g1 s126 etc.:
+GU's area move, kept). 3) 3/0 -> 3/3 is Monoblos' TWIN (checked, C). 4) Frenzy (audit item 8): his quests are not
+frenzied (S), group 16 stays empty, no START_ROW(0x507): not built. 5) Arrival: 4U surfaces (6/1 6/2) only when
+burrowed; on Everwood he walks between areas, so GU's walk-in stays. New assert: every action 4U starts on Everwood is
+reached, but those listed in GAP_4U.
+
 ## State (2026-12-14, 0.2.0, not played)
 
 2026-12-14 supply box as in 4U (0.2.1, user rule; not played): 1076 and the hub copy 11155 take 4U m01021's box
@@ -163,3 +178,15 @@ file; 4U upgrades them from his).
 6. Threat 6 in the Notes (G); etd word 24 meaning (G).
 7. Palico gear with his materials not checked.
 8. Oroshi Kirin's Frostsword still uses Diablos Hardhorn for Argent Stouthorn (now an item: 3156); left for the user.
+
+## Nachtrag 5 (0.2.7, 2026-12-16, not played)
+- Everwood (m37, chain m01021): stay areas = 4U's stage-13 piece mask (em102 {11, 12}; maps/everwood/tools/
+  routes_everwood.py hop13, unicorn over 0x68eb34): area 2 -> 3 always, stay [2, 3, 4].
+- Everwood spots (tools/spots4u.py spots13, C for the points, S for the yaw): sleep area 4 = piece 11 route 3 own
+  point 5; eat area 3 = piece 12 route 2 own point 4.
+- Dunes routing with the class constants (tools/routes4u.py resolve).
+
+## Nachtrag 6 (0.2.8, 2026-12-16, not played)
+- Arrival: section AATO kind 5 = 4U em102's g20 s0 surfacing (as Monoblos, C); reach assert. Think group 16: not in his quests in 4U
+either (4U starts it only for a frenzy state; his boss spawns have state 0, asserted); the core starts it where 4U
+does (Nachtrag 9, module/frenzy.c frenzy_think).

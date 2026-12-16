@@ -3,7 +3,9 @@ name = "rusted_kushala_daora"
 kind = "monster"
 title = "Rusted Kushala Daora"
 class = "Elder Dragon"     # its class, GU's name: the installer's subtitle in every language
-version = "0.1.11"      # 0.1.11 (2026-12-14 night, not played): Polar Field only: his body and the severed tail
+version = "0.1.12"      # 0.1.12 (2026-12-15, PR 89 Nachtrag 3, not played): AI: 4U's idle g0 s2 on Battlequarters /
+                        # Polar Field, 4U's g1 s54 (no GU-only 7/66; proof in notes/plan.md), reachability assert;
+                        # flight checked = 4U's (no change); 0.1.11 (2026-12-14 night, not played): Polar Field only: his body and the severed tail
                         # are drawn with his own wing material (GU's setMaterial 0x890ae8 at run time, as Teostra's
                         # slot 132), so the stage fog treats them as the unfogged wing; 0.1.10's render-pass write
                         # removed (study-rusted-polar-fog-2.md); 0.1.10 (2026-12-14 night, not played): Polar Field only: the pale "ghost" body at a

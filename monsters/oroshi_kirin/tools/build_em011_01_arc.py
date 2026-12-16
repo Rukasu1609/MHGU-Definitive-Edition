@@ -256,8 +256,47 @@ def psl_without(d, drop, notes):
 # code post overrides with request bit 18 (0x31c708 copy loop, 0x179dc0 helper); a post that sets bit 18 would still
 # draw it: S that Kirin's do not). Only OUR em011_01u; GU's em011_00u is not touched. Only the 4 mask words differ.
 # GU's masks (C, GU em011_00u): 350 / 351 = 1, 352 / 230 = 2.
+# 0.7.2 (2026-12-15, the user's decision "JA BAU ES SO"; side-session study-kirin-bluecharge.md): the other GU Kirin
+# list-1 records our em011_01u still had unmasked go off the same way, as a belt (no visible change expected: 4U Oroshi
+# posts no group-45 file at all, C): 200 em011_00_007 (Polyline + 3 Models, horn joint 202) and 201 em011_00_008
+# (joint 0), both mask -1; 261..265 em011_00_009 / 010 / 006 / 011 / 002 (taken out of PSL anim 9, LIGHTNING_SLOTS),
+# masks 1 / 2 / 2 / -1 / -1 (C, GU em011_00u). 231 (em011_00_012, ground debris on 0x40a) stays: 4U shares it.
 KIRIN_LIGHTNING_OFF = {350: ('em011_00_000', 1), 351: ('em011_00_000', 1), 352: ('em011_00_000', 2),
-                       230: ('em011_00_003', 2)}         # id: (EFL file, GU element mask)
+                       230: ('em011_00_003', 2),
+                       200: ('em011_00_007', 0xffffffff), 201: ('em011_00_008', 0xffffffff),
+                       261: ('em011_00_009', 1), 262: ('em011_00_010', 2), 263: ('em011_00_006', 2),
+                       264: ('em011_00_011', 0xffffffff), 265: ('em011_00_002', 0xffffffff)}   # id: (EFL, GU mask)
+
+# 0.7.2 (2026-12-15, the user's decision "JA BAU ES SO"; side-session study-kirin-bluecharge.md; C unless marked): the
+# blue line when he charges up = 4U's own ice-charge unit em035_005 entry 1 (posted by module/em011_01.c live_on() at
+# frame 30 of the charge 7/41..44 / 7/29 / 7/62 -> 7/63, as 4U 0x7e9404 does): a Polyline, colour 13 27 ff (blue),
+# alpha 0x50, mode 4, speed 79, byte-identical to 4U's, the only blue line unit on his body then. GU draws it as hard
+# blue bolts (S; 4U's and GU's Polyline length / width fields are read differently, unidentified, study-white-streaks-2).
+# Off by its element mask 0 (the 0.6.5 "Test A" way, efl4u2gu.hide_grey_models'): only that word of em035_005 changes
+# (asserted). A look change the user chose: one 4U unit goes, every other unit of em035_005 stays.
+CHARGE_LINE = ('effect\\efl\\em\\em035\\em035_005', 1)    # (EFL path, entry)
+UNIT_POLYLINE = 1                                            # EFL unit types: 0 Billboard, 1 Polyline, 2 Polygon
+
+
+def charge_line_off(d, notes):
+    """em035_005 (converted) with entry 1's element mask 0 (its Polyline asserted, its element block not shared);
+    every other byte unchanged (asserted)"""
+    import efl4u2gu
+    p = efl4u2gu.efl_parse(d)
+    e = p['ents'][CHARGE_LINE[1]]
+    assert e[0] >> 8 and e[1] >> 8, ('em035_005 entry 1 has no element / unit', e)
+    assert e[1] & 0xFF == UNIT_POLYLINE, ('em035_005 entry 1 is no longer a Polyline', e[1] & 0xFF)
+    assert sum(1 for x in p['ents'] if x[0] >> 8 == e[0] >> 8) == 1, 'em035_005 entry 1 shares its element block'
+    eo = (e[0] >> 8) + 0x30
+    old = struct.unpack_from('<I', d, eo)[0]
+    assert old, 'em035_005 entry 1 is already off'
+    out = bytearray(d)
+    struct.pack_into('<I', out, eo, 0)
+    assert [k for k in range(len(d)) if out[k] != d[k]] and all(eo <= k < eo + 4 for k in range(len(d))
+                                                                  if out[k] != d[k]), 'more than the mask word changed'
+    notes.append('0.7.2: the blue charge line off: %s entry %d element mask %#x -> 0 (its Polyline; 4U\'s unit)' % (
+        CHARGE_LINE[0].split('\\')[-1], CHARGE_LINE[1], old))
+    return bytes(out)
 
 
 def pel_list_masks_off(n, body, drop, notes):
@@ -281,7 +320,7 @@ def pel_list_masks_off(n, body, drop, notes):
     assert set(found) == set(drop), ('PEL list 1 ids missing', set(drop) - set(found))
     diff = {k for k in range(len(body)) if out[k] != body[k]}
     assert diff and diff <= {o + b for o in found.values() for b in range(4)}, 'more than the mask words changed'
-    notes.append('0.6.6: GU Kirin lightning off on Oroshi: PEL u list 1 ids %s element mask (GU %s) -> 0 (sky bolt '
+    notes.append('0.6.6 / 0.7.2: GU Kirin lightning off on Oroshi: PEL u list 1 ids %s element mask (GU %s) -> 0 (sky bolt '
                  'em011_00_000, horn flash em011_00_003)' % (sorted(drop), [drop[k][1] for k in sorted(drop)]))
     return bytes(out)
 
@@ -396,6 +435,8 @@ def effects(S, gfile, gpath, notes):
     out = efl4u2gu.effect_set(spec, log)
     k = (AURA_TEX, efl4u2gu.T['TEX'])
     out[k] = aura_tex_wrap_clear(out[k], notes, aura_tex_users(out, 128, 256))
+    k = (CHARGE_LINE[0], efl4u2gu.T['EFL'])
+    out[k] = charge_line_off(out[k], notes)
     mine = efl4u2gu.pel_lists(out.pop((PEL_U, T4['PEL'])))
     assert mine[1][0] == 0, 'no MEF record of ours belongs in list 1'
     list2 = mine[2]
@@ -508,7 +549,8 @@ def main():
         assert fid <= FILE_ID_LAST, 'file IDs past the allocations.toml range: widen file_ids'
         new_files.append((fid,) + own[k])
         manifest[k] = fid
-        src_of[k] = {37: 'GU em011_00_cmdtbl (variant 1) with 4U Oroshi\'s g0 s14 / s18 / s22 (tools/ai_em011_01.py)'}[k]
+        src_of[k] = {37: 'GU em011_00_cmdtbl (variant 1) with 4U Oroshi\'s g0 s14 / s18 / s22, g1 s45 / s73 and '
+                     'g0 s1 on the Everwood (tools/ai_em011_01.py)'}[k]
     shells_em011_01.check_header(open(os.path.join(MON, 'module', 'em011_01.h'), encoding='utf-8').read(),
                                  extra_ids['shell01'])
     for k in range(51):

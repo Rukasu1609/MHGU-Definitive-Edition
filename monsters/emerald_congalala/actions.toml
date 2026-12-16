@@ -95,6 +95,8 @@ actions = [
   { cat = 7, num = 16, name = "", needs = "" },
   { cat = 7, num = 17, name = "", needs = "" },
   { cat = 7, num = 18, name = "", needs = "" },
+  { cat = 7, num = 19, name = "", needs = "" },
+  { cat = 7, num = 20, name = "", needs = "" },
   { cat = 7, num = 23, name = "", needs = "" },
   { cat = 7, num = 50, name = "", needs = "" },
   { cat = 7, num = 69, name = "", needs = "" },

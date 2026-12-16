@@ -83,6 +83,25 @@ is all zeros (the templates' group 1 / group 4 deliveries are gone). 11149's 4 T
   looks the same, the write itself is not what the draw reads: next step then = find the draw's buffer (GPU copy /
   dirty flag of the material, 0xb12948's callers), or ship the Polar values as a second MRL.
 
+## AI audit 0.1.12 (2026-12-15, PR 89 Nachtrag 3; not played)
+tools/ai_em024_01.py docstring (0.1.12) has every detail; C unless marked.
+- g0 s2 (idle): 4U's em082 body on his two maps (Battlequarters: areas 2 / 3 -> 4U's route patrol = GU's engine patrol;
+  other areas and the Polar Field -> g1 s88, points around him). Until 0.1.11 GU's engine patrol everywhere.
+- g1 s54: 4U's (`6a CASE 4 -> 7/46, ELSE -> 7/44`); GU's extra `CASE 2 -> 7/44, ELSE -> 7/66` dropped.
+  Proof (the user's rule: drop a GU-only action only if 4U can never reach it): action 7/66 (`00 07 42`) stands in no
+  script of 4U's em082_cmd nor em031_cmd, in any group, any stage case, any area-move or flight script (asserted by
+  the builder at every build). An action no 4U script names cannot be started by 4U's AI from any root. In game the
+  change is nil on his quests: op 0x6a's case holds when its value <= the quest rank (GU 0x3a8d68), both quests are G,
+  so GU's table took 7/46 too.
+- Flight (the user's check): his only map with area moves is the Battlequarters (4U areas 2 <-> 3). 4U's leave there =
+  g1 s3 (3/31, 3/15) + g1 s1 (3/15 3/40 3/18 3/8); GU's fly type runs his area kinds 7 (g1 s133: 3/31, 3/15) and 9
+  (g1 s134: 3/40 3/18 3/8): the same actions in the same order (S: one take-off for 4U's two 3/15). 3/38 is 4U's
+  stage-18 case only. So his flight is 4U's already: nothing built, nothing removed. Landing stays GU's kind 8 (3/12,
+  3/30; 4U plays 3/30 only): 3/12 kept so his flight stays intact (S: GU's descent from its fly-in height). Polar Field:
+  one arena, 4U has no stage-20 move.
+- Assert: on 4U stages 19 / 20 every action 4U's em082 table starts is started by a script reachable here (roots g0 s0,
+  groups 2.., his area kinds). GU-only actions reached there: his area kinds' only (0/2, 1/9, 1/13, 2/3, 2/13, 3/12).
+
 ## Polar Field fog off, 0.1.11: body drawn with his wing material (2026-12-14 night; not played) - REPLACES 0.1.10
 - Study: side-session study-rusted-polar-fog-2.md. No log of the 0.1.10 run exists (C), so set_pass was never proven;
   it is removed. Body / tail vs wing differ only in material-level state (raster RSMesh / RSMeshBias10, shader variant
@@ -283,8 +302,9 @@ stage_alias_quests [11149]. [size] = 4U table 0xf32008 row em 82 (1802.0, 0.9, 1
 
 ## Deviations
 1. Battlequarters: 4U moves it between its areas 2 and 3 (stays 60 / 60 / 180 s and 120 / 120 / 300 s, routing g0 s19,
-   C). The alias has 4U areas 0, 1 and 3 only (4U area 2 dropped, maps/battlequarters), so it stays in alias area 2 (4U
-   area 3) the whole quest: no map-26 area data, no invented detour (the user's rule 2026-12-10, as the Apex ports).
+   C). Until 2026-12-13 the alias had 4U areas 0, 1 and 3 only, so he stayed in one area. Since then the alias builds
+   4U area 2 as its area 3 (maps/battlequarters) and his 4U moves 2 <-> 3 fly (AR4U way 5 + walk-over): no longer a
+   deviation (checked again 2026-12-15, section "AI audit 0.1.12").
 2. Sounds (2026-12-10, tools/build_em024_01_arc.py sound(); not heard in game): 4U em082's bank = em031's entry for
    entry with 5 own waves (fs_rear, fs_front, mvmt, wing, whoosh) and its request = em031's but louder on 59 entries
    (C, asserted). GU's call (kept: 4U em082 ships em031's call too) is GU's own (10 of 4U's 155 records equal) and posts

@@ -18,13 +18,26 @@ area-case 0x4108 arm (GU's own new g0 s20 first); 4U's em-90 body has `20 07` th
 (Emerald Congalala's rule for GU's additions to its selector: not carried to the subspecies), asserted to differ from
 GU's variant-1 body in exactly that block. Every other script: GU's variant-1 body (equal to its variant-0 body where
 GU has no switch).
+PR 89 Nachtrag 3 (2026-12-15; side-session audit-missing-moves.md), C unless marked:
+  - g0 s1 (patrol): 4U's em-90 body in GU's language (tools/ai4u.py patrol_4u) on 4U stages 1 / 3 (GU 11 / 13): per
+    area 4U's route patrol (`4e .. 36 .. 4d`, no-ops in GU) = GU's engine patrol in place, his other areas and the
+    else arm `20 0e` (g0 s14: points around him, 2/0 2/1 2/5, 3/55 3/56 3/80, g1 s70 -> s44 3/69 3/66 3/54) as 4U's.
+    Until 0.1.6 GU's engine patrol everywhere, so g0 s14 / g1 s44 never ran (the audit's 2/0 / 3/69);
+  - arrival: his 4U g20 s0 actions on stages 1 / 3 are reached here (assert); GU's g20 s0 stays;
+  - asserted (Oroshi's rule): on his maps every action 4U's em-90 table starts is started by a reachable script here,
+    but GAP_4U.
+PR 89 Nachtrag 4 (2026-12-15, the user's "bau alles wie in MH4U"), C unless marked: his arrival is 4U's. 4U's g20 s0
+(`88 2a CASE 13 -> 3/24 14 46, ELSE -> 14 18`) lands with g1 s24 (own points, 3/12, then g1 s70) on his stages; GU's
+leap types 1 (record 53) end the move with kind 8 = s102 (own point, 3/12) alone. His own record (section AATO,
+module/area_kinds.c) puts 4U's g20 s0 body (tools/ai4u.py arrival_4u, stage 13 -> GU 250) as kind 8, appended to
+group 1. GU's g20 s0 (`88 a0 a1`, walkers only) stays.
 """
 import os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import emc
+import ai4u, emc
 
 EMC_TYPE = 0x3AABBA02
 PATH = 'enemy\\cmd_tbl\\em065_01_cmdtbl'
@@ -35,6 +48,13 @@ SWITCH_4U = {(0, 0), (0, 2), (1, 85)}
 SWITCH_GU = {(0, 2), (1, 85)}
 GU_ADD = bytes.fromhex('4b00001300 2014 4b02 2007 4bff'.replace(' ', ''))   # GU's g0 s2 addition (docstring)
 ASH_LINE = bytes.fromhex('2007')
+DONOR_INDEX = 53                               # GU Kecha Wacha's registry index (allocations.toml donor_index)
+PATROL_STAGES = {1: 11, 3: 13}                 # his maps: 4U stage 1 = GU 11 (Ancestral Steppe), 3 = GU 13 (Primal Forest)
+KIND8_GU = 102                                 # GU Kecha's area kind 8 (landing): record 53 byte 8 (C, routes_hm)
+ARRIVAL = {}                                   # cmdtbl() fills it: {'kind8': his own landing script} (section AATO)
+GAP_4U = {   # 4U em-90 actions on his maps not started by a reachable script here, C
+    (1, 9): 'g16 frenzy start: played by the core (module/frenzy.c START_ROW(0x141, em020))',
+    (1, 14): 'the same (g16)'}
 
 
 def cmdtbl(gu, tbl_4u, lens, notes):
@@ -60,6 +80,18 @@ def cmdtbl(gu, tbl_4u, lens, notes):
     out[0][2] = ash2
     ops = {t[0] for grp in g for s in grp for t in emc.tokens(s, lens)}
     assert {t[0] for t in emc.tokens(ash2, lens)} <= ops
+    # g0 s1 (patrol): 4U's em-90 body in GU's language (PR 89 Nachtrag 3, tools/ai4u.py)
+    assert ai4u.hexes(out[0][1], lens) == ai4u.PATROL_GU + ['ff'], 'GU g0 s1 is no longer its engine patrol'
+    out[0][1] = ai4u.patrol_4u(emc.em_only(u[0][1], EM_ASH, lens), lens, PATROL_STAGES, notes, g1=out[1])
+    u90 = [[emc.em_only(s, EM_ASH, lens) for s in grp] for grp in emc.parse(emc.to_gu(tbl_4u))[1]]
+    # 4U's arrival (PR 89 Nachtrag 4): g20 s0 as his landing kind 8 (GU Kecha's s102 `01 00 05 09 00, 3/12`)
+    assert ai4u.hexes(out[1][KIND8_GU], lens) == ['0100050900', '00030c', 'ff'], 'GU Kecha kind 8 changed'
+    assert '00030c' in ai4u.hexes(out[1][0x18], lens) and '1446' in ai4u.hexes(out[1][0x18], lens), \
+        'g1 s24 is no longer 4U\'s landing (own points, 3/12, g1 s70)'
+    out[1].append(ai4u.arrival_4u(u90[20][0], lens, PATROL_STAGES, notes, 'kind 8 (landing)'))
+    ARRIVAL.update(kind8=len(out[1]) - 1)
+    ai4u.check_reach(u90, out, lens, sorted(PATROL_STAGES.items()), ai4u.aat_kinds(DONOR_INDEX) + [ARRIVAL['kind8']],
+                     GAP_4U, notes, label='Ash')
     notes.append('AI table: GU em065_00_cmdtbl reduced to variant 1 (g1 s85 = 4U em-90 arm, asserted); g0 s2 = 4U '
                  'em020_cmd\'s em-90 body (GU\'s addition `4b 00 00 13 00 -> g0 s20` left out); g0 s0 GU\'s engine '
                  'area start (4U\'s em-90 arm `20 12` = 4U-language routing g0 s18: its routing is in the area files)')

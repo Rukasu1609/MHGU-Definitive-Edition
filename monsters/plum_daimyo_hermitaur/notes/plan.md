@@ -5,6 +5,17 @@ C = read in code / data, S = strong, G = guess. The 4U study: notes/study-4u.md 
 monsters/ash_kecha_wacha (its builders, renamed). Scratch scripts of this round (numbers only):
 the session scratchpad (outside the repo, not kept): plumbuild\.
 
+## 2026-12-15 AI audit (0.1.3, PR 89 Nachtrag 3, not played)
+tools/ai_em019_01.py (docstring, C unless marked): g0 s3 takes 4U's lead block back (condition 7 -> g1 s109: GU's slot
+133 answers condition 7 with 4U's own test, stage 248 / area 3 / low HP, so on his Dunes it is never true, as in 4U);
+his 4U patrol g0 s1 on the Dunes (route walks -> GU's engine patrol, 1/4 before a walk kept; the sleep spot walk 2/46
+1/20 = GU's sleep kind). Checked: frenzy rows (1/29, core) and the slam record 50 (module) are built. New assert:
+every action 4U starts on the Dunes is reached here, but 1/29 (core) and 2/33 (weakened arrival walk: GU's walk-in
+runs his kind 1, which is also his leave walk; NOT BUILT, open). BUILT in 0.1.4 (PR 89 Nachtrag 4): the core's hook
+arrival_walkin @0x8d22c (module/area_kinds.c, section AARV) gives GU's walk-in (op 0xa1, kind 1 asked at 0x8d228) his
+own script, 4U's g20 s0 (burrowed 7/9, else weakened 2/33 / 2/1; 4U's own-point targets dropped, GU's walk-in target
+stands: S), so the leave keeps kind 1. Op 0x8c the 4U way too (module/emc4u.c, OP8C: g18 s3 `8c -> 6/6`).
+
 ## 2026-12-14 supply box as in 4U (0.1.2, not played)
 User rule "supply box as in 4U": 11146 / 11147 take 4U's box via quest4u.box_4u (C: 4U's start box with its 4 Maps
 and 4 Cool Drinks, its deliveries from 4U's trigger records at quest +0x0C / +0x14, questData +0x58..+0x63 always
@@ -87,8 +98,8 @@ armor_models 404 / 405, weapon_models w00 113, w03 96, w04 60, w07 96, w09 100, 
   0xd9 / 0xdb / 0xdc not taken (DEVIATION, S: GU neutralised the row for both). etd word 24 at 0x330 (GU's generic row,
   S for the place): GU's value where GU kept em107's, GU x em108 / em107 where GU retuned it: last pair 15 / 20 -> 13 / 18.
   dtbase = GU's (conversions equal, asserted).
-- 37 AI table: GU's reduced to variant 1; g0 s3 = 4U's em-108 body without 4U's lead block (DEVIATION, S: GU dropped
-  it for every variant; it tests class condition 7, which GU's slot 133 answers with its own code), GU's added block
+- 37 AI table: GU's reduced to variant 1; g0 s3 = 4U's em-108 body with 4U's lead block (back since 0.1.3: GU's slot 133
+  answers condition 7 with 4U's test, C, section 2026-12-15 above), GU's added block
   left out (Ash / Emerald rule), the rank-6 case back (never matches at G rank 5). tools/ai_em019_01.py asserts every
   step. All other scripts GU's (the 27 GU changes are shared ones).
 - 40..43 area files: GU em019_00's with map 5 (Dunes = 4U stage 17) from 4U em108's data (tools/routes_native.py):
@@ -188,7 +199,7 @@ Stonefist 0x413 run GU's code unchanged; not played):
   them is reachable (C). So: as 4U unless GU code enters g0 s25 for Plum (OPEN, same question as the line above). What
   the numbers mean (GU's class past its cat-7 jump table) is not read. A fix (empty s25 for Plum) would change an
   unknown GU path: not done.
-- 4U class condition 7 (the lead block of g0 s3): meaning not read.
+- 4U class condition 7 (the lead block of g0 s3): READ 2026-12-15 in GU's twin (stage 248, area 3, low HP, a point).
 - attackdata byte 25 (0x10 / 0x12) meaning not read.
 - etd word 10 (AI ranges, kept GU's by --keep-ranges): third float 1500 (GU) vs 4U em108 1700; word 45 [10, 20, 35]
   vs [10, 35, 25] and word 4: GU's kept (S: GU retuned ranges), not compared further.

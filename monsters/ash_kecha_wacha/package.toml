@@ -3,7 +3,16 @@ name = "ash_kecha_wacha"
 kind = "monster"
 title = "Ash Kecha Wacha"
 class = "Fanged Beast"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.1.6"       # bump on every published change of this monster's files (data, assets or code); 0.1.6
+version = "0.1.11"      # 0.1.11 (2026-12-16, PR 89 Nachtrag 11, not played): 4U's in-area route walks of his g1
+                        # s70 (`06`, section RT4U, tools/route4u.py; needs core 5.1.0 part 30); 0.1.10 (2026-12-16,
+                        # PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+                        # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
+                        # 0.1.9(2026-12-16, PR 89 Nachtrag 6, not played): routes whose first point 4U picks by a
+                        # condition (section AR4U / AR4W entries per case, evaluated on the controlling machine, C);
+                        # 0.1.8 (2026-12-15, PR 89 Nachtrag 4, not played: 4U's arrival g20 s0 as his landing kind 8,
+                        # section AATO, module/area_kinds.c); 0.1.7 (2026-12-15, PR 89 Nachtrag 3, not played: 4U's patrol g0 s1 (his g0 s14 point walks
+                        # and g1 s44 run again), reachability assert); bump on every published change of this
+                        # monster's files (data, assets or code); 0.1.6
                         # (2026-12-14 night, not played): the ear / mask flame shows always (user's order; parts
                         # states, tools/build_em065_01_arc.py ear_flame), body01 its own alpha-255 albedo (the black
                         # saw-tooth shapes, textures() opaque); 0.1.5

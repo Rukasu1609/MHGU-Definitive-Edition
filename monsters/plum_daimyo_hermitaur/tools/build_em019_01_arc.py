@@ -552,6 +552,10 @@ def main():
     for fid, p, t in new_files:
         sec.u32(phash(p), t)
     print('wrote', portdata.write_section(NAME, sec))
+    # PR 89 Nachtrag 4: his own walk-in = 4U's arrival (AARV) and op 0x8c the 4U way (OP8C: g18 s3 `8c -> 6/6`)
+    import ai4u, ai_em019_01
+    print('wrote', portdata.write_section(NAME, ai4u.aarv_section(ALLOC['em_id'], ai_em019_01.ARRIVAL['walkin'])))
+    print('wrote', portdata.write_section(NAME, ai4u.op8c_section()))
     print('arc: %d entries, %.1f MB -> %s' % (len(ents), len(arc) / 1e6, OUT_ARC))
     print('own file IDs 0x%x..0x%x (%d)' % (FILE_ID_BASE, FILE_ID_BASE + len(new_files) - 1, len(new_files)))
     for n in notes: print(' ', n)

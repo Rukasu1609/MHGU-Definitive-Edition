@@ -3,7 +3,13 @@ name = "berserk_tetsucabra"
 kind = "monster"
 title = "Berserk Tetsucabra"
 class = "Amphibian"        # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.3.9"       # bump on every published change of this monster's files (data, assets or code); 0.3.9
+version = "0.3.12"      # 0.3.12 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+                        # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
+                        # 0.3.11(2026-12-15, PR 89 Nachtrag 4, not played: 4U's arrival g20 s0 as his kind 5
+                        # (AATO); his g18 s3 / 1/84 stays out: GU's class has no 1/84);
+                        # 0.3.10 (2026-12-15, PR 89 Nachtrag 3, not played: AI: 4U's patrol g0 s1 on Sunken Hollow /
+                        # Volcanic Hollow, reachability assert); bump on every published change of this monster's
+                        # files (data, assets or code); 0.3.9
                         # (2026-12-14 night, not played): its shells' kept effect handles are polled every frame BEFORE
                         # GU's base move (berserk_shell.h poll; blast, throw, boulder, boulder blast) and the rock in
                         # its mouth (berserk_rock.c), dropped once dead: no freed effect is stopped (Oroshi Kirin's

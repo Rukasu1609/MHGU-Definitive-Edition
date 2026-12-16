@@ -33,8 +33,10 @@ C = read in code / data, S = strong, G = guess.
   OTHER_HEAD_NONE: under his class condition `6f 00` = 1 (uEm015 slot 51 case 0: W+0x1c9 == 1, meaning not read, S: a
   move toward the sleep area) 4U's run script names the route to another area (Steppe: to 4, Dunes: to 5); that
   branch gives no target (GU's way for it).
-- Hops GU's Steppe has no points for and 4U gives no walk target (left out, the user decides, no detour): 3 -> 9, 8 ->
-  9 (these two moves are missing; to solve with the user).
+- Steppe 3 -> 9 / 8 -> 9 (corrected 2026-12-15, side-session audit-missing-moves.md, C): not a 4U move. 4U's
+  em015 selector never picks area 9 from 3 or 8 (its start branches set 2 / 8 / 4); the one-way hops of 4U's hop
+  table (emd word 14) were over-read by the tools. Weakened he goes 3 -> 4 -> 9 / 8 -> 4 -> 9 (area 3 route 2,
+  area 4 route 7 / 2), as in 4U: built (AR4U). Nothing of 4U is missing there.
 - Phase 3 started: module/em093.c / em093.h = class skeleton (ctor, delete, DTI, slot 125 logs the 4U handler, slot
   133 conditions 0 / 4 read, 2 / 5 return 0 with a log) and the full 4U slot 44 dispatch table (tools/disp4u.py
   emulation over every category / number, C). Not registered: package.toml keeps gu_class until the handlers exist.
@@ -65,6 +67,22 @@ C = read in code / data, S = strong, G = guess.
   2 / 18) and Everwood's 0x8a / 0x8b in g0 s5's stage-250 case (no quest of his there).
 
 ## Open
+00. PR 89 Nachtrag 4 (0.4.1, 2026-12-15, the user's "bau alles wie in MH4U"; supersedes items 0 / 1 for the frenzy):
+   - BUILT: frenzy start 1/42..45 by the core (module/frenzy.c START_ROW(0x5d, em015): pose W+0x790d, frenzy on as
+     0x9482d4, MEF 1016 / 1019 / 1026 at 4U's frames, the sting 0x2fd110; tools/frenzy4u.py 0x5d: (15, 0) with the
+     class reaction for overcome 10/217 / 10/225), his aura in the arc (tools/frenzy_arc.py add_aura); op 0x8c the 4U
+     way (module/emc4u.c, section OP8C: his g2 s10 / g18 s2 / s3 `8c -> 11/38`). Still no quest of his is frenzied.
+   - NOT BUILT, the fixed-place event (4U slot 36 kind 2): C, the caller is 4U's event / demo object 0x1a0354 (started
+     at 0x19eb78 in its state machine 0x19dfb8): it walks its 8 actors (+0xac / +0xb0, 16-byte stride) and calls each
+     actor's vt+0x90 with r1 = the event's byte +0x1c, the event number. So kind 2 is a 4U in-engine event (demo) number,
+     not a quest record byte (item 0's S is wrong). GU has no such actor loop (no `ldrb r1, [rX, #0x1c]` + blx twin
+     found) and GU's slot 243 base is `bx lr`: it needs 4U's event player and event data.
+0. 2026-12-15 audit (PR 89 Nachtrag 3): build_em093_arc.py now asserts that every action 4U's em015_cmd starts on
+   his maps (Steppe 11, Sunken Hollow alias 254, Dunes 5) is started by a reachable script of his table: true, none
+   missing (C). Frenzy start 1/42..45 / overcome and the fixed-place event 13/0 stay logged stubs (item 1 below): none
+   of his 4U quests spawns him frenzied (spawn byte, C) and no caller of 4U slot 36 with kind 2 was found (S: a quest
+   record byte); a frenzy start row (module/frenzy.c START_ROW(0x5d)) would be code no quest of his reaches. Not
+   built; to decide with the user if a frenzied Jaggi quest is wanted.
 1. Logged stubs left (all reached only outside his four quests): frenzy actions 1/42..45 (W+0x790d pose, W+0x53a,
    0x9482d4, sound events 0x402 / 1016 / 1019, 0x2fd110) and frenzy-overcome 10/217 / 10/225 (0x937664 + sound 0x407 /
    0x408): his quests have no frenzy state; 13/0's 0x933e60 + W+0x78b3: only 4U slot 36's event starts 13/0; W+0x76e8
@@ -109,3 +127,39 @@ C = read in code / data, S = strong, G = guess.
    (Brute's rule, logged) in his quests' rows 0x1c / 0x20.
 7. Small things: MEF slot-mode-2 records 1013 / 1014 / 1015 / 1018 not mapped; PSL anim 7 slot 0 MEF 1100 has no PEL
    record; action names in actions.toml empty.
+
+## Nachtrag 5 (0.4.2, 2026-12-16, not played)
+Weakened destination (C, the script): 4U em015 g0 s6 `40 CASE 1` -> `03 02 fd`, then g1 s33 `2a CASE 1` `07 CASE 2 / 3 /
+8 / 9` -> `03 01 04`: on the Steppe he goes to area 4, not to his sleep area 9; from 4 `03 02 fd` stays (sleep area, stop
+at the first stay area: AR4S). Section AR4R (tools/leave4u.py dests, module/area4u.c area4u_direct_c). On the Dunes
+1 / 3 / 4 -> 5 = his sleep area (no change). S: that the weakened move 0x93e0ac runs this selector; G: what GU does when
+the weakened move ends in area 4 (sleep there or the next weakened move): in-game test.
+
+## Nachtrag 7 (0.4.3, 2026-12-16, not played): he leads 4U's Jaggi pack
+module/em093_pack.c (12 hooks, list and evidence in its header; core module/build.py HOOKS gj_pk_*).
+- C: 4U pack kind 6 (em 15 / 56 / 57, descriptor 0xf3de90 {9, 15, 1}, callbacks 0x686020 / 0x6864b4 / 0x68c5ec) =
+  GU kind 3 ({9, 0x35, 1}, 0x60e20 / 0x618c8 / 0x60c10, 1:1 ports). GU's Great Jaggi (0x35) was dropped, so GU's
+  Jaggi packs never had a leader. Now his ID 0x5d is the kind-3 leader at every GU site that compares the leader ID
+  (leader search 0x64cdc, create 0x60ff8, large-monster test 0x655fc, rank loops 0x64314 / 0x64680) and has kind 3
+  at every kind switch (0x62e24 and its inline copies 0x6347c / 0x63afc / 0x63d84 / 0x61a10). The members then get
+  GU's (= 4U's) leader behaviour: his position as home (radius 1200), his target, the step byte from his state.
+- C: 4U's step 5 (tired leader em 15 -> step 5, radius 500, timer 0) is missing in GU's frame: rebuilt at the step
+  store 0x61fd8 (r0 == 0 = 4U's last branch). The members' AI already reads it (`3e 01 05` in em056 / em057 and in
+  GU's ems034 / ems035, C).
+- C: GU's leaderless member loop has an extra target test (0x61bfc..0x61c18) that 4U's loop lacks: skipped in his
+  own quests only (gj_pk_free); GU quests keep GU's test.
+- C: the path to the call 1/10 -> 1/12 is kept in the built arc (g0 s0 tired branch `24 00 14 09`, g6 s0 `14 09`,
+  g1 s9 `00 01 0a`, same as 4U's em015, checked with the scratch tool path12.py).
+- Unreachable in his quests (C): 4U's em-15 branches 0x80c8c8, 0x9172bc, 0x919bfc / 0x919cb4 all need spawn variant
+  W+0x797e == 5; every boss of his 8 quests has subtype 0. 0x3926a8: 4U story-cutscene effect loader, no cutscene in
+  his quests, GU has no such loader.
+- BUILT (Nachtrag 9, 2026-12-16, the user's "Ja einbauen"; C): 4U's sound-call conditions 104 (0x943728: em 15 and
+  action number W+0x1cb 10..13 -> 1) and 96 (0x9438c0: W+0x790d 1 or 6 -> 1 = his frenzy fake sleep 1/42; every store
+  of the byte for em 15 read) used by his call table; GU's getter 0xb1d1c answered 0 for both. em093.c em093_sndvar,
+  called first from Stygian's em057_01_sndvar hook (one hook per site; Stygian unchanged: other IDs fall through).
+  No new sound: only 4U's choice among his own call table's branches. Not played.
+- Open, not pack code: 4U 0xb41d04 (hunter side: em 10 / 15 -> 4, callers 0xb427a8 / 0xca5cbc, not traced further);
+  W+0x78b8 (think-list timer, GU this+0x758c; its only writer for him is 0x933e60 in 13/0, the event stub above).
+- Multiplayer (S): see em093_pack.c's header (records filled from the leader's synced fields on every machine).
+- Spawn table (S): a WAITING spawn entry carries the quest's stand-in 0x55 (Great Maccao), not 0x5d; the called Jaggi
+  (1/12) are small and unaffected.

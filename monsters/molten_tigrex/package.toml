@@ -5,7 +5,10 @@ name = "molten_tigrex"
 kind = "monster"
 title = "Molten Tigrex"
 class = "Flying Wyvern"    # its class, GU's name (GU's Tigrex is one): the installer's subtitle in every language
-version = "0.1.4"       # bump on every published change of this monster's files (data, assets or code); 0.1.4
+version = "0.1.6"       # bump on every published change of this monster's files (data, assets or code); 0.1.6
+                        # (2026-12-15, PR 89 Nachtrag 4, not played): 4U's arrival g20 s0 as his landing kind 8
+                        # (section AATO, module/area_kinds.c); 0.1.5
+                        # (2026-12-15, PR 89 Nachtrag 3, not played): 4U's g8 s0 (1/0 while unalerted), reach assert; 0.1.4
                         # (2026-12-14 late night, not played): his magma rock in 7/58 (4U uShell003 137 burst + one
                         # aimed uShell001 kind-19 rock from joint 50, frame 70) on GU Tigrex's rock shell, 4U
                         # em080_002 / 003 / 004 on it; GU-only AI scripts (g0 s50..52, g1 s88..169 outside the

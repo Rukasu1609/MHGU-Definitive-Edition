@@ -40,13 +40,19 @@ GU's own scripts beyond 4U's numbers (0.1.4, 2026-12-14; 4U em080_cmd: g0 50 scr
     two such arms go to s22, asserted in root()) and no other em-80 script does; 3/22 is g20 s0's case for 4U stage 13
     only, not one of his stages. GU's g0 s1 (engine patrol) and g20 s0 (engine arrival) stay GU's.
 Every reached native action of the result is in GU's variant-2 table or in 4U em080_cmd (asserted).
+0.1.5 (PR 89 Nachtrag 3, 2026-12-15; side-session audit-missing-moves.md, C):
+  - g8 s0 = 4U's: `0a CASE 0 -> 1/0, ELSE` GU's body (op 0x0a reads the unit's alert byte rec+0x2c0, GU handler
+    0x8472c; 0 = no hunter noticed). GU cut that arm for every Tigrex variant, its class still plays 1/0
+    (uEm032_00's cat-1 dispatcher 0xe26f48 handles 1/0..1/33, case 0 at 0xe26ffc). tools/ai4u.py unalerted_first;
+  - asserted (Oroshi's rule): on his map (4U stage 7 = Tower Summit, ai stage 249) every action 4U em080's table can
+    start is started by a reachable script here, but GAP_4U below.
 """
 import os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import emc
+import ai4u, emc
 
 PATH = 'enemy\\cmd_tbl\\em032_02_cmdtbl'
 EM_TIGREX, EM_MOLTEN = 11, 80                  # 4U
@@ -59,6 +65,15 @@ OP_HYPER = 0x9b                                # GU: body while enemy+0xb720 != 
 N4U_G0, N4U_G1 = 50, 88                        # 4U em080_cmd's script counts
 AREA_KINDS = range(150, 165)                   # Tigrex's area_act_tbl record (index 27): GU's engine area moves
 TIGREX_AAT = 'em032_00'
+STAGE_4U, TOWER_STAGE = 7, 0xf9                # his map: 4U stage 7, Tower Summit's ai stage 249
+KIND8_GU = 155                                 # GU Tigrex's area kind 8 (landing): record 27 byte 8 (C, routes_hm)
+ARRIVAL = {}                                   # cmdtbl() fills it: {'kind8': his own landing script} (section AATO)
+GAP_4U = {   # 4U em080 actions on his map not started by a reachable script here, C unless marked
+    (1, 50): 'g16 s0 (`6f 05` arm): no GU way, uEm032_00\'s cat-1 dispatcher 0xe26f48 handles 1/0..1/33 only (its '
+             'default ends the action, 0xe27598)',
+    (3, 12): 'g1 s8, 4U\'s area leave (g0 s0 `61 .. 14 08`): GU\'s root has its engine area move there (`61 .. 9e 00 '
+             '00`), which runs his area kinds g1 s154..s156 (3/1 3/0 3/4, 3/2, 3/11 3/10): GU\'s language for the leap',
+    (3, 14): 'the same (g1 s8)'}
 
 
 def area_kind_scripts():
@@ -128,6 +143,8 @@ def cmdtbl(gu, tbl_4u, tbl_4u_tigrex, lens, notes):
         CASE_7_4U if x == GU_CASE_7 else x for x in s22], 'g0 s22 is no longer 4U\'s with GU\'s stage number'
     out[0][IDLE] = bytes.fromhex(''.join(TOWER_CASE if x == GU_CASE_7 else x for x in s22))
     for gi in EMPTY_GROUPS: out[gi] = []
+    # 0.1.5 (PR 89 Nachtrag 3): g8 s0 = 4U's, its unalerted arm 1/0 first
+    out[8][0] = ai4u.unalerted_first(out[8][0], emc.em_only(u[8][0], EM_MOLTEN, lens), lens, notes, 'g8 s0')
     out[G17] = [emc.em_only(u[G17][0], -1, lens, OP_APEX)]      # Molten is never Apex: the block's else body
     assert hexes(out[G17][0], lens)[-3:] == ['000706', '00070d', 'ff'], hexes(out[G17][0], lens)
     # GU's scripts beyond 4U's numbers (see the module text): hyper blocks -> else, the unreachable ones emptied
@@ -165,4 +182,13 @@ def cmdtbl(gu, tbl_4u, tbl_4u_tigrex, lens, notes):
                  '4U actions GU\'s variant-2 table never starts and this one does: %s' % (
                      len(mine), gu_only, sorted(set(gu_only) & area), sorted(set(gu_only) - area),
                      sorted(mine - gu_acts)))
+    u80 = [[emc.em_only(emc.em_only(s, EM_MOLTEN, lens), -1, lens, OP_APEX) for s in grp] for grp in u]
+    # 4U's arrival (PR 89 Nachtrag 4): g20 s0 as his landing kind 8 (GU's s155 `3/2` = the first action of 4U's g1 s48)
+    assert ai4u.hexes(out[1][KIND8_GU], lens) == ['000302', 'ff'], 'GU Tigrex kind 8 is no longer `3/2`'
+    assert ai4u.hexes(out[1][0x30], lens)[0] == '000302' and ai4u.hexes(out[1][0], lens)[:2] == ['7e0000', '000d00'], \
+        'g1 s48 / s0 are no longer 4U\'s landing / tired rest'
+    out[1].append(ai4u.arrival_4u(u80[20][0], lens, {STAGE_4U: TOWER_STAGE}, notes, 'kind 8 (landing)'))
+    ARRIVAL.update(kind8=len(out[1]) - 1)
+    ai4u.check_reach(u80, out, lens, [(STAGE_4U, TOWER_STAGE)], kinds + [ARRIVAL['kind8']], GAP_4U, notes,
+                     label='Molten')
     return emc.build(out, ver)

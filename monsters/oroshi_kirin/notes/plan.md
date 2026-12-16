@@ -11,6 +11,8 @@ only, no game data): the session scratchpad (outside the repo, not kept): oroshi
 arcs.py, ai2.py, loot.py, gun.py, gear2.py, gear3.py, q1010.py).
 
 ## State
+- 2026-12-15 (0.7.1, not played): 4U's 7/62 arm of g1 s45 back in his AI table (GU's class already runs 7/62 -> 7/63;
+  it needs quest rank 6, which none of his quests has in 4U or GU), GU's g1 s73 repeat guard out; section "0.7.1".
 - 2026-12-14 night (0.6.3, not played, study-kirin-behaviour.md 1, C): GU slot 130 0xd710dc posts GU Kirin's
   lightning aura for every variant through slot 116 0xd76f94 (1001 calm every 40 frames, 1002 / 1003 enraged every 40
   / 45 frames -> PEL u list-2 records 0 / 61 / 60 = em011_00_003 / _005 / _004). Section 10's "GU posts no effect from
@@ -57,9 +59,9 @@ arcs.py, ai2.py, loot.py, gun.py, gear2.py, gear3.py, q1010.py).
 - 2026-12-14 (fifth run): 0.5.0 = its own shells (section 13): the ice burst's hit uShell003 108 + 4 sounds, the
   ice strikes uShell039 (GU posted none for it), 7/57's ice patch uShell054. Not played.
 - NOT done (OPEN): what the ice patch does to a hunter (section 13), the
-  lightning request of GU variant 1 (section 1), the ice element of its hits (section 10), 4U-only action 7/62 (g1 s45:
-  in 4U's shared table, not in GU's Kirin table, C), the in-quest map picture of everwood_kirin, 4U's hunter-side
-  "near Oroshi" check 0x689b94.
+  lightning request of GU variant 1 (section 1), the ice element of its hits (section 10), 4U's idle walk 2/0
+  (section 0.7.1), the in-quest map picture of everwood_kirin, 4U's hunter-side "near Oroshi" check 0x689b94.
+  (7/62: in since 0.7.1, section 0.7.1.)
 
 ## 0. Identity (C)
 - 4U emName[34] = Kirin, emName[35] = Oroshi Kirin (items4u.msg4u('eng')['emName']). No class uEm035: uEm034 runs both
@@ -284,7 +286,8 @@ tools exist, and the pools: registry_index [137, 172], quests + 1074.
   frame 170: r2 == 5 -> 7/63, else step 2 (motion 0x409, blend 14) + a new live effect; r2 == 0 ends at the motion end.
   Step 2: frame 143 0x7edf2c, frame 150 live finished (0xc470dc). 7/63: step 0 old live finished + new live; step 1
   frame 143 0x7edf2c, frame 150 finished. The live handle is only cleared when its effect is dead (0x7ed7c4).
-  GU's Kirin table has no 7/62 (section 7), so the r2 = 5 path does not occur in GU.
+  GU's Kirin table has no 7/62 (section 7), so the r2 = 5 path does not occur in GU. (0.7.1: GU's class has it, his
+  own table picks it again; section 0.7.1.)
 - 0x7edf2c: point = W+408 + (0, 0, 200) turned by the yaw W+0x1ac; 0x663c58(mgr, this, 108, point, angles W+424,
   area, 0xffff) -> 0x661c5c type 1 = **uShell003 subtype 108** (the hit object); then em035_006 at the point with the
   angles (u16 x 2 pi / 65536) through 0xc08628; then two sounds (0x312484, ids not ported).
@@ -531,7 +534,8 @@ calm aura B) is the only Oroshi effect alive; field by field it reads as 4U's (S
   S that variant 1 reaches them as 4U's em 35 does). "wie 4U" only after a test.
 - 7/49, 7/53, 7/78 (g1 s81 em-35 / variant-1 cases): wie 4U (C, GU kept the em-35 case as variant 1).
 - Next action 7/79 after 0x7ed1b8: wie 4U (C).
-- 7/62 (g1 s45, both species in 4U): anders, weil GU's Kirin table has no 7/62 (C); GU's own 2/44 instead.
+- 7/62 (g1 s45, both species in 4U): wie 4U since 0.7.1 (4U's arm back in his own table, GU's class runs 7/62 -> 7/63,
+  C); it needs quest rank 6, which no quest of his has in 4U or GU (C), so it is not seen in play in either game.
 - Strikes: 4U Oroshi HAS them as ice strikes (uShell039, C); GU posted nothing for variant 1 (section 13 correction);
   0.5.0: uShell039 ported at GU's computed points (C for 4U, not played).
 - Ice effects (0.3.0, section 11): 1/6, the timed aura, 7/29 / 7/41..44 / 7/63 posted at 4U's frames (C for 4U, not
@@ -566,3 +570,84 @@ calm aura B) is the only Oroshi effect alive; field by field it reads as 4U's (S
   Asserted: no reached script starts 7/17, 7/18, 2/32, 2/33 or 2/35. GU's framework edits stay GU's. GU Kirin's own
   table untouched. Its file ID comes after the shells' family (LATE_ORDER: no earlier ID moves). Reported only: g1
   s73's GU-only arm `6e CASE 0x51 -> 14 19` (op 6e not read, G); g1 s45's 4U 7/62 arm (GU has no 7/62, C).
+  (Both settled in 0.7.1, next section; "GU has no 7/62" meant GU's AI table, not its class.)
+
+## 0.7.1 (2026-12-15, not played): 7/62 and g1 s73 as in 4U
+User order 2026-12-15: build 4U's 7/62. C unless marked.
+- GU's class HAS 7/62: cat-7 dispatcher 0xd75bb0 (table 0xd75be0, num - 1, 79 entries) entry 62 -> 0xd76230 ->
+  0xd748d4(r1 = 1, r2 = 5), the twin of 4U 0x7ea3a8 -> 0x7e9404(1, 5). 0xd748d4 step 1: frame 170 (0xd74a00), r2 == 5
+  (0xd74a14) -> setAction 7/63 (0xd74a1c..0xd74b78 -> 0x76984), as 4U. Action start 0xd7049c (= 4U slot 47 0x7edc80,
+  match4u S) table 0xd70580 (num - 29): 7/41..44 and 7/62 -> 0xd7061c (strike request +0x14 = 1, +0x18 / +0x1c /
+  +0x15 / +0x16 / +0x20 = 0) = 4U 0x7eddac..0x7edde8. Our hooks em011_01_ice (r2 = 5: no step-2 live at 170) and
+  em011_01_ice63 (old live finished, new live, frame 143 burst, 150 finished) already cover it. No code, no motion, no
+  shell is missing: the motions are 7/29's (same handler, same steps; r2 only picks the 170 branch and the step-0 turn,
+  0 for r2 = 5 in both games).
+- What was missing: only the AI arm. tools/ai_em011_01.py now takes 4U's g1 s45 (`6a CASE 6 { 80 % 7/62, 20 % 7/29 }`
+  in front of `6a CASE 4`, asserted to be the only difference). actions.toml lists 7/62.
+- When it fires (C): op 0x6a = quest rank (4U 0x69ae70 = quest byte 0x8b; GU 0x84ec8 -> 0x49938 -> 0x3a8d68 = 0 / 1 /
+  3 / 5 only); a case holds when its value <= the rank (GU evaluator type 26, 0x8e970: value > rank skips; Stygian's
+  em057_01_ai.c reading). 4U Oroshi's quests: m01010 rank 2, event m60135 "Kirin Acquisition" rank 3 (the user's 120
+  event quests; rank 6 only in m60230 / m60247 of those, m01028 / m11037 on the disc, none with em 35). So in 4U he
+  never picks 7/62, and in GU (rank at most 5) neither: the arm is 4U's table and is never taken in play. At our G
+  quests (rank 5) g1 s45 plays `6a CASE 4` (7/41..44 80 % / 7/29 20 %), the same in 4U at rank 5. Making him use 7/62
+  at rank 5 would NOT be 4U: not done (a user decision).
+- g1 s73: GU's `6e CASE 0x51 -> 14 19` out (4U = `60 03, 14 51`). Op 0x6e (GU 0x84f70) reads the s16 at this+0x73b2:
+  op 0x14 (0x83ed8 -> 0x856a8..0x856f4) moves +0x73b0 there and writes the called number to +0x73b0, so it is the g1
+  script called before the last call (C for the stores; S that nothing else writes them). GU's own repeat guard (after
+  s81 -> s25 = 7/1 or 2/9 7/1 or 7/19, all also 4U actions), not a move; 4U has none, so it is gone.
+- Asserted (ai_em011_01.py): every action that a 4U em035 script reachable from 4U's roots starts is reachable in his
+  table, except 2/0: 4U's no-target idle g0 s1 -> g1 s71 (2/9, then 2/0 or 1/0 / 1/3 / 1/4 / 1/5) is GU's engine
+  patrol `96 00 00`, `97 00` (Capcom's edit, both variants; GU's sleep / eating walks run there, Pink Rathian's note).
+  OPEN, user decision: 4U's s71 on the Everwood would bring 2/0 back (Purple Gypceros' per-area way) but touches
+  GU's patrol (sleep / eating walks). GU-only in his table (kept, GU framework): 2/44 (area kind script s83).
+- Other GU edits in his table not in scope (reported, unchanged, GU's weights / framework): g0 s2, s6, s19, s20
+  (weights), g1 s17 (2/13 / 2/14 swapped weights), g1 s67 (stage 0xfa = GU's number for 4U 13), g12 s0, g20 s0.
+- Multiplayer: AI table data, the same on every machine; GU's own action message carries 7/62 / 7/63.
+
+## 0.7.2 (2026-12-15, not played): the bush give-up, the calm walk and the blue charge line as in 4U
+The user's decision "JA BAU ES SO" on four points of the 12-15 test (side-session studies study-kirin-bush.md,
+study-kirin-bluecharge.md, study-kirin-areamove.md, study-kirin-wall*.md). C unless marked.
+- **Bush give-up (core, module/area4u.c PASSES_4U).** Area 3 -> 4: he reached route step 1 at 10:53.7 and gave step 0
+  (the bush (-1851, -4186)) up only at 11:40.8 = 47 s. The bush lies at the end of a gully his radius-190 body cannot
+  enter under any wall rule (closest reachable 986, needed 400); 4U has the same walls and radius, so 4U cannot reach it
+  either (S) and ends the step by its pass count: 0x954058 adds 1 to W+0xb4d at the end of each pass of the step script
+  and takes the step as reached at 10 (`cmp r0, #10`, cleared at the next step 0x9541ac), whatever the progress. Ours
+  restarted its "300 frames without a 150 gain" count on every gain. A pass of the stage-13 step scripts (group 18, s3:
+  `1d 00 0e` else 2/43, then 2/42) ends at the run's passed-target test 0x92dd04: the distance to the target at the
+  pass start less the frame steps W+0x3a0 (position - last position, 0x90eb4c) along the heading. GU has no passes, so
+  area4u.c times a pass as that distance over the fastest ground speed of the walk (S: a body held by a wall ends its
+  pass as a free one, W+0x3a0 being taken before the map-hit push: G, the order not read; 30 frames per pass before he
+  has moved at all, G). The radius test (4U's 400) still ends a step at once. On the 10th pass at the exit step the
+  follower says "arrived" and GU changes the area where he stands, as 4U's 0x954228 -> 0x930264 does (arrival at area
+  4's centre (0, 0, 0): piece 5 has no bush, a pop-in as in 4U). Gated by the AR4W walk flag WALK_PASSES_4U, which
+  tools/leave4u.py records13 sets for em 0x10b only (PASSES_4U_EMS); every other record keeps 0, so every other port's
+  section bytes stay as they were (White Monoblos on m37 too). Expected now (S): about 10 x the run time of ~1000 units.
+- **Calm walk alone (tools/ai_em011_01.py).** The 12-15 log: alone in area 4 he galloped (2/41 bursts) between GU move
+  points (kind 5 sub 19) and stood 2-5 s = GU's engine patrol on an emptied area_patrol. 4U em035 g0 s1 on stage 13 =
+  g1 s71: target kind 5 sub 2 / 3 / 1 / 0 (weights 15 / 45 / 20 / 20, params 10 / 15 / 10 / 10), 2/9, 2/0 (walk), then
+  1/0 / 1/3 / 1/4 / 1/5. His g0 s1 now: stage case 250 (GU's number for 4U 13, g1 s67 `2a 01 fa` = 4U `2a 01 0d`;
+  maps/everwood_kirin [stage] ai_stage = 250, allocations.toml ai_stage_maps) -> weakened (op 0x35) GU's patrol body,
+  else area 2 (his sleep area) GU's patrol body, any other area `14 47` (g1 s71); every other stage GU's body. Checked
+  first: GU's g1 s71 = 4U's byte for byte; GU's target step 0xc4ba8 kind 5 sends subs 0..3 to 0xc5450 as 4U's 0x93aab4
+  sends them to 0x93afdc (a point param x 100.0 from him at yaw + 0x4000 / - 0x4000 / + 0 / + 0x8000, both 100.0
+  read); GU's class runs 2/0 (cat-2 dispatcher 0xd734a0 entry 0 = 0xd7359c, not its default). The reachability assert
+  has no exception now (2/0 reached). g1 s67's case 250 also holds on the alias now: no script of his table and no
+  area kind calls s67 (C), so nothing else changes. Multiplayer: AI table data and the core's stage case, the same on
+  every machine; GU's action message carries 2/0.
+- **Blue charge line (tools/build_em011_01_arc.py CHARGE_LINE).** em035_005 entry 1 (4U's ice-charge unit, a blue
+  Polyline, posted at frame 30 of 7/41..44 / 7/29 / 7/62 -> 7/63) element mask -> 0 after effect_set; only that word of
+  em035_005 changes (asserted). A look change the user chose (tell: one 4U unit goes). Belt: KIRIN_LIGHTNING_OFF +=
+  200 / 201 / 261..265 (paths and GU masks asserted); 231 stays. Aura and everything else unchanged.
+- **The neck in area 4 (TEST ONLY, not in the PR).** He stood at (36, 61, -890) for 23+ s running on the spot toward
+  the hunter, 194 from the inner 0x2000051 wall set and >= 236 from any bit-2 wall (the third such stop, S: GU's
+  map-hit holds him at the 0x51 set). The test folder's everwood_kirin has area 4's 0x2000051 / 0x2008051 wall groups
+  removed (the outer bit-2 sets stay, so the hunter cannot leave): if he then gets through, the 0x51 set is proven.
+  maps/everwood/tools/build_everwood.py is not changed for it (the variant is made in the test folder only). Result
+  (user test, 2026-12-15): without those walls hunters and Kirin both walk through the props, so they are real walls
+  for everything; the test folder has the normal map again and the walls stay.
+
+## Test probes (removed, 0.7.8)
+The test builds of 0.7.2..0.7.7 carried two log-only probes in module/em011_01.c (`okprobe`: his action, position and
+target in areas 3 / 4; `bushprobe`: the map-hit mask and the move flags during an area move in areas 2 / 3). They found
+the bush-walk bug (GU's follower kept writing its own path point back as his target; fixed in core part 33). The user
+played it on 2026-12-16: he walks to the bush and leaves there. Both probes are removed in 0.7.8; nothing else changed.

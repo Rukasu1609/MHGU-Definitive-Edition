@@ -5,7 +5,17 @@ name = "brute_tigrex"
 kind = "monster"
 title = "Brute Tigrex"
 class = "Flying Wyvern"    # its class, GU's name (GU's Tigrex is one): the installer's subtitle in every language
-version = "0.1.3"       # bump on every published change of this monster's files (data, assets or code); 0.1.3
+version = "0.1.7"       # 0.1.7 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+                        # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27); his g1 s35 (4U's patrol script, route 1
+                        # on the Dunes) in GU's ops 0x96 / 0x97: GU had kept 4U's 0x36 / 0x4d, no-ops in GU (C);
+                        # bump on every published change of this monster's files (data, assets or code); 0.1.6
+                        # (2026-12-16, PR 89 Nachtrag 5, not played): his 4U fly-in / leap points and sleep / eating
+                        # spots (em012 in tools/flyin4u.py EM_CLASS and tools/spots4u.py ACTS, uEm011 = Tigrex' class,
+                        # the same em011_cmd acts 1/13 and 1/10, C); his routing with his class constants; 0.1.5
+                        # (2026-12-15, PR 89 Nachtrag 4, not played): 4U's arrival g20 s0 as his landing kind 8
+                        # (section AATO, module/area_kinds.c: 3/2 + his own-point walk, then 13/0 when tired); 0.1.4
+                        # (2026-12-15, PR 89 Nachtrag 3, not played): his own AI table (field 37, tools/ai_em032_01.py):
+                        # 4U's g8 s0 (1/0 while unalerted) and patrol g0 s1, reachability assert; 0.1.3
                         # (2026-12-14, not played): supply boxes as in 4U (quest4u.box_4u), village start items
                         # stay at the start, hub quests no longer take a GU box; 0.1.2
                         # (2026-12-14, not played): a guest in four quests of other packages (allocations.toml

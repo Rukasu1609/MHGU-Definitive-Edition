@@ -3,6 +3,18 @@
 One package (`monsters/berserk_tetsucabra`), one allocations.toml entry (`berserk_tetsucabra`). Facts: C = read in code / data,
 S = strong, G = guess. 4U addresses: the v1.1 exe (dump/exefs_v11), read 2026-11-10.
 
+## 2026-12-15 AI audit (0.3.10, PR 89 Nachtrag 3, not played)
+tools/build_berserk_arc.py cmdtbl() (C unless marked): g0 s1 (GU's engine patrol until now, emc_gu) is 4U's em-91 body
+in GU's language on his maps (4U stage 2 -> 13, 15 -> 12): 4U's route patrols = GU's engine patrol, the weakened walks
+to his sleep spot (2/29 1/19 / 1/21 after the walk) = GU's patrol, which runs his sleep kind; his other areas and
+calls (g1 s139 / s146) as in 4U. New assert: every action 4U starts on his maps is reached here, but 1/84 (g18 s3
+needs 4U-only op 8c: no GU way, left out as before; Nachtrag 4: op 8c has a core answer now, module/emc4u.c, but GU's
+category-1 switch 0xf5dad0 ends at 1/83, so 1/84 itself is missing in his class: still left out, open) and 2/32 (4U's area-leave exit walk g1 s141 / s140 / s143: GU's
+root runs its engine area move there, kept). Arrival: 4U's g20 s0 actions (g1 s145 7/13, 13/0) are reached through his
+root's own call; GU's walk-in stays. GU-only actions 7/242 7/243 7/249 (the audit's check): only in his area kind 1
+(g1 s171 -> s238 = GU Tetsucabra's area move): GU's language for the area move, kept (the user's rule: GU's area moves
+stay).
+
 ## Phase 0: identification (C)
 - 4U: Berserk Tetsucabra = em 91 (emName 91), arc em091.arc, run by 4U's uEm022 (code block 0x747024..0x75db40) with the
   Tetsucabra (em 21), the Zamtrios (22) and the Tigerstripe Zamtrios (92).
