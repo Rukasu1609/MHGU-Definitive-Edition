@@ -14,6 +14,11 @@ version = "5.1.0"          # 5.1.0: see the "5.1.0 (unreleased)" block below (4U
                            # 4.1.0: frenzied and Apex monsters' virus areas (GU Gore's, infecting), the Wystone
                            #        gate on overcome / weakening counts, the Apex bounce (Mind's Eye, spark), Apex
                            #        actions and orbs, Apex Rajang's boulder;
+                           # 5.1.0 (unreleased), part 35 (2026-12-16, review, not played): route4u's walk slots
+                           #        start empty each quest run (a walk cut by a kill or the quest's end kept
+                           #        its slot; 8 of them stopped every later 4U route walk); patrol4u clears a
+                           #        route still armed at op 0x96 (GU's 0x8abec path skips the lookup); the
+                           #        walk-in log line is capped at 16 per quest run (area_kinds.c);
                            # 5.1.0 (unreleased), part 34 (2026-12-16, PR 89 update, not played): on a PT4U place
                            #        an AREA where 4U's word 7 has no route runs GU's patrol (module/patrol4u.c
                            #        place in_area), not 4U's "no route": a think kept in GU's language asks op

@@ -177,6 +177,10 @@ int patrol4u_pick_c(uint32_t *regs)
     struct route *r;
     int in_area;
     if (!en) return 0;
+    /* a route armed by an earlier op 0x96 whose lookup GU skipped (0x8abec: straight to random points) must not reach
+     * this op's lookup, nor a later monster at the same address */
+    for (int i = 0; i < SLOTS; i++)
+        if (s_route[i].en == en) s_route[i].armed = 0;
     id = FIELD(uint16_t, en, EN_ID);
     where = area4u_where(en);
     area = FIELD(uint8_t, en, EN_AREA_NOW);

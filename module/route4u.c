@@ -97,13 +97,21 @@ struct walk {
 static struct walk s_walk[WALKS];
 static uint32_t s_live, s_quest, s_run, s_logs;
 
-static int log_ok(void)
+/* a walk whose monster dies, is captured or leaves with the quest mid-walk is never dropped by an op of its own: the
+ * slots start empty each quest run, else 8 such walks would leave none */
+static void new_run(void)
 {
     if (port_quest_id() != s_quest || port_quest_run() != s_run) {
         s_quest = port_quest_id();
         s_run = port_quest_run();
         s_logs = 0;
+        for (int i = 0; i < WALKS; i++) s_walk[i].en = 0;
+        s_live = 0;
     }
+}
+
+static int log_ok(void)
+{
     return ++s_logs <= ROUTE4U_LOGS;
 }
 
@@ -215,7 +223,9 @@ HI_ENTRY(route4u_op)
 {
     const uint8_t *op = (const uint8_t *)regs[R3], *rec;
     uint32_t en = hi[2], id, where, area, i;
-    struct walk *w = walk_of(en);
+    struct walk *w;
+    new_run();
+    w = walk_of(en);
     if (w) {                                            /* the interpreter left our step script: 4U goes on */
         uint32_t g = FIELD(uint8_t, en, EN_GROUP), d = FIELD(uint8_t, en, EN_DEPTH);
         if (gu_kind_script(en) ||
@@ -274,7 +284,9 @@ HI_ENTRY(route4u_op)
 HI_ENTRY(route4u_end)
 {
     uint32_t en = hi[2], tag, was;
-    struct walk *w = walk_of(en);
+    struct walk *w;
+    new_run();
+    w = walk_of(en);
     const uint8_t *st, *rec;
     float dx, dz, r;
     int j;

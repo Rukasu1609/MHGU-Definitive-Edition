@@ -103,8 +103,10 @@ int aat_record_c(uint32_t *regs)
  * AARV: u32 n, n x {u16 em_id, u8 script, u8 pad} = 4 B (tools/ai4u.py arrival_4u builds the script). */
 #define AARV_TAG     "AARV"
 #define AARV_ENTRY   4
+#define WALKIN_LOGS  16           /* walk-in log lines per quest run: one per arrival would flood a long hunt */
 
 static uint8_t s_walkin[PORT_N];      /* 0 = not looked yet, 1 = none, else script + 2 (scripts < 254) */
+static uint32_t s_quest, s_run, s_logs;
 
 int arrival_walkin_c(uint32_t *regs)
 {
@@ -129,8 +131,14 @@ int arrival_walkin_c(uint32_t *regs)
         }
     }
     if (s_walkin[m] < 2) return 0;
-    logf("area_kinds: em %x walk-in: g1 s%u (4U arrival) for GU's kind 1 = g1 s%u", port_monsters[m].em_id,
-         s_walkin[m] - 2u, regs[R0] & 0xff);
+    if (port_quest_id() != s_quest || port_quest_run() != s_run) {
+        s_quest = port_quest_id();
+        s_run = port_quest_run();
+        s_logs = 0;
+    }
+    if (++s_logs <= WALKIN_LOGS)
+        logf("area_kinds: em %x walk-in: g1 s%u (4U arrival) for GU's kind 1 = g1 s%u", port_monsters[m].em_id,
+             s_walkin[m] - 2u, regs[R0] & 0xff);
     regs[R0] = s_walkin[m] - 2u;
     return 0;
 }
