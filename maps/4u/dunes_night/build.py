@@ -6,7 +6,7 @@ published).
 Outputs: maps/4u/dunes_night/romfs/ (stage folder m32 = 4U m18 on the alias of GU stage 5, the Dunes: area + stage arcs,
 map_com, area streams; its area maps and whole map; its Harvest Tours: tools/tour4u.py, package.toml [[tour]]) and its
 own data file maps/4u/dunes_night/gen/dunes_night.bin (the board name, TXTA; it ships with the core's data files:
-allocations.toml [map.append]). Inputs: the 4U ROM, dump/m18_unpacked (made when missing), dump/gu_stage and the GU
+allocations.toml [map.append]). Inputs: the 4U ROM, dump/4u/m18_unpacked (made when missing), dump/gu_stage and the GU
 dumps of tools/paths.py. The installer's Harvest Tours card brings it (bundles/harvest_tours). Notes:
 maps/4u/dunes_night/notes/dunes-night.md.
 One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).

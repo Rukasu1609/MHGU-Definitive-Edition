@@ -7,7 +7,7 @@ Outputs: maps/4u/everwood_kirin/romfs/ (stage folder m36 = 4U m13 in the chain o
 the Ruined Pinnacle: area + stage arcs, map_com, area streams, battle theme) and its own data file
 maps/4u/everwood_kirin/gen/everwood_kirin.bin (the board name, TXTA; it ships with the core's data files:
 allocations.toml [map.append]). The builder is everwood's (maps/4u/everwood/tools/build_everwood.py --map
-everwood_kirin). Inputs: the 4U ROM, dump/m13_unpacked (made when missing), dump/gu_stage and the GU dumps of
+everwood_kirin). Inputs: the 4U ROM, dump/4u/m13_unpacked (made when missing), dump/gu_stage and the GU dumps of
 tools/paths.py. Notes: maps/4u/everwood_kirin/notes/plan.md, maps/4u/everwood/notes/plan.md.
 One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

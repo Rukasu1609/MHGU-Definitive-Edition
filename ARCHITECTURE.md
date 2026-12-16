@@ -164,7 +164,8 @@ Made by tools/setup.py (also needed by a build)
   4u/romfs/             4U RomFS (data, sound, per-language text...)        [setup 4u_romfs]
   4u/mh4u_v11.elf mh4u.asm(.idx)  4U code as ELF, disassembly (+ dis4u.py index)   [setup 4u_asm]
   4u/m19_unpacked/      4U Battlequarters arcs unpacked (arcpack layout)       [setup 4u_m19]
-                        (4u/m02_unpacked, m05_unpacked, m08_unpacked, q4u_m19: unpacked by the tools needing them)
+                        (4u/mNN_unpacked of m02, m05, m06, m07, m08, m13, m18, and 4u/q4u_m19: unpacked by the tools
+                        needing them)
   gu_main/              GU main: mem.bin (flat), main32.elf, main.asm, asm caches; dti.pkl (maintainer's, optional:
                         the gu_class donor check of module/build.py)          [setup gu_code]
                         img_reloc.pkl: main relocated at 0x10000000 (vt.py, asm.starts())  [setup gu_reloc]
@@ -201,8 +202,9 @@ Code study (reverse engineering)
 
 Intermediate data
   converted/            converter work files (area sounds, BGM streams, per-monster dtbase/dttune...)
-  m05_unpacked/ m08_unpacked/ m19_unpacked/  unpacked 4U stage arcs (m19 = Battlequarters)
-  q4u_m19/              4U quest files on the Battlequarters
+  4u/mNN_unpacked/      unpacked 4U stage arcs (m19 = Battlequarters, m06 = Great Desert, m07 = Tower Summit,
+                        m13 = Everwood, m18 = Dunes at night)
+  4u/q4u_m19/           4U quest files on the Battlequarters
   stage_cache/          converted stage textures, cached by tools/stage4u2gu.py (slow to encode)
   stage_alias_report.json   output of the stage alias check (module/stage_alias.c)
 

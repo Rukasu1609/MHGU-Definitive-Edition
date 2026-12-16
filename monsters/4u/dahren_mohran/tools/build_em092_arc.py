@@ -78,7 +78,7 @@ T_STQR = 0x167DBBFF
 T_SBC = 0x51FC779F
 T_BDD = 0x1AC7B52D                 # rBodyData (build_berserk_arc.py T_BDD)
 WALK_ATTR = 0x41
-SOIL_SRC = os.path.join(ROOT, 'dump/m06_unpacked/m06a01/stage/m06d/m06a01d/sdl/m06a01d-col.4c0db839')
+SOIL_SRC = os.path.join(ROOT, 'dump/4u/m06_unpacked/m06a01/stage/m06d/m06a01d/sdl/m06a01d-col.4c0db839')
 SOIL_REF = os.path.join(ROOT, 'dump/4u/m19_unpacked/m19a03/stage/m19d/m19a03d/sdl/m19a03d-col.4c0db839')
 GU_RS = {a for _, (a, _) in mrl.records(0x22).items() if a and a.startswith('RS')}     # GU's rasterizer states
 
@@ -502,7 +502,7 @@ CODE_FX = [(4600, 'em046_005', -1, 'follow', -1),     # thrown rock's flight, on
 # - 4609 the Hunting Gong's ring (module em092_gong.c, DAH_EFX_GONG_RING): 4U uShell022 kind 1 (0xc76304) posts
 #   group 99 file 0 = table 0xef895c[99] -> 0xef7e7c[0] = effect\efl\st\m06com\m06com_000 (C) every 6 units, request
 #   +0x10 = -1 (all elements), +0xc = 0x100 (flags), at the gong point (world). The EFL is the Great Desert's own 4U
-#   stage file (4U m06.arc, dump/m06_unpacked/m06): converted here from the map's 4U arc (efl4u2gu stage_unpacked)
+#   stage file (4U m06.arc, dump/4u/m06_unpacked/m06): converted here from the map's 4U arc (efl4u2gu stage_unpacked)
 #   because a PEL record only finds an EFL loaded with its own arc (the Battlequarters' stage EFLs ride in Gogmazios'
 #   arc the same way); the map package ships no PEL of its own that code could post.
 # - 4610 + i the climb arrows (module em092_slots.c k_arrow[i], DAH_EFX_ARROW): 4U slot 39 0x82b6fc posts uEffect002

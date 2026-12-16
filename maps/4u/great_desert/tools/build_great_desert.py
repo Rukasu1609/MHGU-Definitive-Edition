@@ -86,7 +86,7 @@ import items_dunes_night                             # noqa: E402  (4U -> GU ite
 
 A4, S4 = 6, 'm06'                                    # 4U stage
 N4 = 3                                               # 4U areas (SIS m06a00d..a02d)
-U4 = os.path.join(ROOT, 'dump', 'm06_unpacked')      # 4U loc/data/m06*.arc unpacked (done here when missing)
+U4 = os.path.join(ROOT, 'dump', '4u', 'm06_unpacked')      # 4U loc/data/m06*.arc unpacked (done here when missing)
 U4_ARCS = (S4,) + tuple('%sa%02d' % (S4, a) for a in range(N4))
 SRC4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'loc', 'data')
 STR4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'str_map', S4)

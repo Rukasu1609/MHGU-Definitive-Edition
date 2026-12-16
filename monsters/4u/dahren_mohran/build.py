@@ -5,7 +5,7 @@
 Outputs (monsters/4u/dahren_mohran/): romfs/ (converted RomFS = its assets package: the monster arc em092_00, its three
   theme streams, the armor model arcs, the quests), gen/dahren_mohran.bin (its data file, packed from the gen/*.sec
   sections, tools/portdata.py), tools/em092_00_manifest.json.
-Inputs: dump/4u/romfs (4U em046.arc, em_data.arc, quest00 / 01.arc, the stage BGM, the 4U armor arcs), dump/m06_unpacked
+Inputs: dump/4u/romfs (4U em046.arc, em_data.arc, quest00 / 01.arc, the stage BGM, the 4U armor arcs), dump/4u/m06_unpacked
   and dump/4u/m19_unpacked (area colour files) and the GU RomFS / main of tools/paths.py (the .venv runs the dt step). Work
   files in dump/converted/em046/. One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log
   (tools/steps.py). Its map is maps/4u/great_desert (built by that package).

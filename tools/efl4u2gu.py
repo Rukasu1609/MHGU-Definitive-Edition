@@ -185,9 +185,9 @@ def sources(arc=SRC_EM089, stage_unpacked=STAGE_UNPACKED):
             for p, t, d in arcpack.read(a)[1]:
                 S.setdefault((p, t), d)
         for st in stage_unpacked:             # 4U stage arcs unpacked as <path>.<type hash> (arcpack unpack)
-            # a bare name = dump/4u/m19_unpacked/<name> (the Battlequarters'); 'mNN_unpacked/<arc>' = dump/<that> (another
-            # map's unpacked 4U arcs, e.g. the Great Desert's m06 for Dah'ren Mohran's gong ring)
-            base = os.path.join(ROOT, 'dump', *st.split('/')) if '/' in st else \
+            # a bare name = dump/4u/m19_unpacked/<name> (the Battlequarters'); 'mNN_unpacked/<arc>' = dump/4u/<that>
+            # (another map's unpacked 4U arcs, e.g. the Great Desert's m06 for Dah'ren Mohran's gong ring)
+            base = os.path.join(ROOT, 'dump', '4u', *st.split('/')) if '/' in st else \
                 os.path.join(ROOT, 'dump', '4u', 'm19_unpacked', st)
             for dp, _, fs in os.walk(base):
                 for f in fs:

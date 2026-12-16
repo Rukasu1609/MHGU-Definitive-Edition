@@ -67,7 +67,7 @@ import items_everwood                                # noqa: E402  (4U -> GU ite
 
 A4, S4 = 13, 'm13'                                   # 4U stage
 N_PIECES = 13                                        # 4U m13a00 .. m13a12 (SIS m13a00d-info .. m13a12d-info, C)
-U4 = os.path.join(ROOT, 'dump', 'm13_unpacked')      # 4U arcs unpacked (done here when missing)
+U4 = os.path.join(ROOT, 'dump', '4u', 'm13_unpacked')      # 4U arcs unpacked (done here when missing)
 SRC4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'loc', 'data')
 QR4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'data')   # m13aNNqr.arc: the pieces' collision (C)
 U4_ARCS = [(SRC4U, S4)] + [(SRC4U, '%sa%02d' % (S4, a)) for a in range(N_PIECES)] + \

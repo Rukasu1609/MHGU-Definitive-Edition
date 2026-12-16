@@ -5,7 +5,7 @@ published).
 
 Outputs: maps/4u/tower_summit/romfs/ (stage folder m34 = 4U m07 on the alias of GU stage 18, the Sanctuary: area + stage
 arcs, map_com, area maps, area streams) and its own data file maps/4u/tower_summit/gen/tower_summit.bin (the board name,
-TXTA; it ships with the core's data files: allocations.toml [map.append]). Inputs: the 4U ROM, dump/m07_unpacked (made
+TXTA; it ships with the core's data files: allocations.toml [map.append]). Inputs: the 4U ROM, dump/4u/m07_unpacked (made
 when missing), dump/gu_stage and the GU dumps of tools/paths.py. Notes: maps/4u/tower_summit/notes/plan.md.
 One line per step on stdout, the step's own output in $BUILD_LOGS/<step>.log (tools/steps.py).
 """

@@ -1228,7 +1228,7 @@ Second module pass (2026-12-10, package 0.2.1, built + all checks pass, NOT play
   DEVIATIONS, APPROVED by the user 2026-12-10 ("Ja, in Ordnung"; keep): GU's Dragonator-switch prompt and press motion 0x7df (GU's twin 0x2d9374 of 4U's
   0xb5b2a0; 4U uses 0x20f for every press type, S); QDialog 13 "gong ready" has no GU line (logged).
   Ring effect BUILT 2026-12-10: group 99 file 0 = table 0xef895c[99] -> 0xef7e7c[0] = effect\efl\st\m06com\m06com_000
-  (4U m06's own stage file, in dump/m06_unpacked/m06, C), request +0x10 = -1 (all elements). Converted into Dah'ren's
+  (4U m06's own stage file, in dump/4u/m06_unpacked/m06, C), request +0x10 = -1 (all elements). Converted into Dah'ren's
   arc (efl4u2gu stage_unpacked 'm06_unpacked/m06', new: a 'mNN_unpacked/<arc>' source form) as PEL world record 4609,
   posted every 6 units at 4U's point through the live Dah'ren (dah_walk_owner, efx_world). DEVIATION: 4U posts it
   from the stage side; the map package ships no PEL code could post and a PEL record finds its EFL only in a loaded

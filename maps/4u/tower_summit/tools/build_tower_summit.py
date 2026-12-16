@@ -48,7 +48,7 @@ import stage4u2gu as s4                              # noqa: E402
 
 A4 = 7                                               # 4U stage number
 S4 = 'm%02d' % A4
-U4 = os.path.join(ROOT, 'dump', '%s_unpacked' % S4)  # 4U loc/data/m07*.arc unpacked (done here when missing)
+U4 = os.path.join(ROOT, 'dump', '4u', '%s_unpacked' % S4)  # 4U loc/data/m07*.arc unpacked (done here when missing)
 U4_ARCS = (S4, S4 + 'a00', S4 + 'a01')
 GUX = os.path.join(ROOT, 'dump', 'gu_stage', 'nativeNX')
 STR4U = os.path.join(ROOT, 'dump', '4u', 'romfs', 'sound', 'bgm', 'str_map', S4)
