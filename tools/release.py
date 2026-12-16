@@ -233,11 +233,39 @@ def build_order():
     return out
 
 
+def pack_reads(p):
+    """the other packages whose built monster arcs the pack step of package p reads: patrol4u / route4u read the built
+    AI table (actions.table) of each monster its entries carry 4U moves for (leave4u.places), and a map carries ports
+    that require it (the Battlequarters: Apex, Rusted Kushala Daora)"""
+    import actions, leave4u
+    ems = {em for e in p['data'] for em, _, _, _ in leave4u.places(e['name'])}
+    return {alloc.package(m) for m in map(actions.entry_of, ems) if m} - {p['name']}
+
+
 def build():
-    for name in build_order():
-        print('== build %s' % name, flush=True)
-        subprocess.run([sys.executable, os.path.join(paths.package_dir(name), 'build.py')], check=True,
+    """every package in build_order(), then the module; a package whose pack step reads packages built after it
+    (pack_reads) is built without that step first, and its pack step runs once those are built"""
+    pk = {p['name']: p for p in packages()}
+    done, waiting = set(), {}
+
+    def run(name, *steps):
+        print('== build %s%s' % (name, ''.join(' ' + s for s in steps)), flush=True)
+        subprocess.run([sys.executable, os.path.join(paths.package_dir(name), 'build.py'), *steps], check=True,
                        env=clean_env())
+    for name in build_order():
+        need = pack_reads(pk[name]) - done
+        if need:
+            steps = subprocess.run([sys.executable, os.path.join(paths.package_dir(name), 'build.py'), '--list'],
+                                   check=True, capture_output=True, text=True).stdout.splitlines()
+            run(name, *[s.split('\t')[0] for s in steps if s.split('\t')[0] != 'pack'])
+            waiting[name] = need
+        else:
+            run(name)
+        done.add(name)
+        for w in [w for w, n in waiting.items() if n <= done]:
+            run(w, 'pack')
+            del waiting[w]
+    assert not waiting, ('pack steps never run', waiting)
     print('== build module', flush=True)
     subprocess.run([sys.executable, os.path.join(ROOT, 'module', 'build.py')], check=True, env=clean_env())
 
