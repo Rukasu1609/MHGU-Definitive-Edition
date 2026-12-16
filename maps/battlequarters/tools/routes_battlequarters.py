@@ -103,7 +103,7 @@ def plan(cls, beh):
     assert not e['no_takeoff'], (cls, 'a no-take-off ledge on stage 19', e['no_takeoff'])
     assert sorted(e['timers']) == areas4 and all(all(t) for t in e['timers'].values()), (cls, e['timers'])
     adj4 = {a: [b for b in areas4 if b != a and e['dist'][a][b] == 1] for a in areas4}
-    where, route4 = RS.routing(scripts_4u(cls), STAGE)
+    where, route4 = RS.routing(scripts_4u(cls), STAGE, cls)
     assert sorted(route4) == areas4, (cls, 'routing cases', sorted(route4), areas4)
     for a, cs in route4.items():
         assert all(z in areas4 for c in cs.values() for _, z in c), (cls, a, cs, 'a destination outside its areas')

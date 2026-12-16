@@ -4,7 +4,15 @@
 name = "dunes_night"
 kind = "map"
 title = "Dunes (Night)"
-version = "0.2.5"          # bump on every published change of the map's files
+version = "0.2.8"          # bump on every published change of the map's files
+                           # 0.2.8 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds of the GU monsters on
+                           # it (emd word 7, section PT4U, tools/patrol4u.py; needs core 5.1.0 part 27); GU's
+                           # Nerscylla not (GU emptied 4U's scripts in its own table: tools/patrol4u.py NOT_BUILT)
+                           # 0.2.7 (2026-12-16, PR 89 Nachtrag 6, not played): routes whose first point 4U picks by a
+                           # condition (sections AR4U / AR4V / AR4W per case, evaluated on the controlling machine, C);
+                           # 0.2.6 (2026-12-16, PR 89 Nachtrag 5, not played): Tigerstripe Zamtrios (11370's intruder)
+                           # gets his own stage-18 area files ([port_routes] em067_01); every routing reads its
+                           # class's constants (tools/routes4u.py resolve, this file's own reader gone)
                            # 0.2.5 (2026-12-14, not played): no sun beside the moon any more: GU's day-sun effect list
                            # (map_com effect\pel\st\m05_100, st100_000: flare, sun disc, glare) written empty; 4U m18
                            # has no sun (notes/dunes-night.md section 6); its two tours' supply boxes as in 4U
@@ -91,6 +99,15 @@ em069_01 = { routes = "em069_00", monster_4u = "em095" }          # Desert Selta
 em070_01 = { routes = "em070_00", monster_4u = "em096", own = true }   # Shrouded Nerscylla
 em076_01 = { routes = "em076_00", monster_4u = "em094" }          # Desert Seltas
 em032_01 = { routes = "em032_00", monster_4u = "em012" }          # Brute Tigrex (11378's intruder, a guest)
+em067_01 = { routes = "em007_00", monster_4u = "em092", own = true, donor = "em067_00", sleep = [3], eat = [4] }
+                           # Tigerstripe Zamtrios (Nachtrag 5): Shrouded Nerscylla's 11370 intruder (its guest_in). Its
+                           # own arc carries the day Dunes' map 5 (4U stage 17), whose hops differ on the night (stage
+                           # 18: 5 -> 3 and 7 -> 3 over the larger area 3); donor GU Diablos as in its arc
+                           # (monsters/tigerstripe_zamtrios/tools/build_em067_01_arc.py AREA_DONOR); sleep 3 / eat 4 =
+                           # 4U uEm022 slot 66 0x75a800 -> 0x75d294 (em 92) for stage 18: 0x75d2f0 mov r1 #3,
+                           # 0x75d328 mov r1 #4 (C), not Diablos' 5 / 7; donor = GU Zamtrios (em067_00): its GU move
+                           # types and donor_index (module/build.py map_routes), as its day arc's routes_native call;
+                           # the files stay Diablos' (routes_dunes_night.py build)
 
 [behaviour]                # where each [routes] monster sleeps / eats on the night Dunes (map_info word 2 = sleep, word
                            # 1 = eat): 4U class vtable slot 66, stage 18 (the weakened move 0x93e0ac = sleep, the hunger

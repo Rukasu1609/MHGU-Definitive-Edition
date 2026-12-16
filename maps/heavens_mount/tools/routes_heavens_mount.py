@@ -318,7 +318,7 @@ def build_one(rom, em, graph, fails, rep):
                                gu_em=em)
     new['area_patrol'], n_patrol = area_patrol(em, files['area_patrol'])
     dev = []
-    _, route = routes.routing(scripts, STAGE)
+    _, route = routes.routing(scripts, STAGE, cls)
     w4, r4 = routes4u.routing(cls, STAGE)
     if r4 != route:
         dev.append('4U routing read without the em reduction (%s) differs: the reduced one is checked' % w4)

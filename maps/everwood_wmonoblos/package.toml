@@ -7,7 +7,10 @@
 name = "everwood_wmonoblos"
 kind = "map"
 title = "Everwood (White Monoblos)"
-version = "0.1.3"          # bump on every published change of the map's files
+version = "0.1.4"          # bump on every published change of the map's files
+                           # 0.1.4 (2026-12-16, PR 89 Nachtrag 5, not played): White Monoblos' stay areas from 4U's
+                           # stage-13 piece mask (routes_everwood.py hop13, C): area 2 -> 3 always, map_info areas
+                           # [2, 3, 4]
                            # 0.1.3 (2026-12-14 night, not played): 4U's breakable rocks as everwood 0.1.3: areas 2 and
                            # 4 piece 11's seven rocks each (k05..k07 via [stage] kobj_extra), area 3 piece 12's pillar;
                            # each area its own break states (4U shares them by piece)

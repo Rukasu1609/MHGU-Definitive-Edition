@@ -1227,7 +1227,9 @@ def monster_plan(em, sis, cls=None, strict=False):
     links as they are (its report)"""
     import routes4u
     e = routes4u.emd_stage(cls or M4U[em], S4_STAGE)
-    where, route = routes4u.routing(cls or M4U[em], S4_STAGE)
+    # Nachtrag 5: an area it only passes takes its routing's `07 ELSE` (Khezu / Red Khezu 1 / 6 -> 3, Purple 4 -> 3:
+    # 4U's switch, C; routes4u.routing_scripts); until then such an area had no record
+    where, route = routes4u.routing(cls or M4U[em], S4_STAGE, sorted(a for a in e['dist'] if a))
     home = {a for a in e['dist'] if a}
     assert home, (em, 'no 4U stage-%d area table' % S4_STAGE)
     links, dev = set(), []

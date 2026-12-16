@@ -8,7 +8,10 @@
 name = "everwood_kirin"
 kind = "map"
 title = "Everwood (Oroshi Kirin)"
-version = "0.1.2"          # bump on every published change of the map's files
+version = "0.1.3"          # bump on every published change of the map's files
+                           # 0.1.3 (2026-12-16, PR 89 Nachtrag 5, not played): Oroshi Kirin's stay areas from 4U's
+                           # stage-13 piece mask (maps/everwood/tools/routes_everwood.py hop13, unicorn over
+                           # 0x68eb34, C): area 3 -> 2 always (was 4 70 / 2 30), map_info areas [1, 2, 3]
                            # 0.1.2 (2026-12-14, not played): 4U's in-quest maps, as everwood 0.1.2
                            # (maps/everwood/tools/build_everwood_ui.py --map everwood_kirin)
                            # 0.1.1 (2026-12-14, not played): the area info's exits / arrivals get GU's walking value
@@ -28,6 +31,11 @@ chain_4u = 1010            # the 4U quest whose chain it builds (build_everwood.
 
 [stage]                    # Everwood as an alias of the Ruined Pinnacle (module/stage_alias.c; build_everwood.py)
 kinds = [49, 54, 55, 56, 58]   # arc paths -> m36: mapUI, map_com, language map_com, stage, area
+ai_stage = 250             # GU's number for 4U stage 13 in GU's AI tables (op 0x2a cases; C in em011_00_cmdtbl: g1 s67's
+                           # `2a 01 fa` = 4U em034_cmd's `2a 01 0d`): what the entries listing this map in
+                           # allocations.toml ai_stage_maps see on the alias (Oroshi Kirin 0.7.2: his g0 s1 calm walk,
+                           # monsters/oroshi_kirin/tools/ai_em011_01.py; module/stage_alias.c port_ai_stage; read by the
+                           # core's build only, no map file changes)
 maprec = [[2.0, -4, 24], [1.0, 0, 0], [1.2, 0, 6], [1.0, 0, 0], [1.5, 4, -4]]   # area maps 0..4: the 4U record of
                            # each area's piece (pieces 0 / 7 / 2 / 4 / 5; asserted by build_everwood_ui.py)
 wholemap_k = 1.0           # whole map: unused for the chain's areas (their icons sit on wholemap_nodes)

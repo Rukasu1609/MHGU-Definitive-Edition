@@ -4,7 +4,17 @@
 name = "sunken_hollow"
 kind = "map"
 title = "Sunken Hollow"
-version = "0.4.12"         # bump on every published change of the map's files
+version = "0.4.15"         # bump on every published change of the map's files
+                           # 0.4.15 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds of the GU monsters
+                           # on it (emd word 7, section PT4U, tools/patrol4u.py; needs core 5.1.0 part 27); GU's
+                           # Nerscylla not (GU emptied 4U's scripts in its own table: tools/patrol4u.py NOT_BUILT)
+                           # 0.4.14 (2026-12-16, PR 89 Nachtrag 6, not played): routes whose first point 4U picks by
+                           # a condition (sections AR4U / AR4V / AR4W per case, evaluated on the controlling machine,
+                           # tools/leave4u.py, module/area4u.c, C);
+                           # 0.4.13 (2026-12-16, PR 89 Nachtrag 5, not played): an area a monster only passes takes
+                           # its routing's `07 ELSE` (tools/routes4u.py routing_scripts areas_of, C): Khezu / Red
+                           # Khezu 1 / 6 -> 3, Purple Gypceros 4 -> 3 (until now no record there); every routing
+                           # with the class constants (routes4u.resolve)
                            # 0.4.12 (2026-12-15, not played): Great Jaggi's area files added ([port_routes] em093_00,
                            # own copies built from Great Maccao's GU files with his 4U stage-2 data; new opt-in keys
                            # donor / sleep / eat / patrol, build_sunken_hollow.py PORT_OWN_KEYS); only map_com m31.arc

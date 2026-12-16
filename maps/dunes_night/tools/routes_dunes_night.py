@@ -83,49 +83,12 @@ def scripts_4u(cls):
     return [[emc.em_only(s, int(cls[2:]), lens) for s in g] for g in emc.parse(cmd_4u(cls))[1]]
 
 
-def _resolve(items, const):
-    """the script tree with each class switch of const ({'6f:0d': value}) replaced by the branch 4U takes"""
-    out = []
-    for it in items:
-        if it[0] != 'BLOCK':
-            out.append(it)
-            continue
-        key = '%02x%s' % (it[1], (':' + it[2].hex()) if it[2] else '')
-        if key in const:
-            cs = dict(it[3])
-            out += _resolve(cs.get('CASE %d' % const[key], cs.get('ELSE', [])), const)
-        else:
-            out.append(('BLOCK', it[1], it[2], [(l, _resolve(sub, const)) for l, sub in it[3]]))
-    return out
-
-
 def routing(cls, scripts):
-    """(where, route) of 4U class cls on stage 18: routes_seltas.routing, with the class switches leave4u.CLASS_CONST
-    knows resolved first (the Rath class's `6f 0d`: its night routing sits under it, 0 = the ELSE branch for every
-    ported quest, C: leave4u's note); asserted equal to routes_seltas.routing where the class has none"""
-    R = routes_native.routes
-    const = {k: v for k, v in leave4u.CLASS_CONST.get(cls, {}).items()}
-    best = None
-    for gi, g in enumerate(scripts):
-        for si, s in enumerate(g):
-            for path, sub in R._stage_blocks(_resolve(R.tree(R.tokens(s)), const), STAGE, []):
-                areas = {}
-                for it in sub:
-                    if it[0] == 'BLOCK' and it[1] == 0x07:
-                        for lab, items in it[3]:
-                            if lab.startswith('CASE'):
-                                r = R._by_back(items)
-                                if any(r.values()): areas[int(lab.split()[1])] = r
-                if not areas: continue
-                score = (any(o == 0x40 and l == 'ELSE' for o, l in path),
-                         not any(o == 0x40 and l != 'ELSE' for o, l in path), len(areas))
-                if best is None or score > best[0]:
-                    best = (score, 'g%d s%d' % (gi, si), areas)
-    out = (best[1], best[2]) if best else (None, {})
-    plain = R.routing(scripts, STAGE)
-    if not const or plain[1]:
-        assert out == plain, (cls, 'the resolved reader differs from routes_seltas.routing', out, plain)
-    return out
+    """(where, route) of 4U class cls on stage 18: routes_seltas.routing with the class switches leave4u.CLASS_CONST
+    knows resolved (the Rath class's `6f 0d`: its night routing sits under it, 0 = the ELSE branch for every ported
+    quest, C: leave4u's note). Since Nachtrag 5 (2026-12-16) the shared reader (tools/routes4u.py routing_scripts)
+    resolves them itself, and op 0x35 too; this file's own copy of the reader is gone"""
+    return routes_native.routes.routing(scripts, STAGE, cls)
 
 
 def _arr(data):
@@ -133,15 +96,18 @@ def _arr(data):
     return a if isinstance(a, list) else [a]
 
 
-def build(rom, gu, cls, beh, links, notes):
-    """({kind: data} of GU species gu's files with map 5 from 4U class cls's stage 18, blocked hops)"""
+def build(rom, gu, cls, beh, links, notes, types=None):
+    """({kind: data} of GU species gu's files with map 5 from 4U class cls's stage 18, blocked hops); types: the GU
+    species whose move types run it when that is not gu (a port's own GU class: [port_routes] `donor`, which
+    module/build.py map_routes asserts as the port's donor_index; unlike the Sunken Hollow's `donor` the files stay
+    `routes`'s here, as the port's own arc builds them: Tigerstripe Zamtrios, GU Diablos' files on Zamtrios' types)"""
     ents = gu_ents(rom, gu)
     files = {k: ents[('enemy\\%s\\%s' % (k, gu), ROUTE_TYPES[k])] for k in KINDS}
     sc = scripts_4u(cls)
     rt = routing(cls, sc)
     if not rt[1]: raise SystemExit('%s (4U %s): no stage-18 routing read' % (gu, cls))
-    new, blocked = routes_native.area_files(rom, int(cls[2:]), None, files, [(STAGE, beh['sleep'], beh['eat'])], gu,
-                                            notes, scripts=sc, links=links, routing=rt)
+    new, blocked = routes_native.area_files(rom, int(cls[2:]), None, files, [(STAGE, beh['sleep'], beh['eat'])],
+                                            types or gu, notes, scripts=sc, links=links, routing=rt)
     for k in KINDS:
         if k != 'map_info':
             assert [o for o in _arr(new[k]) if o['mMapNo'] != MAP] == [o for o in _arr(files[k]) if o['mMapNo'] != MAP], (
@@ -178,8 +144,17 @@ def check_sources(fails):
         if sorted(ROUTES[em]) != sorted(set(ROUTES[em]) & set(KINDS)):
             fails.append('%s [routes] %s: only %s are rebuilt here' % (em, ROUTES[em], KINDS))
     for em, spec in PORT_ROUTES.items():
-        if spec['routes'] not in ROUTES or set(spec) - {'routes', 'monster_4u', 'own'}:
+        if spec['routes'] not in ROUTES or set(spec) - {'routes', 'monster_4u', 'own', 'sleep', 'eat', 'donor'}:
             fails.append('[port_routes] %s %s: its donor is no [routes] monster' % (em, spec))
+        if ('sleep' in spec) != ('eat' in spec) or (('sleep' in spec) and not spec.get('own')):
+            fails.append('[port_routes] %s %s: sleep / eat of its own class need both, and own = true' % (em, spec))
+
+
+def port_behaviour(spec):
+    """the sleep / eat areas a [port_routes] port is built with: its own (`sleep` / `eat`, Nachtrag 5: a port whose 4U
+    class has another slot-66 function than its donor's, Tigerstripe Zamtrios), else the donor's [behaviour]"""
+    if 'sleep' in spec: return dict(sleep=spec['sleep'], eat=spec['eat'])
+    return BEHAVIOUR[spec['routes']]
 
 
 def night_quests():
@@ -279,7 +254,7 @@ def routes_entries(rep):
         gu, cls = spec['routes'], spec['monster_4u']
         if gu not in copies: continue
         notes = []
-        _, new, blocked = build(rom, gu, cls, BEHAVIOUR[gu], links, notes)
+        _, new, blocked = build(rom, gu, cls, port_behaviour(spec), links, notes, spec.get('donor'))
         if blocked: fails.append('%s (4U %s): BLOCKED 4U hops: %s' % (em, cls, blocked))
         same = all(new[k] == copies[gu][k] for k in ROUTES[gu])
         if same == bool(spec.get('own')):

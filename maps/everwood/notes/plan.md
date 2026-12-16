@@ -210,3 +210,11 @@ MP: the chain is the map package's fixed build, chosen by the quest ID (quest_ma
 - Whole-map offsets / supply rocket: GU's offsets kept; rocket spots from the 4U floors (rocket_spot).
 - Expedition 45000..45002: generator 0xc1e46c not traced.
 - GU AI stage cases (Heaven's Mount's `ai_stage`) for 4U stage 13: not looked at.
+
+## Nachtrag 5 (2026-12-16, not played): the piece mask of the stage-13 hop
+4U's stage-13 hop 0x68eb34 (branch 0x68ec20) takes only areas whose chain piece is in the class's u16 piece mask
+[0xfbf5c8 + 30 * em] (area check 0x6a6ca8; em034 / 035 {2, 3, 4, 7, 11}, em088 / 122 {2, 3, 4, 11, 12}, em099 / 101 / 102
+{11, 12}); a hop to a piece outside it is 255 (no move), and `49 CASE ff` takes the other branch. tools: routes_everwood
+hop13 runs 0x68eb34 in unicorn and asserts it equals a Python model; map_info's areas = the stay areas. Result (C,
+emulated, EXPECT asserts): m36 (Oroshi, m01010) 3 -> 2 100 %, area 4 no stay area (4 -> 3 kept as a way out); m37 (White
+Monoblos, m01021) 2 -> 3 100 %, stay [2, 3, 4]; m35 (Apex Seregios, m01001) unchanged.
