@@ -68,6 +68,9 @@ ACTS = {
     'em008': ({(1, 21)}, set()),
     'em009': ({(1, 21)}, {(1, 19)}), 'em010': ({(1, 21)}, {(1, 19)}),       # Gypceros / Purple: 6b 1/21; GU 1/19
     'em011': ({(1, 13)}, {(1, 10)}), 'em121': ({(1, 13)}, {(1, 10)}),       # Tigrex / Apex: GU em032_00 1/13, 1/10
+    # Brute Tigrex em012 (Nachtrag 5, 2026-12-16): class uEm011 too, and em012.arc ships the same em011_cmd byte for
+    # byte (C, side-session study-brute-tigrex.md): Tigrex's acts. Until then missing here, so he had no 4U spots
+    'em012': ({(1, 13)}, {(1, 10)}),
     'em013': ({(1, 22)}, {(1, 24)}),                                         # Gendrome: GU em015_00 1/22, 1/24
     # Great Jaggi em015 (2026-12-15, C, scratch gjb/acts.py: every cat-1 / 3 act after a walk target): sleep 1/3 in g1
     # s14 under `35 IF` after route 1 (stage 1 area 9, 2 area 7, 17 area 5 = uEm015 slot 66's sleep areas, C); eat 1/4
@@ -108,6 +111,9 @@ ACTS = {
     # Monoblos em101: 6b 1/7 (sleep, stage 17 area 5), eat `41(14) IF` -> route -> 1/25 (C 4U; GU's Diablos numbers
     # differ)
     'em101': ({(1, 7)}, {(1, 25)}),
+    # White Monoblos em102: em102.arc ships em101_cmd (one table, C: leave4u _DIABLOS note); on stage 13 the run gives
+    # 1/7 after route 3 (`8b IF` + `35 IF`) and 1/25 after route 2 (`8a IF` + `24 IF`), C (Nachtrag 5, spots13)
+    'em102': ({(1, 7)}, {(1, 25)}),
     'em105': ({(1, 9)}, {(1, 11)}),                                          # Cephadrome: 6b 1/9; GU em017_00 1/11
     'em107': ({(1, 12)}, {(1, 20)}),                                         # Daimyo Hermitaur: GU em019_00
     'em108': ({(1, 12)}, {(1, 20)}),     # Plum Daimyo Hermitaur: em108.arc ships em107_cmd (one table, C): Daimyo's acts
@@ -395,6 +401,65 @@ def spots(em4u, stage, notes=None):
     return out
 
 
+# The Everwood, 4U stage 13 (Nachtrag 5, 2026-12-16; C unless marked). The stage-13 scripts hold no `07` area switch
+# for the spots: the sleep walk runs under `8b IF` (0x953ab4: true iff 0x94c21c(this) = the area, i.e. the quest
+# record's sleep area, byte +0xD0 + 1 of the boss's monster entry) and the eat walk under `8a IF` (0x953a18: 0x94865c =
+# the record's eat area, byte +0xD0), so 4U has one sleep spot (in the sleep area) and one eat spot (in the eat area)
+# per chain. The target is an in-area route of the global stage-13 table of the area's PIECE (tools/leave4u.py
+# st13_tables; head 250 / 252), its step 0 the spot. Read by the same symbolic run (_Idle) with the stage known: Apex
+# Seregios em122 / em088 sleep 1/6 after route 3 (`8b` + `35`), no eat walk on 13; White Monoblos em102 sleep 1/7
+# after route 3 (`8b` + `35`), eat 1/25 after route 2 (`8a` + `24`); Oroshi Kirin em035 (em034_cmd): no act after a
+# walk target at all on stage 13 (every act of his run, all categories: none follows a target, C), so GU's spots stay
+# and the notes say so.
+SLEEP13, EAT13 = '8b', '8a'
+
+
+def spots13(em4u, where, notes):
+    """[dict(area4u, kind, pos, yaw, how, point)] of 4U em4u on the Everwood map at folder `where` (above)"""
+    if em4u not in ACTS:
+        notes.append('%s stage 13: no 4U sleep / eat act after a walk target on stage 13 (spots13): GU\'s spots' % em4u)
+        return []
+    q, pieces, rec = leave4u.st13_chain(where)
+    P, R = leave4u.st13_tables()
+    m = leave4u._mem4u()
+    ent = rec + 0xD0 + 7 * leave4u.ST13_REC_SLOT - 0x100000
+    areas = {KIND_SLEEP: m[ent + 1], KIND_EAT: m[ent]}
+    out = []
+    for kind, gate in ((KIND_SLEEP, SLEEP13), (KIND_EAT, EAT13)):
+        a = areas[kind]
+        name = '%s m%05d area %d %s' % (em4u, q, a, KINDS[kind])
+        if a not in pieces:
+            notes.append('%s: the record\'s area is not in the chain' % name)
+            continue
+        acts = ACTS[em4u][kind]
+        r = _Idle(em4u, dict(stage=leave4u.STAGE13, area=a, prog=0, emnum=int(em4u[2:])), acts)
+        fs = [f for f in r.run() if f[1] and (gate, 'IF') in f[2] and ('2a', 'CASE 13') in f[2]]
+        tg = sorted({f[1][-1][:2] for f in fs})
+        if not tg:
+            notes.append('%s: no 4U walk before its act %s on stage 13: GU\'s spot' % (
+                name, '/'.join('%d/%d' % x for x in sorted(acts))))
+            continue
+        if len(tg) > 1:
+            notes.append('%s: %d 4U targets by condition (%s), left out' % (name, len(tg), tg))
+            continue
+        k, n = tg[0]
+        pc = pieces[a]
+        if k != 'route' or n >= len(R.get(pc, [])) or R[pc][n]['head'] < 250:
+            notes.append('%s: target %s %d is no in-area route of piece %d, left out' % (name, k, n, pc))
+            continue
+        rt = R[pc][n]
+        pt = rt['steps'][0][0]
+        assert pt < len(P[pc]), (name, 'own point past the piece list')
+        xyz = P[pc][pt]
+        yaw = yaw_of(P[pc][rt['steps'][1][0]], xyz) if len(rt['steps']) > 1 else None
+        how = 'stage 13 piece %d route %d (head %d) step 0 = own point %d; %s act %s under `%s IF`; yaw (S): %s' % (
+            pc, n, rt['head'], pt, KINDS[kind], '/'.join('%d/%d' % x for x in sorted({f[0] for f in fs})), gate,
+            'leg step 1 -> step 0' if yaw is not None else 'one-step route: keep the facing')
+        out.append(dict(area4u=a, kind=KINDS[kind], variant=0, prog=0, pos=tuple(xyz), yaw=yaw, how=how, mark='C',
+                        point=pt))
+    return out
+
+
 def used_prog(em, stage):
     """the prog_type the section uses for em on stage: the one every 4U quest of em on that stage uses (e.g. Black
     Diablos em100 on stage 17: prog 1 in all its quests, C), else 0 (GU quests carry none; mixed / none: the default)"""
@@ -407,7 +472,11 @@ def records(name, notes=None):
     that prog gives the same spot (2026-12-08)"""
     out = []
     for em_id, where, e4, stage in leave4u.places(name):
-        if stage == leave4u.STAGE13: continue    # the Everwood: its spots are not read yet (in-area routes 2..5, S)
+        if stage == leave4u.STAGE13:             # the Everwood (spots13, Nachtrag 5): one spot per kind and chain
+            for s in spots13(e4, where, notes if notes is not None else []):
+                out.append((em_id, where, s['area4u'], KIND_SLEEP if s['kind'] == 'sleep' else KIND_EAT, 0,
+                            KEEP_FACING if s['yaw'] is None else s['yaw']) + tuple(s['pos']))
+            continue
         sp, prog = spots(e4, stage, notes), used_prog(e4, stage)
         g = leave4u.gu_area(where)           # an alias with its own area numbers (the Battlequarters): the GU area
         sp = [dict(s, area4u=g(s['area4u'])) for s in sp]
@@ -435,7 +504,7 @@ def table(name):
     for em_id, where, e4, stage in pl:
         print('  em %x at %d = 4U %s stage %d' % (em_id, where, e4, stage))
         n0 = len(notes)
-        for s in spots(e4, stage, notes):
+        for s in (spots13(e4, where, notes) if stage == leave4u.STAGE13 else spots(e4, stage, notes)):
             print('    area %2d %-5s v%d prog %d  own pt %2d  (%9.1f %9.1f %9.1f)  yaw %-5s %s' % (
                 s['area4u'], s['kind'], s['variant'], s['prog'], s['point'], *s['pos'],
                 'keep' if s['yaw'] is None else s['yaw'], s['mark']))

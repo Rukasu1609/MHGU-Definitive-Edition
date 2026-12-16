@@ -32,7 +32,7 @@ plane to the fly-in point), 6 instant area change (no action, no walk), 7 walk t
 flight up and out by the class's scripts (WAY_FLY_UP; section AR4K: u32 n, n x {u16 em_id, u8 where, u8 from, u8 to,
 u8 kind-7 script, u8 kind-9 script, u8 the stage number of the script's case in GU's table} = 8 B).
 """
-import os, struct, sys
+import os, struct, sys, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -821,7 +821,12 @@ def records(em_id, where, em, stage, notes, skip=()):
             way, flags = in_place_way(way, flags, ex is None, isinstance(ent, FlyIn))
             yaw = ent[2] if ent and not isinstance(ent, FlyIn) else NO_YAW     # a route end's w10 (NO_YAW above)
             # own points walked before the route (walk_records): hop-states that walk different ones stay apart
-            pre = (pre_points(em, stage, a, b, weak) if flags & 3 == KIND_ROUTE and not tr else ()) or ()
+            pre = (pre_points(em, stage, a, b, weak, NO_COND if k is None else k, m)
+                   if flags & 3 == KIND_ROUTE and not tr else ())   # by the entry's condition (Nachtrag 5)
+            if pre is None:                         # picked by a condition (AR4V, Nachtrag 6): apart from a passing
+                v = pre_variants(em, stage, a, b, weak, NO_COND if k is None else k, m)    # move, which walks none
+                pre = (-1, zlib.crc32(repr(v).encode())) if not isinstance(v, str) else ()   # a sortable mark
+            pre = pre or ()
             key = (a, b, flags, steps, NO_COND if k is None else k, m, exit_, entry, way, yaw, pre)
             merged[key] = merged.get(key, 0) | (1 << (weak + 2 * tr))
     out = [(em_id, where, a, b, st, fl, steps, k, m, ex, en, way, yaw) for (a, b, fl, steps, k, m, ex, en, way, yaw, _),
@@ -964,6 +969,71 @@ def directs(em, stage, notes=None):
                      'condition (left to GU: it passes the areas on the way): %s' % (em, stage, _fmt(out),
                                                                                       ', '.join(other) or 'none'))
     return [(r, sorted(v), k, m) for (r, k, m), v in sorted(out.items())]
+
+
+TAG_DEST = 'AR4R'
+DEST_ANY = 0xf0          # a 4U destination Z at or above this is no area (253 = the class's sleep / eating area): GU's
+DEST_REASONS = (1,)      # weakened only: run with reason 4 the selectors of most classes take their normal routing
+                         # (`40 ELSE`: random neighbours, e.g. Great Jaggi stage 1 from 2 -> 3 / 8), so what GU's
+                         # hunger moves (3 / 4) are in 4U's W+0x1f3 is not settled here (G): they keep GU's eating area
+
+
+def dests(em, stage, notes=None):
+    """[(reason, start areas, cond k, mask, Z)] (Nachtrag 5, 2026-12-16): the weakened / hunger moves whose 4U start
+    selector names the destination area Z itself (`03 kind Z`, Z < DEST_ANY, the last op 03 of the trace: a later one
+    replaces the first, 0x93623c / 0x936264 / 0x93629c write W+0x202 each time, C), where GU takes the map_info sleep /
+    eating area. C (the script): Great Jaggi em015 stage 1, g0 s6 `40 CASE 1` -> `03 02 fd`, then g1 s33 `2a CASE 1`
+    `07 CASE 2 / 3 / 8 / 9` -> `03 01 04`: weakened he goes to area 4, not to his sleep area 9; from 4 the `03 02 fd`
+    stays (the sleep area, stopping at the first stay area on the way: AR4S). S: that the weakened move 0x93e0ac runs
+    this selector (the same reading as stops() / directs()). Per GU move reason (DEST_REASONS) and start area (as
+    _by_kind); traces that name different areas split by one class condition (_split), else left to GU (named). Only
+    for a move that starts in that area (module/area4u.c area4u_direct_c: not for a move passing it)"""
+    first = {}
+    for a, b in hops(em, stage):
+        first.setdefault(a, b)
+    out, other = {}, []
+    for reason in DEST_REASONS:
+        for a, b in sorted(first.items()):
+            ctx = dict(stage=stage, area=a, next=b, reason=reason, phase='start', posture=0)
+            fs = []
+            for t in _Runner(em, ctx).run(START):
+                ds = [e_ for e_ in t if e_[0] == 'dest']
+                if not ds: continue
+                z = ds[-1][2]
+                c = {}
+                for e_ in t:
+                    if e_[0] == '?': c.setdefault(e_[1], set()).add(e_[2])
+                fs.append((z if z is not None and z < DEST_ANY else None, c))
+            zs = {z for z, _ in fs}
+            if not fs or zs == {None}: continue
+            if len(zs) == 1:
+                z = zs.pop()
+                if z != a: out.setdefault((reason, NO_COND, 0, z), []).append(a)
+                continue
+            sp = _split(fs)
+            if sp is None:
+                other.append('reason %d from %d (%s)' % (reason, a, sorted(zs, key=lambda x: -1 if x is None else x)))
+                continue
+            for z, k, m in sp:
+                if z is not None and z != a: out.setdefault((reason, k, m, z), []).append(a)
+    if notes is not None:
+        notes.append('4U destinations of %s stage %d named by the start selector (AR4R): %s; by another condition '
+                     '(left to GU): %s' % (em, stage, ', '.join(
+                         'reason %d from %s -> %d%s' % (r, sorted(v), z, '' if k == NO_COND else
+                                                        ' (condition %d mask %x)' % (k, m))
+                         for (r, k, m, z), v in sorted(out.items())) or 'none', ', '.join(other) or 'none'))
+    return [(r, sorted(v), k, m, z) for (r, k, m, z), v in sorted(out.items())]
+
+
+def dest_section(recs):
+    """the AR4R section bytes: as AR4S (stop_section), the u16 at 6 = the destination area Z (module/area4u.c
+    area4u_direct_c)"""
+    b = struct.pack('<I', len(recs))
+    for em_id, where, reason, starts, k, m, z in recs:
+        assert k not in (COND_FLOOR, COND_NEAR), (em_id, where, 'op 0x51 / 0x18 split: AR4U only (it reads the exit)')
+        assert 0 < z < 16, (em_id, where, z)
+        b += STOP.pack(em_id, where, reason, sum(1 << x for x in starts), z, k, m)
+    return b
 
 
 def gu_types(em_id):
@@ -1149,12 +1219,26 @@ def section(recs):
 # per AR4U entry that walks a route (flags exit kind 2, way not WAY_DIG_START: that one digs where it stands), every
 # step of that route, exit first, and the index of the step that is the entry's exit (0, or for WAY_DIG_AT /
 # WAY_JUMP_AT the step its dig / jump script starts at): u32 n, n x {u16 em_id, u8 where, u8 from, u8 to, u8 state,
-# u8 cond, u8 count, u8 exit step, u8 way, u8 pre, 1 pad, u32 mask} (16 B, the AR4U entry's own values; count = route steps
-# + pre, pre = own points walked before the route, the last pre steps, start flag PRE_POINT, walk_records) + count x {f32 x, y, z
-# (own point), f32 radius, u8 start flag (+0xa), u8 tag (+0xb), 2 pad} (20 B). module/area4u.c area4u_follow.
+# u8 cond, u8 count, u8 exit step, u8 way, u8 pre, u8 walk flags, u32 mask} (16 B, the AR4U entry's own values; count =
+# route steps + pre, pre = own points walked before the route, the last pre steps, start flag PRE_POINT, walk_records;
+# walk flags: WALK_PASSES_4U or 0) + count x {f32 x, y, z (own point), f32 radius, u8 start flag (+0xa), u8 tag (+0xb),
+# 2 pad} (20 B). module/area4u.c area4u_follow.
 TAG_WALK = 'AR4W'
-WALK_HEAD = struct.Struct('<HBBBBBBBBBxI')     # byte 10 = pre-points (round 2, W5): the last n steps of the record
+WALK_HEAD = struct.Struct('<HBBBBBBBBBBI')     # byte 10 = pre-points (round 2, W5): the last n steps of the record;
+                                               # byte 11 = walk flags (was a pad byte, 0 in every record before)
+# Walk flag WALK_PASSES_4U (2026-12-15, Oroshi Kirin 0.7.2; side-session study-kirin-bush.md; C unless marked): 4U
+# gives a route step up after 10 passes of its step script whatever the progress (0x954058: W+0xb4d + 1, `cmp r0, #10`
+# / `bhs 0x954198`; the count is cleared at the next step, 0x9541ac); a pass of the stage-13 step scripts (group 18:
+# s3 = (`1d 00 0e` else 2/43) then 2/42, s0..s2 / s4 then 2/41) ends at the run's passed-target test 0x92dd04: the
+# distance the run had to its target at its start, less the frame steps W+0x3a0 (= position - last position,
+# 0x90eb4c) along its heading. module/area4u.c counts such passes on a record with this flag (area4u_follow,
+# PASSES_4U there) instead of its "no progress for STEP_STALL frames" give-up. Set by records13 for the ems in
+# PASSES_4U_EMS only (Oroshi Kirin first: the bush of area 3 is out of reach of his body, 47 s there in the 12-15
+# test); the other stage-13 records and every other map keep 0 (byte-identical sections).
+WALK_PASSES_4U = 1
+PASSES_4U_EMS = {0x10b}
 WALK_STEP = struct.Struct('<4fBB2x')
+WALK_HEAD_FIELDS = 12
 assert WALK_HEAD.size == 16 and WALK_STEP.size == 20
 
 
@@ -1207,26 +1291,158 @@ def way_step(em, r, weak):
 PRE_POINT = 3
 
 
-def pre_points(em, stage, a, b, weak):
+def _holds(t, k, m):
+    """False when start trace t takes a branch of the entry's own condition (k, mask m) that the entry does not hold
+    (op 0x6f class condition k: its CASE v needs mask bit v; COND_HP: `35 IF` needs bit 1, ELSE bit 0); True for every
+    other trace (no condition, a trace that does not test it, or a floor / near condition: not filtered)"""
+    if k == NO_COND or k in (COND_FLOOR, COND_NEAR): return True
+    key = '35' if k == COND_HP else '6f:%02x' % k
+    for e in t:
+        if e[0] != '?' or e[1] != key: continue
+        if k == COND_HP:
+            if not m >> (1 if e[2] == 'IF' else 0) & 1: return False
+        elif e[2].startswith('CASE') and not m >> int(e[2].split()[1]) & 1:
+            return False
+    return True
+
+
+def pre_points(em, stage, a, b, weak, k=NO_COND, m=0):
     """the own points 4U em walks to before its route on hop a -> b (normal / weakened), in walk order, or None when the
-    start traces disagree (a condition or chance picks them: left out, named)"""
-    ctx = dict(stage=stage, area=a, next=b, reason=1 if weak else 0, phase='start', posture=0)
-    res = set()
-    for t in _Runner(em, ctx).run(START):
-        ev = [e for e in t if e[0] in ('point', 'route', 'act')]
-        rts = [i for i, e in enumerate(ev) if e[0] == 'route']
-        last = rts[-1] if rts else len(ev)
-        res.add(tuple(e[1] for i, e in enumerate(ev[:last]) if e[0] == 'point' and i + 1 < len(ev) and
-                      ev[i + 1][0] == 'act'))
+    start traces disagree (a condition or chance picks them: left out, named). k / m: the AR4U entry's own condition
+    (Nachtrag 5): only the traces that take its branch count (_holds; C: Berserk Tetsucabra's 3 -> 2 / 3 -> 8 under
+    `35`, whose points differ by HP alone, so each COND_HP entry has one list); a filter that leaves no trace counts
+    every trace, as before"""
+    res, every = set(), set()
+    for t in _start_traces(em, stage, a, b, weak):
+        p = _pre_of(t)
+        every.add(p)
+        if _holds(t, k, m): res.add(p)
+    res = res or every
     return next(iter(res)) if len(res) == 1 else None
 
 
-def walk_records(em, stage, recs, notes):
+def _start_traces(em, stage, a, b, weak):
+    """the start traces 4U runs for hop a -> b (normal / weakened). A trace that takes the ELSE of `05 00` is left out
+    (Nachtrag 6, 2026-12-16; C, tools/flyin4u.py: 4U's op 0x05 handler 0x94fcdc has no skip, the ELSE is only GU's
+    length table's block reading); before, such a trace made the Ash Kecha Wacha's 2 <-> 5 on stage 3 look as if a
+    condition picked its own point (point 6 / 15 inside the `05 00` body in every trace 4U runs)"""
+    ctx = dict(stage=stage, area=a, next=b, reason=1 if weak else 0, phase='start', posture=0)
+    return [t for t in _Runner(em, ctx).run(START) if not any(e[0] == '?' and e[1] == '05' and e[2] != 'IF' for e in t)]
+
+
+def _pre_of(t):
+    """the own points start trace t walks before its route: a point counts when an action follows it"""
+    ev = [e for e in t if e[0] in ('point', 'route', 'act')]
+    rts = [i for i, e in enumerate(ev) if e[0] == 'route']
+    last = rts[-1] if rts else len(ev)
+    return tuple(e[1] for i, e in enumerate(ev[:last]) if e[0] == 'point' and i + 1 < len(ev) and ev[i + 1][0] == 'act')
+
+
+# Own points picked by a condition (Nachtrag 6, 2026-12-16; the user: build them as in 4U; C unless marked). Where the
+# start traces of a hop-state walk different own points before the route (pre_points None), 4U's start selector picks
+# them by conditions it tests when the move starts, on the machine that controls the monster (4U's interpreter
+# 0x94f488 runs behind 0x935900, W+0x1d9 == 1; GU's 0x82f80 behind 0x82538, enemy+0x7420). pre_variants() finds the
+# conditions that decide (the fewest keys such that any two traces with different points take different branches of
+# a kept key) and gives one alternative per trace: its literals on those keys and its points. Section AR4V (module/
+# area4u.c step_walk_set) carries them per AR4W record, whose pre steps then hold the union of the alternatives'
+# points. Literals (each answered from GU's own fields when the move starts, as the existing AR4U conditions are):
+#   V_CLASS  op 0x6f k: class condition k (GU 0x81ff8, as AR4U's cond), mask bit v = value v allowed;
+#   V_HP     op 0x35: HP at or below the weakened threshold (GU 0x817a4, COND_HP), bit 1 = IF, bit 0 = ELSE;
+#   V_FLOOR  op 0x51: the floor id (GU enemy+0x1065, COND_FLOOR), mask bit v;
+#   V_NEAR   op `16 00 s` (4U 0x9505e8 -> 0x92b50c(this, args, 22, mode 5, s); GU's twin 0x8e144 mode 5 at 0x8e358):
+#            the 3D distance from the monster (W+0x198 / GU rec+0x40) to target slot s (W+0x218 + 16 s / GU
+#            [+0x1428]+0x1d0 + 16 s); CASE v holds when 100 * v >= that distance (0x92bbf8 scales mode 5's case by 100,
+#            0x92bd14 compares); slot s holds the own point the trace's last `01 00 05 08 n` set (the literal carries
+#            that point); bit 1 = the case holds, bit 0 = not (only a block with one CASE value: asserted);
+#   V_FACE   op `1d 00 s m` (4U 0x950958, GU 0x86ccc): |u16(atan2(dx, dz) * 65536 / 2pi + 0.5 - yaw)| folded to
+#            0..32768 at most m << 8 -> the IF body runs (4U 0x950a24..0x950a34, GU 0x86da4..0x86dd8; GU's scale literal
+#            0x86e44 = 10430.378 = 65536 / 2pi), dx / dz from the monster to slot s; bit 1 = IF, bit 0 = ELSE.
+# A hop-state whose deciding keys include another op (0x4a chance, 0x75, 0x1c, 0x46 ...) is not built and named.
+TAG_PRE = 'AR4V'
+V_CLASS, V_HP, V_FLOOR, V_NEAR, V_FACE = 1, 2, 3, 4, 5
+PRE_HEAD = struct.Struct('<H6BI3fB3x')         # em, where, from, to, state, cond, way, mask, exit xyz, alternatives
+PRE_ALT = struct.Struct('<BB6B')               # literals, points, the points' AR4W step indices in walk order
+PRE_LIT = struct.Struct('<BBBxI3f')            # kind, a (k / case value / m), b, mask, point xyz (V_NEAR / V_FACE)
+PRE_MAX = 6
+PRE_LIST = 16                                  # own points before the route a step walk holds (module/area4u.c)
+assert PRE_HEAD.size == 28 and PRE_ALT.size == 8 and PRE_LIT.size == 20
+
+
+def _cond_events(t):
+    """{key: (label, the block's case values when the label is not a CASE, the own point target slot 0 held then)}"""
+    out, last, prev = {}, None, None
+    for e in t:
+        if e[0] == 'point': last = e[1]
+        elif e[0] == '?':
+            out[e[1]] = (e[2], frozenset(), last)
+            prev = e[1]
+        elif e[0] == '?ne' and e[1] == prev:
+            out[prev] = (out[prev][0], e[2], out[prev][2])
+    return out
+
+
+def _evaluable(key):
+    return key.startswith('6f:') or key in ('35', '51') or key == '16:00' or (key.startswith('1d:00') and len(key) == 7)
+
+
+def _conflict(c1, c2, ks):
+    return any(k in c2 and c1[k][0] != c2[k][0] for k in ks if k in c1)
+
+
+def pre_variants(em, stage, a, b, weak, k=NO_COND, m=0):
+    """[(literals, points)] for a hop-state whose start traces walk different own points (see above), or a string
+    naming why it cannot be built. literals: ((kind, a, b, mask, own point or None), ...)"""
+    ts = [t for t in _start_traces(em, stage, a, b, weak)]
+    held = [t for t in ts if _holds(t, k, m)] or ts
+    rows = {}
+    for t in held:
+        ce = _cond_events(t)
+        rows.setdefault((tuple(sorted(ce.items())), _pre_of(t)), (ce, _pre_of(t)))
+    rows = list(rows.values())
+    keys = sorted({x for c, _ in rows for x in c})
+    ok = lambda ks: all(p1 == p2 or _conflict(c1, c2, ks) for i, (c1, p1) in enumerate(rows) for c2, p2 in rows[i + 1:])
+    if not ok(set(keys)): return 'traces with different points take the same branches'
+    ks = set(keys)
+    for x in sorted(keys, key=lambda x: (_evaluable(x), x)):      # drop the keys GU cannot answer first
+        if ok(ks - {x}): ks.discard(x)
+    if not all(_evaluable(x) for x in ks): return 'decided by %s' % ', '.join(sorted(x for x in ks if not _evaluable(x)))
+    vals = {}
+    for c, _ in rows:
+        for x, (l, ne, _) in c.items():
+            vals.setdefault(x, set()).update(ne | ({int(l.split()[1])} if l.startswith('CASE') else set()))
+    alts = []
+    for c, pts in rows:
+        lits = []
+        for x in sorted(ks & set(c)):
+            l, ne, pt = c[x]
+            if x.startswith('6f:') or x == '51':
+                mask = 1 << int(l.split()[1]) if l.startswith('CASE') else ~sum(1 << v for v in vals[x] if v < 32) & 0xffffffff
+                lits.append((V_CLASS if x != '51' else V_FLOOR, int(x[3:], 16) if x != '51' else 0, 0, mask, None))
+            elif x == '35':
+                lits.append((V_HP, 0, 0, 2 if l == 'IF' else 1, None))
+            else:
+                assert pt is not None, (em, stage, a, b, x, 'no own point in target slot 0')
+                if x == '16:00':
+                    assert len(vals[x]) == 1, (em, stage, a, b, x, vals[x], 'one CASE value only')
+                    lits.append((V_NEAR, next(iter(vals[x])), 0, 2 if l.startswith('CASE') else 1, pt))
+                else:
+                    lits.append((V_FACE, int(x[5:7], 16), 0, 2 if l == 'IF' else 1, pt))
+        if (tuple(lits), pts) not in alts: alts.append((tuple(lits), pts))
+    for i, (l1, p1) in enumerate(alts):                 # alternatives with other points exclude each other (asserted)
+        for l2, p2 in alts[i + 1:]:
+            if p1 != p2:
+                assert any(x[0] == y[0] and x[1] == y[1] and x[4] == y[4] and not x[3] & y[3] for x in l1 for y in l2), (
+                    em, stage, a, b, l1, l2)
+    return alts
+
+
+def walk_records(em, stage, recs, notes, variants=None):
     """AR4W records for the AR4U entries recs (records() + direct_records() of 4U em on stage): [(head tuple, [step
     tuples])]; an entry whose route cannot be told apart from another of the area (same length, exit and entry, other
-    steps) is left out and named in notes; own points 4U walks before the route (pre_points) are appended"""
+    steps) is left out and named in notes; own points 4U walks before the route (pre_points) are appended; with a list
+    variants, the hop-states whose points a condition picks get them too and their AR4V records go to that list"""
     P, R, F = own_points(em, stage), emd_routes(em, stage), route_step_flags(em, stage)
-    out, odd, pres, nopre = [], [], [], []
+    out, odd, pres, nopre, vpres = [], [], [], [], []
     for rec in recs:
         em_id, where, a, b, st, fl, count, k, m, ex, en = rec[:11]
         way = rec[11] if len(rec) > 11 else WAY_GU
@@ -1254,9 +1470,27 @@ def walk_records(em, stage, recs, notes):
             continue
         e, steps = found[0]
         pre, own = (), {w for w in (0, 1) if st & (1 << w)}   # a passing / hunger move runs no start selector here
+        var = None
         if own and not st & STATE_HUNGER:
-            ps = {pre_points(em, stage, a, b, w) for w in own}
-            if len(ps) != 1 or None in ps:
+            ps = {pre_points(em, stage, a, b, w, k, m) for w in own}
+            if None in ps and variants is not None:     # picked by a condition: AR4V (pre_variants, Nachtrag 6)
+                vs = {repr(pre_variants(em, stage, a, b, w, k, m)) for w in own}
+                var = pre_variants(em, stage, a, b, min(own), k, m)
+                why = 'normal and weakened differ' if len(vs) != 1 else var if isinstance(var, str) else \
+                    'merged with a passing move' if st & 12 else 'more than %d points' % PRE_MAX if any(
+                        len(p) > PRE_MAX for _, p in var) else 'point past the list' if any(
+                        n >= len(P.get(a, [])) for _, p in var for n in p) else None
+                if why:
+                    nopre.append('%d->%d state %x (%s)' % (a, b, st, why))
+                    var = None
+                else:
+                    pre = tuple(dict.fromkeys(n for _, p in var for n in p))   # their union, first seen first
+                    vpres.append('%d->%d state %x: %s' % (a, b, st, '; '.join('%s -> %s' % (
+                        ' and '.join(_lit_text(x) for x in l) or 'else', list(p)) for l, p in var)))
+                    ps = set()
+            if not ps:
+                pass
+            elif len(ps) != 1 or None in ps:
                 nopre.append('%d->%d state %x (%s)' % (a, b, st, 'a condition or chance picks the point' if None in ps
                                                        else 'normal and weakened differ'))
             else:
@@ -1267,22 +1501,108 @@ def walk_records(em, stage, recs, notes):
                 if any(n >= len(P.get(a, [])) for n in pre):
                     nopre.append('%d->%d state %x: point past the list' % (a, b, st))
                     pre = ()
-        if pre:
+        if pre and not var:
             pres.append('%d->%d state %x: own point(s) %s' % (a, b, st, list(pre)))
+        n0 = len(steps)
+        assert len(pre) <= PRE_LIST, (em, stage, a, b, pre, 'module/area4u.c PRE_LIST')
         steps = list(steps) + [(P[a][n][:3], 0.0, PRE_POINT, 0) for n in reversed(pre)]
         out.append(((em_id, where, a, b, st, k, len(steps), e, way, len(pre), m), steps))
+        if var:                                     # AR4V: the alternatives as step indices of this record
+            at = {n: n0 + len(pre) - 1 - i for i, n in enumerate(pre)}
+            variants.append(((em_id, where, a, b, st, k, way, m, tuple(steps[e][0])),
+                             [(l, [at[n] for n in p], [P[a][x[4]][:3] if x[4] is not None else (0.0, 0.0, 0.0)
+                                                       for x in l]) for l, p in var]))
     notes.append('4U route steps of %s stage %d: %d AR4W records (walks step by step from 4U\'s start step); left out '
-                 '(route not told apart): %s; own points walked before the route (AR4W pre-points, W5): %s; not built '
+                 '(route not told apart): %s; own points walked before the route (AR4W pre-points, W5): %s; own '
+                 'points picked by a condition (AR4V, Nachtrag 6): %s; not built '
                  '(the start traces walk different points, or the entry is merged with a passing move): %s' % (
                      em, stage, len(out), ', '.join(odd) or 'none', '; '.join(pres) or 'none',
-                     ', '.join(nopre) or 'none'))
+                     ' | '.join(vpres) or 'none', ', '.join(nopre) or 'none'))
     return out
+
+
+def _lit_text(x):
+    kind, a, _, mask, pt = x
+    if kind == V_CLASS: return 'class condition %d in %s' % (a, _bits(mask))
+    if kind == V_FLOOR: return 'floor in %s' % _bits(mask)
+    if kind == V_HP: return 'HP low' if mask == 2 else 'HP not low'
+    if kind == V_NEAR: return '%s %d of own point %d' % ('within' if mask == 2 else 'farther than', 100 * a, pt)
+    return '%sfacing own point %d (%d)' % ('' if mask == 2 else 'not ', pt, a << 8)
+
+
+def _bits(mask):
+    return '{%s}' % ', '.join(str(v) for v in range(32) if mask >> v & 1) if mask < 1 << 16 else \
+        'not {%s}' % ', '.join(str(v) for v in range(32) if not mask >> v & 1)
+
+
+# 4U's own points by number for a port's 4U scripts in GU's language (Nachtrag 6, 2026-12-16; module/area4u.c
+# area4u_point, C): `01 00 05 08 n` -> `01 00 05 08 (n | 0x80)` (tools/ai4u.py arrival_g20), answered from section
+# OP4U: u32 n, n x {u16 em_id, u8 where, u8 area, u8 count, 3 pad} + count x {f32 x, y, z, radius} (emd word 18 and its
+# extras, routes4u.emd_points: 4U's point n = list position n). Written for the data entries in OWN_POINTS only.
+TAG_OWN = 'OP4U'
+OWN_POINTS = set()                             # filled below the ports' list (OWN_POINTS_FOR)
+OWN_HEAD = struct.Struct('<HBBB3x')
+OWN_MAX = 0x7f
+OWN_READ = 24             # points per area written: the list, then 4U's reads past it (routes4u.emd_points_4u)
+
+
+def own_point_records(em_id, where, e4, stage):
+    """[(head, [(x, y, z, r)])] of 4U em e4's own points on stage (GU area numbers of `where`)"""
+    g = gu_area(where)
+    out = []
+    for a, pts in sorted(routes4u.emd_points_4u(e4, stage, OWN_READ).items()):
+        assert len(pts) <= OWN_MAX, (e4, stage, a, len(pts))
+        out.append(((em_id, where, g(a), len(pts)), pts))
+    return out
+
+
+def own_point_records13(em_id, where):
+    """the same on the Everwood (4U stage 13): 0x689f7c reads stage 13's points from the fixed table (its `ldreq` of
+    0x68a068's word, not the class's emd, C) = ST13_POINTS after the stage-13 initializer (st13_memory), by the
+    piece each GU area of the map holds (st13_chain); read on past a list as 4U reads it; radius RADIUS_NONE (4U
+    reads the position only, C)"""
+    m = st13_memory()
+    u = lambda f, a: struct.unpack_from(f, m, a - 0x100000)
+    lists, p = {}, ST13_POINTS
+    while m[p - 0x100000] != 0xff:
+        pc, n, _, pp = u('<BBHI', p)
+        lists[pc] = (pp, n)
+        p += 16
+    _, pieces, _ = st13_chain(where)
+    out = []
+    for a, pc in sorted(pieces.items()):
+        if pc not in lists: continue
+        pp, n = lists[pc]
+        pts = [u('<3f', pp + 12 * i) + (routes4u.RADIUS_NONE,) for i in range(max(n, OWN_READ))]
+        out.append(((em_id, where, a, len(pts)), pts))
+    return out
+
+
+def own_point_section(recs):
+    b = struct.pack('<I', len(recs))
+    for head, pts in recs:
+        b += OWN_HEAD.pack(*head) + b''.join(struct.pack('<4f', *p) for p in pts)
+    return b
+
+
+def pre_section(variants):
+    """the AR4V section bytes of walk_records()' variants"""
+    b = struct.pack('<I', len(variants))
+    for (em_id, where, a, bb, st, k, way, m, ex), alts in variants:
+        b += PRE_HEAD.pack(em_id, where, a, bb, st, k, way, m, *ex, len(alts))
+        for lits, idx, xyz in alts:
+            b += PRE_ALT.pack(len(lits), len(idx), *(list(idx) + [0] * (PRE_MAX - len(idx))))
+            for (kind, x, y, mask, _), p in zip(lits, xyz):
+                b += PRE_LIT.pack(kind, x, y, mask, *p)
+    return b
 
 
 def walk_section(walks):
     """the AR4W section bytes of walk_records()"""
     b = struct.pack('<I', len(walks))
     for head, steps in walks:
+        if len(head) == WALK_HEAD_FIELDS - 1:      # no walk flags given: 0 (every record but records13's)
+            head = head[:10] + (0,) + head[10:]
         b += WALK_HEAD.pack(*head)
         for xyz, rad, start, tag in steps:
             b += WALK_STEP.pack(*xyz, rad, start, tag)
@@ -1301,8 +1621,8 @@ def walk_section(walks):
 #     constants only): it is run here (unicorn, as tools/dt_map.py runs GU code), its numbers stay in gen/;
 #   - op 06 n (0x9459c4): 254 = route 0, 253 = route 1 (`addeq r0, r0, #12`), 255 = the route whose head is the next
 #     area (none on 13: every head is 250..252), else route n;
-#   - the route's step scripts come from group 18 on stage 13 (0x941260), not group 2 (no dig script among them for
-#     the classes built here: their leave traces hold no dig action, C);
+#   - the route's step scripts come from group 18 on stage 13 (0x941260), not group 2; the leave traces do not follow
+#     them: em102's g18 s3 (route 1's step) calls g1 s62, his burrowing (st13_digs, Nachtrag 14, C);
 #   - route end 0x930264, stage-13 branch 0x9302fc: head 251 is a cross-area route here (on the other stages an in-area
 #     walk): entry byte != 255 -> own point (entry) of the next area's piece, yaw W+0x1ac = u16 [0xffec04 + 2 *
 #     piece]; entry 255 -> own point v of the next area, v = the quest record's monster entry (+0xD0 + 7 * slot) byte
@@ -1322,6 +1642,22 @@ ST13_WHOLE_AREA = 10000.0  # an exit step radius this large covers the whole are
 WAY_WALK = 8               # module/area4u.c: 4U walks out (no dig): a dig move type of GU's species turns into its walk
                            # type 2 (GU's walk-out 0x8f460 asks only kinds 1 / 10 of the area_act_tbl record)
 _ST13 = {}
+ST13_STEP_GROUP = 18       # 0x941260: a stage-13 route step's script group
+ST13_DIG_ACTS = {(6, 0), (6, 17)}   # Monoblos class uEm101: the burrowing (lie down burrowed: posture 4 at its end)
+
+
+def st13_digs(em, n):
+    """True when em's stage-13 step script g18 s<n> (with the group-1 scripts it calls) starts a burrowing action"""
+    G = emc.parse(routes4u.emc_of(em))[1]
+    seen, todo = set(), [(ST13_STEP_GROUP, n)]
+    while todo:
+        g, k = todo.pop()
+        if (g, k) in seen or k >= len(G[g]): continue
+        seen.add((g, k))
+        for t in routes4u.tokens(G[g][k]):
+            if t[0] == 0x00 and len(t[2]) == 2 and (t[2][0], t[2][1]) in ST13_DIG_ACTS: return True
+            if t[0] == 0x14 and len(t[2]) == 1: todo.append((1, t[2][0]))
+    return False
 
 
 def _mem4u():
@@ -1452,7 +1788,12 @@ def records13(em_id, where, em, notes):
                     v = v if 1 <= v <= 3 else 0
                     ent, yaw = v, u16(ST13_YAWV + 8 * pieces[b] + 2 * v)
                 assert ent < len(pb) and all(s < len(pa) for s, _ in r['steps']), (em, name, 'point past the list')
-                way = WAY_WALK if digs else WAY_GU
+                # Nachtrag 14 (2026-12-16, the user in 4U: "he digs in like Monoblos", C): the step's script is group
+                # 18's (0x941260); a dig species' g18 s<step> calls its burrowing (em102 g18 s3 = `14 3e` = g1 s62:
+                # 6/17 or 6/0, nothing when already burrowed), so with the one step reached where he stands (radius
+                # 20000) 4U digs in there and changes area burrowed: GU's type 9 from where he stands (WAY_DIG_START,
+                # normal Monoblos' way), arriving burrowed at own point v (g20 s0 surfacing, AATO kind 5)
+                way = (WAY_DIG_START if st13_digs(em, r['g2'][0]) else WAY_WALK) if digs else WAY_GU
                 st = (1 << weak) << 2 * tr
                 out.append((em_id, where, a, b, st, KIND_ROUTE | FLAG_ENTRY, len(r['steps']), NO_COND, 0,
                             tuple(pa[r['steps'][0][0]]), tuple(pb[ent]), way, yaw))
@@ -1463,7 +1804,8 @@ def records13(em_id, where, em, notes):
                 # arrives with GU's radius (S: the closest GU has to "one walk toward the point, then the change")
                 steps = [(tuple(pa[s]), 0.0 if j == 0 and rad >= ST13_WHOLE_AREA else rad) + r['flags'][j]
                          for j, (s, rad) in enumerate(r['steps'])]
-                walks.append(((em_id, where, a, b, st, NO_COND, len(r['steps']), 0, way, 0, 0), steps))
+                wf = WALK_PASSES_4U if em_id in PASSES_4U_EMS else 0
+                walks.append(((em_id, where, a, b, st, NO_COND, len(r['steps']), 0, way, 0, wf, 0), steps))
                 done.append('%s (route %d, %d steps, entry point %d, yaw %d%s)' % (
                     name, 254 - n, len(r['steps']), ent, yaw, ', exit radius %g -> GU\'s arrival' % r['steps'][0][1]
                     if steps[0][1] != r['steps'][0][1] else ''))
@@ -1484,7 +1826,8 @@ def records13(em_id, where, em, notes):
                  'GU: %s; GU move types %s%s; moves that stop after one hop (op 03 kind 2, every area a stay area): %s; '
                  'kind 2 by another condition (left to GU): %s' % (
                      em_id, where, em, q, pieces, ', '.join(done) or 'none', ', '.join(left) or 'none', types,
-                     ' (a dig type: walks out, WAY_WALK)' if digs else '', _fmt(cuts), ', '.join(other) or 'none'))
+                     ' (a dig type: digs where it stands if its step script burrows (WAY_DIG_START), else walks out '
+                     '(WAY_WALK))' if digs else '', _fmt(cuts), ', '.join(other) or 'none'))
     return recs, wr, stops_
 
 
@@ -1508,7 +1851,7 @@ PORTS = {
     'stygian_zinogre': [(0x139, HM, 'em049', 5), (0x139, 12, 'em049', 15), (0x139, 14, 'em049', 4)],
     'azure_rathalos': [(0x102, HM, 'em004', 5), (0x102, 12, 'em004', 15)],
     'apex_zinogre': [(0x339, HM, 'em114', 5)],
-    'tigerstripe_zamtrios': [(0x143, 5, 'em092', 17)],
+    'tigerstripe_zamtrios': [(0x143, 5, 'em092', 17), (0x143, DN, 'em092', 18)],   # DN: 11370's intruder (Nachtrag 5)
     'monoblos': [(0x107, 5, 'em101', 17), (0x107, DN, 'em101', 18)],
     'black_diablos': [(0x207, 5, 'em100', 17), (0x207, DN, 'em100', 18)],
     'shrouded_nerscylla': [(0x146, 5, 'em096', 17), (0x146, DN, 'em096', 18)],
@@ -1539,7 +1882,14 @@ PORTS = {
 BQ = 28
 MAP_ALIASES = {'sunken_hollow': (SH, 2), 'heavens_mount': (HM, 5), 'dunes_night': (DN, 18),
                'battlequarters': (BQ, 19)}
-MOVE_TAGS = (TAG_KIND, TAG_WALK, TAG_STOP, TAG_DIRECT, TAG)
+MOVE_TAGS = (TAG_KIND, TAG_WALK, TAG_STOP, TAG_DIRECT, TAG_DEST, TAG_PRE, TAG_OWN, TAG)
+# the data entries whose 4U arrival scripts name own points (`01 00 05 08 n`, tools/ai4u.py arrival_g20; Nachtrag 6)
+# ON THE 4U STAGES OF THEIR DATA ENTRY (ai4u.check_own_points asserts it). Not Shrouded Nerscylla (PR 89 Nachtrag 10,
+# C): 4U em027_cmd em-96 g20 s0 = `88 14 2c`, and g1 s44 names own points only in its stage-2 / stage-3 cases (Sunken
+# Hollow, Primal Forest); its stage-17 / 18 cases (her Dunes, the stages of her entry) are `14 15` (-> g1 s21) alone
+OWN_POINTS_FOR = {'black_gravios', 'stygian_zinogre', 'apex_zinogre', 'apex_gravios',
+                  'apex_seregios', 'oroshi_kirin', 'plum_daimyo_hermitaur', 'purple_gypceros'}
+OWN_POINTS.update(OWN_POINTS_FOR)
 
 
 def gu_area(where):
@@ -1579,7 +1929,7 @@ def write_for(name):
             stale = os.path.join(portdata.sec_dir(name), tag + '.sec')
             if os.path.exists(stale): os.remove(stale)
         return None
-    notes, recs, cuts, dl, walks, kinds = [], [], [], [], [], []
+    notes, recs, cuts, dl, walks, kinds, zs, pvs = [], [], [], [], [], [], [], []
     for em_id, where, e4, stage in pl:
         if stage == STAGE13:                    # the Everwood: global piece tables, not the emd (records13)
             r, w, c = records13(em_id, where, e4, notes)
@@ -1594,14 +1944,17 @@ def write_for(name):
             k0 = kind_records(em_id, where, e4, stage, r0)
             c0 = stops(e4, stage, notes)
             r, d = direct_records(em_id, where, e4, stage, gu_types(em_id), notes)
-            w0 = walk_records(e4, stage, r0 + r, notes)
+            v0 = []
+            w0 = walk_records(e4, stage, r0 + r, notes, v0)
             assert not k0, (name, e4, 'fly-up kind records on a renumbered alias: not turned')
             turn = lambda x: x[:2] + (g(x[2]), g(x[3])) + x[4:]
             recs += [turn(x) for x in r0 + r]
             dl += [x[:3] + (sorted(g(a) for a in x[3]),) + x[4:] for x in d]
             walks += [(turn(h), s) for h, s in w0]
+            pvs += [(turn(h), alts) for h, alts in v0]
             cuts += [(em_id, where, rs, sorted(g(a) for a in st), k, m, sorted(g(a) for a in sy))
                      for rs, st, k, m, sy in c0]
+            zs += [(em_id, where, rs, sorted(g(a) for a in st), k, m, g(z)) for rs, st, k, m, z in dests(e4, stage, notes)]
             notes[n0:] = ['%s [4U area numbers; the alias\'s: %s]' % (
                 n, ', '.join('4U %d = %d' % (a, g(a)) for a in range(16) if g(a) != a)) for n in notes[n0:]]
             continue
@@ -1609,11 +1962,25 @@ def write_for(name):
         recs += r0
         kinds += kind_records(em_id, where, e4, stage, r0)  # AR4K: the kind scripts of the WAY_FLY_UP moves
         cuts += [(em_id, where) + c for c in stops(e4, stage, notes)]
+        zs += [(em_id, where) + z for z in dests(e4, stage, notes)]      # AR4R (Nachtrag 5)
         r, d = direct_records(em_id, where, e4, stage, gu_types(em_id), notes)
         recs += r
         dl += d
-        walks += walk_records(e4, stage, r0 + r, notes)     # AR4W: 4U's route steps of those entries
+        walks += walk_records(e4, stage, r0 + r, notes, pvs)    # AR4W: 4U's route steps of those entries (+ AR4V)
     for n in notes: print(n)
+    sec = portdata.Section(TAG_OWN)        # only the entries whose 4U scripts name own points (OWN_POINTS)
+    ops = [r for em_id, where, e4, stage in pl if name in OWN_POINTS
+           for r in (own_point_records13(em_id, where) if stage == STAGE13 else
+                     own_point_records(em_id, where, e4, stage))]
+    sec.raw(own_point_section(ops))
+    stale = os.path.join(portdata.sec_dir(name), TAG_OWN + '.sec')
+    if ops: portdata.write_section(name, sec)
+    elif os.path.exists(stale): os.remove(stale)
+    sec = portdata.Section(TAG_PRE)        # only an entry with such a move carries it (the others' files unchanged)
+    sec.raw(pre_section(pvs))
+    stale = os.path.join(portdata.sec_dir(name), TAG_PRE + '.sec')
+    if pvs: portdata.write_section(name, sec)
+    elif os.path.exists(stale): os.remove(stale)
     sec = portdata.Section(TAG_KIND)       # only an entry with such a move carries it (the others' files unchanged)
     sec.raw(kind_section(kinds))
     stale = os.path.join(portdata.sec_dir(name), TAG_KIND + '.sec')
@@ -1628,6 +1995,11 @@ def write_for(name):
     sec = portdata.Section(TAG_DIRECT)
     sec.raw(direct_section(dl))
     portdata.write_section(name, sec)
+    sec = portdata.Section(TAG_DEST)       # only an entry with such a move carries it (the others' files unchanged)
+    sec.raw(dest_section(zs))
+    stale = os.path.join(portdata.sec_dir(name), TAG_DEST + '.sec')
+    if zs: portdata.write_section(name, sec)
+    elif os.path.exists(stale): os.remove(stale)
     sec = portdata.Section(TAG)
     sec.raw(section(recs))
     return portdata.write_section(name, sec)

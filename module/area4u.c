@@ -39,7 +39,9 @@
  *     (0x8f168..0x8f174, else 0xb31a0's hop toward it); section AR4D (tools/leave4u.py directs) names these moves per
  *     (em ID, map, reason, start area, class condition), their 4U walk / entry points are AR4U entries of the hop to
  *     each destination (state bit 1 weakened, STATE_HUNGER for reasons 3 / 4). Not for a move passing the area: 4U
- *     runs no start selector there.
+ *     runs no start selector there. The same hook first sets a weakened move's destination to the area 4U's start
+ *     selector names (section AR4R, tools/leave4u.py dests; Nachtrag 5, 2026-12-16), where GU would take its sleep
+ *     area (S: whether GU then sleeps on arrival there or starts the next weakened move: needs an in-game test).
  *   - two more class conditions (2026-12-07, Khezu / Red Khezu in the Sunken Hollow's area 8, 4U em036 / em037: the
  *     walk target is own point 1 on floor 4, else own point 2 within 4000 of it, else own point 3, C): 4U's op 0x51
  *     (the floor id it stands on, W+0x5f5; GU enemy+0x1065) as AR_COND_FLOOR, and op 0x18 `18 00 p` (ground-plane
@@ -115,6 +117,39 @@ enum { R0, R1, R2, R3, R4, R5, R12, LR, SP0 };
 #define REC_YAW       0x54        /* u32 its facing, 65536 per turn (0x8f608) */
 #define PICKS         8
 #define AREA4U_LOGS   40
+/* AR4V (Nachtrag 6, 2026-12-16; tools/leave4u.py pre_variants; C unless marked): own points before the route that 4U's
+ * start selector picks by a condition. u32 n, n x {u16 em, u8 where, from, to, state, cond, way, u32 mask, f32 exit
+ * xyz, u8 alternatives, 3 pad} (28 B; the key of its AR4W record) + per alternative {u8 literals, u8 points, u8 step
+ * index[6] in walk order} (8 B) + literals x {u8 kind, u8 a, u8 b, pad, u32 mask, f32 xyz} (20 B). The first
+ * alternative whose literals all hold gives the points (the tool asserts that alternatives with other points exclude
+ * each other). Each literal is answered as 4U's op answers it when the move starts (step_walk_set, in the move setup on
+ * the machine that controls the monster):
+ *   AV_CLASS  op 0x6f a: GU 0x81ff8 (as AR4U's cond), mask bit = the value;
+ *   AV_HP     op 0x35: GU 0x817a4, bit 1 = low, bit 0 = not;
+ *   AV_FLOOR  op 0x51: enemy+0x1065, mask bit = the floor id;
+ *   AV_NEAR   op `16 00 0` (4U 0x92b50c mode 5 = GU 0x8e144 mode 5): the 3D distance from rec+0x40 to the point the
+ *             slot holds (xyz) at most 100 * a (0x92bbf8 / 0x92bd14) -> bit 1, else bit 0;
+ *   AV_FACE   op `1d 00 0 a` (4U 0x950958 = GU 0x86ccc): |u16(atan2f(dx, dz) * 65536 / 2pi + 0.5 - rec+0x54)| folded
+ *             to 0..32768 at most a << 8 -> bit 1 (the IF body runs), else bit 0. GU adds the parent's angle while
+ *             rec+0x5c2f is 1..5 (0xc21c8; 4U 0x915038 the same): no area move starts so (S), such a start is logged
+ *             and walks the route without the points.
+ * Multiplayer (C): 4U decides these in its start selector inside the AI interpreter (0x94f488, behind 0x935900: W+0x1d9
+ * == 1, the controlling machine), and GU's interpreter 0x82f80 runs only behind 0x82538 (enemy+0x7420 set: the
+ * controlling machine), which is where the move setup and so step_walk_set run. The others never decide: they see the
+ * walk through GU's own messages (the walk target +0xb9e0.. and the actions travel in 0xcb330 / 0xcc154). A new
+ * controller after a takeover has no step walk and goes on with GU's walk to +0xb9e0, as for every AR4W walk. */
+#define AV_HEAD       28
+#define AV_ALT        8
+#define AV_LIT        20
+#define AV_PRE_MAX    6
+#define PRE_LIST      16          /* own points before the route a step walk holds (AR4W byte 10 at most this) */
+#define AV_CLASS      1
+#define AV_HP         2
+#define AV_FLOOR      3
+#define AV_NEAR       4
+#define AV_FACE       5
+#define REC_ATTACHED  0x5c2f      /* u8 1..5: its yaw counts from a parent (GU 0xc21c8) */
+#define ANGLE_SCALE   10430.378f  /* GU's literal 0x86e44: 65536 / 2pi */
 
 typedef uint32_t (*fn5_t)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 typedef uint32_t (*cond_t)(uint32_t, uint32_t);
@@ -150,11 +185,19 @@ static struct step_walk {         /* a move that walks 4U's route steps (AR4W, a
     const uint8_t *w;             /* its AR4W record */
     uint8_t n, e, k, started;     /* route steps, the exit step, the step it walks to, start step picked */
     uint8_t pre, pre_done;        /* own points 4U walks before the route (AR4W byte 10, the last steps), walked */
+    uint8_t pre_list[PRE_LIST], pre_i;   /* their step indices in walk order (AR4V: the alternative picked), the one
+                                            * walked to now */
     uint8_t out;                  /* its exit step taken as reached (area4u_follow answers GU "arrived") */
     uint8_t held;                 /* log only: the exit was reached but GU's follower could not be told (said once) */
     float best, stall;            /* the least squared distance to step k so far (-1 = none), frames since */
     uint8_t straight, no_straight; /* STRAIGHT_LEGS: this leg walks straight / fell back to GU's path (see there) */
     float logt;                   /* STRAIGHT_LEGS: frames since the last position log line */
+    uint8_t passes4u, passes;     /* PASSES_4U: the record counts 4U's passes (AR4W walk flag), passes of step k so far */
+    float pass_need, pass_t;      /* PASSES_4U: frames the running pass lasts, frames of it so far (-1 = none running) */
+    float vmax, last[2];          /* PASSES_4U: the fastest smoothed ground speed of this walk (units / frame), last
+                                   * position */
+    float vavg;                   /* PASSES_4U: the smoothed ground speed now (units / frame, PASS_EMA, PASS_VCAP) */
+    uint8_t moved;                /* PASSES_4U: last[] holds a position */
 } s_sw[PICKS];
 
 static void new_run(void)
@@ -265,7 +308,7 @@ static struct pick *cached(uint32_t en, uint32_t from, uint32_t to)
  * / WAY_JUMP_AT route whose dig / jump step it already sees) walks to the exit step itself (as before, S).
  * Give-up: 4U counts the passes of a step's script (W+0xb4d, 0x954078..0x954094) and takes the step as reached after
  * 10 (C); GU has no such passes, so a step it gets no STEP_GAIN closer to in STEP_STALL frames counts as reached (G:
- * the frame count is ours, not 4U's).
+ * the frame count is ours, not 4U's); a record with the walk flag AW_PASSES_4U counts 4U's passes instead (PASSES_4U).
  * The exit step too (Nachtrag 9, 2026-12-08, after Stygian Zinogre circled on Heaven's Mount 5 -> 1 for 40 s and 55 s
  * after "route step 1 reached, on to step 0", until hit; the same move from step 0 arrived in 7 s): 4U runs the same
  * test at step 0, within the radius or after the 10 passes, and there 0x954198 -> 0x954228 ends the route at once
@@ -279,7 +322,10 @@ static struct pick *cached(uint32_t en, uint32_t from, uint32_t to)
  * route walk is watched so, also one with no step before its exit. */
 #define FOLLOW_HOLD   0x100u      /* bit 8 of +0xba44: GU's follower does not arrive while set (0x97530) */
 #define EN_FOLLOW_ON  0xba51      /* u8 the follower's state: 1 = walking its path (0x97158; its arrival test is there) */
-#define AW_HEAD       16          /* AR4W: u16 em, u8 where, from, to, state, cond, count, exit step, way, 2 pad, u32 mask */
+#define AW_HEAD       16          /* AR4W: u16 em, u8 where, from, to, state, cond, count, exit step, way, pre, walk flags,
+                                   * u32 mask */
+#define AW_FLAGS      11          /* AR4W head byte: walk flags (tools/leave4u.py WALK_PASSES_4U) */
+#define AW_PASSES_4U  0x01u
 #define AW_STEP       20          /*       + count x {f32 x, y, z, f32 radius, u8 start flag, u8 tag, 2 pad} */
 #define FN_FOLLOW     0x97130u    /* GU's route follower (enemy) -> 1 arrived at +0xb9e0 */
 #define FN_PLAN       0xb4b10u    /* (enemy, 1): the path to +0xb9e0 (the setup's call 0x8f0f4) */
@@ -294,6 +340,25 @@ static struct pick *cached(uint32_t en, uint32_t from, uint32_t to)
 #define STEP_LIFT     300.0f      /* 4U 0x92ef8c: the ray's height over both ends (0 in postures 1 / 2 / 5 / 6) */
 #define STEP_STALL    300.0f      /* frames without STEP_GAIN progress to a step: taken as reached (G, 4U: 10 passes) */
 #define STEP_GAIN     150.0f
+/* 4U's passes (PASSES_4U, 2026-12-15, Oroshi Kirin 0.7.2 on the Everwood; side-session study-kirin-bush.md; C unless
+ * marked). On a record with the AR4W walk flag AW_PASSES_4U (tools/leave4u.py records13 sets it for Oroshi Kirin only)
+ * the give-up above is 4U's own: a step counts as reached after PASSES_4U passes of its step script, whatever the
+ * progress (0x954058: W+0xb4d + 1, `cmp r0, #10`; cleared at the next step, 0x9541ac). A pass of the stage-13 step
+ * scripts (group 18: 2/41 / 2/42, optional 2/43 first) ends at the run's passed-target test 0x92dd04: the distance to
+ * its target at the pass start, less the frame steps W+0x3a0 (position - last position, 0x90eb4c) along its heading;
+ * GU's follower has no passes, so a pass here lasts the frames the run needs for that distance at his speed: the
+ * distance at the pass start over the fastest ground speed this walk has shown (S: W+0x3a0 is taken before the map-hit
+ * push, so a body held by a wall ends its pass at the same time as a free one; G for that order, not read). Before he has
+ * moved at all a pass lasts PASS_NO_SPEED frames (G). No progress reset: the radius test still ends a step at once.
+ * Nachtrag 5 (2026-12-16, C from the 0.7.2 log): the speed was the fastest single frame, and one position jump (a snap
+ * or a sync correction: "speed x10 76369" = 7637 units per frame where his runs make ~1000 per second) made every pass
+ * about one frame long, so the 10 passes ended in ~10 frames. Now each frame's speed is capped at PASS_VCAP and
+ * smoothed (PASS_EMA per frame, ~8 frames), and a pass is sized from the fastest smoothed speed (G: both constants are
+ * ours; 4U's own pass end 0x92dd04 uses the run's motion step W+0x3a0, whose per-motion length is not read). */
+#define PASSES_4U     10
+#define PASS_NO_SPEED 30.0f
+#define PASS_VCAP     60.0f       /* units / frame: above any gallop of the ported monsters (~1000 / s, G) */
+#define PASS_EMA      0.125f      /* weight of one frame in the smoothed speed */
 /* Straight legs (2026-12-14, Stygian Zinogre's janky exit 9 -> 3, issue #86 A2; prep-stygian-86-rest.md): GU plans each
  * leg through its way-point graph when the area has one (0xb4a80 sets bit 30 of +0xba44; FN_PLAN 0xb4b10: bit clear ->
  * the target +0xb9e0 straight, set -> graph search 0x9ff964, C) and its follower reads the bit EVERY frame (0xb50f0 /
@@ -306,6 +371,31 @@ static struct pick *cached(uint32_t en, uint32_t from, uint32_t to)
  * Runs where GU's follower runs (the controlling machine); positions go out through GU's own enemy sync: no new
  * message (S). No address range: FN_* via MAIN as above. */
 #define MOVE_GRAPH    0x40000000u /* bit 30 of +0xba44: GU's way-point graph for this area (0xb4a80) */
+/* PLAN_MISS (Nachtrag 12, 2026-12-16, Oroshi Kirin on the Everwood 3 -> 2 and 2 -> 3; C from the user's log and GU's
+ * code): after "route step 1 reached, on to step 0 (its exit)" the run target rec+464 stayed at step 1 for 50 s and he
+ * circled there until the 10 passes gave up 1646 from the bush. GU's plan FN_PLAN 0xb4b10 with the graph bit set
+ * writes the target (rec+0x1d0) and the path (+0xba48 index, +0xba4c count) ONLY when its graph search 0x9ff964 finds
+ * a path (0xb4bb0: != 1 -> 0xb4c98, nothing written, C); with no path to the bush the target stayed the last leg's,
+ * and the follower (0x97380: count <= index) never fetched another point. Now a graph plan that wrote no count (the
+ * count is set to PATH_N_NONE before the call; a found path writes n + 1 or 1, 0xb4c44 / 0xb4c6c) takes GU's own
+ * straight branch (0xb4b48..0xb4b78: rec+0x1d0 = +0xb9e0, w 0) with the path ended (index = count), so he runs to the
+ * step he walks to (S: GU's own monsters' exits are on the graph, so GU never needed this; G: none). Runs where the
+ * plan runs (the controlling machine); the target goes out through GU's own enemy sync, no new message (S). */
+#define EN_PATH_I     0xba48      /* u16 the path point the follower walks to (0xb4bec) */
+#define EN_PATH_N     0xba4c      /* u16 the path's point count (0xb4c44 / 0xb4c6c) */
+/* PATH_POINT (Nachtrag 15, 2026-12-16, C from GU's code + the user's log 19-27-54): the follower 0x97130 in state 1
+ * (+0xba51 == 1) with the path ended (count <= index, 0x97390) fetches no point and, while the exit +0xb9e0 is not
+ * within +0xba2c, sets the run target from its stored path point: 0xc46c8(en, +0xb9f0, slot 0) -> 0xc4ba8 copies
+ * +0xb9f0 into rec+0x1d0 EVERY call (0x97548..0x97574). GU fills +0xb9f0 only at the follower's start (state 0,
+ * 0x971d0..0x971f4, from 0xb50f0) or on a fetch (0x9742c..0x97454). Our legs keep the follower in state 1, so after
+ * PLAN_MISS wrote rec+0x1d0 = the bush, the follower put step 1 (the old +0xb9f0) back within the same frame: the
+ * probe showed tgt = step 1 for the whole exit leg and he swung around step 1 (z -2470..-3166 round -2987), 1000 short
+ * of the bush, until the 10 passes gave up. So PLAN_MISS also stores the point as GU's own fetch does (+0xb9f0 x y z,
+ * +0xb9fc = 0). Every monster and map with a PLAN_MISS leg; runs where the follower runs (the controlling machine),
+ * the target goes out through GU's own enemy sync: no new message (S). */
+#define EN_PATH_PT    0xb9f0      /* f32 x, y, z, w: the follower's current path point (0x9742c, 0x97564) */
+#define PATH_N_NONE   0xffffu
+#define MOVE_TYPE_NOPLAN 129      /* 0xb4b30: the plan does nothing for this type */
 #define STRAIGHT_LOG  60.0f
 
 typedef uint32_t (*ray_t)(void *col, const float *from, const float *to, uint32_t area, float *pos, float *nrm,
@@ -366,6 +456,100 @@ static const uint8_t *walk_rec(const uint8_t *e)
     return 0;
 }
 
+/* an AR4V literal's value (0 / 1, or the class condition / floor id) as 4U's op gives it now; -1 = not answerable */
+static int lit_value(uint32_t en, const uint8_t *rec, const uint8_t *l)
+{
+    float dx, dy, dz, lim;
+    uint32_t d;
+    switch (l[0]) {
+    case AV_CLASS:
+        d = ((cond_t)MAIN(FN_COND))(en, l[1]);
+        return d > 31 ? 31 : (int)d;                    /* as cond_ok: values past 31 test mask bit 31 */
+    case AV_HP: return ((fn1_t)MAIN(FN_HP_LOW))(en) != 0;
+    case AV_FLOOR: return FIELD(uint8_t, en, EN_FLOOR_ID);
+    case AV_NEAR:
+        dx = FIELD(float, l, 8) - FIELD(float, rec, REC_POS_X);
+        dy = FIELD(float, l, 12) - FIELD(float, rec, REC_POS_X + 4);
+        dz = FIELD(float, l, 16) - FIELD(float, rec, REC_POS_X + 8);
+        lim = 100.0f * (float)l[1];
+        return dx * dx + dy * dy + dz * dz <= lim * lim;
+    case AV_FACE:
+        if (FIELD(uint8_t, rec, REC_ATTACHED) >= 1 && FIELD(uint8_t, rec, REC_ATTACHED) <= 5) return -1;
+        dx = FIELD(float, l, 8) - FIELD(float, rec, REC_POS_X);
+        dz = FIELD(float, l, 16) - FIELD(float, rec, REC_POS_X + 8);
+        d = ((uint32_t)(int32_t)(atan2f_gu(dx, dz) * ANGLE_SCALE + 0.5f) - FIELD(uint32_t, rec, REC_YAW)) & 0xffffu;
+        if (d >> 15) d = 65536u - d;
+        return d <= (uint32_t)l[1] << 8;
+    }
+    return -1;
+}
+
+/* the AR4V record of AR4W record r (0 = none): the same key */
+static const uint8_t *variant_rec(const uint8_t *r)
+{
+    uint32_t size;
+    const uint8_t *x = r + AW_HEAD + r[8] * AW_STEP;
+    for (int m = 0; m < PORT_DATA_N; m++)
+        for (int nth = 0; ; nth++) {
+            const uint8_t *sec = port_section(m, "AR4V", nth, &size), *v, *end;
+            uint32_t n;
+            if (!sec) break;
+            n = size >= 4 ? PORT_U32(sec, 0) : 0;
+            v = sec + 4;
+            end = sec + size;
+            for (uint32_t i = 0; i < n && v + AV_HEAD <= end; i++) {
+                const uint8_t *a = v + AV_HEAD;
+                for (uint32_t j = 0; j < v[24] && a + AV_ALT <= end; j++) a += AV_ALT + a[0] * AV_LIT;
+                if (a > end) break;
+                if (FIELD(uint16_t, v, 0) == FIELD(uint16_t, r, 0) && v[2] == r[2] && v[3] == r[3] && v[4] == r[4] &&
+                    v[5] == r[5] && v[6] == r[6] && v[7] == r[9] && FIELD(uint32_t, v, 8) == FIELD(uint32_t, r, 12) &&
+                    FIELD(uint32_t, v, 12) == FIELD(uint32_t, x, 0) && FIELD(uint32_t, v, 16) == FIELD(uint32_t, x, 4) &&
+                    FIELD(uint32_t, v, 20) == FIELD(uint32_t, x, 8))
+                    return v;
+                v = a;
+            }
+        }
+    return 0;
+}
+
+/* AR4V: the own points 4U's start selector walks before the route, by the alternative whose literals hold now */
+static void pre_pick(uint32_t en, struct step_walk *w, const uint8_t *r)
+{
+    const uint8_t *v = variant_rec(r), *a, *rec = FIELD(const uint8_t *, en, EN_RECORD);
+    if (!v) return;
+    a = v + AV_HEAD;
+    for (uint32_t j = 0; j < v[24]; j++, a += AV_ALT + a[0] * AV_LIT) {
+        int ok = 1, val;
+        for (uint32_t i = 0; i < a[0] && ok; i++) {
+            const uint8_t *l = a + AV_ALT + i * AV_LIT;
+            val = rec ? lit_value(en, rec, l) : -1;
+            if (val < 0) {
+                if (log_ok())
+                    logf("area4u: em %x area %u -> %u: 4U's condition %u for its own points cannot be read now "
+                         "(no record, or its facing counts from a parent): walks the route without them", w->id,
+                         w->from, w->to, l[0]);
+                w->pre = 0;
+                return;
+            }
+            ok = FIELD(uint32_t, l, 4) >> (val < 31 ? val : 31) & 1;
+        }
+        if (!ok) continue;
+        w->pre = a[1] <= AV_PRE_MAX ? a[1] : 0;
+        for (uint32_t i = 0; i < w->pre; i++) {
+            if (a[2 + i] < w->n || a[2 + i] >= r[7]) { w->pre = 0; break; }   /* not a pre step: none (asserted) */
+            w->pre_list[i] = a[2 + i];
+        }
+        if (log_ok())
+            logf("area4u: em %x area %u -> %u: 4U's start selector picks alternative %u of %u: %u own point(s) "
+                 "before the route (AR4V)", w->id, w->from, w->to, j, v[24], w->pre);
+        return;
+    }
+    if (log_ok())                                       /* the tool covers every branch: should not happen */
+        logf("area4u: em %x area %u -> %u: no AR4V alternative holds: walks the route without own points", w->id,
+             w->from, w->to);
+    w->pre = 0;
+}
+
 static void step_walk_set(uint32_t en, const uint8_t *e, uint32_t from, uint32_t to)
 {
     const uint8_t *r = walk_rec(e);
@@ -381,11 +565,51 @@ static void step_walk_set(uint32_t en, const uint8_t *e, uint32_t from, uint32_t
     w->n = r[7] - r[10];
     w->pre = r[10];
     w->pre_done = 0;
+    w->pre_i = 0;
+    if (w->pre > PRE_LIST) w->pre = 0;                 /* tools/leave4u.py asserts PRE_LIST at most */
+    for (uint32_t i = 0; i < PRE_LIST; i++)            /* AR4W's own order: the highest step first */
+        w->pre_list[i] = (uint8_t)(i < w->pre ? w->n + w->pre - 1 - i : 0);
+    pre_pick(en, w, r);
     w->e = r[8];
     w->k = r[8];
     w->started = 0;
     w->out = 0;
     w->held = 0;
+    w->passes4u = (r[AW_FLAGS] & AW_PASSES_4U) != 0;
+    w->passes = 0;
+    w->pass_t = -1.0f;
+    w->vmax = w->vavg = 0.0f;
+    w->moved = 0;
+}
+
+static float vsqrt4u(float d)                       /* no libm in the module (frenzy.c) */
+{
+    float r;
+    __asm__("vsqrt.f32 %0, %1" : "=t"(r) : "t"(d));
+    return r;
+}
+
+/* PASSES_4U: one frame of step k's passes; 1 = its 10th pass ended (4U takes the step as reached) */
+static int passes_tick(uint32_t en, struct step_walk *w, const uint8_t *rec, float d2)
+{
+    float dt = FIELD(float, en, EN_DT), x = FIELD(float, rec, REC_POS_X), z = FIELD(float, rec, REC_POS_X + 8);
+    if (w->moved && dt > 0.0f) {
+        float dx = x - w->last[0], dz = z - w->last[1], v = vsqrt4u(dx * dx + dz * dz) / dt;
+        float a = PASS_EMA * dt < 1.0f ? PASS_EMA * dt : 1.0f;
+        if (v > PASS_VCAP) v = PASS_VCAP;            /* a snap / sync jump is no ground speed (Nachtrag 5) */
+        w->vavg += (v - w->vavg) * a;                /* smoothed over ~8 frames: one jumping frame moves it little */
+        if (w->vavg > w->vmax) w->vmax = w->vavg;
+    }
+    w->last[0] = x;
+    w->last[1] = z;
+    w->moved = 1;
+    if (w->pass_t < 0.0f) {                          /* a pass starts: its length from the distance now */
+        w->pass_need = w->vmax > 0.0f ? vsqrt4u(d2) / w->vmax : PASS_NO_SPEED;
+        w->pass_t = 0.0f;
+    }
+    if ((w->pass_t += dt) < w->pass_need) return 0;
+    w->pass_t = -1.0f;
+    return ++w->passes >= PASSES_4U;
 }
 
 /* 1 = en sees step k as 4U's start test does (0x92ef9c), 0 = not, -1 = no collision manager (cannot test) */
@@ -439,14 +663,36 @@ static void step_plan_as(uint32_t en, struct step_walk *w, int gu_only)
 {
     uint32_t sv[3] = {FIELD(uint32_t, en, EN_MOVE_EXIT), FIELD(uint32_t, en, EN_MOVE_EXIT + 4),
                       FIELD(uint32_t, en, EN_MOVE_EXIT + 8)}, g = 0;
-    if (w->k > w->e) put3(en + EN_MOVE_EXIT, step_at(w, w->k));
+    uint16_t n;
+    uint8_t *rec;
+    /* Nachtrag 14 (task 4, S): the exit leg too plans to the exit step's own point (= the AR4U exit area4u_exit_c
+     * gives GU, records13 / records: step 0), not to whatever +0xb9e0 holds at the call; the log below shows both */
+    if (w->k >= w->e) put3(en + EN_MOVE_EXIT, step_at(w, w->k));
     if (gu_only) { w->straight = 0; w->no_straight = 1; }
     else straight_set(en, w);
     if (w->straight) {
         g = FIELD(uint32_t, en, EN_MOVE_FLAGS) & MOVE_GRAPH;
         FIELD(uint32_t, en, EN_MOVE_FLAGS) &= ~MOVE_GRAPH;
     }
+    n = FIELD(uint16_t, en, EN_PATH_N);
+    FIELD(uint16_t, en, EN_PATH_N) = PATH_N_NONE;    /* PLAN_MISS: a graph plan that found a path writes +0xba4c */
     ((plan_t)MAIN(FN_PLAN))(en, 1);
+    if ((FIELD(uint32_t, en, EN_MOVE_FLAGS) & MOVE_GRAPH) && FIELD(uint16_t, en, EN_PATH_N) == PATH_N_NONE &&
+        FIELD(uint16_t, en, EN_MOVE_TYPE) != MOVE_TYPE_NOPLAN && (rec = FIELD(uint8_t *, en, EN_RECORD))) {   /* no graph path: GU's straight branch (0xb4b48..0xb4b78) */
+        FIELD(uint16_t, en, EN_PATH_N) = n;
+        FIELD(uint16_t, en, EN_PATH_I) = n;          /* no old path point is fetched (0x97390: count <= index) */
+        put3((uint32_t)(rec + REC_TARGET), (const uint8_t *)(en + EN_MOVE_EXIT));
+        FIELD(uint32_t, rec, REC_TARGET + 12) = 0;
+        put3(en + EN_PATH_PT, (const uint8_t *)(en + EN_MOVE_EXIT));   /* PATH_POINT: GU's follower re-reads it */
+        FIELD(uint32_t, en, EN_PATH_PT + 12) = 0;
+        if (log_ok())
+            logf("area4u: em %x area %u -> %u: GU's way-point graph has no path to step %u: walks straight to it "
+                 "(GU's own straight branch) tgt %d %d (GU exit %d %d)", w->id, w->from, w->to, w->k,
+                 (int32_t)FIELD(float, rec, REC_TARGET), (int32_t)FIELD(float, rec, REC_TARGET + 8),
+                 (int32_t)FIELD(float, (uint8_t *)sv, 0), (int32_t)FIELD(float, (uint8_t *)sv, 8));
+    } else if (FIELD(uint16_t, en, EN_PATH_N) == PATH_N_NONE) {
+        FIELD(uint16_t, en, EN_PATH_N) = n;          /* the straight branch does not touch the path */
+    }
     if (w->straight) FIELD(uint32_t, en, EN_MOVE_FLAGS) |= g;
     FIELD(uint32_t, en, EN_MOVE_EXIT) = sv[0];
     FIELD(uint32_t, en, EN_MOVE_EXIT + 4) = sv[1];
@@ -469,10 +715,12 @@ static void step_next(uint32_t en, struct step_walk *w, const char *how)
     if (w->k >= w->n) {
         w->best = -1.0f;
         w->stall = 0.0f;
+        w->passes = 0;
+        w->pass_t = -1.0f;
         if (log_ok())
             logf("area4u: em %x area %u -> %u: own point before the route reached (%s)", w->id, w->from, w->to, how);
-        if (w->k > w->n) {
-            w->k--;
+        if (w->pre_i + 1u < w->pre) {                /* the next own point in walk order */
+            w->k = w->pre_list[++w->pre_i];
             step_plan(en, w);
         } else {
             w->pre_done = 1;
@@ -490,6 +738,8 @@ static void step_next(uint32_t en, struct step_walk *w, const char *how)
     w->k = (uint8_t)j;
     w->best = -1.0f;
     w->stall = 0.0f;
+    w->passes = 0;
+    w->pass_t = -1.0f;
     step_plan(en, w);
     if (log_ok())
         logf("area4u: em %x area %u -> %u: route step %u reached (%s), on to step %u%s", w->id, w->from, w->to, was,
@@ -500,10 +750,13 @@ static void step_start(uint32_t en, struct step_walk *w, const uint8_t *rec)
 {
     int k = -1, seen = 1;
     if (w->pre && !w->pre_done) {                    /* 4U's own points before the route first (AR4W pre-points) */
-        w->k = (uint8_t)(w->n + w->pre - 1);
+        w->pre_i = 0;
+        w->k = w->pre_list[0];
         w->started = 1;
         w->best = -1.0f;
         w->stall = 0.0f;
+        w->passes = 0;
+        w->pass_t = -1.0f;
         step_plan(en, w);
         if (log_ok())
             logf("area4u: em %x area %u -> %u walks %u own point(s) of 4U before its route", w->id, w->from, w->to,
@@ -531,6 +784,8 @@ static void step_start(uint32_t en, struct step_walk *w, const uint8_t *rec)
     w->started = 1;
     w->best = -1.0f;
     w->stall = 0.0f;
+    w->passes = 0;
+    w->pass_t = -1.0f;
     if (w->k > w->e) step_plan(en, w);
     else straight_set(en, w);                        /* the exit leg on GU's own plan: straight or not (STRAIGHT_LEGS) */
     if (log_ok())
@@ -584,6 +839,16 @@ int area4u_follow_c(uint32_t *regs)
     if (w->out || d <= FIELD(float, st, 12) * FIELD(float, st, 12)) {
         if (w->k == w->e) return exit_reached(en, w, regs, "4U's radius on the ground plane");
         step_next(en, w, "4U's radius");
+    } else if (w->passes4u) {                        /* PASSES_4U: 4U's 10 passes, no progress reset */
+        if (passes_tick(en, w, rec, d)) {
+            if (log_ok())
+                logf("area4u: em %x area %u -> %u: step %u not reached after 4U's %u passes at %d %d %d (%d from "
+                     "it, speed x10 %d)", w->id, w->from, w->to, w->k, PASSES_4U, (int32_t)FIELD(float, rec, REC_POS_X),
+                     (int32_t)FIELD(float, rec, REC_POS_X + 4), (int32_t)FIELD(float, rec, REC_POS_X + 8),
+                     (int32_t)vsqrt4u(d), (int32_t)(w->vmax * 10.0f));    /* logf has no %f (util.c) */
+            if (w->k == w->e) return exit_reached(en, w, regs, "given up as 4U after its 10 passes");
+            step_next(en, w, "given up as 4U after its 10 passes");
+        }
     } else {
         b = w->best;
         g = b - d - STEP_GAIN * STEP_GAIN;           /* sqrt(b) - sqrt(d) >= G, as stage_walk_watch */
@@ -968,6 +1233,14 @@ uint32_t area4u_where(uint32_t en)
     return where_now(en);
 }
 
+/* 4U's start-step ray (0x92ef9c, step_sees above) for route4u.c: st = {f32 x, y, z, radius, u8 start flag, ...};
+ * 1 = en sees it, 0 = not, -1 = no record or collision manager (cannot test) */
+int area4u_sees(uint32_t en, const uint8_t *st)
+{
+    const uint8_t *rec = FIELD(const uint8_t *, en, EN_RECORD);
+    return rec ? step_sees(en, rec, st) : -1;
+}
+
 static void put3(uint32_t out, const uint8_t *src)
 {
     FIELD(float, out, 0) = FIELD(float, src, 0);
@@ -1051,6 +1324,23 @@ int area4u_direct_c(uint32_t *regs)
     if (area > 15 || area == dest) return 0;
     m = move_of(en, 0);
     if (m && m->passing && m->dest == dest && m->reason == r) return 0;     /* a move passing this area */
+    /* Nachtrag 5: a weakened move whose 4U start selector names its destination area itself (section AR4R,
+     * tools/leave4u.py dests: Great Jaggi on the Steppe goes to 4, not to his sleep area 9) goes there: the
+     * destination +0x73f6, the setup's copy +0x73f9 (written at 0x8f14c, before this point) and r5 (read at 0x8f144)
+     * take it, so the hop toward it (0xb31a0) and the transfer's "goes on" test follow it. Not for a passing move
+     * (above): 4U runs no start selector there. The record comes from data alone: every machine picks the same. */
+    {
+        const uint8_t *z = by_start("AR4R", en, area, 16);
+        uint32_t nd = z ? FIELD(uint16_t, z, 6) : 0;
+        if (nd && nd <= 15 && nd != dest && nd != area) {
+            if (log_ok())
+                logf("area4u: em %x (reason %u) from area %u goes to area %u, not %u (4U's destination, AR4R)",
+                     FIELD(uint16_t, en, EN_ID), r, area, nd, dest);
+            FIELD(uint8_t, en, EN_DEST) = (uint8_t)nd;
+            FIELD(uint8_t, en, EN_KEEP) = (uint8_t)nd;
+            regs[R5] = dest = nd;
+        }
+    }
     if (!by_start("AR4D", en, area, 16)) return 0;
     if (log_ok())
         logf("area4u: em %x (reason %u) goes from area %u straight to area %u (4U op 03 kind 6)",
@@ -1166,5 +1456,61 @@ int area4u_leap_yaw_c(uint32_t *regs)
         !(rec = FIELD(const uint8_t *, en, EN_RECORD)))
         return 0;
     FIELD(uint32_t, rec, REC_YAW) = FIELD(uint16_t, e, AR_YAW);
+    return 0;
+}
+
+/* 4U's own points by number (Nachtrag 6, 2026-12-16; tools/leave4u.py own_point_section; C unless marked). 4U's
+ * `01 00 05 08 n` targets the class's own point n of the area it is in (0x689f7c, emd word 18: position, and the
+ * extras' radius); GU's same op (0x862cc -> 0xc6e14 kind 5 sub 8 -> 0xb3d5c(enemy, n, out, area, key 127)) looks n up
+ * in the monster's area_patrol records (0x69e664 (records, map, area, n, key)), which hold GU's points, not 4U's (a
+ * miss: its own position, radius 300, 0xb3e04). A 4U script a port's table carries in GU's language (its arrival
+ * g20 s0, tools/ai4u.py arrival_g20) names such a point as n | 0x80 (GU's records hold no point past 127, S: GU's own
+ * tables name points 0..0x3f); this hook @0xb3dc0 (0xb3d5c's bl 0x69e664: r4 = enemy, r2 = area, [sp] = n) answers
+ * it from the port's section OP4U: u32 n, n x {u16 em_id, u8 where, u8 area, u8 count, 3 pad} + count x {f32 x, y,
+ * z, radius} (8 B + 16 B each), as a record GU's "found" path 0xb3dcc reads (+0x10 xyz, +0x20 radius). Not found:
+ * logged, GU's lookup runs (its miss path). Multiplayer: 0xb3d5c is reached from the AI interpreter's setTarget
+ * (controlling machine only, 0x82538); the target travels as GU's own targets do. */
+#define OWN4U_FLAG    0x80u
+#define OP_ENTRY      8
+#define OP_POINT      16
+static uint32_t s_pointrec[4][10];                  /* the answered records (+0x10 xyz, +0x20 radius), a small ring */
+static uint32_t s_pointrec_next;
+
+int area4u_point_c(uint32_t *regs)
+{
+    uint32_t en = regs[R4], n = regs[SP0] & 0xffu, area = regs[R2] & 0xffu, size, id, where;
+    if (!en || !(n & OWN4U_FLAG)) return 0;
+    n &= ~OWN4U_FLAG;
+    id = FIELD(uint16_t, en, EN_ID);
+    where = where_now(en);
+    for (int m = 0; m < PORT_DATA_N; m++)
+        for (int nth = 0; ; nth++) {
+            const uint8_t *sec = port_section(m, "OP4U", nth, &size), *e, *end;
+            uint32_t cnt;
+            if (!sec) break;
+            cnt = size >= 4 ? PORT_U32(sec, 0) : 0;
+            e = sec + 4;
+            end = sec + size;
+            for (uint32_t i = 0; i < cnt && e + OP_ENTRY <= end; i++) {
+                const uint8_t *pts = e + OP_ENTRY;
+                if (pts + e[4] * OP_POINT > end) break;
+                if (FIELD(uint16_t, e, 0) == id && e[2] == where && e[3] == area && n < e[4]) {
+                    uint32_t *r = s_pointrec[s_pointrec_next++ % 4];
+                    const uint8_t *p = pts + n * OP_POINT;
+                    r[4] = FIELD(uint32_t, p, 0);
+                    r[5] = FIELD(uint32_t, p, 4);
+                    r[6] = FIELD(uint32_t, p, 8);
+                    r[8] = FIELD(uint32_t, p, 12);
+                    regs[R0] = (uint32_t)(uintptr_t)r;
+                    if (log_ok())
+                        logf("area4u: em %x area %u: 4U's own point %u as the target (OP4U)", id, area, n);
+                    return 1;
+                }
+                e = pts + e[4] * OP_POINT;
+            }
+        }
+    if (log_ok())
+        logf("area4u: em %x area %u: 4U's own point %u is in no OP4U record: GU's lookup (it misses: its own "
+             "position)", id, area, n);
     return 0;
 }

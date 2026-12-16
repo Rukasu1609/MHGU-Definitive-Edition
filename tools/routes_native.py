@@ -126,9 +126,10 @@ def plan(rom, e4, stage, scripts, sleep, eat, gu_em, notes, links=None, routing=
     if routing is not None:
         where, route = routing
     else:
-        where, route = routes.routing(scripts, stage)
+        # its class constants too, and its `07 ELSE` for the areas it only passes (Nachtrag 5, routes4u.routing_scripts)
+        where, route = routes.routing(scripts, stage, 'em%03d' % e4, areas)
         if not route and stage == 17:
-            where, route = routes.routing(scripts, 18)
+            where, route = routes.routing(scripts, 18, 'em%03d' % e4, areas)
     return dict(stage=stage, map=gmap, areas=areas, adj=adj, links=links, hops={a: routes.hops(links, a) for a in areas},
                 dist=e['dist'], route=route, timers=e['timers'], where=where, stay=sorted(e['stay']), sleep=sleep,
                 eat=eat, blocked=blocked, own=sorted(own))

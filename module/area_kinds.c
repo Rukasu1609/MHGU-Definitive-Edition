@@ -85,3 +85,52 @@ int aat_record_c(uint32_t *regs)
     regs[R0] = (uint32_t)(uintptr_t)s_rec[m];
     return 0;
 }
+
+/* A port's own walk-in script (PR 89 Nachtrag 4: 4U's area arrival g20 s0 for walkers). C unless marked.
+ *
+ * GU's arrival is its g20 s0 `88 a0 00 00 a1 00` (every GU table). Op 0xa0 (0x8cdc8) arms the walk-in: state +0x73d3 =
+ * 128 when flag +0x1404 bit 0x100 and the area bit hold, 130 for bit 0x200 in the same area. Op 0xa1 (0x8d0e4) in state
+ * 128 sets the walk target (0xb50f0 of +0xba48 -> +0xb9f0) and asks the record for kind 1 (`bl 0xb4e58(en, 1, 1)` at
+ * 0x8d228, the record byte +0x14 + 1: 0x69c1c8), then runs the answer as a group-1 call (+0x72f8 = &+0xba34 = {20,
+ * script, 0xff, 0xff, 0xff}); state 130 asks kind 17 (0x8d2c0). Kind 1 is also the walker's leave walk (area type 2 has
+ * no other kind), so 4U's arrival body cannot go into kind 1 without changing the leave as well.
+ *
+ * Hook arrival_walkin @0x8D22C (right after that bl: r0 = the kind-1 script, r4 = the enemy; the displaced `mov r1,
+ * #18` / `movw r3, #0x72f8` are replayed): a port whose data file carries section AARV with an entry of its em ID gets
+ * that entry's group-1 script instead, for this walk-in only (the leave keeps kind 1). Every machine runs the AI of a
+ * monster it controls only; the others get the actions in the action message (S, as every kind script).
+ *
+ * AARV: u32 n, n x {u16 em_id, u8 script, u8 pad} = 4 B (tools/ai4u.py arrival_4u builds the script). */
+#define AARV_TAG     "AARV"
+#define AARV_ENTRY   4
+
+static uint8_t s_walkin[PORT_N];      /* 0 = not looked yet, 1 = none, else script + 2 (scripts < 254) */
+
+int arrival_walkin_c(uint32_t *regs)
+{
+    uint32_t en = regs[R4], size;
+    int m;
+    if (!en) return 0;
+    m = port_by_index(FIELD(uint8_t, en, EN_INDEX));
+    if (m < 0) return 0;
+    if (!s_walkin[m]) {
+        s_walkin[m] = 1;
+        for (int nth = 0; s_walkin[m] == 1; nth++) {
+            const uint8_t *sec = port_section(m, AARV_TAG, nth, &size);
+            uint32_t n;
+            if (!sec) break;
+            n = size >= 4 ? PORT_U32(sec, 0) : 0;
+            if (4 + n * AARV_ENTRY > size) continue;
+            for (uint32_t i = 0; i < n; i++)
+                if (FIELD(uint16_t, sec + 4 + i * AARV_ENTRY, 0) == port_monsters[m].em_id && sec[4 + i * AARV_ENTRY + 2] < 254) {
+                    s_walkin[m] = (uint8_t)(sec[4 + i * AARV_ENTRY + 2] + 2);
+                    break;
+                }
+        }
+    }
+    if (s_walkin[m] < 2) return 0;
+    logf("area_kinds: em %x walk-in: g1 s%u (4U arrival) for GU's kind 1 = g1 s%u", port_monsters[m].em_id,
+         s_walkin[m] - 2u, regs[R0] & 0xff);
+    regs[R0] = s_walkin[m] - 2u;
+    return 0;
+}

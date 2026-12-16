@@ -98,7 +98,7 @@ def plan(e4, scripts, sleep, eat, via=()):
     assert set(sleep) | set(eat) <= set(areas), ('sleep / eat area not one of its areas', e4, sleep, eat, areas)
     adj = {a: [b for b, v in enumerate(e['dist'][a]) if v == 1 and b != a and b in areas] for a in areas}
     exits = alias_graph()
-    where, route = routes.routing(scripts, STAGE)
+    where, route = routes.routing(scripts, STAGE, 'em%03d' % e4)   # its class constants too (Nachtrag 5)
     bridged = {v: pass_through(v, areas, adj, exits, route, e['timers']) for v in via}
     links = {a: list(adj[a]) for a in areas}           # 4U's hops as they are (module docstring)
     assert all(set(routes.hops(links, a)) == set(areas) for a in areas), ('areas not connected', e4, links)

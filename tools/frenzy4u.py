@@ -101,6 +101,11 @@ SPECIES = {
     # Brute Tigrex (Tigrex variant 1) on uEm011 0x712728: 10/217 takes no em test, Tigrex's script (C, 2026-12-14:
     # disp4u.py 0x712728 0x1c0 0x1cb=217 -> 0xfd4ff8 for ems 0 / 11 / 12 / 80 / 121)
     0x120: (12, 0xfd4ff8),
+    # Great Jaggi (his own class em093 = 4U uEm015; PR 89 Nachtrag 4): uEm015's 10/x dispatcher 0x71b07c gives the
+    # runner 0x9197c0 the script 0xfd6190 for every em, at 10/217 and 10/225 alike (C, 2026-12-15: disp4u.py 0x71b07c
+    # 0x1c0 0x1cb=217 / 0x1cb=225). Its type-10 op and the 0x303 record's movement data point into 4U's image, so it
+    # is not filled here: his class plays its own converted copy (em093_react.inc T_fd6190, frenzy_class_react)
+    0x5d: (15, 0),
 }
 
 

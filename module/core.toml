@@ -14,6 +14,83 @@ version = "5.1.0"          # 5.1.0: see the "5.1.0 (unreleased)" block below (4U
                            # 4.1.0: frenzied and Apex monsters' virus areas (GU Gore's, infecting), the Wystone
                            #        gate on overcome / weakening counts, the Apex bounce (Mind's Eye, spark), Apex
                            #        actions and orbs, Apex Rajang's boulder;
+                           # 5.1.0 (unreleased), part 34 (2026-12-16, PR 89 update, not played): on a PT4U place
+                           #        an AREA where 4U's word 7 has no route runs GU's patrol (module/patrol4u.c
+                           #        place in_area), not 4U's "no route": a think kept in GU's language asks op
+                           #        0x96 in every area, so on part 27's places it ended with nothing there and the
+                           #        monster stood until it saw a hunter (the user's reports Tigerstripe, White
+                           #        Monoblos, Stygian Zinogre; a static audit found every GU think on a PT4U place);
+                           #        GU's patrol is the stand-in for 4U's own script there (S);
+                           # 5.1.0 (unreleased), part 33 (2026-12-16, PR 89 Nachtrag 15, not played): a leg on
+                           #        GU's straight branch (PLAN_MISS) also stores its point in GU's follower path
+                           #        point +0xb9f0 (module/area4u.c PATH_POINT): with the path ended the follower
+                           #        copies +0xb9f0 into the run target every frame (0x97548..0x97574, C), so
+                           #        Oroshi Kirin swung round route step 1 instead of running to the bush;
+                           # 5.1.0 (unreleased), part 32 (2026-12-16, PR 89 Nachtrag 14, not played): the exit
+                           #        leg's plan (module/area4u.c step_plan_as) aims at the exit step's own point
+                           #        (= the AR4U exit) instead of +0xb9e0 as it stood; its log line shows the
+                           #        target written and GU's exit (Oroshi Kirin kept running to step 1, S);
+                           # 5.1.0 (unreleased), part 31 (2026-12-16, PR 89 Nachtrag 12, not played): a route
+                           #        step's plan that GU's way-point graph cannot reach (FN_PLAN 0xb4b10 writes
+                           #        no target then) takes GU's own straight branch (module/area4u.c PLAN_MISS):
+                           #        Oroshi Kirin circled at route step 1 of the Everwood 3 -> 2 / 2 -> 3 instead
+                           #        of running on to the bush;
+                           # 5.1.0 (unreleased), part 30 (2026-12-16, PR 89 Nachtrag 11, not played): RT4U's
+                           #        lookup (module/route4u.c place) steps over a record by its step count (it
+                           #        took the head byte, so no part-29 walk was ever found); RT4U walks for Pink
+                           #        Rathian / Azure Rathalos g1 s14, Ash Kecha Wacha g1 s70, Great Jaggi g1 s14
+                           #        / s41 (tools/route4u.py WALKS; a `06` naming no route of 4U's emd = 4U's
+                           #        go-on, noted);
+                           # 5.1.0 (unreleased), part 29 (2026-12-16, PR 89 Nachtrag 10, not played): hooks
+                           #        route4u_op @0x83788 / route4u_end @0x85c0c (module/route4u.c, MID_EXIT
+                           #        0x855b8): 4U's route walk inside an area, op `06 a b` (0x9411a8; steps count
+                           #        down, 10 passes or the step's radius, 0x954058; each step's group-2 script),
+                           #        for section RT4U only (tools/route4u.py: Apex Deviljho's arrival, Monoblos'
+                           #        weakened sleep walk); area4u_sees (4U's start ray); ai4u.patrol_4u keep_routes;
+                           #        tools/leave4u.py OWN_POINTS_FOR without Shrouded Nerscylla (her Dunes case names
+                           #        no own point, C);
+                           # 5.1.0 (unreleased), part 28 (2026-12-16, PR 89 Nachtrag 9, not played): hook
+                           #        frenzy_think @0x82a9c (module/frenzy.c, MID_EXIT 0x8294c): 4U's think choice
+                           #        of its frenzy groups 16 / 21 (0x94b848 / 0x94ca24 in full: pending, the
+                           #        class's able test, in combat, a hunter in the area) where GU cut them, that
+                           #        think running a one-action script of the start / Apex action; frenzy_pick no
+                           #        longer swaps picks (before: an attack pick / any pick in combat, G); monsters
+                           #        with a frenzy / Apex state only (our quests). frenzy_pose; the
+                           #        em057_01_sndvar site is shared with Great Jaggi (em093_sndvar: his 4U sound
+                           #        conditions 104 / 96)
+                           # 5.1.0 (unreleased), part 27 (2026-12-16, PR 89 Nachtrag 8, not played): hooks
+                           #        patrol4u_pick / _lookup / _dist / _arrived / _kind (module/patrol4u.c,
+                           #        section PT4U from tools/patrol4u.py): on a place of that section op 0x96 /
+                           #        0x97 walk 4U's patrol of emd word 7 (4U's points, 800 arrival, no dy test /
+                           #        quest flag, the arrive script once then the next step) or 4U's "no route";
+                           #        every other monster, map and call runs GU's code unchanged
+                           # 5.1.0 (unreleased), part 26 (2026-12-16, PR 89 Nachtrag 7, not played): hooks
+                           #        gj_pk_* (12, module/build.py HOOKS; code monsters/great_jaggi/module/
+                           #        em093_pack.c): Great Jaggi's ID 0x5d is the leader of GU's pack kind 3 (= 4U's
+                           #        Jaggi kind 6) and 4U's tired step 5 is back; every hook acts only on his ID
+                           #        (one, only in his quests), GU quests without him unchanged
+                           # 5.1.0 (unreleased), part 25 (2026-12-16, PR 89 Nachtrag 6, not played): hook
+                           #        area4u_point @0xb3dc0 (module/area4u.c): a port's 4U own point n (`01 00 05 08
+                           #        n | 0x80` in its 4U arrival scripts) from its section OP4U (4U's emd word 18, or
+                           #        the Everwood's fixed stage-13 table), else GU's lookup with a log line; section
+                           #        AR4V: own points before a route that 4U picks by a condition (class condition,
+                           #        low HP, floor, distance to an own point, facing), evaluated when the move is set
+                           #        up on the controlling machine (the step list travels as the walk target does)
+                           # 5.1.0 (unreleased), part 24 (2026-12-16, PR 89 Nachtrag 5, not played): the pass timer
+                           #        of a 4U route step (module/area4u.c passes_tick) takes a smoothed speed (EMA
+                           #        0.125 per frame) capped at 60 units / frame (PASS_VCAP, PASS_EMA: G), so one
+                           #        jump of the position (log "speed x10 76369") no longer ends the step at once;
+                           #        a weakened move goes to the area 4U's start selector names (section AR4R,
+                           #        area4u_direct_c; tools/leave4u.py dests), e.g. Great Jaggi on the Steppe to 4
+                           # 5.1.0 (unreleased), part 23 (2026-12-15, PR 89 Nachtrag 4, not played): a port's own
+                           #        walk-in script (module/area_kinds.c arrival_walkin @0x8d22c, section AARV: 4U's
+                           #        arrival for walkers, GU's kind 1 stays the leave walk); op 0x8c the 4U way for
+                           #        the ports that ask (module/emc4u.c emc4u_op8c @0x8525c, section OP8C); Great
+                           #        Jaggi's 4U frenzy start and overcome (module/frenzy.c START_ROW(0x5d, em015));
+                           # 5.1.0 (unreleased), part 22 (2026-12-15, not played): 4U's give-up of a route step
+                           #        after 10 passes of its step script, whatever the progress (module/area4u.c
+                           #        PASSES_4U, the AR4W walk flag of tools/leave4u.py; set for Oroshi Kirin on the
+                           #        Everwood only: his bush in area 3 is out of his body's reach);
                            # 5.1.0 (unreleased), part 21 (2026-12-15): the data pool (1.5 MiB) from GU's heap at
                            #        the first load instead of the module's bss (module/port.c pool()): the
                            #        module's image ended past MHGU Recomp's code region (exit 23);

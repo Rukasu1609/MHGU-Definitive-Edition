@@ -42,6 +42,7 @@ ARM = {'uEm001': {(3, 9)}, 'uEm007': {(3, 13)}, 'uEm009': {(3, 13)}, 'uEm011': {
        'uEm031': {(3, 8)}}
 EM_CLASS = {'em001': 'uEm001', 'em002': 'uEm001', 'em003': 'uEm001', 'em004': 'uEm001', 'em007': 'uEm007',
             'em008': 'uEm007', 'em009': 'uEm009', 'em010': 'uEm009', 'em011': 'uEm011', 'em121': 'uEm011',
+            'em012': 'uEm011',   # Brute Tigrex (Nachtrag 5): class uEm011, C (factory cases; study-brute-tigrex.md)
             'em017': 'uEm017', 'em018': 'uEm017', 'em019': 'uEm019', 'em112': 'uEm019', 'em025': 'uEm025',
             'em094': 'uEm025', 'em036': 'uEm036', 'em037': 'uEm036', 'em088': 'uEm088', 'em122': 'uEm088',
             'em031': 'uEm031', 'em082': 'uEm031'}

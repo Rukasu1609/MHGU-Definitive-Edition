@@ -862,6 +862,30 @@ Notes: monsters/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missing-a
   more case of the Gypceros kind: Seregios / Apex Seregios on the Dunes, 5 -> 4, walked toward an own point at y 20000
   (4U flies there with 3/9). Also: a point at y 15000 or more is never a walk target (leave4u SKY_Y), and a
   condition can be decided by the data when its target is such a point (op 0x73 = |target y - own y| <= 100 * case).
+- **4U's patrol is emd word 7, not word 19** (PR 89 Nachtrag 8). 4U's `4e 00 4e 02 36 r 00 4e ff 4d 00` walks route r
+  of word 7 (stage -> area -> routes of 3-B steps {own point, far script, arrive script}); word 19 belongs to op 0x06's
+  route walks. GU's op 0x96 / 0x97 is the same engine with GU's records: the core gives it 4U's routes for every
+  place `tools/leave4u.py places()` names (section PT4U, module/patrol4u.c). `python tools/patrol4u.py NAME` prints a
+  port's routes and checks that the built table calls 0x96 with every route index 4U's table uses there and that no
+  live script keeps 4U's 0x36 / 0x4d (GU no-ops: Brute's g1 s35 did). A far / arrive script must be the same script
+  at the same index in the built table (or an action-number shift / GU-weights case listed in the tool).
+- **A think in GU's language must never end with nothing** (PR 89 update, the user's three "stands still at the
+  start" reports). 4U's own tables ask `36` only in areas where word 7 has a route and run another script elsewhere
+  (Stygian's g1 s61 random walk, Tigerstripe's g1 s150 idle round); GU's head / patrol asks op 0x96 in every area.
+  With 4U's "no route" there the monster stood until it saw a hunter. The core now runs GU's patrol in an area
+  without any 4U route (core part 34); where the monster's think is ported, port 4U's own script (Tigerstripe g0 s1,
+  White Monoblos g0 s1, Stygian g0 s2). Check a new port: every op 0x96 its built think reaches on a place must have a
+  4U route in that area, or the area must have none (then GU's patrol runs).
+- **4U's route walk inside an area is op `06 a b`** (PR 89 Nachtrag 10). GU runs op 0x06 as a no-op; 4U walks route
+  a of emd word 19 (head 250 / 252 / 254 = inside the area) step by step down to step 0, each step running its
+  group-2 script, 10 passes or the step's radius per step (0x9411a8 / 0x954058), then goes on after the `06`. The
+  core does it for the walks `tools/route4u.py` WALKS lists (section RT4U, module/route4u.c); a new walk needs the
+  entry, its 4U stage, its GU stage number and the caller script there, and the step scripts must be 4U's at the same
+  group-2 index. `python tools/route4u.py NAME` prints them. An `06` whose route head is an area is an area move
+  (tools/leave4u.py), not this. A weakened walk to a sleep spot is often such a walk (Monoblos' area 5).
+- **GU's area kinds run as group 2 script 0** (a `14 n ff` the engine writes at enemy+0xba34, 0x935a0): GU's group-2
+  end path (0x85c0c -> 0x8d418) is its area-move driver, and its group-2 event restores read +0x7340 / 41 / 44, the
+  twins of 4U's W+0xb50 / b51 / b54 (the caller of a `06`).
 
 ## Lessons from Black Diablos and Blue Yian Kut-Ku (two subspecies on GU's own classes)
 - **Find every 4U species test first, then its GU twin.** `tools/xref.py 4u em N` (and the parent's number) lists the

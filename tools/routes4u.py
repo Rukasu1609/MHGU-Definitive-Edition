@@ -154,26 +154,82 @@ def emc_of(em):
     return [d for p, t, d in ents if t == T_EMC][0]
 
 
-def routing(em, stage):
+def class_const(em, own_em=True):
+    """the switches whose case is a constant of 4U class em (C): tools/leave4u.py CLASS_CONST (the Rath class's
+    `6f 09` / `6f 0d`), and with own_em op 0x46 = the em number (W+0x1c0, emc.em_only's reduction)"""
+    import leave4u
+    out = dict(leave4u.CLASS_CONST.get(em, {}))
+    if own_em: out['46'] = int(em[2:])
+    return out
+
+
+def resolve(items, const=None):
+    """the tree with the blocks whose case the routing knows reduced to that body (Nachtrag 5, 2026-12-16; C, the
+    4U interpreter takes one body as 4U's emulated runs do, scratch dest4u.py): a switch named in const (class_const)
+    -> its CASE, else its ELSE; op 0x35 IF (4U 0x9517ec: the HP ratio at or below the weakened threshold) -> its ELSE,
+    the normal moves' body (the IF body belongs to the weakened move, whose destination is map_info's sleep area and
+    takes no area_select row: module doc, GU's side). Before, _dests split every such block evenly between its bodies
+    and _by_back did not look into them, so the came-from switch `22` under a `35` was flattened and a class constant
+    read both tables (Rath class `6f 09`: Rathian's and Rathalos' halves)"""
+    const = const or {}
+    out = []
+    for it in items:
+        if it[0] != 'BLOCK':
+            out.append(it)
+            continue
+        op, cond, cs = it[1], it[2], it[3]
+        switch = any(lab.startswith('CASE') for lab, _ in cs)
+        key = '%02x%s' % (op, (':' + cond.hex()) if cond else '')
+        if switch and key in const:
+            body = next((s for lab, s in cs if lab == 'CASE %d' % const[key]), None)
+            out += resolve(body if body is not None else next((s for lab, s in cs if lab == 'ELSE'), []), const)
+        elif op == 0x35 and not switch:
+            out += resolve(next((s for lab, s in cs if lab == 'ELSE'), []), const)
+        else:
+            out.append(['BLOCK', op, cond, [(lab, resolve(s, const)) for lab, s in cs]])
+    return out
+
+
+def routing(em, stage, areas_of=None):
     """(where, {area: {back area (0xff = none, None = any other): [(weight, destination)]}}) of the stage's routing
-    script: the one with the most areas, the normal mode (`40 ELSE`) first, the weakened (`40 CASE`) last"""
+    script: the one with the most areas, the normal mode (`40 ELSE`) first, the weakened (`40 CASE`) last; the class
+    constants and em number of em applied (resolve); areas_of: routing_scripts"""
+    return routing_scripts(emc.parse(emc_of(em))[1], stage, class_const(em), areas_of)
+
+
+def routing_scripts(scripts, stage, const=None, areas_of=None):
+    """routing() over scripts (groups of EMC script bytes) with the switches of const resolved (resolve; op 0x35
+    always): the one reader every port's routing goes through (routes_seltas, routes_em007_01, routes_em070_01,
+    routes_em068_01 call it). areas_of (Nachtrag 5): the monster's areas on the stage; each of them without a `07 CASE`
+    of its own takes the script's `07 ELSE` body, as 4U's switch does (C: Red Khezu em037 stage 2 g0 s10 `07 ELSE`
+    `03 01 03` for his pass-through areas 1 / 6; Purple Gypceros em010 stage 2 area 4 -> 3, stage 3 area 3 -> 5).
+    Without areas_of no ELSE is used (the readers that write only 4U's own cases)"""
     best = None
-    for gi, g in enumerate(emc.parse(emc_of(em))[1]):
+    for gi, g in enumerate(scripts):
         for si, s in enumerate(g):
-            for path, sub in _stage_blocks(tree(tokens(s)), stage, []):
-                areas = {}
+            for path, sub in _stage_blocks(resolve(tree(tokens(s)), const), stage, []):
+                areas, other, cased = {}, None, set()
                 for it in sub:
                     if it[0] == 'BLOCK' and it[1] == 0x07:
                         for lab, items in it[3]:
                             if lab.startswith('CASE'):
+                                cased.add(int(lab.split()[1]))      # a case of its own, even one without a move
                                 r = _by_back(items)
                                 if any(r.values()): areas[int(lab.split()[1])] = r
+                            elif lab == 'ELSE':
+                                r = _by_back(items)
+                                if any(r.values()): other = r
                 if not areas: continue
                 score = (any(o == 0x40 and l == 'ELSE' for o, l in path),
                          not any(o == 0x40 and l != 'ELSE' for o, l in path), len(areas))
                 if best is None or score > best[0]:
-                    best = (score, 'g%d s%d' % (gi, si), areas)
-    return (best[1], best[2]) if best else (None, {})
+                    best = (score, 'g%d s%d' % (gi, si), areas, other, cased)
+    if not best: return (None, {})
+    route = dict(best[2])
+    if areas_of is not None and best[3]:
+        for a in areas_of:
+            if a not in best[4]: route[a] = {k: list(v) for k, v in best[3].items()}
+    return (best[1], route)
 
 
 def _stage_list(d, word):
@@ -220,17 +276,35 @@ def emd_stage(em, stage):
 
 def emd_points(em, stage):
     """{area: [(x, y, z, radius)]} of the 4U data class `em` on `stage`: emd word 18 (layout above), the list index =
-    4U's point number n; {} where the emd has none"""
+    4U's point number n (0x689f7c reads the position by list index alone, C); radius = the extra whose own index is n
+    (some lists number their extras otherwise: Black Gravios' stage 3 area 5, the Seltas Queen's stage 17 area 10), else
+    RADIUS_NONE; {} where the emd has none"""
     d = emdata4u.load_4u(em)['emd']
     out, p = {}, _stage_list(d, 18).get(stage)
     while p and d[p] != 0xff:
         a, n, pad, pts, n2, ext = struct.unpack_from('<BBHIII', d, p)
         assert pad == 0 and n == n2, (em, stage, a, 'emd word 18 entry')
-        out[a] = []
-        for i in range(n):
-            own, r = struct.unpack_from('<If', d, ext + 8 * i)
-            assert own == i, (em, stage, a, i, 'extras index')
-            out[a].append(struct.unpack_from('<3f', d, pts + 12 * i) + (r,))
+        rad = dict(struct.unpack_from('<If', d, ext + 8 * i) for i in range(n))
+        out[a] = [struct.unpack_from('<3f', d, pts + 12 * i) + (rad.get(i, RADIUS_NONE),) for i in range(n)]
+        p += 16
+    return out
+
+
+RADIUS_NONE = 300.0       # GU's own miss radius (0xb3e08), for a point without an extra of its number (G)
+
+
+def emd_points_4u(em, stage, upto):
+    """emd_points with each area's list read on to `upto` points the way 4U's 0x689f7c reads it (C: the list address
+    + 12 n, no test against the list's count n): a number past the list gives the bytes after it (its extras) as the
+    position, radius RADIUS_NONE. Some 4U scripts name such a number (Stygian Zinogre, stage 15 area 1: point 13 of
+    11); 4U walks it to those bytes, so ours does too."""
+    d = emdata4u.load_4u(em)['emd']
+    out = emd_points(em, stage)
+    p = _stage_list(d, 18).get(stage)
+    while p and d[p] != 0xff:
+        a, n, _, pts, _, _ = struct.unpack_from('<BBHIII', d, p)
+        out[a] += [struct.unpack_from('<3f', d, pts + 12 * i) + (RADIUS_NONE,) for i in range(n, upto)
+                   if pts + 12 * i + 12 <= len(d)]
         p += 16
     return out
 

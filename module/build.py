@@ -87,7 +87,21 @@ HOOKS = [
                                  # search call (entry): Delex's ID -> a private kind (monsters/delex ems049_pack.c)
     ('dlx_pack_find', 0x492A8),  # pack record of (kind, group), the same callers (entry): the private kind -> the
                                  # port's own record in GU's layout; every other kind untouched
+    # Great Jaggi leads 4U's Jaggi pack (4U kind 6 = GU kind 3; monsters/great_jaggi/module/em093_pack.c): each hook
+    # acts only on his ID 0x5d (gj_pk_free: only in his quests)
+    ('gj_pk_kind', 0x62E24),     # kind of an ID (entry): 0x5d -> 3
+    ('gj_pk_rec', 0x6347C), ('gj_pk_member', 0x63AFC), ('gj_pk_spawn', 0x63D84), ('gj_pk_frame', 0x61A10),
+                                 # the inline copies of that kind switch: 0x5d read as a Jaggi ID for the switch only
+    ('gj_pk_leader', 0x64CDC),   # leader search 0x64c78: 0x5d = the kind-3 leader
+    ('gj_pk_create', 0x60FF8),   # create 0x60e20: led by him
+    ('gj_pk_large', 0x655FC),    # 0x65548 foreign-large-monster test: he is the pack's own leader
+    ('gj_pk_rank_a', 0x64314), ('gj_pk_rank_b', 0x64680),   # rank loops of 0x64248: leader rank 0
+    ('gj_pk_step5', 0x61FD8),    # frame 0x618c8 step store: 4U's step 5 (tired leader, radius 500)
+    ('gj_pk_free', 0x61BFC),     # frame leaderless loop: no GU target test in his quests (4U has none)
     ('aat_record', 0x70C8C),   # enemy init after that call: a port's own area-move record (AATO, area_kinds.c)
+    ('arrival_walkin', 0x8D22C),  # op 0xa1's walk-in after its kind-1 request: a port's own walk-in script (AARV,
+                                  # area_kinds.c: 4U's arrival g20 s0 for walkers, PR 89 Nachtrag 4)
+    ('emc4u_op8c', 0x8525C),   # EMC dispatcher's op 0x8c case: 4U's spawn-byte test for a port (emc4u.c, MID_EXIT)
     ('file_id', 0x152960),     # (_, fileId) -> resource: serves the monsters' file IDs (port.c, data file FILE)
     ('gear_pwl', 0x272910),    # rPlayerWeaponList load exit: Gogma HBG / SA motion sets (gear.c)
     ('stats_add', 0x3A75FC),   # quest-end tally: index from 0x50b64 (obj+0x114/0x116+index*8, no bound)
@@ -213,6 +227,16 @@ HOOKS = [
     ('spots4u_sleep', 0xB29BC),     # GU's sleep spot search (entry, flags-0x40 point): 4U's own sleep spot of the
                                     # monster's area from its SP4U record (module/spots4u.c)
     ('spots4u_eat', 0xB3088),       # GU's point search (entry): flags 0x80 / variant 0 = the eat spot -> 4U's own (SP4U)
+    # 4U's patrol (emd word 7, PR 89 Nachtrag 8; module/patrol4u.c, tools/patrol4u.py section PT4U)
+    ('patrol4u_pick', 0x8AB14),     # op 0x96 before its lookups: 4U's route armed, or 4U's "no route" (MID_EXIT)
+    ('patrol4u_lookup', 0x69E6F0),  # the area_patrol lookup (entry), from op 0x96 only (lr): our route object
+    ('patrol4u_dist', 0x8C494),     # op 0x97 before its distance compare: 4U's 800
+    ('patrol4u_arrived', 0x8C4EC),  # op 0x97 past the 2D test: GU's arrival without dy / quest flag (MID_EXIT)
+    ('patrol4u_kind', 0xB4E58),     # the kind's script (entry): our far / arrive kinds from the step
+    # 4U's route walk inside an area, op `06 a b` (PR 89 Nachtrag 10; module/route4u.c, tools/route4u.py section RT4U)
+    ('route4u_op', 0x83788),        # the EMC dispatcher, every op (r3 = the op): an RT4U `06` -> its step script
+                                    # (MID_EXIT)
+    ('route4u_end', 0x85C0C),       # op 0xff of a group-2 script, before GU's 0x8d418: 4U's pass check (MID_EXIT)
     ('spots4u_exit', 0x8F7F4),      # the type-2 walker at the exit edge, before its walk-out: on a 4U exit it changes
                                     # area at once as 4U does at route step 0 (MID_EXIT, module/spots4u.c)
     ('area4u_arrive', 0x8F7C0),     # type 2 after the transfer: on a 4U entry no walk-in, it stands at 4U's point
@@ -220,6 +244,8 @@ HOOKS = [
     ('area4u_dig_far', 0x906C4),    # type 4 at the dig: on a 4U exit no burrowed walk-out (MID_EXIT, area4u.c)
     ('area4u_dig9', 0x91D58),       # type 9 after the dive: on a 4U entry GU's "no entry record" branch (MID_EXIT)
     ('area4u_dig_aim', 0x8FBF4),    # type 3 at the dig: aims along 4U's route (area4u.c)
+    ('area4u_point', 0xB3DC0),      # 0xb3d5c's walk-point lookup (bl 0x69e664, r4 = enemy, [sp] = point n): a
+                                    # port's 4U own point n | 0x80 from its OP4U section (Nachtrag 6, MID_EXIT, area4u.c)
     ('area4u_leap_yaw', 0x95FB0),   # types 5 / 6 before the landing: 4U's arrival facing (area4u.c)
     ('area4u_kind7', 0x95ADC),      # the take-off 0x95abc after its kind-7 script lookup (r0 = script, r4 = enemy):
                                     # a 4U flight up runs the class's own script (AR4K, area4u.c "4U's flight up")
@@ -271,7 +297,8 @@ HOOKS = [
     ('em057_01_atk', 0x7DC2C),     # GU attackEx: Stygian's attack indices in the GU handlers it keeps (em057_01_fix.c)
     ('em057_01_start', 0xEEFED0),  # uEm057_00 slot 129 action start: 4U's start work for variant 1 (em057_01_start.c)
     ('em057_01_glow', 0xEF3214),   # uEm057_00 slot 132 material charge glow (GU only): skipped for variant 1 (_fix.c)
-    ('em057_01_sndvar', 0xB1D1C),  # uFestaEnemy slot 282 sound-call condition getter: 4U's vars 30 / 100 (_fix.c)
+    ('em057_01_sndvar', 0xB1D1C),  # uFestaEnemy slot 282 sound-call condition getter: 4U's vars 30 / 100 (_fix.c);
+                                    # shared: Great Jaggi's 4U vars 104 / 96 first (monsters/great_jaggi em093_sndvar)
     ('em057_01_efx', 0xF060C4),    # uEm057_00 slot 116 effect gateway: 4U Stygian's records for variant 1 (_efx.c)
     ('em057_01_pstance', 0xEF4484),  # mid hooks (return 0) at GU's pillar frame loops, whose posts GU removed: the 4U
     ('em057_01_pwalk1', 0xEF6450),   # posts for variant 1: charge stance 1/6.. (ef4280 step 1), charge walk 2/40 steps
@@ -523,6 +550,8 @@ HOOKS = [
     ('frenzy_frame', 0xADB3C),     # uEnemy update entry: timers, arming, the overcome request, the material animations
     ('frenzy_act', 0xA5CB0),       # 0xa5c40 before its slot-125 call: the frenzy start / overcome actions (MID_EXIT)
     ('frenzy_pick', 0x85A10),      # the AI selector's setAction of an EMC pick: a pending frenzy starts (+ nextact.c)
+    ('frenzy_think', 0x82A9C),     # the think-group choice past group 9, where 4U asks for its groups 16 / 21: their
+                                   # one-action script (frenzy.c, MID_EXIT)
     ('frenzy_dev_wait', 0x841A0),  # the selector's op 0x2f after its think-wait store: an Apex Deviant's shorter wait
     ('frenzy_dev_idle', 0x846D4),  # the selector's `00 00 ff` idle pick before 0x76008: marked for an Apex Deviant
     ('frenzy_dev_tired', 0xBCFC0), # the tired gauge's gain: an Apex Deviant's slowed by level, none at EX
@@ -631,6 +660,7 @@ REPLACE_HOOKS = {'name_index', 'item_box_sort', 'item_box_total', 'equip_box_emp
 # 0x20 bytes of the GU functions they hook against v1.4 (Key Quest Markers: 0x3b2174, 0xa4faf0; issue #10), so a hook
 # of ours on a function a plugin also hooks sits past those bytes.
 MID_EXIT = {
+    'frenzy_think': 0x8294C,     # the think choice's common tail (as its group-19 path, 0x82b00): our group set (frenzy.c)
     'ot_air': 0x1206238,         # the Furlask action's epilogue: past GU's id cases (wystone_ot.c)
     'ot_icon': 0x63BA7C,         # the icon's draw from its record, r1 = the id
     'ot_icon_own': 0x63BAD8,     # the icon's epilogue: past GU's cross show / hide (wystone_ot.c)
@@ -655,6 +685,11 @@ MID_EXIT = {
     'area4u_arrive': 0x8F71C,    # GU's own phase-2 finish of type 2 (0x95ca0, same frame)
     'area4u_dig_far': 0x90854,   # type 4's "no variant-2 record" path: phase 64, b 0x96208
     'area4u_dig9': 0x91E80,      # type 9's "no entry record" branch: phase 64 -> 0x96208
+    'area4u_point': 0xB3DCC,     # 0xb3d5c's "found" path: r0 = the point record (+0x10 xyz, +0x20 radius)
+    'patrol4u_pick': 0x8B290,    # op 0x96's epilogue: 4U's "no route" (+0x73d8 = 0, patrol4u.c)
+    'patrol4u_arrived': 0x8C898,  # op 0x97's arrival: phase 2, the act kind (no dy test, no quest flag: 4U's)
+    'route4u_op': 0x855B8,       # the loop's "next op" without the advance: it reads the step script (route4u.c)
+    'route4u_end': 0x855B8,      # the same: the next step script, the same one again or the caller (route4u.c)
     'flyin4u_plane': 0xA4FE0,    # blt 0xa50a0 on the trampoline's cmp r0, #0: -1 = not crossed (to the end), +1 =
                                  # crossed (on to GU's mapping and transfer 0xa4fe4, flyin4u.c)
     # seltas_shots.c: past GU's variant test (`cmp r0, #0; bne` skip) to its post, for the Desert Seltas / Queen
@@ -683,6 +718,7 @@ MID_EXIT = {
     'frenzy_act': 0xA5CC0,       # frenzy.c: past the slot-125 call, our action ran instead
     'frenzy_aura': 0xA440C,      # frenzy.c: 0xa4274's pop, GU's rage / tired posts skipped while frenzied
     'frenzy_op91': 0x855A0,      # frenzy.c: the dispatcher's advance (r0 = 0: the Apex block's body runs)
+    'emc4u_op8c': 0x855A0,       # emc4u.c: the same advance (r0 = 0: the op-0x8c block's body runs, 4U's way)
     # wystone.c
     'wystone_whet_jump': 0x2D674C, # the frame-96 -> 238 jump
     'wystone_whet_use': 0x2D68B8,  # past the item use, sharpness and Protective Polish
@@ -1695,7 +1731,7 @@ def main():
                                             'shellswap.c', 'nextact.c', 'frenzy.c', 'wystone.c',
                                             'wystone_ui.c', 'wystone_ot.c', 'se4u.c', 'itembox.c', 'equipbox.c',
                                             'apex_tab.c', 'title.c', 'area4u.c', 'area_kinds.c', 'flyin4u.c',
-                                            'spots4u.c', 'small_port.c')]
+                                            'spots4u.c', 'small_port.c', 'emc4u.c', 'patrol4u.c', 'route4u.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]

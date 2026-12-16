@@ -2007,6 +2007,8 @@ quests = [1074, 11154]                  # 4U m01010 "Advanced: A Hero's Icy Test
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 quest_maps = [[1074, "everwood_kirin"], [11154, "everwood_kirin"]]   # 4U m01010's chain of Everwood pieces
                                         # (maps/everwood_kirin: 7 / 2 / 4 / 5), the hub copy on the same chain
+ai_stage_maps = ["everwood_kirin"]     # his 4U stage-13 case (GU's 250: his own g0 s1, the calm walk g1 s71, 0.7.2) on
+                                        # the alias (module/stage_alias.c port_ai_stage; tools/ai_em011_01.py)
 items = [3191, 3194]                    # appended after Dah'ren Mohran's: Kirin Ice Peak, Kirin Frostlash (4U 1455 /
                                         # 1456), Kirin Frost Tail (4U 633: a reward of m01010, C); 3153 Kirin Icehorn
                                         # (4U 632, 0.4.0, the user's decision 2026-12-14; 3153 free in every

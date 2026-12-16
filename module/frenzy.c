@@ -16,8 +16,10 @@
  *    machine that controls the monster (EN_CONTROLLED), the material animations on every machine.
  *  - frenzy_pick 0x85a10 (the AI selector's setAction of an EMC pick, controller only: module/nextact.c): a pending
  *    frenzy swaps the pick for the start action; an Apex pick of a number its GU class has no case for becomes its
- *    base twin first (monsters/apex/module/apex_acts.c). An attack pick (category 7) stands for 4U's in-combat
- *    (W+0x34c) and hunter range (0x91f8bc) tests (G); a pending Apex takes any pick in combat (REC_ALERT, header: Apex).
+ *    base twin first (monsters/apex/module/apex_acts.c). Since Nachtrag 9 the frenzy start and the Apex action come
+ *    from frenzy_think 0x82a9c (GU's think choice where 4U asks for its groups 16 / 21, 4U's tests 0x94b848 / 0x94ca24
+ *    in full, a one-action script); before, frenzy_pick swapped an attack pick (category 7, G for those tests) and,
+ *    for a pending Apex, any pick in combat.
  *  - frenzy_act 0xa5cb0 (0xa5c40 before its slot-125 call, every machine): our two actions, which no GU class has:
  *    the start (1, ACT_START) plays the species' 4U start motions, the overcome (10, ACT_OVERCOME) runs the 4U topple
  *    script through GU's reaction runner 0xa134c (S: pair of 4U 0x9197c0, same script words; records with float blend
@@ -118,8 +120,9 @@
  *    uniform, S). Countdown (0x93c9bc, every frame): until the first Apex an HP rule ends it (10..13 < 90 %, 14..17 <
  *    75 %, 18 / 19 < 50 %, 22 < 75 %), and it runs while not Apex and W+0x548 <= 0. At 0 the AI's next pick in combat
  *    (REC_ALERT 1) starts the Apex action: 4U asks 0x94ca24 (not Apex, countdown 0, able to act, in combat W+0x34c ==
- *    1, a hunter in range -> kind 21) at every think-list choice (0x945e60), not only before an attack; the hunter
- *    range test has no GU pair found (frenzy_pick).
+ *    1, a hunter in range -> kind 21) at every think-list choice (0x945e60), not only before an attack; all of it
+ *    in frenzy_think since Nachtrag 9 (the hunter test = GU's own inline translation of 0x91f8bc), which runs the
+ *    Apex action as that think's script.
  *  - perception: GU's 0x7f0cc skips looking, listening and hit events while statusBit(0xfd), which holds the Apex bit;
  *    4U's mask is 0xdd (0x91f9f0), so module/build.py's WORD_PATCHES gives GU 4U's.
  *  - the Apex action (ACT_APEX, s_apex_start): a first Apex runs the class's fake sleep, rise and roar with the Apex
@@ -691,6 +694,18 @@ static const struct start_step s_em107_first[] = {
 static const struct start_step s_em107_later[] = {
     { .mot = 0x2, .blend = 8, .roar = AB, .pose = 4, .on = 1, .frame = 72, .frame_efx = { 1016, 1026 } }, { 0 } };
 
+/* Great Jaggi (uEm015, the port's own class em093; PR 89 Nachtrag 4): first 1/42 (0x71ad08: flags A + B, motion 20 b6,
+ * at its end the 300 f with cond-0 2 and pose 2) -> 1/43 (0x71ae00: 0x309 b4, MEF 1016 + 1019 and the sting at its
+ * start) -> 1/44 = 0x71917c(0) (motion 2 b4); later 1/45 = 0x71917c(1) (motion 17 b4, MEF 1026 + the sting at frame
+ * 127). C for the handlers (monsters/great_jaggi/module/em093_cat1.c, read 2026-12-15); the pose bytes 1 / 3 / 4 of
+ * the class's vt47 as the other classes' (S, side-session audit-missing-moves.md) */
+static const struct start_step s_em015_first[] = {
+    { .mot = 20, .blend = 6, .roar = AB, .pose = 1, .pose_end = 2, .wait = 300, .cond0 = 2 },
+    { .mot = 0x309, .blend = 4, .roar = AB, .pose = 3, .on = 1, .efx = { 1016, 1019 } },
+    { .mot = 2, .blend = 4, .roar = AB, .pose = 4 }, { 0 } };
+static const struct start_step s_em015_later[] = {
+    { .mot = 17, .blend = 4, .roar = AB, .pose = 4, .on = 1, .frame = 127, .frame_efx = { 1026 } }, { 0 } };
+
 struct start_row { uint16_t gu_id; const struct start_step *first, *later; };
 #define START_ROW(id, cls) { id, s_##cls##_first, s_##cls##_later }
 static const struct start_row s_start[] = {
@@ -729,6 +744,9 @@ static const struct start_row s_start[] = {
     /* Brute Tigrex: 4U runs him on Tigrex's class uEm011 with em011_cmd (em012.arc ships it, C) and GU's Tigrex motion
      * banks; no em test on the frenzy start paths (S, as the other ports': uEm011's 10/217 case takes none, C) */
     START_ROW(0x120, em011),
+    /* Great Jaggi (PR 89 Nachtrag 4): his own class em093 (4U uEm015) runs (1, ACT_START) through frenzy_act before
+     * its slot 125 as every class (0xa5c40); 4U's group 16 of em015_cmd picks 1/42 / 1/45 by class condition 5 */
+    START_ROW(0x5d, em015),
 };
 
 /* the Apex action per species: 4U kind 21 = the EMC group 21 of the species' table, whose class condition (the one of
@@ -1823,6 +1841,8 @@ static void start_post(const struct frz *f, void *self, uint16_t mef, const char
          eff ? "" : " (no PEL record: tools/frenzy_arc.py)");
 }
 
+static void (*class_react_of(uint16_t id))(void *, uint32_t);   /* below: frenzy_class_react */
+
 int frenzy_act_c(uint32_t *regs)
 {
     void *self = (void *)regs[R4];
@@ -1903,7 +1923,9 @@ int frenzy_act_c(uint32_t *regs)
     }
     if (cat == 10 && num == ACT_OVERCOME) {
         const struct frenzy_step *t = f->dev && f->dev->topple ? f->dev->topple : f->sp->overcome;
+        void (*cls)(void *, uint32_t) = t ? 0 : class_react_of(f->sid);
         if (t) scriptRun(self, t, 0);
+        else if (cls) cls(self, 217);                   /* the class's own 10/217 (frenzy_class_react) */
         else VCALL0(self, SLOT_ACTION_END);
         return 1;
     }
@@ -1915,6 +1937,111 @@ int nextact_pick_c(uint32_t *regs);   /* module/nextact.c: one hook per site */
 #endif
 void apex_act_pick(uint32_t *regs);   /* monsters/apex/module/apex_acts.c: the same site */
 
+/* 4U's think choice of the two frenzy groups (Nachtrag 9, 2026-12-16; C unless marked). 4U's selector 0x945e60
+ * (called by the interpreter at a script's end, 0x954040, and at its start) takes, in this order, groups 14, 9, then
+ * 16 when 0x94b848 holds, 21 when 0x94ca24 holds, then 19, else 0. GU's twin 0x8282c (its callers 0x83dac, 0x83ea0,
+ * 0x85e80, 0x86298: the interpreter's own script-end paths) takes 13, 8, 14, 9 and goes on at 0x82a9c to 19 / 0: the
+ * two groups were cut exactly there. Neither group's script exists in GU's tables; 4U's g16 s0 / g21 s0 are one action
+ * each (BD's g16 s0: `6f 00` CASE 0 -> 1/20, ELSE 1/23, the first / later start), the core's (1, ACT_START) / (1,
+ * ACT_APEX), which pick first / later themselves (f->once, S: the same class condition). So frenzy_think @0x82a9c (mid,
+ * r4 = the monster, r6 = +0x1408 as the tail needs) runs 4U's tests in 4U's order and, when one holds, sets the think
+ * to a one-action script of that action as GU's own group-19 path sets its group (MID_EXIT 0x8294c): this think runs
+ * 4U's group instead of the normal script, as in 4U. A think that ends earlier (13 / 8 / 14 / 9) takes neither, as 4U's
+ * (14, 9 first; 13 / 8 are GU's). The swap of an EMC pick in frenzy_pick (before: an attack pick, G) is gone.
+ * 0x94b848: W+0x53a != 1 (not on), W+0x53b (pending), vt+0x14c (able), W+0x34c == 1 (REC_ALERT), a hunter i of the
+ * hunter list with 0x91f8bc(this, i, 0). 0x94ca24: not Apex (W+0x7e80 & 0x20), W+0x7ae0 <= 0 (apex_pending), vt+0x14c,
+ * 0x68cac0(em: 112..115 / 119..122 -> 1, 116..118 -> 0), W+0x34c == 1, the same hunter test.
+ * 0x91f8bc(this, t, 0): t present (0x6832c8 = GU 0x49240(t+0x1051)), t's state +0x371 != 8, t's area == W+0x14c (GU
+ * t+0x1054 == EN_AREA), as GU translated it inline (monsters/stygian_zinogre em057_01_shell046.c): GU's translation
+ * has no state test (S: a carted hunter is out of the area anyway). The hunter list: *(main+0x1885b58) + 0x1c + 4 i
+ * with the uPlayer DTI check (monsters/gogmazios em089_act.c hunter_at), 4U's 0xaf9ab0(mgr, i) for i < [mgr+0xaa8].
+ * vt+0x14c (able): 4U's base 0x949624 = 1; three classes override it: uEm022 0x75d108 (em 22 / 92: REC_MODE & 3 == 2
+ * -> 0) = GU's Zamtrios class slot 286 0xf6a228 (vtable 0x17e4800), uEm023 0x76c188 (state 0 and [work]+0 == 0) =
+ * GU's Najarala class slot 286 0xf8b144 (vtable 0x17e6250), uEm038 0x809be4 (em 38 / 39 only: W+0x556 -> 0, no row
+ * of ours: Basarios has none). A class whose slot 286 is one of those two twins asks it; every other answers 1 (4U's
+ * base; GU's other classes' slot 286 is no such test). Multiplayer: the think runs only on the controlling machine
+ * (EN_CONTROLLED, 0x82538), as 4U's (W+0x1d9); the action travels in GU's action message. */
+#define SLOT_ABLE   286
+#define ABLE_ZAM    0xf6a228u   /* GU uEm067 class slot 286 = 4U uEm022 0x75d108 */
+#define ABLE_NAJ    0xf8b144u   /* GU uEm068 class slot 286 = 4U uEm023 0x76c188 */
+#define T_HUNTERS   0x1885b58u
+#define T_DTI_PL    0x1898670u
+#define T_PL_INDEX  0x1051
+#define T_PL_AREA   0x1054
+#define tPlAbsent   FN(int (*)(uint32_t), 0x49240)    /* [0x6832c8(mgr, index)] */
+
+static int think_able(void *self)
+{
+    uint32_t fn = (*(uint32_t **)self)[SLOT_ABLE];
+    if (fn == (uint32_t)MAIN(ABLE_ZAM) || fn == (uint32_t)MAIN(ABLE_NAJ)) return ((int (*)(void *))fn)(self) != 0;
+    return 1;
+}
+
+static void *think_hunter(uint32_t i)
+{
+    uint8_t *list = *(uint8_t **)MAIN(T_HUNTERS);
+    void *pl = list ? *(void **)(list + 0x1c + 4 * i) : 0;
+    const uint8_t *d;
+    if (!pl) return 0;
+    for (d = ((const uint8_t *(*)(void *))(*(uint32_t **)pl)[5])(pl); d; d = *(const uint8_t **)(d + 0x10))
+        if (*(const uint32_t *)(d + 4) == *(const uint32_t *)(MAIN(T_DTI_PL) + 4)) return pl;
+    return 0;
+}
+
+static int think_hunter_here(void *self)
+{
+    for (uint32_t i = 0; i < 4; i++) {
+        uint8_t *pl = think_hunter(i);
+        if (pl && !tPlAbsent(pl[T_PL_INDEX]) && pl[T_PL_AREA] == FIELD(uint8_t, self, T_PL_AREA)) return 1;
+    }                                                   /* the monster's area is at the same +0x1054 (W+0x14c) */
+    return 0;
+}
+
+static int think_apex_em(const struct frz *f)
+{
+    uint32_t em = f->ap ? f->ap->em4u : 0;
+    return em >= 112 && em <= 122 && !(em >= 116 && em <= 118);
+}
+
+/* the group's one-action script, set as GU's think sets a group (0x82adc..0x82b00: +0x72fc group / script, +0x72f8
+ * the script's bytes, +0x7304 = 0, then the common tail 0x8294c): EMC `00 01 n` (setAction 1/n, as GU's own `00 03
+ * 02` = 3/2) and the end `ff`. Group byte 16 (every GU table has 21 groups, 16 among them; 4U's 21 is none of GU's) */
+#define EN_THINK_GS   0x72fc      /* u16: group, script */
+#define EN_THINK_PTR  0x72f8      /* the running script's bytes */
+#define EN_THINK_POS  0x7304      /* u8 its read position */
+#define THINK_GROUP   16
+static const uint8_t s_think_start[] = { 0x00, 0x01, ACT_START, 0xff };
+static const uint8_t s_think_apex[] = { 0x00, 0x01, ACT_APEX, 0xff };
+
+int frenzy_think_c(uint32_t *regs)
+{
+    void *self = (void *)regs[R4];
+    struct frz *f = find(self);
+    const uint8_t *script;
+    if (!f) return 0;
+    if (f->on != 1 && f->pending && think_able(self) && REC(self)[REC_ALERT] == 1 && think_hunter_here(self)) {
+        if (!start_row_of(f->sid)) {                    /* no start motions for the species: the state alone */
+            frenzy_start(f, "start row not filled: no motion");
+            return 0;
+        }
+        logf("frenzy: %x think: 4U group 16 -> the start action (%s chain)", f->id, f->once ? "later" : "first");
+        script = s_think_start;
+    } else if (!f->apex && f->apex_pending && think_able(self) && think_apex_em(f) && REC(self)[REC_ALERT] == 1 &&
+               think_hunter_here(self)) {
+        if (!apex_row_of(f->sid)) {
+            apex_start(f, "no Apex action row: no motion");
+            f->pose = 9;
+            return 0;
+        }
+        logf("frenzy: %x think: 4U group 21 -> the Apex action, %u f after it fell due", f->id, (uint32_t)f->since);
+        script = s_think_apex;
+    } else return 0;
+    FIELD(uint16_t, self, EN_THINK_GS) = THINK_GROUP;   /* group 16, script 0 */
+    FIELD(const uint8_t *, self, EN_THINK_PTR) = script;
+    FIELD(uint8_t, self, EN_THINK_POS) = 0;
+    return 1;                                           /* MID_EXIT 0x8294c */
+}
+
 int frenzy_pick_c(uint32_t *regs)
 {
     struct frz *f;
@@ -1924,31 +2051,6 @@ int frenzy_pick_c(uint32_t *regs)
     apex_act_pick(regs);                                /* an Apex pick GU's class has no case for -> its base twin */
     f = find((void *)regs[R0]);
     if (f && f->dev) f->ai_pick = 1;                    /* dev_idle at its start */
-    if (f && f->apex_pending && !f->apex) {   /* 4U 0x945e60 asks 0x94ca24 at every think, in combat -> kind 21 */
-        uint8_t alert = REC(f->self)[REC_ALERT];
-        if (alert != 1) {                               /* 0x94ca24: W+0x34c == 1 */
-            logf("frenzy: %x pick %u/%u passed over: alert %u", f->id, regs[R1], regs[R2], alert);
-            return 0;
-        }
-        if (apex_row_of(f->sid)) {
-            logf("frenzy: %x pick %u/%u -> the Apex action, %u f after it fell due", f->id, regs[R1], regs[R2],
-                 (uint32_t)f->since);
-            regs[R1] = 1;
-            regs[R2] = ACT_APEX;
-        } else {
-            apex_start(f, "no Apex action row: no motion");
-            f->pose = 9;
-        }
-        return 0;
-    }
-    if (!f || !f->pending || f->on || regs[R1] != 7) return 0;
-    if (start_row_of(f->sid)) {
-        logf("frenzy: %x pick %u/%u -> the start action (%s chain)", f->id, regs[R1], regs[R2], f->once ? "later" : "first");
-        regs[R1] = 1;
-        regs[R2] = ACT_START;
-        return 0;
-    }
-    frenzy_start(f, "start row not filled: no motion");
     return 0;
 }
 
@@ -2143,6 +2245,72 @@ int frenzy_active(void *self)
 {
     struct frz *f = find(self);
     return !f ? 0 : f->apex ? 2 : f->on ? 1 : 0;
+}
+
+/* a port class's own 4U frenzy writes (PR 89 Nachtrag 4, first user Great Jaggi em093: his class plays 4U's 1/42..45
+ * and 10/217 / 10/225 itself when its AI asks for them, the core's start / overcome actions play the same chain):
+ * the pose byte W+0x790d, the frenzy on of vt47 (W+0x53a = 1, 0x9482d4: frenzy_start), 0x937664 (frenzy_overcome),
+ * a MEF post of the start family (start_post). No state (no frenzy quest row): nothing but a log, as 4U's writes go
+ * to fields no other code of a monster without a frenzy reads (S). */
+void frenzy_class_pose(void *self, uint8_t pose)
+{
+    struct frz *f = find(self);
+    if (f) f->pose = pose;
+}
+
+/* 4U's W+0x790d as read back (4U sound condition 96, 0x9438c0, Nachtrag 9): 0 for a monster without a frenzy state,
+ * as 4U's byte stays 0 there (every store needs a frenzy, C) */
+uint8_t frenzy_pose(void *self)
+{
+    struct frz *f = find(self);
+    return f ? f->pose : 0;
+}
+
+void frenzy_class_on(void *self)
+{
+    struct frz *f = find(self);
+    if (f && !f->on) frenzy_start(f, "class action");
+}
+
+void frenzy_class_overcome(void *self, uint16_t mef)
+{
+    struct frz *f = find(self);
+    if (!f) return;
+    frenzy_overcome(f);
+    start_post(f, self, mef, "at the class's overcome");
+}
+
+void frenzy_class_post(void *self, uint16_t mef)
+{
+    struct frz *f = find(self);
+    if (f) start_post(f, self, mef, "by the class");
+}
+
+void frenzy_class_sting(void *self)
+{
+    if (find(self)) se4u_sting(self, 0);
+}
+
+/* the class's own overcome reaction for a species whose 4U script tools/frenzy4u.py cannot carry (its records point at
+ * 4U movement data: Great Jaggi's 0xfd6190); called every frame of (10, ACT_OVERCOME), as 4U's dispatcher calls the
+ * reaction player every frame (it reads the table on the first frame only, C: em093_react.c) */
+#define CLASS_REACT_N 4
+static struct { uint16_t id; void (*fn)(void *, uint32_t); } s_class_react[CLASS_REACT_N];
+
+void frenzy_class_react(uint16_t gu_id, void (*fn)(void *self, uint32_t num))
+{
+    for (int i = 0; i < CLASS_REACT_N; i++)
+        if (!s_class_react[i].id || s_class_react[i].id == gu_id) {
+            s_class_react[i].id = gu_id;
+            s_class_react[i].fn = fn;
+            return;
+        }
+}
+
+static void (*class_react_of(uint16_t id))(void *, uint32_t)
+{
+    for (int i = 0; i < CLASS_REACT_N; i++) if (s_class_react[i].id == id) return s_class_react[i].fn;
+    return 0;
 }
 
 int frenzy_apex_state(void *self, int *level)

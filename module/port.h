@@ -224,6 +224,8 @@ int area4u_flies_up(uint32_t en);
 uint32_t area4u_fly_stage(uint32_t en);
 void area4u_fly_watch(uint32_t en);
 uint32_t area4u_where(uint32_t en);
+/* 4U's start-step ray of a route step (area4u.c, 4U 0x92ef9c): 1 sees, 0 not, -1 cannot test */
+int area4u_sees(uint32_t en, const uint8_t *st);
 float spots4u_atan2_deg(float y, float x);
 /* 1 = the map's stage arc nativeNX/arc/stage/m<folder>d/m<folder>d.arc is present */
 int port_stage_installed(const struct port_stage *s);
