@@ -746,22 +746,69 @@ int dah_rope_sink_c(uint32_t *regs)
     return 0;
 }
 
-/* a local Prowler on the Great Desert: none of the hunter's rope or deck reactions. Its own kind-1 switch (vt+0x318 =
- * 0x1207e6c, C) has real actions at 386 / 387 (0x1210e20 / 0x12117a8), which the hunter's rope and crawl use as free
- * IDs, and its kind-64 actions are not the hunter's. The maintainer (2026-12-17): on the area-1 sand it should
- * burrow back onto the deck (not built: its burrow actions are not identified yet). Log: its (kind, action) changes in
- * area 1 with the floor word, <= 200 lines, to identify them. */
+/* a local Prowler on the Great Desert: none of the hunter's rope or deck reactions (its own kind-1 switch vt+0x318 =
+ * 0x1207e6c has real actions at 386 / 387, the IDs the hunter's rope and crawl use, C). The maintainer (2026-12-17):
+ * on the area-1 sand it burrows with GU's own burrow and pops back out on the deck where the rope lands the hunter.
+ * GU (C unless marked): a Prowler whose fall ends over ground it cannot stand on (vt+0x624 = 0x11e51bc != 0) gets
+ * 1/217 instead of the landing (0x12120e4 = 1/207); 1/217 = 0x12118ac(pl, 0, 0), the dig (motion 8, flags
+ * 0x80200000), chains at its end to 1/221 = 0x1211c0c(pl, 2), the pop-out (motion 0x6a; S: it digs again while
+ * vt+0x624 still holds, and Emergency Retreat's heal / Parting Gift's item hang on it). The support moves use the
+ * same pair (0x12118ac(pl, 0, 1) for moves 23 / 24 / 50). Port: on the sand (the hunter's trigger: grounded, the
+ * floor's sand bit, HP > 0, not fainted, <= 3 in 20 s) -> 1/217; when GU chains it to 1/221 the hunter's own exit
+ * request to area 0 (exit_to_camp, the rope's end), then 1/221 again on the first grounded frame in area 0: the
+ * pop-out on the deck. Started with GU's action message (0x2831e0), so the other players see it. Log: "rope:
+ * Prowler ...", its (kind, action) changes in areas 0 / 1 (<= 200 lines). */
+#define PRW_DIG       217u          /* 0x12118ac(pl, 0, 0) */
+#define PRW_POP       221u          /* 0x1211c0c(pl, 2) */
+#define PRW_WAIT      600u          /* frames from the exit request to the pop-out in area 0 */
 static void prowler_frame(void *pl)
 {
-    static uint32_t s_ka = 0xffffffffu, s_n;
+    static uint32_t s_ka = 0xffffffffu, s_n, s_step, s_wait, s_tries, s_win;
     uint32_t ka = (uint32_t)FIELD(uint16_t, pl, H_KIND) << 16 | FIELD(uint16_t, pl, H_ACT);
-    if (FIELD(uint8_t, pl, H_AREA) != 1 || ka == s_ka) return;
+    uint32_t area = FIELD(uint8_t, pl, H_AREA), w2 = FIELD(uint32_t, pl, H_FLOOR_W2), air = FIELD(uint8_t, pl, H_AIR);
+    float y = FIELD(float, pl, H_POS + 4), gy = FIELD(float, pl, H_GROUND);
+    if (area <= 1 && ka != s_ka && ++s_n <= 200)
+        logf("rope: Prowler %x kind %u action %u in area %u at (%d, %d, %d), ground %d, floor word 2 %x, air %u, "
+             "burrow step %u", (uint32_t)(uintptr_t)pl, ka >> 16, ka & 0xffff, area, (int)FIELD(float, pl, H_POS),
+             (int)y, (int)FIELD(float, pl, H_POS + 8), (int)gy, w2, air, s_step);
     s_ka = ka;
-    if (++s_n <= 200)
-        logf("rope: Prowler %x kind %u action %u at (%d, %d, %d), ground %d, floor word 2 %x, air %u: no rope",
-             (uint32_t)(uintptr_t)pl, ka >> 16, ka & 0xffff, (int)FIELD(float, pl, H_POS),
-             (int)FIELD(float, pl, H_POS + 4), (int)FIELD(float, pl, H_POS + 8), (int)FIELD(float, pl, H_GROUND),
-             FIELD(uint32_t, pl, H_FLOOR_W2), FIELD(uint8_t, pl, H_AIR));
+    if (s_win && ++s_win > 1200) s_win = s_tries = 0;
+    if (s_step == 1) {                                            /* digging: wait for GU's chain to the pop-out */
+        if (ka == (1u << 16 | PRW_POP) && area == 1 && exit_to_camp(pl)) {
+            s_step = 2;
+            s_wait = 0;
+            logf("rope: Prowler %x dug in (GU 1/217 -> 1/221): exit to area 0 sent", (uint32_t)(uintptr_t)pl);
+        } else if (ka != (1u << 16 | PRW_DIG) && ka != (1u << 16 | PRW_POP)) {
+            s_step = 0;
+            logf("rope: Prowler %x burrow cut by kind %u action %u in area %u: no exit", (uint32_t)(uintptr_t)pl,
+                 ka >> 16, ka & 0xffff, area);
+        }
+        return;
+    }
+    if (s_step == 2) {                                            /* the area change, then the pop-out on the deck */
+        if (++s_wait > PRW_WAIT) {
+            s_step = 0;
+            logf("rope: Prowler %x not in area 0 after %u frames (area %u): no pop-out", (uint32_t)(uintptr_t)pl,
+                 PRW_WAIT, area);
+        } else if (area == 0 && air != 2 && y - gy <= SNAP_UP && ka != (1u << 16 | PRW_POP)) {
+            s_step = 0;
+            logf("rope: Prowler %x in area 0 at (%d, %d, %d) after %u frames (was kind %u action %u): GU 1/221 pop-out",
+                 (uint32_t)(uintptr_t)pl, (int)FIELD(float, pl, H_POS), (int)y, (int)FIELD(float, pl, H_POS + 8),
+                 s_wait, ka >> 16, ka & 0xffff);
+            plAction(pl, 1, PRW_POP, 0);
+        }
+        return;
+    }
+    if (area != 1 || !(w2 & SAND_BIT) || air == 2 || y - gy > SNAP_UP) return;
+    if ((ka >> 16) == FAINT_KIND || FIELD(int16_t, pl, H_HP) <= 0) return;
+    if (ka == (1u << 16 | PRW_DIG) || ka == (1u << 16 | PRW_POP)) return;
+    if (s_tries >= 3) return;
+    if (!s_tries++) s_win = 1;
+    s_step = 1;
+    logf("rope: Prowler %x on the sand at (%d, %d, %d), floor word 2 %x, kind %u action %u: GU 1/217 dig",
+         (uint32_t)(uintptr_t)pl, (int)FIELD(float, pl, H_POS), (int)y, (int)FIELD(float, pl, H_POS + 8), w2,
+         ka >> 16, ka & 0xffff);
+    plAction(pl, 1, PRW_DIG, 0);
 }
 
 /* per frame on the Great Desert (Dah'ren's slot 119, every machine): the local hunter's trigger (4U 0xb216e8) */

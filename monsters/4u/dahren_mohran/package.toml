@@ -11,7 +11,8 @@ version = "0.2.22"      # bump on every published change of this monster's files
                         # 4U 0x6c3000 / 0x6c297c); the rope puts the weapon away at its start (4U 0xb22734);
                         # the integrity gauge says "Dragonship Integrity" (4U QDialog 17), not GU's Barricade;
                         # holding a button on the tilted deck gets up and crawls back (4U 0/121, stamina cost);
-                        # 0.2.21
+                        # a Prowler on the area-1 sand burrows (GU's own 1/217 dig) and pops out on the deck in
+                        # area 0 (the rope's exit, then GU's 1/221 pop-out) instead of walking on it; 0.2.21
                         # (2026-12-15, not played): 0.2.20's no-shadow rule reverted (user: "Schatten müssen
                         # bleiben"), his model = 0.2.19's again (drawMode 0xEFDF / 0xEEDB / 0xE4C0, he casts as
                         # before); the black under the sand was his body through a floor hole, fixed in great_desert

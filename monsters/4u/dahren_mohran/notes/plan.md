@@ -1,5 +1,25 @@
 # Dah'ren Mohran (4U em046) as a GU port: state and plan
 
+## Prowler on the sand (0.2.22, 2026-12-17, Discord report "prowler can walk on sand"): built, NOT played. Marks C / S / G.
+- The hunter's rope and deck reactions skip a local Prowler (`wystone_is_prowler`): its own kind-1 switch vt+0x318 =
+  0x1207e6c has real actions at 386 / 387, the IDs the rope and the crawl use (C).
+- The maintainer's rule: the Prowler burrows with GU's own burrow and pops back out on the deck where the rope lands
+  the hunter. GU's burrow is the support moves' (Parting Gift 23, Emergency Retreat 24, Burrowing Blow 50: GU text
+  otomo\support\spt_act_base, name = 2 x ID). Traced with rea-gu (C unless marked):
+  - 1/217 = 0x12118ac(pl, 0, 0): the dig (motion 8, flags 0x80200000 / 0x200, +0x2749 bit 0x40); at its end 1/221.
+    The support moves enter it as 0x12118ac(pl, 0, 1) and go on by vt+0x304 (the move): 23 / 24 -> 1/222 (0x12124d0,
+    the heal), 50 -> 0x10/91 (Burrowing Blow's attack).
+  - 1/221 = 0x1211c0c(pl, 2): the pop-out (motion 0x6a, camera shake 0x11e1fe8; Emergency Retreat's heal and Parting
+    Gift's item at its start); at its end 1/217 again while vt+0x624 holds (S: it is the pop-out, not an underground
+    loop).
+  - vt+0x624 = 0x11e51bc: non-zero on ground a Prowler cannot stand on (floor word 2 +0x1068 bit 0x8 or 0x40000000,
+    and two more tests); the fall 1/207 (0x12120e4) then starts 1/217 instead of the landing: GU's own forced burrow.
+    The sand bit 0x800 is not among them, so GU itself lets the Prowler walk there.
+- Built (em092_rope.c prowler_frame): the hunter's trigger (area 1, grounded, sand bit, HP > 0, not fainted, <= 3 in
+  20 s) -> 1/217 with GU's action message; when GU chains it to 1/221 the rope's exit request to area 0; on the first
+  grounded frame in area 0 (<= 600 frames) 1/221 again: the pop-out on the deck. Log `rope: Prowler ...`, with every
+  (kind, action) change of the Prowler in areas 0 / 1. G: whether GU's area change keeps or ends 1/221 in area 1.
+
 ## Shadow back (0.2.21, 2026-12-15): built, NOT played. Marks C / S / G.
 - **0.2.20's no-cast rule reverted** (user: "Schatten müssen bleiben"). The black under the sand is his body seen
   through a hole in area 1's floor that only the painted ship shadow (blended) covers (C, study-black-body-sand.md),
