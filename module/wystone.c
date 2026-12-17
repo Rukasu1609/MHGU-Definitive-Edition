@@ -700,6 +700,13 @@ HI_ENTRY(wystone_brace)
 {
     float *fp = (float *)(void *)(regs - 16);           /* the trampoline's d0..d7: s0 = the damage */
     void *hunter = (void *)hi[3], *attacker = *(void **)(STACK(regs) + 0x54);
+#ifdef TEST_DAMAGE_LOG
+    /* issue #55: every hit taken, before the Wystone factors; element 0 = fire .. 5 = none */
+    static uint32_t s_n55;
+    if (++s_n55 <= 60)
+        logf("dmg55: hunter takes %d (kind %u element %u attacker %x)", (int32_t)fp[0], regs[R4],
+             FIELD(uint32_t, STACK(regs), 0x18), (uint32_t)attacker);
+#endif
     if (regs[R4] == KIND_NO_BRACE) return 0;
     if (FIELD(uint32_t, STACK(regs), 0x18) < 5 && wystone_active(hunter, WYSTONE_ELEMENT)) {
 #ifdef TEST_FRENZY

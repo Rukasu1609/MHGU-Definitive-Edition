@@ -46,9 +46,18 @@ static int s003_setup(void *self, void *param)
     FIELD(float, self, B_AGE) = 0.0f;
     FIELD(uint8_t, self, B_ARMED) = (uint8_t)shell_arm(&gcf_shells, self, GCF_HDS_STEP, 31, 2, 0xffff);
     static uint32_t s_n;
-    if (++s_n <= 20)
+    if (++s_n <= 20) {
         logf("gcfport: stepfire %u at %d %d %d area %u hit %u", FIELD(uint32_t, self, B_SERIAL), (int32_t)pos[0],
              (int32_t)pos[1], (int32_t)pos[2], FIELD(uint8_t, self, SH_AREA), FIELD(uint8_t, self, B_ARMED));
+#ifdef TEST_DAMAGE_LOG
+        /* issue #55: GU's arm (0x4a2950) scales the power by the owner's rate only when its type byte +0x1052 is 1,
+         * as 4U's (0x9a9624, shell +0x138 == 1); the armed power shows whether it did (4U: 20 * rate) */
+        uint8_t *own = shell_owner(self), *orec = own ? FIELD(uint8_t *, own, 0x1428) : 0;
+        logf("gcfport: stepfire %u power %d (owner type %u rate %d/100)", FIELD(uint32_t, self, B_SERIAL),
+             FIELD(int16_t, self, SH_ATK0 + 0x38), own ? FIELD(uint8_t, own, 0x1052) : 255,
+             orec ? (int32_t)(FIELD(float, orec, 0x384) * 100.0f) : -1);
+#endif
+    }
     return 1;
 }
 
