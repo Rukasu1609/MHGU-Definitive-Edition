@@ -225,6 +225,8 @@ void dah_rope_frame(void);           /* em092_rope.c: the pull-back from the san
 void dah_ropeline_tick(void);        /* em092_ropeline.c: 4U's rope line (0x3281c8), every hunter, every machine */
 void dah_dust_tick(void);            /* em092_dust.c: 4U's rope / deck-fall dust at the hunter, every hunter, every machine */
 void dah_deck_frame(void *pl, int hold); /* em092_deck.c: 4U's deck reactions (local trigger, area 1) */
+#define DAH_CRAWL_ACT 387u                  /* GU kind-1 action of 4U 0/121 (em092_deck.c CRAWL_ACT) */
+int dah_deck_crawl(void *pl);               /* em092_deck.c: 4U 0/121, from dah_rope_act_c; 1 = ran */
 int dah_ship_hold(void);             /* em092_ship.c: the ship in 4U's 19 / 20 hold (reactType 5 kept) */
 int dah_ship_info(uint32_t *act, uint32_t *status, uint32_t *id, uint32_t *area);   /* em092_ship.c: the ship kobj */
 void dah_deck_cam(uint32_t *regs);   /* em092_deck.c: 4U's deck side camera, from dah_rope_cam_c (hook 0x25434) */

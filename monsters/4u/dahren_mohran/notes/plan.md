@@ -63,7 +63,7 @@ Base: the study of the user's test (three faults) and the 4U rope-line study. Ma
   Visible: the hunter sinks out of view below a camera that stays at the sand (4U's). S: the model stays drawn sunk
   although +0xa4 / +0xe4 are restored (GU's own branch does that for its own offset; not seen in game).
 - **C. Deck reactions on ship hits: built (actions + motions + fall dust); early roll-out built for 6/9 and 6/83
-  (0.2.17), NOT for 6/79 / 6/84 (4U 0/121 has no GU action); deck side camera built (0.2.17). Not played.**
+  (0.2.17) and for 6/79 / 6/84 (4U 0/121, its own action, 0.2.22); deck side camera built (0.2.17). Not played.**
   - Log check first: no `rope: deck react` line exists in any log on this VM (the logs of 2026-12-12 / 12-14 have no
     Dah'ren fight), so GU's reader handing the ship's reactType to the hunter is NOT proven (S). Built as approved;
     the next log shows it (`deck: reactType A -> B`).
@@ -79,8 +79,9 @@ Base: the study of the user's test (three faults) and the 4U rope-line study. Ma
     and switch 0xb188d0 with its gate 0xb34ba4, start through GU's 0x2831e0 (GU's action message: the copies on the
     other machines run the same steps). The ship's 19 / 20 hold counts as reactType 5 (`dah_ship_hold`, 4U 0x1cef5c).
     Not written: 0xb6d490's bit (its GU place is G).
-  - Early roll-out (4U 0xb49ffc: local, after 46 units, stick >= 150 + command 67 -> 0/120, or 0/121 for v 3 / 7 / 8):
-    BUILT 2026-12-14 night (0.2.17) for 6/9 and 6/83. Found (C): the stick test 0xb1f528 = GU 0x2a5cbc; command 67 =
+  - Early roll-out (4U 0xb49ffc: local, after 46 units, stamina >= 150 + command 67 -> 0/120, or 0/121 for v 3 / 7 /
+    8): BUILT 2026-12-14 night (0.2.17) for 6/9 and 6/83. Found (C): 0xb1f528 = GU 0x2a5cbc, a stamina test (W+0x354 =
+    GU hunter +0x13e0, wystone.c; called a stick test until 0.2.22); command 67 =
     any of the ten low bits of the held word W+0x3a0 (0xb1d0b4); that word comes from 4U's pad table 0xfb8260
     (0x694ccc): Y 0x200, X 0x100, R 0x80, B 0x40, A 0x20, L 0x8, ZR / ZL as R / L in key setting 0, 0x2 = L3 (no 3DS
     button); D-pad / Start / Select outside. GU's held word = hunter +0x13f4 (0x2a79cc from [0x188c670]+0x6b9c), GU
@@ -88,9 +89,14 @@ Base: the study of the user's test (three faults) and the 4U rope-line study. Ma
     native pad word is the one the table reads: S). Cross-check (C): 4U R / GU R both -> dash 0/31, 4U B / GU B both
     -> 3/7. Buttons: Switch A B X Y L R ZL ZR = Xbox A B X Y LB RB LT RT. 4U 0/120 = 0xb59420(h, 3) = GU 1/119 (GU
     table 0x2cbffc: 116..119 -> 0x2d7c38(pl, 0..3), motion 111; the older note "variant 3 removed" was wrong), started
-    via 0x2831e0. Mark 2 while in GU 1/119 -> 6/24 (now reachable). NOT built: 4U 0/121 (0xb596e8: get up co_0 102,
-    then crawl back co_2 53 while stick + button stay held, SE every 40, else neutral or 6/35 / 6/85): GU kind-1 120 /
-    121 and kind-64 35 / 85 go to the default case (C); from 6/79 / 6/84 the hunter keeps lying (logged once).
+    via 0x2831e0. Mark 2 while in GU 1/119 -> 6/24 (now reachable). 4U 0/121 (0xb596e8(h, 0), its only caller the
+    group-0 case 0xb1421c, C): BUILT 2026-12-17 (0.2.22; Discord report: holding on the tilted deck did not stop the
+    slide) as GU kind-1 387 (free: table 0x2cbffc entry 387 = default, C), run from the rope's kind-1 hook: get up
+    co_0 102, then crawl back co_2 53 (GU's own: 32 frames and the same bones, S) along 0xb2a9b8(h, -1) (C: (0, 0, f)
+    turned by the hunter's angles, times the step, added to the position; not on the sand, W+0x478 & 0x800) while a
+    button stays held and stamina > 0, stamina cost 0xb46b9c(h, -3) = GU 0x2a5ce4 (S), quest SE 36 pl_zusa_l every 40
+    (GU's own request, C); then 6/35 (= 0xb49d3c(h, 1), C) while reactType is 2 / 6 / 7, else neutral 0xb1d7b4(h, 0,
+    6, 0, 0). 6/85 (variant 1 of 0xb596e8) has no caller. Not written: 0xb6d490(h, 0x100000) (as elsewhere).
   - Deck camera (4U 0xc04714 + 0xc02b08, C): BUILT 2026-12-14 night (0.2.17), em092_deck.c dah_deck_cam, display
     only, local hunter. 4U: started by the ship kobj (mType 2) at the start of 17 / 21 (point (1400, 600, 0)) or
     18 / 22 ((-1400, 600, 0)), world coordinates, when the local hunter's W+0x473 == kobj +0x4d (GU +0x1063 / +0x188,

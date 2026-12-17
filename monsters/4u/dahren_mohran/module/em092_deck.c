@@ -18,23 +18,27 @@
  * local trigger (4U runs the switch for every hunter object; in GU only the owner changes a hunter's action, S).
  * GU twins (prep notes, C / S as marked at each define).
  * Early leave of the hold (2026-12-14 night, the user: "früher aufstehen"), 4U 0xb49ffc (C): local, after the 46
- * units, stick >= 150 (0xb1f528 = GU 0x2a5cbc, C) and command 67 (set at 0xb1d0b4 when one of the ten low bits of the
- * held word W+0x3a0 is set, C) -> 0xb23c98(h, 0, v in {3, 7, 8} ? 121 : 120, 0). The ten bits (4U pad table 0xfb8260
+ * units, stamina >= 150 (0xb1f528 reads W+0x354; its twin GU 0x2a5cbc reads hunter+0x13e0, the stamina: wystone.c,
+ * C; read as a stick test before 0.2.22, the same call) and command 67 (set at 0xb1d0b4 when one of the ten low bits
+ * of the held word W+0x3a0 is set, C) -> 0xb23c98(h, 0, v in {3, 7, 8} ? 121 : 120, 0). The ten bits (4U pad table 0xfb8260
  * via 0x694ccc, C): Y, X, R, B, A, L (+ ZR / ZL as R / L in key setting 0); not the D-pad, Start, Select. GU's held
  * word is the hunter's +0x13f4 (copied in 0x2a79cc, C), GU table 0x162aa24 (C): Y 0x10, X 0x20, R 0x40, B 0x80,
  * A 0x100, ZL 0x200, L 0x400, ZR 0x800 -> HELD_ANY. GU's own command 67 is another flag (0x27cd9c), so the buttons are
  * read from the held word. 4U 0/120 = 0xb59420(h, 3) = GU kind-1 119 (GU's table 0x2cbffc sends 116..119 to
  * 0x2d7c38(pl, 0..3), the same handler, variant 3 = motion 111, C): started through GU's 0x2831e0 (GU's action
- * message). 4U 0/121 (0xb596e8: get up, crawl back while stick + button stay held, else neutral or 6/35 / 6/85) has NO
- * GU action (kind-1 120 / 121 -> default, 6/35 / 6/85 -> default, C) and is NOT ported: from 6/79 / 6/84 (v 3 / 7)
- * the hunter keeps lying (logged once). Mark 2 while in GU 1/119 (= 4U 0/120) -> 6/24 (0xb188d0, C).
+ * message). 4U 0/121 (0xb596e8, from 6/79 / 6/84, v 3 / 7) has NO GU action (kind-1 120 / 121 -> default, C): ported
+ * in 0.2.22 as kind-1 CRAWL_ACT (dah_deck_crawl, run from the rope's kind-1 hook; the Discord report: holding on the
+ * tilted deck did not stop the slide, the hunter lay through the 1000-unit hold). Its 6/35 = 4U 0xb49d3c(h, 1) (case
+ * 0xb11300, C) -> h_b49d3c v1. Mark 2 while in GU 1/119 (= 4U 0/120) or CRAWL_ACT (0/121) -> 6/24 (0xb188d0 /
+ * 0xd06078, C).
  * Deck side camera (4U 0xc04714 + 0xc02b08, C): dah_deck_cam, see there.
- * NOT ported (logged once each, see plan.md): 0/121 (above); vt+0x98(h, 0) after the hold; h+0xd38 = 0.7;
+ * NOT ported (logged once each, see plan.md): vt+0x98(h, 0) after the hold; h+0xd38 = 0.7;
  * 0xb3ca18(h, 0); P2+0x188 / +0x190 / +0x194; 0xb6d490(h, 0x100000) (its GU bit is a guess: not written). Log:
  * "deck: ...". */
 #include "game.h"
 #include "util.h"
 #include "em092.h"
+#include "se4u.h"
 
 #define DECK_PATH     "mhgu_de\\em092_deck"
 #define DTI_RMOTION   0x2125210u    /* rMotionList (em092_rope.c) */
@@ -65,7 +69,17 @@ static const uint16_t k_slots[4] = {100, 101, 102, 105};   /* 4U co_0 = GU co_0,
 #define KIND_DECK     64u           /* GU kind of 4U group 6 (dispatcher 0x282dc8, C) */
 #define KIND_G0       1u            /* GU kind of 4U group 0 */
 #define ACT_DOWN3     119u          /* GU 1/119 = 4U 0/120 = 0x2d7c38(pl, 3) / 0xb59420(h, 3) (C) */
-#define stickAt       FN(int (*)(void *, int), 0x2a5cbc)                             /* 4U 0xb1f528 (C) */
+#define staminaAt     FN(int (*)(void *, int), 0x2a5cbc)   /* stamina >= n; 4U 0xb1f528 (C) */
+#define plStamina     FN(void (*)(void *, float), 0x2a5ce4) /* local: a cost (< 0) after the skills -> 0x2a3e50; 4U
+                                                             * 0xb46b9c (S: the same shape, GU checks more skills) */
+#define H_STAMINA     0x13e0u       /* f32 = 4U W+0x354 (C) */
+#define H_FLOOR_W2    0x1068u       /* u32 the floor's group word 2 = 4U W+0x478 (em092_rope.c, C) */
+#define FLOOR_SAND    0x800u
+#define H_POS         0x40u
+#define H_ANG         0xfe8u        /* u32 angles x / y / z = 4U W+0x20 / +0x24 / +0x28 (yaw +0xfec, C; x / z S) */
+#define CRAWL_ACT     DAH_CRAWL_ACT /* 4U 0/121: kind-1 387, free in GU (0x2cbfcc table entry 387 = default, C) */
+#define MOT_CRAWL     2053u         /* 4U 0x235 = co_2 53: GU's own (32 frames and the same bones in both, S) */
+#define SE_CRAWL      36u           /* pl_zusa_l: GU's quest request 36 = 4U's (se4u.c, C) */
 #define KIND_FAINT    0x100u        /* group 8 */
 #define KIND_G9       0x200u        /* group 9 */
 
@@ -103,7 +117,7 @@ static const float k_tab[9][2] = {{60, 1000}, {0, 1000}, {30, 250}, {60, 1000}, 
 
 struct deck {
     void *pl;
-    float t38, t3c, hold;           /* 4U P2+0x38, P2+0x3c, P2+0x7f8 (each machine's own copy, from the steps) */
+    float t38, t3c, t40, hold;      /* 4U P2+0x38 / +0x3c / +0x40 / +0x7f8 (each machine's own copy, from the steps) */
     uint8_t cur, prev, mark;        /* 4U P2+0x7f4 / +0x7f5 / +0x7f1 (local hunter only) */
     uint8_t said;
 };
@@ -279,13 +293,16 @@ static void h_b49d3c(void *pl, struct deck *d, uint32_t v)
             tdown(pl, &d->t3c);
             /* 4U: 0xb1f528(h, 150) && 0xb248a4(h, 67) && P2+0x3c <= 0 -> 0xb23c98(h, 0, v in {3, 7, 8} ? 121 : 120, 0) */
             uint32_t held = FIELD(uint16_t, pl, H_HELD) & HELD_ANY;
-            if (stickAt(pl, 150) && held && d->t3c <= 0.0f) {
-                if (v == 3 || v == 7 || v == 8)
-                    say_once(d, 1, "early leave from 6/79 / 6/84 = 4U 0/121 (get up + crawl back): no GU action, "
-                                   "the hunter keeps lying");
-                else {
-                    logf("deck: early leave: hunter %x 6/%u (v%u), stick + buttons %x -> GU 1/%u (4U 0/120) via GU's "
-                         "action message", (uint32_t)(uintptr_t)pl, FIELD(uint16_t, pl, H_ACT), v, held, ACT_DOWN3);
+            if (staminaAt(pl, 150) && held && d->t3c <= 0.0f) {
+                if (v == 3 || v == 7 || v == 8) {
+                    logf("deck: early leave: hunter %x 6/%u (v%u), stamina %d + buttons %x -> GU 1/%u (4U 0/121, "
+                         "crawl back) via GU's action message", (uint32_t)(uintptr_t)pl, FIELD(uint16_t, pl, H_ACT), v,
+                         (int)FIELD(float, pl, H_STAMINA), held, CRAWL_ACT);
+                    plAction(pl, KIND_G0, CRAWL_ACT, 0);
+                    return;
+                } else {
+                    logf("deck: early leave: hunter %x 6/%u (v%u), stamina + buttons %x -> GU 1/%u (4U 0/120) via "
+                         "GU's action message", (uint32_t)(uintptr_t)pl, FIELD(uint16_t, pl, H_ACT), v, held, ACT_DOWN3);
                     plAction(pl, KIND_G0, ACT_DOWN3, 0);
                     return;
                 }
@@ -344,6 +361,79 @@ static void h_b4a210(void *pl, uint32_t v)
     }
 }
 
+/* 4U 0xb2a9b8(h, f) (C): (0, 0, f) turned by the angles x, y, z, its height dropped, times the step, added to the
+ * position (4U's sin / cos tables = sinf / cosf of the angle, game.h, C) */
+static void crawl_move(void *pl, float f)
+{
+    float a[3];
+    for (int i = 0; i < 3; i++) a[i] = (float)(FIELD(uint32_t, pl, H_ANG + 4 * i) & 0xffffu) * (6.2831853f / 65536.0f);
+    float y = -sinf_gu(a[0]) * f, z = cosf_gu(a[0]) * f;          /* about x, from (0, 0, f) */
+    float sy = sinf_gu(a[1]), cy = cosf_gu(a[1]);
+    float x1 = sy * z, z1 = cy * z;                               /* 0xaad5b0: about y */
+    float x2 = cosf_gu(a[2]) * x1 - sinf_gu(a[2]) * y;           /* about z; y = 0 */
+    float dt = pl_dt(pl);
+    FIELD(float, pl, H_POS) += x2 * dt;
+    FIELD(float, pl, H_POS + 8) += z1 * dt;
+}
+
+/* 4U 0/121 = 0xb596e8(h, 0) (C, read whole; the group-0 case 0xb1421c is its only caller, so variant 0): get up,
+ * then crawl back while a button is held and stamina lasts, at its cost; then back down (6/35) while the deck still
+ * throws (reactType 2 / 6 / 7), else neutral. From the rope's kind-1 hook (em092_rope.c dah_rope_act_c); 1 = ran. */
+int dah_deck_crawl(void *pl)
+{
+    struct deck *d = deck_of(pl);
+    if (!d || !deck_motions(pl)) {
+        if (log_ok()) logf("deck: hunter %x 1/%u (4U 0/121) but the motions are not in place: GU's neutral",
+                           (uint32_t)(uintptr_t)pl, CRAWL_ACT);
+        return 0;
+    }
+    uint8_t *step = &FIELD(uint8_t, pl, H_STEP);
+    plF1b8(pl, 0, 4.0f);                                          /* 0xb59704 */
+    switch (*step) {
+    case 0:                                                       /* 0xb5984c */
+        *step = 1;
+        plState(pl, 0, 0, 0);
+        plMotion2(pl, 102, 4.0f, 0.0f);
+        say_once(d, 8, "0xb6d490(h, 0x100000): GU bit not proven, not written");
+        plFlagB(pl, 1);
+        d->t3c = 50.0f;
+        d->t40 = 40.0f;
+        if (log_ok())
+            logf("deck: %s hunter %x 1/%u (4U 0/121) start: get up, stamina %d", isLocal(pl) ? "local" : "other",
+                 (uint32_t)(uintptr_t)pl, CRAWL_ACT, (int)FIELD(float, pl, H_STAMINA));
+        return 1;
+    case 1:                                                       /* 0xb598b4 */
+        tdown(pl, &d->t3c);
+        tdown(pl, &d->t40);
+        if (!motEnd((uint8_t *)pl + 1200)) return 1;
+        *step = 2;
+        plMotion2(pl, MOT_CRAWL, 6.0f, 20.0f);
+        return 1;
+    case 2:                                                       /* 0xb59734 */
+        if (tdown(pl, &d->t40)) {                                 /* 0x2fce0c(sound, 0, 36, h, ..): attached, 40 */
+            static uint32_t s_n;
+            d->t40 = 40.0f;
+            se4u_play_at(pl, SE_CRAWL, &FIELD(float, pl, H_POS), FIELD(uint8_t, pl, H_AREA), ++s_n > 5);
+        }
+        if (isLocal(pl)) {
+            plStamina(pl, -3.0f);                                 /* 0xb597a0 */
+            if (tdown(pl, &d->t3c) &&
+                !((FIELD(uint16_t, pl, H_HELD) & HELD_ANY) && FIELD(float, pl, H_STAMINA) > 0.0f)) {
+                uint8_t c = FIELD(uint8_t, pl, H_DECK_REACT);
+                logf("deck: hunter %x 1/%u (4U 0/121) over: buttons %x, stamina %d, reactType %u -> %s",
+                     (uint32_t)(uintptr_t)pl, CRAWL_ACT, FIELD(uint16_t, pl, H_HELD) & HELD_ANY,
+                     (int)FIELD(float, pl, H_STAMINA), c, c == 2 || c == 6 || c == 7 ? "6/35" : "neutral");
+                if (c == 2 || c == 6 || c == 7) plAction(pl, KIND_DECK, 35, 0);   /* 0xb5991c: 0xb23c98(h, 6, 35, 12) */
+                else plNeutral(pl, 0, 6, 0, 0);                   /* 0xb59818: 0xb1d7b4(h, 0, 6, 0, 0) */
+            }
+        }
+        if (FIELD(uint32_t, pl, H_FLOOR_W2) & FLOOR_SAND) return 1;   /* 0xb5981c: not on the sand */
+        crawl_move(pl, -1.0f);                                    /* 0xb59974: 0xb2a9b8(h, -1) */
+        return 1;
+    }
+    return 1;
+}
+
 /* hook at 0x2ba46c (GU kind-64 default case; r5 = &hunter+0x250a): 1 = ours ran (-> GU's common tail 0x2b9d14) */
 int dah_deck_act_c(uint32_t *regs)
 {
@@ -354,6 +444,7 @@ int dah_deck_act_c(uint32_t *regs)
     int big;
     switch (act) {
     case 9: big = 1; v = 0; break;
+    case 35: big = 1; v = 1; break;                               /* 0/121's way back down (0xb11300, C) */
     case 79: big = 1; v = 3; break;
     case 83: big = 1; v = 6; break;
     case 84: big = 1; v = 7; break;
@@ -416,7 +507,7 @@ void dah_deck_frame(void *pl, int hold)
     d->mark = 0;                                                  /* 0xb188c8 */
     uint32_t id;
     if (c == 0 || c == 1 || c == 3 || c == 4 || c == 5)                          /* 0xd06078: in 0/120 / 0/121 */
-        id = m == 2 ? (kind == KIND_G0 && act == ACT_DOWN3 ? 24 : 23) : 11;       /* (0/121: no GU action) */
+        id = m == 2 ? (kind == KIND_G0 && (act == ACT_DOWN3 || act == CRAWL_ACT) ? 24 : 23) : 11;
     else if (c == 2 || c == 6) id = plDown(pl, 4) ? 83 : 9;
     else if (c == 7) id = plDown(pl, 4) ? 84 : 79;
     else return;

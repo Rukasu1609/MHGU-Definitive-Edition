@@ -436,6 +436,8 @@ static int exit_to_camp(void *pl)
 int dah_rope_act_c(uint32_t *regs)
 {
     void *pl = (void *)(uintptr_t)regs[0];
+    if (FIELD(uint16_t, pl, H_KIND) == 1 && FIELD(uint16_t, pl, H_ACT) == DAH_CRAWL_ACT && dah_on_desert())
+        return dah_deck_crawl(pl);                                /* 4U 0/121 (em092_deck.c) */
     if (FIELD(uint16_t, pl, H_ACT) != ROPE_ACT || FIELD(uint16_t, pl, H_KIND) != 1 || !dah_on_desert()) return 0;
     struct rope *r = state(pl);
     uint8_t *step = &FIELD(uint8_t, pl, H_STEP);
