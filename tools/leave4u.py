@@ -187,50 +187,48 @@ class _Runner:
         return last[1] < len(P) and P[last[1]][1] >= SKY_Y
 
     def run(self, start):
-        self._exec([(self.G[start[0]][start[1]], 0)], {}, (), frozenset(), 0)
+        self._exec((self.G[start[0]][start[1]], 0, None), {}, (), frozenset(), 0)
         assert self.out, 'no trace passes the move gate'
         return self.out
 
-    def _exec(self, stack, assign, trace, seen, n):
+    # The stack is a linked list of frames (items, next index, frame below): a branch shares the frames below it, so a
+    # step needs no copy of the stack (the copying took most of a Heaven's Mount pack step). gate: the trace passed its
+    # phase's gate ('gate', op).
+    def _exec(self, stack, assign, trace, seen, n, gate=False):
         if len(self.out) >= MAX_TRACES: raise AssertionError('more than %d traces' % MAX_TRACES)
-        while stack:
-            items, i = stack[-1]
+        while stack is not None:
+            items, i, below = stack
             if i >= len(items):
-                stack = stack[:-1]
+                stack = below
                 continue
-            stack = stack[:-1] + [(items, i + 1)]
+            stack = (items, i + 1, below)
             it = items[i]
             n += 1
             assert n <= 4000, 'trace loops'
             if it[0] == 'BLOCK':
-                op, cond, cs = it[1], it[2], it[3]
-                switch = any(l.startswith('CASE') for l, _ in cs)
-                key = '%02x%s' % (op, (':' + cond.hex()) if cond else '')
+                b = _block(it)
+                op, cs, switch, key, vals, els = b.op, b.cs, b.switch, b.key, b.vals, b.els
                 if (op in KNOWN or key in self.const) and switch:
                     v = self.const[key] if key in self.const else self.ctx[KNOWN[op]]
-                    body = next((s for l, s in cs if l == 'CASE %d' % v), None)
-                    stack = stack + [(body if body is not None else next((s for l, s in cs if l == 'ELSE'), []), 0)]
+                    body = b.cases.get('CASE %d' % v)
+                    stack = (body if body is not None else els, 0, stack)
                     continue
-                if op == OP_HEIGHT and switch and cond == b'\x00' and self._sky(trace):    # SKY_Y: no CASE holds
-                    vals = {int(l.split()[1]) for l, _ in cs if l.startswith('CASE')}
+                if op == OP_HEIGHT and switch and b.cond == b'\x00' and self._sky(trace):  # SKY_Y: no CASE holds
                     assert max(vals) * 100 < SKY_Y - SKY_FLOOR, (self.em, 'op 0x73 case', vals)
-                    trace += (('?', key, 'ELSE'), ('?ne', key, frozenset(vals)))
-                    stack = stack + [(next((s for l, s in cs if l == 'ELSE'), []), 0)]
+                    trace += (('?', key, 'ELSE'), ('?ne', key, vals))
+                    stack = (els, 0, stack)
                     continue
                 if op == 0x35 and not switch and self.ctx['reason'] == 1:     # weakened: HP is low (COND_HP, C)
                     trace += (('?', '35', 'IF'),)
-                    stack = stack + [(cs[0][1], 0)]
+                    stack = (cs[0][1], 0, stack)
                     continue
                 if op in (0x3f, 0x61, 0x54) and not switch:
                     t = (op == 0x3f and self.ctx['phase'] == 'start') or (op == 0x61 and self.ctx['phase'] == 'run')
-                    if t: trace += (('gate', op),)
-                    stack = stack + [(cs[0][1] if t else next((s for l, s in cs if l == 'ELSE'), []), 0)]
+                    if t: trace += (('gate', op),); gate = True
+                    stack = (cs[0][1] if t else els, 0, stack)
                     continue
-                if op == 0x05: self.b05.update(id(s) for l, s in cs if l == 'IF')
-                alts = [(l, s) for l, s in cs if not (l == 'IF' and switch and not s)]
-                if switch and not any(l == 'ELSE' for l, _ in alts): alts.append(('none', []))
-                if not switch and not any(l == 'ELSE' for l, _ in alts): alts.append(('ELSE', []))
-                vals = {int(l.split()[1]) for l, _ in cs if l.startswith('CASE')}
+                if op == 0x05: self.b05.update(b.if_ids)
+                alts = b.alts
                 st = assign.get(key)
                 if st is not None:
                     if not switch:
@@ -245,8 +243,8 @@ class _Runner:
                     if not switch: a2[key] = ('if', l)
                     elif l.startswith('CASE'): a2[key] = ('eq', int(l.split()[1]))
                     else: a2[key] = ('ne', (st[1] if st and st[0] == 'ne' else set()) | vals)
-                    ne = (('?ne', key, frozenset(vals)),) if switch and not l.startswith('CASE') else ()
-                    self._exec(stack + [(s, 0)], a2, trace + (('?', key, l),) + ne, seen, n)
+                    ne = (('?ne', key, vals),) if switch and not l.startswith('CASE') else ()
+                    self._exec((s, 0, stack), a2, trace + (('?', key, l),) + ne, seen, n, gate)
                 return
             op, a = it
             if op == 0xff:
@@ -254,25 +252,67 @@ class _Runner:
             if op == 0x14:
                 if ('g1', a[0]) in seen: continue
                 seen = seen | {('g1', a[0])}
-                stack = stack + [(self.G[1][a[0]], 0)]
+                stack = (self.G[1][a[0]], 0, stack)
                 continue
             if op == 0x20:
                 if ('g0', a[0]) in seen:
-                    self._done(trace); return
-                self._exec([(self.G[0][a[0]], 0)], assign, trace, seen | {('g0', a[0])}, n)
+                    self._done(trace, gate); return
+                self._exec((self.G[0][a[0]], 0, None), assign, trace, seen | {('g0', a[0])}, n, gate)
                 return
             if op == 0x01 and a[:3] == bytes([0, 5, 8]): trace += (('point', a[3]),)
             elif op == 0x06: trace += (('route', a[0]),)
             elif op == 0x03: trace += (('dest', a[0], a[1] if len(a) > 1 else None),)
             elif op == 0x00:
                 if tuple(a[:2]) in self.dives: trace += (('dive',),)
-                trace += (('act', a[0], a[1], any(id(x) in self.b05 for x, _ in stack)),)   # flyin4u (in a `05` body)
-        self._done(trace)
+                f, in05 = stack, False
+                while f is not None and not in05:
+                    in05, f = id(f[0]) in self.b05, f[2]
+                trace += (('act', a[0], a[1], in05),)            # flyin4u (in a `05` body)
+        self._done(trace, gate)
 
-    def _done(self, trace):
+    def _done(self, trace, gate):
         # a trace that never passed its phase's gate (`3f IF` start / `61 IF` run) starts or runs no area move in 4U
         # (another state of the class: em122's `6f 00 CASE 1 -> 20 17`, em095's `6f 0f CASE 2 -> 14 2e`): left out
-        if any(e[0] == 'gate' for e in trace): self.out.append(trace)
+        if gate: self.out.append(trace)
+
+
+class _Block:
+    """what _Runner._exec reads of a BLOCK item, worked out once per item (the items are _G's, kept for the run)"""
+    def __init__(self, it):
+        self.it, self.op, self.cond, self.cs = it, it[1], it[2], it[3]
+        cs = self.cs
+        self.switch = any(l.startswith('CASE') for l, _ in cs)
+        self.key = '%02x%s' % (self.op, (':' + self.cond.hex()) if self.cond else '')
+        self.vals = frozenset(int(l.split()[1]) for l, _ in cs if l.startswith('CASE'))
+        self.els = next((s for l, s in cs if l == 'ELSE'), [])
+        self.cases = {}
+        for l, s in cs:
+            if l.startswith('CASE'): self.cases.setdefault(l, s)
+        self.if_ids = [id(s) for l, s in cs if l == 'IF']
+        alts = [(l, s) for l, s in cs if not (l == 'IF' and self.switch and not s)]
+        if self.switch and not any(l == 'ELSE' for l, _ in alts): alts.append(('none', []))
+        if not self.switch and not any(l == 'ELSE' for l, _ in alts): alts.append(('ELSE', []))
+        self.alts = alts
+_BLOCKS = {}
+
+
+def _block(it):
+    b = _BLOCKS.get(id(it))
+    if b is None or b.it is not it:
+        b = _BLOCKS[id(it)] = _Block(it)
+    return b
+
+
+_RUNS = {}
+
+
+def _traces(em, ctx):
+    """_Runner(em, ctx).run(START), kept per (em, ctx): a run reads only those and fixed tables, and a package's
+    section build asks for the same run from many places (the Heaven's Mount's pack step: 3622 runs, 1528 distinct)"""
+    k = (em,) + tuple(sorted(ctx.items()))
+    if k not in _RUNS:
+        _RUNS[k] = _Runner(em, ctx).run(START)
+    return _RUNS[k]
 
 
 def run_traces(em, stage, a, b, weak, posture=0, conds=False, transit=False, reason=None, acts=False):
@@ -289,7 +329,7 @@ def run_traces(em, stage, a, b, weak, posture=0, conds=False, transit=False, rea
     for phase in ('run',) if transit else ('start', 'run'):
         ctx = dict(stage=stage, area=a, next=b, reason=(1 if weak else 0) if reason is None else reason, phase=phase,
                    posture=posture)
-        ph[phase] = {tuple(e for e in t if e[0] in keep) for t in _Runner(em, ctx).run(START)}
+        ph[phase] = {tuple(e for e in t if e[0] in keep) for t in _traces(em, ctx)}
     return [s + r for s in ph['start'] for r in ph['run']]
 
 
@@ -906,7 +946,7 @@ def _by_kind(em, stage, kind, hl=None):
         for a, b in sorted(first.items()):
             ctx = dict(stage=stage, area=a, next=b, reason=reason, phase='start', posture=0)
             fs = []
-            for t in _Runner(em, ctx).run(START):
+            for t in _traces(em, ctx):
                 ks = {e_[1] for e_ in t if e_[0] == 'dest'}
                 if not ks: continue                  # this trace sets no destination: no move starts by it
                 c = {}
@@ -996,7 +1036,7 @@ def dests(em, stage, notes=None):
         for a, b in sorted(first.items()):
             ctx = dict(stage=stage, area=a, next=b, reason=reason, phase='start', posture=0)
             fs = []
-            for t in _Runner(em, ctx).run(START):
+            for t in _traces(em, ctx):
                 ds = [e_ for e_ in t if e_[0] == 'dest']
                 if not ds: continue
                 z = ds[-1][2]
@@ -1327,7 +1367,7 @@ def _start_traces(em, stage, a, b, weak):
     length table's block reading); before, such a trace made the Ash Kecha Wacha's 2 <-> 5 on stage 3 look as if a
     condition picked its own point (point 6 / 15 inside the `05 00` body in every trace 4U runs)"""
     ctx = dict(stage=stage, area=a, next=b, reason=1 if weak else 0, phase='start', posture=0)
-    return [t for t in _Runner(em, ctx).run(START) if not any(e[0] == '?' and e[1] == '05' and e[2] != 'IF' for e in t)]
+    return [t for t in _traces(em, ctx) if not any(e[0] == '?' and e[1] == '05' and e[2] != 'IF' for e in t)]
 
 
 def _pre_of(t):
