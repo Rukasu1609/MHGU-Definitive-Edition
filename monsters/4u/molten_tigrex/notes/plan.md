@@ -129,8 +129,11 @@ tools/ai_em032_02.py: g8 s0 = 4U's (`0a CASE 0 -> 1/0` while no hunter is notice
   the Sanctuary, subquest break his claws. 4U's box has no Map (kept as 4U's). Gate: the rule gives none (no GU
   monster in the quest).
 - 10683 = m10714 "Busted Hell Hunters" -> hub 7, template q10705, box q10764, sub wound the head.
-- 11153 = m11025 "The Sky Is Falling" -> hub G1, template q11107, sub money q11109, box q11125 (GU has no G1 quest on
-  the Sanctuary: DEVIATION, S).
+- 11153 = m11025 "The Sky Is Falling" -> hub G4 (issue #93, 2026-12-17; was hub G1 with template q11107, its 4U star
+  copied, below every GU G Tigrex quest): template q11405 (GU's G4 Tigrex hunt, Brute's 11152 template), its boss
+  record (vital / attack / other 84 / 97 / 87, difficulty, size, stamina), fee, reward, HRP and sub money; checked
+  2026-12-17 byte for byte against Brute's 11152: only stage, target, subquest target, box, the empty intruder slots
+  (4U has none; intruder flag off), icons and text refs differ.
 - All three on Tower Summit (maps/4u/tower_summit). Event m60130 left out on the user's decision (no event quests;
   Dah'ren Mohran's were the one exception). No Arena.
 - 2026-12-14 supply box as in 4U (0.1.2): every quest takes its 4U quest's box through Brute's builder
