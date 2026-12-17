@@ -21,8 +21,8 @@
  * not blocked, else he stays put while the ground slides under him). Continuous moves filed the tail pieces in GU's
  * moving tree: the log shows the hunter's contact on j141 flipping every 1-2 frames, i.e. airborne half the time, so
  * he never landed on the overlapping j140 (20..100 higher over the last 300 of j141 in motions 2 / 102 and bank 3's
- * 1 / 101, FK of the 4U keys) and ran on under it. 4U has no carry either: its strip query only sets the hunter's
- * height (C, 0x681c84).
+ * 1 / 101, FK of the 4U keys) and ran on under it. 4U carries the player itself, in its strip query (0x681e44,
+ * carry() below, 2026-12-17; read as "no carry" before), not through collision.
  * Third pass (test 2026-10-25 17:27: no ledge jump off the junction's side, camera still stuck vertically): the
  * pieces are off for every hunter's ground ray and for the camera's terrain-tilt ray too; the body counts only
  * through 4U's windows (local and remote players, dala_ground_c), as 4U's strips are not stage collision.
@@ -78,9 +78,11 @@ int dah_walk_live(void) __attribute__((weak, visibility("hidden")));
 void dah_walk_enable_all(uint32_t on) __attribute__((weak, visibility("hidden")));
 int dah_walk_strip_query(const float *p, float up, float down, float *y_out, uint32_t *joint)
     __attribute__((weak, visibility("hidden")));
+void *dah_walk_owner(void) __attribute__((weak, visibility("hidden")));
 static int dah_live(void) { return dah_walk_live && dah_walk_live(); }
 static int any_walker(void) { return s_obj[0] || s_obj[1] || dah_live(); }
 static uint32_t s_q_dah;      /* the last strip_query's strip is Dah'ren's (4U's remote window: not em024 / em083) */
+static void *s_q_obj;         /* the monster object of the last strip_query's strip (the carry's joint owner) */
 #define WALKERS 4
 static struct { void *pl; uint32_t on; } s_walker[WALKERS];   /* remote hunters' 4U +0x9a8 (dala_ground_c) */
 
@@ -234,7 +236,7 @@ static int strip_query(const float *p, float *y_out, uint32_t *bj, float *any)
                     float *a = j == 140 ? &any[0] : j == 141 ? &any[1] : j == 1 ? &any[2] : 0;
                     if (a && y > *a) *a = y;
                 }
-                if (y <= p[1] + STEP_UP && y >= p[1] - STEP_DOWN && y > best) { best = y; *bj = j; }
+                if (y <= p[1] + STEP_UP && y >= p[1] - STEP_DOWN && y > best) { best = y; *bj = j; s_q_obj = self; }
             }
         }
     }
@@ -245,6 +247,7 @@ static int strip_query(const float *p, float *y_out, uint32_t *bj, float *any)
         best = yd;
         *bj = jd;
         s_q_dah = 1;
+        s_q_obj = dah_walk_owner ? dah_walk_owner() : 0;
     }
     if (best < -1.0e29f) return 0;
     *y_out = best;
@@ -399,9 +402,68 @@ static void ground_remote(uint32_t *regs, uint8_t *pl)
              (int)p[1], (int)p[2]);
 }
 
+/* 4U's carry on the body (C, 0x681e44 -> 0x681f40..0x682194, every frame before the height query): for the player
+ * who stood on a strip last frame (+0x9a8, its slot +0x9c2 and joint +0x9c0) his position is taken into the strip
+ * joint's stored matrix (0x683e98) and out of its current one (0x930894), written to W+0x10, the move kept at
+ * P2+0x9b0. So he rides the body: position only, his yaw is not turned. The port had only the height (the "no carry"
+ * of the header was wrong): on Dah'ren's back the hunter stayed put in the world and fell off when he moved (Discord
+ * report, 2026-12-17: "not considered like a moving ground"). Here: the local hunter (a remote one's position is its
+ * owner's), the joint's matrix kept at the last call that found him on it, applied in dala_ground_pre before GU's
+ * ground ray; position, old position (GU's wall sweep runs from it, stage_cart.c) and the ray's copies of both. */
+static struct { void *obj; uint32_t joint, n, logs; float m[16]; } s_carry;
+
+static int carry_obj_live(void *obj)
+{
+    return obj && (obj == s_obj[0] || obj == s_obj[1] || (dah_walk_owner && obj == dah_walk_owner()));
+}
+
+/* l = (p - T) R^-1 for a row-vector matrix (rows m[0..2], m[4..6], m[8..10], T m[12..14]); 0 = singular */
+static int mtx_local(const float *m, const float *p, float *l)
+{
+    float a = m[0], b = m[1], c = m[2], d = m[4], e = m[5], f = m[6], g = m[8], h = m[9], i = m[10];
+    float c0 = e * i - f * h, c1 = f * g - d * i, c2 = d * h - e * g, det = a * c0 + b * c1 + c * c2;
+    if (det > -1e-12f && det < 1e-12f) return 0;
+    float v0 = p[0] - m[12], v1 = p[1] - m[13], v2 = p[2] - m[14], k = 1.0f / det;
+    /* x R = v  ->  x = v R^-1, R^-1 = adj(R) / det */
+    l[0] = (v0 * c0 + v1 * (c * h - b * i) + v2 * (b * f - c * e)) * k;
+    l[1] = (v0 * c1 + v1 * (a * i - c * g) + v2 * (c * d - a * f)) * k;
+    l[2] = (v0 * c2 + v1 * (b * g - a * h) + v2 * (a * e - b * d)) * k;
+    return 1;
+}
+
+static void carry(uint32_t *regs, uint8_t *pl)
+{
+    if (!s_on || !s_carry.obj || FIELD(uint8_t, pl, PL_AIR_STATE) == 2) return;
+    if (!carry_obj_live(s_carry.obj)) { s_carry.obj = 0; return; }
+    float now[16] __attribute__((aligned(16))), l[3], q[3], *p = &FIELD(float, pl, 0x40);
+    jointMtx(s_carry.obj, s_carry.joint, now);
+    if (!mtx_local(s_carry.m, p, l)) return;
+    for (int c = 0; c < 3; c++) q[c] = l[0] * now[c] + l[1] * now[4 + c] + l[2] * now[8 + c] + now[12 + c];
+    float d[3] = {q[0] - p[0], q[1] - p[1], q[2] - p[2]};
+    if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 300.0f * 300.0f) {   /* a teleport, not a frame's ride */
+        if (++s_carry.logs <= 60) logf("dalaport: walk carry j%u: jump of %d %d %d ignored", s_carry.joint,
+                                       (int)d[0], (int)d[1], (int)d[2]);
+        s_carry.obj = 0;
+        return;
+    }
+    float *ray_pos = (float *)((uint8_t *)regs + 80), *ray_prev = (float *)((uint8_t *)regs + 64);   /* sp+48 / +32 */
+    int copies = ray_pos[0] == p[0] && ray_pos[2] == p[2];
+    for (int c = 0; c < 3; c++) {
+        p[c] += d[c];
+        FIELD(float, pl, PL_PREV + 4 * c) += d[c];
+        if (copies) { ray_pos[c] += d[c]; ray_prev[c] += d[c]; }
+    }
+    s_carry.n++;
+    if ((s_carry.n <= 20 || s_carry.n % 600 == 0) && ++s_carry.logs <= 60)
+        logf("dalaport: walk carry j%u (%s): hunter moved %d %d %d (x100) to %d %d %d, ray copies %s, ride %u",
+             s_carry.joint, s_carry.obj == s_obj[0] || s_carry.obj == s_obj[1] ? "Dalamadur" : "Dah'ren", (int)(d[0] * 100.0f), (int)(d[1] * 100.0f),
+             (int)(d[2] * 100.0f), (int)p[0], (int)p[1], (int)p[2], copies ? "moved" : "NOT found", s_carry.n);
+}
+
 int dala_ground_pre_c(uint32_t *regs)
 {
-    (void)regs;
+    uint8_t *pl = (uint8_t *)(uintptr_t)regs[R4];
+    if (pl && pl == walk_hunter()) carry(regs, pl);
     if (any_walker()) {
         walk_enable_all(0);
         s_hidden = 1;
@@ -470,6 +532,10 @@ int dala_ground_c(uint32_t *regs)
     if (air == 2) return 0;                   /* over the body in the air: GU lands him when he reaches it */
     s_on = 1;
     hist_add(h, dt);
+    if (s_carry.obj != s_q_obj || s_carry.joint != bj) s_carry.n = 0;
+    s_carry.obj = s_q_obj;                    /* the joint he stands on, for the next call's carry */
+    s_carry.joint = bj;
+    if (s_q_obj) jointMtx(s_q_obj, bj, s_carry.m);
     if ((!was || bj != s_bj) && ++s_n <= 200)
         logf("dalaport: walk ground j%u at %d %d %d: %d air %u (GU ground %s %d)", bj, (int)p[0], (int)p[1], (int)p[2],
              (int)h, air, hit ? "hit" : "none", hit ? (int)g : 0);
