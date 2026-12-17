@@ -125,6 +125,7 @@
 #include "game.h"
 #include "util.h"
 #include "se4u.h"
+#include "wystone.h"
 #include "em092.h"
 
 #define plState       FN(void (*)(void *, uint32_t, uint32_t, uint32_t), 0x282fd8)   /* 4U 0xb22734 (S, em092_deck.c) */
@@ -745,6 +746,24 @@ int dah_rope_sink_c(uint32_t *regs)
     return 0;
 }
 
+/* a local Prowler on the Great Desert: none of the hunter's rope or deck reactions. Its own kind-1 switch (vt+0x318 =
+ * 0x1207e6c, C) has real actions at 386 / 387 (0x1210e20 / 0x12117a8), which the hunter's rope and crawl use as free
+ * IDs, and its kind-64 actions are not the hunter's. The maintainer (2026-12-17): on the area-1 sand it should
+ * burrow back onto the deck (not built: its burrow actions are not identified yet). Log: its (kind, action) changes in
+ * area 1 with the floor word, <= 200 lines, to identify them. */
+static void prowler_frame(void *pl)
+{
+    static uint32_t s_ka = 0xffffffffu, s_n;
+    uint32_t ka = (uint32_t)FIELD(uint16_t, pl, H_KIND) << 16 | FIELD(uint16_t, pl, H_ACT);
+    if (FIELD(uint8_t, pl, H_AREA) != 1 || ka == s_ka) return;
+    s_ka = ka;
+    if (++s_n <= 200)
+        logf("rope: Prowler %x kind %u action %u at (%d, %d, %d), ground %d, floor word 2 %x, air %u: no rope",
+             (uint32_t)(uintptr_t)pl, ka >> 16, ka & 0xffff, (int)FIELD(float, pl, H_POS),
+             (int)FIELD(float, pl, H_POS + 4), (int)FIELD(float, pl, H_POS + 8), (int)FIELD(float, pl, H_GROUND),
+             FIELD(uint32_t, pl, H_FLOOR_W2), FIELD(uint8_t, pl, H_AIR));
+}
+
 /* per frame on the Great Desert (Dah'ren's slot 119, every machine): the local hunter's trigger (4U 0xb216e8) */
 void dah_rope_frame(void)
 {
@@ -754,6 +773,7 @@ void dah_rope_frame(void)
     }
     void *pl = localHunter(*(uint32_t *)MAIN(G_PLAYERS));
     if (!pl) return;
+    if (wystone_is_prowler(pl)) { prowler_frame(pl); return; }
     rope_motions(pl);
     if (s_window && ++s_window > 600) { s_window = 0; s_tries = 0; }
     static uint16_t s_act = 0xffff;
