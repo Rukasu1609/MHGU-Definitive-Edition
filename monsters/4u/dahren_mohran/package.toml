@@ -4,7 +4,9 @@ kind = "monster"
 title = "Dah'ren Mohran"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Elder Dragon"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.2.21"      # bump on every published change of this monster's files (data, assets or code); 0.2.21
+version = "0.2.22"      # bump on every published change of this monster's files (data, assets or code); 0.2.22
+                        # (2026-12-17, Discord report, not played): his rocks take hunter hits (their hurt volume
+                        # gets the rock's area as 4U's 0xbdc1f8; GU wrote 255 for non-hunter owners); 0.2.21
                         # (2026-12-15, not played): 0.2.20's no-shadow rule reverted (user: "Schatten müssen
                         # bleiben"), his model = 0.2.19's again (drawMode 0xEFDF / 0xEEDB / 0xE4C0, he casts as
                         # before); the black under the sand was his body through a floor hole, fixed in great_desert

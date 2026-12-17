@@ -113,6 +113,7 @@ typedef int (*shell_setup_t)(void *self, void *param);
 #define S_HURT    0x1518                  /* [4U +0x200] */
 #define HURT_ON   (S_HURT + 0x05)         /* u8 [+0x205] */
 #define HURT_HIT  (S_HURT + 0x06)         /* u8 hitter, 255 = none [+0x206] */
+#define HURT_AREA (S_HURT + 0x07)         /* u8 area an attack must share [+0x207] */
 #define HURT_T    (S_HURT + 0x30)         /* float [+0x230] */
 #define HURT_DMG  (S_HURT + 0x34)         /* s16 damage taken [+0x234] */
 #define HURT_FLAG (S_HURT + 0x36)         /* u8 [+0x236] */
@@ -121,6 +122,17 @@ typedef void (*hurt_setup_t)(void *self, uint32_t i, uint32_t flag);
 #define hurtSetup FN(hurt_setup_t, 0x4a2240)   /* this, def bodydata i (0x48aab0), flag (Berserk berserk_shell.c) */
 #define BDD_INIT  0u                      /* 4U record 0x102c52c */
 #define BDD_LAUNCH 1u                     /* 4U record 0x102c584 */
+
+/* The hurt volume's area (C): 4U 0xbdc1f8 takes it by record kind, kind 2 (a shell) = the shell's own area byte +0x130
+ * (= GU +0x1054, SH_AREA). GU's 0x169b08 writes the owner's +0x1054 only when the owner is a hunter (DTI 0x1898670,
+ * 0x169b70..0x169bb4) and 255 for anything else, and its hunter attacks carry the hunter's area (0x168960, the same
+ * test at 0x168b68..0x168bc4). The collision loop needs hurt +7 == attack +7 (0x16b768..0x16b778), so a GU shell is
+ * never hit by a hunter: the rocks could not be broken (Discord report, 2026-12-17: no "hit by" line in the player's
+ * log, three rocks landed). Written after each set-up, as 4U's. */
+static void hurt_area(void *self)
+{
+    FIELD(uint8_t, self, HURT_AREA) = FIELD(uint8_t, self, SH_AREA);
+}
 
 /* code-made model (em092_gong.c's bachi, Gogmazios em089_tarhunter.c) */
 #define RES_MGR        0x2126a64u
@@ -380,9 +392,10 @@ static void s020_frame(void *self, void *owner)
         FIELD(int32_t, self, R_HP) -= dmg;
         FIELD(int16_t, self, HURT_DMG) = 0;
         static uint32_t s_h;
-        if (dmg && ++s_h <= 60)
-            logf("dahport: rock20 %u hit by %u: damage %d -> HP %d (mode %u)", FIELD(uint32_t, self, R_SERIAL),
-                 FIELD(uint8_t, self, HURT_HIT), dmg, FIELD(int32_t, self, R_HP), FIELD(uint8_t, self, R_MODE));
+        if (++s_h <= 60)                       /* 0 too: whether GU's hunter attacks carry an object damage (+0x38) */
+            logf("dahport: rock20 %u hit by %u in area %u: damage %d -> HP %d (mode %u)", FIELD(uint32_t, self, R_SERIAL),
+                 FIELD(uint8_t, self, HURT_HIT), FIELD(uint8_t, self, HURT_AREA), dmg, FIELD(int32_t, self, R_HP),
+                 FIELD(uint8_t, self, R_MODE));
     }
     if (FIELD(int32_t, self, R_HP) > 0) return;
     /* broken: hurt volume off (+0x205 = 0), +0xf1 = 2, effect em046_012 at the position, yaw turn; sound 208 */
@@ -411,6 +424,7 @@ static int s020_setup(void *self, void *param)
              MISSLE_HASH, 0);
     FIELD(uint8_t, self, R_ARMED) = (uint8_t)shell_arm(&dah_shells, self, DAH_HDS_U020_1, 31, 2, 0xffff);
     hurtSetup(self, BDD_INIT, 0);                                      /* 0xbdc1f8(+0x200, 0x102c52c, 2, this, 0) */
+    hurt_area(self);
     if (!FIELD(uint8_t, self, HURT_ON))
         once(owner, 64, "uShell020 init: hurt volume not set up (def bodydata 0 missing?): hunters cannot break it", 0, 0);
     FIELD(uint8_t, self, R_MODE) = 0;
@@ -418,10 +432,10 @@ static int s020_setup(void *self, void *param)
     shell_snd_obj(owner, DAH_SND_RELOAD, self, FIELD(uint8_t, self, SH_AREA));
     static uint32_t s_n;
     if (++s_n <= 20)
-        logf("dahport: rock20 %u kind %u joint %u duration %d area %u hit %u model %x hurt %u", FIELD(uint32_t, self,
+        logf("dahport: rock20 %u kind %u joint %u duration %d area %u hit %u model %x hurt %u area %u", FIELD(uint32_t, self,
              R_SERIAL), FIELD(uint8_t, self, R_KIND), FIELD(uint32_t, self, R_JOINT), (int32_t)FIELD(float, self, R_DUR),
              FIELD(uint8_t, self, SH_AREA), FIELD(uint8_t, self, R_ARMED), (uint32_t)FIELD(uint8_t *, self, R_MODEL),
-             FIELD(uint8_t, self, HURT_ON));
+             FIELD(uint8_t, self, HURT_ON), FIELD(uint8_t, self, HURT_AREA));
     s020_frame(self, owner);                                           /* the init's tail call of slot 23 */
     if (FIELD(uint8_t, self, R_STATE) == 1) model_pose(self);
     return 1;
@@ -517,6 +531,7 @@ void dah_shell20_launch(void *sh, const float *target, const float *vel, const f
     int16_t hd = FIELD(int16_t, sh, HURT_DMG), h38 = FIELD(int16_t, sh, HURT_38);
     uint8_t hon = FIELD(uint8_t, sh, HURT_ON);
     hurtSetup(sh, BDD_LAUNCH, FIELD(uint8_t, sh, HURT_FLAG) | 1u);
+    hurt_area(sh);
     FIELD(float, sh, HURT_T) = ht;
     FIELD(int16_t, sh, HURT_DMG) = hd;
     FIELD(int16_t, sh, HURT_38) = h38;
