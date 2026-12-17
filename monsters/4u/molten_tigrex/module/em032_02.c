@@ -86,7 +86,7 @@ typedef void (*animPlay_t)(void *mat, uint32_t slot, uint32_t index);
 #define animPlay FN(animPlay_t, 0xb0cab0)
 
 /* ---- per monster state (two Molten in one quest at most: four slots), reset with the quest ---- */
-struct mt_state { void *self; uint8_t mat; };
+struct mt_state { void *self; uint8_t mat; uint32_t look; };
 static struct mt_state s_st[4];
 static uint32_t s_st_next, s_st_quest = 0xffffffffu;
 
@@ -379,6 +379,13 @@ int em032_02_frame_c(uint32_t *regs)
     void *self = (void *)regs[R0];
     if (!mt_is_molten(self) || !REC(self)) return 0;
     struct mt_state *st = state_of(self);
+    /* a player saw only calm and one rage (2026-12-17): the look word's stage bits (calm 2 / 4, Angry 64, Gekkou 8)
+     * tell in one test whether Gekkou is ever reached or only its glow is too faint to see */
+    uint32_t look = FIELD(uint32_t, REC(self), REC_LOOK);
+    static uint32_t s_look_n;
+    if (look != st->look && ++s_look_n <= 60)
+        logf("mtig: look word %x -> %x (rage %d, Gekkou %d)", st->look, look, rageOn(self), gekkouOn(self));
+    st->look = look;
     glow_vis(self);
     glow_mat(self, st);
     blasts(self);
