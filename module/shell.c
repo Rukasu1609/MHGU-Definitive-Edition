@@ -168,7 +168,7 @@ int shell_arm(const struct shell_family *f, void *self, uint32_t hds, uint32_t a
 
 void shell_slots_off(void *self)
 {
-    FIELD(uint8_t, self, 0x13ae) = 255; FIELD(uint8_t, self, 0x13ad) = 0;   /* 0x4a247c: attack slots 0..2 off */
+    FIELD(uint8_t, self, 0x13ae) = 255; FIELD(uint8_t, self, 0x13ad) = 0;   /* 0x4a247c: attack slots 0 / 1 and the hurt volume off */
     FIELD(uint8_t, self, 0x1466) = 255; FIELD(uint8_t, self, 0x1465) = 0;
     FIELD(uint8_t, self, 0x151e) = 255; FIELD(uint8_t, self, 0x151d) = 0;
 }

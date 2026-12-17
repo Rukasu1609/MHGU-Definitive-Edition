@@ -309,7 +309,11 @@ static void fly_step(void *self, void *owner)
     uint8_t info[128] = {0};
     uint32_t hit = mapSegment(COL_MGR, pos, prev, area, out, info, 16, colFlags(self));
     for (int i = 0; i < 3; i++) pos[i] = tg[i] = out[i];
-    shell_slots_off(self);                                             /* +0x16e = 255, +0x16d = 0 */
+    /* 4U 0xc73fec / 0xc73ff0: attack slot 0 off only. Its hurt volume (S_HURT) stays on: GU hits it and pushes hunters
+     * out of it (0x17cb48, flag bit 0); shell_slots_off here (until 2026-12-17) also cleared HURT_ON, so the landed
+     * rock took no hit and hunters walked through it (the maintainer's test, quest 11150) */
+    FIELD(uint8_t, self, SH_ATK0 + 6) = 255;
+    FIELD(uint8_t, self, SH_ATK0 + ATK_ACTIVE) = 0;
     uint32_t id = (area == 2 && info[9] != 1) ? DAH_EFX_LAND_SAND : DAH_EFX_LAND;
     if (FIELD(void *, self, R_EFX)) efx_finish(FIELD(void *, self, R_EFX));
     FIELD(void *, self, R_EFX) = efx_on(owner, id, self);
@@ -320,9 +324,10 @@ static void fly_step(void *self, void *owner)
              3, 0);
     static uint32_t s_n;
     if (++s_n <= 40)
-        logf("dahport: rock20 %u landed at %d %d %d area %u hit %x info9 %u efx %u -> %x", FIELD(uint32_t, self, R_SERIAL),
-             (int32_t)pos[0], (int32_t)pos[1], (int32_t)pos[2], area, hit, info[9], id,
-             (uint32_t)FIELD(void *, self, R_EFX));
+        logf("dahport: rock20 %u landed at %d %d %d area %u hit %x info9 %u efx %u -> %x, hurt %u flag %x area %u",
+             FIELD(uint32_t, self, R_SERIAL), (int32_t)pos[0], (int32_t)pos[1], (int32_t)pos[2], area, hit, info[9], id,
+             (uint32_t)FIELD(void *, self, R_EFX), FIELD(uint8_t, self, HURT_ON), FIELD(uint8_t, self, HURT_FLAG),
+             FIELD(uint8_t, self, HURT_AREA));
 }
 
 /* ---- ship stations (4U 0x6c3000 / 0x6c297c, see the header) ---- */
@@ -398,6 +403,15 @@ void dah_station_tick(void)
 /* ---- state 2: landed (0xc741b8..0xc7421c) ---- */
 static void landed_step(void *self)
 {
+    static uint32_t s_t, s_d;
+    float hp[3];
+    if (++s_t % 60 == 0 && s_d < 20 && shell_listener_pos(hp)) {   /* solid: never much under ~200 + his radius */
+        const float *p = VEC(self, SH_POS);
+        float dx = hp[0] - p[0], dz = hp[2] - p[2];
+        s_d++;
+        logf("dahport: rock20 %u landed: hurt %u, hunter %d units from the rock", FIELD(uint32_t, self, R_SERIAL),
+             FIELD(uint8_t, self, HURT_ON), (int)fsqrt(dx * dx + dz * dz));
+    }
     if (FIELD(uint8_t, self, R_STATION) != 255) dah_station_set(FIELD(uint8_t, self, R_STATION), 0);
     if (dah_ship_moving()) {                   /* 0x6c6e0c(stage, 2) != 0: the deck moves -> HP 0 (test 4: ported) */
         static uint32_t s_n;
