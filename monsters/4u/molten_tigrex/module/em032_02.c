@@ -1,7 +1,7 @@
 /* em032_02.c: Molten Tigrex (GU Tigrex variant 2, ID 0x220): the 4U class code GU's Tigrex class (uEm032_00) dropped
  * for him. C = read in code, S = strong, G = guess; 4U = MH4U v1.1 uEm011 running em 80, GU = uEm032_00 (vtable
  * 0x17bf818). Everything is gated on the full ID 0x220: Tigrex (0x20), Brute (0x120) and the Apex never enter.
- * Logs: "mtig:".
+ * Logs: "mtig:" ((7): rage level, Gekkou meter, multipliers, meat rows).
  *
  * Hooks: em032_02_frame (entry of GU slot 132 0xe25530, return 0: GU's function runs on) and em032_02_rock ((6)). Slot 132 runs every frame
  * on every machine (Monoblos' em007_01_mat.c, the same slot of his class); its tail 0xe23764 computes the look word
@@ -86,7 +86,7 @@ typedef void (*animPlay_t)(void *mat, uint32_t slot, uint32_t index);
 #define animPlay FN(animPlay_t, 0xb0cab0)
 
 /* ---- per monster state (two Molten in one quest at most: four slots), reset with the quest ---- */
-struct mt_state { void *self; uint8_t mat; uint32_t look; };
+struct mt_state { void *self; uint8_t mat; uint32_t look; uint8_t lv1, pend; uint16_t serial; uint32_t t; };
 static struct mt_state s_st[4];
 static uint32_t s_st_next, s_st_quest = 0xffffffffu;
 
@@ -373,6 +373,68 @@ int em032_02_rock_c(uint32_t *regs)
     return 0;
 }
 
+/* ---- (7) rage diagnostics (0.1.7, issue #93): a reporter says 4U's second enrage (Gekkou) opens with the charged
+ * roar, is much faster and softer; a player saw only one rage. All C: rage level u8 rec+0x518 (0 calm, 1 rage, 2
+ * Gekkou; setRage 0xbce6c), anger s16 +0x510 (cleared at level 0), timer f32 +0x514, Gekkou meter s16 +0x51a (0xbcfc0:
+ * at the block's 400 while raging with timer > 0 it sets flag 16 in u16 +0x362 through 0x7fc40), HP s32 +0x370 / max
+ * +0x374 (bd000). Multipliers 0xc0528 / 0xb0b84: +0x38c = the rage block's +4 (attack), +0x384 x its +8 (speed, S),
+ * +0x388 x its +12 (damage rate, frenzy.c). Meat: part p's row pointer rec+0x418 + 4p into dttune obj+0x70 (N) / +0x74
+ * (R) (0x71078 = [this+0x75ec] + 100, then +0xc / +0x10; 8 rows of 10 bytes); his Gekkou puts parts 0..2, 4..7 on R
+ * (e24fbc). AI group / script u8 this+0x72fc / +0x72fd (0x82ddc, em005_01_diag.c). "mult" / "meat" wait 30 frames
+ * after a level change: setRage and the multiplier / meat updates run in other functions of the frame. */
+#define REC_RAGE_LV   0x518
+#define REC_ANGER     0x510
+#define REC_RAGE_T    0x514
+#define REC_GMETER    0x51a
+#define REC_RFLAGS    0x362
+#define REC_MUL_ATK   0x38c
+#define REC_MUL_SPD   0x384
+#define REC_MUL_DEF   0x388
+#define EN_AI_GROUP   0x72fc
+
+static void meat_of(void *self, uint32_t part, char *tab, int *row)
+{
+    const uint8_t *d = FIELD(uint8_t *, self, EN_MEAT_DATA);
+    const uint8_t *p = FIELD(uint8_t *, REC(self), REC_PART_MEAT + 4 * part);
+    const uint8_t *n = d ? FIELD(uint8_t *, d, 0x70) : 0, *r = d ? FIELD(uint8_t *, d, 0x74) : 0;
+    *tab = '?';
+    *row = -1;
+    if (n && p >= n && p < n + 80) { *tab = 'N'; *row = (p - n) / 10; }
+    else if (r && p >= r && p < r + 80) { *tab = 'R'; *row = (p - r) / 10; }
+}
+
+static void rage_log(void *self, struct mt_state *st)
+{
+    uint8_t *rec = REC(self);
+    uint32_t lv = rec[REC_RAGE_LV];
+    static uint32_t s_l1, s_l2, s_l3;
+    st->t++;
+    if (lv + 1 != st->lv1 || (lv == 1 && st->t % 300 == 0)) {
+        if (++s_l1 <= 200)
+            logf("mtig: lv %d anger %d meter %d/400 t %d flags %x hp %d/%d", lv, FIELD(int16_t, rec, REC_ANGER),
+                 FIELD(int16_t, rec, REC_GMETER), (int32_t)FIELD(float, rec, REC_RAGE_T),
+                 FIELD(uint16_t, rec, REC_RFLAGS), FIELD(int32_t, rec, REC_HP), FIELD(int32_t, rec, REC_HP + 4));
+        if (lv + 1 != st->lv1) st->pend = 30;
+        st->lv1 = lv + 1;
+    }
+    uint16_t serial = FIELD(uint16_t, self, EN_ACT_SERIAL);
+    if (serial != st->serial && lv == 2 && ++s_l2 <= 300)
+        logf("mtig: lv2 act %d/%d grp %d s %d", FIELD(uint8_t, self, EN_ACT_CAT), FIELD(uint8_t, self, EN_ACT_NUM),
+             FIELD(uint8_t, self, EN_AI_GROUP), FIELD(uint8_t, self, EN_AI_GROUP + 1));
+    st->serial = serial;
+    if (st->pend && --st->pend == 0 && ++s_l3 <= 30) {
+        char t0, t3, t7;
+        int r0, r3, r7;
+        meat_of(self, 0, &t0, &r0);
+        meat_of(self, 3, &t3, &r3);
+        meat_of(self, 7, &t7, &r7);
+        logf("mtig: mult x100 atk %d spd %d def %d (lv %d)", (int32_t)(FIELD(float, rec, REC_MUL_ATK) * 100.0f + 0.5f),
+             (int32_t)(FIELD(float, rec, REC_MUL_SPD) * 100.0f + 0.5f),
+             (int32_t)(FIELD(float, rec, REC_MUL_DEF) * 100.0f + 0.5f), lv);
+        logf("mtig: meat p0 %c%d p3 %c%d p7 %c%d", t0, r0, t3, r3, t7, r7);
+    }
+}
+
 /* hook em032_02_frame: GU slot 132 0xe25530 (entry, returns 0) */
 int em032_02_frame_c(uint32_t *regs)
 {
@@ -386,6 +448,7 @@ int em032_02_frame_c(uint32_t *regs)
     if (look != st->look && ++s_look_n <= 60)
         logf("mtig: look word %x -> %x (rage %d, Gekkou %d)", st->look, look, rageOn(self), gekkouOn(self));
     st->look = look;
+    rage_log(self, st);
     glow_vis(self);
     glow_mat(self, st);
     blasts(self);

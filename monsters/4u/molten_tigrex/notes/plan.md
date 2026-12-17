@@ -122,7 +122,14 @@ tools/ai_em032_02.py: g8 s0 = 4U's (`0a CASE 0 -> 1/0` while no hunter is notice
   variant 2 (k_vis rows), e23b38 writes the blast latch, glow_mat plays "Gekkou" ("mtig: glow material Gekkou").
   Gameplay as in 4U: attack x1.4 etc. while in it.
 - 4U em080 bodydata differs from em011's (GU Tigrex's kept: OPEN); attackdata / hitsize / cambodydata equal (C).
-- dt: 15 bytes where GU retuned Tigrex and em011 / em080 differ keep GU's values (OPEN, Brute's rule).
+- dt: 15 bytes where GU retuned Tigrex and em011 / em080 differ (dt_merge's clash), the maintainer's rule since 0.1.7
+  (2026-12-17, build_em032_02_arc.py clash_fields): 4U em080 x GU / 4U em011 of the same field. Meat row 7 of obj+0x70
+  / +0x74: GU's class reads row 7 only for variant 2 (C: e24fbc Gekkou, e25310 calm; Tigrex / Brute part 7 -> alt row
+  3, e25250), GU's rows are fillers (100 in every column), so no ratio: both rows = 4U em080's. Rage attack multiplier
+  (obj+0x8c +4) = 1.2 x 1.3 / 1.25 = 1.248 (was GU's 1.3). A new clash byte fails the build.
+- Rage logs (0.1.7, module/em032_02.c (7)): "mtig: lv" (level, anger, Gekkou meter / 400, timer, flags, HP) on each
+  level change and every 300 frames in rage; "mtig: lv2 act" per action in Gekkou (with AI group / script); 30 frames
+  after a level change "mtig: mult x100" (attack, speed, damage rate) and "mtig: meat" (parts 0 / 3 / 7: N / R row).
 
 ## 5. Quests (tools/build_em032_02_quest.py: Brute's builder, his globals)
 - 1080 = m01003 "Terrible Tyrant" -> village 10 High Rank (4U rank byte 2 = High, C), template q1003 re-staged to

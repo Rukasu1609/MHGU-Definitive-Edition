@@ -247,6 +247,45 @@ def gekkou_block(data, notes):
     return out
 
 
+def dt_block(s, objoff):
+    """file offset of the dttune block that obj+objoff points to (gu_schema of the file)"""
+    p = struct.unpack_from('<I', s['mem'][('obj', 0)], objoff)[0]
+    k = [i for i, (q, n) in enumerate(s['blocks']) if q == p]
+    fo = [f for f, n, (reg, o) in s['fields'] if len(k) == 1 and reg == 'heap%d' % k[0] and o == 0]
+    assert len(fo) == 1, ('dttune obj+%#x is not one block' % objoff, k, fo)
+    return fo[0]
+
+
+def clash_fields(data, gu, c11, c80, clash, notes):
+    """dt_tune fields where dt_merge kept GU's bytes (GU retuned 4U Tigrex there and 4U Molten differs): the
+    maintainer's rule (2026-12-17, issue #93) = 4U em080 x (GU em032_00 / 4U em011) of the same field, 4U em080
+    unscaled where the ratio is undefined. Meat row 7 of obj+0x70 / +0x74 (4U etd words 7 / 8; rows of 10 u8, GU
+    0x71078 + 0xc / + 0x10): GU's class reads row 7 only for variant 2 (C: e24fbc.. Gekkou part 7 -> alt row 7,
+    e25310 calm part 7 -> base row 7; Tigrex / Brute part 7 -> alt row 3, e25250), so GU's row 7 is a filler (100 in
+    all ten columns, both tables) and not a retune: no ratio, the whole row is 4U em080's. obj+0x8c +4: f32 rage
+    attack multiplier (GU 0xb0b84 -> rec+0x38c, C), the ratio as a float32."""
+    import gu_schema
+    s = gu_schema.schema(data, 'dttune')
+    out = bytearray(data)
+    done = set()
+    for objoff in (0x70, 0x74):
+        o = dt_block(s, objoff) + 70
+        assert gu[o:o + 10] == bytes([100] * 10), ('GU Tigrex meat row 7 is no longer a filler', hex(objoff))
+        out[o:o + 10] = c80[o:o + 10]
+        done |= set(range(o, o + 10))
+        notes.append('dt_tune: obj+%#x meat row 7 (file %#x..%#x) = 4U em080\'s (GU\'s row is a filler: no ratio)' % (
+            objoff, o, o + 9))
+    o = dt_block(s, 0x8c) + 4
+    g, a, m = (struct.unpack_from('<f', x, o)[0] for x in (gu, c11, c80))
+    assert a != 0, '4U em011 rage attack multiplier is 0'
+    struct.pack_into('<f', out, o, m * g / a)
+    done |= set(range(o, o + 4))
+    notes.append('dt_tune: rage attack multiplier (file %#x) = 4U em080 %.4g x GU %.4g / 4U em011 %.4g = %.4g' % (
+        o, m, g, a, struct.unpack_from('<f', out, o)[0]))
+    assert set(clash) <= done, ('dt_tune clash bytes without a rule', [hex(i) for i in sorted(set(clash) - done)])
+    return bytes(out)
+
+
 def check_4u(notes):
     """what lets his motions, attack / hit / body data stay GU Tigrex's: 4U em080 = em011 there (C)"""
     d11, d80 = emdata4u.load_4u('em011'), emdata4u.load_4u('em080')
@@ -302,7 +341,10 @@ def main():
         typ = gpath(k)[1]
         data, delta, clash = BRUTE.dt_merge(gfile(k), conv('dt_em011_gu_ranges', f), conv('dt_em080_gu_ranges', f),
                                             kind, notes)
-        if kind == 'dt_tune': data = gekkou_block(data, notes)
+        if kind == 'dt_tune':
+            data = clash_fields(data, gfile(k), conv('dt_em011_gu_ranges', f), conv('dt_em080_gu_ranges', f), clash,
+                                notes)
+            data = gekkou_block(data, notes)
         path ='enemy\\%s\\em032_02_%s' % (kind, kind.replace('_', ''))
         ents.append((path, typ, data))
         own[k] = (path, typ)
