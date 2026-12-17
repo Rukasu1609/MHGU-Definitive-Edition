@@ -670,9 +670,13 @@ void dah_label_tick(int desert)
 {
     uint8_t *m = port_gmd_live("QuestMsg");
     if (m != s_lbl.msg) { s_lbl.msg = m; s_lbl.gu[0] = s_lbl.gu[1] = 0; }   /* another load: GU's strings in it */
-    if (!m) return;
-    const char **str = FIELD(const char **, m, 0x98);
-    if (!str || FIELD(uint32_t, m, 0x88) <= QM_OURS) return;
+    const char **str = m ? FIELD(const char **, m, 0x98) : 0;
+    if (!str || FIELD(uint32_t, m, 0x88) <= QM_OURS) {   /* the test of 2026-12-17 logged no swap at all */
+        if (desert && ++s_lbl.logs <= 3)
+            logf("dahport: integrity gauge label: QuestMsg %x %s", (uint32_t)m,
+                 !m ? "not found live" : !str ? "has no strings" : "has no entry 14");
+        return;
+    }
     const char *ours = str[QM_OURS];
     if (desert) {
         if (str[QM_FRONT] == ours) return;

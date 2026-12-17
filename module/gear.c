@@ -509,11 +509,19 @@ static void gmd_live_note(uint8_t *msg, const char *name)
 
 uint8_t *port_gmd_live(const char *name)
 {
+    static uint8_t *s_bad;                      /* the Dah'ren gauge label never swapped (test 2026-12-17): say why */
     for (int k = 0; k < GMD_LIVE_MAX && s_live[k].name; k++) {
         uint8_t *m = s_live[k].msg;
-        if (str_eq(s_live[k].name, name) && m && gui_message_ours(m) && FIELD(const char *, m, 0x8c) &&
-            str_eq(FIELD(const char *, m, 0x8c), name))
-            return m;
+        if (!str_eq(s_live[k].name, name)) continue;
+        int ours = m && gui_message_ours(m);
+        const char *n = ours ? FIELD(const char *, m, 0x8c) : 0;
+        if (n && str_eq(n, name)) return m;
+        if (m != s_bad) {
+            s_bad = m;
+            logf("mhgu-de: text %s: last loaded message %x not live (vtable %s, name %s)", name, (uint32_t)m,
+                 ours ? "ours" : "GU's or freed", n ? n : "none");
+        }
+        return 0;
     }
     return 0;
 }
