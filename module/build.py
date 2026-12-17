@@ -161,7 +161,6 @@ HOOKS = [
     ('quest_award_dup', 0x3B9718),   # the same counter's later-twin walk, answered from a table (quest.c, MID_EXIT)
     ('intruder_came', 0x3A1808), # scheduler state 6, an intruder slot spawned (r1 = the manager): MH4U's second
                                  # intruder armed on our tours (quest.c)
-    ('notes_unlock_check', 0x554DA4),  # Hunter's Notes unlock condition (talk action 6 / condition 44): log entry 123
     ('notes_list_visible', 0x5B0BD4), ('notes_list_new', 0x5B0A44),      # Notes list screen: an entry past the save map
     ('notes_new_clear', 0x5B0AD4), ('notes_em_unlocked', 0x524770),      # has no bit (notes.c; MID_EXIT below)
     ('smithy_list', 0x6F9644),  # smithy list builder 0x6f9438's exit: ported entries by rarity, display only (gear.c)
@@ -819,8 +818,6 @@ NOTES_COUNT = 123 + sum('notes_entry' in m for m in alloc.monsters())
 # 0x55FF3C: entry 0, then pairs (i + 1, i + 2) until i == bound, so entries 0..bound and the bound must be even:
 # GU 123 entries -> 122; an even count -> the count (entries 0..count: the last is the padding record notes.c keeps)
 NOTES_PAIR_BOUND = NOTES_COUNT - NOTES_COUNT % 2
-# the two talk loops write and test the save map S+0x35b0 (128 bits, S+0x35c0 follows): entries past it have no bit
-NOTES_SAVE_COUNT = min(NOTES_COUNT, 128)
 
 
 def cmp_imm(word, imm):
@@ -832,9 +829,8 @@ def cmp_imm(word, imm):
 WORD_PATCHES = [
     (0x50B94, 0xE3530089, cmp_imm(0xE3530089, REG_COUNT)),    # id -> index search: cmp r3, #137 -> #REG_COUNT
     (0x50C10, 0xE3510089, cmp_imm(0xE3510089, REG_COUNT)),    # index -> id search: cmp r1, #137 -> #REG_COUNT
-    # Hunter's Notes list loops, 123 -> NOTES_COUNT entries (notes.c)
-    (0x24588C, 0xE354007B, cmp_imm(0xE354007B, NOTES_SAVE_COUNT)),  # talk condition 44: an entry is due
-    (0x247B2C, 0xE354007B, cmp_imm(0xE354007B, NOTES_SAVE_COUNT)),  # talk action 6: unlock every due entry
+    # Hunter's Notes list loops, 123 -> NOTES_COUNT entries (notes.c); the two talk loops 0x24588c / 0x247b2c keep
+    # GU's 123: they test and set the save bits, and no ported entry has one
     (0x5246BC, 0xE352007B, cmp_imm(0xE352007B, NOTES_COUNT)),  # em ID -> unlocked? (unrolled by 2: an even count reads the padding)
     (0x524750, 0xE35C007B, cmp_imm(0xE35C007B, NOTES_COUNT)),  # em ID -> unlocked? (0x524728, same shape)
     (0x55FF3C, 0xE352007A, cmp_imm(0xE352007A, NOTES_PAIR_BOUND)),  # count by type (unrolled by two, see above)

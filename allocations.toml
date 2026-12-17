@@ -359,7 +359,7 @@ icon_4u = 72                            # 4U head half (tail 73); its quests' bo
 notes_entry = 125
 quests = [10790, 10791, 10792, 11494]   # 4U m10709 Advanced: Speartip Menace, m10721 Advanced: Here to Eternity,
                                         # event m60131 Pillar of Strength (HR 7), event m60209 The Speartip's King (G;
-                                        # 11494 was the G test build of m10709). quests[0] unlocks the Notes entry
+                                        # 11494 was the G test build of m10709). Any one cleared opens the Notes entry
 quest_slots = [1010007, 1010177, 1110009, 1011049]
 bgm_ids = [0x902, 0x903]                # phase 1, phase 2 (4U bgm_em024 / bgm_em024_2; Shah plays the same)
 stage_alias = [18, 29]                  # the Sanctuary (2 areas, 3 kobjs) loads folder m29 = Speartip Crag
@@ -493,7 +493,7 @@ icon_4u = 50                            # its quests' board icon (4U m10603 / m1
 notes_entry = 127                       # the last free Notes save bit (123..127)
 quests = [10775, 10776, 10777, 10778, 10779, 11426, 11427, 11428, 11429, 1023, 1024]
                                         # 4U m10603 m10607 m10608 m10612 m10616 (Hub HR 7), m10925 m10930 m11010
-                                        # m60205 (Hub G4), m00907 m01029 (village ★10); quests[0] unlocks the Notes
+                                        # m60205 (Hub G4), m00907 m01029 (village ★10); any one cleared opens the Notes
                                         # entry (monsters/4u/stygian_zinogre/notes/quests.md)
 board_after = [[1023, 1042], [1024, 1042]]   # shipped places kept: High Rank quests after the G quest 1042 (from
                                         # before board_order.py kept to the rank class; by the rule now: after 1050)
@@ -1915,8 +1915,8 @@ quests = [648, 649, 1072, 10345, 10676, 10677, 11150, 11151]
                                         # 6 = village 6, the last low village star; guild N = hub N, the same bands in both
                                         # games). IDs: no q%07d.arc, no loose questData, no quest_group entry in the v1.4
                                         # RomFS, not in the catalog 0x1595e98 (quest field), in no worktree's
-                                        # allocations.toml / map / shared package (2026-12-10, C). quests[0] unlocks the
-                                        # Notes entry
+                                        # allocations.toml / map / shared package (2026-12-10, C).
+                                        # Any one cleared opens the Notes entry
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots
 stage_alias = [26, 33]                  # every quest on 4U's Great Desert (maps/4u/great_desert: alias of GU stage 26)
 items = [3173, 3190]                   # appended after Rusted Kushala Daora's: its 16 materials (4U 650..659, 879,
@@ -2001,7 +2001,7 @@ icon_4u = 37                            # 4U cmn_micon index 37 (m01010 +0xE8 = 
 notes_entry = 146                       # past the save map: no save bit (module/notes.c)
 quests = [1074, 11154]                  # 4U m01010 "Advanced: A Hero's Icy Test" (caravan 10, G, Everwood) -> village
                                         # 10 (G class); its only 4U quest (C: every boss / intruder list of quest00 /
-                                        # quest01.arc); quests[0] unlocks the Notes entry. 11154 = its hub G3 copy
+                                        # quest01.arc); any one cleared opens the Notes entry. 11154 = its hub G3 copy
                                         # (multiplayer): NOT in 4U, an addition as Monoblos' hub copies (the user's
                                         # wish, 2026-12-14); G3 = GU Kirin's only hub G star (q11316..q11318, C)
 quest_append = true                     # new quest list entries after GU's (module/quest.c), no quest_slots

@@ -5,13 +5,12 @@
  * data word 0x183ec4c
  * (main.c), the other two through literal patches, the 123-entry loop bounds patched (build.py LIT_PATCHES /
  * WORD_PATCHES; two loops are unrolled by two and read one record past the end: a padding record follows).
- * Save bits 123..127 of S+0x35b0 are free. Until its data file is read, a monster's entry is a padding record
+ * Until its data file is read, a monster's entry is a padding record
  * (em 0xffff, type 0xff: no lookup matches it) listed last; notes_data_loaded fills it and moves it after its anchor
- * entry. The data applies whether the monster is installed or not (port.h): its quest unlocks the entry.
+ * entry. The data applies whether the monster is installed or not (port.h): its quests unlock the entry.
  *
- * Entries past the save map (notes_entry >= 128, end of this file): no save bit at all. Their state is computed from
- * what the save already holds (a quest of the monster cleared), so nothing is written for them and a save that loses
- * the mod holds no trace of them. */
+ * No ported entry has a save bit (end of this file): its state is computed from what the save already holds (a quest
+ * of the monster cleared), so nothing is written for it and a save that loses the mod holds no trace of it. */
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
@@ -44,8 +43,9 @@ void notes_init(void)
         uint32_t e = port_monsters[m].notes_entry;
         if (!e) continue;
         padding(notes_list + 16 * e);
+        /* never read: GU reads unlock records only in 0x554da4, whose two loops stop before entry 123 */
         FIELD(uint32_t, notes_unlock, 8 * e) = port_monsters[m].quests[0];
-        notes_unlock[8 * e + 4] = 2;           /* kind 2 = that quest cleared */
+        notes_unlock[8 * e + 4] = 2;
         notes_order[e] = e;
     }
     padding(notes_list + 16 * NOTES_COUNT);
@@ -70,26 +70,16 @@ void notes_data_loaded(int m)
          FIELD(uint16_t, notes_list + 16 * e, 4), at, PORT_U32(s, 24));
 }
 
-/* 0x554da4(entry) -> 1 when the entry's unlock condition holds. Called by talk action 6 (the loop at 0x247ae4 that
- * sets the unlock bits S+0x35b0) and talk condition 44, i.e. only from NPC dialogue scripts. Diagnostic (test
- * 2026-10-20 18:32: quest 11491 marked cleared, entry still hidden): log a ported entry's check and whether the
- * cleared map [0x1897f78]+0x42c holds its quest (0x523da4, the same lookup the condition uses). */
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
-int notes_unlock_check_c(uint32_t *regs)
-{
-    static uint32_t s_n;
-    if (regs[R0] < GU_COUNT || regs[R0] >= NOTES_COUNT || ++s_n > 10) return 0;
-    uint8_t *save = *(uint8_t **)MAIN(0x1897f78);
-    uint32_t q = FIELD(uint32_t, notes_unlock, 8 * regs[R0]);
-    logf("mhgu-de: hunter's notes: unlock check of entry %u (lr %x), quest %u cleared %d", regs[R0],
-         regs[LR] - MAIN_BASE, q, save ? questCleared(save + 0x42c, q) : -1);
-    return 0;
-}
 
-/* Entries past the 128 bits of S+0x35b0. Every use of an entry's bit, C (all 13 code sites loading 0x35b0, 7 of 0x35c0):
+/* The ported entries (123..), none with a save bit. Every use of an entry's bit, C (all 13 code sites loading 0x35b0,
+ * 7 of 0x35c0):
  * - S+0x35b0 unlocked, S+0x35c0 NEW, 16 bytes each, then S+0x35d0 (another list's map): an entry >= 128 would read and
  *   write those. The two talk loops (condition 44 0x245848, action 6 0x247ae4, the only writers of S+0x35b0) stop at
- *   128 (build.py WORD_PATCHES), so such an entry is never "due" and never set.
+ *   GU's 123 entries, so a ported entry is never "due" and never set. Entries 123..127 once had bits 123..127, set by
+ *   action 6 only, from the unlock record: its kind 2 is an event quest cleared (0x554da4's jump table 0x554de0:
+ *   kind 1 -> questCleared, kind 2 -> 0x3d7e90; C), never true for our quests, so those entries stayed hidden (test
+ *   log: entry 125's quest 10790 cleared, the entry not listed).
  * - list screen 0x5b0b48: visible 0x5b0bbc (hook below), its NEW mark 0x5b0a38 (below), the mark cleared on selection
  *   0x5b0ad4 (below, the write is skipped).
  * - 0x524728(S, em ID), one caller 0x161e28: below. 0x524660 stops at em IDs above 56, ours are higher. The other
@@ -107,8 +97,12 @@ int notes_unlock_check_c(uint32_t *regs)
  * GU itself opens no entry by a meeting: its unlock records (0x162d1f8, kinds of 0x554da4: 0 a story flag bit, 1 a
  * quest cleared, 2 an event quest cleared, 3 two quests / flags) name progress only, its intruders' too (Deviljho's
  * entry 70: quest 601 cleared; C), so this rule is ours (a guest has no progress quest of its
- * own in a quest of another package). Nothing else here writes. */
-#define NOTES_SAVE_BITS 128u
+ * own in a quest of another package). Nothing else here writes.
+ * In a quest GU's quest list [[0x188ad90]+0xb4] is not loaded (S: the Monster List showed no ported entry in a quest,
+ * all of them in the village), and questCleared 0x523da4, which looks the quest's index up there (from index 1; not
+ * found: index 0), then reads bit 0. The list's order is fixed (GU's quest_group file, then quest.c's appended block,
+ * placeholders keeping every index; tools/modsave.py quest_bits relies on it too), so each quest's index is kept from
+ * the first parse (notes_quest_list) and its bit read as 0x523e24 does: S+0x42c byte i / 8, bit i % 8. */
 #define NOTES_ZERO_WORD 79u                /* (S+0x36fc - S+0x35c0) / 4: a word of the reserved block's free part
                                             * (+0x3694..+0x36ff: past the save link record, modsave.h MS_LINK_N, and
                                             * before items.c's bits at +0x3700), never written (notes/save-store.md);
@@ -137,41 +131,83 @@ void notes_guest_spawned(int m)
          port_monsters[m].name, q, GUEST_KEY(m), k);
 }
 
+/* list index of quests[k] (k < PORT_QUESTS) / guest_in[k - PORT_QUESTS] of port monster m; 0 = not in the list
+ * (a quest_slots monster not installed: its quests stay DUMMY), as GU's lookup takes index 0 for none */
+static uint16_t s_qidx[PORT_N][2 * PORT_QUESTS];
+static int s_indexed;
+
+static uint32_t notes_quest(int m, int k)
+{
+    return k < PORT_QUESTS ? port_monsters[m].quests[k] : port_monsters[m].guest_in[k - PORT_QUESTS];
+}
+
+/* quest.c quest_group_append_c: list grp parsed, appended and renamed. Once: every parse gives the same order. */
+void notes_quest_list(uint32_t grp)
+{
+    uint32_t n = FIELD(uint32_t, grp, 0x64), e = FIELD(uint32_t, grp, 0x6c), found = 0;
+    if (s_indexed || !n || !e) return;
+    s_indexed = 1;
+    for (int m = 0; m < PORT_N; m++)
+        for (int k = 0; port_monsters[m].notes_entry && k < 2 * PORT_QUESTS; k++) {
+            uint32_t q = notes_quest(m, k), i;
+            if (!q) continue;
+            for (i = 1; i < n && *(volatile uint32_t *)(uintptr_t)(e + 12 * i + 4) != q; i++) ;
+            if (i < n) s_qidx[m][k] = (uint16_t)i, found++;
+        }
+    logf("mhgu-de: hunter's notes: %u ported quests found in the quest list (%u entries)", found, n);
+}
+
+static int notes_cleared(uint8_t *save, int m, int k, uint32_t *idx)
+{
+    uint32_t i = *idx = s_qidx[m][k];
+    if (!i) return questCleared(save + 0x42c, notes_quest(m, k));
+    return save[0x42c + i / 8] >> (i % 8) & 1;
+}
+
 static int notes_live(uint32_t e)
 {
+    /* 0 not seen, else 1 + open + 2 * list loaded: logged when it changes (a test shows each entry in the village
+     * and in a quest) */
+    static uint8_t s_state[PORT_NOTES_COUNT + 1];
+    static uint32_t s_logged;
     uint8_t *save = *(uint8_t **)MAIN(0x1897f78);
+    uint32_t q = 0, idx = 0, mgr = *(volatile uint32_t *)MAIN(0x188ad90u);
+    int open = 0, list = mgr && FIELD(uint32_t, mgr, 0xb4);
     if (!save) return 0;
-    for (int m = 0; m < PORT_N; m++) {
+    for (int m = 0; m < PORT_N && !open; m++) {
         if (port_monsters[m].notes_entry != e) continue;
-        for (int k = 0; k < PORT_QUESTS; k++)
-            if ((port_monsters[m].quests[k] && questCleared(save + 0x42c, port_monsters[m].quests[k])) ||
-                (port_monsters[m].guest_in[k] && questCleared(save + 0x42c, port_monsters[m].guest_in[k]) &&
-                 guest_counts(m, k))) return 1;
+        for (int k = 0; k < 2 * PORT_QUESTS && !open; k++)
+            if ((q = notes_quest(m, k)))
+                open = notes_cleared(save, m, k, &idx) && (k < PORT_QUESTS || guest_counts(m, k - PORT_QUESTS));
     }
-    return 0;
+    if (s_state[e - GU_COUNT] != 1 + open + 2 * list && s_logged++ < 64)
+        logf("mhgu-de: hunter's notes: entry %u open %d (last quest read %u, list index %u; in quest %u, quest list %s)",
+             e, open, q, idx, port_quest_id(), list ? "loaded" : "absent");
+    s_state[e - GU_COUNT] = (uint8_t)(1 + open + 2 * list);
+    return open;
 }
 
 int notes_list_visible_c(uint32_t *regs)   /* 0x5b0bd4: r0 = the map word, r5 = position in the display order */
 {
     uint32_t e = notes_order[regs[R5]];
-    if (e >= NOTES_SAVE_BITS) regs[R0] = notes_live(e) ? ~0u : 0u;
+    if (e >= GU_COUNT) regs[R0] = notes_live(e) ? ~0u : 0u;
     return 0;
 }
 
 int notes_list_new_c(uint32_t *regs)       /* 0x5b0a44: r0 = entry, r1 = its word index in S+0x35c0 */
 {
-    if (regs[R0] >= NOTES_SAVE_BITS) regs[R1] = NOTES_ZERO_WORD;
+    if (regs[R0] >= GU_COUNT) regs[R1] = NOTES_ZERO_WORD;
     return 0;
 }
 
 int notes_new_clear_c(uint32_t *regs)      /* 0x5b0ad4: r0 = entry; nonzero: past the write (MID_EXIT 0x5b0af4) */
 {
-    return regs[R0] >= NOTES_SAVE_BITS;
+    return regs[R0] >= GU_COUNT;
 }
 
 int notes_em_unlocked_c(uint32_t *regs)    /* 0x524770: r12 = entry; nonzero: returns regs[R0] (MID_EXIT bx lr) */
 {
-    if (regs[R12] < NOTES_SAVE_BITS) return 0;
+    if (regs[R12] < GU_COUNT) return 0;
     regs[R0] = (uint32_t)notes_live(regs[R12]);
     return 1;
 }

@@ -341,9 +341,11 @@ testable alone (a smithy check or one quest).
   conditions 0x162d1f8, display order 0x1631ef4) copied from GU's at module_init with one entry per monster
   (notes_entry = 123 + registry position), 7 loop bounds patched (build.py WORD_PATCHES; two loops are unrolled by
   two and read one record past the end: a padding record follows; an odd total needs the unrolled 0x55FF3C
-  re-checked, build.py asserts), save bits 123..127 (all taken since Stygian Zinogre). Entries from 128 (Black Gravios,
-  Monoblos) have no bit: the talk loops stop at 128, the list screen and 0x524728 get the state from the monster's cleared quests
-  (notes.c, end of file), the NEW mark stays off and nothing is written. Texts: description = 4U emExp[em number], tips
+  re-checked, build.py asserts). No ported entry has a save bit: the talk loops (the only writers of S+0x35b0) keep
+  GU's 123, the list screen and 0x524728 get the state from the monster's cleared quests, any of them (notes.c, end of
+  file), by list indexes kept from the quest list's parse, since GU frees that list during a quest; the NEW mark stays
+  off and nothing is written. Entries 123..127 once used save bits 123..127 through their unlock record, whose kind 2
+  is an event quest cleared, so they never opened. Texts: description = 4U emExp[em number], tips
   page = 4U HunterNote tip under its title.
 - **Smithy order.** A ported record comes after GU's in its create table, so GU's list builder 0x6f9438 would list it
   last. gear.c smithy_list_c, on the builder's exit, moves ported entries to their rarity among GU's (before GU's event

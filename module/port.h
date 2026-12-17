@@ -137,7 +137,7 @@ struct port_monster {
     const char *name;                     /* data file + log name */
     uint16_t em_id, index, donor_index, standin_id;   /* standin 0 = none */
     uint16_t save_index, save_id, name_entry, notes_entry;   /* notes_entry 0 = none (a companion) */
-    uint32_t quests[PORT_QUESTS], quest_slots[PORT_QUESTS];   /* 0 = none; quests[0] unlocks the Notes entry; slots
+    uint32_t quests[PORT_QUESTS], quest_slots[PORT_QUESTS];   /* 0 = none; any cleared opens the Notes entry; slots
                                                                  = the quest list entries renamed (module/quest.c) */
     void (*register_class)(void);         /* 0 = a GU class runs it (package.toml gu_class), or an earlier entry
                                              registered the same class */
@@ -243,6 +243,7 @@ int port_guest_index(int m, uint32_t quest_id);
 
 void notes_data_loaded(int m);            /* notes.c: the monster's Notes entry, after its data loaded */
 void notes_guest_spawned(int m);          /* notes.c: monster m spawned (a guest of another package: kept) */
+void notes_quest_list(uint32_t grp);      /* notes.c: quest list grp parsed (its final order): quest indexes */
 
 /* save.c: the mod's save store and per-quest leases of the save slots 105..111 (notes/save-store.md) */
 int port_lease(int m);                    /* 1 = no fixed save slot (save = "lease", or the TEST_LEASE build's) */

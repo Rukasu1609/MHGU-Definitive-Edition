@@ -6,12 +6,13 @@ GU 1.4 main (tools/gu.py), C unless noted:
     bank 3), +4 u16 em ID (icon via 0x560ca4), +6 type (Elder Dragon 13), +7 threat stars, +8 / +10 u16
     HN_MonsterListMsg strings (description, tips page; 0xffff = none), +12 3 large / 2 small, +13 capturable,
     +14 size records shown.
-  - unlock conditions 0x162d1f8, 123 x 8 B {u32 value, u8 kind}: kind 2 = quest `value` cleared (0x523da4, quest-list
-    lookup), tested by talk condition 44 and set by talk action 6 (0x245848 / 0x247ae4).
+  - unlock conditions 0x162d1f8, 123 x 8 B {u32 value, u8 kind}, read only by 0x554da4 (jump table 0x554de0): kind 0
+    a story flag bit, 1 quest `value` cleared (0x523da4, quest-list lookup), 2 an event quest cleared (0x3d7e90), 3 two
+    conditions; tested by talk condition 44 and set by talk action 6 (0x245848 / 0x247ae4), whose loops stop at 123.
   - display order 0x1631ef4, 123 x u32 entry numbers (0x5b0b48), grouped by type; Elder Dragons last.
-  - save: 128-bit map S+0x35b0 (+ NEW copy S+0x35c0), bits 123..127 unused -> entries 123.. = the ported monsters
-    (allocations.toml notes_entry, registry order); entries from 128 have no bit: module/notes.c computes their state
-    from the monster's cleared quests and writes nothing.
+  - save: 128-bit map S+0x35b0 (+ NEW copy S+0x35c0). Entries 123.. = the ported monsters (allocations.toml
+    notes_entry, registry order) have no bit: module/notes.c computes their state from the monster's cleared quests
+    and writes nothing; their unlock record is never read.
   Every loop over the list is bounded by an immediate (module/build.py WORD_PATCHES); two of them are unrolled by two
   and read one record past the end, so the copy carries a padding record (em 0xffff, type 0xff).
 Text: the monster's HN_MonsterListMsg strings (description, tips page if any; allocations.toml [monster.append]
@@ -29,7 +30,9 @@ from items4u import LANGS, msg4u, gu_text
 
 LIST, UNLOCK, ORDER, N = 0x162d9f0, 0x162d1f8, 0x1631ef4, 123
 GU_TEXT = 220                            # HN_MonsterListMsg strings in GU
-UNLOCK_QUEST = 2                         # unlock kind: quest cleared
+UNLOCK_QUEST = 2                         # unlock kind, never read: GU's 0x554da4 (kind 1 = a quest cleared, 2 = an
+                                         # event quest cleared) reads only entries < 123; module/notes.c opens a
+                                         # ported entry by its quests itself
 
 
 def gu_record(entry):

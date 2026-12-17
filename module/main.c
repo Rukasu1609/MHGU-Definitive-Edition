@@ -287,8 +287,16 @@ int stats_add_c(uint32_t *regs)
     if (m < 0) return 0;
     regs[R0] = save_slot_tally(m, (uint8_t *)regs[R5]);
     /* kind = r2 at the entry, spilled to [sp+0x3c]; the caller's sp is just above the 8 saved registers */
-    logf("mhgu-de: %s quest-end tally kind %u -> save slot %u%s", port_monsters[m].name,
-         FIELD(uint32_t, regs, 32 + 0x3c), regs[R0], port_lease(m) ? " (leased)" : "");
+    uint32_t kind = FIELD(uint32_t, regs, 32 + 0x3c);
+    /* A companion (a Dalamadur tail half) is part of its owner's kill, not a hunt of its own: counted, its slot showed
+     * in the quest result as "dummy5" with a 0.00 cm record. GU adds 1 to the entry's count right after this hook
+     * (0x3a7618..0x3a7638, u16, capped at 9999), so the count is taken 1 back first and ends where it was (0 -> 0xffff
+     * -> 0). The index itself stays: the rest of the tally (objectives, rewards) reads it. With 0 hunts and captures
+     * the quest-end writer skips the entry, size records included (0x38da84). */
+    if (port_monsters[m].owner >= 0)
+        FIELD(uint16_t, (uint8_t *)regs[R5], 0x110 + 8 * regs[R0] + (kind == 1 ? 6 : 4))--;
+    logf("mhgu-de: %s quest-end tally kind %u -> save slot %u%s", port_monsters[m].name, kind, regs[R0],
+         port_monsters[m].owner >= 0 ? " (companion: not counted)" : port_lease(m) ? " (leased)" : "");
     /* the quest clears when its rule's objectives are done (quest+0xe8 from questData +0x1d; check 0x3a027c): a
      * one-hunt quest needs +0x1d = 0 (Tigerstripe test 2026-10-21, monsters/4u/tigerstripe_zamtrios/notes/plan.md) */
     return 0;

@@ -169,6 +169,7 @@ int quest_group_append_c(uint32_t *regs)
 {
     quest_group_append((uint8_t *)(uintptr_t)regs[R4]);
     quest_group_rename(regs[R4]);
+    notes_quest_list(regs[R4]);      /* the Notes read cleared bits by these indexes while no list is loaded */
     return 0;
 }
 
