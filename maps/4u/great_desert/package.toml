@@ -33,6 +33,8 @@ requires_core = "5.1.0"    # the core it is built and checked on (module/core.to
 gu_stage = 26              # the GU stage it is an alias of (the Fortress, 3 areas as 4U m06)
 folder = 33                # its own RomFS stage folder m33 (allocations.toml stage_folder pool; 28..32 are taken)
 stage_4u = 6               # 4U stage m06: its quest-board name per language is 4U's mapName[6]
+quest_map = "m06d_a01_ID"  # the installer's map: area 1, the sand sea (4U m06 has one quest map per area)
+quest_map_cut = [0, 0, 112, 112]   # without the compass at the frame's right edge
 
 [stage]                    # the Great Desert as an alias of the Fortress (module/stage_alias.c; tools/build_great_desert.py)
 kinds = [49, 54, 55, 56, 58]   # arc paths -> m33: mapUI, map_com, language map_com, stage, area
