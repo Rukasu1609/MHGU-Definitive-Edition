@@ -1046,6 +1046,16 @@ msgstr "{} : l'ancien dossier “MH4U Port”"
 msgid "The mod's name before 2.0.0. It is deleted, or the game would load the mod twice."
 msgstr "Le nom du mod avant la 2.0.0. Il est supprimé, sinon le jeu chargerait le mod deux fois."
 
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "{}: version {} is too old"
+msgstr "{} : la version {} est trop ancienne"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "The mod needs MHGU PC Recomp {} or later: update it, or parts of the mod will not work."
+msgstr "Le mod a besoin de MHGU PC Recomp {} ou plus récent : mettez-le à jour, sinon une partie du mod ne fonctionnera pas."
+
 #: gui/src/main.rs
 msgid "A test build of the next release: it may contain bugs, and it can change the save in ways a later release does not."
 msgstr "Un build de test de la prochaine version : il peut contenir des bugs et modifier la sauvegarde d'une façon qu'une version ultérieure ne fera pas."

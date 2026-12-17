@@ -101,6 +101,10 @@ fn main() {
                 if let State::Unreadable(why) = state {
                     fail(why.clone());
                 }
+                if let Some(v) = p.old_recomp() {
+                    let min = places::RECOMP_MIN.map(|n| n.to_string()).join(".");
+                    println!("  warning: MHGU PC Recomp {v} is too old: the mod needs {min} or later");
+                }
                 for old in &plan.legacy {
                     println!("  remove {} (the mod from before 2.0.0)", old.display());
                 }

@@ -135,6 +135,18 @@ impl Place {
         }
     }
 
+    /// The recomp's version from its last run (`log.txt`'s first line, "[time] MHGU Recomp 0.22.4"), when it is
+    /// older than `RECOMP_MIN`; None for another kind, no log, or a version it cannot read.
+    pub fn old_recomp(&self) -> Option<String> {
+        if self.kind != Kind::Recomp {
+            return None;
+        }
+        let text = std::fs::read_to_string(self.newest_log()?).ok()?;
+        let v = text.lines().next()?.split_once("MHGU Recomp ")?.1.trim().to_string();
+        let n: Vec<u32> = v.split('.').map(|x| x.parse().ok()).collect::<Option<_>>()?;
+        (n.len() == 3 && n[..] < RECOMP_MIN[..]).then_some(v)
+    }
+
     pub fn layout(&self, mod_folder: &str) -> Layout {
         match self.kind {
             Kind::SdCard => Layout::Atmosphere(self.root.clone()),
@@ -230,6 +242,8 @@ pub fn is_recomp_folder(p: &Path) -> bool {
 }
 
 pub const RECOMP: &str = "MHGU PC Recomp";
+/// The oldest recomp the mod runs on whole: older ones interpret at most 512 GU functions, and the mod patches more.
+pub const RECOMP_MIN: [u32; 3] = [0, 22, 4];
 
 /// The yuzu family: data folder name, name shown.
 pub const YUZU_FORKS: [(&str, &str); 6] = [
@@ -418,6 +432,23 @@ mod tests {
             place(Kind::Yuzu, y.to_str().unwrap()).layout(m),
             Layout::ModFolder(PathBuf::from("/games/load/0100770008DD8000/MHGU Definitive Edition"))
         );
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn a_recomp_older_than_the_mod_needs_is_named() {
+        let d = std::env::temp_dir().join(format!("mhgu-de-recomp-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let p = place(Kind::Recomp, d.to_str().unwrap());
+        assert_eq!(p.old_recomp(), None, "no log yet");
+        let log = |v: &str| std::fs::write(d.join("log.txt"), format!("[23:37:09.777] MHGU Recomp {v}\n[ui] SDL\n"));
+        log("0.22.3").unwrap();
+        assert_eq!(p.old_recomp().as_deref(), Some("0.22.3"));
+        for v in ["0.22.4", "0.23.0", "1.0.0", "0.22.4-pre"] {
+            log(v).unwrap();
+            assert_eq!(p.old_recomp(), None, "{v}");
+        }
+        assert_eq!(place(Kind::Ryujinx, d.to_str().unwrap()).old_recomp(), None);
         std::fs::remove_dir_all(&d).unwrap();
     }
 

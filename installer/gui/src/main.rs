@@ -1216,7 +1216,7 @@ fn close_dialog(app: &mut App, ui: &AppWindow) {
 }
 
 /// "Install 4.0.0?": only when more than the mod's files change (saves, a copy by hand, the old folder, a
-/// pre-release, the release's own warnings).
+/// pre-release, the release's own warnings) or a recomp is too old for the mod.
 fn confirm(app: &mut App, ui: &AppWindow) {
     let act = acting(app);
     let Some(m) = app.manifest.clone() else { return };
@@ -1260,6 +1260,13 @@ fn confirm(app: &mut App, ui: &AppWindow) {
         if has_legacy(app, i) {
             let t = trf("{}: the old “MH4U Port” folder", &[&name]);
             let l = tr("The mod's name before 2.0.0. It is deleted, or the game would load the mod twice.");
+            secs.push((sec(1, 2, t, vec![l], String::new()), None));
+        }
+        if let Some(old) = app.places[i].old_recomp() {
+            let min = places::RECOMP_MIN.map(|n| n.to_string()).join(".");
+            let t = trf("{}: version {} is too old", &[&name, &old]);
+            let l =
+                trf("The mod needs MHGU PC Recomp {} or later: update it, or parts of the mod will not work.", &[&min]);
             secs.push((sec(1, 2, t, vec![l], String::new()), None));
         }
     }
@@ -1332,7 +1339,9 @@ fn go(app: &mut App, ui: &AppWindow) {
     let m = app.manifest.as_ref().expect("checked above");
     let ask = !bl.is_empty()
         || !save_jobs(app, &act).is_empty()
-        || act.iter().any(|&i| act_is(app, i, Act::Replace) || has_legacy(app, i))
+        || act
+            .iter()
+            .any(|&i| act_is(app, i, Act::Replace) || has_legacy(app, i) || app.places[i].old_recomp().is_some())
         || m.prerelease
         || !m.shown_warnings().is_empty();
     if ask { confirm(app, ui) } else { start_install(app, ui, None) }

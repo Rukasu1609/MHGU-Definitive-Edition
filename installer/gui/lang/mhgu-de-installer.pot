@@ -1041,6 +1041,16 @@ msgid "The mod's name before 2.0.0. It is deleted, or the game would load the mo
 msgstr ""
 
 #: gui/src/main.rs
+#. placeholders: {} in order, {0} {1} by position
+msgid "{}: version {} is too old"
+msgstr ""
+
+#: gui/src/main.rs
+#. placeholders: {} in order, {0} {1} by position
+msgid "The mod needs MHGU PC Recomp {} or later: update it, or parts of the mod will not work."
+msgstr ""
+
+#: gui/src/main.rs
 msgid "A test build of the next release: it may contain bugs, and it can change the save in ways a later release does not."
 msgstr ""
 

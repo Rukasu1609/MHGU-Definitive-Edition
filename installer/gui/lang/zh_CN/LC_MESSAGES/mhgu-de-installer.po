@@ -1046,6 +1046,16 @@ msgstr "{}：旧的“MH4U Port”文件夹"
 msgid "The mod's name before 2.0.0. It is deleted, or the game would load the mod twice."
 msgstr "2.0.0 之前的模组名称。它会被删除，否则游戏会加载两次模组。"
 
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "{}: version {} is too old"
+msgstr "{}：版本 {} 太旧"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "The mod needs MHGU PC Recomp {} or later: update it, or parts of the mod will not work."
+msgstr "此模组需要 MHGU PC Recomp {} 或更高版本：请先更新，否则模组的部分功能将无法运行。"
+
 #: gui/src/main.rs
 msgid "A test build of the next release: it may contain bugs, and it can change the save in ways a later release does not."
 msgstr "下一个版本的测试版：可能包含错误，且可能以之后的正式版本不会采用的方式更改存档。"

@@ -32,6 +32,8 @@ every save before it touches one.
 > [!WARNING]
 > - **Unequip the mod's armor and weapons before you remove the mod**, or the game crashes.
 > - **Online:** everyone in the lobby needs the same release.
+> - **MHGU PC Recomp:** version 0.22.4 or later. Older ones can't load the whole mod, and parts of it quietly don't
+>   work.
 
 Running other mods too? [COMPATIBILITY.md](COMPATIBILITY.md) lists what clashes and what is known to work.
 
