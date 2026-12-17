@@ -3,8 +3,8 @@
 
   armor4u2gu.py index DIR4U OUT.pkl         material template index from Capcom's own conversions: every 4U armor
                                             arc DIR4U/data/pl_[mf]_*.arc that GU also has (same model number)
-  armor4u2gu.py convert IN.arc OUT.arc IDX.pkl [--no-ctc] [--xfs-from N] [--no-edges] [--opaque-tint]
-                [--alpha-test-4u]
+  armor4u2gu.py convert IN.arc OUT.arc [IN.arc OUT.arc ...] IDX.pkl [--no-ctc] [--xfs-from N] [--no-edges]
+                [--opaque-tint] [--alpha-test-4u]
   armor4u2gu.py check OUT.arc               parse every entry back (MOD index runs / vertex ranges, MRL texture
                                             references, TEX decode)
 
@@ -402,13 +402,17 @@ if __name__ == '__main__':
     cmd = sys.argv[1]
     if cmd == 'index':
         index(sys.argv[2], sys.argv[3])
-    elif cmd == 'convert':
+    elif cmd == 'convert':         # several IN OUT pairs: one process, the GU reads (rom, gu_w7, gu_common) made once
         a = sys.argv[2:]
         xf = int(a[a.index('--xfs-from') + 1]) if '--xfs-from' in a else 354
-        data = convert(a[0], pickle.load(open(a[2], 'rb')), ctc='--no-ctc' not in a, xfs_from=xf,
-                       edges='--no-edges' not in a, opaque_tint='--opaque-tint' in a,
-                       alpha='--alpha-test-4u' in a)
-        open(a[1], 'wb').write(data)
-        print(len(data), 'bytes ->', a[1])
+        pos = [x for i, x in enumerate(a) if not x.startswith('--') and (i == 0 or a[i - 1] != '--xfs-from')]
+        if len(pos) < 3 or len(pos) % 2 == 0:
+            sys.exit('convert: IN.arc OUT.arc [IN.arc OUT.arc ...] IDX.pkl [options]')
+        idx = pickle.load(open(pos[-1], 'rb'))
+        for src, out in zip(pos[:-1:2], pos[1:-1:2]):
+            data = convert(src, idx, ctc='--no-ctc' not in a, xfs_from=xf, edges='--no-edges' not in a,
+                           opaque_tint='--opaque-tint' in a, alpha='--alpha-test-4u' in a)
+            open(out, 'wb').write(data)
+            print(len(data), 'bytes ->', out)
     elif cmd == 'check':
         sys.exit(0 if check(sys.argv[2]) else 1)

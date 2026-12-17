@@ -13,7 +13,7 @@ Inputs: dump/4u/romfs (4U em046.arc, em_data.arc, quest00 / 01.arc, the stage BG
 import os, sys
 MON = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(MON, '..', '..', '..', 'tools'))
-from steps import DUMP, GS, py, weapon, weapon_sound, main
+from steps import DUMP, py, armor, weapon, weapon_sound, main
 
 T = os.path.join(MON, 'tools')
 ROMFS = os.path.join(MON, 'romfs')
@@ -32,17 +32,10 @@ WEAPONS = (('01', 'one', ('059', '066'), ('059', '066')), ('02', 'ham', ('013',)
 
 
 def armors():
-    """steps.armor's calls, with 4U's three-digit source names: 4U pads the model number (pl_m_helm055.arc), steps.armor
-    asks for pl_m_helm55.arc (no model below 100 ported before); the GU folder stays unpadded (player\\com\\m\\55)"""
-    for s in 'mf':
-        for n in ARMOR:
-            for p in ('helm', 'arm', 'wst', 'leg', 'body'):
-                out = os.path.join(ROMFS, 'nativeNX', 'arc', 'player', 'com', s, str(n))
-                os.makedirs(out, exist_ok=True)
-                yield py('tools/armor4u2gu.py', 'convert', os.path.join(GS, 'armor', '4u', 'data',
-                                                                        'pl_%s_%s%03d.arc' % (s, p, n)),
-                         os.path.join(out, p + '.arc'), os.path.join(GS, 'armor', 'out', 'mrl_index.pkl'),
-                         '--opaque-tint', '--xfs-from', XFS_FROM[n], '--alpha-test-4u')
+    """steps.armor with 4U's three-digit source names (pl_m_helm055.arc; the GU folder stays unpadded,
+    player\\com\\m\\55)"""
+    for n in ARMOR:
+        yield from armor(ROMFS, (n,), '--opaque-tint', '--xfs-from', XFS_FROM[n], '--alpha-test-4u', pad=True)
 
 
 def weapons():

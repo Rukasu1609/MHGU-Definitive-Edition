@@ -32,16 +32,21 @@ def py(script, *args, flags=(), timeout=None, venv=False):
     return [exe, '-X', 'utf8', *flags, script, *[str(a) for a in args]], timeout
 
 
-def armor(romfs, series, *flags):
-    """armor model arcs: 4U pl_{m,f}_<part><n>.arc -> romfs/nativeNX/arc/player/com/<s>/<n>/<part>.arc
-    (flags: tools/armor4u2gu.py convert options, e.g. '--opaque-tint')"""
+def armor(romfs, series, *flags, pad=False):
+    """armor model arcs: 4U pl_{m,f}_<part><n>.arc -> romfs/nativeNX/arc/player/com/<s>/<n>/<part>.arc, one
+    tools/armor4u2gu.py process per sex and series (its five parts share the GU reads a process makes once); flags:
+    convert options, e.g. '--opaque-tint'; pad: 4U's three-digit source names (pl_m_helm055.arc; the GU folder stays
+    unpadded)"""
     for s in 'mf':
         for n in series:
-            for p in ('helm', 'arm', 'wst', 'leg', 'body'):
-                out = os.path.join(romfs, 'nativeNX', 'arc', 'player', 'com', s, str(n))
-                os.makedirs(out, exist_ok=True)
-                yield py('tools/armor4u2gu.py', 'convert', os.path.join(GS, 'armor', '4u', 'data', 'pl_%s_%s%s.arc' % (s, p, n)),
-                         os.path.join(out, p + '.arc'), os.path.join(GS, 'armor', 'out', 'mrl_index.pkl'), *flags)
+            out = os.path.join(romfs, 'nativeNX', 'arc', 'player', 'com', s, str(n))
+            os.makedirs(out, exist_ok=True)
+            num = '%03d' % n if pad else n
+            pairs = [x for p in ('helm', 'arm', 'wst', 'leg', 'body')
+                     for x in (os.path.join(GS, 'armor', '4u', 'data', 'pl_%s_%s%s.arc' % (s, p, num)),
+                               os.path.join(out, p + '.arc'))]
+            yield py('tools/armor4u2gu.py', 'convert', *pairs, os.path.join(GS, 'armor', 'out', 'mrl_index.pkl'),
+                     *flags)
 
 
 def weapon(romfs, cls, arc, model, *flags):

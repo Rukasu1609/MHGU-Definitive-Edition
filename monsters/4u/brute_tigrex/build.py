@@ -11,7 +11,7 @@ Inputs: dump/4u/romfs (4U em011.arc, em012.arc, em_data.arc, quest00 / 01.arc) a
 import os, sys
 MON = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(MON, '..', '..', '..', 'tools'))
-from steps import DUMP, GS, py, weapon, weapon_sound, main
+from steps import DUMP, py, armor, weapon, weapon_sound, main
 
 T = os.path.join(MON, 'tools')
 ROMFS = os.path.join(MON, 'romfs')
@@ -24,17 +24,10 @@ XFS_FROM = {86: 84, 87: 85, 440: 338, 441: 339}
 
 
 def armors():
-    """steps.armor's calls with 4U's three-digit source names (Dahren Mohran's armors(): 4U pads the model number,
-    pl_m_helm086.arc; the GU folder stays unpadded, player\\com\\m\\86)"""
-    for s in 'mf':
-        for n in ARMOR:
-            for p in ('helm', 'arm', 'wst', 'leg', 'body'):
-                out = os.path.join(ROMFS, 'nativeNX', 'arc', 'player', 'com', s, str(n))
-                os.makedirs(out, exist_ok=True)
-                yield py('tools/armor4u2gu.py', 'convert', os.path.join(GS, 'armor', '4u', 'data',
-                                                                        'pl_%s_%s%03d.arc' % (s, p, n)),
-                         os.path.join(out, p + '.arc'), os.path.join(GS, 'armor', 'out', 'mrl_index.pkl'),
-                         '--opaque-tint', '--xfs-from', XFS_FROM[n], '--alpha-test-4u')
+    """steps.armor with 4U's three-digit source names (pl_m_helm086.arc; the GU folder stays unpadded,
+    player\\com\\m\\86)"""
+    for n in ARMOR:
+        yield from armor(ROMFS, (n,), '--opaque-tint', '--xfs-from', XFS_FROM[n], '--alpha-test-4u', pad=True)
 
 
 # class, 4U arc prefix, models, sound sets (tools/gear_weapons_em032_01.py check_pwl / sound_arcs): every 4U arc holds
