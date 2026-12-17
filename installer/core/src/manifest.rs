@@ -27,9 +27,10 @@ pub enum Kind {
     Map,
     /// A package the player ticks like a monster, with no files of its own: what it brings is its `requires` (the
     /// Harvest Tours: every map with tours). Shown after the monsters, without its maps under it. An installer that
-    /// does not know the kind reads it as Utility, installed only when something requires it: nothing does.
+    /// does not know the kind reads it as Utility.
     Bundle,
-    /// Any other package a monster requires (shared utilities, later): installed like a map.
+    /// Any other package (the shared utilities: frenzy, Apex Deviants, Palico gear): always installed, with what it
+    /// requires, as the whole mod ships.
     #[serde(other)]
     Utility,
 }
@@ -292,8 +293,8 @@ impl Manifest {
         self.monsters().chain(self.packages.iter().filter(|p| p.kind == Kind::Bundle))
     }
 
-    /// Every package that `wanted` (package names) needs, the core first, then the dependencies before what needs
-    /// them; unknown names are left out.
+    /// Every package that `wanted` (package names) needs, and every Utility package, the core first, then the
+    /// dependencies before what needs them; unknown names are left out.
     pub fn closure(&self, wanted: &BTreeSet<String>) -> Vec<String> {
         fn add(m: &Manifest, n: &str, out: &mut Vec<String>) {
             let Some(p) = m.package(n) else { return };
@@ -307,15 +308,16 @@ impl Manifest {
         }
         let mut out = vec![self.core().name.clone()];
         let rest = self.packages.iter().filter(|p| !matches!(p.kind, Kind::Monster | Kind::Bundle));
-        for p in self.tickable().chain(rest).filter(|p| wanted.contains(&p.name)) {
+        for p in self.tickable().chain(rest).filter(|p| wanted.contains(&p.name) || p.kind == Kind::Utility) {
             add(self, &p.name, &mut out);
         }
         out
     }
 
-    /// The ticked packages that require package `name` (a map: the monsters fought there, the Harvest Tours).
+    /// The packages that require package `name` (a map: the monsters fought there, the Harvest Tours, frenzy; frenzy:
+    /// the Apex Deviants).
     pub fn needed_by(&self, name: &str) -> Vec<&Package> {
-        self.tickable().filter(|p| p.requires.iter().any(|r| r == name)).collect()
+        self.packages.iter().filter(|p| p.requires.iter().any(|r| r == name)).collect()
     }
 }
 
@@ -496,12 +498,29 @@ pub(crate) mod tests {
         assert_eq!(m.needed_by("battlequarters").len(), 2, "gogmazios and the bundle");
         m.packages[2].requires = vec!["harvest_tours".into()];
         assert!(m.validate().is_err(), "a bundle is not a requirement");
-        // an installer that does not know the kind: a dependency package nothing requires, so never installed
+        // an installer that does not know the kind: a Utility, installed with the rest of the mod
         let json =
             serde_json::to_string(&sample_with_bundle()).unwrap().replace("\"kind\":\"bundle\"", "\"kind\":\"later\"");
         let old = Manifest::parse(json.as_bytes()).unwrap();
         assert_eq!(old.package("harvest_tours").unwrap().kind, Kind::Utility);
-        assert!(!old.closure(&w(&["gogmazios"])).contains(&"harvest_tours".to_string()));
+        assert_eq!(old.closure(&w(&["gogmazios"])), ["core", "battlequarters", "gogmazios", "harvest_tours"]);
+    }
+
+    #[test]
+    fn utilities_always_come_and_list_what_needs_them() {
+        let mut m = sample();
+        m.packages.push(pkg("frenzy", Kind::Utility, &["battlequarters"], &["romfs/nativeNX/quest/q1.arc"]));
+        m.packages.push(pkg("apex_deviants", Kind::Utility, &["frenzy"], &["romfs/nativeNX/quest/q2.arc"]));
+        m.packages.push(pkg("palico", Kind::Utility, &[], &["romfs/nativeNX/arc/otomo/a.arc"]));
+        m.validate().unwrap();
+        let w = |n: &[&str]| n.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
+        assert_eq!(
+            m.closure(&w(&["monoblos"])),
+            ["core", "monoblos", "battlequarters", "frenzy", "apex_deviants", "palico"]
+        );
+        let names = |v: Vec<&Package>| v.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
+        assert_eq!(names(m.needed_by("frenzy")), ["apex_deviants"]);
+        assert_eq!(names(m.needed_by("battlequarters")), ["gogmazios", "frenzy"]);
     }
 
     fn sample_with_bundle() -> Manifest {

@@ -27,7 +27,10 @@ PACKAGES = [   # name, kind, requires, files
     ('beta', 'monster', ['arena'], ['romfs/nativeNX/arc/enemy/em101_00.arc']),
     ('gamma', 'monster', [], ['romfs/nativeNX/arc/enemy/em102_00.arc']),
     ('arena', 'map', [], ['romfs/nativeNX/arc/stage/m28d/m28d.arc', 'romfs/nativeNX/eng/arc/stage/map_com/m28_eng.arc']),
+    ('kit', 'utility', [], ['romfs/nativeNX/arc/otomo/kit.arc']),     # a shared utility (the Palico gear): always comes
+    ('tours', 'bundle', ['arena'], []),
 ]
+KIT = 'romfs/nativeNX/arc/otomo/kit.arc'
 
 
 def sha(b):
@@ -165,8 +168,8 @@ def main():
         for k, d in mods.items():
             check(read(os.path.join(d, 'romfs/nativeNX/arc/stage/m28d/m28d.arc')) == 'arena 1.0.0 romfs/nativeNX/arc/stage/m28d/m28d.arc'
                   and os.path.isfile(os.path.join(d, 'exefs/subsdk1')) and os.path.isfile(os.path.join(d, 'mhgu-de-install.json'))
-                  and os.path.isfile(os.path.join(d, 'mod.json')),
-                  '%s: core, alpha and its map, the record, mod.json' % k)
+                  and os.path.isfile(os.path.join(d, 'mod.json')) and os.path.isfile(os.path.join(d, KIT)),
+                  '%s: core, alpha and its map, the shared utility, the record, mod.json' % k)
         a = os.path.join(sd, 'atmosphere')
         check(os.path.isfile(os.path.join(a, 'exefs_patches', MOD, 'FB08F1D2.ips'))
               and os.path.isfile(os.path.join(a, 'contents', TID, 'exefs/subsdk1'))
@@ -183,6 +186,7 @@ def main():
         cli('install', *places, '--monsters', 'gamma', '--yes')
         check(not os.path.exists(os.path.join(mods['yuzu'], 'romfs/nativeNX/arc/stage'))
               and not os.path.exists(os.path.join(a, 'contents', TID, 'romfs/nativeNX/arc/stage')), 'the map leaves with its last monster')
+        check(os.path.isfile(os.path.join(mods['yuzu'], KIT)), '... the shared utility stays')
         # a newer release: core and gamma change, the rest moves along
         v210 = make_release(rel, 'v4.1.0', '4.1.0', change=('gamma',), base='v4.0.0')
         pre = make_release(rel, 'v4.2.0-pre.1', '4.2.0-pre.1', pre=True)
@@ -193,6 +197,12 @@ def main():
         check(read(os.path.join(mods['recomp'], 'romfs/nativeNX/arc/enemy/em102_00.arc')) == 'gamma 4.1.0 romfs/nativeNX/arc/enemy/em102_00.arc', 'updated')
         check(os.listdir(os.path.join(os.environ['MHGU_DE_CACHE'], '4.1.0')) == ['Zip-update-4.0.0-to-4.1.0-installer-only.zip'],
               '... from the update zip alone')
+        fresh = os.path.join(tmp, 'fresh')
+        os.makedirs(fresh)
+        cli('install', '--place', 'folder:' + fresh, '--yes')
+        check(all(os.path.isfile(os.path.join(fresh, MOD, f)) for f in ('romfs/nativeNX/arc/enemy/em100_00.arc', KIT,
+                                                                       'romfs/nativeNX/arc/stage/m28d/m28d.arc')),
+              'a new place without --monsters: every monster, the bundle and the shared utility')
         r = cli('install', '--place', 'folder:' + folder, '--pre', ok=(1,))
         check('core update 4.1.0 -> 4.2.0-pre.1' in r.stdout, 'the pre-release only with --pre')
         # a hand-extracted install

@@ -51,10 +51,11 @@ and repaired, removed again, with the saves of those places migrated. Code map i
 
 ## Packages
 
-- **core** always comes along. The window installs every package of the release; `mhgu-de-cli --monsters` still
-  installs a choice of **monsters**. **maps** (`maps/<game>/<map>/`, core 2.0.0): a
-  ported arena, required by the monsters fought there (`requires` in their package.toml); shared packages
-  (`shared/<game>/<name>/`, kind "utility": the frenzy arcs) work the same way. A required package comes with the first monster that needs it and leaves with the last.
+- **core** always comes along, and so do the shared packages (`shared/<game>/<name>/`, kind "utility": frenzy, the
+  Apex Deviants, the Palico gear) with what they require. The window installs every package of the release;
+  `mhgu-de-cli --monsters` still installs a choice of **monsters** and bundles. **maps** (`maps/<game>/<map>/`, core
+  2.0.0): a ported arena, required by the monsters fought there (`requires` in their package.toml). A required map
+  comes with the first package that needs it and leaves with the last.
   The core counts a monster whose map's stage arc is missing as not installed (module/port.c port_installed).
 - A place on an older release has everything it keeps moved to the newest release (a package whose version and files
   are unchanged is not extracted again). A package whose files went missing is repaired.

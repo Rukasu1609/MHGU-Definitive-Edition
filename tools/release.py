@@ -198,8 +198,8 @@ def packages():
                         romfs=paths.map_romfs(mp), tours=[t['quest'] for t in ts], boards=[t['quest'] for t in ts]))
     for b in paths.bundles():               # bundles/<name>: no files (an empty zip), `requires` only
         out.append(dict(paths.package_toml(b), entries=[], alloc=None, data=[], romfs=None))
-    for s in paths.shared():                # shared/<game>/<name>: installed with the packages requiring it, or ticked when its
-        qs = [t['quest'] for t in alloc.pkg_quests() if t['pkg'] == s]   # package.toml has card = true; its quests
+    for s in paths.shared():                # shared/<game>/<name>: always installed (the whole mod ships), shown with the
+        qs = [t['quest'] for t in alloc.pkg_quests() if t['pkg'] == s]   # monsters when card = true; its quests
         out.append(dict(paths.package_toml(s), entries=[], alloc=None, romfs=os.path.join(paths.package_dir(s), 'romfs'),
                         data=[e for e in alloc.data_entries() if alloc.package(e) == s],
                         tours=qs, boards=qs))   # (allocations.toml [[shared]]) are listed like a map's tours

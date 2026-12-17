@@ -77,7 +77,7 @@ fn up_to_date(r: &Record, m: &Manifest, name: &str) -> bool {
 pub fn plan(m: &Manifest, wanted: &BTreeSet<String>, state: &State, remove_all: bool) -> PlacePlan {
     let keep = if remove_all { vec![] } else { m.closure(wanted) };
     let needed_by = |n: &str| -> Vec<String> {
-        m.needed_by(n).into_iter().filter(|p| wanted.contains(&p.name)).map(|p| p.shown_title()).collect()
+        m.needed_by(n).into_iter().filter(|p| keep.contains(&p.name)).map(|p| p.shown_title()).collect()
     };
     let change = |n: &str, action: Action| {
         let p = m.package(n);

@@ -6,8 +6,8 @@
 //!                       [--clean unequip | worn | all | none] [--anyway]
 //!   mhgu-de-cli remove --place KIND:PATH ... [--yes]     the mod leaves those places (core included)
 //!
-//! KIND: ryujinx, yuzu, recomp, sdcard, folder (PATH = that place's root, places.rs). --monsters default: what the
-//! places hold, else all. A hand-extracted install (or the mod's folder from before 2.0.0, `MH4U Port`) is replaced
+//! KIND: ryujinx, yuzu, recomp, sdcard, folder (PATH = that place's root, places.rs). --monsters: monsters and
+//! bundles (the Harvest Tours); default: what the places hold, else all; the shared utilities always come. A hand-extracted install (or the mod's folder from before 2.0.0, `MH4U Port`) is replaced
 //! only with --replace (exit 3 otherwise). The places' saves get the release's migrations, and the gear of removed
 //! monsters is cleaned (--clean, default unequip: saves.rs), after a backup ($MHGU_DE_BACKUPS); a save that cannot be
 //! migrated stops the install unless --anyway (exit 4). Releases come from GitHub, or from $MHGU_DE_RELEASES (a folder
@@ -84,13 +84,13 @@ fn main() {
             let m = Manifest::parse(&src.bytes(ma).unwrap_or_else(|e| fail(e))).unwrap_or_else(|e| fail(e));
             let states: Vec<State> = places.iter().map(|p| mhgu_de_core::record::read(p, &m.mod_folder)).collect();
             let wanted: BTreeSet<String> = match values("--monsters").first().map(String::as_str) {
-                Some("all") => m.monsters().map(|p| p.name.clone()).collect(),
+                Some("all") => m.tickable().map(|p| p.name.clone()).collect(),
                 Some("none") => BTreeSet::new(),
                 Some(list) => list.split(',').map(str::to_string).collect(),
                 None => initial_wanted(&m, states.iter().filter_map(State::record)),
             };
-            if let Some(bad) = wanted.iter().find(|n| m.monsters().all(|p| &p.name != *n)) {
-                fail(format!("{bad} is no monster of release {}", m.release));
+            if let Some(bad) = wanted.iter().find(|n| m.tickable().all(|p| &p.name != *n)) {
+                fail(format!("{bad} is no monster or bundle of release {}", m.release));
             }
             let remove_all = cmd == "remove";
             let plans: Vec<_> =
