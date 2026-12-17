@@ -8,7 +8,8 @@ version = "0.2.22"      # bump on every published change of this monster's files
                         # (2026-12-17, Discord report, not played): his rocks take hunter hits (their hurt volume
                         # gets the rock's area as 4U's 0xbdc1f8; GU wrote 255 for non-hunter owners), and a
                         # landed rock switches its deck station's prompt off (ballista, cannon, gong, Dragonator:
-                        # 4U 0x6c3000 / 0x6c297c); 0.2.21
+                        # 4U 0x6c3000 / 0x6c297c); the rope puts the weapon away at its start (4U 0xb22734);
+                        # 0.2.21
                         # (2026-12-15, not played): 0.2.20's no-shadow rule reverted (user: "Schatten müssen
                         # bleiben"), his model = 0.2.19's again (drawMode 0xEFDF / 0xEEDB / 0xE4C0, he casts as
                         # before); the black under the sand was his body through a floor hole, fixed in great_desert

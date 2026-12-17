@@ -127,6 +127,8 @@
 #include "se4u.h"
 #include "em092.h"
 
+#define plState       FN(void (*)(void *, uint32_t, uint32_t, uint32_t), 0x282fd8)   /* 4U 0xb22734 (S, em092_deck.c) */
+#define plFlagB       FN(void (*)(void *, uint32_t), 0x2a25a8)                       /* 4U 0xb3a624 (C, em092_deck.c) */
 #define ROPE_ACT      386u          /* kind-1 action ID free in GU (0x2cbfcc default) */
 #define ROPE_PATH     "mhgu_de\\em092_rope"
 #define DTI_RMOTION   0x2125210u    /* rMotionList (GOT 0x1839624, its DTI ctor 0xb4a190) */
@@ -451,6 +453,15 @@ int dah_rope_act_c(uint32_t *regs)
         r->timer = SINK_TIME; r->t = r->total = 0.0f; r->calls = r->moved = 0; r->exit_sent = 0;
         r->sunk = 0.0f; r->sink_logs = 0;
         rope_effects();
+        {
+            /* 0xb4e068 0xb22734(p, 0, 0, 1): posture W+0x370 = 0, the weapon away (Discord report: a hunter thrown off
+             * with the weapon drawn held it through the whole rope); 0xb4e0bc 0xb3a624(p, 1) */
+            uint8_t was = FIELD(uint8_t, pl, H_DRAWN);
+            plState(pl, 0, 0, 1);
+            plFlagB(pl, 1);
+            logf("rope: sink: posture %u -> %u (4U 0xb22734(p, 0, 0, 1): the weapon away)", was,
+                 FIELD(uint8_t, pl, H_DRAWN));
+        }
         plMotion(pl, MOT_SINK, BLEND, 0.0f);
         set_yaw(pl, 0x8000);
         logf("rope: sink: hunter %x slot %u at (%d, %d, %d), step %u/1000 per call (4U 6/48, motion 1006)",
