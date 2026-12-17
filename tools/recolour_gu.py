@@ -193,15 +193,21 @@ def raster(size, matched, maps, gnames):
 
 
 def fill(acc, cov, steps=4096):
-    """texels outside every triangle take the mean of their covered neighbours, ring by ring"""
+    """texels outside every triangle take the mean of their covered neighbours, ring by ring (wrapping). Only a ring's
+    texels are summed, their neighbours added in the same order as whole-image np.roll sums would"""
     acc, cov = acc.copy(), cov.copy()
+    H, W = cov.shape
     for _ in range(steps):
         if cov.all(): break
-        s = np.zeros_like(acc); n = np.zeros(cov.shape)
+        n = np.zeros(cov.shape, np.uint8)
         for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            c = np.roll(cov, (dy, dx), (0, 1)); s += np.roll(acc, (dy, dx), (0, 1)) * c[..., None]; n += c
-        new = (~cov) & (n > 0)
-        acc[new] = s[new] / n[new][:, None]; cov |= new
+            n += np.roll(cov, (dy, dx), (0, 1))
+        ys, xs = np.nonzero(~cov & (n > 0))
+        s = np.zeros((len(ys),) + acc.shape[2:])
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            yy, xx = (ys - dy) % H, (xs - dx) % W
+            s += acc[yy, xx] * cov[yy, xx][:, None]
+        acc[ys, xs] = s / n[ys, xs].astype(np.float64)[:, None]; cov[ys, xs] = True
     return acc
 
 
