@@ -7,9 +7,13 @@ title = "Dalamadur"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Elder Dragon"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 version = "1.0.11"      # bump on every published change of this package's files (data, assets or code); 1.0.11
-                        # (2026-12-17, Discord report on Dah'ren, not played): module/dala_walk.c carries the
-                        # local hunter with the joint he stands on, 4U 0x681e44 (Dalamadur, Shah and Dah'ren's
-                        # back alike; before, only his height followed the body); 1.0.10
+                        # (2026-12-17, Discord reports, not played): module/dala_walk.c carries the local hunter
+                        # with the joint he stands on, 4U 0x681e44 (Dalamadur, Shah and Dah'ren's back alike;
+                        # before, only his height followed the body); the six quests' supply boxes are 4U's own
+                        # (quest4u.box_4u; the template's held Ballista Ammo and One-shot Binders, which 4U's
+                        # Speartip Crag never gives); the armor arcs are built with --opaque-tint,
+                        # --alpha-test-4u and a per-model --xfs-from (HR gunner waist dagger, EX gunner helm face);
+                        # 1.0.10
                         # (2026-12-10, unpublished, not played): module/dala_walk.c's hunter ground / camera hooks
                         # also serve Dah'ren Mohran's back (weak calls into its em092_walk.c, 4U's remote window
                         # 120 for it) and tell Dah'ren's AI (its condition 15) whether its target hunter stands on

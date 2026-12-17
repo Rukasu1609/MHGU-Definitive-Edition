@@ -150,6 +150,12 @@ build_gog_quest.py). Dalamadur: the same wrappers in monsters/4u/dalamadur/tools
   Tigerstripe pass a one-element list (their TBLA / TXTA byte-identical). The rules of the earlier ports apply
   (templates of the same rarity, defense scaled by a set both games share, skills by tree name, recipe items GU lacks
   -> same-monster GU items), listed for review.
+- 2026-12-17 (1.0.11, not played): build.py's armor step now passes --opaque-tint, --alpha-test-4u and a per-model
+  --xfs-from like the later ports (XFS_FROM = the templates' GU models, armorSeriesData +11: HR / EX 590 / 591 -> 90 /
+  91, X / Z 1054 / 1055 -> 354 / 355). Reports: the HR gunner waist (194) lost most of its dagger (the nearest GU
+  template's alpha test 128 against 4U's 10) and the EX gunner helm (299) showed a closed face (the placeholder XFS
+  came from GU 354, a helm with another hair / face table). 79 of the 80 arcs differ from before (the dye change
+  reaches most pieces): check every piece in the smithy against 4U, male and female.
 
 ### Weapons
 tools/weapons4u.py lines per class (14 lines, 4U create IDs in phase0.md, upgrades into HR, G and Shah weapons),
@@ -162,6 +168,11 @@ m10721), Pillar of Strength (event 7, m60131), The Speartip's King (event G3, m6
 of the "+" items); Shah: Advanced: Eternal Emperor (G3, 5th Aged Text, ROM m11030), The Crimson Shah (event G3,
 m60213). Event quests come from the 4U DLC extdata (dump/4u/extdata_4u, decrypted: quest1 / quest2, checksums OK, same
 'v005' format). Their rank byte +0xC3 reads 0 (event): stars from the wiki until the field is found.
+
+Supply box (2026-12-17, 1.0.11, not played): each quest's box is 4U's own (quest4u.box_4u: items and delivery
+triggers, questData +0x58..+0x63). The GU templates' boxes (q0010764 / q0011425) hold Ballista Ammo and One-shot
+Binders, which 4U's Speartip Crag, with no ballistae, never gives (reported). 4U's restock after the subquest comes as
+GU group 4 from slot 32 (all quests but m10721, which has no subquest and no restock); no ballista item in any box.
 
 Rank rule: faithful = 4U's ranks, a real High Rank quest and a real G-rank quest; HR drops forced into a G quest are
 rejected. 11494 is G4 (template q0011425) with 4U m10709's text, a deviation: only the G "+" items drop, so Pectus /

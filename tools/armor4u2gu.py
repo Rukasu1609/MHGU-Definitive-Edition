@@ -36,7 +36,7 @@ identical bones / bounding box / material names):
   selects 'FTransparency' on every type-3 material whose 4U source is BSSolid and whose template selects another.
   Capcom keeps FTransparencyAlpha on such materials (GU Nerscylla X 330 / 331 body and arms), where the dye is near
   white (0x29). Off by default, so the other packages' armor is unchanged (type-3 FTransparencyAlpha pieces in
-  their arcs: Black Gravios, Dalamadur, Monoblos, Stygian Zinogre, Tidal Najarala, Tigerstripe's helm; not checked
+  their arcs: Black Gravios, Monoblos, Stygian Zinogre, Tidal Najarala, Tigerstripe's helm; not checked
   in game).
 - Alpha test, opt-in --alpha-test-4u (Red Khezu, 2026-11-30; gu_w7 notes): a BSSolid 4U material without an exact
   pair only takes templates whose alpha test (MRL w7 bit 24) equals its own, and an alpha test in both takes 4U's

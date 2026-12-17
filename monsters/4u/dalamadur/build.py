@@ -21,8 +21,13 @@ from steps import DUMP, py, armor, weapon, weapon_sound, main
 T = os.path.join(MON, 'tools')
 ROMFS = os.path.join(MON, 'romfs')
 ENTRIES = ('dalamadur', 'shah_dalamadur', 'dalamadur_tail', 'shah_dalamadur_tail')
-# Rebellion / Riot HR 193 / 194, EX 298 / 299, X 348 / 349, Z 452 / 453 (tools/gear_em090.py)
+# Rebellion / Riot HR 193 / 194, EX 298 / 299, X 348 / 349, Z 452 / 453 (tools/gear_em090.py); --opaque-tint: the 4U dye
+# reaches every piece; --alpha-test-4u: a material without an exact Capcom pair keeps 4U's alpha test (the HR gunner
+# waist's dagger was cut away by GU's test 128, 4U's is 10; tools/armor4u2gu.py gu_w7 notes). Helm XFS (hair and face
+# shown per hairstyle; no 4U source, porting guide): each from its template's GU model (the templates' model numbers,
+# armorSeriesData +11: HR / EX 590 / 591 -> 90 / 91, X / Z 1054 / 1055 -> 354 / 355)
 ARMOR = (193, 194, 298, 299, 348, 349, 452, 453)
+XFS_FROM = {193: 90, 194: 91, 298: 90, 299: 91, 348: 354, 349: 355, 452: 354, 453: 355}
 # class, 4U arc prefix, HR model, G model (tools/gear_weapons_em090.py): both model arcs, and the line's sound set
 # (held by both 4U arcs: the HR model's number = mSrqrNo) from the HR arc
 WEAPONS = (('00', 'two', '057', '104'), ('01', 'one', '055', '105'), ('02', 'ham', '059', '107'),
@@ -35,6 +40,11 @@ WEAPONS = (('00', 'two', '057', '104'), ('01', 'one', '055', '105'), ('02', 'ham
 def dt():     # dtbase / dttune of the four halves on GU Kushala em024_00 (tools/dt_convert.py, needs unicorn: the .venv)
     return [py('tools/dt_convert.py', 'build', em, 'em024_00', os.path.join(DUMP, 'converted', 'dalamadur', 'dt_' + em),
                '--sensor', venv=True) for em in ('em024', 'em083', 'em110', 'em111')]
+
+
+def armors():
+    for n in ARMOR:
+        yield from armor(ROMFS, (n,), '--opaque-tint', '--xfs-from', XFS_FROM[n], '--alpha-test-4u')
 
 
 def weapons():
@@ -56,7 +66,7 @@ STEPS = [
     ('gather', 'GPTS: meteor scale / head point lists', lambda: [py(os.path.join(T, 'gather_em090.py'))]),
     ('walksec', 'WALK: 4U walk triangles (dala_walk.c)', lambda: [py(os.path.join(T, 'walk_em090.py'))]),
     ('gear', 'armor table records (4 series pairs)', lambda: [py(os.path.join(T, 'gear_em090.py'))]),
-    ('armor', 'armor model arcs', lambda: armor(ROMFS, ARMOR)),
+    ('armor', 'armor model arcs', armors),
     ('weapons', 'weapon model + sound arcs', weapons),
     ('gearw', 'weapon table records (14 lines)', lambda: [py(os.path.join(T, 'gear_weapons_em090.py'))]),
     ('pack', 'sections (portdata.py sec_dir) -> gen/<entry>.bin', lambda: [py('tools/portdata.py', 'pack', e) for e in ENTRIES]),

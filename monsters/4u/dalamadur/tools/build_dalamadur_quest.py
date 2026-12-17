@@ -10,9 +10,11 @@ Writes (default DIR = monsters/4u/dalamadur/romfs), per quest: the quest arc, lo
 (tools/quest4u.py assemble / write). The quests show up through the module's quest_group hook (allocations.toml
 quests / quest_slots: entry dalamadur quests[0..3], shah_dalamadur quests[0..1], in QUESTS order).
 
-Sources (C): rank bytes (questData 0x12 star, 0x13 class, 0x1A, 0x2E-0x30), board, supply box, questPlus, the
+Sources (C): rank bytes (questData 0x12 star, 0x13 class, 0x1A, 0x2E-0x30), board, questPlus, the
 generic reward rows of slots 3 / 4 and the GMD unk word: the GU template's; text (5 languages), fee / reward /
-subquest reward, minutes, boss stat rows, reward rows A / B / subquest: the 4U quest's; academy points and HRP: the
+subquest reward, minutes, boss stat rows, reward rows A / B / subquest, supply box (2026-12-17, quest4u.box_4u: 4U's
+box and its delivery triggers, questData +0x58..+0x63; the template's held Ballista Ammo and One-shot Binders, and
+4U's Speartip Crag has no ballistae): the 4U quest's; academy points and HRP: the
 4U reward x the template's ratio (rounded to 10), subquest ones / 10 as GU's.
   4U quests  m10709 Advanced: Speartip Menace (7)   fee 2200 / 21000 / sub 7000, stats 37/72/76, sub: wound head
              m10721 Advanced: Here to Eternity (7)  fee 2600 / 25200 / 8400, stats 43/102/77, no subquest
@@ -40,6 +42,9 @@ import paths                        # noqa: E402
 sys.path.insert(0, paths.GU_PY)
 import alloc, extdata4u, hagi4u, quest4u   # noqa: E402
 import items_em090                  # noqa: E402  (this package's tools/)
+sys.path.insert(0, os.path.join(ROOT, 'monsters', '4u', 'desert_seltas', 'tools'))
+import build_seltas_quest as DS     # noqa: E402  (gu_names)
+from items4u import text_4u        # noqa: E402
 from quest4u import (arc_files, text4u, ref, LANGS, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS,  # noqa: E402
                      REWARD_ROWS_4U, SUB_ROW_4U)
 from romfs import RomFS             # noqa: E402
@@ -117,6 +122,7 @@ def build(R, out, entry, src, num, tpl_id, ems, subq, qid, hp_table=None):
     qd[0xD6:0xDB] = bytes([alloc.board_byte(alloc.ICON_PAGE2), 0, 0, 0, 0])   # '?' (module/icons.c)
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
+    supp = quest4u.box_4u(qd, q4, text_4u('eng')[0], DS.gu_names(R))      # 4U's box; qd[0x58:0x64] its triggers
     qd = bytes(qd)
 
     # --- questLink + resources: setEmMain = Amatsu's record (area 1) with 4U's rotation and point for both halves
@@ -145,7 +151,7 @@ def build(R, out, entry, src, num, tpl_id, ems, subq, qid, hp_table=None):
     rem = ['rem_%sa' % m4, 'rem_%sb' % m4, tnames[10], tnames[11], sub_name]
     for r in sorted(set(rem)):
         res.append(('quest\\rem\\' + r, T_REM, rems[r] if r in rems else tpl['quest\\rem\\' + r][1]))
-    res.append(('quest\\supp\\supp_' + sid, T_SUPP, tpl['quest\\supp\\supp_%07d' % tpl_id][1]))
+    res.append(('quest\\supp\\supp_' + sid, T_SUPP, supp))
     plus = tnames[14]
     res.append(('quest\\plus\\questPlus_' + plus, T_PLUS, tpl['quest\\plus\\questPlus_' + plus][1]))
     link = tlink[:8] + b''.join(ref(T_SET, n) for n in setnames) + ref(T_SET, 'b_m00em000_00') * 3
