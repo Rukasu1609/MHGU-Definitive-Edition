@@ -656,7 +656,9 @@ int ms_merge(uint8_t *slot, uint8_t *ext, const uint8_t *f, uint32_t len, const 
     for (o = MS_HEADER; !jr.full && rec_at(f, used, &o, &kind, &fl, &p, &n);) {
         if (kind == K_BYTES) {
             uint32_t at = rd32(p), m = rd16(p + 4);
-            if (n < 6 + 2 * m || at + m > MS_SLOT_SIZE) { aside_put(&as, kind, fl, p, n); continue; }
+            if (n < 6 + 2 * m || at > MS_SLOT_SIZE || m > MS_SLOT_SIZE - at) {   /* no u32 wrap of at + m */
+                aside_put(&as, kind, fl, p, n); continue;
+            }
             const uint8_t *orig = p + 6, *van = p + 6 + m;
             if (same(slot + at, orig, m)) continue;
             if (!same(slot + at, van, m)) { st->kept++; continue; }
@@ -684,7 +686,7 @@ int ms_merge(uint8_t *slot, uint8_t *ext, const uint8_t *f, uint32_t len, const 
             st->placed++;
         } else if (kind == K_REGION) {
             uint32_t at = rd32(p), m = rd16(p + 4);
-            if (n < 6 + m || at + m > MS_SLOT_SIZE) { aside_put(&as, kind, fl, p, n); continue; }
+            if (n < 6 + m || at > MS_SLOT_SIZE || m > MS_SLOT_SIZE - at) { aside_put(&as, kind, fl, p, n); continue; }
             if (same(slot + at, p + 6, m)) continue;
             if (any(slot + at, m)) { st->kept++; continue; }
             if (!jsave(&jr, slot, at, m)) break;
@@ -692,7 +694,9 @@ int ms_merge(uint8_t *slot, uint8_t *ext, const uint8_t *f, uint32_t len, const 
             st->placed++;
         } else if (kind == K_BITS) {
             uint32_t at = rd32(p), b = rd16(p + 4), m = rd16(p + 6);
-            if (n < 8 || at + ((b + m + 7) >> 3) > MS_SLOT_SIZE) { aside_put(&as, kind, fl, p, n); continue; }
+            if (n < 8 || at > MS_SLOT_SIZE || ((b + m + 7) >> 3) > MS_SLOT_SIZE - at) {
+                aside_put(&as, kind, fl, p, n); continue;
+            }
             if (m && !jsave(&jr, slot, at + (b >> 3), ((b + m + 7) >> 3) - (b >> 3))) break;
             for (uint32_t x = b; x < b + m; x++) setbit(slot, at, x, 1);
             st->placed++;
