@@ -298,16 +298,33 @@ def convert_track(mca, log):
 
 
 def levels(log):
-    """median of (GU dB + GU rms) - (4U dB + 4U rms) over the anchor themes."""
+    """median of (GU dB + GU rms) - (4U dB + 4U rms) over the anchor themes. Kept in WORK/levels.json under a hash of
+    its inputs, this file and the libopus version (the GU rms is decoded by it): every map's stage and each battle
+    theme asks, and decoding the anchors is the slow part of those steps."""
+    import hashlib, json
     from romfs import RomFS
     rom = RomFS(GU_ROMFS)
-    bt = stqr_parse(rom.read(GU_BT))
+    gbt = rom.read(GU_BT)
+    bat = extract(['sound/bgm/battle/bgm_bat.stq'])['sound/bgm/battle/bgm_bat.stq']
+    mcas = extract(['sound/bgm/battle/wav/%s.mca' % a for a, _ in ANCHORS])
+    gops = {g: rom.read('/nativeNX/sound/bgm/battle/wav/%s.opus' % g) for _, g in ANCHORS}
+    L = lib(); L.opus_get_version_string.restype = ctypes.c_char_p
+    key = hashlib.sha256(b''.join([open(__file__, 'rb').read(), L.opus_get_version_string(), gbt, bat] +
+                                  [mcas[k] for k in sorted(mcas)] +
+                                  [gops[g] for _, g in ANCHORS])).hexdigest()
+    cache = os.path.join(WORK, 'levels.json')
+    if os.path.exists(cache):
+        c = json.load(open(cache, encoding='utf-8'))
+        if c['key'] == key:
+            log.extend(c['log'])
+            return c['med'], c['db4']
+    n0 = len(log)
+    bt = stqr_parse(gbt)
     gdb = {}
     for q in bt['seqs']:
         si = struct.unpack_from('<I', q, 92)[0]
         if si < len(bt['streams']):
             gdb.setdefault(bt['streams'][si][0].split('\\')[-1], struct.unpack_from('<f', q, 36)[0])
-    bat = extract(['sound/bgm/battle/bgm_bat.stq'])['sound/bgm/battle/bgm_bat.stq']
     ns4, nq4 = struct.unpack_from('<II', bat, 8)
     names4 = [bat[w:bat.index(b'\0', w)].decode().split('\\')[-1] for w in
               (struct.unpack_from('<I', bat, 0x18 + 36 * i)[0] for i in range(ns4))]
@@ -316,11 +333,10 @@ def levels(log):
         q = bat[0x3C0 + 100 * i:0x3C0 + 100 * (i + 1)]
         si = struct.unpack_from('<I', q, 92)[0]
         if si < ns4: db4.setdefault(names4[si], struct.unpack_from('<f', q, 36)[0])
-    mcas = extract(['sound/bgm/battle/wav/%s.mca' % a for a, _ in ANCHORS])
     deltas = []
     for a, g in ANCHORS:
         r4 = rms_db(mca_decode(mca_parse(mcas['sound/bgm/battle/wav/%s.mca' % a])))
-        go = gu_opus_parse(rom.read('/nativeNX/sound/bgm/battle/wav/%s.opus' % g))
+        go = gu_opus_parse(gops[g])
         rg = rms_db(opus_decode(go['packets']))
         d = (gdb[g] + rg) - (db4[a] + r4)
         deltas.append(d)
@@ -329,6 +345,10 @@ def levels(log):
     deltas.sort()
     med = deltas[len(deltas) // 2] if len(deltas) % 2 else (deltas[len(deltas) // 2 - 1] + deltas[len(deltas) // 2]) / 2
     log.append('  median delta %+.2f dB' % med)
+    tmp = '%s.%d' % (cache, os.getpid())             # parallel builds: a reader never sees half a file
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(dict(key=key, med=med, db4=db4, log=log[n0:]), f)
+    os.replace(tmp, cache)
     return med, db4
 
 
