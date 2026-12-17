@@ -62,7 +62,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import paths
 sys.path.insert(0, paths.GU_PY)
-import arcpack, mod as modlib, mod4u2gu, mrl, mrl_build, tex
+import arc, arcpack, mod as modlib, mod4u2gu, mrl, mrl_build, tex
 
 GU_ROMFS = paths.GU_ROMFS
 T_TEX, T_MRL, T_MOD, T_CTC, T_XFS = 0x241f5deb, 0x2749c8a8, 0x58a15856, 0x535d969f, 0x66c89ed2
@@ -175,7 +175,8 @@ def gu_w7(e):
     """MRL w7 of an index entry's GU material"""
     gp, mp, gi = e['gu']
     if (gp, mp) not in _GW7:
-        d = [x for p, th, x in entries(rom().read(gp)) if th == T_MRL and p == mp][0]
+        d = rom().read(gp)                 # only the MRL decompressed: the search reads every template's arc
+        d = [arc.arc_read(d, x) for x in arc.arc_entries(d) if x[1] == T_MRL and x[0] == mp][0]
         _GW7[(gp, mp)] = [g['words'][7] for g in mrl.read(d)['mats']]
     return _GW7[(gp, mp)][gi]
 
@@ -242,8 +243,9 @@ def gu_common(paths, where='/arc/player/com/'):
     for k in sorted(r.files):
         if not want - set(out): break
         if where not in k or not k.endswith('.arc'): continue
-        for p, th, d in entries(r.read(k)):
-            if th == T_TEX and p in want and p not in out: out[p] = d
+        d = r.read(k)                      # only the wanted textures decompressed: most arcs hold none of them
+        for x in arc.arc_entries(d):
+            if x[1] == T_TEX and x[0] in want and x[0] not in out: out[x[0]] = arc.arc_read(d, x)
     return out
 
 

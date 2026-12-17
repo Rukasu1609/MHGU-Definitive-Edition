@@ -54,7 +54,7 @@ sys.path.insert(0, HERE)
 import paths
 sys.path.insert(0, paths.GU_PY)
 import armor4u2gu as A
-import arcpack, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, tex
+import arc, arcpack, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, tex
 
 T_TEX, T_MRL, T_MOD = A.T_TEX, A.T_MRL, A.T_MOD
 PFX = {0: 'two', 1: 'one', 2: 'ham', 3: 'lan', 4: 'hbg', 6: 'lbg', 7: 'swo', 8: 'axe', 9: 'gun', 10: 'bow',
@@ -230,7 +230,8 @@ def gu_w7(e):
     """MRL w7 of an index entry's GU material."""
     gp, mp, gi = e['gu']
     if (gp, mp) not in _GW7:
-        d = [x for p, th, x in entries(rom().read(gp)) if th == T_MRL and p == mp][0]
+        d = rom().read(gp)                 # only the MRL decompressed: the search reads every template's arc
+        d = [arc.arc_read(d, x) for x in arc.arc_entries(d) if x[1] == T_MRL and x[0] == mp][0]
         _GW7[(gp, mp)] = [g['words'][7] for g in mrl.read(d)['mats']]
     return _GW7[(gp, mp)][gi]
 
@@ -309,8 +310,9 @@ def gu_common(paths):
         for k in sorted(r.files):
             if not want - set(_common): break
             if '/arc/weapon/w' not in k or not re.search(r'/\d{3}\.arc$', k): continue
-            for p, th, d in entries(r.read(k)):
-                if th == T_TEX and p in want and p not in _common: _common[p] = d
+            d = r.read(k)                  # only the wanted textures decompressed: most arcs hold none of them
+            for x in arc.arc_entries(d):
+                if x[1] == T_TEX and x[0] in want and x[0] not in _common: _common[x[0]] = arc.arc_read(d, x)
     return {p: _common[p] for p in paths if p in _common}
 
 
