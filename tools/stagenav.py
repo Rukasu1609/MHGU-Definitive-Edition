@@ -64,7 +64,7 @@ class Nav:
         for p in W:
             self.wb.setdefault((int(p[0] // BUCKET), int(p[2] // BUCKET)), []).append(p)
         self.wb = {k: np.array(v) for k, v in self.wb.items()}
-        self.clear = np.array([self.clearance(p) for p in self.nodes])
+        self.clear = self.clearances()
         self.adj = [[] for _ in self.nodes]
         for (ix, iz, h), i in self.index.items():
             for dx, dz in ((1, 0), (0, 1), (1, 1), (1, -1)):
@@ -86,6 +86,27 @@ class Nav:
                 if m.any():
                     best = min(best, float(np.min(np.hypot(W[m, 0] - p[0], W[m, 2] - p[2]))))
         return best
+
+    def clearances(self, cap=1500.0):
+        """clearance() of every node, the nodes of one bucket at a time: the same distances, numpy-wide (one call per
+        node took most of a map's stage step)"""
+        out = np.full(len(self.nodes), cap)
+        r = int(cap // BUCKET) + 1
+        by = {}
+        for n, p in enumerate(self.nodes):
+            by.setdefault((int(p[0] // BUCKET), int(p[2] // BUCKET)), []).append(n)
+        for (bx, bz), ns in by.items():
+            W = [self.wb[(i, k)] for i in range(bx - r, bx + r + 1) for k in range(bz - r, bz + r + 1)
+                 if (i, k) in self.wb]
+            if not W: continue
+            W, P = np.concatenate(W), self.P[ns]
+            x0, z0 = bx * BUCKET - cap, bz * BUCKET - cap       # walls past the cap from the bucket's edges never count
+            W = W[(W[:, 0] >= x0) & (W[:, 0] <= x0 + BUCKET + 2 * cap) &
+                  (W[:, 2] >= z0) & (W[:, 2] <= z0 + BUCKET + 2 * cap)]
+            m = (W[None, :, 1] > P[:, None, 1] + 30) & (W[None, :, 1] < P[:, None, 1] + 500)
+            d = np.where(m, np.hypot(W[None, :, 0] - P[:, None, 0], W[None, :, 2] - P[:, None, 2]), np.inf)
+            out[ns] = np.minimum(cap, d.min(axis=1))
+        return out
 
     def near(self, p, min_clear=0.0, dy=300.0, maxd=1e9):
         """nearest node to p (x / z distance, floor within dy of p's height) with clearance >= min_clear"""
@@ -146,10 +167,11 @@ def _height(a, b, c, x, z):
 
 
 def _samples(T, step):
+    """points every `step` over each triangle, in the order and with the float operations of a point-by-point loop
+    (a + (b - a) * i / n + (c - a) * j / n), a triangle at a time"""
     pts = []
     for a, b, c in T:
         n = int(max(np.linalg.norm(b - a), np.linalg.norm(c - a), np.linalg.norm(c - b)) / step) + 1
-        for i in range(n + 1):
-            for j in range(n + 1 - i):
-                pts.append(a + (b - a) * i / n + (c - a) * j / n)
-    return np.array(pts) if pts else np.zeros((0, 3))
+        i, j = np.array([(i, j) for i in range(n + 1) for j in range(n + 1 - i)], np.float64).T
+        pts.append(a + (b - a) * i[:, None] / n + (c - a) * j[:, None] / n)
+    return np.concatenate(pts) if pts else np.zeros((0, 3))
