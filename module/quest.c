@@ -336,7 +336,9 @@ typedef void (*board_put_t)(void *boards, uint32_t id, uint32_t star, void *reco
 #define board_put FN(board_put_t, 0x3bb318)
 #define QD_TYPE_TOUR 3
 #define REGULAR_MAX 20000u                    /* board quest IDs: village < 10000, hub 10000..19999 */
-#define BOARD_MAX 128                         /* port_board_n: 49 monsters' quests + 28 frenzy quests (2026-11-29) */
+#define BOARD_MAX 255                         /* port_board_n rows handled (6.0.0 ships 170; 128 left rows 128.. at their
+                                               * boards' ends, behind the Prowler quests); s_order is u8. module/build.py
+                                               * BOARD_ROWS_MAX fails the build past it */
 
 /* the quest list's entries (quest_group in memory): count, entry k's ID */
 static uint32_t qg_list(uint32_t *e)

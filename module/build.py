@@ -885,6 +885,7 @@ QUEST_LOAD_MAX = 1280           # GU 864; each loaded questData stays resident, 
                                 # core 3.2.0 (the hub loaded 893 in playtest 2, 2026-11-30)
 BOARD_QUEST_MAX = 255           # GU 99 per star board
 BOARD_COUNT = 18                # boards in L+0x34's block (allocated in 0x3ba8fc)
+BOARD_ROWS_MAX = 255            # module/quest.c BOARD_MAX: the port_boards rows its board placement handles
 QUEST_LIMIT_SITES = [           # (site, GU word, GU value, our value, encoder)
     (0x3B7D58, 0xE3A01D36, 864 * 4, QUEST_LOAD_MAX * 4, arm_imm),     # 0x3b7cf8: mov r1, #0xd80 (array size)
     (0x3B7D64, 0xE3A01D36, 864 * 4, QUEST_LOAD_MAX * 4, arm_imm),     # its clear
@@ -1366,6 +1367,8 @@ def monsters_c(stub=False):
         out.append('    {%d, %d, %d, %d},   /* %s: %s */' % (q['qid'], a, mk[0], mk[1], m['name'], why.replace('*/', '')))
     out.append('    {0}' if not rows else '')
     out.append('};')
+    assert len(rows) <= BOARD_ROWS_MAX, ('%d board rows: module/quest.c BOARD_MAX handles %d, raise both'
+                                       % (len(rows), BOARD_ROWS_MAX))
     out.append('const int port_board_n = %d;' % len(rows))
     qm = [(q, stages.index(mp) + 1, m['name']) for m in MONSTERS for q, mp in m.get('quest_maps', [])]
     out.append('const struct port_quest_map port_quest_maps[] = {%s};' % (' '.join(
