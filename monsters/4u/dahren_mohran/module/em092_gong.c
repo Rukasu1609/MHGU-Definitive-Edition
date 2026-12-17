@@ -369,6 +369,7 @@ void dah_gong_tick(void)
     dah_rope_stage();   /* the faint's sink on the sand: reset once the faint kind is left (em092_rope.c) */
     dah_ropeline_tick();   /* 4U's rope line per hunter in lie / pull / climb (em092_ropeline.c, 4U 0x3281c8) */
     dah_dust_tick();       /* 4U's pl_qe dust at each hunter in the rope / deck motions (em092_dust.c) */
+    dah_station_tick();    /* a rock on a deck station switches its prompt off (em092_shell020.c, 4U 0x6c297c) */
     uint32_t r = port_quest_run();
     if (r != s_g.run) reset_run(r);
     if (!s_g.made) {

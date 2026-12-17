@@ -40,15 +40,23 @@
  *    +0x154c); HP <= 0 -> hurt off (+0x205 = 0), +0xf1 = 2, effect group 55 file 10 (em046_012), all elements, at
  *    the position turned by (0, +0x114 * 2 pi / 65536, 0) (0xc08628), sound 208 em046_se_Big_Rock_Crush on the
  *    shell. No drop, no other reward (C: nothing else in the tail).
- * Kill 0xc744ec (C): station != 255 -> 0x6c3000(stage, station, 1) (NOT PORTED), base kill.
+ * Kill 0xc744ec (C): station != 255 -> 0x6c3000(stage, station, 1) (dah_station_set), base kill.
  * Stations (traced 2026-12-10, test 4, C): 0x6c3000(stage, station, flag) sets (flag 0) / clears (flag 1) bits of
  *   sStage+0x1c (station 1 -> 0x4, 2 -> 0x30, 3 -> 0x2, 4 -> 0x28, 6 -> 0x80, 255 -> 0x40 with the flag reversed), then
  *   0x6c297c rebuilds sStage+0x14, the per-SIS-id enable mask (the same mask 4U's exit check 0x6c6160 reads): id 1 off
  *   while bit 0x4 or 0x40, id 3 off while 0x2 or 0x40, id 4 / 2 / 5 / 6 off while 0x8 / 0x10 / 0x20 / 0x80. So a rock
  *   lying on a station switches that deck gimmick's prompt off until it breaks, and a tilted deck (0x40, cleared at the
- *   end of the level actions 15 / 16 / 23..28, 0x1cf074) switches ids 1 / 3 off. GU: its siege gimmicks on m33 are
- *   GU's st004 / st003 shells and GU's interaction records (0x31aee8) have no per-id mask (none found), so there is
- *   no GU place to switch them off: NOT PORTED, logged.
+ *   end of the level actions 15 / 16 / 23..28, 0x1cf074) switches ids 1 / 3 off.
+ *   PORTED 2026-12-17 (Discord report: a rock on a station did not stop the artillery): dah_station_set keeps the
+ *   bits as 0x6c3000, dah_station_tick applies 0x6c297c's rule to the ship's GU interaction records. The SIS ids are
+ *   the m06a01 / m06a02 points (C, -info SIS): 1 / 3 = the ballistas (kind 3), 2 / 4 = the cannons (kind 4), 5 = the
+ *   gong (kind 6), 6 = the Dragonator (kind 5; area 2's is id 0, never blocked). GU (C): every frame 0x31a2d8 offers
+ *   the local hunter a record only if 0x319244 passes, which needs bit 4 of record +0x70 clear; GU sets that bit only
+ *   on records its shells own (0x449c08, 0x461298), never on the SIS-built ones (0x31aee8) nor on the gong's
+ *   (em092_gong.c), so the port owns it there. Records are found by kind and 4U point (x, z). Not ported: the tilt
+ *   bit 0x40 (cleared by the KowareObj at 0x1cf074; no setter found: no other 0x6c3000 call with 255, no store of
+ *   0x40 to sStage+0x1c) and 0x6c297c's other branch (word *0xfbeffc+0xac164 bit 0x800, meaning not traced; G that
+ *   the ship takes the branch read here).
  * Launch 0xc743a4(shell, &target, &velocity, &acceleration, station, flag) (C): +0xf2 = 1, target +0x280, velocity
  * +0x140, acceleration +0x150, station +0x292, +0xfc = 1, flag +0x29c, unit scale +96.. = (1.5, 1.0, 1.5) (G
  * whether the effect model takes the shell's unit scale: not applied, the rock keeps scale 1.0), re-arm
@@ -59,6 +67,7 @@
  * Part break (4U slot 64, em092_slots_48.c): each uShell020 with +0xf2 == 0 gets HP 0 = dah_shell20_break. AI
  * condition 9 reads +0xf2 = dah_shell20_state. */
 #include "em092_shell.h"
+#include "port.h"
 
 typedef uint32_t (*map_segment_t)(void *mgr, const float *from, const float *to, uint32_t area, float *out,
                                   void *info, uint32_t mask, uint32_t flags);
@@ -316,12 +325,80 @@ static void fly_step(void *self, void *owner)
              (uint32_t)FIELD(void *, self, R_EFX));
 }
 
-/* ---- state 2: landed (0xc741b8..0xc7421c) ---- */
-static void landed_step(void *self, void *owner)
+/* ---- ship stations (4U 0x6c3000 / 0x6c297c, see the header) ---- */
+#define INTER_MGR  0x1889ec0u   /* interaction manager (em092_gong.c): records at +0x24, 128 x 0x80 B */
+#define REC_N      128
+#define REC_FLAGS  0x70u        /* u8: bit 1 in use (0x31b050), bit 4 = skipped by the hunter's search (0x319244) */
+#define REC_OFF    4u
+
+static struct { uint32_t run, bits; uint8_t off[REC_N], seen[REC_N]; uint32_t logs; } s_st;
+
+/* 0x6c3000(stage, station, flag): flag 0 sets, 1 clears the station's bits of sStage+0x1c (255: tilt, not ported) */
+void dah_station_set(uint32_t station, uint32_t flag)
 {
-    if (FIELD(uint8_t, self, R_STATION) != 255)
-        once(owner, 4, "uShell020 landed: ship station block 0x6c3000(stage, station, 0) not ported",
-             FIELD(uint8_t, self, R_STATION), 0);
+    static const uint8_t k_bits[7] = {0, 0x04, 0x30, 0x02, 0x28, 0, 0x80};
+    uint32_t b = station < 7 ? k_bits[station] : 0u;
+    uint32_t was = s_st.bits;
+    s_st.bits = flag == 1 ? s_st.bits & ~b : s_st.bits | b;
+    if (s_st.bits != was && ++s_st.logs <= 60)
+        logf("dahport: station %u %s by a rock: bits %x -> %x", station, flag == 1 ? "released" : "blocked", was,
+             s_st.bits);
+}
+
+/* 0x6c297c's per-SIS-id rule (branch with bit 0x800 clear, tilt bit 0x40 left out) */
+static int station_off(uint32_t id)
+{
+    static const uint8_t k_mask[7] = {0, 0x04, 0x10, 0x02, 0x08, 0x20, 0x80};
+    return id < 7 && (s_st.bits & k_mask[id]);
+}
+
+/* the ship's SIS points (4U m06a01d / m06a02d -info): id, GU interaction kind (0x31aee8's table), x, z */
+static const struct { uint8_t id, kind; float x, z; } k_station[] = {
+    {1, 8, 280.0f, -124.0f}, {3, 8, -280.0f, -137.0f}, {2, 10, 257.0f, 415.0f}, {4, 10, -257.0f, 415.0f},
+    {5, 11, 0.0f, 550.0f}, {6, 11, 0.0f, -1422.0f},
+    {1, 8, 10241.0f, -124.0f}, {3, 8, 9675.0f, -124.0f}, {4, 10, 9701.0f, 415.0f}, {5, 11, 9958.0f, 550.0f},
+};
+
+/* every frame on the desert (em092_gong.c dah_gong_tick, every machine): the stations' records follow the bits */
+void dah_station_tick(void)
+{
+    uint32_t r = port_quest_run();
+    if (r != s_st.run) {                     /* a new quest: the records are new, no rock lies anywhere */
+        s_st.run = r; s_st.bits = 0; s_st.logs = 0;
+        for (int i = 0; i < REC_N; i++) s_st.off[i] = s_st.seen[i] = 0;
+    }
+    uint8_t *im = *(uint8_t **)MAIN(INTER_MGR);
+    uint8_t *recs = im ? FIELD(uint8_t *, im, 0x24) : 0;
+    if (!recs) return;
+    for (int i = 0; i < REC_N; i++) {
+        uint8_t *rec = recs + 0x80 * i;
+        if (!(FIELD(uint8_t, rec, REC_FLAGS) & 1u)) { s_st.off[i] = 0; continue; }
+        uint32_t kind = FIELD(uint32_t, rec, 0x64);
+        float x = FIELD(float, rec, 4), z = FIELD(float, rec, 0xc);
+        int id = -1;
+        for (unsigned k = 0; k < sizeof k_station / sizeof k_station[0]; k++)
+            if (k_station[k].kind == kind && x - k_station[k].x < 1.0f && k_station[k].x - x < 1.0f &&
+                z - k_station[k].z < 1.0f && k_station[k].z - z < 1.0f) { id = k_station[k].id; break; }
+        if (id < 0) { s_st.off[i] = 0; continue; }
+        if (!s_st.seen[i]) {
+            s_st.seen[i] = 1;
+            logf("dahport: station SIS id %d = interaction record %d (kind %u, area %u) at %d %d", id, i, kind,
+                 FIELD(uint8_t, rec, 0x55), (int32_t)x, (int32_t)z);
+        }
+        uint8_t off = (uint8_t)station_off((uint32_t)id);
+        if (off) FIELD(uint8_t, rec, REC_FLAGS) |= REC_OFF;
+        else if (s_st.off[i]) FIELD(uint8_t, rec, REC_FLAGS) &= (uint8_t)~REC_OFF;
+        if (off != s_st.off[i] && ++s_st.logs <= 60)
+            logf("dahport: station SIS id %d (kind %u) at %d %d: prompt %s (bits %x)", id, kind, (int32_t)x, (int32_t)z,
+                 off ? "OFF" : "on again", s_st.bits);
+        s_st.off[i] = off;
+    }
+}
+
+/* ---- state 2: landed (0xc741b8..0xc7421c) ---- */
+static void landed_step(void *self)
+{
+    if (FIELD(uint8_t, self, R_STATION) != 255) dah_station_set(FIELD(uint8_t, self, R_STATION), 0);
     if (dah_ship_moving()) {                   /* 0x6c6e0c(stage, 2) != 0: the deck moves -> HP 0 (test 4: ported) */
         static uint32_t s_n;
         if (FIELD(int32_t, self, R_HP) > 0 && ++s_n <= 20)
@@ -336,8 +413,7 @@ static void s020_kill(void *self)
 {
     model_kill(self);                                                  /* 4U +0x3c 8: it dies with the shell */
     if (FIELD(uint8_t, self, R_STATION) != 255 && !FIELD(uint8_t, self, R_DYING))
-        once(0, 16, "uShell020 kill: ship station release 0x6c3000(stage, station, 1) not ported",
-             FIELD(uint8_t, self, R_STATION), 1);
+        dah_station_set(FIELD(uint8_t, self, R_STATION), 1);
     void *e = FIELD(void *, self, R_EFX);
     if (e && !efx_alive(e)) FIELD(void *, self, R_EFX) = e = 0;
     if (!e) { FIELD(uint8_t, self, R_DYING) = 0; shellKill(self); return; }
@@ -384,7 +460,7 @@ static void s020_frame(void *self, void *owner)
     switch (FIELD(uint8_t, self, R_MODE)) {
     case 0: back_step(self, owner); break;
     case 1: fly_step(self, owner); break;
-    case 2: landed_step(self, owner); break;
+    case 2: landed_step(self); break;
     default: break;
     }
     if (FIELD(uint8_t, self, HURT_HIT) != 255) {                      /* 0xc74220: a hit on the hurt volume */

@@ -1004,7 +1004,7 @@ He fought 11 min without a crash (86 actions; 6/3 x21, 10/10 x11). The user's po
   while Delex cannot spawn (module/small_port.c, switch SMALL_PORT_SPAWN off until its behaviour exists, phase 3): no
   arc request, no spawn, so the quests play as before.
 - Still not 4U (honest list, as of Test 4; 0.2.6 built area 2, 0.2.7 the deck walls per tilt and the ballistas' roll):
-  no Delex (C); rope pull-back from the sand built in 0.2.9 without 4U's camera, rope effects and creak (not played); station / tilt gimmick prompts not switched off (C); 6/3 waits: 21 of 86 actions, each g0 s1 state
+  no Delex (C); rope pull-back from the sand built in 0.2.9 without 4U's camera, rope effects and creak (not played); tilt gimmick prompts not switched off (4U's setter of bit 0x40 not found; a rock's station block is built in 0.2.22, em092_shell020.c); 6/3 waits: 21 of 86 actions, each g0 s1 state
   writes `01 00 05 08 n` + 6.3 (4U's own pattern, C: the table) so their count is 4U's, their length is 4U's
   0x82f0f8 (not compared frame by frame, S); 10/10 x11 = GU's flinch reaction at the HP floor (S: 4U's own reaction
   table fe982c, same call); attacks seen: 7.0 / 1 / 5 / 15 / 16 / 20 / 22 / 24 / 25; never: area 2's scripts g0 s2 /
