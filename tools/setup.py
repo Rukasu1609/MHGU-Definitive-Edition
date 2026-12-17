@@ -57,12 +57,16 @@ def s_4u_exefs():
     shutil.copyfile(os.path.join(out, 'code.bin'), os.path.join(out, 'mem.bin'))   # code.bin is already flat (0x100000)
 
 
+def extract_romfs(rom, out):
+    """every RomFS file of rom into out, then out + '_extracted.txt': the step is done only once that marker exists, so a
+    partial RomFS (an older dump holding only some files) is extracted whole again"""
+    tool('ctr.py', 'x', rom, '.', out)
+    with open(out + '_extracted.txt', 'w', encoding='utf-8') as f:
+        f.write('every RomFS file of %s\n' % os.path.basename(rom))
+
+
 def s_4u_romfs():
-    """every RomFS file, then dump/4u/romfs_extracted.txt: the step is done only once that marker exists, so a partial
-    RomFS (an older dump holding only some files) is extracted whole again"""
-    tool('ctr.py', 'x', paths.ROM_4U, '.', os.path.join(D4, 'romfs'))
-    with open(os.path.join(D4, 'romfs_extracted.txt'), 'w', encoding='utf-8') as f:
-        f.write('every RomFS file of %s\n' % os.path.basename(paths.ROM_4U))
+    extract_romfs(paths.ROM_4U, os.path.join(D4, 'romfs'))
 
 
 def s_4u_asm():
@@ -77,7 +81,7 @@ def s_3u_exefs():
 
 
 def s_3u_romfs():
-    tool('ctr.py', 'x', paths.ROM_3U, '.', os.path.join(paths.DUMP_3DS, 'romfs'))
+    extract_romfs(paths.ROM_3U, os.path.join(paths.DUMP_3DS, 'romfs'))
 
 
 def s_3u_asm():
@@ -254,7 +258,7 @@ STEPS = [
     ('3u_exefs', [('dump/3u/3ds/exefs/code.bin', 'fb60817c7dbc0c246f14c4525bfc5ff7fc14698b99781e3d9f77fdeec0e83b6d',
                    'MH3U (EUR) code'),
                   ('dump/3u/3ds/exefs/mem.bin', None, 'MH3U code, flat')], s_3u_exefs),
-    ('3u_romfs', [('dump/3u/3ds/romfs/arc/enemy/em001.arc', None, 'MH3U RomFS')], s_3u_romfs),
+    ('3u_romfs', [('dump/3u/3ds/romfs_extracted.txt', None, 'MH3U RomFS, every file')], s_3u_romfs),
     ('3u_asm', [('dump/3u/3ds/mh3u.elf', None, 'MH3U code ELF'), ('dump/3u/3ds/mh3u.asm', None, 'MH3U disassembly')], s_3u_asm),
     ('3u_wiiu_elf', [('dump/3u/wiiu/mh3u_wiiu.elf', None, 'MH3U Wii U code ELF')], s_3u_wiiu_elf),
     ('4u_m19', [('dump/4u/m19_unpacked/%s/_order.txt' % a, None, '4U stage arc %s, unpacked' % a) for a in M19_ARCS],
