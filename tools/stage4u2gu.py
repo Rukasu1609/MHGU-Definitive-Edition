@@ -29,7 +29,7 @@ Materials: GU template entries + parameter blocks from Fortress MRLs (lit = FLig
 FConstantColor family, by blend state, raster state and 4U name prefix), texture slots repointed.
 Textures: 4U ETC1 -> BC1, ETC1A4 -> BC3 (tools/tex.py), 4U paths kept (no clash with Fortress names).
 """
-import os, struct, sys, zlib, json
+import functools, hashlib, inspect, os, struct, sys, json
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -470,12 +470,19 @@ def tex4_index():
     return _TEX4
 
 
+@functools.cache
+def _tex_salt():
+    """what a converted texture depends on besides its 4U file: the decoder / encoder, convert_texture, numpy"""
+    return open(texlib.__file__, 'rb').read() + inspect.getsource(convert_texture).encode() + np.__version__.encode()
+
+
 def convert_texture(path4):
-    """4U texture (by arc path) -> GU TEX bytes, cached in dump/stage_cache."""
+    """4U texture (by arc path) -> GU TEX bytes, cached in dump/stage_cache under a hash of the 4U file and
+    _tex_salt(): a changed source or encoder is converted again."""
     os.makedirs(CACHE, exist_ok=True)
-    key = os.path.join(CACHE, zlib.crc32(path4.encode()).__format__('08x') + '.tex')
-    if os.path.exists(key): return open(key, 'rb').read()
     src = open(tex4_index()[path4], 'rb').read()
+    key = os.path.join(CACHE, hashlib.sha256(_tex_salt() + src).hexdigest()[:32] + '.tex')
+    if os.path.exists(key): return open(key, 'rb').read()
     h = texlib.parse(src)
     img = texlib.decode_3ds(h, 0)
     fmt = 'bc3' if h['fmt'] == 0x0C else 'bc1'
