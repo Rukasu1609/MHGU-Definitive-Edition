@@ -57,6 +57,8 @@ STEPS = [
     ('arc', 'monster arc (model, motions, AI, effects, sound, data, carves, walk collision) + manifest + FILE',
      lambda: [py(os.path.join(T, 'build_em092_arc.py'))]),
     ('name', 'TXTA monsterName (4U names, 5 languages)', lambda: [py(os.path.join(T, 'name_em092.py'))]),
+    ('label', "TXTA QuestMsg 14: the integrity gauge's label (4U QDialog 17, 5 languages)",
+     lambda: [py(os.path.join(T, 'label_em092.py'))]),
     ('items', 'TBLA + TXTA (16 materials, 2 scraps) + categories + BUI1 / BUI2 / BUI4', lambda: [py(os.path.join(T, 'items_em092.py'))]),
     ('gear', 'armor records (4 series pairs)', lambda: [py(os.path.join(T, 'gear_em092.py'))]),
     ('armor', 'armor model arcs', armors),

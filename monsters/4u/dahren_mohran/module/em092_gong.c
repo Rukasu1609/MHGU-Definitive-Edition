@@ -364,6 +364,7 @@ static void reset_run(uint32_t r)
 
 void dah_gong_tick(void)
 {
+    dah_label_tick(dah_on_desert());   /* the integrity gauge says Dragonship there, Barricade again elsewhere */
     if (!dah_on_desert()) return;
     dah_ship_stage();   /* the deck walls per tilt and the ballistas on the roll (em092_ship.c, 4U 0x1d0624 / 0x33b044) */
     dah_rope_stage();   /* the faint's sink on the sand: reset once the faint kind is left (em092_rope.c) */

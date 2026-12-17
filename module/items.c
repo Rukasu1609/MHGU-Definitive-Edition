@@ -283,6 +283,12 @@ void items_init(void)
          s_gui_vt_ok ? "ok" : "NOT used (GU's slot 11 is not its load: no item texts)");
 }
 
+/* 1 = msg still carries our vtable copy: a live rGUIMessage (its destructors put GU's vptr back first) */
+int gui_message_ours(const uint8_t *msg)
+{
+    return s_gui_vt_ok && FIELD(uint32_t, msg, 0) == (uint32_t)(uintptr_t)&s_gui_vt[2];
+}
+
 int gui_message_new_c(uint32_t *regs)
 {
     if (s_gui_vt_ok && regs[R0] == MAIN(GUI_VT)) regs[R0] = (uint32_t)(uintptr_t)&s_gui_vt[2];

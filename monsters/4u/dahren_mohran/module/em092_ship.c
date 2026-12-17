@@ -653,3 +653,37 @@ void dah_ship_release(void *self)
     FIELD(uint8_t, self, FS_DMGLOG) = 0;
     FIELD(uint8_t, self, FS_WAIT_ACT) = 0;
 }
+
+/* ---- the integrity gauge's label ----
+ * GU's Fortress gauge reads QuestMsg 10 / 12 ("Front / Main Barricade Integrity", every language; the Discord report:
+ * the Dragonship's integrity shows the fortress). 4U shows no gauge label (maps/4u/great_desert notes/study-4u.md,
+ * HUD); its own words for the value are the subject of QDialog 17 ("Dragonship Integrity is down to N%.", every 4U
+ * language), appended to QuestMsg as entry 14 (tools/label_em092.py, TXTA; GU's QuestMsg holds 14 strings in every
+ * language; Chinese from lang/zh_*.toml, the words of the quests' fail text). Both entries point at it while the
+ * Great Desert runs, GU's own again after. */
+#define QM_FRONT 10u
+#define QM_MAIN  12u
+#define QM_OURS  14u
+static struct { uint8_t *msg; const char *gu[2]; uint32_t logs; } s_lbl;
+
+void dah_label_tick(int desert)
+{
+    uint8_t *m = port_gmd_live("QuestMsg");
+    if (m != s_lbl.msg) { s_lbl.msg = m; s_lbl.gu[0] = s_lbl.gu[1] = 0; }   /* another load: GU's strings in it */
+    if (!m) return;
+    const char **str = FIELD(const char **, m, 0x98);
+    if (!str || FIELD(uint32_t, m, 0x88) <= QM_OURS) return;
+    const char *ours = str[QM_OURS];
+    if (desert) {
+        if (str[QM_FRONT] == ours) return;
+        s_lbl.gu[0] = str[QM_FRONT];
+        s_lbl.gu[1] = str[QM_MAIN];
+        str[QM_FRONT] = str[QM_MAIN] = ours;
+        if (++s_lbl.logs <= 20) logf("dahport: integrity gauge label: QuestMsg %x 10 / 12 -> \"%s\" (4U)", (uint32_t)m, ours);
+    } else if (s_lbl.gu[0] && str[QM_FRONT] == ours) {
+        str[QM_FRONT] = s_lbl.gu[0];
+        str[QM_MAIN] = s_lbl.gu[1];
+        s_lbl.gu[0] = s_lbl.gu[1] = 0;
+        if (++s_lbl.logs <= 20) logf("dahport: integrity gauge label: QuestMsg %x back to GU's", (uint32_t)m);
+    }
+}

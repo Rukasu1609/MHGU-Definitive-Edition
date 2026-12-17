@@ -82,6 +82,7 @@ everwood_kirin = { board = "未知樹海", full = "未知樹海" }   # the same 
 # Molten Tigrex (2026-12-14): ours (G) in GU's terms, as Brute Tigrex's block above: 熔岩轟龍 = Molten Tigrex
 "HN_MonsterListMsg.247" = { text = "在發現遠比一般轟龍\r\n巨大的爪痕與足跡後，\r\n被推測存在的稀有轟龍。\r\n由於沒有確實的目擊情報，\r\n牠是否存在至今\r\n仍是獵人們爭論的話題。", en = "5f6787bd" }
 "HN_MonsterListMsg.248" = { text = "率領狗龍群的首領。雄性狗龍\r\n成熟後大多會離開群體，日後\r\n再回來與其他個體爭奪地位。\r\n勝出的雄性便成為狗龍王。\r\n據說牠能以吠叫\r\n下達相當複雜的指令。", en = "ba9ac544" }
+"QuestMsg.14" = { text = "擊龍船的耐久值", en = "8cd5ad39" }
 "armorSeriesData.12870" = { text = "巨戟龍頭盔", en = "cd764068" }
 "armorSeriesData.12871" = { text = "巨戟龍鎧甲", en = "9eaad6ee" }
 "armorSeriesData.12872" = { text = "巨戟龍腕甲", en = "302bf2bb" }

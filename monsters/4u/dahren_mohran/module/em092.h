@@ -205,6 +205,7 @@ void dah_shell20_launch(void *sh, const float *target, const float *vel, const f
                         uint32_t flag);   /* 4U 0xc743a4 */
 void dah_835cf8_post(void *self, float s0);   /* 4U 0x835cf8: uShell020 into W+0x20 */
 void dah_station_set(uint32_t station, uint32_t flag);   /* 4U 0x6c3000: a rock blocks (0) / frees (1) a station */
+void dah_label_tick(int desert);   /* the integrity gauge's label (em092_ship.c) */
 void dah_station_tick(void);   /* the blocked stations' prompts off (em092_shell020.c) */
 
 /* ---- shared helpers between the files (C unless marked; each file's header says more) ---- */

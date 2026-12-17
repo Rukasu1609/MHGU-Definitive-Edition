@@ -491,6 +491,33 @@ static void gmd_append(uint8_t *m, uint32_t expect, const uint8_t *sec, const ui
     logf("mhgu-de: text %s: %u -> %u strings", what, count, count + n);
 }
 
+/* the last loaded message of each GMD a TXTA appends to, for package code that points GU's entries at its own while
+ * a quest runs (port_gmd_live). GU's destructors (0xb837d8 / 0xb838b0, C) store GU's vptr first, so a freed message
+ * is not ours (items.c gui_message_ours). */
+int gui_message_ours(const uint8_t *msg);   /* items.c */
+#define GMD_LIVE_MAX 16
+static struct { const char *name; uint8_t *msg; } s_live[GMD_LIVE_MAX];
+
+static void gmd_live_note(uint8_t *msg, const char *name)
+{
+    int k = 0;
+    while (k < GMD_LIVE_MAX && s_live[k].name && !str_eq(s_live[k].name, name)) k++;
+    if (k == GMD_LIVE_MAX) return;
+    s_live[k].msg = msg;
+    s_live[k].name = name;
+}
+
+uint8_t *port_gmd_live(const char *name)
+{
+    for (int k = 0; k < GMD_LIVE_MAX && s_live[k].name; k++) {
+        uint8_t *m = s_live[k].msg;
+        if (str_eq(s_live[k].name, name) && m && gui_message_ours(m) && FIELD(const char *, m, 0x8c) &&
+            str_eq(FIELD(const char *, m, 0x8c), name))
+            return m;
+    }
+    return 0;
+}
+
 /* called by items.c for every rGUIMessage load (name = GMD internal name, lang = data file language index).
  * TXTA entry (16 B): GMD name, base (expected string count), count, strings (u32 offsets [5][count]) */
 #define TXTA_NAMES_MAX 128
@@ -523,6 +550,7 @@ void gmd_text_loaded(uint8_t *msg, const char *name, uint32_t lang)
         while (d < n_names && !str_eq(name, names[d])) d++;
         if (d == n_names) return;
     }
+    int noted = 0;
     for (int j = 0; j < PORT_DATA_N; j++) {  /* the TBLA order (gear_tables_loaded) */
         int m = port_data_order[j];
         const uint8_t *s;
@@ -530,6 +558,7 @@ void gmd_text_loaded(uint8_t *msg, const char *name, uint32_t lang)
             for (uint32_t i = 0, n = PORT_U32(s, 0); i < n; i++) {
                 const uint8_t *t = s + 4 + 16 * i;
                 if (!str_eq(name, (const char *)s + PORT_U32(t, 0))) continue;
+                if (!noted++) gmd_live_note(msg, (const char *)s + PORT_U32(t, 0));
                 uint32_t cnt = PORT_U32(t, 8);
                 gmd_append(msg, PORT_U32(t, 4), s, s + PORT_U32(t, 12) + 4 * cnt * lang, cnt, name);
             }

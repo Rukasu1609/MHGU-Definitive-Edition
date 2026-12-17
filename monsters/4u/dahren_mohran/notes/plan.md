@@ -1155,8 +1155,9 @@ Second module pass (2026-12-10, package 0.2.1, built + all checks pass, NOT play
   siege phase +0x1776 = 1 when the stage byte is 26 (the alias keeps 26), and only em012 (0xd7b14c -> 0x3ae894)
   changes it, so 0x3aec00 lowers FortHpS for every ship hit. Gauge: 0x3ae904 shows it on stage 26 with phase != 0;
   percent = cur / questPlus max (0x3ae93c). HUD lines: GU's 0x3aeab8 posts QuestDialog 98 at 50 / 30 / 10 % and 99
-  at 0 (4U: QDialog 17 at the same 500 / 300 / 100 of 1000) - GU's own texts and gauge (they say "Fortress"; no text
-  change made). Fail: 0x3a027c (quest per frame) branches on FortHpS == 0 in phase 1 / 2 (C; the in-game Fortress test
+  at 0 (4U: QDialog 17 at the same 500 / 300 / 100 of 1000) - GU's own texts and gauge (they say "Fortress"). The
+  gauge's label (QuestMsg 10 / 12, "Front / Main Barricade Integrity") says 4U's "Dragonship Integrity" on the desert
+  since 0.2.22 (QDialog 17's subject, tools/label_em092.py; em092_ship.c dah_label_tick); the dialog lines stay GU's. Fail: 0x3a027c (quest per frame) branches on FortHpS == 0 in phase 1 / 2 (C; the in-game Fortress test
   2026-10-18 showed FortHp 0 fails at once).
 - **SE 62 (C / S):** 4U 0x831d48 plays request 62 through 0x3127f4(mgr, 62, pos, area) = the stage request mgr+0xa4,
   queue kind 4, area test 0x2fa04c. GU 0x4ef334(mgr, id, pos, area) is the same body on GU's stage request mgr+0xdc

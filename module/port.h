@@ -179,6 +179,9 @@ int port_data(int m);
 void port_load_all(void);
 /* the nth section with this tag (several may share one), 0 if none; *size = its size */
 const uint8_t *port_section(int m, const char *tag, int nth, uint32_t *size);
+/* the last loaded rGUIMessage of a GMD that a TXTA appends to, while it is alive (0 = none): strings +0x98, count
+ * +0x88, path +0x8 (gear.c) */
+uint8_t *port_gmd_live(const char *name);
 #define PORT_U32(sec, off) (*(const uint32_t *)((sec) + (off)))
 #define PORT_STR(sec, off) ((const char *)(sec) + PORT_U32(sec, off))
 /* 1 = its assets are installed (monster arc present, and its map's stage arc when it has a stage alias) */
