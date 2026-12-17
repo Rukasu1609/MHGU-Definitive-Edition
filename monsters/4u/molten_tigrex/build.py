@@ -65,7 +65,7 @@ STEPS = [
     ('weapons', 'weapon model + sound arcs', weapons),
     ('gearw', 'weapon table records', lambda: [py(os.path.join(T, 'gear_weapons_em032_02.py'))]),
     ('notes', "Hunter's Notes entry 149", lambda: [py(os.path.join(T, 'notes_em032_02.py'), flags=('-B',))]),
-    ('quest', '1080 village G + 10683 hub 7 + 11153 hub G1 + QGAT',
+    ('quest', '1080 village G + 10683 hub 7 + 11153 hub G4 + QGAT',
      lambda: [py(os.path.join(T, 'build_em032_02_quest.py'), flags=('-I', '-B'))]),
     ('pack', 'gen/*.sec -> gen/molten_tigrex.bin', lambda: [py('tools/portdata.py', 'pack', NAME)]),
 ]

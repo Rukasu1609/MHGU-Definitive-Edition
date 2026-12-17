@@ -6,7 +6,9 @@ kind = "monster"
 title = "Molten Tigrex"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Flying Wyvern"    # its class, GU's name (GU's Tigrex is one): the installer's subtitle in every language
-version = "0.1.6"       # bump on every published change of this monster's files (data, assets or code); 0.1.6
+version = "0.1.7"       # bump on every published change of this monster's files (data, assets or code); 0.1.7
+                        # (2026-12-17, issue #93): "The Sky Is Falling" (11153) on the hub G4 board (was G1, 4U's star
+                        # copied), q11405 as template and boss record as Brute's 11152; 0.1.6
                         # (2026-12-15, PR 89 Nachtrag 4, not played): 4U's arrival g20 s0 as his landing kind 8
                         # (section AATO, module/area_kinds.c); 0.1.5
                         # (2026-12-15, PR 89 Nachtrag 3, not played): 4U's g8 s0 (1/0 while unalerted), reach assert; 0.1.4

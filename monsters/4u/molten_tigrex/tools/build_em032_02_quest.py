@@ -20,16 +20,17 @@ is left out on the user's decision (2026-12-14: no event quests, Dah'ren Mohran'
          Molten Tigrex's head" -> GU code 1, the head)
   11153  m11025 guild G1 "The Sky Is Falling" (4U rank 3 = G); hunt him; subquest wound his head (part 1 -> code 1)
 Placement (S, Brute's rules): caravan 10 High -> village 10 High Rank (tier 3); guild 7 -> hub 7 under a 106NN ID (no
-107NN free); G1 -> the hub G1 board (questData star 11) under 111NN.
+107NN free); G1 -> the hub G4 board (questData star 14) under 111NN: GU's only G Tigrex hub quests are G4 and Brute's
+4U G2 sits there (C; issue #93: G1 copied 4U's star, below every GU G Tigrex quest).
 Templates (GU has no village 10 / hub 7 / G1 hunt on the Sanctuary but Amatsu's: re-staged to 18, Brute's tpl_stage):
   1080   q1003 (village 10 High one-target hunt, Brute's 1077 template; fee 900, 4U 1400: the template's money)
   10683  q10705 (hub 7 one-target hunt, Brute's; fee 1300, 4U 2000: the template's money); sub money q10750 (Brute's)
-  11153  q11107 (hub G1 one-target hunt with intruder slots, board 10; fee 1000, 4U 2700: the template's money); GU has
-         no one-target G1 hunt without intruders; the slots stay empty (4U has none) and the intruder flag off; sub
-         money q11109 (hub G1, wound code 1, 3000 / 300 / 50: q11107's own subquest is of another kind)
+  11153  q11405 (G4 one-target Tigrex hunt with intruder slots, Brute's 11152 template; fee 2300, 4U 2700: the
+         template's money); the slots stay empty (4U has none) and the intruder flag off; sub money q11405's own (its
+         subquest wounds the head, code 1, as his)
 Boss records (Brute's rule: the role's record in a GU quest of the same star and rank, GU Tigrex's bytes 9 / 10, 4U's
   size % 100): 1080 q1003 slot 0 (37 / 66 / 19, Brute's 1077), 10683 q10705 slot 0 (43 / 64 / 57, Brute's 10680),
-  11153 q11107 slot 0 (GU's G1 one-target record, 60 / 81 / 84; GU has no G1 Tigrex record, C). 4U's rows (+0x414):
+  11153 q11405 slot 0 (GU's G4 Tigrex hunt, 84 / 97 / 87: Brute's 11152). 4U's rows (+0x414):
   m01003 34 / 60 / 108, m10714 70 / 98 / 59, m11025 65 / 109 / 87 stay unused (GU's balance, Brute's rule).
 Supply box (2026-12-14, user rule "supply box as in 4U"): every quest, village and hub, takes its 4U quest's box
   through Brute's builder (quest4u.box_4u: start box, deliveries by 4U's trigger records); m01003's 4U box has no Map
@@ -66,8 +67,8 @@ QUESTS = [
          sub=('break', EM_4U, 2, 2), fee_tpl=True, gate=True),
     dict(k=1, num=10714, tpl=10705, tpl_stage=12, star=7, tier=3, roles=[(10705, 0, 0x3f)],
          sub=('break', EM_4U, 1, 1), sub_money=10750, fee_tpl=True, gate=False),
-    dict(k=2, num=11025, tpl=11107, tpl_stage=13, star=11, tier=5, roles=[(11107, 0, 0x41)],
-         sub=('break', EM_4U, 1, 1), sub_money=11109, fee_tpl=True, gate=False),
+    dict(k=2, num=11025, tpl=11405, tpl_stage=13, star=14, tier=5, roles=[(11405, 0, 0x20)],
+         sub=('break', EM_4U, 1, 1), fee_tpl=True, gate=False),
 ]
 
 
