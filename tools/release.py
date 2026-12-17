@@ -62,7 +62,9 @@ MANIFEST_SCHEMA = 4        # bump on a change an older installer would misread (
                            # 2: save_format, the mod's own save files (core 3.0.0); 3: the release's one zip (4.0.0);
                            # 4: the core's mod.json, outside exefs/ and romfs/ (older installers refuse that path)
 MOD_JSON = 'mod.json'      # the dreamSort manifest (mod_json()), installer/core/src/manifest.rs MOD_JSON
-INSTALLER_MIN = '4.0.2'    # oldest installer that installs this release (it asks for its own update otherwise);
+INSTALLER_MIN = '6.0.0'    # oldest installer that installs this release (it asks for its own update otherwise);
+                           # 6.0.0: the mod file's Palico record (kind 9: older installers' save split leaves
+                           # ported Palico gear in GU's slot) and manifest schema 4 (mod.json);
                            # 4.0.1: the mod file's box record (format version 2, older installers refuse the file);
                            # 4.0.2: the Equipment Box's pair files (mhgu_de_<slot>_eq0/1.bin)
 ICONS = 'Zip-icons-%s.zip'  # the installer's icons zip (its Zip- prefix: write_all_in_one)

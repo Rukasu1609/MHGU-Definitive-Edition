@@ -4,6 +4,28 @@ tools/release.py puts the section of the core version being packaged into the re
 groups, **New** (something added) and **Fixed** (what works now, not what was broken), one short plain line each,
 written for players; write the section before `release.py package`.
 
+## v6.0.0
+**New**
+- 11 new monsters from MH4U, with their quests, weapons and armor: Great Jaggi, Dah'ren Mohran, Rusted Kushala Daora,
+  Ash Kecha Wacha, Plum Daimyo Hermitaur, Emerald Congalala, Berserk Tetsucabra, Oroshi Kirin, White Monoblos, Brute
+  Tigrex and Molten Tigrex.
+- New MH4U maps: Great Desert, Tower Summit, Everwood and Dunes (Night), and the Battlequarters' fourth area.
+- Ported monsters patrol and move between areas as in MH4U.
+- MH4U Palico gear: the Dalamadur, Monoblos and Gogmazios sets and weapons.
+- Ported weapons and armor give Palico scraps, and ported weapon trees link to each other as in MH4U.
+- Prowlers can use Wystones.
+- Every village Item Box opens the full box.
+- The result screen's + button sends the rewards to the box and returns to the hub.
+- A new title screen.
+- MHGU Recomp 0.22.4 or later is needed.
+
+**Fixed**
+- Manage Wystones is now in Item Box > Manage Equipment, and works with the Frontier weapons / monsters mod.
+- Works with 403JT's Magnet Spike + Tonfas and purplefin's WishFinder.
+- Frenzied and Apex Gravios' broken chest no longer shows holes.
+- Black Diablos' Switch Axe has its MH4U paralysis phial.
+- The installer also cleans a removed monster's items from the save.
+
 ## v5.0.0
 **New**
 - Apex Deviants: All 18 Deviants turned into Apex. Harder than ever.
