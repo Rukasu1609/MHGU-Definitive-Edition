@@ -89,14 +89,12 @@ HOOKS = [
     ('dlx_pack_find', 0x492A8),  # pack record of (kind, group), the same callers (entry): the private kind -> the
                                  # port's own record in GU's layout; every other kind untouched
     # Great Jaggi leads 4U's Jaggi pack (4U kind 6 = GU kind 3; monsters/4u/great_jaggi/module/em093_pack.c): each hook
-    # acts only on his ID 0x5d (gj_pk_free: only in his quests)
-    ('gj_pk_kind', 0x62E24),     # kind of an ID (entry): 0x5d -> 3
-    ('gj_pk_rec', 0x6347C), ('gj_pk_member', 0x63AFC), ('gj_pk_spawn', 0x63D84), ('gj_pk_frame', 0x61A10),
-                                 # the inline copies of that kind switch: 0x5d read as a Jaggi ID for the switch only
-    ('gj_pk_leader', 0x64CDC),   # leader search 0x64c78: 0x5d = the kind-3 leader
-    ('gj_pk_create', 0x60FF8),   # create 0x60e20: led by him
-    ('gj_pk_large', 0x655FC),    # 0x65548 foreign-large-monster test: he is the pack's own leader
-    ('gj_pk_rank_a', 0x64314), ('gj_pk_rank_b', 0x64680),   # rank loops of 0x64248: leader rank 0
+    # acts only on his ID 0x5d (gj_pk_free: only in his quests). Few GU functions patched: MHGU Recomp interprets each
+    # one in every quest with a small-monster pack (his leader ID is a data write, not a hook)
+    ('gj_pk_kind', 0x62E24),     # kind of an ID, replaced: 0x5d -> 3
+    ('gj_pk_rec', 0x63428), ('gj_pk_member', 0x63A88), ('gj_pk_spawn', 0x63D34),
+                                 # record maker / member test / spawn-table test, replaced (GU's inline kind switch + 0x5d)
+    ('gj_pk_frame', 0x61A10),    # frame 0x618c8's inline kind switch: 0x5d read as a Jaggi ID for the switch only
     ('gj_pk_step5', 0x61FD8),    # frame 0x618c8 step store: 4U's step 5 (tired leader, radius 500)
     ('gj_pk_free', 0x61BFC),     # frame leaderless loop: no GU target test in his quests (4U has none)
     ('aat_record', 0x70C8C),   # enemy init after that call: a port's own area-move record (AATO, area_kinds.c)
@@ -655,7 +653,7 @@ if os.path.exists(_GEAR_HOOKS):
 # hooks whose C function always returns nonzero: the hooked function is replaced, its first two instructions
 # are never replayed (0x55bda4 is `mov r0, r1; b 0x50b64`: the branch cannot be displaced)
 REPLACE_HOOKS = {'name_index', 'item_box_sort', 'item_box_total', 'equip_box_empty', 'equip_box_first_empty',
-                 'ot_forge_list', 'ot_cycle'}
+                 'ot_forge_list', 'ot_cycle', 'gj_pk_kind', 'gj_pk_rec', 'gj_pk_member', 'gj_pk_spawn'}
 # mid-function hooks whose C function may return nonzero: the trampoline then jumps to this main offset (a point of
 # the same function, same stack frame) instead of returning to the caller. Third-party Forge plugins check the first
 # 0x20 bytes of the GU functions they hook against v1.4 (Key Quest Markers: 0x3b2174, 0xa4faf0; issue #10), so a hook
