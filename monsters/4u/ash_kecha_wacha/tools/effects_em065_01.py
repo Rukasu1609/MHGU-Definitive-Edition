@@ -31,9 +31,10 @@ Kecha effects, the rule "GU effects on the same animation"):
     once each; the user's rule: dust from GU);
   - tied SE: GU ties request 202 to list-1 id 210 and 205 to 211 (C, GU em065_00u's tied SE list), the shot / breath
     sounds of these motions (4U plays them from the shells' code; GU moved them onto the mouth effect). With 210 / 211
-    out of the four motions, Ash's tied SE list ties 202 to its first element-0 fire record of each (20 / 30 / 40 /
-    50) and 205 to its first element-1 one (25 / 35 / 45 / 51) (G: which record; the sounds then start 3..5 frames
-    from GU's frame, with Ash's own waves of its request).
+    out of the four motions, Ash's tied SE list ties 202 to every element-0 fire record (one per spit: 20 21 22 /
+    30 31 32 / 40 41 42 / 50) and 205 to every element-1 one (25 26 27 / 35 36 37 / 45 46 47 / 51), as GU posts
+    210 / 211 once per spit (C: three posts in each of anims 77 / 78 / 80; tying only the first record left spits 2
+    and 3 silent, a player's report 2026-12-17); the sounds start 3..5 frames from GU's frame (4U's timing).
 Checked (C, 2026-12-10): outside these motions the only shared id whose em090 record differs is 4 (em090_006, ground
 dust on common textures) in bank 2 anim 67; GU's own dust (PEL u 230) stays there (dust from GU). notes/plan.md item 7.
 """
@@ -75,8 +76,8 @@ KEPT = {(5, 40): {290, 300}}
 OWN_MOTION = (0, 40)                            # bank 0 anim 40 (Ash only): 4U 61 at frame 82
 OWN_MOTION_4U, OWN_MOTION_GU = 61, 60            # 4U qe006_001 -> GU PEL c 60 (Capcom's most common conversion, S)
 QE006_001 = (1, 6, 1)                            # MEF kind, group, file of 4U's common dust
-# GU's tied SE rows of the slots taken out (C) and the Ash records that carry them (G, docstring)
-PTS_TIES = {202: (210, (20, 30, 40, 50)), 205: (211, (25, 35, 45, 51))}
+# GU's tied SE rows of the slots taken out (C) and the Ash fire records that carry them, one per spit (docstring)
+PTS_TIES = {202: (210, (20, 21, 22, 30, 31, 32, 40, 41, 42, 50)), 205: (211, (25, 26, 27, 35, 36, 37, 45, 46, 47, 51))}
 PTS_OBJ, PTS_UID, PTS_REQ = 60, 17, 33           # Emerald's effects_em021_01.py pts_rows layout (C there)
 
 

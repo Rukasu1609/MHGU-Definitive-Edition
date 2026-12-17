@@ -536,7 +536,7 @@
   "  PSL bank 2 anim 80 (0x250): GU slots [200, 210, 211] out, Ash's 4U slots in (id, first frame) [(3, 14), (11, 158), (40, 103), (45, 109), (41, 126), (46, 133), (42, 144), (47, 151)]",
   "  PSL bank 2 anim 117 (0x275): GU slots [200, 210, 211] out, Ash's 4U slots in (id, first frame) [(50, 33), (51, 35), (12, 39), (3, 7)]",
   "  PSL bank 5 anim 40 (0x528): GU slots [301] out, Ash's 4U slots in (id, first frame) [(10, 44)]",
-  "  tied SE sound\\pts\\em\\em065_01u = GU em065_00u + rows [(202, (20, 30, 40, 50)), (205, (25, 35, 45, 51))]",
+  "  tied SE sound\\pts\\em\\em065_01u = GU em065_00u + rows [(202, (20, 21, 22, 30, 31, 32, 40, 41, 42, 50)), (205, (25, 26, 27, 35, 36, 37, 45, 46, 47, 51))]",
   "shots (4U): uShell012 sub 31 / 32 = records 26 / 27 (Kecha 0 / 4), uShell003 154 / 155 (Kecha 26 / 46): element word 0x0401 -> 0x0005 (fire) / 0x0201 (fireblight), nothing else differs",
   "shots: family 0x116 shell\\em\\em065_01_shell00\\em065_01_00 = GU shell\\em\\em065_00_shell00\\em065_00_00 (7 files) on effect\\pel\\em\\em065_01u, ['HDS 0 0x0211 -> 0x0005']",
   "shots: family 0x117 shell\\em\\em065_01_shell01\\em065_01_01 = GU shell\\em\\em065_00_shell01\\em065_00_01 (19 files) on effect\\pel\\em\\em065_01u, ['HDS 1 0x0211 -> 0x0205', 'HDS 2 0x0211 -> 0x0205']",

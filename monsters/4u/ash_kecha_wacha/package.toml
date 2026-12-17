@@ -4,7 +4,9 @@ kind = "monster"
 title = "Ash Kecha Wacha"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Fanged Beast"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.1.11"      # 0.1.11 (2026-12-16, PR 89 Nachtrag 11, not played): 4U's in-area route walks of his g1
+version = "0.1.12"      # 0.1.12 (2026-12-17, a player's report, not played): the triple spit's launch sounds (202 /
+                        # 205) on all three spits, not only the first (tools/effects_em065_01.py PTS_TIES); 0.1.11
+                        # (2026-12-16, PR 89 Nachtrag 11, not played): 4U's in-area route walks of his g1
                         # s70 (`06`, section RT4U, tools/route4u.py; needs core 5.1.0 part 30); 0.1.10 (2026-12-16,
                         # PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
                         # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
