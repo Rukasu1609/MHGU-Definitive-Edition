@@ -648,6 +648,7 @@ def manifest(rel, pre, c, pk, out, icons, files, zips, updates):
         if cls: more.update({'class': cls, 'with': also})
         if p.get('kind') == 'map':
             more['folder'] = p['folder']
+            if p.get('unlisted'): more['unlisted'] = True   # no card in the installer's map list (installer 6.0.0)
         elif p.get('kind') in ('bundle', 'utility'):
             more['subtitle'] = p.get('subtitles', {}).get('en', '')
             if p.get('card'): more['card'] = True     # a utility shown with the monsters (the frenzy package)

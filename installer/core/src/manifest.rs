@@ -79,6 +79,9 @@ pub struct Package {
     /// A shared package the player sees like a monster (the frenzy package): shown with the monsters.
     #[serde(default)]
     pub card: bool,
+    /// A map without a card in the map list (Everwood's: it is fought on one monster's quests, whose cards name it).
+    #[serde(default)]
+    pub unlisted: bool,
     /// The quests it brings, a map's Harvest Tours (releases after 3.1.1).
     #[serde(default)]
     pub quests: Vec<Quest>,
@@ -346,6 +349,7 @@ pub(crate) mod tests {
             entries: vec![],
             icon: None,
             card: false,
+            unlisted: false,
             quests: vec![],
             files: files.iter().map(|f| file(f)).collect(),
         }

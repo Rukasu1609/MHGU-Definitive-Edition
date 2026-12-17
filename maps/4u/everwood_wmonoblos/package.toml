@@ -6,6 +6,7 @@
 # builder and rules as everwood); every 4U fact: maps/4u/everwood/notes/plan.md, this chain's: notes/plan.md.
 name = "everwood_wmonoblos"
 kind = "map"
+unlisted = true            # no card in the installer's map list: its monsters' cards name it
 title = "Everwood (White Monoblos)"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 version = "0.1.4"          # bump on every published change of the map's files

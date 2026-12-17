@@ -683,7 +683,7 @@ fn refresh_release(app: &App, ui: &AppWindow) {
     let maps: Vec<RosterItem> = m
         .packages
         .iter()
-        .filter(|p| p.kind == Kind::Map)
+        .filter(|p| p.kind == Kind::Map && !p.unlisted)
         .map(|p| {
             let mut rows = vec![];
             let who: Vec<String> =

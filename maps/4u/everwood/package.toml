@@ -5,6 +5,7 @@
 # it was found: notes/plan.md.
 name = "everwood"
 kind = "map"
+unlisted = true            # no card in the installer's map list: its monsters' cards name it
 title = "Everwood"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 version = "0.1.3"          # bump on every published change of the map's files
