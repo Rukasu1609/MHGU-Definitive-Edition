@@ -178,6 +178,7 @@ class _Runner:
         self.dives = DIVE_FIRST.get(em, set())
         self.b05 = set()          # ids of `05 00` blocks' bodies (flyin4u: an action inside one runs after `05 00`)
         self.em = em
+        self.gates = _gates(em, ctx['phase'])
 
     def _sky(self, trace):
         """True when the trace's last target is an own point of the area in the sky (SKY_Y)"""
@@ -186,6 +187,14 @@ class _Runner:
         P = _own_points(self.em, self.ctx['stage']).get(self.ctx['area'], [])
         return last[1] < len(P) and P[last[1]][1] >= SKY_Y
 
+    def _gate_ahead(self, stack):
+        """a gate of the phase may still come from stack on (_gates): False = the trace can only end dropped (_done)"""
+        while stack is not None:
+            r = self.gates.get(id(stack[0]))
+            if r is not None and r[stack[1]]: return True
+            stack = stack[2]
+        return False
+
     def run(self, start):
         self._exec((self.G[start[0]][start[1]], 0, None), {}, (), frozenset(), 0)
         assert self.out, 'no trace passes the move gate'
@@ -193,7 +202,8 @@ class _Runner:
 
     # The stack is a linked list of frames (items, next index, frame below): a branch shares the frames below it, so a
     # step needs no copy of the stack (the copying took most of a Heaven's Mount pack step). gate: the trace passed its
-    # phase's gate ('gate', op).
+    # phase's gate ('gate', op). A branch with no gate passed and none ahead (_gate_ahead) is not followed: its traces
+    # would all be dropped (Heaven's Mount: 45.7 M traces followed for 14397 kept).
     def _exec(self, stack, assign, trace, seen, n, gate=False):
         if len(self.out) >= MAX_TRACES: raise AssertionError('more than %d traces' % MAX_TRACES)
         while stack is not None:
@@ -238,7 +248,9 @@ class _Runner:
                                [x for x in alts if x[0] in ('ELSE', 'none')]
                     else:
                         alts = [x for x in alts if not (x[0].startswith('CASE') and int(x[0].split()[1]) in st[1])]
+                ahead = gate or self._gate_ahead(stack)
                 for l, s in alts:
+                    if not ahead and not self._gate_ahead((s, 0, None)): continue
                     a2 = dict(assign)
                     if not switch: a2[key] = ('if', l)
                     elif l.startswith('CASE'): a2[key] = ('eq', int(l.split()[1]))
@@ -257,6 +269,7 @@ class _Runner:
             if op == 0x20:
                 if ('g0', a[0]) in seen:
                     self._done(trace, gate); return
+                if not gate and not self._gate_ahead((self.G[0][a[0]], 0, None)): return
                 self._exec((self.G[0][a[0]], 0, None), assign, trace, seen | {('g0', a[0])}, n, gate)
                 return
             if op == 0x01 and a[:3] == bytes([0, 5, 8]): trace += (('point', a[3]),)
@@ -301,6 +314,49 @@ def _block(it):
     if b is None or b.it is not it:
         b = _BLOCKS[id(it)] = _Block(it)
     return b
+
+
+_GATES = {}
+
+
+def _gates(em, phase):
+    """{id(item list): [i -> a gate of the phase (`3f IF` start / `61 IF` run: the trace's _done keeps it) may come
+    from item i of the list on]} for every item list of em's scripts. Every block body and called script counts,
+    whatever its condition or whether it was called before: never False where _Runner could still pass a gate"""
+    if (em, phase) in _GATES: return _GATES[em, phase]
+    G = _groups(em)
+    lists, todo = {}, [l for g in G for l in g]
+    while todo:
+        L = todo.pop()
+        if id(L) in lists: continue
+        lists[id(L)] = L
+        todo += [b for it in L if it[0] == 'BLOCK' for _, b in it[3]]
+    has = dict.fromkeys(lists, False)     # the list holds a gate or leads to one
+
+    def item(it):
+        if it[0] == 'BLOCK':
+            b = _block(it)
+            if b.op in (0x3f, 0x61, 0x54) and not b.switch:    # as _Runner._exec: IF when it is the phase's gate
+                if (b.op == 0x3f and phase == 'start') or (b.op == 0x61 and phase == 'run'): return True
+                return has.get(id(b.els), False)
+            return any(has[id(x)] for _, x in b.cs)
+        op, a = it
+        if op in (0x14, 0x20):
+            g = G[1 if op == 0x14 else 0]
+            return a[0] < len(g) and has[id(g[a[0]])]
+        return False
+    while True:
+        new = {k: any(item(it) for it in L) for k, L in lists.items()}
+        if new == has: break
+        has = new
+    out = {}
+    for k, L in lists.items():
+        r = [False] * (len(L) + 1)
+        for i in range(len(L) - 1, -1, -1):
+            r[i] = r[i + 1] or item(L[i])
+        out[k] = r
+    _GATES[em, phase] = out
+    return out
 
 
 _RUNS = {}
