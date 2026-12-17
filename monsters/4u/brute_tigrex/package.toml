@@ -6,7 +6,9 @@ kind = "monster"
 title = "Brute Tigrex"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Flying Wyvern"    # its class, GU's name (GU's Tigrex is one): the installer's subtitle in every language
-version = "0.1.7"       # 0.1.7 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+version = "0.1.8"       # 0.1.8 (2026-12-17, a player's report, not played): his part breaks, tail cut and rage veins
+                        # show: GU's Tigrex parts states 0xe25570, which slot 132 runs for variant 0 only, run for him
+                        # too (module/em032_01.c); 0.1.7 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
                         # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27); his g1 s35 (4U's patrol script, route 1
                         # on the Dunes) in GU's ops 0x96 / 0x97: GU had kept 4U's 0x36 / 0x4d, no-ops in GU (C);
                         # bump on every published change of this monster's files (data, assets or code); 0.1.6
@@ -37,7 +39,7 @@ requires = ["heavens_mount", "frenzy", "dunes_night"]   # 1077 runs on Heaven's 
                         # (ai_stage_maps). The four quests of other packages he is a guest of (guest_in) cannot be
                         # required here (requires takes map / shared packages only, tools/alloc.py): install him with
                         # Stygian Zinogre, Black Gravios and Black Diablos to see him there
-code = "em032_01"          # C prefix of its module code (none so far: GU's class runs it unchanged)
+code = "em032_01"          # C prefix of its module code (module/em032_01.c: GU's parts states for variant 1)
 gu_class = "uEm032_00"     # GU's Tigrex class runs it as variant 1 (module/build.py: registry DTI = donor's)
 
 [size]                     # quest-result size record (module/main.c size_data): 4U table 0xf32008 + 16 x em {f32 base

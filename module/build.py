@@ -418,6 +418,10 @@ HOOKS = [
     # his 7/58 frame-70 burst + rock (4U 0x709ee0..0x709f8c), which GU's twin e2d8e8 aims but never posts: right after
     # its new group (`bl 0x16b920` at e2dab4; r0 = the group), `movw r0, #0xcac0` replayed
     ('em032_02_rock', 0xE2DAB8),
+    # Brute Tigrex (uEm032_00 variant 1, ID 0x120; monsters/4u/brute_tigrex/module/em032_01.c): slot 132's variant load
+    # (`movw r0, #0xb5f5`, replayed; r4 = the monster; returns 0): GU's parts states 0xe25570, which GU runs for variant
+    # 0 only, for him too (his breaks, tail cut, veins only in rage)
+    ('em032_01_parts', 0xE25538),
     # Ash Kecha Wacha (uEm065_00 variant 1; monsters/4u/ash_kecha_wacha/module/em065_01.c): its four shot handlers' variant
     # load (`mov rX, r4; ldrb r0, [rX, r0]!`) pointed at a zero byte (GU's Kecha posts, its family copies swapped in by
     # shellswap.c) after 4U's sound 206 frame step
