@@ -1053,18 +1053,27 @@ pub fn backup_dir() -> PathBuf {
     dirs::data_dir().unwrap_or_else(std::env::temp_dir).join("mhgu-de-installer/save-backups")
 }
 
-/// The gear (by package) a save holds of `owned`, its mod files included (`q`, `format`): what the removal popup shows.
+/// The gear pieces and item stacks (by package) a save holds of `owned`, its mod files included (`q`, `format`):
+/// whether a removal has something to clean.
 pub fn holds(f: &Found, owned: &BTreeMap<String, Owned>, q: Option<&[Quest]>) -> BTreeMap<String, usize> {
     let mut out = BTreeMap::new();
     let Ok(View { view: s, slots, .. }) = open_view(&f.file, q, f.backup_tool.is_none()) else { return out };
     for sv in &slots {
         let base = s.base(sv.slot);
-        for i in 0..box_len(&sv.eq) {
-            let e = entry(&s, base, &sv.eq, i);
-            for (name, o) in owned {
-                if !e.is_empty() && o.gear(&e) {
-                    *out.entry(name.clone()).or_default() += 1;
-                }
+        // the item box's slots 2300.. live in the mod file only (`sv.ext`)
+        let ext = sv.ext.as_chunks::<4>().0.iter().map(|st| u16::from_le_bytes([st[0], st[1]]));
+        let ids: Vec<u16> = [Store::Box, Store::Pouch]
+            .into_iter()
+            .flat_map(|st| items::all(&s, base, st))
+            .map(|st| st.id)
+            .chain(ext)
+            .collect();
+        for (name, o) in owned {
+            let gear = (0..box_len(&sv.eq)).map(|i| entry(&s, base, &sv.eq, i)).filter(|e| !e.is_empty() && o.gear(e));
+            let gear = gear.count();
+            let n = gear + ids.iter().filter(|&&id| o.item(id)).count();
+            if n > 0 {
+                *out.entry(name.clone()).or_default() += n;
             }
         }
     }
@@ -1332,7 +1341,7 @@ mod tests {
         // the character whole: the removal popup counts what the mod's file holds
         let owned = Owned { items: vec![(2991, 2991)], armor: vec![], weapons: vec![(2, 140)] };
         let held = BTreeMap::from([("p".to_string(), owned.clone())]);
-        assert_eq!(holds(&f, &held, Some(&Q)).get("p"), Some(&1));
+        assert_eq!(holds(&f, &held, Some(&Q)).get("p"), Some(&2), "the weapon and the 2991 stack");
         assert!(holds(&f, &held, None).is_empty(), "GU's file alone holds none of it");
         let v = open_view(&file, Some(&Q), true).unwrap();
         assert_eq!(v.view.u16(b + eq::WORN), 1, "worn again, as in the game");
@@ -1366,7 +1375,10 @@ mod tests {
         assert_eq!(open_view(&file, Some(&Q), true).unwrap().slots[0].ext, ext);
         let st = Step { step: 1, items: vec![(2977, 3050)], ..Default::default() };
         let owned = Owned { items: vec![(2991, 2991)], armor: vec![], weapons: vec![] };
+        let held = BTreeMap::from([("p".to_string(), owned.clone())]);
+        assert!(!holds(&f, &held, Some(&Q)).is_empty(), "a stack past 2300 has something to clean");
         apply(&f, &[st], Some((&owned, Clean::RemoveAll)), &d.join("backups"), "3.1.0", Some(&Q)).unwrap();
+        assert!(holds(&f, &held, Some(&Q)).is_empty());
         let x = open_view(&file, Some(&Q), true).unwrap().slots[0].ext.clone();
         assert_eq!(&x[..12], &[0xEA, 0x0B, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0], "moved by the step, the cleaned one gone");
         std::fs::remove_dir_all(&d).unwrap();
