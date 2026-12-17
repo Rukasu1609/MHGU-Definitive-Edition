@@ -8,7 +8,7 @@ after build_dunes_night.py (it reads our map_com m32.arc).
       (default DIR = maps/4u/dunes_night/romfs); --preview: the composed pictures as PNG
 
 Sunken Hollow's route (maps/4u/sunken_hollow/tools/build_sunken_hollow_ui.py, copied with 4U m18's names):
-  area maps: 4U lyt\quest\m18\m18aNN_ID (4U's night pictures: bluish, area 3 larger than the day map's), left
+  area maps: 4U lyt\\quest\\m18\\m18aNN_ID (4U's night pictures: bluish, area 3 larger than the day map's), left
     128 x 128 (pane ui298aNN_map1); exit labels from OUR area info (= 4U m18's): the 4U glyph panes of the target area
     (ui298aNN_<target>, area 10 / 11 as 4U's two panes ui298aNN_<target>_1 / _2 side by side), the camp icon for 0, 13
     4U px outside each exit (G, as the other maps). Every GU record takes the 4U record (package.toml [stage] maprec,
