@@ -424,10 +424,12 @@ static int mtx_local(const float *m, const float *p, float *l)
     float c0 = e * i - f * h, c1 = f * g - d * i, c2 = d * h - e * g, det = a * c0 + b * c1 + c * c2;
     if (det > -1e-12f && det < 1e-12f) return 0;
     float v0 = p[0] - m[12], v1 = p[1] - m[13], v2 = p[2] - m[14], k = 1.0f / det;
-    /* x R = v  ->  x = v R^-1, R^-1 = adj(R) / det */
-    l[0] = (v0 * c0 + v1 * (c * h - b * i) + v2 * (b * f - c * e)) * k;
-    l[1] = (v0 * c1 + v1 * (a * i - c * g) + v2 * (c * d - a * f)) * k;
-    l[2] = (v0 * c2 + v1 * (b * g - a * h) + v2 * (a * e - b * d)) * k;
+    /* x R = v  ->  x = v R^-1, R^-1 = adj(R) / det = cofactors transposed: x_c = sum_r v_r cof(c, r) / det. Until
+     * 2026-12-17 this summed cof(r, c) (v (R^-1)^T): the hunter was turned about the joint by twice its angle every
+     * frame, flung off Dah'ren's back and, farther from the joint, over the 300 cap on Dalamadur (no carry at all) */
+    l[0] = (v0 * c0 + v1 * c1 + v2 * c2) * k;
+    l[1] = (v0 * (c * h - b * i) + v1 * (a * i - c * g) + v2 * (b * g - a * h)) * k;
+    l[2] = (v0 * (b * f - c * e) + v1 * (c * d - a * f) + v2 * (a * e - b * d)) * k;
     return 1;
 }
 
@@ -438,6 +440,17 @@ static void carry(uint32_t *regs, uint8_t *pl)
     float now[16] __attribute__((aligned(16))), l[3], q[3], *p = &FIELD(float, pl, 0x40);
     jointMtx(s_carry.obj, s_carry.joint, now);
     if (!mtx_local(s_carry.m, p, l)) return;
+    const float *m = s_carry.m;
+    float e = 0.0f;                             /* the local point back through the stored matrix must give p again */
+    for (int c = 0; c < 3; c++) {
+        float r = l[0] * m[c] + l[1] * m[4 + c] + l[2] * m[8 + c] + m[12 + c] - p[c];
+        e += r * r;
+    }
+    if (e > 1.0f) {
+        if (++s_carry.logs <= 60) logf("dalaport: walk carry j%u: inverse off by %d, no carry", s_carry.joint, (int)e);
+        s_carry.obj = 0;
+        return;
+    }
     for (int c = 0; c < 3; c++) q[c] = l[0] * now[c] + l[1] * now[4 + c] + l[2] * now[8 + c] + now[12 + c];
     float d[3] = {q[0] - p[0], q[1] - p[1], q[2] - p[2]};
     if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 300.0f * 300.0f) {   /* a teleport, not a frame's ride */
@@ -455,9 +468,12 @@ static void carry(uint32_t *regs, uint8_t *pl)
     }
     s_carry.n++;
     if ((s_carry.n <= 20 || s_carry.n % 600 == 0) && ++s_carry.logs <= 60)
-        logf("dalaport: walk carry j%u (%s): hunter moved %d %d %d (x100) to %d %d %d, ray copies %s, ride %u",
-             s_carry.joint, s_carry.obj == s_obj[0] || s_carry.obj == s_obj[1] ? "Dalamadur" : "Dah'ren", (int)(d[0] * 100.0f), (int)(d[1] * 100.0f),
-             (int)(d[2] * 100.0f), (int)p[0], (int)p[1], (int)p[2], copies ? "moved" : "NOT found", s_carry.n);
+        logf("dalaport: walk carry j%u (%s): hunter moved %d %d %d (x100), joint moved %d %d %d (x100), to %d %d %d, "
+             "ray copies %s, ride %u", s_carry.joint,
+             s_carry.obj == s_obj[0] || s_carry.obj == s_obj[1] ? "Dalamadur" : "Dah'ren", (int)(d[0] * 100.0f),
+             (int)(d[1] * 100.0f), (int)(d[2] * 100.0f), (int)((now[12] - m[12]) * 100.0f),
+             (int)((now[13] - m[13]) * 100.0f), (int)((now[14] - m[14]) * 100.0f), (int)p[0], (int)p[1], (int)p[2],
+             copies ? "moved" : "NOT found", s_carry.n);
 }
 
 int dala_ground_pre_c(uint32_t *regs)
