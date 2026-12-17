@@ -236,8 +236,8 @@ your 4U / GU dumps (dump/)
   -> python3 monsters/<game>/<name>/build.py   converters write monsters/<game>/<name>/romfs/ and gen/
   -> python3 maps/<game>/<map>/build.py        the arenas' converters write maps/<game>/<map>/romfs/
   -> python3 module/build.py       core + every monster's module/ -> subsdk1 + IPS (reads allocations.toml)
-  -> python3 tools/release.py all  build + checks + the all-in-one zip (or its parts) and the update zips into
-                                   dump/release/v<core version>/
+  -> python3 tools/release.py all  build (packages in parallel, -j N) + checks + the all-in-one zip (or its parts)
+                                   and the update zips into dump/release/v<core version>/
   -> python3 tools/release.py publish   the zip, manifest.json and the text on this repository's release (drafted
                                    with the installer's files by .github/workflows/installer.yml on the v<version> tag)
 ```

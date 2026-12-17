@@ -119,7 +119,8 @@ arena = a new map package (`notes/porting-guide.md`, Phase 5).
 
 Feature and test switches are C `#ifdef`s: `GOG_DEFINES="NAME1 NAME2" python3 module/build.py` (PowerShell:
 `$env:GOG_DEFINES = "NAME1 NAME2"` first). Release builds use none. `python3 tools/release.py all` builds and packages a
-full release into `dump/release/` ([Releases](#releases-maintainer) below).
+full release into `dump/release/` ([Releases](#releases-maintainer) below); it builds several packages at once, one per
+CPU (`-j N` for another number, `-j 1` for one at a time).
 
 ## The installer
 

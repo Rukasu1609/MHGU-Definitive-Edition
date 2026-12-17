@@ -233,24 +233,26 @@ def piece_name(k):
 
 
 def unpack_4u():
-    """4U arcs -> U4/<arc>/<path>.<type> (the arcpack unpack layout read by stage4u2gu.u4_find)"""
-    missing = [a for d, a in U4_ARCS if not os.path.exists(os.path.join(d, a + '.arc'))]
-    if missing or not os.path.exists(JINGLE4U):
-        import subprocess
-        subprocess.run([sys.executable, '-I', '-B', os.path.join(ROOT, 'tools', 'ctr.py'), 'x', paths.ROM_4U,
-                        r'^/(loc/data/m13|data/m13a\d\dqr|sound/bgm/str_map/m13/|sound/bgm/stage/wav/bgm_(map|stage)_13\.)',
-                        os.path.join(ROOT, 'dump', '4u', 'romfs')], check=True)
-    for d, a in U4_ARCS:
-        out = os.path.join(U4, a)
-        if os.path.exists(os.path.join(out, '_order.txt')): continue
-        ver, ents = arcpack.read(open(os.path.join(d, a + '.arc'), 'rb').read())
-        order = []
-        for path, th, data in ents:
-            rel = path.replace('\\', '/') + '.%08x' % th
-            os.makedirs(os.path.dirname(os.path.join(out, rel)), exist_ok=True)
-            open(os.path.join(out, rel), 'wb').write(data)
-            order.append(rel)
-        open(os.path.join(out, '_order.txt'), 'w', encoding='utf-8').write(''.join(r + '\n' for r in order))
+    """4U arcs -> U4/<arc>/<path>.<type> (the arcpack unpack layout read by stage4u2gu.u4_find); under a lock: the
+    three Everwood maps share U4 and build in parallel"""
+    with paths.lock('m13_unpacked'):
+        missing = [a for d, a in U4_ARCS if not os.path.exists(os.path.join(d, a + '.arc'))]
+        if missing or not os.path.exists(JINGLE4U):
+            import subprocess
+            subprocess.run([sys.executable, '-I', '-B', os.path.join(ROOT, 'tools', 'ctr.py'), 'x', paths.ROM_4U,
+                            r'^/(loc/data/m13|data/m13a\d\dqr|sound/bgm/str_map/m13/|sound/bgm/stage/wav/bgm_(map|stage)_13\.)',
+                            os.path.join(ROOT, 'dump', '4u', 'romfs')], check=True)
+        for d, a in U4_ARCS:
+            out = os.path.join(U4, a)
+            if os.path.exists(os.path.join(out, '_order.txt')): continue
+            ver, ents = arcpack.read(open(os.path.join(d, a + '.arc'), 'rb').read())
+            order = []
+            for path, th, data in ents:
+                rel = path.replace('\\', '/') + '.%08x' % th
+                os.makedirs(os.path.dirname(os.path.join(out, rel)), exist_ok=True)
+                open(os.path.join(out, rel), 'wb').write(data)
+                order.append(rel)
+            open(os.path.join(out, '_order.txt'), 'w', encoding='utf-8').write(''.join(r + '\n' for r in order))
 
 
 u4, u4_has = hm.u4, hm.u4_has

@@ -22,7 +22,7 @@ shared/<game>/<name>/{package.toml,build.py} = a shared package (kind "utility":
 use, e.g. shared/4u/frenzy = the frenzy arcs); shared/<game>/<name>/romfs = its converted RomFS (gitignored).
 bundles/<name> = a bundle (no files, no game).
 """
-import glob, os, tomllib
+import contextlib, glob, os, tomllib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, 'tools')
@@ -153,3 +153,32 @@ def requires(name):
         for x in requires(r) + [r]:
             if x not in out: out.append(x)
     return out
+
+
+@contextlib.contextmanager
+def lock(name):
+    """an exclusive lock across processes on dump/locks/<name>: release.py builds packages in parallel, and work that
+    several of them do when it is missing (an extraction into a shared folder) must run once, its result whole before
+    another reads it. The OS drops the lock when its process ends"""
+    os.makedirs(os.path.join(DUMP, 'locks'), exist_ok=True)
+    with open(os.path.join(DUMP, 'locks', name), 'a+b') as f:
+        f.seek(0)
+        if os.name == 'nt':
+            import msvcrt
+            while True:
+                try:
+                    msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)     # gives up after ~10 s: try again
+                    break
+                except OSError:
+                    pass
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            if os.name == 'nt':
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(f, fcntl.LOCK_UN)

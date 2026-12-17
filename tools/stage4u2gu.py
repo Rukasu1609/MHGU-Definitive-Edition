@@ -480,7 +480,8 @@ def convert_texture(path4):
     img = texlib.decode_3ds(h, 0)
     fmt = 'bc3' if h['fmt'] == 0x0C else 'bc1'
     out = texlib.encode_gu(img, fmt)
-    open(key, 'wb').write(out)
+    open(key + '.%d' % os.getpid(), 'wb').write(out)    # whole or absent for a parallel build reading it
+    os.replace(key + '.%d' % os.getpid(), key)
     return out
 
 

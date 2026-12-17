@@ -66,6 +66,8 @@ requires = ["frenzy", "heavens_mount", "battlequarters", "sunken_hollow", "dunes
                            # engine) and 11037 has frenzied GU-native bosses (their frenzy arcs); 11391 runs on
                            # Heaven's Mount, 11392 / 11383 / 11385 on Battlequarters, 11394 on Sunken Hollow
                            # (allocations.toml stage_alias)
+build_after = ["tidal_najarala"]   # the arc step reads Tidal Najarala's built arc and manifest (Apex
+                           # Tidal Najarala: tools/release.py build_deps)
 code = "apex"              # C prefix of its module code (monsters/4u/apex/module)
 listed_after = "frenzy"    # the installer's Monsters tab: Apex right of the Frenzy card, the two last (tools/release.py
                            # manifest writes the packages in that order)

@@ -2,7 +2,8 @@
 release can never be built in hosted CI: the converters read ~15 GB of 4U / GU data and the module build reads GU's
 main).
 
-  release.py build           every monster's build.py (all steps), then the module, both without test switches
+  release.py build [-j N]    every monster's build.py (all steps), then the module, both without test switches; up to
+                             N package builds at once (default: one per CPU; -j 1 = one at a time)
   release.py check           release checks on the current outputs (exit 1 on any failure)
   release.py package [DIR] [--pre N]
                              check, then the all-in-one zip(s), the update zips, the icons zip, manifest.json,
@@ -11,7 +12,7 @@ main).
                              installer's version (installer/Cargo.toml) must be the release's: one tag for both. The
                              release goes first in the bug report form's release list
                              (.github/ISSUE_TEMPLATE/bug_report.yml): commit that file with the release
-  release.py all [DIR] [--pre N]   build + package
+  release.py all [DIR] [--pre N] [-j N]   build + package
   release.py publish [DIR] [--yes]
                              REPO's draft v<release> (drafted by .github/workflows/installer.yml on the tag, with the
                              installer's files) gets DIR's zip(s), update zips, icons zip, manifest.json and mod.json
@@ -212,15 +213,21 @@ def clean_env():
     return env
 
 
-def build_order():
-    """the package names in build order: packages() with each one after what its build reads, its `requires` (maps /
-    shared packages: Berserk Tetsucabra's arc reads the built Sunken Hollow) and the owner of each of its guest_add
-    quests (tools/quest4u.py guest_add_check reads the owner's built quest: Tigerstripe Zamtrios' in Shrouded
-    Nerscylla's 11370); bundles have nothing to build"""
+def build_deps():
+    """each package's packages to build before it: its `requires` (maps / shared packages: Berserk Tetsucabra's arc
+    reads the built Sunken Hollow), its package.toml `build_after` (packages whose built files it reads, not needed in
+    game: Apex reads Tidal Najarala's arc) and the owner of each of its guest_add quests (tools/quest4u.py
+    guest_add_check reads the owner's built quest: Tigerstripe Zamtrios' in Shrouded Nerscylla's 11370); bundles have
+    nothing to build"""
     pk = [p for p in packages() if p.get('kind') != 'bundle']
     owner = {q: alloc.package(m) for m in alloc.monsters() for q in m.get('quests', [])}
-    deps = {p['name']: paths.requires(p['name']) + [owner[g['quest']] for m in p['entries'] for g in m.get('guest_add', [])]
-            for p in pk}
+    return {p['name']: paths.requires(p['name']) + paths.package_toml(p['name']).get('build_after', []) +
+            [owner[g['quest']] for m in p['entries'] for g in m.get('guest_add', [])] for p in pk}
+
+
+def build_order():
+    """the package names in build order: packages() with each one after its build_deps()"""
+    deps = build_deps()
     out, busy = [], set()
 
     def visit(n):
@@ -229,7 +236,7 @@ def build_order():
         busy.add(n)
         for d in deps.get(n, []): visit(d)
         out.append(n)
-    for p in pk: visit(p['name'])
+    for n in deps: visit(n)
     return out
 
 
@@ -242,30 +249,55 @@ def pack_reads(p):
     return {alloc.package(m) for m in map(actions.entry_of, ems) if m} - {p['name']}
 
 
-def build():
-    """every package in build_order(), then the module; a package whose pack step reads packages built after it
-    (pack_reads) is built without that step first, and its pack step runs once those are built"""
-    pk = {p['name']: p for p in packages()}
-    done, waiting = set(), {}
-
-    def run(name, *steps):
-        print('== build %s%s' % (name, ''.join(' ' + s for s in steps)), flush=True)
-        subprocess.run([sys.executable, os.path.join(paths.package_dir(name), 'build.py'), *steps], check=True,
-                       env=clean_env())
+def build(jobs=None):
+    """every package, then the module: up to `jobs` package builds at once (default: one per CPU; 1 = build_order()),
+    each started once its build_deps() are built. A package whose pack step reads packages it does not wait for
+    (pack_reads) is built without that step first (what waits for it starts then), and its pack step runs once those
+    are built. A build's output is printed when it ends; after a failure no build starts, and the build exits once the
+    running ones end"""
+    jobs = jobs or os.cpu_count() or 1
+    pk, deps = {p['name']: p for p in packages()}, build_deps()
+    todo = []                                       # (job id, package, steps or [] = all, what it waits for)
     for name in build_order():
-        need = pack_reads(pk[name]) - done
+        need = pack_reads(pk[name]) - set(deps[name])
         if need:
             steps = subprocess.run([sys.executable, os.path.join(paths.package_dir(name), 'build.py'), '--list'],
                                    check=True, capture_output=True, text=True).stdout.splitlines()
-            run(name, *[s.split('\t')[0] for s in steps if s.split('\t')[0] != 'pack'])
-            waiting[name] = need
+            todo.append((name + '#main', name, [s.split('\t')[0] for s in steps if s.split('\t')[0] != 'pack'],
+                         set(deps[name])))
+            todo.append((name + '#pack', name, ['pack'], need | {name + '#main'}))
         else:
-            run(name)
-        done.add(name)
-        for w in [w for w, n in waiting.items() if n <= done]:
-            run(w, 'pack')
-            del waiting[w]
-    assert not waiting, ('pack steps never run', waiting)
+            todo.append((name, name, [], set(deps[name])))
+
+    def run(job):
+        r = subprocess.run([sys.executable, os.path.join(paths.package_dir(job[1]), 'build.py'), *job[2]],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=clean_env())
+        return r.returncode, r.stdout or ''
+    done, running, failed = set(), {}, []
+    with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
+        while todo or running:
+            if not failed:
+                for job in [j for j in todo if j[3] <= done][:jobs - len(running)]:
+                    todo.remove(job)
+                    print('== start %s%s' % (job[1], ''.join(' ' + s for s in job[2])), flush=True)
+                    running[ex.submit(run, job)] = job
+            if not running:
+                assert failed, ('build: nothing can start', [(j[0], sorted(j[3] - done)) for j in todo])
+                break
+            for f in concurrent.futures.wait(running, return_when=concurrent.futures.FIRST_COMPLETED)[0]:
+                job = running.pop(f)
+                rc, out = f.result()
+                print('== build %s%s%s\n%s' % (job[1], ''.join(' ' + s for s in job[2]), ' FAILED' if rc else '',
+                                               out.rstrip()), flush=True)
+                if rc:
+                    failed.append(job[0])
+                    continue
+                done.add(job[0])
+                if job[0] != job[1] + '#pack':      # what waits for a package needs its build, not its later pack
+                    done.add(job[1])
+    if failed:
+        sys.exit('build failed: %s%s' % (', '.join(failed),
+                                         '; not started: ' + ', '.join(j[0] for j in todo) if todo else ''))
     print('== build module', flush=True)
     subprocess.run([sys.executable, os.path.join(ROOT, 'module', 'build.py')], check=True, env=clean_env())
 
@@ -837,11 +869,16 @@ def main():
         i = a.index('--pre')
         pre = int(a[i + 1]); assert pre > 0, '--pre N: N from 1'
         del a[i:i + 2]
+    jobs = None
+    if '-j' in a:
+        i = a.index('-j')
+        jobs = int(a[i + 1]); assert jobs > 0, '-j N: N from 1'
+        del a[i:i + 2]
     default_out = os.path.join(ROOT, 'dump', 'release', 'v' + release_id(pre))
     if not a or a[0] not in ('build', 'check', 'package', 'all', 'publish'):
         sys.exit(__doc__)
     if a[0] in ('build', 'all'):
-        build()
+        build(jobs)
     if a[0] == 'check':
         bad = check()
         print('releasable' if not bad else 'not releasable:\n  ' + '\n  '.join(bad))

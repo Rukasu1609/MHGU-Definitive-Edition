@@ -59,6 +59,8 @@ requires = ["everwood_wmonoblos"]   # 1076 runs on 4U m01021's Everwood chain (a
                            # in the core's data files; his arc carries copies of Monoblos' shared files (tools/
                            # build_em007_05_arc.py). Only his HBG's model 62 (= Monoblos' Monodevilcaster's) comes from
                            # the monoblos package's weapon arcs (notes/plan.md, open)
+build_after = ["monoblos"]   # the arc / dt steps read Monoblos' built arc, manifest and converted dt
+                           # (tools/release.py build_deps)
 code = "em007_01"          # C prefix of its module code: Monoblos' (monsters/4u/monoblos/module, hooks gated on 0x107 / 0x507)
 gu_class = "uEm007_00"     # GU's Diablos class runs it as variant 5 (module/build.py: registry DTI = donor's)
 

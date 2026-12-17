@@ -266,12 +266,14 @@ def stqr_build(s):
 # ------------------------------------------------------------------ pipeline
 
 def extract(paths):
-    """4U ROM files -> WORK/4u/<path> (tools/ctr.py)."""
-    want = [p for p in paths if not os.path.exists(os.path.join(WORK, '4u', p))]
-    if want:
-        pat = '^/(' + '|'.join(p.replace('.', '\\.') for p in want) + ')$'
-        subprocess.run([sys.executable, os.path.join(HERE, 'ctr.py'), 'x', ROM_4U, pat, os.path.join(WORK, '4u')],
-                       check=True, capture_output=True)
+    """4U ROM files -> WORK/4u/<path> (tools/ctr.py); under a lock, as parallel package builds extract the same files"""
+    import paths as P
+    with P.lock('bgm_extract'):
+        want = [p for p in paths if not os.path.exists(os.path.join(WORK, '4u', p))]
+        if want:
+            pat = '^/(' + '|'.join(p.replace('.', '\\.') for p in want) + ')$'
+            subprocess.run([sys.executable, os.path.join(HERE, 'ctr.py'), 'x', ROM_4U, pat, os.path.join(WORK, '4u')],
+                           check=True, capture_output=True)
     return {p: open(os.path.join(WORK, '4u', p), 'rb').read() for p in paths}
 
 

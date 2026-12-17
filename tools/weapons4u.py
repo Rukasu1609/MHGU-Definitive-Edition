@@ -906,15 +906,17 @@ def sections(tables, texts, hooks, pwl_fix, exact=()):
 
 def write_hooks(hooks_txt):
     """module/gear_hooks.txt = the hooks already listed (another monster's tool) + this tool's new ones; a hook name
-    listed with another site is an error"""
-    old = open(OUT_HOOKS).read().splitlines() if os.path.exists(OUT_HOOKS) else []
-    have = dict(l.split() for l in old if l.strip())
-    lines = list(old)
-    for l in hooks_txt.splitlines():
-        h, s = l.split()
-        assert have.get(h, s) == s, ('hook site differs', h, have[h], s)
-        if h not in have: lines.append(l); have[h] = s
-    open(OUT_HOOKS, 'w').write(''.join(l + '\n' for l in lines))
+    listed with another site is an error. Under a lock, written whole: parallel package builds share the file"""
+    with paths.lock('gear_hooks'):
+        old = open(OUT_HOOKS).read().splitlines() if os.path.exists(OUT_HOOKS) else []
+        have = dict(l.split() for l in old if l.strip())
+        lines = list(old)
+        for l in hooks_txt.splitlines():
+            h, s = l.split()
+            assert have.get(h, s) == s, ('hook site differs', h, have[h], s)
+            if h not in have: lines.append(l); have[h] = s
+        open(OUT_HOOKS + '.%d' % os.getpid(), 'w').write(''.join(l + '\n' for l in lines))
+        os.replace(OUT_HOOKS + '.%d' % os.getpid(), OUT_HOOKS)
     return OUT_HOOKS
 
 
