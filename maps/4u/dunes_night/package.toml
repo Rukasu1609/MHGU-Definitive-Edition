@@ -5,7 +5,10 @@ name = "dunes_night"
 kind = "map"
 title = "Dunes (Night)"
 game = "4u"                # the game it is ported from: "4u" or "3u"
-version = "0.2.8"          # bump on every published change of the map's files
+version = "0.2.9"          # bump on every published change of the map's files
+                           # 0.2.9 (2026-12-17, not played): the tours' Paw Pass Tickets are in the start box, as in
+                           # every GU tour (tools/quest4u.py supp_4u: 4U's type-4 "minute 2" table goes to the box
+                           # at the start; was a GU delivery group / type 5 arriving at minute 2)
                            # 0.2.8 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds of the GU monsters on
                            # it (emd word 7, section PT4U, tools/patrol4u.py; needs core 5.1.0 part 27); GU's
                            # Nerscylla not (GU emptied 4U's scripts in its own table: tools/patrol4u.py NOT_BUILT)
@@ -17,9 +20,8 @@ version = "0.2.8"          # bump on every published change of the map's files
                            # 0.2.5 (2026-12-14, not played): no sun beside the moon any more: GU's day-sun effect list
                            # (map_com effect\pel\st\m05_100, st100_000: flare, sun disc, glare) written empty; 4U m18
                            # has no sun (notes/dunes-night.md section 6); its two tours' supply boxes as in 4U
-                           # (box_4u): 4U's box, the Paw Pass Ticket at minute 2 as GU delivery type 5 (in GU's code,
-                           # no GU quest uses it: needs an in-game test), m813 / m10908's restock after the subquest as
-                           # group 4, Torch left out
+                           # (box_4u): 4U's box, the Paw Pass Ticket at minute 2 as GU delivery type 5 (replaced in
+                           # 0.2.9), m813 / m10908's restock after the subquest as group 4, Torch left out
                            # 0.2.4 (2026-12-14, not played): Tigrex / Brute Tigrex area data for 4U stage 18 ([routes]
                            # em032_00, [port_routes] em032_01, [behaviour.em032_00]: sleep 3, eat 10): Brute Tigrex is
                            # Black Diablos' 11378 intruder (GU's Tigrex when he is absent)

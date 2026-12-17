@@ -23,8 +23,8 @@ loads the map while it runs), with 4U's (`from_4u`):
     templates have none, so the subquest's money and points stay the template's 0 (G: a deviation if 4U pays some).
   - optional [[tour]] keys: box_4u = true (2026-12-14, user rule "supply box as in 4U": the supply box is the
     4U tour's own, quest4u.box_4u: 4U's start box, its deliveries by 4U's trigger records written to questData
-    +0x58..+0x63: the Paw Pass Ticket of 4U type 4 "minute 2, certain" as GU group 5 / type 5, which is in GU's code
-    (C) but no GU quest uses it (needs an in-game test); a type-3 restock as GU group 4, which waits for the
+    +0x58..+0x63: the Paw Pass Ticket of 4U type 4 "minute 2, certain" goes into the start box (2026-12-17, as every
+    GU tour; 4U's minute 2 was reported as a late ticket); a type-3 restock as GU group 4, which waits for the
     subquest (asserted); 4U's Torch left out, logged. drinks_4u is then 4U's box itself, no swap. Without it: the
     template's box, as Heaven's Mount's tours keep), drinks_4u = true (the template's box with the 4U quest's drink kind, drinks_4u()), standin =
     {"<4U name>" = "<monster entry>"} (a ported 4U intruder spawns as that entry's GU stand-in, standin_of()).

@@ -101,9 +101,10 @@ Marks: C = confirmed in code or data, S = strong (a GU / 4U precedent), G = gues
   Open, only if a sun still shows (G): the built -f's MhFilter.mLensFlare is 1 (4U m18's value); no GU reader of it
   was found, so it is left as it is (study-dunes-night-sun.md section 4).
 - 2026-12-14 supply box as in 4U (user rule; tools/tour4u.py box_4u = true on both tours): the box is 4U's own
-  (quest4u.box_4u on m813 / m10908): Map (hub: 4 Maps) + Hot Drinks at the start, the Paw Pass Ticket(s) as GU
-  delivery group / type 5 = 4U's "minute 2, certain" (C in GU code, no GU quest uses type 5: needs an in-game test),
-  4U's restock after the tour subquest as group 4 (questData +0x58 05 05 .. 04 04; the subquest is set). Torch left
+  (quest4u.box_4u on m813 / m10908): Map (hub: 4 Maps) + Hot Drinks and the Paw Pass Ticket(s) at the start
+  (2026-12-17: 4U's "minute 2, certain" delivery, kind / type 4, was first written as GU group / type 5; a tester saw
+  the ticket arrive minutes in, unlike every GU tour, and the maintainer ruled GU's convention wins, so quest4u.supp_4u
+  puts that table in the start box), 4U's restock after the tour subquest as group 4 (questData +0x58 05 05 .. 04 04; the subquest is set). Torch left
   out (GU has none). No Cool -> Hot swap needed (4U's night box holds Hot Drinks). Before: GU's Volcanic Hollow tour
   box with the ticket at the start and no restock.
 - God rays from the moon: 4U m18 has no GodRaysFilter in any area (C), so 4U shows none; GU's filter could draw moon

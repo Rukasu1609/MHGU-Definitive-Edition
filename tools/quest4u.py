@@ -193,10 +193,13 @@ SUPP_GU_SUB = {'Ballista Binder': 'One-shot Binder'}
 # 4U trigger records (C, audit-supply-boxes.md 1: box setup 0x6ab2f8, fill 0x6a1f7c): two 8-byte records at quest
 # header +0x0C / +0x14, {u8 kind, s8 type, u16 em, u16 count, u16 0}; type 0 = none. 4U type -> GU (label, type):
 # 1 time with a roll -> (1, 1); 2 N kills of em -> (2, 2) with GU's em id and the count; 3 subquest cleared -> (4, 4)
-# from slot 32 (GU's type 4 needs a subquest, C); 4 minute 2 certain (tours) -> (5, 5) (C in GU code, never used by a
-# GU quest: needs an in-game test). A list kind no record names is never delivered in 4U (C): left out, logged.
+# from slot 32 (GU's type 4 needs a subquest, C); 4 minute 2 certain (tours: its table is only Paw Pass Tickets in all
+# 34 4U quests that have one, C) -> not a delivery: the start box (2026-12-17, maintainer: every GU tour has its Paw
+# Pass Tickets in the box at the start, GU wins over 4U's minute 2). A list kind no record names is never delivered in
+# 4U (C): left out, logged.
 SUPP_REC = (0x0C, 0x14)
-SUPP_GU_OF = {1: (1, 1), 2: (2, 2), 3: (4, 4), 4: (5, 5)}
+SUPP_GU_OF = {1: (1, 1), 2: (2, 2), 3: (4, 4)}
+SUPP_TYPE_TOUR = 4
 
 
 def supp_records(q):
@@ -218,7 +221,7 @@ def supp_4u(q, names4u, gu_ids, log=print, em_ids=None, full=False):
     (items4u.text_4u), gu_ids = {GU name: [ids]} (the first id wins: e.g. Normal S Lv2 0x65 as GU's boxes, not 0x85);
     em_ids = {4U em: GU em id} for a type-2 record. A 4U item GU lacks (4U Torch) is left out; SUPP_GU_SUB items are
     substituted (both logged). Kind 0 = the box at start; the other kinds by the trigger records (SUPP_REC): types 1 /
-    2 / 4 right after the box (in record order), type 3 from slot 32. The subquest group sits in entry 2 (+0x5E), the
+    2 right after the box (in record order), type 3 from slot 32, type 4 (the tours' Paw Pass Tickets) in the box. The subquest group sits in entry 2 (+0x5E), the
     others in entry 1 then 2 (GU's own layout `01 01 .. 04 04`). full: the 12 bytes +0x58..+0x63 (both entries'
     target / count); else the 8 bytes +0x58..+0x5f the older builders write (unchanged for kind == type quests)."""
     # entry byte +1 = the table's slot count (S, Black Gravios' 4U quests 2026-11-01: kinds 0 / 1 / 2 / 3 = 12 / 20 /
@@ -252,8 +255,11 @@ def supp_4u(q, names4u, gu_ids, log=print, em_ids=None, full=False):
             log('supply: 4U kind %d has items but no trigger record: never delivered in 4U, left out' % k)
     early, later, entries = [], [], []
     for kind, typ, em, n in recs:
-        assert typ in SUPP_GU_OF and kind in ents, ('4U trigger record', kind, typ, ents)
+        assert (typ in SUPP_GU_OF or typ == SUPP_TYPE_TOUR) and kind in ents, ('4U trigger record', kind, typ, ents)
         items = table(ents[kind][1], ents[kind][0])
+        if typ == SUPP_TYPE_TOUR:
+            box += items
+            continue
         label, gtype = SUPP_GU_OF[typ]
         target = 0
         if typ == 2:

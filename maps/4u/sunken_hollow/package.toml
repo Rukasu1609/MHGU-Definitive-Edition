@@ -5,7 +5,10 @@ name = "sunken_hollow"
 kind = "map"
 title = "Sunken Hollow"
 game = "4u"                # the game it is ported from: "4u" or "3u"
-version = "0.4.15"         # bump on every published change of the map's files
+version = "0.4.16"         # bump on every published change of the map's files
+                           # 0.4.16 (2026-12-17, not played): the tours' Paw Pass Tickets are in the start box, as in
+                           # every GU tour (tools/quest4u.py supp_4u: 4U's type-4 "minute 2" table goes to the box
+                           # at the start; was a GU delivery group / type 5 arriving at minute 2)
                            # 0.4.15 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds of the GU monsters
                            # on it (emd word 7, section PT4U, tools/patrol4u.py; needs core 5.1.0 part 27); GU's
                            # Nerscylla not (GU emptied 4U's scripts in its own table: tools/patrol4u.py NOT_BUILT)
@@ -21,7 +24,7 @@ version = "0.4.15"         # bump on every published change of the map's files
                            # donor / sleep / eat / patrol, build_sunken_hollow.py PORT_OWN_KEYS); only map_com m31.arc
                            # changes: its 599 entries byte-identical, 5 entries enemy\<kind>\em093_00_m31 appended
                            # 0.4.11 (2026-12-14, not played): the tours' supply boxes as in 4U ([[tour]] box_4u,
-                           # tools/tour4u.py: 4U's box, the Paw Pass Ticket at minute 2 as GU type 5); notes section 10
+                           # tools/tour4u.py: 4U's box, the Paw Pass Ticket at minute 2 as GU type 5, in the start box since 0.4.16); notes section 10
                            # (unreleased, 2026-12-13, core 5.1.0, not played): Gypceros / Purple Gypceros fly out of
                            # area 3 to 2 / 8 as in 4U ([stage] fly_up_4u; AR4U way 7, new section AR4K, area 3's own
                            # points in the area_patrol copy); notes section 14

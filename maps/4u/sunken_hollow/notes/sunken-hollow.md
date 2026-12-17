@@ -356,9 +356,10 @@ Facts are read in code or data unless marked "inferred" or "not verified".
   out; GU's own village 3* tours (q301, q302) have no intruder slot, so tour4u could not take one as m312's template.
 - The tours lead their star boards as GU's own tours do (module/quest.c tour_board_c).
 - 2026-12-14 supply box as in 4U (0.4.11, not played; [[tour]] box_4u, tools/tour4u.py): each tour's box is the 4U
-  tour's (quest4u.box_4u) instead of GU's template box. Start: the Maps (1 village, 4 hub, as 4U). 4U's Paw Pass
-  Tickets (4U kind / type 4 = minute 2, certain, C) come as GU group 5 / type 5 (minute 2): in GU's code (C) but
-  used by no GU quest, so it needs an in-game test; before they sat in the box at the start. 744 and 11137 get 4U's
+  tour's (quest4u.box_4u) instead of GU's template box. Start: the Maps (1 village, 4 hub, as 4U) and, since
+  2026-12-17, the Paw Pass Tickets: 4U delivers them at minute 2 (kind / type 4, certain, C), first ported as GU
+  group 5 / type 5, but every GU tour has them at the start and the maintainer ruled GU's convention wins
+  (quest4u.supp_4u puts the type-4 table in the start box). 744 and 11137 get 4U's
   restock after the subquest (4U type 3) as GU group 4 from slot 32 (First-aid Med+, Ration, Mini Whetstone, Pellet
   S Lv1, Poison Coating; the tours' subquests "Hunt a Seltas / Gypceros" are set). 4U's Torch: no GU item, left out.
 - Texts in GU's 7 languages; chT / chS = the Heaven's Mount tour translations with the map's name (the same English
