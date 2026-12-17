@@ -577,6 +577,10 @@ int stage_walk_c(uint32_t *regs)
         if (walks) walk_4u(s, en, t, k, from, to, "");
         return 0;
     }
+    if (area4u_leaps(en)) {                      /* the second exception: 4U walks there and leaps (area4u.c) */
+        walk_4u(s, en, t, k, from, to, ", then 4U's leap (no walk_areas walk)");
+        return 0;
+    }
     if (!walk_exit(en, from, to) && walks) {
         /* no exit for its group, but 4U walks to a point of its own first: it walks there and takes off there */
         walk_4u(s, en, t, k, from, to, ", takes off there (no exit for its group)");

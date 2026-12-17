@@ -1071,6 +1071,17 @@ int area4u_flies_up(uint32_t en)
     return p && p->e && p->k && p->e[AR_WAY] == WAY_FLY_UP && p->type <= 1;
 }
 
+/* 1 = the move just picked walks to its 4U exit (an AR_EXIT entry) and keeps the jumpers' type 5, GU's leap there (kind
+ * 15): 4U's class leaps out there too (the head >= 250 routes end inside the area, then its own leap: Emerald
+ * Congalala on the Sunken Hollow, C in tools/leave4u.py run_traces). The walk_areas rule asks it (stage_alias.c): the
+ * maintainer's call (2026-12-17, a player's report of Congalala "teleporting" from the middle of area 8): such a hop
+ * leaps as in 4U, the walk it was turned into changed the area on the spot at the route's end */
+int area4u_leaps(uint32_t en)
+{
+    struct pick *p = cached(en, FIELD(uint8_t, en, EN_AREA_NOW), FIELD(uint8_t, en, EN_NEXT));
+    return p && p->e && (p->e[6] & AR_EXIT) && p->type == 5;
+}
+
 int area4u_kind7_c(uint32_t *regs)
 {
     uint32_t en = regs[R4];
