@@ -929,6 +929,10 @@ if 'MOTION_GUARD' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: 
 HOOKS += [('net_gear_recv', 0x202894), ('net_gear_recv_ot', 0x2036D0)]
 if 'GEAR_REFRESH_OFF' not in os.environ.get('GOG_DEFINES', '').split():
     HOOKS += [('net_new', 0x2259C4)]   # the net manager's vptr store: a vtable copy that sends from the Item Box (itembox.c)
+# A at an Item Box point opens the Palico Board, with its own prompt row (itembox.c, #91; CHEST_BOARD_OFF turns it off)
+if 'CHEST_BOARD_OFF' not in os.environ.get('GOG_DEFINES', '').split():
+    HOOKS += [('chest_board_press', 0x28DC90),   # the village's interact dispatcher (entry, r0 = the player)
+              ('chest_board_row', 0x73723C)]     # uUILobbyHud_vt9 after its prompt rows (r4 = the HUD)
 # + on a quest result page: every reward to the box, the rest sold, the result pages run through (resultskip.c)
 HOOKS += [('result_new', 0x3839E4)]   # uUIResult's constructor's vptr store: a vtable copy whose update skips
 if 'NET_GEAR_LOG' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: gear packets in a lobby (itembox.c)

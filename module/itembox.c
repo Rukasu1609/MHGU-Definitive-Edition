@@ -243,3 +243,89 @@ int net_gear_send_c(uint32_t *regs)
     return 0;
 }
 #endif
+
+/* The Palico Board from an Item Box point (#91): A (the bottom button) opens it where B opens the box, in the villages
+ * and the Gathering Hub, and the top-left prompt gets a second row for it.
+ * - The prompt: uUILobbyHud_vt9 0x737120 draws its rows through 0x73768c, only with hud+0x44 bit 0x1000 (0x737704),
+ *   the facility's with bit 0x100 and the near point (0x510584: village+0x2c0's record, +0x10 its type). Types 8 and
+ *   15 (the box points) take its default case: row 0, button 1, LobbyMsg table[type] = 24 "Item Box". GU's own
+ *   two-row prompt (0x737f4c: rows 0 and 1, buttons 1 and 3) moves Target (message 44, button 10, drawn when
+ *   0x51030c >= 2) from row 1 to row 4; the second row here does the same, with button 2 (the bottom one: GU's
+ *   "Cancel" at the bench) and message 32 "Palico Board", already in every language. Mid hook after 0x73768c
+ *   (0x73723c, r4 = the HUD).
+ * - The press: the village's input mapper 0x28d1f0 sets the player's action bit 2 for A (pad 0x80), which nothing
+ *   reads in the walk states but their roll (0x291ae8, 0x295dd8). The interact dispatcher 0x28dc90 runs before them
+ *   each frame (0x28d84c); its entry hook takes the press first, under GU's own conditions for B (village state 1 or
+ *   7, the three UI tests), clears the bit and does what GU's Palico Board point does (0x29835c..0x298390). A works
+ *   only while the row shows. CHEST_BOARD_OFF turns both off. */
+#ifndef CHEST_BOARD_OFF
+#define UI           0x1899458u   /* (GOT 0x1838bd8) +0x16c: the open Palico Board */
+#define PT_TYPE      0x10         /* a point record's facility type: 8, 15 = an Item Box */
+#define PT_KIND      0x11         /* its action kind in 0x297f24: 3, 4 = the box */
+#define HUD_FLAGS    0x44         /* 0x737290's: 0x1000 rows drawn, 0x100 a near point */
+#define ACT_A        2            /* the player's action bit for A */
+
+typedef uint8_t *(*point_t)(void *village);
+typedef int (*ui_test_t)(void *obj);
+typedef int (*act_test_t)(void *pl, uint32_t n);
+typedef void (*act_clear_t)(void *pl, uint32_t n);
+typedef void (*pl_action_t)(void *pl, uint32_t kind, uint32_t id, uint32_t a3);
+typedef void (*board_open_t)(void *ui, uint32_t a1, uint32_t a2, uint32_t a3);
+typedef uint32_t (*targets_t)(void *village);
+typedef void (*hud_row_t)(uint32_t row, uint32_t button, uint32_t a2, uint32_t a3, uint32_t msg);
+typedef void *(*layout_t)(void *ui, uint32_t k);
+
+static int s_board_row;      /* the row showed in the HUD's last update */
+static int s_board_watch;    /* frames since a board was opened here, until its layouts are logged */
+
+static uint8_t *village(void) { return *(uint8_t **)MAIN(VILLAGE); }
+
+static const uint8_t *box_point(void)
+{
+    const uint8_t *p = FN(point_t, 0x510584)(village());
+    return p && (p[PT_TYPE] == 8 || p[PT_TYPE] == 15) && (p[PT_KIND] == 3 || p[PT_KIND] == 4) ? p : 0;
+}
+
+/* test log: whether the board's 25 GUI layouts (0x7456ec, each null-checked) load where it was opened, the Gathering
+ * Hub above all */
+static void board_watch(void)
+{
+    uint8_t *b = s_board_watch ? FIELD(uint8_t *, *(uint8_t **)MAIN(UI), 0x16c) : 0;
+    if (!b || !FIELD(void *, b, 0x34) || ++s_board_watch < 30) return;
+    uint32_t n = 0;
+    for (uint32_t k = 0; k < 25; k++) n += FN(layout_t, 0x65cb3c)(b, k) != 0;
+    logf("mhgu-de: chest board: %u of the board's 25 layouts loaded", n);
+    s_board_watch = 0;
+}
+
+int chest_board_row_c(uint32_t *regs)
+{
+    const uint8_t *hud = (const uint8_t *)regs[R4];
+    board_watch();
+    s_board_row = (FIELD(uint32_t, hud, HUD_FLAGS) & 0x1100) == 0x1100 && box_point();
+    if (!s_board_row) return 0;
+    FN(hud_row_t, 0x738da8)(1, 2, 1, 2, 32);
+    if (FN(targets_t, 0x51030c)(village()) >= 2) FN(hud_row_t, 0x738da8)(4, 10, 1, 2, 44);
+    return 0;
+}
+
+int chest_board_press_c(uint32_t *regs)
+{
+    uint8_t *pl = (uint8_t *)regs[R0], *v = village();
+    void *ui = *(void **)MAIN(UI);
+    uint32_t st = FIELD(uint32_t, v, VIL_STATE);
+    board_watch();
+    if (!s_board_row || (st != 1 && st != 7) || !FN(act_test_t, 0x285e2c)(pl, ACT_A)) return 0;
+    if (FN(ui_test_t, 0x55efe8)(ui) || FN(ui_test_t, 0x5584a0)(*(void **)MAIN(0x18991a0)) ||
+        FN(ui_test_t, 0x1a7f0)(*(void **)MAIN(0x184d750)) || !box_point())
+        return 0;
+    FN(act_clear_t, 0x285e08)(pl, ACT_A);
+    FIELD(uint32_t, pl, 0x14a0) = FIELD(uint32_t, pl, 0xfec);
+    FN(pl_action_t, 0x2831e0)(pl, 2, 0x3ef, 0);
+    FN(board_open_t, 0x55ea1c)(ui, 0, 0, 0);
+    s_board_watch = 1;
+    logf("mhgu-de: chest board: opened from an Item Box (village state %u, %s, board %s)", st,
+         FIELD(uint8_t, v, 0x3d1) ? "lobby" : "no lobby", FIELD(void *, ui, 0x16c) ? "made" : "REFUSED");
+    return 1;
+}
+#endif

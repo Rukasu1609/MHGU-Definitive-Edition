@@ -332,3 +332,29 @@ up to 151 calls a second in the smithy, 556..563 frames per 5 s against 589..599
 (itembox.c) replaces it: the same sum, the slot count read once (~7 instructions a slot). After it: ~32000
 instructions a call, the smithy at 596..601 frames (C). The Item Box screen's page draw 0x5b8014 (interpreted by its
 two patched words) costs ~59000 instructions a call at 120 calls a second without losing frames (C).
+
+## The Palico Board from the box (#91)
+
+At an Item Box point (types 8 and 15, action kinds 3 and 4), A (the bottom button) opens the Palico Board, and the
+top-left prompt shows it under GU's Item Box row (itembox.c `chest_board_press` / `chest_board_row`; CHEST_BOARD_OFF
+turns both off). All confirmed in GU's code (C) unless marked.
+
+- **The prompt.** uUILobbyHud_vt9 0x737120 sets its flags (0x737290 -> hud+0x44) and draws its rows (0x73768c) with
+  0x738da8(row, button, 1, 2, LobbyMsg id). Rows are drawn only with bit 0x1000 (0x737704); the facility's with bit
+  0x100 and the near point record (0x510584: village+0x2c0's, the type at +0x10). Types 8 and 15 take the switch's
+  default case (0x737dfc): row 0, button 1, table 0x16504dc[type] = 24 "Item Box". GU's own two-row prompt (0x737f4c,
+  rows 0 and 1, buttons 1 and 3) draws Target (message 44, button 10, when 0x51030c >= 2) on row 4 instead of row 1.
+  The mod's row: row 1, button 2, message 32 "Palico Board" (in every language's LobbyMsg already), Target moved to
+  row 4 the same way. Button 2 draws the bottom button: GU shows it as "Cancel" at the bench (S).
+- **The press.** The village input mapper 0x28d1f0 turns pad 0x80 (A) into the player's action bit 2 (pl+0x1414,
+  tested by 0x285e2c, cleared by 0x285e08); in the villages and the hub only the walk states' roll reads it
+  (0x291ae8, 0x295dd8), and the maintainer confirms A does nothing there. The interact dispatcher 0x28dc90 runs before
+  the movement states in each frame (0x28d84c -> 0x28d97c, then 0x293dd0); for B it requires village state 1 or 7 and
+  0x55efe8(ui), 0x5584a0, 0x1a7f0 all 0. The entry hook takes A under the same conditions while the row shows, clears
+  bit 2 and opens the board as GU's Palico Board point does (0x29835c..0x298390: pl+0x14a0 = [pl+0xfec],
+  0x2831e0(pl, 2, 0x3ef, 0), 0x55ea1c(ui)). 0x55ea1c refuses while the net check 0x1b844 is busy or a board is open
+  (ui+0x16c); the board sets village state 0xd and its close 0x745fa0 sets 0.
+- **Recomp.** Two small per-frame GU functions run interpreted: 0x28dc90 and 0x737120.
+- **Open.** Whether the board's 25 layouts (0x7456ec, each null-checked) load in the Gathering Hub: the test log
+  says ("chest board: N of the board's 25 layouts loaded"). Online, a Palico change reaches the partner as GU's own
+  board sends it (G).
