@@ -9,26 +9,12 @@
 #            monster, place and rank at the nearest star, its stat rows' reference (the frenzy package's 'ref' rule);
 #            the quest's own number = GU's own rows (the quest itself is that plain quest, or 4U has none)
 
-[[quest]]   # Village ★2 Low: Seltas
-quest = 237
-from_4u = 209
-star = 2
-rank = 0
-ref = [209]
-
 [[quest]]   # Village ★2 Low: Gendrome
 quest = 238
 from_4u = 309
 star = 2
 rank = 0
 ref = [309]
-
-[[quest]]   # Village ★2 Low: Seltas
-quest = 239
-from_4u = 623
-star = 2
-rank = 0
-ref = [623]
 
 [[quest]]   # Village ★3 Low: Tetsucabra
 quest = 344
@@ -219,10 +205,10 @@ star = 7
 rank = 3
 ref = [711]
 
-[[quest]]   # Village ★7 High: Velocidrome
+[[quest]]   # Village ★8 High: Velocidrome
 quest = 743
 from_4u = 714
-star = 7
+star = 8
 rank = 3
 ref = [714]
 
@@ -233,17 +219,17 @@ star = 7
 rank = 3
 ref = [715]
 
-[[quest]]   # Village ★7 High: Nerscylla
+[[quest]]   # Village ★8 High: Nerscylla
 quest = 747
 from_4u = 716
-star = 7
+star = 8
 rank = 3
 ref = [716]
 
-[[quest]]   # Village ★7 High: Zamtrios
+[[quest]]   # Village ★8 High: Zamtrios
 quest = 748
 from_4u = 807
-star = 7
+star = 8
 rank = 3
 ref = [807]
 
@@ -254,31 +240,31 @@ star = 7
 rank = 3
 ref = [819, 819]
 
-[[quest]]   # Village ★7 High: Tigrex
+[[quest]]   # Village ★9 High: Tigrex
 quest = 750
 from_4u = 820
-star = 7
+star = 9
 rank = 3
 ref = [820]
 
-[[quest]]   # Village ★7 High: Zinogre
+[[quest]]   # Village ★9 High: Zinogre
 quest = 751
 from_4u = 823
-star = 7
+star = 9
 rank = 3
 ref = [823]
 
-[[quest]]   # Village ★7 High: Rathalos
+[[quest]]   # Village ★9 High: Rathalos
 quest = 752
 from_4u = 824
-star = 7
+star = 9
 rank = 3
 ref = [824]
 
-[[quest]]   # Village ★7 High: Seregios
+[[quest]]   # Village ★10 High: Seregios
 quest = 753
 from_4u = 901
-star = 7
+star = 10
 rank = 3
 ref = [901]
 
@@ -352,17 +338,17 @@ star = 10
 rank = 3
 ref = [1005]
 
-[[quest]]   # Village ★10 High: Gold Rathian
+[[quest]]   # Village ★6 High: Gold Rathian
 quest = 1075
 from_4u = 1006
-star = 10
+star = 6
 rank = 3
 ref = [1006]
 
-[[quest]]   # Village ★10 High: Silver Rathalos
+[[quest]]   # Village ★6 High: Silver Rathalos
 quest = 1081
 from_4u = 1007
-star = 10
+star = 6
 rank = 3
 ref = [1007]
 
@@ -373,24 +359,24 @@ star = 10
 rank = 3
 ref = [1011]
 
-[[quest]]   # Village ★10 High: Khezu
+[[quest]]   # Village ★9 High: Khezu
 quest = 1083
 from_4u = 1013
-star = 10
+star = 9
 rank = 3
 ref = [1013]
 
-[[quest]]   # Village ★10 High: Chameleos
+[[quest]]   # Village ★6 High: Chameleos
 quest = 1084
 from_4u = 1015
-star = 10
+star = 6
 rank = 3
 ref = [1015]
 
-[[quest]]   # Village ★10 High: Chameleos
+[[quest]]   # Village ★6 High: Chameleos
 quest = 1085
 from_4u = 1016
-star = 10
+star = 6
 rank = 3
 ref = [1015]
 
@@ -400,13 +386,6 @@ from_4u = 1017
 star = 10
 rank = 3
 ref = [1017]
-
-[[quest]]   # Village ★10 High: Furious Rajang
-quest = 1087
-from_4u = 1019
-star = 10
-rank = 3
-ref = [1019]
 
 [[quest]]   # Village ★10 High: Gypceros
 quest = 1088
@@ -621,10 +600,10 @@ from_4u = 10517
 star = 5
 ref = [10517]
 
-[[quest]]   # Hub ★6: Iodrome
+[[quest]]   # Hub ★5: Iodrome
 quest = 10675
 from_4u = 10506
-star = 6
+star = 5
 ref = [10506]
 
 [[quest]]   # Hub ★6: Zamtrios
@@ -921,10 +900,10 @@ from_4u = 10826
 star = 11
 ref = [10826]
 
-[[quest]]   # Hub G1: Najarala
+[[quest]]   # Hub G2: Najarala
 quest = 11135
 from_4u = 10831
-star = 11
+star = 12
 ref = [10831]
 
 [[quest]]   # Hub G1: Seltas
@@ -987,10 +966,10 @@ from_4u = 10835
 star = 12
 ref = [10835]
 
-[[quest]]   # Hub G2: Gravios
+[[quest]]   # Hub G3: Gravios
 quest = 11265
 from_4u = 10904
-star = 12
+star = 13
 ref = [10904]
 
 [[quest]]   # Hub G2: Rathian
@@ -1011,16 +990,16 @@ from_4u = 10910
 star = 13
 ref = [10910]
 
-[[quest]]   # Hub G3: Tigrex
+[[quest]]   # Hub G4: Tigrex
 quest = 11270
 from_4u = 10918
-star = 13
+star = 14
 ref = [10918]
 
-[[quest]]   # Hub G3: Tigrex
+[[quest]]   # Hub G4: Tigrex
 quest = 11163
 from_4u = 60229
-star = 13
+star = 14
 ref = [10918]
 
 [[quest]]   # Hub G3: Gore Magala
@@ -1227,8 +1206,8 @@ from_4u = 62211
 star = 14
 ref = [11002]
 
-[[quest]]   # Hub G4: Fatalis
+[[quest]]   # Hub G4: White Fatalis
 quest = 11181
 from_4u = 62212
 star = 14
-ref = [60211]
+ref = [62212]

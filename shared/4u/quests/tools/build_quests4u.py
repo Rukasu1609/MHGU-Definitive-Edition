@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 sys.path.insert(0, os.path.join(ROOT, 'shared', '4u', 'frenzy', 'tools'))
 import paths                        # noqa: E402
 import build_frenzy_quest as bf     # noqa: E402
-import alloc, gear4u, tour4u        # noqa: E402
+import alloc, gear4u, quest4u, tour4u   # noqa: E402
 from items4u import text_4u         # noqa: E402
 from romfs import RomFS             # noqa: E402 (bf puts paths.GU_PY on the path)
 
@@ -53,6 +53,10 @@ def spec_of(G, e, em_gu):
     names4 = bf.msg4u('eng')['emName']
     ems = list(dict.fromkeys(s[0] for s in sp))
     assert len(ems) == len(e['ref']), (num, 'quests.toml ref: one per distinct boss', ems)
+    # 4U names its variants like their base (Apex Rajang em112 "Rajang"): one bf.NAME_4U doesn't map would be built as
+    # the base; ported ones (Apex, Purple Gypceros...) need the core's guest / upgrade swap, which skips shared quests
+    for em in set(ems) | {x['em'] for x in quest4u.intruders_4u(bf.quest_4u(num))}:
+        assert em in bf.NAME_4U or names4.index(names4[em]) == em, (num, 'em %d: a 4U variant named like its base' % em)
     ref = dict(zip(ems, e['ref']))
     G.rank = e.get('rank')
     tiers = ('multi', 'single', 'intruder') if len(sp) >= 2 else ('single', 'multi', 'intruder')
