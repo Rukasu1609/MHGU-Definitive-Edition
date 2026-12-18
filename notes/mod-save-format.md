@@ -158,7 +158,7 @@ sets 0..39.
 | 26 | 2 | S: the last of My Sets 40..199 not all zero + 1 (0..160; 0 in version 1) |
 | 28 | 4 | 0 |
 | 32 | 36 N | entries 2000..2000+N-1, each the 36 B of GU's own file layout (the saver 0x14b1c4: 2, 2, 2, 6, 24 B) |
-| 32 + 36 N | 136 S | My Sets 40..40+S-1 in sEquipBox's layout (+0x2a 7 x u16 box index, +0x38 7 x 3 x u16 decoration copies: GU's file has the same bytes 6 later); a set all zero is not stored, the loader gives it GU's default |
+| 32 + 36 N | 136 S | My Sets 40..40+S-1 in sEquipBox's layout (+0x2a 7 x u16 box index, +0x38 7 x 3 x u16 decoration copies: GU's file has the same bytes 6 later); a set all zero is not stored, the loader gives it GU's default. In practice S is 160 from the first save of a loaded character: GU's default (0x147250) names the set, so none stays all zero (Recomp, 2026-12-18: 21,792 B files) |
 | 32 + 36 N + 136 S | | bytes records (kind 3 of the main file: u32 offset, u16 n, the n original bytes, the n bytes GU's slot got): the box indexes past 1999 GU's slot lost, below |
 
 Each file is created at 104 KiB (`EQ_FILE_SIZE` 0x1A000; the largest is 104,650 B: 72,032 of entries, 21,760 of
