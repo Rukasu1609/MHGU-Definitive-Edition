@@ -434,7 +434,10 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
     q4 = quest_4u(num)
     sp = spawns_4u(q4)
     names4 = msg4u('eng')['emName']
-    gid_of = lambda em: em_gu[NAME_4U.get(em, names4[em])]
+    # another port's monster (spec guests {4U em: (ID naming it, species of its rows, ID at spawn)}): named by its
+    # stand-in or alt_in ID, swapped / upgraded at spawn by the core (module/main.c standin_swap)
+    guests = spec.get('guests', {})
+    gid_of = lambda em: guests[em][0] if em in guests else em_gu[NAME_4U.get(em, names4[em])]
     order = sorted({(s[4], s[5]) for s in sp})
     bosses = [dict(em=s[0], gid=gid_of(s[0]), count=s[1], area=s[2], pos=s[3], round=order.index((s[4], s[5])),
                    state=s[6], block=i, slot=i) for i, s in enumerate(sp)]
@@ -613,9 +616,10 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         flags |= INTRUDER_FLAG
         for slot, e in zip(quest4u.INTRUDER_SLOTS, intr):
             gid = gid_of(e['em'])
-            found = G.base_record(gid, star, ('intruder',))
-            src = G if any(r[0] == gid and not r[2] for d in G.qd.values() for r in G.recs(d)) else H   # no village
-            bq, br = found or src.nearest_record(gid, star)     # record (Savage Deviljho, 4U m00807): the hub's bytes
+            rid = guests[e['em']][1] if e['em'] in guests else gid
+            found = G.base_record(rid, star, ('intruder',))
+            src = G if any(r[0] == rid and not r[2] for d in G.qd.values() for r in G.recs(d)) else H   # no village
+            bq, br = found or src.nearest_record(rid, star)     # record (Savage Deviljho, 4U m00807): the hub's bytes
             rows4, rq = ((br[4], br[5], br[6]), bq) if found else G.intruder_rows(star)
             size = stats_block(q4, e['block'])[0] or 100
             recs[slot] = struct.pack('<HBBBBBBBHBB', gid, 0, 0, 1, *rows4, br[7], size, br[9], br[10])
@@ -624,7 +628,7 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
             intr_info.append('slot %d %#x weight %d state %d rows %d/%d/%d size %d (q%d%s)' % (
                 slot, gid, e['weight'], e['state'], *rows4, size, rq,
                 '' if found else ": GU's common intruder rows at that star"))
-            if e['state']: frenzy.append((slot, gid, e['state']))
+            if e['state']: frenzy.append((slot, guests[e['em']][2] if e['em'] in guests else gid, e['state']))
         intr_info.insert(0, '%d %% from minute %d at %d %%' % (chance, minute, start))
     else:
         qd[QD_INTRUDE:QD_INTRUDE + 10] = bytes(10)
@@ -704,8 +708,12 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
               qd[0x1F:0x29].hex(' '), qd[0x1D], qd[0x29:0x2E].hex(' '), info, intr_info or 'none',
               list(qd[0xD6:0xDB]), st_id, len(zak), ' (4U species GU lacks, left out: %s)' % sorted(gone) if gone else '',
               t4['eng'][0]))
+    ids = [b['gid'] for b in bosses]
+    assert not any(ids.count(guests[e][0]) > sum(b['em'] == e for b in bosses) for e in guests), (
+        m4, 'a guest named by the ID of another monster of the quest (the core would swap that one too)')
     for slot, gid, state in frenzy:
-        print('quest %d: frenzy row { %d, 0x%x, %d }   /* 4U %s slot %d */' % (qid, qid, gid, state, m4, slot))
+        print('quest %d: frenzy row { %d, 0x%x, %d, %d }   /* 4U %s slot %d */' % (
+              qid, qid, gid, state, slot + 1, m4, slot))
 
 
 def main():

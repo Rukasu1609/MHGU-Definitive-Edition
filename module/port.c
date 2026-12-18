@@ -404,6 +404,17 @@ int port_guest(int m, uint32_t quest_id)
     return port_guest_index(m, quest_id) >= 0;
 }
 
+/* alloc.h (tools/alloc.py, allocations.toml alt_in): {quest, guest's ID, the ID naming it there} */
+static const uint32_t s_guest_alts[PORT_GUEST_ALT_COUNT][3] = PORT_GUEST_ALTS;
+
+uint16_t port_guest_standin(int m, uint32_t quest_id)
+{
+    for (uint32_t i = 0; i < PORT_GUEST_ALT_COUNT; i++)
+        if (s_guest_alts[i][0] == quest_id && s_guest_alts[i][1] == port_monsters[m].em_id)
+            return (uint16_t)s_guest_alts[i][2];
+    return port_monsters[m].standin_id;
+}
+
 void *port_resource(uint32_t hash, uint32_t type)
 {
     void *mgr = *(void **)MAIN(0x2126a64);

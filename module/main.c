@@ -150,14 +150,14 @@ void port_intruder_strip(uint8_t *quest)
 static uint32_t standin_swap(uint32_t id)
 {
     int k = -1, q = port_running_quest(&k);
-    uint32_t qid = q >= 0 ? port_quest_id() : 0, u;
-    for (int m = 0; q >= 0 && m < PORT_N; m++) {
-        uint16_t s = PORT_OWNER(m) == q ? port_standin(m, k)
-                   : port_guest(m, qid) && port_installed(m) ? port_monsters[m].standin_id : 0;   /* a guest of another
+    uint32_t qid = port_quest_id(), u;      /* any quest: a shared package's (the 4U quests') has guests and upgrades */
+    for (int m = 0; qid && m < PORT_N; m++) {
+        uint16_t s = q >= 0 && PORT_OWNER(m) == q ? port_standin(m, k)
+                   : port_guest(m, qid) && port_installed(m) ? port_guest_standin(m, qid) : 0;   /* a guest of another
                       package not installed: its GU stand-in spawns as itself (Desert Seltas -> Seltas in 11142) */
         if (s && (id & 0xffff) == s) return (u = upgrade(port_monsters[m].em_id, qid)) ? u : port_monsters[m].em_id;
     }
-    return q >= 0 && (u = upgrade(id & 0xffff, qid)) ? u : id;   /* a GU-native parent named in a port's quest */
+    return (u = upgrade(id & 0xffff, qid)) ? u : id;   /* a GU-native parent named in a mod quest */
 }
 
 /* 0x4ebcc(id, serial, spawn data, r3): monster factory */
@@ -243,9 +243,10 @@ int em_arc_request_c(uint32_t *regs)
     }
     for (m = 0; m < PORT_N; m++) {
         const struct port_monster *p = &port_monsters[m];
-        if (!((p->standin_id && id == p->standin_id) || (p->standin_alt && id == p->standin_alt)) ||
+        uint16_t gs = port_guest(m, q) ? port_guest_standin(m, q) : 0;   /* a guest's ID there (alt_in) */
+        if (!((p->standin_id && id == p->standin_id) || (p->standin_alt && id == p->standin_alt) || (gs && id == gs)) ||
             !port_installed(m)) continue;
-        if (port_quest_owner(q, 0) != PORT_OWNER(m) && !port_guest(m, q)) continue;
+        if (port_quest_owner(q, 0) != PORT_OWNER(m) && !gs) continue;
         FN(void (*)(uint32_t, uint32_t), 0x15334c)(regs[R0], p->em_id);
     }
     /* and the arc of the monster that upgrades this one in the quest (the request of the stand-in's re-enters here) */

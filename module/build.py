@@ -1388,7 +1388,8 @@ def monsters_c(stub=False):
     out.append('const char *const port_data_names[] = {%s};' % ', '.join('"%s"' % n for n in names))
     out.append('const uint8_t port_data_order[] = {%s};' % ', '.join('%d' % names.index(e['name']) for e in data))
     out.append('const struct port_monster port_monsters[] = {')
-    owner_pkg = {qid: alloc.package(o) for o in MONSTERS for qid in o.get('quests', [])}   # quest -> owner's package
+    owner_pkg = {qid: alloc.package(o) for o in MONSTERS + alloc.shared() for qid in o.get('quests', [])}   # quest ->
+    # owner's package (a [[shared]] one's too: the 4U quests' guests)
     for m in MONSTERS:
         q, s = [(m.get(k, []) + [0] * QUESTS_PER_ENTRY)[:QUESTS_PER_ENTRY] for k in ('quests', 'quest_slots')]
         st = stage_alias(m)

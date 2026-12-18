@@ -9,6 +9,8 @@ title = "MH4U Quests"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 version = "0.1.0"          # bump on every published change of its quests
 requires_core = "6.0.1"    # the full batch needs the core of a920a18 (511 board rows): bump with the next core
+requires = ["frenzy", "sunken_hollow", "heavens_mount", "tower_summit", "dunes_night", "battlequarters"]
+                           # frenzied bosses / intruders (the frenzy package), quests on those maps' aliases
 
 [titles]                   # per installer language
 en = "MH4U Quests"
@@ -71,3 +73,757 @@ from_4u = 60201
 [[quest]]
 quest = 11282
 from_4u = 11013
+
+[[quest]]
+quest = 238
+from_4u = 309
+map = "sunken_hollow"
+
+[[quest]]
+quest = 344
+from_4u = 303
+map = "sunken_hollow"
+
+[[quest]]
+quest = 345
+from_4u = 306
+map = "sunken_hollow"
+
+[[quest]]
+quest = 346
+from_4u = 407
+
+[[quest]]
+quest = 347
+from_4u = 412
+
+[[quest]]
+quest = 444
+from_4u = 411
+
+[[quest]]
+quest = 445
+from_4u = 414
+
+[[quest]]
+quest = 450
+from_4u = 417
+
+[[quest]]
+quest = 526
+from_4u = 511
+map = "heavens_mount"
+
+[[quest]]
+quest = 527
+from_4u = 515
+
+[[quest]]
+quest = 528
+from_4u = 612
+map = "sunken_hollow"
+
+[[quest]]
+quest = 650
+from_4u = 501
+
+[[quest]]
+quest = 652
+from_4u = 508
+map = "heavens_mount"
+
+[[quest]]
+quest = 653
+from_4u = 509
+map = "heavens_mount"
+
+[[quest]]
+quest = 654
+from_4u = 601
+
+[[quest]]
+quest = 655
+from_4u = 604
+
+[[quest]]
+quest = 656
+from_4u = 618
+
+[[quest]]
+quest = 657
+from_4u = 624
+map = "heavens_mount"
+
+[[quest]]
+quest = 658
+from_4u = 626
+
+[[quest]]
+quest = 660
+from_4u = 2602
+
+[[quest]]
+quest = 731
+from_4u = 701
+
+[[quest]]
+quest = 739
+from_4u = 709
+
+[[quest]]
+quest = 742
+from_4u = 711
+map = "sunken_hollow"
+
+[[quest]]
+quest = 746
+from_4u = 715
+
+[[quest]]
+quest = 747
+from_4u = 716
+
+[[quest]]
+quest = 748
+from_4u = 807
+
+[[quest]]
+quest = 749
+from_4u = 819
+
+[[quest]]
+quest = 750
+from_4u = 820
+map = "dunes_night"
+
+[[quest]]
+quest = 751
+from_4u = 823
+map = "heavens_mount"
+
+[[quest]]
+quest = 752
+from_4u = 824
+
+[[quest]]
+quest = 753
+from_4u = 901
+map = "dunes_night"
+
+[[quest]]
+quest = 846
+from_4u = 802
+
+[[quest]]
+quest = 847
+from_4u = 808
+
+[[quest]]
+quest = 848
+from_4u = 811
+map = "heavens_mount"
+
+[[quest]]
+quest = 849
+from_4u = 814
+
+[[quest]]
+quest = 850
+from_4u = 821
+map = "dunes_night"
+
+[[quest]]
+quest = 912
+from_4u = 822
+
+[[quest]]
+quest = 1066
+from_4u = 903
+
+[[quest]]
+quest = 1067
+from_4u = 1005
+
+[[quest]]
+quest = 1075
+from_4u = 1006
+map = "tower_summit"
+
+[[quest]]
+quest = 1081
+from_4u = 1007
+map = "tower_summit"
+
+[[quest]]
+quest = 1082
+from_4u = 1011
+
+[[quest]]
+quest = 1083
+from_4u = 1013
+
+[[quest]]
+quest = 1085
+from_4u = 1016
+
+[[quest]]
+quest = 1086
+from_4u = 1017
+
+[[quest]]
+quest = 1088
+from_4u = 1023
+map = "sunken_hollow"
+
+[[quest]]
+quest = 1090
+from_4u = 1025
+map = "dunes_night"
+
+[[quest]]
+quest = 10129
+from_4u = 10113
+map = "sunken_hollow"
+
+[[quest]]
+quest = 10130
+from_4u = 10114
+map = "sunken_hollow"
+
+[[quest]]
+quest = 10131
+from_4u = 10116
+
+[[quest]]
+quest = 10132
+from_4u = 10210
+
+[[quest]]
+quest = 10233
+from_4u = 10212
+
+[[quest]]
+quest = 10234
+from_4u = 10213
+
+[[quest]]
+quest = 10236
+from_4u = 10215
+
+[[quest]]
+quest = 10237
+from_4u = 10217
+map = "sunken_hollow"
+
+[[quest]]
+quest = 10238
+from_4u = 10219
+
+[[quest]]
+quest = 10336
+from_4u = 10301
+
+[[quest]]
+quest = 10337
+from_4u = 10302
+
+[[quest]]
+quest = 10338
+from_4u = 10306
+
+[[quest]]
+quest = 10340
+from_4u = 10309
+map = "heavens_mount"
+
+[[quest]]
+quest = 10341
+from_4u = 10310
+map = "heavens_mount"
+
+[[quest]]
+quest = 10346
+from_4u = 10313
+
+[[quest]]
+quest = 10347
+from_4u = 10316
+
+[[quest]]
+quest = 10348
+from_4u = 10317
+
+[[quest]]
+quest = 10349
+from_4u = 10318
+map = "heavens_mount"
+
+[[quest]]
+quest = 10435
+from_4u = 10410
+map = "sunken_hollow"
+
+[[quest]]
+quest = 10436
+from_4u = 10411
+map = "sunken_hollow"
+
+[[quest]]
+quest = 10437
+from_4u = 10412
+map = "sunken_hollow"
+
+[[quest]]
+quest = 10438
+from_4u = 10414
+map = "sunken_hollow"
+
+[[quest]]
+quest = 10439
+from_4u = 10420
+map = "sunken_hollow"
+
+[[quest]]
+quest = 10440
+from_4u = 10421
+map = "sunken_hollow"
+
+[[quest]]
+quest = 10441
+from_4u = 60120
+map = "sunken_hollow"
+
+[[quest]]
+quest = 10442
+from_4u = 60136
+
+[[quest]]
+quest = 10443
+from_4u = 60138
+
+[[quest]]
+quest = 10551
+from_4u = 10413
+
+[[quest]]
+quest = 10556
+from_4u = 10419
+
+[[quest]]
+quest = 10557
+from_4u = 10517
+
+[[quest]]
+quest = 10558
+from_4u = 10708
+
+[[quest]]
+quest = 10559
+from_4u = 10710
+map = "tower_summit"
+
+[[quest]]
+quest = 10560
+from_4u = 10711
+map = "tower_summit"
+
+[[quest]]
+quest = 10561
+from_4u = 10712
+map = "tower_summit"
+
+[[quest]]
+quest = 10562
+from_4u = 10713
+
+[[quest]]
+quest = 10564
+from_4u = 10718
+
+[[quest]]
+quest = 10565
+from_4u = 10719
+
+[[quest]]
+quest = 10566
+from_4u = 10720
+
+[[quest]]
+quest = 10567
+from_4u = 10725
+
+[[quest]]
+quest = 10569
+from_4u = 60102
+
+[[quest]]
+quest = 10570
+from_4u = 60104
+
+[[quest]]
+quest = 10571
+from_4u = 60109
+map = "tower_summit"
+
+[[quest]]
+quest = 10573
+from_4u = 60122
+
+[[quest]]
+quest = 10574
+from_4u = 60123
+
+[[quest]]
+quest = 10576
+from_4u = 60125
+
+[[quest]]
+quest = 10577
+from_4u = 60128
+map = "tower_summit"
+
+[[quest]]
+quest = 10578
+from_4u = 60129
+map = "tower_summit"
+
+[[quest]]
+quest = 10580
+from_4u = 60132
+
+[[quest]]
+quest = 10581
+from_4u = 60133
+
+[[quest]]
+quest = 10582
+from_4u = 60134
+
+[[quest]]
+quest = 10583
+from_4u = 62102
+
+[[quest]]
+quest = 10584
+from_4u = 62104
+
+[[quest]]
+quest = 10585
+from_4u = 62105
+
+[[quest]]
+quest = 10586
+from_4u = 62106
+
+[[quest]]
+quest = 10675
+from_4u = 10506
+
+[[quest]]
+quest = 10685
+from_4u = 10510
+
+[[quest]]
+quest = 10686
+from_4u = 10518
+
+[[quest]]
+quest = 10687
+from_4u = 10520
+map = "heavens_mount"
+
+[[quest]]
+quest = 10688
+from_4u = 10521
+map = "heavens_mount"
+
+[[quest]]
+quest = 10690
+from_4u = 10524
+
+[[quest]]
+quest = 10691
+from_4u = 10525
+
+[[quest]]
+quest = 10692
+from_4u = 10526
+
+[[quest]]
+quest = 10693
+from_4u = 10527
+
+[[quest]]
+quest = 10694
+from_4u = 10531
+
+[[quest]]
+quest = 10695
+from_4u = 10702
+
+[[quest]]
+quest = 10696
+from_4u = 10703
+
+[[quest]]
+quest = 10697
+from_4u = 10704
+
+[[quest]]
+quest = 10698
+from_4u = 10705
+
+[[quest]]
+quest = 10699
+from_4u = 10706
+
+[[quest]]
+quest = 10786
+from_4u = 10507
+
+[[quest]]
+quest = 10787
+from_4u = 10509
+
+[[quest]]
+quest = 10788
+from_4u = 10605
+
+[[quest]]
+quest = 10789
+from_4u = 10701
+
+[[quest]]
+quest = 11131
+from_4u = 10801
+
+[[quest]]
+quest = 11132
+from_4u = 10813
+map = "sunken_hollow"
+
+[[quest]]
+quest = 11133
+from_4u = 10814
+
+[[quest]]
+quest = 11134
+from_4u = 10826
+
+[[quest]]
+quest = 11135
+from_4u = 10831
+
+[[quest]]
+quest = 11157
+from_4u = 60221
+
+[[quest]]
+quest = 11160
+from_4u = 60226
+
+[[quest]]
+quest = 11161
+from_4u = 60227
+
+[[quest]]
+quest = 11163
+from_4u = 60229
+
+[[quest]]
+quest = 11164
+from_4u = 60230
+
+[[quest]]
+quest = 11165
+from_4u = 60235
+
+[[quest]]
+quest = 11166
+from_4u = 60237
+
+[[quest]]
+quest = 11169
+from_4u = 60240
+map = "heavens_mount"
+
+[[quest]]
+quest = 11173
+from_4u = 60251
+
+[[quest]]
+quest = 11176
+from_4u = 62205
+
+[[quest]]
+quest = 11177
+from_4u = 62207
+map = "dunes_night"
+
+[[quest]]
+quest = 11178
+from_4u = 62208
+
+[[quest]]
+quest = 11179
+from_4u = 62209
+map = "tower_summit"
+
+[[quest]]
+quest = 11180
+from_4u = 62211
+map = "battlequarters"
+
+[[quest]]
+quest = 11181
+from_4u = 62212
+
+[[quest]]
+quest = 11251
+from_4u = 10819
+
+[[quest]]
+quest = 11252
+from_4u = 10825
+
+[[quest]]
+quest = 11253
+from_4u = 10834
+
+[[quest]]
+quest = 11263
+from_4u = 10835
+map = "sunken_hollow"
+
+[[quest]]
+quest = 11264
+from_4u = 10903
+
+[[quest]]
+quest = 11265
+from_4u = 10904
+
+[[quest]]
+quest = 11266
+from_4u = 10910
+map = "heavens_mount"
+
+[[quest]]
+quest = 11267
+from_4u = 10911
+map = "heavens_mount"
+
+[[quest]]
+quest = 11268
+from_4u = 10912
+map = "dunes_night"
+
+[[quest]]
+quest = 11269
+from_4u = 10913
+map = "heavens_mount"
+
+[[quest]]
+quest = 11270
+from_4u = 10918
+map = "sunken_hollow"
+
+[[quest]]
+quest = 11271
+from_4u = 10920
+
+[[quest]]
+quest = 11272
+from_4u = 10929
+
+[[quest]]
+quest = 11273
+from_4u = 11001
+map = "heavens_mount"
+
+[[quest]]
+quest = 11274
+from_4u = 11002
+
+[[quest]]
+quest = 11275
+from_4u = 11003
+map = "battlequarters"
+
+[[quest]]
+quest = 11276
+from_4u = 11004
+
+[[quest]]
+quest = 11277
+from_4u = 11005
+map = "battlequarters"
+
+[[quest]]
+quest = 11278
+from_4u = 11006
+map = "dunes_night"
+
+[[quest]]
+quest = 11279
+from_4u = 11007
+map = "battlequarters"
+
+[[quest]]
+quest = 11280
+from_4u = 11008
+
+[[quest]]
+quest = 11281
+from_4u = 11009
+
+[[quest]]
+quest = 11283
+from_4u = 11015
+
+[[quest]]
+quest = 11284
+from_4u = 11026
+
+[[quest]]
+quest = 11285
+from_4u = 11029
+map = "heavens_mount"
+
+[[quest]]
+quest = 11286
+from_4u = 11033
+
+[[quest]]
+quest = 11287
+from_4u = 11034
+
+[[quest]]
+quest = 11290
+from_4u = 60204
+
+[[quest]]
+quest = 11291
+from_4u = 60207
+map = "tower_summit"
+
+[[quest]]
+quest = 11292
+from_4u = 60210
+map = "heavens_mount"
+
+[[quest]]
+quest = 11293
+from_4u = 60211
+
+[[quest]]
+quest = 11294
+from_4u = 60212
+
+[[quest]]
+quest = 11295
+from_4u = 60214
+
+[[quest]]
+quest = 11369
+from_4u = 10901

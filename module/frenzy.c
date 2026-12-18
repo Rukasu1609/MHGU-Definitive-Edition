@@ -450,6 +450,36 @@ static const struct frenzy_quest s_quests[] = {
                                  (allocations.toml upgrade_in; met only while 0x344 runs) */
     { 11138, 0x317, 20, 3 },  /* Desert Seltas' m10805 intruder (slot 2), Apex Rajang while installed (upgrade_in) */
     { 11430, 0x34d, 20, 4 },  /* Black Gravios' m10923 intruder (slot 3), Apex Seregios while installed (upgrade_only) */
+    /* the 4U quests (shared/4u/quests, tools/build_quests4u.py `frenzy row`): their frenzied intruders (1), a guest by
+     * its ID at spawn, an Apex (18, 20) by its upgraded ID (allocations.toml guest_in / upgrade_in) */
+    { 11131, 0x17, 1, 4 },   /* 4U m10801 */
+    { 11133, 0x10, 1, 3 },   /* 4U m10814 */
+    { 11133, 0x17, 1, 4 },   /* 4U m10814 */
+    { 11133, 0x317, 20, 5 },   /* 4U m10814 */
+    { 11135, 0x10, 1, 3 },   /* 4U m10831 */
+    { 11135, 0x115, 1, 4 },   /* 4U m10831 */
+    { 11135, 0x317, 20, 5 },   /* 4U m10831 */
+    { 11252, 0x109, 1, 3 },   /* 4U m10825 */
+    { 11252, 0x44, 1, 4 },   /* 4U m10825 */
+    { 11252, 0x317, 20, 5 },   /* 4U m10825 */
+    { 11253, 0x101, 1, 3 },   /* 4U m10834 */
+    { 11253, 0x17, 1, 4 },   /* 4U m10834 */
+    { 11253, 0x317, 20, 5 },   /* 4U m10834 */
+    { 11264, 0x113, 1, 3 },   /* 4U m10903 */
+    { 11264, 0x305, 18, 5 },   /* 4U m10903 */
+    { 11265, 0x2, 1, 4 },   /* 4U m10904 */
+    { 11265, 0x317, 20, 5 },   /* 4U m10904 */
+    { 11266, 0x320, 20, 4 },   /* 4U m10910 */
+    { 11266, 0x34d, 20, 5 },   /* 4U m10910 */
+    { 11270, 0x3, 1, 3 },   /* 4U m10918 */
+    { 11270, 0x317, 20, 4 },   /* 4U m10918 */
+    { 11271, 0x11, 1, 3 },   /* 4U m10920 */
+    { 11271, 0x113, 1, 4 },   /* 4U m10920 */
+    { 11272, 0x3, 1, 3 },   /* 4U m10929 */
+    { 11272, 0x139, 1, 4 },   /* 4U m10929 */
+    { 11272, 0x344, 20, 5 },   /* 4U m10929 */
+    { 11369, 0x1, 1, 4 },   /* 4U m10901 */
+    { 11369, 0x20, 1, 5 },   /* 4U m10901 */
     { 0 },
 };
 

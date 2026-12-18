@@ -31,7 +31,12 @@ for a GU-native parent, any quest of another package's entry naming it (Apex Raj
 module/main.c standin_swap, table PORT_UPGRADES of the header), `upgrade_only = [quest, ...]` (a part of upgrade_in,
 GU-native parent: the quest's intruder slot of the parent ID is there for this entry alone; while it is not installed
 the core takes the slot out of the intruder roll, module/main.c port_intruder_strip: Apex Seregios in Black Gravios'
-11430), `quest_maps = [[quest, map], ...]` (one of its quests on another map package than its stage_alias', a map its
+11430), `alt_in = [[quest, ID], ...]` (a guest_in quest, or an upgrade_in quest of a GU-native parent, whose
+stand-in / parent ID is a real monster of that quest too: there it is named by ID, a large GU monster absent from the
+quest with GU quests on its map, swapped as the stand-in: module/port.c port_guest_standin, PORT_UPGRADES' parent;
+Red Khezu by Giadrome in the quests package's 846). guest_in, guest_no_standin, guest_add and upgrade_in may name a
+[[shared]] package's quest (the core swaps in any mod quest),
+`quest_maps = [[quest, map], ...]` (one of its quests on another map package than its stage_alias', a map its
 package requires: module/port.c port_quest_stage; Apex Tigrex's 11394 on Sunken Hollow),
 `ai_stage_maps = [map, ...]` (maps its package requires whose alias makes its 4U stage cases run: while a quest on one
 of them plays on its GU host, the stage the entry's AI table (EMC op 0x2a) and its class-code hooks see is the map's
@@ -277,6 +282,7 @@ def check(reg=None, gu_main=paths.GU_MAIN):
         errs.append('quest %d is the appended quests\' placeholder (module/quest.c)' % QUEST_PLACEHOLDER)
     seen = {}
     by_name = {m.get('name'): m for m in ms}
+    owners_of = lambda q: [o for o in ms + shared(reg) if q in o.get('quests', [])]   # a [[shared]] package's too
     companions = {m.get('name') for m in ms if 'companion_of' in m}
     order = {'registry_index': 0, 'notes_entry': 0}     # next position of each ORDERED key
     late = []                   # Notes entries given after the next ones shipped (Delex): past them all, no gap
@@ -431,19 +437,19 @@ def check(reg=None, gu_main=paths.GU_MAIN):
         if len(gq) > QUESTS_PER_ENTRY:
             errs.append('%s: more than %d guest_in quests' % (m['name'], QUESTS_PER_ENTRY))
         for q in gq:
-            owners = [o for o in ms if q in o.get('quests', [])]
+            owners = owners_of(q)
             if len(owners) != 1 or owners[0] is m:
                 errs.append('%s: guest_in %d is no quest of another entry' % (m['name'], q))
             elif owners[0].get('standin_id') == m.get('standin_id') or \
                     q in owners[0].get('standin_alt', [0])[1:] and owners[0]['standin_alt'][0] == m.get('standin_id'):
                 errs.append('%s: guest_in %d names the quest owner\'s own stand-in' % (m['name'], q))
         for q in m.get('guest_no_standin', []):     # another package's quests only: one package installs as a whole
-            owners = [o for o in ms if q in o.get('quests', [])]
+            owners = owners_of(q)
             if q not in gq or len(owners) != 1 or package(owners[0]) == package(m):
                 errs.append('%s: guest_no_standin %d is no guest_in quest of another package' % (m['name'], q))
         for g in m.get('guest_add', []):            # module/quest.c port_guest_add (header PORT_GUEST_ADDS)
             q = g.get('quest')
-            owners = [o for o in ms if q in o.get('quests', [])]
+            owners = owners_of(q)
             num = lambda v: isinstance(v, (int, float))
             if not (q in gq and len(owners) == 1 and package(owners[0]) != package(m) and g.get('slot') in (2, 3, 4)
                     and 1 <= g.get('weight', 0) <= 100 and len(g.get('record', [])) == 5
@@ -463,14 +469,25 @@ def check(reg=None, gu_main=paths.GU_MAIN):
         if uq and ('variant_alias' not in m or m.get('save') != 'lease'):
             errs.append('%s: upgrade_in takes a variant_alias entry with save = "lease"' % m['name'])
         gu_parent = m.get('variant_alias') not in ported
+        parent = [o for o in ms if o.get('em_id') == m.get('variant_alias')]
         for q in uq:
-            owners = [o for o in ms if q in o.get('quests', [])]
+            owners = owners_of(q)
             if len(owners) != 1 or package(owners[0]) == package(m) or (
-                    not gu_parent and owners[0].get('em_id') != m.get('variant_alias')):
+                    not gu_parent and owners[0].get('em_id') != m.get('variant_alias') and
+                    q not in parent[0].get('guest_in', [])):    # or its parent's guest quest (quests' 11272)
                 errs.append('%s: upgrade_in %d is no quest of %s (another package)' % (
                     m['name'], q, "another package's entry" if gu_parent else "its alias parent's entry"))
         if not set(m.get('upgrade_only', [])) <= set(uq) or (m.get('upgrade_only') and not gu_parent):
             errs.append('%s: upgrade_only takes upgrade_in quests of a GU-native alias parent' % m['name'])
+    for m in ms:                                    # alt_in: another ID for a guest / an upgraded GU-native parent
+        for a in m.get('alt_in', []):
+            ok = isinstance(a, list) and len(a) == 2 and a[0] in m.get('guest_in', []) + (
+                m.get('upgrade_in', []) if m.get('variant_alias') not in ported else [])
+            if not ok or a[1] in ported or a[1] in (m.get('standin_id'), m.get('variant_alias')) or a[1] >> 12:
+                errs.append('%s: alt_in %r: [quest, ID], a guest_in quest (or an upgrade_in one of a GU-native parent) '
+                            'and a large GU monster ID other than its own stand-in' % (m['name'], a))
+        if len({a[0] for a in m.get('alt_in', []) if isinstance(a, list)}) != len(m.get('alt_in', [])):
+            errs.append('%s: alt_in: one ID per quest' % m['name'])
     errs += check_maps(reg, seen)
     errs += check_shared(reg, seen)
     errs += check_reserved(reg, seen, gu_main)
@@ -705,7 +722,8 @@ def header(reg=None):
            '#define PORT_DATA_POOL %du' % DATA_POOL]
     for e in shared(reg):                           # a shared package's appended items (wystone.c)
         if e.get('items'): out.append('#define SHARED_%s_ITEM_FIRST %du' % (e['name'].upper(), e['items'][0]))
-    ups = [(q, m['variant_alias'], m['em_id'], int(q in m.get('upgrade_only', [])))
+    alt = lambda m, q: dict(map(tuple, m.get('alt_in', []))).get(q)
+    ups = [(q, alt(m, q) or m['variant_alias'], m['em_id'], int(q in m.get('upgrade_only', [])))
            for m in reg['monster'] for q in m.get('upgrade_in', [])]
     if ups:                                         # {quest, alias parent ID, upgraded ID, only} (module/main.c)
         out += ['#define PORT_UPGRADE_COUNT %du' % len(ups),
@@ -713,6 +731,11 @@ def header(reg=None):
     f32 = lambda v: '%rf' % struct.unpack('<f', struct.pack('<f', v))[0]   # the float32 value, exact
     adds = [(g['quest'], m['em_id'], g['slot'], g['weight'], *g['record'], g['size'], g['size_table'], g['stamina'],
              g['area'], *map(f32, [g['angle'], *g['pos']])) for m in reg['monster'] for g in m.get('guest_add', [])]
+    galts = [(q, m['em_id'], a) for m in reg['monster'] if 'guest_in' in m for q, a in m.get('alt_in', [])
+             if q in m['guest_in']]
+    if galts:                                       # {quest, guest's ID, the ID naming it there} (module/port.c)
+        out += ['#define PORT_GUEST_ALT_COUNT %du' % len(galts),
+                '#define PORT_GUEST_ALTS {%s}' % ', '.join('{%du, 0x%xu, 0x%xu}' % g for g in galts)]
     if adds:                                        # module/quest.c struct guest_add
         out += ['#define PORT_GUEST_ADD_COUNT %du' % len(adds),
                 '#define PORT_GUEST_ADDS {%s}' % ', '.join(

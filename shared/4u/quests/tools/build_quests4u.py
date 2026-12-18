@@ -46,17 +46,43 @@ def context():
                 gu_item=lambda k: items_gu.get(items4u_eng[k]), map_id=items_gu['Map'], em_gu=tour4u.gu_ems(R))
 
 
-def spec_of(G, e, em_gu):
-    """the frenzy builder's QUESTS entry for quests.toml table e"""
+# 4U ems of other packages' monsters in these quests: allocations.toml guest_in (a ported variant) or upgrade_in (an
+# Apex) of that entry names the quest; m10929's Apex Tidal comes through Tidal Najarala's guest swap, then her upgrade
+GUEST = {3: 'pink_rathian', 10: 'purple_gypceros', 18: 'emerald_congalala', 37: 'red_khezu', 49: 'stygian_zinogre',
+         108: 'plum_daimyo_hermitaur', 112: 'apex_rajang', 115: 'apex_gravios', 120: 'apex_tidal_najarala',
+         121: 'apex_tigrex', 122: 'apex_seregios'}
+
+
+def guest_of(em, qid):
+    """(ID naming 4U em in quest qid, species of its record rows, its ID at spawn): its alt_in ID there or its stand-in
+    (a guest), or its alias parent's (an upgrade; a ported parent is itself a guest there)"""
+    m = alloc.monster(GUEST[em])
+    alt = dict(map(tuple, m.get('alt_in', [])))
+    if qid in m.get('guest_in', []):
+        return alt.get(qid, m['standin_id']), m['standin_id'], m['em_id']
+    assert qid in m.get('upgrade_in', []), (qid, GUEST[em], 'no guest_in / upgrade_in row for this quest')
+    parent = [p for p in alloc.load()['monster'] if p['em_id'] == m['variant_alias']]
+    if parent:
+        p = parent[0]
+        assert qid in p.get('guest_in', []), (qid, m['name'], 'its ported parent is no guest of the quest')
+        return dict(map(tuple, p.get('alt_in', []))).get(qid, p['standin_id']), p['standin_id'], m['em_id']
+    return alt.get(qid, m['variant_alias']), m['variant_alias'], m['em_id']
+
+
+def spec_of(G, e, em_gu, qid):
+    """the frenzy builder's QUESTS entry for quests.toml table e, built as GU quest qid"""
     num = e['from_4u']
     sp = bf.spawns_4u(bf.quest_4u(num))
     names4 = bf.msg4u('eng')['emName']
     ems = list(dict.fromkeys(s[0] for s in sp))
     assert len(ems) == len(e['ref']), (num, 'quests.toml ref: one per distinct boss', ems)
-    # 4U names its variants like their base (Apex Rajang em112 "Rajang"): one bf.NAME_4U doesn't map would be built as
-    # the base; ported ones (Apex, Purple Gypceros...) need the core's guest / upgrade swap, which skips shared quests
-    for em in set(ems) | {x['em'] for x in quest4u.intruders_4u(bf.quest_4u(num))}:
-        assert em in bf.NAME_4U or names4.index(names4[em]) == em, (num, 'em %d: a 4U variant named like its base' % em)
+    # 4U names its variants like their base (Apex Rajang em112 "Rajang"): one neither bf.NAME_4U nor GUEST maps would be
+    # built as the base
+    intr = {x['em'] for x in quest4u.intruders_4u(bf.quest_4u(num))}
+    for em in set(ems) | intr:
+        assert em in bf.NAME_4U or em in GUEST or names4.index(names4[em]) == em, (
+            num, 'em %d: a 4U variant named like its base' % em)
+    assert not set(ems) & set(GUEST), (num, 'a guest as a boss: its objectives would need its ID at spawn')
     ref = dict(zip(ems, e['ref']))
     G.rank = e.get('rank')
     tiers = ('multi', 'single', 'intruder') if len(sp) >= 2 else ('single', 'multi', 'intruder')
@@ -64,13 +90,14 @@ def spec_of(G, e, em_gu):
     assert any(has), (num, 'no boss with a GU record at star %d' % e['star'])
     rows = {i: ('partner', has.index(True)) if not has[i] else ('none',) if ref[s[0]] == num else ('ref', ref[s[0]])
             for i, s in enumerate(sp)}
-    return dict(star=e['star'], rows=rows, **({'rank': e['rank']} if 'rank' in e else {}))
+    return dict(star=e['star'], rows=rows, guests={em: guest_of(em, qid) for em in intr & set(GUEST)},
+                **({'rank': e['rank']} if 'rank' in e else {}))
 
 
 def build_one(ctx, e, spec_q, k, out, hp_table=None):
     G = ctx['V'] if spec_q['quest'] < 10000 else ctx['H']
     bf.build(G, ctx['H'], ctx['exe'], ctx['nando'], ctx['gu_item'], ctx['map_id'], ctx['em_gu'], out, K0 + k, spec_q,
-             hp_table, spec=spec_of(G, e, ctx['em_gu']))
+             hp_table, spec=spec_of(G, e, ctx['em_gu'], spec_q['quest']))
 
 
 def main():
