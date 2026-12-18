@@ -4,6 +4,28 @@ tools/release.py puts the section of the core version being packaged into the re
 groups, **New** (something added) and **Fixed** (what works now, not what was broken), one short plain line each,
 written for players; write the section before `release.py package`.
 
+## v6.0.1
+**Fixed**
+- Hunters no longer fall off Dah'ren Mohran and Dalamadur as the monster moves: better ground tracking.
+- Dah'ren Mohran's rocks can be broken, block the hunter and switch off the deck station they land on.
+- Dah'ren Mohran can be carved from the deck, and his arms can be climbed while he leans on the ship.
+- The ballistas in Dah'ren Mohran's second area no longer move the hunter to the other area.
+- Dah'ren Mohran's gauge says Dragonship, the rope puts the weapon away, and holding a button on the tilted deck
+  crawls back up.
+- A Prowler on the sand burrows back onto the deck.
+- Molten Tigrex shows his glowing veins, throws every rock, and has MH4U's hitzones and rage attack.
+- Brute Tigrex shows his part breaks, cut tail and rage veins.
+- Tigrex U, Dah'ren Mohran's Yamato / Mutsu and Molten Tigrex's armor show on the hunter.
+- Dalamadur's quests have MH4U's supply box, and his armor shows its dagger and face.
+- The frenzied Tigrex and Great Jaggi leave their areas of the Ancestral Steppe as in MH4U.
+- Monsters that leap at the end of their MH4U route leap on every map.
+- Delex has a Monster List page, and ported monsters open in the Monster List during quests too.
+- Ash Kecha Wacha's triple spit plays its sound for every ball.
+- Everwood mining no longer gives Large Snowclods and Alchemy Whetstones.
+- Harvest Tours put the Paw Pass Tickets in the box at the start.
+- Quests sit on their right boards: the frenzied Zamtrios quest on village ★8, Brute Tigrex's and Dah'ren Mohran's
+  village High Rank quests on ★9, "The Sky Is Falling" on hub G★4.
+
 ## v6.0.0
 **New**
 - 11 new monsters from MH4U, with their quests, weapons and armor: Great Jaggi, Dah'ren Mohran, Rusted Kushala Daora,

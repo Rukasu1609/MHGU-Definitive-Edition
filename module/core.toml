@@ -3,7 +3,7 @@
 # version (tools/release.py). Bump on every published change of the module or of any data file.
 name = "core"
 title = "MHGU Definitive Edition core"
-version = "6.0.0"          # 6.0.0: the "5.1.0 (unreleased)" blocks below, released as 6.0.0 (4U's way of the area moves, the
+version = "6.0.1"          # 6.0.0: the "5.1.0 (unreleased)" blocks below, released as 6.0.0 (4U's way of the area moves, the
                            #        Great Desert / Dah'ren / small ports; written as 4.1.0 / 4.2.0 before 5.0.0);
                            # 5.0.0: the Apex Deviants (Apex state, unlocks and aggression on GU's Deviants, their
                            #        Hub counter row, permit screens and auras), the Wystone rework (every stone's
