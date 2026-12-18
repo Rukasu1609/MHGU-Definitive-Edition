@@ -9,7 +9,10 @@ kind = "map"
 unlisted = true            # no card in the installer's map list: its monsters' cards name it
 title = "Everwood (White Monoblos)"
 game = "4u"                # the game it is ported from: "4u" or "3u"
-version = "0.1.4"          # bump on every published change of the map's files
+version = "0.1.5"          # bump on every published change of the map's files
+                           # 0.1.5 (2026-12-18, community report): gathering substitutes the Abrasives -> Earth
+                           #        Crystal / Quartz Ore / Novacrystal, Heavenly Crystal -> Novacrystal
+                           #        (were Large Snowclod / Alchemy Whetstone: read as wrong drops)
                            # 0.1.4 (2026-12-16, PR 89 Nachtrag 5, not played): White Monoblos' stay areas from 4U's
                            # stage-13 piece mask (routes_everwood.py hop13, C): area 2 -> 3 always, map_info areas
                            # [2, 3, 4]

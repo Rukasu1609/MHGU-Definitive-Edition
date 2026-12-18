@@ -13,9 +13,11 @@ its kind (its weight goes to the list's most likely item, hm.gu_ipl).
     Stam+ Nectar: Water (r5, colour 7)               -> Heavy Jelly+ (r5; as Stam Nectar: Dragon+)
     Spd+ Nectar: Thunder, Spd Nectar: Thunder+,
     Speed Nectar: Ice+ (r5, colour 0)                -> Speed Jelly+ (r5; as the night Dunes' Speed Nectar: Ice+)
-    Heavenly Crystal (r6, icon 9, colour 0)          -> Large Snowclod (r6, the nearest price of the three; G: the look)
-    Abrasive, Quality Abrasive (r4 / r5, icon 42,
-      colour 11)                                     -> Alchemy Whetstone (r3, GU's only item of that icon / colour)
+    Heavenly Crystal (r6, icon 9, colour 0)          -> Novacrystal (r6, the same icon / colour: a GU mining crystal)
+    Abrasive / Quality Abrasive (r4 / r5, icon 42,
+      colour 11, 4U's relic polish)                  -> Earth Crystal (r4) / Quartz Ore (r5): mining items of the rarity
+  (the maintainer, 2026-12-18, community report: Large Snowclod (a Gammoth rare) and Alchemy Whetstone, the earlier
+  picks by icon / price, read as wrong drops)
 - DROPPED: 4U items of systems GU does not have (G that nothing fits): Cathangea Seed / Cathangea / Cathangea Elixir
   (Everwood's own healing plant and its drink), Battered Weapon / Battered Armor (4U's relics), Torch, Tiny Spall /
   Lucky Spall (4U's Expedition items).
@@ -37,17 +39,17 @@ from romfs import RomFS                              # noqa: E402
 SUBSTITUTES = dict(items_dunes_night.SUBSTITUTES)
 SUBSTITUTES.update({'Power+ Nectar: Fire': 'Power Jelly+', 'Stam+ Nectar: Water': 'Heavy Jelly+',
                     'Spd+ Nectar: Thunder': 'Speed Jelly+', 'Spd Nectar: Thunder+': 'Speed Jelly+',
-                    'Speed Nectar: Water+': 'Speed Jelly+', 'Heavenly Crystal': 'Large Snowclod',
-                    'Abrasive': 'Alchemy Whetstone', 'Quality Abrasive': 'Alchemy Whetstone'})
+                    'Speed Nectar: Water+': 'Speed Jelly+', 'Heavenly Crystal': 'Novacrystal',
+                    'Abrasive': 'Earth Crystal', 'Quality Abrasive': 'Quartz Ore'})
 # Set X (4U m01021's chain, maps/4u/everwood_wmonoblos; 2026-12-14, the same rule, C: 4U item table / GU itemData):
-#   Awesome Abrasive (r6, icon 42, colour 11)        -> Alchemy Whetstone (as Abrasive)
+#   Awesome Abrasive (r6, icon 42, colour 11)        -> Novacrystal (r6, as the Abrasives: a mining item of the rarity)
 #   Power++ / Stamina++ / Speed++ Nectar             -> Power / Heavy / Speed Jelly++ (as their + kinds -> Jelly+)
 #   Nectar: Fire++ .. Dragon++                       -> Fire .. Dragon Ambrosia+ (as Nectar: Ice+ -> Ice Ambrosia)
 #   Great Elder Hornfly (r8, icon 6, colour 5)       -> King Scarab (r6, GU's only item of that icon / colour)
 #   Meteor Crystal (r8, icon 9, colour 0, sell 1280) -> Meldspar Ore (r8, sell 1920: the nearest r8 price)
 #   Distorted Fragment (r8, icon 45, colour 10, 720) -> Mythical Fragment (r8, sell 720)
 #   dropped: Seasoned Weapon / Seasoned Armor (4U relics, as Battered), Miracle Spall (Expedition, as the Spalls)
-SUBSTITUTES.update({'Awesome Abrasive': 'Alchemy Whetstone', 'Power++ Nectar': 'Power Jelly++',
+SUBSTITUTES.update({'Awesome Abrasive': 'Novacrystal', 'Power++ Nectar': 'Power Jelly++',
                     'Stamina++ Nectar': 'Heavy Jelly++', 'Speed++ Nectar': 'Speed Jelly++',
                     'Nectar: Fire++': 'Fire Ambrosia+', 'Nectar: Water++': 'Water Ambrosia+',
                     'Nectar: Thunder++': 'Thunder Ambrosia+', 'Nectar: Ice++': 'Ice Ambrosia+',

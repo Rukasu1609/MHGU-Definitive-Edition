@@ -10,7 +10,10 @@ kind = "map"
 unlisted = true            # no card in the installer's map list: its monsters' cards name it
 title = "Everwood (Oroshi Kirin)"
 game = "4u"                # the game it is ported from: "4u" or "3u"
-version = "0.1.3"          # bump on every published change of the map's files
+version = "0.1.4"          # bump on every published change of the map's files
+                           # 0.1.4 (2026-12-18, community report): gathering substitutes Heavenly Crystal ->
+                           #        Novacrystal, Abrasive -> Earth Crystal, Quality Abrasive -> Quartz Ore
+                           #        (were Large Snowclod / Alchemy Whetstone: read as wrong drops)
                            # 0.1.3 (2026-12-16, PR 89 Nachtrag 5, not played): Oroshi Kirin's stay areas from 4U's
                            # stage-13 piece mask (maps/4u/everwood/tools/routes_everwood.py hop13, unicorn over
                            # 0x68eb34, C): area 3 -> 2 always (was 4 70 / 2 30), map_info areas [1, 2, 3]
