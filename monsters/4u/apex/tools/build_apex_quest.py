@@ -79,7 +79,7 @@ QUESTS = {
     # Apex Diablos + Apex Seregios (state 22 both) on the Arena, Apex Deviljho intruder (state 9, 100 % from minute 0)
     11017: dict(quest=11391, star=14, map='heavens_mount', rows={0: ('ref', 10903)}, rows_from={0: G4_SINGLE}),
     11019: dict(quest=11392, star=14, map='battlequarters', rows={0: ('ref', 60229)}),
-    11020: dict(quest=11393, star=14, rows={0: ('ref', 10920)}),
+    11020: dict(quest=11393, star=14, map='dunes_night', rows={0: ('ref', 10920)}),
     11021: dict(quest=11381, star=14, rows={0: ('ref', 10904)}, rows_from={0: G4_SINGLE}),
     11027: dict(quest=11382, star=14, rows={0: ('ref', 10901)}),
     11028: dict(quest=11383, star=14, map='battlequarters', rows={0: ('ref', 10901)}),
