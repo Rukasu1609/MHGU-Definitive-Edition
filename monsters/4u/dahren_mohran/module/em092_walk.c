@@ -150,6 +150,11 @@ static uint32_t walk_pick(void *self, uint32_t kind)
 {
     uint32_t f = FIELD(uint16_t, REC(self), REC_PARTFLAGS);
     uint32_t b = f & 0x100, x = f & 0x80, y = f & 0x40;
+    if (kind == 2 || kind == 11) x = y = 1;   /* DEVIATION (the maintainer, 2026-12-18: in 4U the arms are walkable
+                                               * with the braces intact): 4U's code (0x8349c8, sets read from em046
+                                               * emd word 10, C) adds an arm's strips only once its brace is broken
+                                               * (W+0x42c 0x80 / 0x40); here both arms join during the lean (kind 2:
+                                               * motions 18 / 19) and motion 828 (kind 11) */
     if (kind == 0) return b ? 1 : 0;
     if (kind == 2) {
         if (b) return x ? (y ? 3 : 7) : (y ? 5 : 1);
