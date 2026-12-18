@@ -11,6 +11,20 @@ stage` and `tools/snd_area.py` (area streams and sounds). Required by Gogmazios.
 map's files byte-identical to the last switch build (gen/battlequarters.bin sha 6b15af14..). The notes below keep
 their history wording ("inside the switch"); the three-area build and the DEVIATION above no longer exist.
 
+## The keep behind the north ledge: 4U breakable k03 (2026-12-18, issue 95; checked in game)
+From the arena (on the north ledge, and from the floor) a thin pale "spike" crossed the sky and two pale slopes
+stood in front of the wall; the maintainer's 4U screenshot from the same place shows a keep there. The arena's three
+4U breakables are KowareObj schedulers m19a03d-k01..k03; GU's kod table has two area-2 slots, so k03 was dropped
+(KOWARE_4U). Its mBasePos (165, 1700, 6315), mBaseRotY 0 (C, 4U m19a03d-k03). Without it: the "spike" = the top edge
+of a c04 ring card (c04 mesh 6, r about 36000, with the overhang hiding the rest), the slopes = main-model mesh 93
+(4U's own geometry, partly behind the keep in 4U). Found with a temporary log of the camera on pause (eye
+(-1744, 1849, 3030), target (-1491, 1869, 3449), fov 50, camera manager [0x184d750] +0x54: eye +0x40, target +0x60,
+fov +0x3c, C by 0x1b08c / 0x149c0) and an ID render of the shipped models from that camera, matched to the
+screenshot. Now `stage4u2gu.STATIC_KOWARE` draws k03-01 (the intact model) as a uStageSet of the arena set scheduler
+at that position, camera check off: k03 cannot break (as k01 / k02, which have no GU attack sphere: deviation).
+Changed: a02.arc only (k03-01 MOD / MRL, texture m19a03d_gaihk03_BM, the set scheduler). Tested on MHGU Recomp
+(Gogmazios quest 11491, the north ledge): the keep stands as in 4U, no spike (the maintainer).
+
 ## Lights: the other maps' issue 7 rules (2026-12-18, issue 95; area 3 checked in game)
 Area 3's darkest corner drew the hunters' shadows LIGHTER than the floor, in a cyan hue (the tester's screenshot:
 floor about 8.7 / 9.0 / 8.0 %, shadow 12.2 / 15.8 / 15.5 % RGB). Until then the alias was the only map build without

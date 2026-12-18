@@ -8,7 +8,9 @@ game = "4u"                # the game it is ported from: "4u" or "3u"
 version = "1.1.3"          # bump on every published change of this map's files. 1.1.3 (2026-12-18, issue
                            # 95): the other maps' issue 7 light rules (stage4u2gu alias(): 4U vertex colour floor,
                            # 4U's hemisphere light as GU's AmbientLight, linear fog): area 3's dark corner drew its
-                           # shadows lighter than the floor, in the Fortress arena's cyan ambient. 1.1.2 (2026-12-16, PR 89
+                           # shadows lighter than the floor, in the Fortress arena's cyan ambient; the arena's
+                           # third 4U breakable k03 (the keep behind the north ledge) drawn static: it was dropped
+                           # for want of a GU slot. 1.1.2 (2026-12-16, PR 89
                            # Nachtrag 8, not played): 4U's patrol rounds of the monsters on it (emd word 7, section
                            # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27). 1.1.1:the arena sky no longer
                            # blinks off (4U's unused Draw keys of sky00 looped in GU's scheduler); 1.1.0: its own data file

@@ -567,7 +567,10 @@ STATIC_CANNONS = [('s05', 'stage\\m19d\\m19a03d\\m19a03d-s05', (1975.0, 0.0, 123
                   ('s08', 'stage\\m19d\\m19a03d\\m19a03d-s08', (-1500.0, 0.0, 1230.0)),
                   ('s09', 'stage\\m19d\\m19a03d\\m19a03d-s09', (-1570.0, 0.0, 1230.0)),
                   ('s10', 'stage\\m19d\\m19a03d\\m19a03d-s10', (-1575.0, 0.0, 1230.0))]
-STATIC_KOWARE = {'a02': []}
+# 4U's third arena breakable k03 (KowareObj mBasePos (165, 1700, 6315), mBaseRotY 0) has no GU kod slot (KOWARE_4U):
+# drawn static in its intact model k03-01, as 4U shows it until a break (issue 95: without it a gap behind the north
+# ledge showed the c04 ring's edge as a "spike" and the slopes it hides; the maintainer's 4U screenshot).
+STATIC_KOWARE = {'a02': [('k03', 'stage\\m19d\\m19a03d\\m19a03d-k03-01', (165.0, 1700.0, 6315.0))]}
 EFFECT_CTRL = 0x5a17f498      # 4U "Effect" / "MhEffect" scheduler controller: no GU scheduler uses this class
 
 
@@ -1624,7 +1627,7 @@ GIMMICK_EDITS = {
 # Breakables (KowareObj schedulers, kod table in map_com: 5 slots, area 1 k01..k03, area 2 k01..k02, vital 100).
 # Area 2 slots <- 4U arena breakables m19a03d-k01 / -k02 (3 damage-state models + a06 each, world-space models,
 # mType 0 = GU's common type); mId kept at the Fortress slot's value (mId = the collision part a break disables:
-# Fortress a02 parts 1 / 3; our arena collision has no such part). 4U k03 (165, 1700, 6315) has no slot (dropped).
+# Fortress a02 parts 1 / 3; our arena collision has no such part). 4U k03 (165, 1700, 6315) has no slot: static (STATIC_KOWARE).
 # 4U's k schedulers carry no mAt* attack sphere (a GU-only property) -> they cannot be broken (deviation); their
 # "Effect" controllers (class unused in GU) and SoundControl (4U SE ids 300-320 of the 4U m19a03d bank, area 3) are
 # removed. Area 1 slots (Fortress gates; 4U's area 1 has no breakables): models moved 50000 below and Draw 0.
