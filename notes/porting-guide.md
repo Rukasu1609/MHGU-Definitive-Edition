@@ -926,6 +926,10 @@ Notes: monsters/4u/tigerstripe_zamtrios/notes/ (plan, phase1-variant-map, missin
   (+0x12), and its ID digits only decide the hub and the rank class. Black Diablos' 113NN quests carry star 14 and G4
   bytes; the core hook quest_award_star (module/quest.c) gives GU's one ID-star reader, the clear-award counter
   0x3b85d8, the file's star. Any free 111NN..114NN ID works for a hub G quest this way. Never 6- or 7-digit IDs.
+  The same hook covers every ported quest (monster, map and shared packages) within its class since 2026-12-18:
+  village 1..10, hub 1..7 (10NNN), G 11..14 (11NNN). One count still reads the ID: the village Low Rank total takes
+  only IDs up to 621 (GU's 601..621 Low / 622..641 High on village 6), so a Low Rank quest on village 1..6 needs an
+  ID up to 621 to count in it.
 - **dt_convert leaves some etd blocks as GU's** (words 16 tired time, 24, 26 trap times, 30, 32: it only gates them).
   Both conversions then carry GU's bytes, so a rule that compares the parent's and the subspecies' conversions
   (RETUNE_QTY, dt_merge) cannot see the subspecies' own values: diff the raw 4U etd files and port those blocks by

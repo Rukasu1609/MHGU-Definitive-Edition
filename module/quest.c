@@ -554,46 +554,55 @@ int tour_board_c(uint32_t *regs)
  * [0x1897f78]+0xc70, 0x3f1950; S). Mid hook 0x3b87ec `rsb r9, r2, r1, lsr #5` (re-run after this, then `movw r2,
  * #0x5ac5`): r0 = id / 100 = r1 >> 5, r2 = (id / 10000) * 100, r4 = id % 100 (the mls at 0x3b87e8 ran), r8 = id (not
  * saved). regs[R2] = r0 - s makes r9 = s, the quest's board star. Every other quest, and a ported one whose record is
- * not loaded, keeps GU's counting. The loop runs once per listed quest (~1500 per call): one compare for GU's IDs.
+ * not loaded, keeps GU's counting. The loop runs once per listed quest (~1500 per call).
  * The other ported hub quest with a mismatch, Tigerstripe Zamtrios' 11493 (ID star 14, on the G3 board), now counts
  * under G3 too (seen in the user's test log 2026-11-29).
  * Hub Low / High Rank (2026-12-10, Dah'ren Mohran's 10676 / 10677: ID star 6, questData star 7, because no 107NN ID is
- * free): the counter's hub path (r1 = (id / 10000) % 10 == 1) takes the ID's thousands digit as its class (lr, 0 for
- * 10NNN, 1 for 11NNN: 0x3b8820 / the switch at 0x3b8b40) and then reads the star only from r9 (r12 = r9 at 0x3b882c,
- * the rank ranges at [sp+0x18..0x28] and the per-star slots from 0x3b8b70: `cmp star - 1, #6` and r5 + 2 * star, C),
- * so the same rewrite of r9 moves a 10NNN quest to its questData star as long as that star stays 1..7 (the 10NNN class).
- * A quest is moved only within its class (hub 1..7 in 10NNN IDs, G 11..14 in 11NNN IDs), only when its questData star
- * differs from its ID's, and only for a ported quest (a sorted list of the ported hub quest IDs, built once, binary
- * searched: a few compares per listed quest). Every shipped ported quest keeps its count: their questData stars were
- * compared with their ID stars on 2026-12-10, and every 10NNN one is equal (only 10676 / 10677 differ), every G
- * mismatch is in 11..14 as before. */
+ * free) and the village (2026-12-18: the 4U quest batch's and frenzy quests placed by their 4U star, community report):
+ * the counter switches on lr = (id / 10000) % 10 (0x3b8b40; 6-digit 1NNNNN IDs branch off to 0x3b8820 first) and reads
+ * the star only from r9 (r12 = r9 at 0x3b8b38, C): 0 = the village, stars 1..6 in slots r5 + 2 * (star - 1) (0x3b8b70),
+ * 7..10 in r5 + 2 * star + 0x5e (0x3b8e1c -> 0x3b93cc); 1 = the hub, stars 1..7 in r5 + 2 * star + 0xa (0x3b8c48),
+ * the rest on the G path (0x3b8f64). After the list, a slot whose one uncleared quest is the one just cleared names its
+ * award (0x3b97f8..0x3b985c, this + 0x1f3, up to 8). So the same rewrite of r9 moves a quest to its questData star as
+ * long as that star stays in its class: village 1..10 (IDs below 10000), hub 1..7 (10NNN), G 11..14 (11NNN). One count
+ * still reads the ID: the village Low Rank total (slot 48,
+ * [sp+0xc8]) takes stars 1..6 only for IDs up to 621 (0x3b8be4), GU's 601..621 Low / 622..641 High split on village 6:
+ * a Low Rank quest on village 6 with a higher ID (645 / 646 frenzy, 652 / 657 4U quest batch) is left out of it, as
+ * before. A quest is moved only within its class, only when its questData star differs from its ID's, and only for a
+ * ported quest: a port_monsters quest of an installed monster or a present port_tours quest (a sorted list of their
+ * IDs, built once, binary searched: about ten compares per listed quest). The apex_deviants' 7-digit IDs take another
+ * path (lr = 4, 0x3b8df4) and are not moved. */
 #define AWARD_G_FIRST 11u
 #define AWARD_G_LAST 14u
 #define AWARD_HUB_FIRST 1u
 #define AWARD_HUB_LAST 7u
-static uint32_t award_class(uint32_t id, uint32_t star)   /* 1 hub Low / High (10NNN), 2 hub G (11NNN), 0 none */
+#define AWARD_VILLAGE_FIRST 1u
+#define AWARD_VILLAGE_LAST 10u
+static uint32_t award_class(uint32_t id, uint32_t star)   /* 1 hub Low / High (10NNN), 2 hub G (11NNN), 3 village,
+                                                             0 none */
 {
+    if (id < 10000u) return star >= AWARD_VILLAGE_FIRST && star <= AWARD_VILLAGE_LAST ? 3u : 0u;
     if (id / 10000u != 1u) return 0;
     if ((id / 1000u) % 10u == 0u) return star >= AWARD_HUB_FIRST && star <= AWARD_HUB_LAST ? 1u : 0u;
     return star >= AWARD_G_FIRST && star <= AWARD_G_LAST ? 2u : 0u;
 }
 
-#define AWARD_IDS (PORT_MONSTER_COUNT * PORT_QUESTS)
+#define AWARD_IDS (PORT_MONSTER_COUNT * PORT_QUESTS + PORT_TOUR_N)
 int quest_award_star_c(uint32_t *regs)
 {
     static uint32_t s_ids[AWARD_IDS], s_logged;
     static int s_n = -1;
     uint32_t id = regs[R0] * 100u + regs[R4], star = regs[R0] % 100u, cls = award_class(id, star);
-    if (s_n < 0) {                            /* the ported hub quest IDs, sorted, once */
+    if (s_n < 0) {                            /* the ported quest IDs, sorted, once */
         s_n = 0;
-        for (int m = 0; m < PORT_N; m++)
-            for (int k = 0; k < PORT_QUESTS; k++) {
-                uint32_t q = port_monsters[m].quests[k];
-                if (!award_class(q, (q / 100u) % 100u)) continue;
-                int j = s_n++;
-                while (j > 0 && s_ids[j - 1] > q) { s_ids[j] = s_ids[j - 1]; j--; }
-                s_ids[j] = q;
-            }
+        for (int i = 0; i < PORT_N * PORT_QUESTS + PORT_TOUR_N; i++) {
+            uint32_t q = i < PORT_N * PORT_QUESTS ? port_monsters[i / PORT_QUESTS].quests[i % PORT_QUESTS]
+                                                  : port_tours[i - PORT_N * PORT_QUESTS].quest;
+            if (!award_class(q, (q / 100u) % 100u)) continue;
+            int j = s_n++;
+            while (j > 0 && s_ids[j - 1] > q) { s_ids[j] = s_ids[j - 1]; j--; }
+            s_ids[j] = q;
+        }
     }
     if (!cls || !s_n || id < s_ids[0] || id > s_ids[s_n - 1]) return 0;
     int lo = 0, hi = s_n - 1;
@@ -603,7 +612,7 @@ int quest_award_star_c(uint32_t *regs)
     }
     if (s_ids[lo] != id) return 0;
     int m = port_quest_owner(id, 0);
-    if (m < 0 || !port_installed(m)) return 0;
+    if (m >= 0 ? !port_installed(m) : !port_tour_present(port_tour_of(id))) return 0;
     void *mgr = *(void *volatile *)MAIN(0x188ae38u);
     void *res = mgr ? qres_find(mgr, id) : 0;
     uint8_t *r = res ? qres_record(res, 0) : 0;
@@ -612,7 +621,7 @@ int quest_award_star_c(uint32_t *regs)
     if (s == star || award_class(id, s) != cls) return 0;
     regs[R2] = regs[R0] - s;
     if (s_logged++ < 4) logf("mhgu-de: award count: quest %u counts as %s star %u (ID star %u)", id,
-                             cls == 2 ? "G" : "hub", s, star);
+                             cls == 3 ? "village" : cls == 2 ? "G" : "hub", s, star);
     return 0;
 }
 

@@ -156,8 +156,9 @@ HOOKS = [
     ('apex_list_tickets', 0x782E04), ('apex_card_text', 0x613790),       # column, the label on the card (apex_tab.c)
     ('apex_free_all', 0x3B63CC), ('apex_free_release', 0x3B6710),   # Apex mode off before GU frees the boards'
     ('apex_free_pass', 0x3BA900), ('apex_accept', 0x784FD0),        # lists, and at the accept (quest.c)
-    ('quest_award_star', 0x3B87EC),  # clear-award counter 0x3b85d8, r9 = the ID's star: a ported hub G quest counts
-                                     # under its questData star (Black Diablos' 113NN on G4, quest.c)
+    ('quest_award_star', 0x3B87EC),  # clear-award counter 0x3b85d8, r9 = the ID's star: a ported quest counts under
+                                     # its questData star in its class (village, hub, G; Black Diablos' 113NN on G4,
+                                     # the 4U quest batch's, quest.c)
     ('quest_award_dup', 0x3B9718),   # the same counter's later-twin walk, answered from a table (quest.c, MID_EXIT)
     ('intruder_came', 0x3A1808), # scheduler state 6, an intruder slot spawned (r1 = the manager): MH4U's second
                                  # intruder armed on our tours (quest.c)
