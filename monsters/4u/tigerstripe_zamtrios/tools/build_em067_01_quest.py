@@ -39,7 +39,8 @@ from quest4u import (arc_files, text4u, ref, LANGS, T_SET, T_ESL, T_REM, T_SUPP,
                      REWARD_ROWS_4U, SUB_ROW_4U)
 from romfs import RomFS             # noqa: E402
 
-ALLOC = alloc.monster('tigerstripe_zamtrios')
+# the entry without the 4U quest batch's quests (shared/4u/quests: this package's step batch builds them)
+ALLOC = alloc.own(alloc.monster('tigerstripe_zamtrios'))
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x143; Zamtrios 0x43, swapped to 0x143 at spawn (main.c)
 SOURCES = ('m10821', 'm10830')                       # 4U quest of quests[0], quests[1]
 ARC_4U, STAGE_4U, EM_4U = 'quest01.arc', 17, 92

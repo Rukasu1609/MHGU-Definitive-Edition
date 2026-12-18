@@ -80,7 +80,8 @@ from quest4u import (arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS
 from romfs import RomFS             # noqa: E402
 
 NAME = 'plum_daimyo_hermitaur'
-ALLOC = alloc.monster(NAME)
+# the entry without the 4U quest batch's quests (shared/4u/quests: this package's step batch builds them)
+ALLOC = alloc.own(alloc.monster(NAME))
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x113; Daimyo Hermitaur 0x13, swapped at spawn
 ALT_ID, ALT_QUESTS = ALLOC['standin_alt'][0], tuple(ALLOC['standin_alt'][1:])   # 0x413 where a real Daimyo stands
 EM_4U, DAIMYO = 108, 0x13

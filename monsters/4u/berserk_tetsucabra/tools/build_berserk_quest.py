@@ -89,7 +89,8 @@ from quest4u import (arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS
 from romfs import RomFS             # noqa: E402
 from tour4u import intrude_4u       # noqa: E402  4U's intruder timing (the tours' reader)
 
-BT = alloc.monster('berserk_tetsucabra')
+# the entry without the 4U quest batch's quests (shared/4u/quests: this package's step batch builds them)
+BT = alloc.own(alloc.monster('berserk_tetsucabra'))
 ALT, ALT_QUEST = BT['standin_alt']  # 0x442 names it in 11141 (a real Tetsucabra is in it)
 EM_4U = 91
 Q4U_DIR = os.path.join(ROOT, 'dump/4u/romfs/loc/data')

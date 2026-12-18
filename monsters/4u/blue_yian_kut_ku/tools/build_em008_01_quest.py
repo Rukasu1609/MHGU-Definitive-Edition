@@ -99,7 +99,8 @@ from quest4u import arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS,
 from romfs import RomFS             # noqa: E402
 
 NAME = 'blue_yian_kut_ku'
-ALLOC = alloc.monster(NAME)
+# the entry without the 4U quest batch's quests (shared/4u/quests: this package's step batch builds them)
+ALLOC = alloc.own(alloc.monster(NAME))
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x108; Yian Kut-Ku 0x8, swapped at spawn
 EM_4U = 8
 STAGE_GU = {1: 11}                  # 4U Ancestral Steppe -> GU's

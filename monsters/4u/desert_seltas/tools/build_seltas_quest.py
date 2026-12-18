@@ -115,7 +115,8 @@ from quest4u import (arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS
                      REWARD_ROWS_4U, SUB_ROW_4U, STATS_4U, NANDO_4U)
 from romfs import RomFS             # noqa: E402
 
-DS, DSQ = alloc.monster('desert_seltas'), alloc.monster('desert_seltas_queen')
+# the entries without the 4U quest batch's quests (shared/4u/quests: this package's step batch builds them)
+DS, DSQ = alloc.own(alloc.monster('desert_seltas')), alloc.own(alloc.monster('desert_seltas_queen'))
 ALT, ALT_QUEST = DS['standin_alt']  # 0x45 names Desert Seltas in 11140 (a real Seltas is in it)
 Q4U_DIR = os.path.join(ROOT, 'dump/4u/romfs/loc/data')
 STAGE_GU = {17: 5, 18: 5, 1: 11}    # 4U Dunes (day, night) -> GU Dunes; 4U Ancestral Steppe -> GU's

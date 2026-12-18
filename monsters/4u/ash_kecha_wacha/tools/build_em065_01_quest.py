@@ -106,7 +106,8 @@ from quest4u import (arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS
 from romfs import RomFS             # noqa: E402
 
 NAME = 'ash_kecha_wacha'
-ALLOC = alloc.monster(NAME)
+# the entry without the 4U quest batch's quests (shared/4u/quests: this package's step batch builds them)
+ALLOC = alloc.own(alloc.monster(NAME))
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x141; Kecha Wacha 0x41, swapped at spawn
 ALT_ID, ALT_QUESTS = ALLOC['standin_alt'][0], tuple(ALLOC['standin_alt'][1:])   # 0x22 in 11144 (a real Kecha Wacha)
 EM_4U, KECHA = 90, 0x41

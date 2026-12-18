@@ -69,7 +69,8 @@ from quest4u import (arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS
                      REWARD_ROWS_4U, SUB_ROW_4U, STATS_4U, NANDO_4U)
 from romfs import RomFS             # noqa: E402
 
-ALLOC = alloc.monster('tidal_najarala')
+# the entry without the 4U quest batch's quests (shared/4u/quests: this package's step batch builds them)
+ALLOC = alloc.own(alloc.monster('tidal_najarala'))
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x144; Najarala 0x44, swapped at spawn
 EM_4U = (93, 120)                   # Tidal, Apex Tidal (one class, C)
 PARTNER_GU = {48: 0x39, 11: 0x20, 40: 0x5}     # m11016: Zinogre, Tigrex, Gravios (C: 4U em numbers against q11480's records)

@@ -140,7 +140,8 @@ from quest4u import arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS,
 from romfs import RomFS             # noqa: E402
 
 NAME = 'purple_gypceros'
-ALLOC = alloc.monster(NAME)
+# the entry without the 4U quest batch's quests (shared/4u/quests: this package's step batch builds them)
+ALLOC = alloc.own(alloc.monster(NAME))
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x109; Gypceros 0x9, swapped at spawn
 ALT, ALT_QUESTS = ALLOC['standin_alt'][0], ALLOC['standin_alt'][1:]   # Iodrome 0x10 where a real Gypceros is
 EM_4U, GYPCEROS = 10, 0x9

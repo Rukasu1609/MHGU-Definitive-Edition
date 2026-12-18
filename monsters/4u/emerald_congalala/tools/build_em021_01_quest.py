@@ -109,7 +109,8 @@ from quest4u import (arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS
 from romfs import RomFS             # noqa: E402
 
 NAME = 'emerald_congalala'
-ALLOC = alloc.monster(NAME)
+# the entry without the 4U quest batch's quests (shared/4u/quests: this package's step batch builds them)
+ALLOC = alloc.own(alloc.monster(NAME))
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x115; Congalala 0x15, swapped at spawn
 ALT_ID, ALT_QUESTS = None, ()       # no quest of his holds a real Congalala
 EM_4U, CONGALALA = 18, 0x15

@@ -120,6 +120,21 @@ def monster(name, reg=None):
     raise KeyError('no monster %r in allocations.toml' % name)
 
 
+def own(m):
+    """entry m as its own package's quest builder sees it: without the 4U quest batch's quests (the [[shared]] entry
+    `quests`, and shared/4u/quests/quests.toml `owner` ones, built by build_quests4u.py --package) in its quests,
+    guest_in, standin_alt and quest_maps"""
+    with open(os.path.join(paths.ROOT, 'shared', '4u', 'quests', 'quests.toml'), 'rb') as f:
+        batch = {e['quest'] for e in tomllib.load(f)['quest'] if 'owner' in e}
+    batch |= set(next(e for e in shared() if e['name'] == 'quests')['quests'])
+    m = dict(m)
+    for k in ('quests', 'guest_in'):
+        if k in m: m[k] = [q for q in m[k] if q not in batch]
+    if 'standin_alt' in m: m['standin_alt'] = m['standin_alt'][:1] + [q for q in m['standin_alt'][1:] if q not in batch]
+    if 'quest_maps' in m: m['quest_maps'] = [r for r in m['quest_maps'] if r[0] not in batch]
+    return m
+
+
 def maps(reg=None):
     """[[map]] entries: map packages that own quest IDs (their Harvest Tours)"""
     return (reg or load()).get('map', [])

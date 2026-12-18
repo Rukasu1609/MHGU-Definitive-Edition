@@ -60,7 +60,8 @@ from items4u import text_4u         # noqa: E402
 from romfs import RomFS             # noqa: E402
 
 NAME = 'molten_tigrex'
-ALLOC = alloc.monster(NAME)
+# the entry without the 4U quest batch's quests (shared/4u/quests: this package's step batch builds them)
+ALLOC = alloc.own(alloc.monster(NAME))
 EM_4U = 80
 QUESTS = [
     dict(k=0, num=1003, tpl=1003, tpl_stage=12, star=10, tier=3, roles=[(1003, 0, 0x3f)],

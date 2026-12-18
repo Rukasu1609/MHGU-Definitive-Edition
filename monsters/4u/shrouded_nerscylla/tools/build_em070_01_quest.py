@@ -51,7 +51,8 @@ from quest4u import (arc_files, text4u, ref, T_SET, T_ESL, T_REM, T_SUPP, T_PLUS
                      REWARD_ROWS_4U, SUB_ROW_4U, STATS_4U, NANDO_4U)
 from romfs import RomFS             # noqa: E402
 
-ALLOC = alloc.monster('shrouded_nerscylla')
+# the entry without the 4U quest batch's quests (shared/4u/quests: this package's step batch builds them)
+ALLOC = alloc.own(alloc.monster('shrouded_nerscylla'))
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x146; Nerscylla 0x46, swapped at spawn
 EM_4U = 96
 Q4U_DIR = os.path.join(ROOT, 'dump/4u/romfs/loc/data')

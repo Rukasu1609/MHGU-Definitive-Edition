@@ -85,7 +85,8 @@ ICEHORN_FOR = {134,     # Power Nectar: Fire (m01010 row 0x24, 10 %)
                142}     # Nectar: Fire+ (m01010 row 0x24, 6 %)
 
 NAME = 'oroshi_kirin'
-ALLOC = alloc.monster(NAME)
+# the entry without the 4U quest batch's quests (shared/4u/quests: this package's step batch builds them)
+ALLOC = alloc.own(alloc.monster(NAME))
 EM_ID, BOSS_ID = ALLOC['em_id'], ALLOC['standin_id']   # 0x10b; Kirin 0x0b, swapped at spawn
 EM_4U, KIRIN = 35, 0x0b
 STAGE_GU = {13: 24}                 # 4U Everwood -> its alias host, the Ruined Pinnacle 24 (maps/4u/everwood_kirin)
