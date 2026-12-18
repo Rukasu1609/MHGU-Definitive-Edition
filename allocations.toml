@@ -1664,7 +1664,8 @@ quests = [11141, 11254, 11159, 11168]   # the IDs kept free for it since 3.0.0 (
                                         # hub: m10803 (G1, Sunken Hollow: hunt it, a Tetsucabra or a Rajang intrudes)
                                         # -> hub G1 11141, on the Sunken Hollow map (stage_alias); m10916 (G2, Volcanic
                                         # Hollow: it, then a Rathalos, then a Gravios) -> hub G2 11254 on GU's Volcanic
-                                        # Hollow; the ranks of GU's Tetsucabra quests (G1 q11128, G2 q11235)
+                                        # Hollow; the ranks of GU's Tetsucabra quests (G1 q11128, G2 q11235). 11254 on
+                                        # hub G3 since 2026-12-18 (placement v2: 4U's G2 sits with GU's G3), same ID
 quest_append = true                     # new quest list entries after GU's (module/quest.c)
 stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/4u/sunken_hollow)
 stage_alias_quests = [11141]            # ... for its Sunken Hollow quest only: 11254 runs on GU's Volcanic Hollow (12)

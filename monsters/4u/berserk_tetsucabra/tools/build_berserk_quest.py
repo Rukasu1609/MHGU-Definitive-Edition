@@ -16,15 +16,15 @@ Its 4U quests (C, all of quest00 / 01.arc that spawn em 91):
           subquest deliver 1 Large Wyvern Tear (4U 826)
   Not ported: m10917 (an Azure Rathalos hunt, it one of three intruders): GU has no Azure Rathalos (tools/gulib/monster-index.csv).
 Placement (README: each quest sits where its monster's MH4U rank falls among MHGU's quests of the same species; the user, 2026-11-08:
-guild -> hub): the 4U G1 quest -> hub G1 (GU's G1 Tetsucabra hunts q11110 / q11128), the G2 quest -> hub G2 (q11235). 11141 runs on
+guild -> hub): the 4U G1 quest -> hub G1 (GU's G1 Tetsucabra hunts q11110 / q11128), the G2 quest -> hub G3 (4U's G2 sits with
+GU's G3: placement v2, the maintainer, 2026-12-18, community report; hub G2 before). 11141 runs on
 the Sunken Hollow map (allocations.toml stage_alias, package.toml requires maps/4u/sunken_hollow: GU stage 13 = the alias), 11254 on GU's Volcanic Hollow
 (stage 12, 4U's geometry: S, as Black Gravios' and Stygian Zinogre's quests there).
 
 Sources (C unless marked):
   Template (tpl) GU quest of the same board and rank, board 10, class 5: stars, category, start area, flags, money, questPlus, GMD unk
-                 word, small-monster rows (+0xA5..+0xA7). 11141: q11107 (GU's G1 hunt on stage 13 with two intruders); 11254: q11235
-                 (GU's G2 Tetsucabra quest, a hunt; GU has no G2 hunt-all on a field map, C: its only G2 type-3 quest q11241 is an
-                 arena quest, board 6), re-staged 6 -> 12.
+                 word, small-monster rows (+0xA5..+0xA7). 11141: q11107 (GU's G1 hunt on stage 13 with two intruders); 11254: q11309
+                 (GU's G3 three-boss hunt on the Volcanic Hollow, stage 12).
   Hunt all       GU objective type 3 "hunt all large monsters", rule 0, target / count 0 (Black Gravios' m10606, q10742); category
                  +0x10 = 5, as every GU type-3 quest (C: 147 of 147). GU's G hunt-alls also hold +0x55 = 1 and +0xB2 = 8 (q11360 /
                  q11361 / q11363) where Black Gravios' HR template q10742 holds 0: not traced, the template's 0 is kept (G).
@@ -46,18 +46,18 @@ Sources (C unless marked):
                    11141   it = GU's G1 Tetsucabra (q11110 slot 0: 60 / 81 / 84); the Tetsucabra intruder = the same record, HP by
                            its 4U row over its own 4U row here (block 2 over block 0: the Desert Seltas' ratio rule); Rajang = GU's
                            G1 intruder Rajang (q11108 slot 3: 71 / 94 / 86)
-                   11254   all three = GU's G2 Tetsucabra record (q11235 slot 2: 56 / 86 / 85): 4U gives the three one stat block,
-                           and GU gives Tetsucabra, Rathalos and Gravios one record next to another boss at G3 (C: 59 / 92 / 86 in
-                           q11312 / q11308 / q11344); GU has no G2 Rathalos or Gravios (C), their size table / stamina from their own
-                           G3 records (q11308 slot 3, q11344 slot 3) (S)
+                   11254   all three = GU's G3 Tetsucabra record (q11312 slot 3: 59 / 92 / 86): 4U gives the three one stat block,
+                           and GU gives Tetsucabra, Rathalos and Gravios that record next to another boss at G3 (C: q11312 / q11308 /
+                           q11344); the Rathalos' and Gravios' size table / stamina from their own G3 records (q11308 slot 3, q11344
+                           slot 3) (S)
   Partners       Tetsucabra, Rajang, Rathalos and Gravios are GU's own monsters. It is named by its stand-in (allocations.toml
                  standin_id 0x42; in 11141, where a real Tetsucabra is, standin_alt 0x442), swapped to 0x142 at spawn by the core.
   Objectives     11141: hunt it, the real ID. 11254: hunt all (above).
   Subquest       4U 0x204 {em 91, part 2} -> GU type 8 {real ID, code 1} (GU's Tetsucabra code 1 = the jaw: GU's own subquest texts,
                  the Sunken Hollow builder's scan, which gives 4U m00303 / m00612 / m10113's part 2 code 1); 4U 2 {item} -> GU type 5
-                 (Large Wyvern Tear, by English name). Sub money (+0x3D reward, +0x49 academy, +0x51 HRP): the template's (11254: q11235's subquest is a delivery
-                 too), or a GU quest's of this rank with this kind of subquest (11141: q11109, GU's G1 hunt with a wound subquest and
-                 the template's main reward 9300).
+                 (Large Wyvern Tear, by English name). Sub money (+0x3D reward, +0x49 academy, +0x51 HRP): a GU quest's of this rank with this
+                 kind of subquest (11141: q11109, GU's G1 hunt with a wound subquest and the template's main reward 9300; 11254:
+                 q11306, GU's G3 hunt with a delivery subquest).
   Small monsters 4U's first set (+0x2C) per area as a GU emSetList (esl_4u, the Desert Seltas' format; the value checks of the Sunken
                  Hollow builder, which compared them over all 23051 GU records); species GU lacks are left out, logged.
   Supply box     the 4U quest's as 4U gives it (2026-12-14, user rule "supply box as in 4U"; quest4u.box_4u): its start box, its
@@ -116,9 +116,9 @@ REM_EMPTY = struct.pack('<fI', 1.0, 1) + bytes(176)     # GU's rem_000000 (184 B
 QUESTS = [
     dict(k=0, num=10803, tpl=11107, rows=[(11110, 0x42), (11110, 0x42), (11108, 0x17)], ratio={1: 0},
          sub=('break', EM_4U, 2, 1), sub_money=11109),
-    dict(k=1, num=10916, tpl=11235, tpl_stage=6,
-         rows=[(11235, 0x42), (11235, 0x42), (11235, 0x42)], species=[None, (11308, 0x2), (11344, 0x5)], hunt_all=True,
-         sub=('deliver', 826)),
+    dict(k=1, num=10916, tpl=11309,
+         rows=[(11312, 0x42), (11312, 0x42), (11312, 0x42)], species=[None, (11308, 0x2), (11344, 0x5)], hunt_all=True,
+         sub=('deliver', 826), sub_money=11306),
 ]
 _SETS = {}           # setEmMain name -> data over every quest built: one content per name, as GU's
 # 4U quests of other packages with it (allocations.toml guest_in; nothing is built here, the owners' files stay as shipped):
