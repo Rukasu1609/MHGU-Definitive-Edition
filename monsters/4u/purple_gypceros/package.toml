@@ -4,9 +4,9 @@ kind = "monster"
 title = "Purple Gypceros"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Bird Wyvern"      # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.1.7"       # 0.1.7 (2026-12-18): 4U's frenzy look (tint, frenzy eye, aura) for the 4U quests'
-                        # m10825 (its rows: module/frenzy.c 0x109, same day); 0.1.6 (2026-12-16, PR 89 Nachtrag 8,
-                        # not played): 4U's patrol rounds (emd word 7, section
+version = "0.1.7"       # 0.1.7 (2026-12-18): 4U event quest 11299 (m60219), the 4U quest batch; 4U's frenzy look
+                        # (tint, frenzy eye, aura) for the 4U quests' m10825 (its rows: module/frenzy.c 0x109, same
+                        # day); 0.1.6 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
                         # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
                         # bump on every published change of this monster's files (data, assets or code); 0.1.5
                         # (2026-12-16, PR 89 Nachtrag 6, not played): his landing keeps 4U's own points 0 1 (section
@@ -45,7 +45,7 @@ version = "0.1.7"       # 0.1.7 (2026-12-18): 4U's frenzy look (tint, frenzy eye
                         # Sunken Hollow's climb rule (sunken_hollow 0.4.4 climb_species = [3], core
                         # 3.3.0, as in 4U): no wall or ceiling for him there; his log names his posture and
                         # starts anew when a quest is played again)
-requires_core = "3.3.0"    # oldest core module (exefs) that runs this version
+requires_core = "6.1.0"    # oldest core module (exefs) that runs this version: 0.1.7's frenzy look (frenzy.c 0x109)
 requires = ["sunken_hollow"]   # m00708 / m10812 are on the Sunken Hollow (maps/4u/sunken_hollow)
 code = "em009_01"          # C prefix of its module code (hooks gated on GU variant 1)
 gu_class = "uEm009_00"     # GU's Gypceros class runs it as variant 1 (module/build.py: registry DTI = donor's)

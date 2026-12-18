@@ -8,7 +8,7 @@ kind = "utility"           # a shared package (shared/<game>/<name>): the instal
 title = "MH4U Quests"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 version = "0.1.0"          # bump on every published change of its quests
-requires_core = "6.0.1"    # the full batch needs the core of a920a18 (511 board rows): bump with the next core
+requires_core = "6.1.0"    # the batch needs 6.1.0: 511 board rows, guests / Apex intruders in shared quests
 requires = ["frenzy", "sunken_hollow", "heavens_mount", "tower_summit", "dunes_night", "battlequarters"]
                            # frenzied bosses / intruders (the frenzy package), quests on those maps' aliases
 

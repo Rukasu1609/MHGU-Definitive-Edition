@@ -5,7 +5,8 @@ title = "Tigerstripe Zamtrios"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Amphibian"        # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 1.1.10 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "1.1.14"      # bump on every published change of this monster's files (data, assets or code); 1.1.14
+version = "1.1.15"      # bump on every published change of this monster's files (data, assets or code); 1.1.15
+                        # (2026-12-18): 4U event quests 11156 / 11171 (m60220 / m60245), the 4U quest batch; 1.1.14
                         # (2026-12-16, PR 89 Nachtrag 14, not played): his g0 s1 = 4U em092's (g1 s150, his idle
                         # round) instead of GU's patrol, which has no Dunes route and left him standing at the
                         # quest start; GU's patrol only first when weakened (GU's sleep start); 1.1.13

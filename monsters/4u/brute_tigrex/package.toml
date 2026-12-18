@@ -6,7 +6,8 @@ kind = "monster"
 title = "Brute Tigrex"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Flying Wyvern"    # its class, GU's name (GU's Tigrex is one): the installer's subtitle in every language
-version = "0.1.8"       # 0.1.8 (2026-12-17, a player's report, not played): his part breaks, tail cut and rage veins
+version = "0.1.9"       # 0.1.9 (2026-12-18): 4U event quest 10572 (m60113), the 4U quest batch;
+                        # 0.1.8 (2026-12-17, a player's report, not played): his part breaks, tail cut and rage veins
                         # show: GU's Tigrex parts states 0xe25570, which slot 132 runs for variant 0 only, run for him
                         # too (module/em032_01.c), and Tigrex U shows (its models 86 / 87 in GU's three-digit
                         # folders 086 / 087: unpadded, GU never found them), and 651 moves to village 9 (template

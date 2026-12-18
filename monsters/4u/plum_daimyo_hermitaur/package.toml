@@ -4,7 +4,8 @@ kind = "monster"
 title = "Plum D.Hermitaur"   # the name the game shows (4U's short form, its data file's NAME; release.py check)
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Carapaceon"       # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.1.6"       # 0.1.6 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+version = "0.1.7"       # 0.1.7 (2026-12-18): 4U event quest 11162 (m60228), the 4U quest batch;
+                        # 0.1.6 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
                         # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
                         # 0.1.5(2026-12-16, PR 89 Nachtrag 6, not played): his walk-in keeps 4U's own points 0 2 7 9
                         # 10 (section OP4U, module/area4u.c area4u_point; they were dropped before, C); 0.1.4 (2026-12-15, PR 89 Nachtrag 4, not played: 4U's arrival g20 s0 as his own walk-in,

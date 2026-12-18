@@ -4,7 +4,8 @@ kind = "monster"
 title = "Oroshi Kirin"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Elder Dragon"     # its class, GU's name: the installer's subtitle in every language (GU's Kirin is one)
-version = "0.7.8"       # bump on every published change of this monster's files (data, assets or code); 0.7.8
+version = "0.7.9"       # bump on every published change of this monster's files (data, assets or code); 0.7.9
+                        # (2026-12-18): 4U event quest 11297 (m60217), the 4U quest batch; 0.7.8
                         # (2026-12-16, PR 89 update): the test builds' log-only lines okprobe and bushprobe (0.7.3,
                         # 0.7.6, 0.7.7; module/em011_01.c) are removed, nothing else changes. User test 2026-12-16
                         # (Ryujinx, 11154 / 1074): he walks to the bush and leaves there (core part 33), the quests

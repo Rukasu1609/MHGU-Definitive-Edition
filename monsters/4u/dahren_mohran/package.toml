@@ -4,7 +4,8 @@ kind = "monster"
 title = "Dah'ren Mohran"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Elder Dragon"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.2.22"      # bump on every published change of this monster's files (data, assets or code); 0.2.22
+version = "0.2.23"      # bump on every published change of this monster's files (data, assets or code); 0.2.23
+                        # (2026-12-18): 4U event quest 10350 (m60011), the 4U quest batch; 0.2.22
                         # (2026-12-17, Discord report, not played): his rocks take hunter hits (their hurt volume
                         # gets the rock's area as 4U's 0xbdc1f8; GU wrote 255 for non-hunter owners) and stay
                         # solid once landed (the volume stays on, 4U 0xc73fec), his carcass's carve points take

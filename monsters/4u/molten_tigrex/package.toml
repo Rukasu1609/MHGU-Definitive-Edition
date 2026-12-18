@@ -6,7 +6,8 @@ kind = "monster"
 title = "Molten Tigrex"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Flying Wyvern"    # its class, GU's name (GU's Tigrex is one): the installer's subtitle in every language
-version = "0.1.7"       # bump on every published change of this monster's files (data, assets or code); 0.1.7
+version = "0.1.8"       # bump on every published change of this monster's files (data, assets or code); 0.1.8
+                        # (2026-12-18): 4U event quest 10579 (m60130), the 4U quest batch; 0.1.7
                         # (2026-12-17, issue #93): "The Sky Is Falling" (11153) on the hub G4 board (was G1, 4U's star
                         # copied), q11405 as template and boss record as Brute's 11152; a log line when his look word
                         # changes ("mtig: look word"; a player saw only calm and one rage: Gekkou reached or not);

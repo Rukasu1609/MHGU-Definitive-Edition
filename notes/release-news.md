@@ -4,6 +4,21 @@ tools/release.py puts the section of the core version being packaged into the re
 groups, **New** (something added) and **Fixed** (what works now, not what was broken), one short plain line each,
 written for players; write the section before `release.py package`.
 
+## v6.1.0
+**New**
+- 207 more MH4U quests: caravan quests on the village boards, guild and event quests on the hub, from Low Rank to
+  G★4.
+- 22 of them star ported monsters, from Gogmazios to Pink Rathian.
+- Ported and Apex monsters show up in these quests as second targets and intruders, and monsters come frenzied where
+  MH4U has them.
+- MH4U's hunt-a-thons.
+- Purple Gypceros has MH4U's frenzy look.
+- The new quests are in Traditional and Simplified Chinese too.
+
+**Fixed**
+- The Battlequarters' keep behind the north ledge is back.
+- Shadows in the dark corner of the Battlequarters' area 3 no longer glow.
+
 ## v6.0.1
 **Fixed**
 - Hunters no longer fall off Dah'ren Mohran and Dalamadur as the monster moves: better ground tracking.

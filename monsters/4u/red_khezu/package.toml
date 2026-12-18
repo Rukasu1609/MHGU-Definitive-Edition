@@ -4,7 +4,8 @@ kind = "monster"
 title = "Red Khezu"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Flying Wyvern"    # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.1.5"       # 0.1.5 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
+version = "0.1.6"       # 0.1.6 (2026-12-18): 4U event quest 11172 (m60248), the 4U quest batch;
+                        # 0.1.5 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
                         # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
                         # bump on every published change of this monster's files (data, assets or code); 0.1.4
                         # (2026-12-16, PR 89 Nachtrag 6, not played): his arrival g20 s0 is 4U em037's (C); routes

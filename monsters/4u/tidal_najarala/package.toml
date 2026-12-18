@@ -5,7 +5,8 @@ game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Snake Wyvern"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 0.2.17: her water jet also in the Apex numbers 7/68-75 (em068_01_jet.c), so Apex Tidal shoots it
 # 0.2.16 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "0.2.24"      # 0.2.24 (2026-12-16, PR 89 Nachtrag 10, not played): she walks out of an area with 4U's
+version = "0.2.25"      # 0.2.25 (2026-12-18): 4U event quest 11298 (m60218), the 4U quest batch;
+                        # 0.2.24 (2026-12-16, PR 89 Nachtrag 10, not played): she walks out of an area with 4U's
                         # walk (area kind 1 = 4U g1 s16's pass: s33, s41 = 2/45 2/46 2/5; section AATO), not GU's
                         # 2/2 / 2/4; 4U's exit points stay (AR4U)
                         # 0.2.23 (2026-12-16, PR 89 Nachtrag 9, not played): GAP_4U texts: 4U's groups 16 / 21
