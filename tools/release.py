@@ -600,6 +600,12 @@ def moved_ids():
             if k == 'append' and cur is not None:
                 cur = {t: v for t, v in cur.items() if t in shipped_tables}
             grown = k in ('quests', 'quest_slots') and isinstance(cur, list) and cur[:len(o.get(k, []))] == o.get(k, [])
+            # a Notes page given after later ones shipped (Delex, 6.0.1) takes the next entry, icon and strings past
+            # them all (tools/alloc.py check, tools/notes4u.py), moving none of theirs
+            if k in ('ui_icon', 'notes_entry') and o.get(k) is None:
+                grown = True
+            if k == 'append' and cur and not o.get(k) and set(cur) == {'notes_text'}:
+                grown = True
             if n in now and o.get(k) != cur and not grown:      # a new quest after the shipped ones moves nothing
                 bad.append('allocations.toml: %s %s changed since %s (%s -> %s)' % (n, k, tag, o.get(k), now[n].get(k)))
         # guest_in only grows: module/notes.c keys a guest's spawn bit in the save store by its index (core 3.3.0)
