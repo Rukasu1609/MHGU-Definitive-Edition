@@ -236,10 +236,10 @@ star = 8
 rank = 3
 ref = [807]
 
-[[quest]]   # Village ★7 High: Seltas Queen, Seltas
+[[quest]]   # Village ★9 High: Seltas Queen, Seltas
 quest = 749
 from_4u = 819
-star = 7
+star = 9
 rank = 3
 ref = [819, 819]
 
@@ -327,10 +327,10 @@ star = 9
 rank = 3
 ref = [1027]
 
-[[quest]]   # Village ★10 High: Zinogre, Gravios
+[[quest]]   # Village ★9 High: Zinogre, Gravios
 quest = 1066
 from_4u = 903
-star = 10
+star = 9
 rank = 3
 ref = [823, 822]
 
@@ -341,18 +341,18 @@ star = 10
 rank = 3
 ref = [1005]
 
-[[quest]]   # Village ★6 High: Gold Rathian
+[[quest]]   # Village ★10 High: Gold Rathian
 quest = 1075
 from_4u = 1006
-star = 6
-rank = 3
+star = 10
+rank = 5
 ref = [1006]
 
-[[quest]]   # Village ★6 High: Silver Rathalos
+[[quest]]   # Village ★10 High: Silver Rathalos
 quest = 1081
 from_4u = 1007
-star = 6
-rank = 3
+star = 10
+rank = 5
 ref = [1007]
 
 [[quest]]   # Village ★10 High: Seregios
@@ -376,11 +376,11 @@ star = 6
 rank = 3
 ref = [1015]
 
-[[quest]]   # Village ★6 High: Chameleos
+[[quest]]   # Village ★10 High: Chameleos
 quest = 1085
 from_4u = 1016
-star = 6
-rank = 3
+star = 10
+rank = 5
 ref = [1015]
 
 [[quest]]   # Village ★10 High: Iodrome
@@ -615,10 +615,10 @@ from_4u = 10508
 star = 6
 ref = [10508]
 
-[[quest]]   # Hub ★6: Najarala, Rathian
+[[quest]]   # Hub ★5: Najarala, Rathian
 quest = 10685
 from_4u = 10510
-star = 6
+star = 5
 ref = [10518, 10517]
 
 [[quest]]   # Hub ★6: Najarala
@@ -675,10 +675,10 @@ from_4u = 10531
 star = 6
 ref = [10522]
 
-[[quest]]   # Hub ★6: Zamtrios
+[[quest]]   # Hub ★5: Zamtrios
 quest = 10569
 from_4u = 60102
-star = 6
+star = 5
 ref = [10508]
 
 [[quest]]   # Hub ★6: Gravios
@@ -687,10 +687,10 @@ from_4u = 60104
 star = 6
 ref = [10524]
 
-[[quest]]   # Hub ★6: Tetsucabra, Najarala
+[[quest]]   # Hub ★5: Tetsucabra, Najarala
 quest = 10582
 from_4u = 60134
-star = 6
+star = 5
 ref = [10411, 10518]
 
 [[quest]]   # Hub ★6: Zinogre
@@ -711,10 +711,10 @@ from_4u = 10507
 star = 7
 ref = [10507]
 
-[[quest]]   # Hub ★7: Zamtrios, Lagombi
+[[quest]]   # Hub ★5: Zamtrios, Lagombi
 quest = 10787
 from_4u = 10509
-star = 7
+star = 5
 ref = [10508, 10507]
 
 [[quest]]   # Hub ★7: Brachydios
@@ -897,10 +897,10 @@ from_4u = 10814
 star = 11
 ref = [10814]
 
-[[quest]]   # Hub G1: Lagombi
+[[quest]]   # Hub G2: Lagombi
 quest = 11134
 from_4u = 10826
-star = 11
+star = 12
 ref = [10826]
 
 [[quest]]   # Hub G2: Najarala
@@ -921,10 +921,10 @@ from_4u = 60221
 star = 11
 ref = [60221]
 
-[[quest]]   # Hub G1: Velocidrome, Deviljho
+[[quest]]   # Hub G2: Velocidrome, Deviljho
 quest = 11160
 from_4u = 60226
-star = 11
+star = 12
 ref = [60226, 62203]
 
 [[quest]]   # Hub G1: Cephadrome
@@ -933,10 +933,10 @@ from_4u = 60237
 star = 11
 ref = [10802]
 
-[[quest]]   # Hub G1: Lagombi
+[[quest]]   # Hub G2: Lagombi
 quest = 11173
 from_4u = 60251
-star = 11
+star = 12
 ref = [10826]
 
 [[quest]]   # Hub G1: Daimyo Hermitaur
@@ -1017,10 +1017,10 @@ from_4u = 10901
 star = 14
 ref = [10901]
 
-[[quest]]   # Hub G4: Seltas Queen, Seltas
+[[quest]]   # Hub G3: Seltas Queen, Seltas
 quest = 11267
 from_4u = 10911
-star = 14
+star = 13
 ref = [10911, 60201]
 
 [[quest]]   # Hub G4: Seregios
@@ -1185,10 +1185,10 @@ from_4u = 60230
 star = 14
 ref = [10903, 10901]
 
-[[quest]]   # Hub G4: Rathalos, Rathian
+[[quest]]   # Hub G3: Rathalos, Rathian
 quest = 11169
 from_4u = 60240
-star = 14
+star = 13
 ref = [10910, 10834]
 
 [[quest]]   # Hub G4: Brachydios

@@ -49,6 +49,7 @@ from_4u = 710
 [[quest]]
 quest = 944
 from_4u = 1027
+dropped = true
 
 [[quest]]
 quest = 10239
@@ -62,10 +63,12 @@ dropped = true
 [[quest]]
 quest = 10689
 from_4u = 10523
+dropped = true
 
 [[quest]]
 quest = 10684
 from_4u = 10508
+dropped = true
 
 [[quest]]
 quest = 10563
@@ -74,6 +77,7 @@ from_4u = 10716
 [[quest]]
 quest = 11136
 from_4u = 60201
+dropped = true
 
 [[quest]]
 quest = 11282
@@ -87,6 +91,7 @@ map = "sunken_hollow"
 [[quest]]
 quest = 344
 from_4u = 303
+dropped = true
 map = "sunken_hollow"
 
 [[quest]]
@@ -147,11 +152,13 @@ map = "heavens_mount"
 [[quest]]
 quest = 653
 from_4u = 509
+dropped = true
 map = "heavens_mount"
 
 [[quest]]
 quest = 654
 from_4u = 601
+dropped = true
 
 [[quest]]
 quest = 655
@@ -181,6 +188,7 @@ dropped = true
 [[quest]]
 quest = 731
 from_4u = 701
+dropped = true
 
 [[quest]]
 quest = 739
@@ -194,6 +202,7 @@ map = "sunken_hollow"
 [[quest]]
 quest = 746
 from_4u = 715
+dropped = true
 
 [[quest]]
 quest = 747
@@ -202,6 +211,7 @@ from_4u = 716
 [[quest]]
 quest = 748
 from_4u = 807
+dropped = true
 
 [[quest]]
 quest = 749
@@ -220,6 +230,7 @@ map = "heavens_mount"
 [[quest]]
 quest = 752
 from_4u = 824
+dropped = true
 
 [[quest]]
 quest = 753
@@ -259,6 +270,7 @@ from_4u = 903
 [[quest]]
 quest = 1067
 from_4u = 1005
+dropped = true
 
 [[quest]]
 quest = 1075
@@ -277,6 +289,7 @@ from_4u = 1011
 [[quest]]
 quest = 1083
 from_4u = 1013
+dropped = true
 
 [[quest]]
 quest = 1085
@@ -394,6 +407,7 @@ map = "sunken_hollow"
 [[quest]]
 quest = 10436
 from_4u = 10411
+dropped = true
 map = "sunken_hollow"
 
 [[quest]]
@@ -428,6 +442,7 @@ from_4u = 60136
 [[quest]]
 quest = 10443
 from_4u = 60138
+dropped = true
 
 [[quest]]
 quest = 10551
@@ -440,6 +455,7 @@ from_4u = 10419
 [[quest]]
 quest = 10557
 from_4u = 10517
+dropped = true
 
 [[quest]]
 quest = 10558
@@ -475,10 +491,12 @@ from_4u = 10719
 [[quest]]
 quest = 10566
 from_4u = 10720
+dropped = true
 
 [[quest]]
 quest = 10567
 from_4u = 10725
+dropped = true
 
 [[quest]]
 quest = 10569
@@ -500,6 +518,7 @@ from_4u = 60122
 [[quest]]
 quest = 10574
 from_4u = 60123
+dropped = true
 
 [[quest]]
 quest = 10576
@@ -508,11 +527,13 @@ from_4u = 60125
 [[quest]]
 quest = 10577
 from_4u = 60128
+dropped = true
 map = "tower_summit"
 
 [[quest]]
 quest = 10578
 from_4u = 60129
+dropped = true
 map = "tower_summit"
 
 [[quest]]
@@ -534,6 +555,7 @@ from_4u = 62102
 [[quest]]
 quest = 10584
 from_4u = 62104
+dropped = true
 
 [[quest]]
 quest = 10585
@@ -554,6 +576,7 @@ from_4u = 10510
 [[quest]]
 quest = 10686
 from_4u = 10518
+dropped = true
 
 [[quest]]
 quest = 10687
@@ -568,6 +591,7 @@ map = "heavens_mount"
 [[quest]]
 quest = 10690
 from_4u = 10524
+dropped = true
 
 [[quest]]
 quest = 10691
@@ -584,14 +608,17 @@ from_4u = 10527
 [[quest]]
 quest = 10694
 from_4u = 10531
+dropped = true
 
 [[quest]]
 quest = 10695
 from_4u = 10702
+dropped = true
 
 [[quest]]
 quest = 10696
 from_4u = 10703
+dropped = true
 
 [[quest]]
 quest = 10697
@@ -600,6 +627,7 @@ from_4u = 10704
 [[quest]]
 quest = 10698
 from_4u = 10705
+dropped = true
 
 [[quest]]
 quest = 10699
@@ -608,6 +636,7 @@ from_4u = 10706
 [[quest]]
 quest = 10786
 from_4u = 10507
+dropped = true
 
 [[quest]]
 quest = 10787
@@ -616,10 +645,12 @@ from_4u = 10509
 [[quest]]
 quest = 10788
 from_4u = 10605
+dropped = true
 
 [[quest]]
 quest = 10789
 from_4u = 10701
+dropped = true
 
 [[quest]]
 quest = 11131
@@ -653,10 +684,12 @@ from_4u = 60226
 [[quest]]
 quest = 11161
 from_4u = 60227
+dropped = true
 
 [[quest]]
 quest = 11163
 from_4u = 60229
+dropped = true
 
 [[quest]]
 quest = 11164
@@ -682,6 +715,7 @@ from_4u = 60251
 [[quest]]
 quest = 11176
 from_4u = 62205
+dropped = true
 
 [[quest]]
 quest = 11177
@@ -776,6 +810,7 @@ from_4u = 11002
 [[quest]]
 quest = 11275
 from_4u = 11003
+dropped = true
 map = "battlequarters"
 
 [[quest]]
@@ -800,6 +835,7 @@ map = "battlequarters"
 [[quest]]
 quest = 11280
 from_4u = 11008
+dropped = true
 
 [[quest]]
 quest = 11281
@@ -808,23 +844,28 @@ from_4u = 11009
 [[quest]]
 quest = 11283
 from_4u = 11015
+dropped = true
 
 [[quest]]
 quest = 11284
 from_4u = 11026
+dropped = true
 
 [[quest]]
 quest = 11285
 from_4u = 11029
+dropped = true
 map = "heavens_mount"
 
 [[quest]]
 quest = 11286
 from_4u = 11033
+dropped = true
 
 [[quest]]
 quest = 11287
 from_4u = 11034
+dropped = true
 
 [[quest]]
 quest = 11290
@@ -847,10 +888,12 @@ from_4u = 60211
 [[quest]]
 quest = 11294
 from_4u = 60212
+dropped = true
 
 [[quest]]
 quest = 11295
 from_4u = 60214
+dropped = true
 
 [[quest]]
 quest = 11369
