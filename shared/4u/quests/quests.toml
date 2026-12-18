@@ -1,0 +1,1241 @@
+# The 4U quest batch (the maintainer's approved placement, 2026-12-18; notes/placement.md has the rule and the
+# 22 quests of the batch that go to a ported monster's package): one [[quest]] per 4U quest, built by
+# tools/build_quests4u.py once its GU ID is in package.toml [[quest]] (and allocations.toml [[shared]] quests).
+#   quest    GU quest ID (pools.quests): the star's block where one was free, else the nearest of the same rank
+#   from_4u  the 4U quest
+#   star     GU board: village 1..10, hub 1..7, G1..G4 = 11..14
+#   rank     village only: the rank class (questData +0x13): 0 Low (★1..6), 3 High (★7..10)
+#   ref      per boss of the 4U quest (its distinct monsters, spawn order): the plain (one-monster) 4U quest of that
+#            monster, place and rank at the nearest star, its stat rows' reference (the frenzy package's 'ref' rule);
+#            the quest's own number = GU's own rows (the quest itself is that plain quest, or 4U has none)
+
+[[quest]]   # Village ★2 Low: Seltas
+quest = 237
+from_4u = 209
+star = 2
+rank = 0
+ref = [209]
+
+[[quest]]   # Village ★2 Low: Gendrome
+quest = 238
+from_4u = 309
+star = 2
+rank = 0
+ref = [309]
+
+[[quest]]   # Village ★2 Low: Seltas
+quest = 239
+from_4u = 623
+star = 2
+rank = 0
+ref = [623]
+
+[[quest]]   # Village ★3 Low: Tetsucabra
+quest = 344
+from_4u = 303
+star = 3
+rank = 0
+ref = [303]
+
+[[quest]]   # Village ★3 Low: Gypceros
+quest = 345
+from_4u = 306
+star = 3
+rank = 0
+ref = [306]
+
+[[quest]]   # Village ★3 Low: Lagombi
+quest = 346
+from_4u = 407
+star = 3
+rank = 0
+ref = [407]
+
+[[quest]]   # Village ★3 Low: Khezu
+quest = 347
+from_4u = 412
+star = 3
+rank = 0
+ref = [412]
+
+[[quest]]   # Village ★3 Low: Iodrome
+quest = 350
+from_4u = 502
+star = 3
+rank = 0
+ref = [502]
+
+[[quest]]   # Village ★4 Low: Najarala
+quest = 444
+from_4u = 411
+star = 4
+rank = 0
+ref = [411]
+
+[[quest]]   # Village ★4 Low: Rathian
+quest = 445
+from_4u = 414
+star = 4
+rank = 0
+ref = [414]
+
+[[quest]]   # Village ★4 Low: Rathian
+quest = 450
+from_4u = 417
+star = 4
+rank = 0
+ref = [414]
+
+[[quest]]   # Village ★5 Low: Gypceros
+quest = 524
+from_4u = 410
+star = 5
+rank = 0
+ref = [410]
+
+[[quest]]   # Village ★5 Low: Rathalos
+quest = 526
+from_4u = 511
+star = 5
+rank = 0
+ref = [511]
+
+[[quest]]   # Village ★5 Low: Rathalos
+quest = 527
+from_4u = 515
+star = 5
+rank = 0
+ref = [511]
+
+[[quest]]   # Village ★5 Low: Tetsucabra
+quest = 528
+from_4u = 612
+star = 5
+rank = 0
+ref = [612]
+
+[[quest]]   # Village ★5 Low: Yian Garuga
+quest = 529
+from_4u = 1550
+star = 5
+rank = 0
+ref = [1550]
+
+[[quest]]   # Village ★6 Low: Gore Magala
+quest = 650
+from_4u = 501
+star = 6
+rank = 0
+ref = [501]
+
+[[quest]]   # Village ★6 Low: Rathalos, Zinogre
+quest = 652
+from_4u = 508
+star = 6
+rank = 0
+ref = [511, 509]
+
+[[quest]]   # Village ★6 Low: Zinogre
+quest = 653
+from_4u = 509
+star = 6
+rank = 0
+ref = [509]
+
+[[quest]]   # Village ★6 Low: Shagaru Magala
+quest = 654
+from_4u = 601
+star = 6
+rank = 0
+ref = [601]
+
+[[quest]]   # Village ★6 Low: Rathian, Rathalos
+quest = 655
+from_4u = 604
+star = 6
+rank = 0
+ref = [414, 620]
+
+[[quest]]   # Village ★6 Low: Najarala
+quest = 656
+from_4u = 618
+star = 6
+rank = 0
+ref = [618]
+
+[[quest]]   # Village ★6 Low: Zinogre
+quest = 657
+from_4u = 624
+star = 6
+rank = 0
+ref = [622]
+
+[[quest]]   # Village ★6 Low: Gore Magala
+quest = 658
+from_4u = 626
+star = 6
+rank = 0
+ref = [626]
+
+[[quest]]   # Village ★6 Low: Kirin
+quest = 659
+from_4u = 1650
+star = 6
+rank = 0
+ref = [1650]
+
+[[quest]]   # Village ★6 Low: Brachydios
+quest = 660
+from_4u = 2602
+star = 6
+rank = 0
+ref = [603]
+
+[[quest]]   # Village ★7 High: Daimyo Hermitaur
+quest = 731
+from_4u = 701
+star = 7
+rank = 3
+ref = [701]
+
+[[quest]]   # Village ★7 High: Gypceros, Congalala
+quest = 739
+from_4u = 709
+star = 7
+rank = 3
+ref = [1023, 709]
+
+[[quest]]   # Village ★7 High: Kecha Wacha
+quest = 741
+from_4u = 710
+star = 7
+rank = 3
+ref = [710]
+
+[[quest]]   # Village ★7 High: Tetsucabra
+quest = 742
+from_4u = 711
+star = 7
+rank = 3
+ref = [711]
+
+[[quest]]   # Village ★7 High: Velocidrome
+quest = 743
+from_4u = 714
+star = 7
+rank = 3
+ref = [714]
+
+[[quest]]   # Village ★7 High: Cephadrome
+quest = 746
+from_4u = 715
+star = 7
+rank = 3
+ref = [715]
+
+[[quest]]   # Village ★7 High: Nerscylla
+quest = 747
+from_4u = 716
+star = 7
+rank = 3
+ref = [716]
+
+[[quest]]   # Village ★7 High: Zamtrios
+quest = 748
+from_4u = 807
+star = 7
+rank = 3
+ref = [807]
+
+[[quest]]   # Village ★7 High: Seltas Queen, Seltas
+quest = 749
+from_4u = 819
+star = 7
+rank = 3
+ref = [819, 819]
+
+[[quest]]   # Village ★7 High: Tigrex
+quest = 750
+from_4u = 820
+star = 7
+rank = 3
+ref = [820]
+
+[[quest]]   # Village ★7 High: Zinogre
+quest = 751
+from_4u = 823
+star = 7
+rank = 3
+ref = [823]
+
+[[quest]]   # Village ★7 High: Rathalos
+quest = 752
+from_4u = 824
+star = 7
+rank = 3
+ref = [824]
+
+[[quest]]   # Village ★7 High: Seregios
+quest = 753
+from_4u = 901
+star = 7
+rank = 3
+ref = [901]
+
+[[quest]]   # Village ★8 High: Khezu
+quest = 846
+from_4u = 802
+star = 8
+rank = 3
+ref = [802]
+
+[[quest]]   # Village ★8 High: Iodrome, Seltas
+quest = 847
+from_4u = 808
+star = 8
+rank = 3
+ref = [1017, 808]
+
+[[quest]]   # Village ★8 High: Rathian
+quest = 848
+from_4u = 811
+star = 8
+rank = 3
+ref = [811]
+
+[[quest]]   # Village ★8 High: Najarala
+quest = 849
+from_4u = 814
+star = 8
+rank = 3
+ref = [814]
+
+[[quest]]   # Village ★8 High: Rathian
+quest = 850
+from_4u = 821
+star = 8
+rank = 3
+ref = [811]
+
+[[quest]]   # Village ★9 High: Gravios
+quest = 912
+from_4u = 822
+star = 9
+rank = 3
+ref = [822]
+
+[[quest]]   # Village ★9 High: Yian Garuga
+quest = 942
+from_4u = 906
+star = 9
+rank = 3
+ref = [906]
+
+[[quest]]   # Village ★9 High: Gore Magala
+quest = 943
+from_4u = 1022
+star = 9
+rank = 3
+ref = [1022]
+
+[[quest]]   # Village ★9 High: Zamtrios
+quest = 944
+from_4u = 1027
+star = 9
+rank = 3
+ref = [1027]
+
+[[quest]]   # Village ★10 High: Zinogre, Gravios
+quest = 1066
+from_4u = 903
+star = 10
+rank = 3
+ref = [823, 822]
+
+[[quest]]   # Village ★10 High: Brachydios
+quest = 1067
+from_4u = 1005
+star = 10
+rank = 3
+ref = [1005]
+
+[[quest]]   # Village ★10 High: Gold Rathian
+quest = 1075
+from_4u = 1006
+star = 10
+rank = 3
+ref = [1006]
+
+[[quest]]   # Village ★10 High: Silver Rathalos
+quest = 1081
+from_4u = 1007
+star = 10
+rank = 3
+ref = [1007]
+
+[[quest]]   # Village ★10 High: Seregios
+quest = 1082
+from_4u = 1011
+star = 10
+rank = 3
+ref = [1011]
+
+[[quest]]   # Village ★10 High: Khezu
+quest = 1083
+from_4u = 1013
+star = 10
+rank = 3
+ref = [1013]
+
+[[quest]]   # Village ★10 High: Chameleos
+quest = 1084
+from_4u = 1015
+star = 10
+rank = 3
+ref = [1015]
+
+[[quest]]   # Village ★10 High: Chameleos
+quest = 1085
+from_4u = 1016
+star = 10
+rank = 3
+ref = [1015]
+
+[[quest]]   # Village ★10 High: Iodrome
+quest = 1086
+from_4u = 1017
+star = 10
+rank = 3
+ref = [1017]
+
+[[quest]]   # Village ★10 High: Furious Rajang
+quest = 1087
+from_4u = 1019
+star = 10
+rank = 3
+ref = [1019]
+
+[[quest]]   # Village ★10 High: Gypceros
+quest = 1088
+from_4u = 1023
+star = 10
+rank = 3
+ref = [1023]
+
+[[quest]]   # Village ★10 High: Diablos
+quest = 1089
+from_4u = 1024
+star = 10
+rank = 3
+ref = [1024]
+
+[[quest]]   # Village ★10 High: Diablos
+quest = 1090
+from_4u = 1025
+star = 10
+rank = 3
+ref = [1024]
+
+[[quest]]   # Hub ★1: Tetsucabra
+quest = 10129
+from_4u = 10113
+star = 1
+ref = [10113]
+
+[[quest]]   # Hub ★1: Gypceros
+quest = 10130
+from_4u = 10114
+star = 1
+ref = [10114]
+
+[[quest]]   # Hub ★1: Gypceros
+quest = 10131
+from_4u = 10116
+star = 1
+ref = [10114]
+
+[[quest]]   # Hub ★1: Lagombi
+quest = 10132
+from_4u = 10210
+star = 1
+ref = [10210]
+
+[[quest]]   # Hub ★2: Rathian
+quest = 10233
+from_4u = 10212
+star = 2
+ref = [10212]
+
+[[quest]]   # Hub ★2: Najarala
+quest = 10234
+from_4u = 10213
+star = 2
+ref = [10213]
+
+[[quest]]   # Hub ★2: Khezu
+quest = 10236
+from_4u = 10215
+star = 2
+ref = [10215]
+
+[[quest]]   # Hub ★2: Khezu
+quest = 10237
+from_4u = 10217
+star = 2
+ref = [10215]
+
+[[quest]]   # Hub ★2: Najarala, Rathian
+quest = 10238
+from_4u = 10219
+star = 2
+ref = [10213, 10212]
+
+[[quest]]   # Hub ★2: Yian Kut-Ku
+quest = 10239
+from_4u = 60003
+star = 2
+ref = [60003]
+
+[[quest]]   # Hub ★3: Gore Magala
+quest = 10336
+from_4u = 10301
+star = 3
+ref = [10301]
+
+[[quest]]   # Hub ★3: Iodrome
+quest = 10337
+from_4u = 10302
+star = 3
+ref = [10302]
+
+[[quest]]   # Hub ★3: Iodrome
+quest = 10338
+from_4u = 10306
+star = 3
+ref = [10302]
+
+[[quest]]   # Hub ★3: Tigrex
+quest = 10339
+from_4u = 10308
+star = 3
+ref = [10308]
+
+[[quest]]   # Hub ★3: Rathalos
+quest = 10340
+from_4u = 10309
+star = 3
+ref = [10309]
+
+[[quest]]   # Hub ★3: Zinogre
+quest = 10341
+from_4u = 10310
+star = 3
+ref = [10310]
+
+[[quest]]   # Hub ★3: Brachydios
+quest = 10346
+from_4u = 10313
+star = 3
+ref = [10313]
+
+[[quest]]   # Hub ★3: Rathalos
+quest = 10347
+from_4u = 10316
+star = 3
+ref = [10309]
+
+[[quest]]   # Hub ★3: Rathian, Rathalos
+quest = 10348
+from_4u = 10317
+star = 3
+ref = [10212, 10309]
+
+[[quest]]   # Hub ★3: Tigrex, Zinogre
+quest = 10349
+from_4u = 10318
+star = 3
+ref = [10308, 10310]
+
+[[quest]]   # Hub ★4: Gendrome, Tetsucabra
+quest = 10435
+from_4u = 10410
+star = 4
+ref = [10410, 10411]
+
+[[quest]]   # Hub ★4: Tetsucabra
+quest = 10436
+from_4u = 10411
+star = 4
+ref = [10411]
+
+[[quest]]   # Hub ★4: Kecha Wacha
+quest = 10437
+from_4u = 10412
+star = 4
+ref = [10407]
+
+[[quest]]   # Hub ★4: Seltas
+quest = 10438
+from_4u = 10414
+star = 4
+ref = [10414]
+
+[[quest]]   # Hub ★4: Tetsucabra
+quest = 10439
+from_4u = 10420
+star = 4
+ref = [10411]
+
+[[quest]]   # Hub ★4: Gypceros
+quest = 10440
+from_4u = 10421
+star = 4
+ref = [10421]
+
+[[quest]]   # Hub ★4: Tetsucabra
+quest = 10441
+from_4u = 60120
+star = 4
+ref = [10411]
+
+[[quest]]   # Hub ★4: Daimyo Hermitaur, Cephadrome
+quest = 10442
+from_4u = 60136
+star = 4
+ref = [60136, 60136]
+
+[[quest]]   # Hub ★4: Yian Kut-Ku
+quest = 10443
+from_4u = 60138
+star = 4
+ref = [60138]
+
+[[quest]]   # Hub ★5: Nerscylla
+quest = 10551
+from_4u = 10413
+star = 5
+ref = [10413]
+
+[[quest]]   # Hub ★5: Seltas, Congalala, Gypceros
+quest = 10556
+from_4u = 10419
+star = 5
+ref = [10414, 10422, 10421]
+
+[[quest]]   # Hub ★5: Rathian
+quest = 10557
+from_4u = 10517
+star = 5
+ref = [10517]
+
+[[quest]]   # Hub ★6: Iodrome
+quest = 10675
+from_4u = 10506
+star = 6
+ref = [10506]
+
+[[quest]]   # Hub ★6: Zamtrios
+quest = 10684
+from_4u = 10508
+star = 6
+ref = [10508]
+
+[[quest]]   # Hub ★6: Najarala, Rathian
+quest = 10685
+from_4u = 10510
+star = 6
+ref = [10518, 10517]
+
+[[quest]]   # Hub ★6: Najarala
+quest = 10686
+from_4u = 10518
+star = 6
+ref = [10518]
+
+[[quest]]   # Hub ★6: Zinogre
+quest = 10687
+from_4u = 10520
+star = 6
+ref = [10520]
+
+[[quest]]   # Hub ★6: Seltas Queen, Seltas
+quest = 10688
+from_4u = 10521
+star = 6
+ref = [10521, 10414]
+
+[[quest]]   # Hub ★6: Rathian, Rathalos
+quest = 10689
+from_4u = 10523
+star = 6
+ref = [10517, 10529]
+
+[[quest]]   # Hub ★6: Gravios
+quest = 10690
+from_4u = 10524
+star = 6
+ref = [10524]
+
+[[quest]]   # Hub ★6: Gravios, Tigrex
+quest = 10691
+from_4u = 10525
+star = 6
+ref = [10524, 10522]
+
+[[quest]]   # Hub ★6: Rathian, Rathalos, Tigrex
+quest = 10692
+from_4u = 10526
+star = 6
+ref = [10517, 10529, 10522]
+
+[[quest]]   # Hub ★6: Najarala, Gravios, Gore Magala
+quest = 10693
+from_4u = 10527
+star = 6
+ref = [10518, 10524, 10519]
+
+[[quest]]   # Hub ★6: Tigrex
+quest = 10694
+from_4u = 10531
+star = 6
+ref = [10522]
+
+[[quest]]   # Hub ★6: Zamtrios
+quest = 10569
+from_4u = 60102
+star = 6
+ref = [10508]
+
+[[quest]]   # Hub ★6: Gravios
+quest = 10570
+from_4u = 60104
+star = 6
+ref = [10524]
+
+[[quest]]   # Hub ★6: Tetsucabra, Najarala
+quest = 10582
+from_4u = 60134
+star = 6
+ref = [10411, 10518]
+
+[[quest]]   # Hub ★6: Zinogre
+quest = 10583
+from_4u = 62102
+star = 6
+ref = [62102]
+
+[[quest]]   # Hub ★6: Yian Garuga
+quest = 10584
+from_4u = 62104
+star = 6
+ref = [62104]
+
+[[quest]]   # Hub ★7: Lagombi
+quest = 10786
+from_4u = 10507
+star = 7
+ref = [10507]
+
+[[quest]]   # Hub ★7: Zamtrios, Lagombi
+quest = 10787
+from_4u = 10509
+star = 7
+ref = [10508, 10507]
+
+[[quest]]   # Hub ★7: Brachydios
+quest = 10788
+from_4u = 10605
+star = 7
+ref = [10605]
+
+[[quest]]   # Hub ★7: Shagaru Magala
+quest = 10789
+from_4u = 10701
+star = 7
+ref = [10701]
+
+[[quest]]   # Hub ★7: Deviljho
+quest = 10695
+from_4u = 10702
+star = 7
+ref = [10702]
+
+[[quest]]   # Hub ★7: Akantor
+quest = 10696
+from_4u = 10703
+star = 7
+ref = [10703]
+
+[[quest]]   # Hub ★7: Teostra
+quest = 10697
+from_4u = 10704
+star = 7
+ref = [10704]
+
+[[quest]]   # Hub ★7: Kushala Daora
+quest = 10698
+from_4u = 10705
+star = 7
+ref = [10705]
+
+[[quest]]   # Hub ★7: Rajang
+quest = 10699
+from_4u = 10706
+star = 7
+ref = [10706]
+
+[[quest]]   # Hub ★7: Deviljho, Rajang
+quest = 10558
+from_4u = 10708
+star = 7
+ref = [10702, 10706]
+
+[[quest]]   # Hub ★7: Silver Rathalos
+quest = 10559
+from_4u = 10710
+star = 7
+ref = [10710]
+
+[[quest]]   # Hub ★7: Gold Rathian
+quest = 10560
+from_4u = 10711
+star = 7
+ref = [10711]
+
+[[quest]]   # Hub ★7: Silver Rathalos, Gold Rathian
+quest = 10561
+from_4u = 10712
+star = 7
+ref = [10710, 10711]
+
+[[quest]]   # Hub ★7: Furious Rajang
+quest = 10562
+from_4u = 10713
+star = 7
+ref = [10713]
+
+[[quest]]   # Hub ★7: Kushala Daora
+quest = 10563
+from_4u = 10716
+star = 7
+ref = [10705]
+
+[[quest]]   # Hub ★7: Furious Rajang
+quest = 10564
+from_4u = 10718
+star = 7
+ref = [10713]
+
+[[quest]]   # Hub ★7: Deviljho
+quest = 10565
+from_4u = 10719
+star = 7
+ref = [10702]
+
+[[quest]]   # Hub ★7: Akantor
+quest = 10566
+from_4u = 10720
+star = 7
+ref = [10703]
+
+[[quest]]   # Hub ★7: Ukanlos
+quest = 10567
+from_4u = 10725
+star = 7
+ref = [10725]
+
+[[quest]]   # Hub ★7: Kushala Daora
+quest = 10571
+from_4u = 60109
+star = 7
+ref = [10705]
+
+[[quest]]   # Hub ★7: Zinogre, Kirin, Rajang
+quest = 10573
+from_4u = 60122
+star = 7
+ref = [62102, 60122, 10706]
+
+[[quest]]   # Hub ★7: Akantor
+quest = 10574
+from_4u = 60123
+star = 7
+ref = [10703]
+
+[[quest]]   # Hub ★7: Savage Deviljho
+quest = 10576
+from_4u = 60125
+star = 7
+ref = [60125]
+
+[[quest]]   # Hub ★7: Gold Rathian
+quest = 10577
+from_4u = 60128
+star = 7
+ref = [10711]
+
+[[quest]]   # Hub ★7: Silver Rathalos
+quest = 10578
+from_4u = 60129
+star = 7
+ref = [10710]
+
+[[quest]]   # Hub ★7: Furious Rajang
+quest = 10580
+from_4u = 60132
+star = 7
+ref = [10713]
+
+[[quest]]   # Hub ★7: Gore Magala, Shagaru Magala
+quest = 10581
+from_4u = 60133
+star = 7
+ref = [10519, 10701]
+
+[[quest]]   # Hub ★7: Akantor
+quest = 10585
+from_4u = 62105
+star = 7
+ref = [10703]
+
+[[quest]]   # Hub ★7: Ukanlos
+quest = 10586
+from_4u = 62106
+star = 7
+ref = [10725]
+
+[[quest]]   # Hub G1: Daimyo Hermitaur
+quest = 11131
+from_4u = 10801
+star = 11
+ref = [10801]
+
+[[quest]]   # Hub G1: Tetsucabra
+quest = 11132
+from_4u = 10813
+star = 11
+ref = [10813]
+
+[[quest]]   # Hub G1: Kecha Wacha
+quest = 11133
+from_4u = 10814
+star = 11
+ref = [10814]
+
+[[quest]]   # Hub G1: Lagombi
+quest = 11134
+from_4u = 10826
+star = 11
+ref = [10826]
+
+[[quest]]   # Hub G1: Najarala
+quest = 11135
+from_4u = 10831
+star = 11
+ref = [10831]
+
+[[quest]]   # Hub G1: Seltas
+quest = 11136
+from_4u = 60201
+star = 11
+ref = [60201]
+
+[[quest]]   # Hub G1: Yian Kut-Ku
+quest = 11157
+from_4u = 60221
+star = 11
+ref = [60221]
+
+[[quest]]   # Hub G1: Velocidrome, Deviljho
+quest = 11160
+from_4u = 60226
+star = 11
+ref = [60226, 62203]
+
+[[quest]]   # Hub G1: Cephadrome
+quest = 11166
+from_4u = 60237
+star = 11
+ref = [10802]
+
+[[quest]]   # Hub G1: Lagombi
+quest = 11173
+from_4u = 60251
+star = 11
+ref = [10826]
+
+[[quest]]   # Hub G1: Daimyo Hermitaur
+quest = 11177
+from_4u = 62207
+star = 11
+ref = [10801]
+
+[[quest]]   # Hub G2: Congalala
+quest = 11251
+from_4u = 10819
+star = 12
+ref = [10819]
+
+[[quest]]   # Hub G2: Nerscylla
+quest = 11252
+from_4u = 10825
+star = 12
+ref = [10825]
+
+[[quest]]   # Hub G2: Rathian
+quest = 11253
+from_4u = 10834
+star = 12
+ref = [10834]
+
+[[quest]]   # Hub G2: Khezu
+quest = 11263
+from_4u = 10835
+star = 12
+ref = [10835]
+
+[[quest]]   # Hub G2: Gravios
+quest = 11265
+from_4u = 10904
+star = 12
+ref = [10904]
+
+[[quest]]   # Hub G2: Rathian
+quest = 11176
+from_4u = 62205
+star = 12
+ref = [10834]
+
+[[quest]]   # Hub G3: Zinogre
+quest = 11264
+from_4u = 10903
+star = 13
+ref = [10903]
+
+[[quest]]   # Hub G3: Rathalos
+quest = 11266
+from_4u = 10910
+star = 13
+ref = [10910]
+
+[[quest]]   # Hub G3: Tigrex
+quest = 11270
+from_4u = 10918
+star = 13
+ref = [10918]
+
+[[quest]]   # Hub G3: Tigrex
+quest = 11163
+from_4u = 60229
+star = 13
+ref = [10918]
+
+[[quest]]   # Hub G3: Gore Magala
+quest = 11165
+from_4u = 60235
+star = 13
+ref = [60235]
+
+[[quest]]   # Hub G4: Seregios
+quest = 11369
+from_4u = 10901
+star = 14
+ref = [10901]
+
+[[quest]]   # Hub G4: Seltas Queen, Seltas
+quest = 11267
+from_4u = 10911
+star = 14
+ref = [10911, 60201]
+
+[[quest]]   # Hub G4: Seregios
+quest = 11268
+from_4u = 10912
+star = 14
+ref = [10901]
+
+[[quest]]   # Hub G4: Seregios, Rathalos
+quest = 11269
+from_4u = 10913
+star = 14
+ref = [10901, 10910]
+
+[[quest]]   # Hub G4: Diablos
+quest = 11271
+from_4u = 10920
+star = 14
+ref = [10920]
+
+[[quest]]   # Hub G4: Brachydios
+quest = 11272
+from_4u = 10929
+star = 14
+ref = [10929]
+
+[[quest]]   # Hub G4: Gore Magala
+quest = 11273
+from_4u = 11001
+star = 14
+ref = [11001]
+
+[[quest]]   # Hub G4: Chameleos
+quest = 11274
+from_4u = 11002
+star = 14
+ref = [11002]
+
+[[quest]]   # Hub G4: Chameleos
+quest = 11275
+from_4u = 11003
+star = 14
+ref = [11002]
+
+[[quest]]   # Hub G4: Teostra
+quest = 11276
+from_4u = 11004
+star = 14
+ref = [11004]
+
+[[quest]]   # Hub G4: Teostra
+quest = 11277
+from_4u = 11005
+star = 14
+ref = [11004]
+
+[[quest]]   # Hub G4: Kushala Daora
+quest = 11278
+from_4u = 11006
+star = 14
+ref = [11006]
+
+[[quest]]   # Hub G4: Kushala Daora
+quest = 11279
+from_4u = 11007
+star = 14
+ref = [11006]
+
+[[quest]]   # Hub G4: Ukanlos
+quest = 11280
+from_4u = 11008
+star = 14
+ref = [11008]
+
+[[quest]]   # Hub G4: Furious Rajang
+quest = 11281
+from_4u = 11009
+star = 14
+ref = [11009]
+
+[[quest]]   # Hub G4: Chameleos
+quest = 11282
+from_4u = 11013
+star = 14
+ref = [11002]
+
+[[quest]]   # Hub G4: Shagaru Magala
+quest = 11283
+from_4u = 11015
+star = 14
+ref = [11015]
+
+[[quest]]   # Hub G4: Akantor
+quest = 11284
+from_4u = 11026
+star = 14
+ref = [11026]
+
+[[quest]]   # Hub G4: Gore Magala
+quest = 11285
+from_4u = 11029
+star = 14
+ref = [11001]
+
+[[quest]]   # Hub G4: Raging Brachydios
+quest = 11286
+from_4u = 11033
+star = 14
+ref = [11033]
+
+[[quest]]   # Hub G4: Ukanlos
+quest = 11287
+from_4u = 11034
+star = 14
+ref = [11008]
+
+[[quest]]   # Hub G4: Rajang
+quest = 11290
+from_4u = 60204
+star = 14
+ref = [60204]
+
+[[quest]]   # Hub G4: Silver Rathalos
+quest = 11291
+from_4u = 60207
+star = 14
+ref = [60207]
+
+[[quest]]   # Hub G4: Savage Deviljho
+quest = 11292
+from_4u = 60210
+star = 14
+ref = [60210]
+
+[[quest]]   # Hub G4: Fatalis
+quest = 11293
+from_4u = 60211
+star = 14
+ref = [60211]
+
+[[quest]]   # Hub G4: Akantor
+quest = 11294
+from_4u = 60212
+star = 14
+ref = [11026]
+
+[[quest]]   # Hub G4: Raging Brachydios
+quest = 11295
+from_4u = 60214
+star = 14
+ref = [11033]
+
+[[quest]]   # Hub G4: Diablos
+quest = 11161
+from_4u = 60227
+star = 14
+ref = [10920]
+
+[[quest]]   # Hub G4: Zinogre, Seregios
+quest = 11164
+from_4u = 60230
+star = 14
+ref = [10903, 10901]
+
+[[quest]]   # Hub G4: Rathalos, Rathian
+quest = 11169
+from_4u = 60240
+star = 14
+ref = [10910, 10834]
+
+[[quest]]   # Hub G4: Brachydios
+quest = 11178
+from_4u = 62208
+star = 14
+ref = [10929]
+
+[[quest]]   # Hub G4: Gold Rathian
+quest = 11179
+from_4u = 62209
+star = 14
+ref = [62209]
+
+[[quest]]   # Hub G4: Chameleos
+quest = 11180
+from_4u = 62211
+star = 14
+ref = [11002]
+
+[[quest]]   # Hub G4: Fatalis
+quest = 11181
+from_4u = 62212
+star = 14
+ref = [60211]

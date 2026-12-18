@@ -1,0 +1,73 @@
+# 4U quests package: the 4U quest batch (2026-12-18), MH4U's quests of the monsters GU already has, which the mod had
+# not ported: 195 quests (quests.toml, the maintainer's approved placement; notes/placement.md), built by
+# tools/build_quests4u.py through the frenzy package's quest builder. Its quests are appended to GU's quest list after
+# every monster's (allocations.toml [[shared]] quests, the [[quest]] tables below, same order); GU's own quests stay
+# untouched. The pilot first (11 quests, 2026-12-18): every rank of the village and the hub, no map alias, no frenzy.
+name = "quests"
+kind = "utility"           # a shared package (shared/<game>/<name>): the installer's Utility kind
+title = "MH4U Quests"
+game = "4u"                # the game it is ported from: "4u" or "3u"
+version = "0.1.0"          # bump on every published change of its quests
+requires_core = "6.0.1"    # the full batch needs the core of a920a18 (511 board rows): bump with the next core
+
+[titles]                   # per installer language
+en = "MH4U Quests"
+fr = "Quêtes MH4U"
+de = "MH4U-Quests"
+it = "Missioni MH4U"
+es = "Misiones MH4U"
+zh_TW = "MH4U任務"
+zh_CN = "MH4U任务"
+
+[subtitles]                # the second line per installer language
+en = "MH4U's own quests of the monsters GU already has"
+fr = "Les quêtes de MH4U des monstres que GU a déjà"
+de = "Die Quests aus MH4U mit den Monstern, die GU schon hat"
+it = "Le missioni di MH4U dei mostri che GU ha già"
+es = "Las misiones de MH4U de los monstruos que GU ya tiene"
+zh_TW = "GU已有怪物的MH4U原版任務"
+zh_CN = "GU已有怪物的MH4U原版任务"
+
+[[quest]]
+quest = 350
+from_4u = 502
+
+[[quest]]
+quest = 524
+from_4u = 410
+
+[[quest]]
+quest = 741
+from_4u = 710
+
+[[quest]]
+quest = 944
+from_4u = 1027
+
+[[quest]]
+quest = 10239
+from_4u = 60003
+
+[[quest]]
+quest = 10339
+from_4u = 10308
+
+[[quest]]
+quest = 10689
+from_4u = 10523
+
+[[quest]]
+quest = 10684
+from_4u = 10508
+
+[[quest]]
+quest = 10563
+from_4u = 10716
+
+[[quest]]
+quest = 11136
+from_4u = 60201
+
+[[quest]]
+quest = 11282
+from_4u = 11013
