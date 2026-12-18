@@ -32,6 +32,34 @@ from romfs import RomFS             # noqa: E402 (bf puts paths.GU_PY on the pat
 NAME = 'quests'
 K0 = 300
 
+# The Battlequarters alias (stage 26), the Apex package's rules (monsters/4u/apex/tools/build_apex_quest.py AREA_4U,
+# apex_targets, _Quest4u): 4U m19's area 3 is the alias' area 2; the camp start; Gogmazios' questPlus under the quest's
+# own name, since a template's plain one has fortress HP 0, which fails a stage-26 quest at once (Apex playtest 2: 11392)
+AREA_4U = {19: {3: 2}}
+_spawns = bf.spawns_4u
+bf.spawns_4u = lambda q: [s[:2] + (AREA_4U.get(q[0xC4], {}).get(s[2], s[2]),) + s[3:] for s in _spawns(q)]
+
+
+class _Quest4u:
+    def __getattr__(self, name):
+        return getattr(quest4u, name)
+
+    def assemble(self, res, link, gmds, qd, sid):
+        if qd[0x14] == 26:
+            qd = bytearray(qd)
+            qd[0x15] = 0
+            name = '%04d' % (int(sid) % 10000)
+            plus = [(p, d) for p, t, d in res if t == quest4u.T_PLUS]
+            assert len(plus) == 1 and link[-20:] == quest4u.ref(quest4u.T_PLUS, plus[0][0].split('_')[-1]), sid
+            res = [(p, t, d) for p, t, d in res if t != quest4u.T_PLUS]
+            res.append(('quest\\plus\\questPlus_' + name, quest4u.T_PLUS, quest4u.battlequarters_plus(plus[0][1])))
+            link = link[:-20] + quest4u.ref(quest4u.T_PLUS, name)
+            qd = bytes(qd)
+        return quest4u.assemble(res, link, gmds, qd, sid)
+
+
+bf.quest4u = _Quest4u()
+
 
 def placements():
     """{4U quest: its quests.toml table}"""
