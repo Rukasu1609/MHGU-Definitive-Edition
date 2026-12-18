@@ -189,11 +189,16 @@ enum { SP0 = 8 };
 #define GU_FIND_LOOP 0x15
 int bgm_play_c(uint32_t *regs)
 {
-    static uint32_t s_frz_n, s_key;
+    static uint32_t s_frz_n, s_map_n, s_key;
     uint32_t find = regs[R2] == KIND_FIND && regs[SP0] == GU_FIND_LOOP ? frenzy_find_loop(regs[SP0 + 1] & 0xffff) : 0;
     if (find) regs[SP0] = find;
     const char *port = frenzy_monster() ? "frenzy" : 0;
-    uint32_t *n = &s_frz_n, key = regs[R1] | regs[R2] << 4 | regs[R3] << 8 | regs[SP0] << 12;
+    uint32_t *n = &s_frz_n;
+    if (!port && port_running_alias()) {        /* ported maps too: no notice sting heard on Everwood (report, 2026-12-18) */
+        port = "map";
+        n = &s_map_n;
+    }
+    uint32_t key = regs[R1] | regs[R2] << 4 | regs[R3] << 8 | regs[SP0] << 12;
     for (uint32_t i = 0; i < s_count; i++)
         if (s_bgm[i].n_play < 60 && s_bgm[i].b->quest()) {
             port = s_bgm[i].b->port;
