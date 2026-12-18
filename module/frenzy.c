@@ -736,6 +736,10 @@ static const struct start_row s_start[] = {
      * Congalala motion banks; no em test on the frenzy start paths (S, the site map's shared-code list: 0x930c00 /
      * 0x949a30 take 17 and 18 in one arm) */
     START_ROW(0x115, em017),
+    /* Purple Gypceros: em010.arc ships em009_cmd (C), so 4U runs him on Gypceros' group 16, with Gypceros' 10/217
+     * script (no em test, C: tools/frenzy4u.py); an em test on the start paths not traced (G: none in the other
+     * ports'); frenzied in the 4U quests' m10825 */
+    START_ROW(0x109, em009),
     /* Ash Kecha Wacha / Plum Daimyo Hermitaur: 4U runs them on Kecha Wacha's / Daimyo's class (uEm020 / uEm107) with the
      * parent's AI table (em090.arc ships em020_cmd, em108.arc em107_cmd: C) and GU's parent motion banks (Ash's bank 0
      * adds slot 40 only); their 10/x dispatchers give the parent's script for every em (tools/disp4u.py 0x744984 /
@@ -953,6 +957,8 @@ static const struct aura_row s_aura[] = {
     { 0x107, 4, { 40, 20, 30, 40 } },   /* Monoblos em101 (1015 and 1018 on 3) */
     { 0x207, 3, { 40, 20, 30, 40 } },   /* Black Diablos: em099_0 in em100.arc */
     { 0x108, 3, { 40, 20, 30, 40 } },   /* Blue Yian Kut-Ku: em007_0 in em008.arc (1015 on joint 4) */
+    { 0x109, 3, { 40, 20, 30, 0 } },    /* Purple Gypceros: em009_0 in em010.arc, whose 1018 EFL em009_007 em010.arc
+                                           lacks (C): no 1018 (S, monsters/4u/purple_gypceros arc builder) */
     { 0x101, 3, { 40, 20, 30, 40 } },   /* Pink Rathian: em001_0 in em003.arc (her arc's PEL u, add_aura) */
     { 0x102, 3, { 40, 20, 30, 40 } },   /* Azure Rathalos: em001_0 in em004.arc */
     { 0x120, 3, { 40, 20, 30, 40 } },   /* Brute Tigrex: em011_0 in em012.arc (his arc's PEL u, add_aura: joint 3) */
@@ -2178,6 +2184,7 @@ static const struct look_row s_look[] = {
     { 0x07, 0, 5 },                             /* Diablos */
     { 0x107, 0, 2 },                            /* Monoblos: the amber eye */
     { 0x207, 0, 5 }, { 0x108, 0, 4 },           /* Black Diablos, Blue Yian Kut-Ku (4U em100 / em008 = em099 / em007) */
+    { 0x109, 0, 7 },                            /* Purple Gypceros (4U em010's rows = em009's, C: his arc builder) */
     { 0x101, 0, 9 }, { 0x102, 0, 9 },           /* Pink Rathian, Azure Rathalos: Rathian's / Rathalos' model, eye 9 */
     { 0x11, 0, 1 },                             /* Cephadrome */
 };

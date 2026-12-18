@@ -476,10 +476,10 @@ def aura(gid, e4, p4, ents, ids=AURA_IDS + START_IDS + OVERCOME_IDS, need=AURA_I
     return res + [(p, t, d) for p, (t, d) in new.items()], pel, out, notes
 
 
-def add_aura(gid, e4, p4, ents, intensity=True):
+def add_aura(gid, e4, p4, ents, intensity=True, ids=AURA_IDS + START_IDS + OVERCOME_IDS):
     """a port's arc entries with the aura in: its PEL u replaced, the aura's files it does not ship yet put before it
-    (its own conversions of the same paths kept: their soil / chunk colours), notes; intensity: aura()'s"""
-    res, pel, pel_u, notes = aura(gid, e4, p4, ents, intensity=intensity)
+    (its own conversions of the same paths kept: their soil / chunk colours), notes; intensity, ids: aura()'s"""
+    res, pel, pel_u, notes = aura(gid, e4, p4, ents, intensity=intensity, ids=ids)
     have = {(p, t) for p, t, _ in ents}
     add = [e for e in res if (e[0], e[1]) not in have]
     out = []
@@ -602,7 +602,8 @@ def virus_patches(rom, ents):
     return add, notes
 
 
-def build(gid, lv2=False):
+def build(gid, lv2=False, ids=AURA_IDS + START_IDS + OVERCOME_IDS):
+    """ids: the MEF records of its aura (aura()'s; a port's 4U arc may lack one's EFL: Purple Gypceros' 1018)"""
     if gid not in SPECIES and gid not in AREA_ONLY:
         raise SystemExit('%s: not one of the 29 GU-native species 4U can frenzy (SPECIES) nor AREA_ONLY' % gid)
     e4 = SPECIES.get(gid) or AREA_ONLY[gid]
@@ -725,7 +726,8 @@ def build(gid, lv2=False):
             modlib.parse(mod_out)['meshes'] - mg['meshes'], groups, len(states)))
     mrl_out = gu_mrl(rgb, rg, [p for p, _ in new_tex], new_mats, anims)
     area = heavens_mount(rom, gid, e4, ents, ents4, notes) if gid in HEAVENS_MOUNT else {}
-    aura_res, pel, pel_out, aura_notes = aura(gid, e4, p4, ents, code=WYSTONE_RECS + (APEX_BOUNCE_RECS if lv2 else []))
+    aura_res, pel, pel_out, aura_notes = aura(gid, e4, p4, ents, ids=ids,
+                                              code=WYSTONE_RECS + (APEX_BOUNCE_RECS if lv2 else []))
     notes += aura_notes
     assert not {(p, t) for p, t, _ in ents} & {(p, t) for p, t, _ in aura_res}, '%s: GU has an aura resource path already' % gid
     out = []

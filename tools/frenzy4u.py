@@ -98,6 +98,9 @@ SPECIES = {
     # 10/x dispatcher 0x902010 (slot 44 0x903010's case 10): 10/217 takes no em test, the parent's script (C,
     # 2026-12-10: disp4u.py 0x744984 / 0x902010 0x1c0 0x1cb=217 -> 0xfd93ec / 0xffc9d4 for every em)
     0x141: (90, 0xfd93ec), 0x113: (108, 0xffc9d4),
+    # Purple Gypceros (Gypceros variant 1) on uEm009 0x700dc0: 10/217 takes no em test, Gypceros' script (C, 2026-12-18:
+    # disp4u.py 0x700dc0 0x1c0 0x1cb=217 -> 0xfd41bc for every em); frenzied in the 4U quests' m10825
+    0x109: (10, 0xfd41bc),
     # Brute Tigrex (Tigrex variant 1) on uEm011 0x712728: 10/217 takes no em test, Tigrex's script (C, 2026-12-14:
     # disp4u.py 0x712728 0x1c0 0x1cb=217 -> 0xfd4ff8 for ems 0 / 11 / 12 / 80 / 121)
     0x120: (12, 0xfd4ff8),
