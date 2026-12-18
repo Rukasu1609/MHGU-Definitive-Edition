@@ -546,6 +546,27 @@ def gong_points(d):
     return sis.write(s), '; %d gong point(s) kind 6 -> 11 (no GU cannon)' % n if n else ''
 
 
+SIS_BALLISTA = 3
+BALLISTA_IDS_A2 = {1.0: 7.0, 3.0: 8.0}
+
+
+def ballista_ids(d, area):
+    """4U m06 numbers the ballistas of each area 1 and 3, GU numbers them across the stage (m26: 1..4 in area 1,
+    5..8 in area 2). GU's mount lookup 0x2aa10c takes the nearest kind-8 record's id (+0x58) and the first ballista
+    shell (0x5041a8, slots 0..7) whose +0x15a4 (spawn request +0x24) matches, with no area test (C): an area-2 hunter
+    mounted area 1's shell and was put ~9700 units away (community report, 2026-12-18). Area 2's -> 7 / 8, ids no
+    point of this stage uses (GU's range). The module's station table (em092_shell020.c) keys on kind and x / z."""
+    if area != 2:
+        return d, ''
+    s = sis.parse(d); n = 0
+    for r in s['sec'][0]:
+        i = struct.unpack_from('<f', r, 0)[0]
+        if struct.unpack_from('<H', r, 16)[0] == SIS_BALLISTA and i in BALLISTA_IDS_A2:
+            struct.pack_into('<f', r, 0, BALLISTA_IDS_A2[i]); n += 1
+    assert n == len(BALLISTA_IDS_A2), n
+    return sis.write(s), '; ballista ids 1 / 3 -> 7 / 8 (unique on the stage, GU 0x2aa10c)'
+
+
 def arrival_fallbacks():
     """{area: [SIS arrival records]} = 4U's arrival fallback written out as GU arrivals (2026-12-10).
     4U (C): the arrival getter 0x2efaa8(info, source, variant) takes an arrival whose source (record +0x11) is the
@@ -602,7 +623,8 @@ def build_map_com(rep):
             a = name[4:6]
             d, walk = hm.exits_walkable(u4('stage\\%sd\\%sa%sd\\%sa%sd-info' % (S4, S4, a, S4, a), T_SIS))
             d, gong = gong_points(d)
-            walk += gong
+            d, ids = ballista_ids(d, int(a))
+            walk += gong + ids
             if arrivals[int(a)]:
                 s = sis.parse(d)
                 s['sec'][2] += arrivals[int(a)]
