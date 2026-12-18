@@ -24,8 +24,8 @@ XFS_FROM = {86: 84, 87: 85, 440: 338, 441: 339}
 
 
 def armors():
-    """steps.armor with 4U's three-digit source names (pl_m_helm086.arc; the GU folder stays unpadded,
-    player\\com\\m\\86)"""
+    """steps.armor with 4U's three-digit source names (pl_m_helm086.arc), the GU folder
+    as GU opens it, player\\com\\m\\086"""
     for n in ARMOR:
         yield from armor(ROMFS, (n,), '--opaque-tint', '--xfs-from', XFS_FROM[n], '--alpha-test-4u', pad=True)
 

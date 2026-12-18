@@ -32,8 +32,8 @@ WEAPONS = (('01', 'one', ('059', '066'), ('059', '066')), ('02', 'ham', ('013',)
 
 
 def armors():
-    """steps.armor with 4U's three-digit source names (pl_m_helm055.arc; the GU folder stays unpadded,
-    player\\com\\m\\55)"""
+    """steps.armor with 4U's three-digit source names (pl_m_helm055.arc), the GU folder
+    as GU opens it, player\\com\\m\\055"""
     for n in ARMOR:
         yield from armor(ROMFS, (n,), '--opaque-tint', '--xfs-from', XFS_FROM[n], '--alpha-test-4u', pad=True)
 

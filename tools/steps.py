@@ -35,11 +35,12 @@ def py(script, *args, flags=(), timeout=None, venv=False):
 def armor(romfs, series, *flags, pad=False):
     """armor model arcs: 4U pl_{m,f}_<part><n>.arc -> romfs/nativeNX/arc/player/com/<s>/<n>/<part>.arc, one
     tools/armor4u2gu.py process per sex and series (its five parts share the GU reads a process makes once); flags:
-    convert options, e.g. '--opaque-tint'; pad: 4U's three-digit source names (pl_m_helm055.arc; the GU folder stays
-    unpadded)"""
+    convert options, e.g. '--opaque-tint'; pad: 4U's three-digit source names (pl_m_helm055.arc). The GU folder is
+    three digits too: GU opens player\\com\\m\\%03d\\%s (main 0x1558120 / 0x155817a, C); unpadded until 2026-12-18,
+    every model below 100 was never found and the hunter kept his previous armor (Tigrex U, Yamato / Mutsu, Excello)"""
     for s in 'mf':
         for n in series:
-            out = os.path.join(romfs, 'nativeNX', 'arc', 'player', 'com', s, str(n))
+            out = os.path.join(romfs, 'nativeNX', 'arc', 'player', 'com', s, '%03d' % n)
             os.makedirs(out, exist_ok=True)
             num = '%03d' % n if pad else n
             pairs = [x for p in ('helm', 'arm', 'wst', 'leg', 'body')
