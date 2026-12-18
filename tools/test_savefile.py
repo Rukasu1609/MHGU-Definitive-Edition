@@ -74,6 +74,7 @@ class Game:
     """one session of the game: the module's statics fresh, the disk shared"""
     def __init__(self, elf, syms, disk, heap_fail=0, fail=(), readfail=()):
         self.syms, self.disk, self.fail, self.log, self.handles, self.tick = syms, disk, set(fail), [], {}, 0
+        self.opened = set()                                               # handles open for writing
         self.readfail, self.ops = set(readfail), []   # paths whose read fails; (op, path) of every open / write / commit
         uc = self.uc = Uc(UC_ARCH_ARM, UC_MODE_ARM)
         uc.ctl_set_cpu_model(A.UC_CPU_ARM_MAX)
@@ -126,6 +127,7 @@ class Game:
             if p not in self.disk: ret = 0x202
             else:
                 self.handles[len(self.handles) + 1] = p
+                if r[2] & 2: self.opened.add(len(self.handles))
                 uc.mem_write(r[0], struct.pack('<I', len(self.handles)))
         elif op == 'create':
             p = self.cstr(r[0])
@@ -146,8 +148,12 @@ class Game:
             else: self.disk[p][off:off + stk[1]] = bytes(uc.mem_read(stk[0], stk[1]))
         elif op == 'delete':
             self.disk.pop(self.cstr(r[0]), None)
+        elif op == 'close':
+            self.opened.discard(r[0])
         elif op == 'commit':
             self.ops.append(('commit', self.cstr(r[0])))
+            if self.opened:                                               # nn::fs: 2002-6457, the game aborts
+                raise RuntimeError('commit with %s still open' % sorted(self.handles[h] for h in self.opened))
         uc.reg_write(A.UC_ARM_REG_R0, ret)
 
     def call(self, name, *args):

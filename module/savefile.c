@@ -231,12 +231,14 @@ static int write_path(uint32_t k, const char *path, uint32_t size, const uint8_t
     fs_file h;
     int opt = 0;
     int64_t have = 0;
-    if (!fs_open(&h, path, 2) && (fs_size(&have, h) || have < (int64_t)n)) {
+    int open = !fs_open(&h, path, 2);
+    if (open && (fs_size(&have, h) || have < (int64_t)n)) {
         fs_close(h);
+        open = 0;
         logf("mhgu-de: save: slot %u: %s holds %u B, %u needed: created again at %u B (delete %x)", k + 1, path,
              (uint32_t)have, n, size, fs_delete(path));
     }
-    if (fs_open(&h, path, 2)) {
+    if (!open) {
         uint32_t r = fs_create(path, size);
         if (r || fs_open(&h, path, 2)) {
             logf("mhgu-de: save: slot %u: %s could not be created (%x)", k + 1, path, r);
