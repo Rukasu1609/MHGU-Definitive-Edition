@@ -5325,7 +5325,7 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "1061.other" = { text = "黄速龙\r\n飞甲虫", en = "1ab516d6" }
 "1061.sub" = { text = "以骑乘成功击倒1次", en = "d7552c67" }
 "1061.title" = { text = "高难度：暴君之颚", en = "1263d3f0" }
-"1062.client" = { text = "魁首长枪手", en = "5cb8016d" }
+"1062.client" = { text = "首席长枪手", en = "5cb8016d" }
 "1062.desc" = { text = "那个神出鬼没的敌人\r\n很有可能会出现在\r\n旧沙漠。\r\n或许已经太迟了，\r\n但我不会放弃这条线索。\r\n请去调查，\r\n让我能结案。", en = "4be191df" }
 "1062.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "1062.obj" = { text = "狩猎1头骸蜘蛛", en = "d5baa79c" }
@@ -5501,7 +5501,7 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "10689.other" = { text = "草食龙\r\n狗龙", en = "fdfc4922" }
 "10689.sub" = { text = "缴纳1颗大颗龙泪", en = "56f0dd9e" }
 "10689.title" = { text = "小心火烛", en = "6bfd1432" }
-"1069.client" = { text = "王牌枪手", en = "a151cde9" }
+"1069.client" = { text = "首席枪手", en = "a151cde9" }
 "1069.desc" = { text = "那头在空中飞翔的苍火龙，\r\n它的影子总让我觉得\r\n有些不对劲。也许只是\r\n我多心了，但这股\r\n不祥的预感就是挥之不去。\r\n去调查一下，\r\n让我安心吧！", en = "8904b70d" }
 "1069.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "1069.obj" = { text = "狩猎1头苍火龙", en = "e548576a" }
@@ -5512,7 +5512,7 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "10690.desc" = { text = "火山地带是最如地狱般的\r\n栖息地，但即使在那里，\r\n生命依然找到了出路。\r\n我说的是铠龙，\r\n一头脾气跟它的熔岩家园\r\n一样火爆的怪物。\r\n它必须被狩猎。", en = "1217278c" }
 "10690.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "10690.obj" = { text = "狩猎1头铠龙", en = "7df292be" }
-"10690.other" = { text = "红速龙\r\n甲虫", en = "5695e7a9" }
+"10690.other" = { text = "红速龙\r\n盾虫", en = "5695e7a9" }
 "10690.sub" = { text = "破坏铠龙的胸部", en = "dc3fcea3" }
 "10690.title" = { text = "脾气火爆", en = "5600552e" }
 "10691.client" = { text = "任性的小公主", en = "51639b40" }
@@ -5578,7 +5578,7 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "10699.other" = { text = "桃毛兽\r\n飞甲虫", en = "4fbf427f" }
 "10699.sub" = { text = "破坏金狮子的尾巴", en = "bde47c56" }
 "10699.title" = { text = "高难度：暴怒的金狮子", en = "b9b4f781" }
-"1070.client" = { text = "王牌枪手", en = "a151cde9" }
+"1070.client" = { text = "首席枪手", en = "a151cde9" }
 "1070.desc" = { text = "那头在空中飞翔的苍火龙，\r\n它的影子总让我觉得\r\n有些不对劲。也许只是\r\n我多心了，但这股\r\n不祥的预感就是挥之不去。\r\n去调查一下，\r\n让我安心吧！", en = "8904b70d" }
 "1070.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "1070.obj" = { text = "狩猎1头苍火龙", en = "e548576a" }
@@ -5673,7 +5673,7 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "1078.desc" = { text = "有个口信只给你一个人，\r\n别问是谁传的。\r\n太阳下山后\r\n去沙漠拿几颗龙蛋。\r\n懂了吗？很好。\r\n那就这样了。", en = "d654d2fa" }
 "1078.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "1078.obj" = { text = "缴纳2个龙蛋", en = "4498d8b6" }
-"1078.other" = { text = "沙龙\r\n盾蟹", en = "5e8b375c" }
+"1078.other" = { text = "砂龙\r\n盾蟹", en = "5e8b375c" }
 "1078.sub" = { text = "无", en = "6eef6648" }
 "1078.title" = { text = "取蛋作战：清算", en = "6d7a1beb" }
 "10780.client" = { text = "退休的商人", en = "2afb5134" }
@@ -5809,7 +5809,7 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "10797.other" = { text = "红速龙\r\n蛇龙", en = "3a057672" }
 "10797.sub" = { text = "缴纳1颗大颗龙泪", en = "56f0dd9e" }
 "10797.title" = { text = "高难度：天与地", en = "e9d4711e" }
-"10798.client" = { text = "王牌枪术师", en = "5cb8016d" }
+"10798.client" = { text = "首席长枪手", en = "5cb8016d" }
 "10798.desc" = { text = "我和老朋友之间的比赛\r\n进入了白热化！我的红军\r\n对上他的苍蓝大军……\r\n我已经绞尽脑汁、\r\n焦头烂额了。顺带一问，\r\n你那边的比赛\r\n进行得怎么样？", en = "9d50adef" }
 "10798.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "10798.obj" = { text = "狩猎1头火龙\r\n和1头苍火龙", en = "3231c509" }
@@ -5820,7 +5820,7 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "10799.desc" = { text = "【报告开始】苍火龙\r\n出现于地底火山。【完毕】\r\n仅限无畏的猎人\r\n前往。【完毕】请做好\r\n在严酷环境中\r\n战斗的准备。\r\n【报告结束】", en = "f1d284d7" }
 "10799.fail" = { text = "报酬金额为零、时间耗尽，\r\n或讨伐了捕获目标", en = "03695abc" }
 "10799.obj" = { text = "捕获1头苍火龙", en = "ad2500b2" }
-"10799.other" = { text = "红速龙\r\n甲虫", en = "5695e7a9" }
+"10799.other" = { text = "红速龙\r\n盾虫", en = "5695e7a9" }
 "10799.sub" = { text = "破坏苍火龙的翼", en = "fa7de3ee" }
 "10799.title" = { text = "高难度：苍蓝警报", en = "a609e8ac" }
 # Molten Tigrex quests (2026-12-14): ours (G), GU's quest wording (Brute Tigrex's block above)
@@ -5845,7 +5845,7 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "1082.other" = { text = "盾蟹\r\n飞甲虫", en = "cd128002" }
 "1082.sub" = { text = "破坏千刃龙的翼", en = "5b79bbfd" }
 "1082.title" = { text = "闪耀的千刃", en = "f3d7a94d" }
-"1083.client" = { text = "王牌枪术师", en = "5cb8016d" }
+"1083.client" = { text = "首席长枪手", en = "5cb8016d" }
 "1083.desc" = { text = "有人看到一头极为强悍的\r\n白电在冰海悄悄徘徊。\r\n受害报告多到\r\n快把我们淹没了！\r\n在我们灭顶之前，\r\n快去阻止那家伙。", en = "64137f05" }
 "1083.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "1083.obj" = { text = "狩猎1头白电", en = "3de3875c" }
@@ -6035,7 +6035,7 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "11152.sub" = { text = "破坏黑轰龙的头部", en = "ba05c130" }
 "11152.title" = { text = "蛮力", en = "91c6dc7d" }
 "11153.client" = { text = "大长老", en = "8cd620c0" }
-"11153.desc" = { text = "勇敢的猎人，幸会。\r\n你解读的文字记载着\r\n一头与众不同的轰龙。\r\n长老会已将其列为目标，\r\n只要获胜，\r\n就能交换更多素材。", en = "e2508954" }
+"11153.desc" = { text = "勇敢的猎人，幸会。\r\n你解读的文字记载着\r\n一头与众不同的轰龙。\r\n大老殿已将其列为目标，\r\n只要获胜，\r\n就能交换更多素材。", en = "e2508954" }
 "11153.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "11153.obj" = { text = "狩猎1头熔岩轰龙", en = "c47d9576" }
 "11153.other" = { text = "无", en = "6eef6648" }
@@ -6796,14 +6796,14 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "11397.desc" = { text = "【报告开始】在地底火山\r\n发现苍火龙。【完毕】\r\n请求所有合格的猎人\r\n前来支援。【完毕】\r\n我就带着清凉饮料\r\n待在这里。\r\n【报告结束】", en = "4abe0ada" }
 "11397.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "11397.obj" = { text = "狩猎1头苍火龙", en = "e548576a" }
-"11397.other" = { text = "红速龙\r\n甲虫", en = "5695e7a9" }
+"11397.other" = { text = "红速龙\r\n盾虫", en = "5695e7a9" }
 "11397.sub" = { text = "破坏苍火龙的头部", en = "9d55ab5a" }
 "11397.title" = { text = "苍蓝降临", en = "33b4d9d5" }
 "11398.client" = { text = "教授", en = "d1b10eb6" }
 "11398.desc" = { text = "只要有火龙和碎龙，\r\n我最近废寝忘食的研究\r\n就能完成了。\r\n去地底火山帮我\r\n弄到它们吧，\r\n别把自己也搭进去。\r\n我是说真的。", en = "6ae290db" }
 "11398.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "11398.obj" = { text = "狩猎1头碎龙\r\n和1头苍火龙", en = "5a9e6dc8" }
-"11398.other" = { text = "红速龙\r\n甲虫", en = "5695e7a9" }
+"11398.other" = { text = "红速龙\r\n盾虫", en = "5695e7a9" }
 "11398.sub" = { text = "解除碎龙的狂龙化", en = "06aece49" }
 "11398.title" = { text = "高难度：研究伙伴", en = "1143787b" }
 "11399.client" = { text = "艾露猫导游", en = "667ec511" }
@@ -6877,7 +6877,7 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "11491.sub" = { text = "破坏巨戟龙的背部", en = "6cc9eddd" }
 "11491.title" = { text = "高难度：泥沼之争", en = "649e69ea" }
 "11492.client" = { text = "至尊大人", en = "8cd620c0" }
-"11492.desc" = { text = "幸会，勇敢的猎人。\r\n你解读的文献记载着\r\n一头非比寻常的巨戟龙。\r\n长老会已将它\r\n列为讨伐目标。\r\n获胜的话，就能\r\n交易到更多素材。", en = "00b0d50e" }
+"11492.desc" = { text = "幸会，勇敢的猎人。\r\n你解读的文献记载着\r\n一头非比寻常的巨戟龙。\r\n大老殿已将它\r\n列为讨伐目标。\r\n获胜的话，就能\r\n交易到更多素材。", en = "00b0d50e" }
 "11492.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "11492.obj" = { text = "讨伐巨戟龙", en = "292e381c" }
 "11492.other" = { text = "无", en = "6eef6648" }
@@ -6898,7 +6898,7 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "11494.sub" = { text = "破坏蛇王龙的脚", en = "2d6d696d" }
 "11494.title" = { text = "千剑山之王", en = "6e0cac2b" }
 "11495.client" = { text = "至尊大人", en = "8cd620c0" }
-"11495.desc" = { text = "幸会，勇敢的猎人。\r\n你解读的文献记载著\r\n一头非比寻常的蛇帝龙。\r\n长老会已将它\r\n列为讨伐目标。\r\n获胜的话，就能\r\n交易到更多素材。", en = "31f3dd24" }
+"11495.desc" = { text = "幸会，勇敢的猎人。\r\n你解读的文献记载着\r\n一头非比寻常的蛇帝龙。\r\n大老殿已将它\r\n列为讨伐目标。\r\n获胜的话，就能\r\n交易到更多素材。", en = "31f3dd24" }
 "11495.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "11495.obj" = { text = "讨伐蛇帝龙", en = "68ff4274" }
 "11495.other" = { text = "无", en = "6eef6648" }
@@ -6919,7 +6919,7 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "11497.sub" = { text = "无", en = "6eef6648" }
 "11497.title" = { text = "亡者的盛宴", en = "e661f3dc" }
 "11498.client" = { text = "至尊大人", en = "8cd620c0" }
-"11498.desc" = { text = "幸会，勇敢的猎人。\r\n你解读的文献记载着\r\n一头带来浩劫的红龙\r\n即将降临熔岩岛。\r\n长老会已将它\r\n列为讨伐目标。\r\n我相信你一定能成功。", en = "1fbf1d6b" }
+"11498.desc" = { text = "幸会，勇敢的猎人。\r\n你解读的文献记载着\r\n一头带来浩劫的红龙\r\n即将降临熔岩岛。\r\n大老殿已将它\r\n列为讨伐目标。\r\n我相信你一定能成功。", en = "1fbf1d6b" }
 "11498.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "11498.obj" = { text = "讨伐或者击退\r\n红龙", en = "8776a0c1" }
 "11498.other" = { text = "无", en = "6eef6648" }
@@ -7420,7 +7420,7 @@ everwood_kirin = { board = "未知树海", full = "未知树海" }   # the same 
 "746.desc" = { text = "没有研究场所的教授\r\n还算什么教授！\r\n所以就轮到你上场了，\r\n猎人大师。帮我弄些\r\n耐热的东西来――\r\n砂龙王的皮应该不错。\r\n一切都是为了科学！", en = "e39ee564" }
 "746.fail" = { text = "报酬金额为零\r\n时间耗尽", en = "2cfc371e" }
 "746.obj" = { text = "狩猎1头砂龙王", en = "f6c551c5" }
-"746.other" = { text = "沙龙\r\n盾蟹", en = "5e8b375c" }
+"746.other" = { text = "砂龙\r\n盾蟹", en = "5e8b375c" }
 "746.sub" = { text = "讨伐6头砂龙", en = "47e19839" }
 "746.title" = { text = "研究设施建设", en = "326a98d2" }
 "747.client" = { text = "教授", en = "d1b10eb6" }
