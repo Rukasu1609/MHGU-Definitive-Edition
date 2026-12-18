@@ -28,6 +28,9 @@ package). Generated 2026-12-18 from the 4U quest files and GU's boards; numbers 
   ★5), m60229 (G3 -> G4); by the same rule m00820 (★7 -> ★9), m10831 (G1 -> G2), m10904 (G2 -> G3),
   m10918 (G3 -> G4). Rank gaps dropped: m00209 m00623 (no village Low Rank Seltas in GU), m01019 (Furious
   Rajang: GU's only village one is a ★10 class-5 quest). The maintainer, 2026-12-18.
+- Left out 2026-12-18 (the maintainer): the 6 Everwood quests m01550 m01650 m00714 m00906 m01015 m01024. Each runs
+  on its own 4U chain of pieces, so each would need its own chain map package (as everwood_kirin, ~128 MB each)
+  and 4U's stage-13 area behaviour of Yian Garuga, Velocidrome, Chameleos and Diablos. Their rows and IDs stay.
 - The 22 with a ported monster (2026-12-18): built into their owner's package (quests.toml `owner`,
   `build_quests4u.py --package`; m60011 by Dah'ren Mohran's own builder). m60228 (three Plum Daimyo Hermitaur, hunt
   all) moved G1 -> G2: GU has no G1 hunt-all quest to build it on; G2's q11241 is on the Arena too (the maintainer).

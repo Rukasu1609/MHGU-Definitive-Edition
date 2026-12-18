@@ -103,7 +103,7 @@ star = 5
 rank = 0
 ref = [612]
 
-[[quest]]   # Village ★5 Low: Yian Garuga
+[[quest]]   # Village ★5 Low: Yian Garuga (Everwood: left out, notes/placement.md)
 quest = 529
 from_4u = 1550
 star = 5
@@ -166,7 +166,7 @@ star = 6
 rank = 0
 ref = [626]
 
-[[quest]]   # Village ★6 Low: Kirin
+[[quest]]   # Village ★6 Low: Kirin (Everwood: left out, notes/placement.md)
 quest = 659
 from_4u = 1650
 star = 6
@@ -208,7 +208,7 @@ star = 7
 rank = 3
 ref = [711]
 
-[[quest]]   # Village ★8 High: Velocidrome
+[[quest]]   # Village ★8 High: Velocidrome (Everwood: left out, notes/placement.md)
 quest = 743
 from_4u = 714
 star = 8
@@ -313,7 +313,7 @@ star = 9
 rank = 3
 ref = [822]
 
-[[quest]]   # Village ★9 High: Yian Garuga
+[[quest]]   # Village ★9 High: Yian Garuga (Everwood: left out, notes/placement.md)
 quest = 942
 from_4u = 906
 star = 9
@@ -369,7 +369,7 @@ star = 9
 rank = 3
 ref = [1013]
 
-[[quest]]   # Village ★6 High: Chameleos
+[[quest]]   # Village ★6 High: Chameleos (Everwood: left out, notes/placement.md)
 quest = 1084
 from_4u = 1015
 star = 6
@@ -397,7 +397,7 @@ star = 10
 rank = 3
 ref = [1023]
 
-[[quest]]   # Village ★10 High: Diablos
+[[quest]]   # Village ★10 High: Diablos (Everwood: left out, notes/placement.md)
 quest = 1089
 from_4u = 1024
 star = 10
