@@ -20,7 +20,8 @@ ported quest is appended to the list, so without an anchor it shows last. The ru
   one or two monsters, from 5 quests), else the end of its regular quests (before its first rare species or variant
   quest, else before its last block of elder dragons). GU placed its own later quests the same way: 10770 / 10771 and
   11472..11483 inside the single-monster blocks, 10772..10774 next to their rare species;
-- allocations.toml `board_after = [[quest, GU quest], ...]` in a monster's entry overrides the rule for a quest.
+- allocations.toml `board_after = [[quest, GU quest], ...]` in a monster's entry, or `board_after = GU quest` in a
+  shared package's [[quest]] table, overrides the rule for a quest.
 Every rule but board_after looks only at the board's quests of the quest's own rank class (questData +0x13): village ★6
 holds Low Rank (class 0, 601..621) then High Rank (3, 622..641), ★10 High Rank (3) then G (5), so a Low Rank quest stays
 among the Low Rank ones and a High Rank quest before the G block.
@@ -112,7 +113,8 @@ def ported(reg, names):
                          'questData_%07d.ext' % t['quest'])
         if not os.path.exists(p): continue
         d = open(p, 'rb').read()
-        m = dict(name=t['pkg'], standin_id=struct.unpack_from('<H', d, 0x64)[0], quests=[t['quest']])
+        m = dict(name=t['pkg'], standin_id=struct.unpack_from('<H', d, 0x64)[0], quests=[t['quest']],
+                 board_after=[[t['quest'], t['spec']['board_after']]] if 'board_after' in t['spec'] else [])
         out.append((m, quest_info(t['quest'], d, names)))
     return out
 
@@ -137,7 +139,7 @@ def anchor_of(m, q, board, names):
     if q['qid'] in over:
         a = over[q['qid']]
         assert any(g['qid'] == a for g in board), (q['qid'], 'board_after %d is not on its board' % a)
-        return a, 'board_after (allocations.toml)'
+        return a, 'board_after (allocations.toml or the package\'s [[quest]])'
     board = [g for g in board if g['rank'] == q['rank']]     # village ★6 / ★10 hold two rank classes, in blocks
     base = names.get(m.get('standin_id'))
     if q['kind'] == KIND_MULTI:

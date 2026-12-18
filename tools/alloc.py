@@ -661,8 +661,10 @@ def check_shared(reg, seen):
             errs.append('shared %s: quests %s, its package.toml [[quest]] tables name %s (same order)' % (
                 name, e.get('quests'), [q.get('quest') for q in qs]))
         for q in qs:
-            extra = set(q) - {'quest', 'from_4u', 'map', 'dropped'}
+            extra = set(q) - {'quest', 'from_4u', 'map', 'dropped', 'board_after'}
             if extra: errs.append('shared %s: quest %s: unknown keys %s' % (name, q.get('quest'), sorted(extra)))
+            if 'board_after' in q and not (isinstance(q['board_after'], int) and 0 < q['board_after'] < 20000):
+                errs.append('shared %s: quest %s: board_after is no GU board quest ID' % (name, q.get('quest')))
             if q.get('dropped', True) is not True:
                 errs.append('shared %s: quest %s: dropped is true or absent' % (name, q.get('quest')))
             if 'from_4u' in q and not isinstance(q['from_4u'], int):   # none: a quest of the package's own (apex_deviants)

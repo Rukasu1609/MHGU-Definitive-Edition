@@ -40,7 +40,7 @@ Rows (HP / attack / other) per boss (rows()):
             (floored at its own base when it has one).
   rows_from (QUESTS, boss index: GU quest): the base's rows (HP / attack / other) from that quest's first boss, of
             another species, when GU has no record of the species of the quest's kind at that star (single vs single,
-            multi vs multi; asserted); the record bytes stay the species' own.
+            multi vs multi; asserted), or none at all; the record bytes stay the species' own (its nearest record).
   as        (boss index): that boss's rows (2628).
   wave      (boss index): that boss's rows with this boss's 4U HP / attack ratio to it (the nearest em_nando row, no
             floor) and its other row: a 4U quest that gives every wave boss one row set (11037: HP / other rows equal,
@@ -576,7 +576,8 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
             d = G.qd[base_q]
             assert d[0x12] == star and G.regular(base_q) and G.slots(d)[0][2] == ('multi' if multi else 'single'), (
                 m4, base_q, 'rows_from: a GU quest of the same kind at that star and rank class')
-            base = base[:4] + G.recs(d)[0][4:7] + base[7:]
+            own = base or bytes_r                       # no record of the species at that star: its nearest's bytes
+            base = own[:4] + G.recs(d)[0][4:7] + own[7:]
         r4 = stats_block(q4, b['block'])
         how = spec['rows'][i]
         hp, atk, other = (base[4], base[5], base[6]) if base else (None, None, None)

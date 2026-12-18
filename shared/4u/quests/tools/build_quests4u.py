@@ -148,10 +148,12 @@ def spec_of(G, e, em_gu, qid):
     G.rank = e.get('rank')
     tiers = ('multi', 'single', 'intruder') if len(sp) >= 2 else ('single', 'multi', 'intruder')
     has = [G.base_record(rows_id(s[0]), e['star'], tiers) is not None for s in sp]
-    assert any(has), (num, 'no boss with a GU record at star %d' % e['star'])
-    rows = {i: ('partner', has.index(True)) if not has[i] else ('none',) if ref[s[0]] == num else ('ref', ref[s[0]])
-            for i, s in enumerate(sp)}
-    return dict(star=e['star'], rows=rows, guests=guests, icons=icons, **({'rank': e['rank']} if 'rank' in e else {}))
+    rows_from = {i: e['rows_from'] for i, h in enumerate(has) if not h} if 'rows_from' in e else {}
+    assert any(has) or rows_from, (num, 'no boss with a GU record at star %d' % e['star'])
+    rows = {i: ('partner', has.index(True)) if not has[i] and i not in rows_from else ('none',) if ref[s[0]] == num
+            else ('ref', ref[s[0]]) for i, s in enumerate(sp)}
+    return dict(star=e['star'], rows=rows, guests=guests, icons=icons, **({'rank': e['rank']} if 'rank' in e else {}),
+                **({'rows_from': rows_from} if rows_from else {}))
 
 
 def build_one(ctx, e, spec_q, k, out, hp_table=None):

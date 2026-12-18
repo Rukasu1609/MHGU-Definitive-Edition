@@ -9,6 +9,8 @@
 #   ref      per boss of the 4U quest (its distinct monsters, spawn order): the plain (one-monster) 4U quest of that
 #            monster, place and rank at the nearest star, its stat rows' reference (the frenzy package's 'ref' rule);
 #            the quest's own number = GU's own rows (the quest itself is that plain quest, or 4U has none)
+#   rows_from  a GU quest of the same kind (single / multi), star and rank: its first boss's rows for each boss whose
+#            species GU has no record of at the star (the frenzy package's rows_from rule)
 #   owner    a quest with a ported boss: the allocations.toml entry whose quests hold it; built into that entry's
 #            monster package (build_quests4u.py --package, the package's build.py step `batch`), not this one
 
@@ -96,10 +98,10 @@ star = 5
 rank = 0
 ref = [511]
 
-[[quest]]   # Village ★5 Low: Tetsucabra
+[[quest]]   # Village ★3 Low: Tetsucabra (the maintainer, 2026-12-19)
 quest = 528
 from_4u = 612
-star = 5
+star = 3
 rank = 0
 ref = [612]
 
@@ -383,17 +385,19 @@ star = 10
 rank = 5
 ref = [1015]
 
-[[quest]]   # Village ★10 High: Iodrome
+[[quest]]   # Village ★7 High: Iodrome (the maintainer, 2026-12-19)
 quest = 1086
 from_4u = 1017
-star = 10
+star = 7
 rank = 3
 ref = [1017]
+rows_from = 735            # two Iodromes; GU has no Iodrome at village ★7: the rows of its ★7 High two-boss hunt of
+                           # the same tier (735 Yian Kut-Ku + Gypceros, 20/35/13), Iodrome's own record bytes
 
-[[quest]]   # Village ★10 High: Gypceros
+[[quest]]   # Village ★7 High: Gypceros (the maintainer, 2026-12-19)
 quest = 1088
 from_4u = 1023
-star = 10
+star = 7
 rank = 3
 ref = [1023]
 

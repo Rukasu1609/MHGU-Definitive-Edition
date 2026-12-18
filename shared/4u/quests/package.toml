@@ -98,6 +98,7 @@ map = "sunken_hollow"
 quest = 345
 from_4u = 306
 map = "sunken_hollow"
+board_after = 339          # right after GU's key quest 339 (Gypceros), before 340 (the maintainer, 2026-12-19)
 
 [[quest]]
 quest = 346
@@ -739,6 +740,8 @@ map = "battlequarters"
 [[quest]]
 quest = 11181
 from_4u = 62212
+board_after = 11456        # just before GU's White Fatalis quest 11457, the last regular quest listed: a quest
+                           # anchored on it waits behind GU's Prowler quests (the maintainer, 2026-12-19)
 
 [[quest]]
 quest = 11251

@@ -61,20 +61,26 @@ package). Generated 2026-12-18 from the 4U quest files and GU's boards; numbers 
   and Arena start at G2); G4 -> G3 m60240 m10911. m60003 (half-size Yian Kut-Ku, Arena) stays hub ★2 although GU's hub
   has no Low Rank Arena quest (the maintainer: the Arena was not one of the four maps); m60235 stays G3 (GU's G-rank
   Sanctuary starts at G4, with no Gore Magala there).
+- Moved by the maintainer after the first test (2026-12-19, same IDs): village ★5 -> ★3 m00612; ★10 -> ★7 m01017
+  m01023 (m01017's two Iodromes: GU has no Iodrome on village ★7, so quests.toml rows_from q735, GU's ★7 High two-boss
+  hunt of that tier, 20/35/13). Board places (package.toml board_after): m00306 right after GU's key quest 339, before
+  340; m62212 just before GU's White Fatalis quest 11457, after 11456: 11457 is the last regular quest of GU's list, and
+  a quest anchored on it waits behind GU's Prowler quests (IDs from 100000; module/quest.c tour_board_c skips IDs from
+  20000).
 
 ## Boards
 
 | Board | Quests |
 |---|---|
 | Village ★2 | 1 |
-| Village ★3 | 1 |
+| Village ★3 | 2 |
 | Village ★4 | 0 |
-| Village ★5 | 2 |
+| Village ★5 | 1 |
 | Village ★6 | 2 |
-| Village ★7 | 3 |
+| Village ★7 | 5 |
 | Village ★8 | 6 |
 | Village ★9 | 5 |
-| Village ★10 | 8 |
+| Village ★10 | 6 |
 | Hub ★1 | 2 |
 | Hub ★2 | 2 |
 | Hub ★3 | 3 |
@@ -103,7 +109,7 @@ package). Generated 2026-12-18 from the 4U quest files and GU's boards; numbers 
 | m00410 | caravan | 4 | Village ★5 (dropped) | 524 | GU 13 P.Forest | quests | Gypceros: [3, 4, 6] -> GU [3, 5, 6] | self |
 | m00511 | caravan | 5 | Village ★5 | 526 | alias heavens_mount | quests | Rathalos: [5, 6] -> GU [5, 6] | self |
 | m00515 | caravan | 5 | Village ★5 (dropped) | 527 | GU 12 V.Hollow | quests | Rathalos: [5, 6] -> GU [5, 6] | m00511 |
-| m00612 | caravan | 6 | Village ★5 | 528 | alias sunken_hollow | quests | Tetsucabra: [3, 6] -> GU [3, 4, 5] | self |
+| m00612 | caravan | 6 | Village ★3 | 528 | alias sunken_hollow | quests | Tetsucabra: [3, 6] -> GU [3, 4, 5] | self |
 | m01550 | caravan | 5 | Village ★5 | 529 | Everwood (chain per quest) | quests | Yian Garuga: [5] -> GU [5] | self |
 | m00501 | caravan | 5 | Village ★6 (dropped) | 650 | GU 11 Steppe | quests | Gore Magala: [3, 4, 5, 6] -> GU [6] | self |
 | m00508 | caravan | 5 | Village ★6 | 652 | alias heavens_mount | quests | Rathalos: [5, 6] -> GU [5, 6]; Zinogre: [5, 6] -> GU [6] | m00511, m00509 |
@@ -144,8 +150,8 @@ package). Generated 2026-12-18 from the 4U quest files and GU's boards; numbers 
 | m01013 | caravan | 10 | Village ★9 (dropped) | 1083 | GU 14 F.Seaway | quests | Khezu: [8, 10] -> GU [8, 9, 10] | self |
 | m01015 | caravan | 10 | Village ★6 | 1084 | Everwood (chain per quest) | quests | Chameleos: [10] -> GU [6, 10] | self |
 | m01016 | caravan | 10 | Village ★10 | 1085 | GU 11 Steppe | quests | Chameleos: [10] -> GU [6, 10] | m01015 |
-| m01017 | caravan | 10 | Village ★10 | 1086 | GU 13 P.Forest | quests | Iodrome: [8, 10] -> GU [8, 9, 10] | self |
-| m01023 | caravan | 10 | Village ★10 | 1088 | alias sunken_hollow | quests | Gypceros: [7, 10] -> GU [6, 7, 8, 9, 10] | self |
+| m01017 | caravan | 10 | Village ★7 | 1086 | GU 13 P.Forest | quests | Iodrome: [8, 10] -> GU [8, 9, 10] | self |
+| m01023 | caravan | 10 | Village ★7 | 1088 | alias sunken_hollow | quests | Gypceros: [7, 10] -> GU [6, 7, 8, 9, 10] | self |
 | m01024 | caravan | 10 | Village ★10 | 1089 | Everwood (chain per quest) | quests | Diablos: [10] -> GU [10] | self |
 | m01025 | caravan | 10 | Village ★10 | 1090 | alias dunes_night | quests | Diablos: [10] -> GU [10] | m01024 |
 | m10113 | guild | 1 | Hub ★1 | 10129 | alias sunken_hollow | quests | Tetsucabra: [1, 3] -> GU [1, 2] | self |
