@@ -11,6 +11,17 @@ stage` and `tools/snd_area.py` (area streams and sounds). Required by Gogmazios.
 map's files byte-identical to the last switch build (gen/battlequarters.bin sha 6b15af14..). The notes below keep
 their history wording ("inside the switch"); the three-area build and the DEVIATION above no longer exist.
 
+## Lights: the other maps' issue 7 rules (2026-12-18, issue 95; area 3 checked in game)
+Area 3's darkest corner drew the hunters' shadows LIGHTER than the floor, in a cyan hue (the tester's screenshot:
+floor about 8.7 / 9.0 / 8.0 %, shadow 12.2 / 15.8 / 15.5 % RGB). Until then the alias was the only map build without
+`stage4u2gu.VCOL_FLOOR` / `STAGE_LIGHTS`: every area kept the Fortress's AmbientLight (area 2 / 3: 0.55, 0.73, 0.73,
+the shadow's hue ratio within 3 %, S) and 4U's vertex RGB untouched. 4U m19a02 (area 3) has the most near-black
+vertices of the four (mean RGB < 16: a00 3.4 %, a01 3.5 %, a02 6.2 %, a03 2.6 %, C). G: the lit floor is the vertex
+colour x all lights (GU's FDiffuseVertexColor), a shadowed pixel keeps an ambient term the vertex colour does not
+scale. `alias()` now sets both (floor 0.15, AmbientLight = 0.75 x 4U's hemisphere average: a00 0.30, a01 / a02 0.26,
+a03 0.18 grey; type-1 fog linear in a00 / a01). Changed: every area's models and `-f`, 18 models of m28d.arc; map_com
+identical. Tested on MHGU Recomp (Gogmazios quest 11491): area 3's dark corner has normal shadows (the maintainer).
+
 ## The monsters' moves 2 <-> 3 (2026-12-13; inside the switch BQ_AREA3; built, not played)
 C = confirmed in 4U / GU data or code, S = strong, G = guess. Nothing here was tested in game.
 

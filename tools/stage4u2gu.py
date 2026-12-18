@@ -111,7 +111,7 @@ def hidden_4u(col, name):
     return not col[:, 3].any() and name.startswith('XfBA')
 
 
-# 4U vertex colour floor (convert_models; 0 = off, set by the alias builds that opt in). 4U stage vertex RGB (127 =
+# 4U vertex colour floor (convert_models; 0 = off, set by every map build: alias() for Battlequarters). 4U stage vertex RGB (127 =
 # 1.0 in both games) goes to 0 far more often than GU's (vertices with mean RGB < 16: 4U m05 7.7 %, m08 13.6 %, m19
 # 4.3 %; GU m18 1.1 %, m26 1.8 %), e.g. m05a02d mesh 24 (iseki02 pillars under the vine floor) is RGB 0 on every
 # vertex yet textured in 4U. S: 4U's vertex colour darkens the direct light only (baked shadow) and its hemisphere
@@ -590,7 +590,7 @@ FILTER_MAP = [  # (GU object names, 4U object name, tracks)
 ]
 
 
-# STAGE_LIGHTS (alias builds opt in; 0 = Battlequarters' rule above): GU's AmbientLight carries 4U's hemisphere light.
+# STAGE_LIGHTS (set by every map build, alias() for Battlequarters): GU's AmbientLight carries 4U's hemisphere light.
 # GU skips a light unless light.mGroup & model mask and the light's Draw bit (C: collector 0xbd0f44 / 0xbd0f6c, unit
 # +0x30 bit 1). Both games give s2-InfiniteLight mGroup 4 and base01 / EM0x mGroup 1 (C, every m05 / m08 / m24
 # filter). The stage terrain takes both: Speartip's terrain was lit with s2 and AmbientLight off (test 2026-10-21, so
@@ -1875,6 +1875,11 @@ def bgm_stqr(d):
 
 
 def alias(outroot):
+    # issue 95: without these the alias kept the Fortress arena's cyan AmbientLight and 4U's vertex RGB ~0; in area 3's
+    # dark corner (4U m19a02: 6.2 % of its vertices below RGB 16, the other areas 2.6..3.5 %) the shadows drew lighter
+    # than the floor, in that ambient's hue. Every other map build sets both (issue 7).
+    global VCOL_FLOOR, STAGE_LIGHTS
+    VCOL_FLOOR, STAGE_LIGHTS = 0.15, True
     report = {}
     sdir = os.path.join(outroot, 'nativeNX', 'arc', 'stage', 'm28d')
     os.makedirs(sdir, exist_ok=True)
