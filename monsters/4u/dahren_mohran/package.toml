@@ -7,7 +7,8 @@ class = "Elder Dragon"     # its class, GU's name (monsterName 253..267): the in
 version = "0.2.22"      # bump on every published change of this monster's files (data, assets or code); 0.2.22
                         # (2026-12-17, Discord report, not played): his rocks take hunter hits (their hurt volume
                         # gets the rock's area as 4U's 0xbdc1f8; GU wrote 255 for non-hunter owners) and stay
-                        # solid once landed (the volume stays on, 4U 0xc73fec), and a
+                        # solid once landed (the volume stays on, 4U 0xc73fec), his carcass's carve points take
+                        # 4U's height window 600 (GU 300: the deck stood out of it, no carving), and a
                         # landed rock switches its deck station's prompt off (ballista, cannon, gong, Dragonator:
                         # 4U 0x6c3000 / 0x6c297c); the rope puts the weapon away at its start (4U 0xb22734);
                         # the integrity gauge says "Dragonship Integrity" (4U QDialog 17), not GU's Barricade;

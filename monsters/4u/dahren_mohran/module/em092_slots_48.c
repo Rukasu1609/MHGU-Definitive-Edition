@@ -194,7 +194,7 @@ void dah_records_release(void *self)
  *   - the end of 11.0 / 13.4 (0x82a1b0): 0x926044(this, k, flags 5, 0) for k = 0 and 1, results not kept (C):
  *     dah_carve_points below, through GU 0xaba9c(this, k, 1, 0).
  * Flags: 4U bit 0 = y from the ground probe W+0x624 (GU's bit 0, rec+0x5b4, C), bit 2 = height window 600 (0x926230,
- * C); GU's 0xaba9c always takes 300 (0xabc2c, C): a deviation for the two 11.0 points. Position x / z = the record
+ * C); GU's 0xaba9c always takes 300 (0xabc34, C): dah_carve_points sets 600 after it (2026-12-18). Position x / z = the record
  * joint, radius x speedFactor, carves + the carving-skill bonus: the same in both (dala_carve.c / header, C).
  * Lifetime: 4U keeps no handle of the two 11.0 points; here they are freed with the monster object (port-only, so no
  * carvable point is left where the body was). */
@@ -258,9 +258,14 @@ void dah_carve_points(void *self)
             h = carvePoint(self, k, 1, 0);
             if (h != -1) SLOTS(int16_t, self, SL_CARVE + 2 * (*n)++) = (int16_t)h;
         }
-        logf("dahport: %x carve point kind %u = %d (records %x count %u), ground y %d, action %u/%u", (uint32_t)self, k,
-             h, (uint32_t)c, obj ? obj[DTP_NCARVE] : 0, (int)FIELD(float, REC(self), 0x5b4),
-             FIELD(uint8_t, self, EN_ACT_CAT), FIELD(uint8_t, self, EN_ACT_NUM));
+        /* 4U's flag 4: height window 600 (0x926230); GU's 0xaba9c stores 300 at point +0x48 (0xabc34, C): the points
+         * lie on the sand under the ship, the deck ~250 above, out of GU's window (community report 2026-12-18: no
+         * carving) */
+        uint8_t *pt = h != -1 && CPT_MGR ? ptFind(CPT_MGR, h) : 0;
+        if (pt) FIELD(float, pt, 0x48) = 600.0f;
+        logf("dahport: %x carve point kind %u = %d (records %x count %u), ground y %d, window %d, action %u/%u",
+             (uint32_t)self, k, h, (uint32_t)c, obj ? obj[DTP_NCARVE] : 0, (int)FIELD(float, REC(self), 0x5b4),
+             pt ? (int)FIELD(float, pt, 0x48) : -1, FIELD(uint8_t, self, EN_ACT_CAT), FIELD(uint8_t, self, EN_ACT_NUM));
     }
 }
 
