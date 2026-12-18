@@ -85,7 +85,8 @@ Sources (C unless marked):
                village 10 G quests have no subquest at all (C), so the village 10 High delivery q1007's (DEVIATION,
                sub_money_tier, logged).
   Objective    1078: 4U {2, item 814 Wyvern Egg, 2} -> GU type 5 {Wyvern Egg 2107, 2} (q1054's form; GU's egg quests
-               q319 / q729 / q828 / q933 the same item, C); its Tigrex and Brute are no target (4U +0xA0 4).
+               q319 / q729 / q828 / q933 the same item, C); its Tigrex and Brute are no target (4U +0xA0 4). Board
+               icon: the egg's, not the Tigrexes' (GU's deliveries show the item: quest4u.deliver_icon).
   Supply box   village and hub: the 4U quest's as 4U gives it (2026-12-14, user rule "supply box as in 4U";
                quest4u.box_4u): its start box, its deliveries by 4U's trigger records (questData +0x58..+0x63); no
                start item moved, no Map added, no GU box. Before: village one Map at the start, hub a GU hub box
@@ -505,6 +506,8 @@ def build(R, ems, gu_item, names, zmap, others, fz, out, spec, hp_table=None):
         flags &= ~INTRUDER_FLAG
     struct.pack_into('<H', qd, 0x16F, flags)
     tic = [boss_icon(R, b['em'], qid, ems) for b in bosses if 'weight' not in b]   # the bosses' icons in spawn order
+    if kind == 'deliver' and 'obj_icon' not in spec:   # GU shows the delivered item, never a boss (1078's Tigrexes)
+        tic = [quest4u.deliver_icon(R, struct.unpack_from('<H', qd, 0x20)[0])]
     if 'obj_icon' in spec:                 # opt-in (a quest without a boss): the icon of a GU quest whose first
         iq = DS.quest_data(R, spec['obj_icon'])   # objective is this one's (type, target), GU's form (q207 / q520 / q327)
         assert iq[0x1F:0x22] == qd[0x1F:0x22] and iq[0xD6] and not tic, (m4, 'obj_icon quest', spec['obj_icon'])

@@ -53,7 +53,8 @@ Intruders: as tools/tour4u.py (tools/quest4u.py intruders_4u): 4U's entries of w
   weights, 4U's chance and timing (+0xCC..+0xD4), +0x16F bit 3; their rows = GU's intruder record of the species at
   that star, else GU's most common intruder rows at that star (intruder_rows); size % from 4U's stat block 2 + i.
 Objectives: hunt (1), slay (0x101 -> GU 1, as every GU quest of an elder dragon and the ports' builders: C),
-  capture (0x81 -> GU 2), deliver (2 -> GU 5 {GU item, count}), 4U's hunt all (+0xA0 8): hunt
+  capture (0x81 -> GU 2), deliver (2 -> GU 5 {GU item, count}; its board icon is the item's, as on GU's deliveries:
+  quest4u.deliver_icon), 4U's hunt all (+0xA0 8): hunt
   targets on every boss but a companion, up to two (rule +0x1D = 1 for two), more: GU's "hunt all" type 3 of the
   template (2628). 62201's wound objective (0x204, the maintainer: kept) -> GU type 8 {ID, break code} as a main
   objective, which no GU quest has (C): G whether GU's clear check reads it.
@@ -648,7 +649,9 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
     struct.pack_into('<H', qd, 0x16F, flags)
     qd[0x64:0x64 + 65] = b''.join(recs)
     icons = spec.get('icons', {})
-    quest4u.board_icons(qd, [icons.get(b['em']) or H.icon(b['gid']) for b in bosses if not b.get('intruder')], q4)
+    shown = ([quest4u.deliver_icon(H.R, targets[0][1])] if kind == 'deliver' else   # GU shows the item, no boss
+             [icons.get(b['em']) or H.icon(b['gid']) for b in bosses if not b.get('intruder')])
+    quest4u.board_icons(qd, shown, q4)
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 

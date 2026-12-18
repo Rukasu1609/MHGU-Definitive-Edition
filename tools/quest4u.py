@@ -330,6 +330,11 @@ QD_INTRUDE = 0xCC
 INTRUDER_SLOTS = (2, 3, 4)
 INTRUDER_FLAG = 0x8
 INTRUDER_ICON = 106             # GU's board icon of an intruder (board_icons)
+# GU's board icon of a delivery quest by the delivered item's icon (itemData +0x10): GU's 71 quests with a type-5
+# objective show the item, never a boss (q10412 / q11228 have one), one board icon per item icon (C, v1.4 RomFS):
+# mushrooms 1 -> 114, fish 2 -> 111, bugs 6 -> 113, ores and stones 9 -> 110, livers 13 -> 112, eggs 15 -> 109
+DELIVER_ICON = {1: 114, 2: 111, 3: 117, 4: 112, 5: 117, 6: 113, 8: 117, 9: 110, 10: 112, 11: 117, 12: 117, 13: 112,
+                14: 110, 15: 109, 22: 112, 50: 117, 94: 117}
 
 
 def intrude_4u(q):
@@ -361,6 +366,17 @@ def board_icons(qd, icons, q4):
     has = struct.unpack_from('<H', qd, 0x16F)[0] & INTRUDER_FLAG and \
         any(struct.unpack_from('<H', qd, 0x64 + 13 * s)[0] for s in INTRUDER_SLOTS)
     qd[0xD6:0xDB] = bytes((list(icons) + outbreak_icons(q4) + [INTRUDER_ICON] * bool(has) + [0] * 5)[:5])
+
+
+def deliver_icon(R, item):
+    """board icon of a quest whose objective delivers GU item `item` (DELIVER_ICON): board_icons takes it in place of
+    the bosses' icons"""
+    d = arc_files(R.read('/nativeNX/loc/arc/resident.arc'))['table\\itemData'][1]
+    icon = d[8 + 44 * item + 0x10]                 # 44-byte records after an 8-byte header (tools/items4u.py)
+    if icon not in DELIVER_ICON:
+        raise KeyError('GU item %d has icon %d: no GU delivery quest shows such an item (quest4u.DELIVER_ICON)'
+                       % (item, icon))
+    return DELIVER_ICON[icon]
 
 
 def degrees(angle):
