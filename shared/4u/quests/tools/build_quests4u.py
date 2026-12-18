@@ -6,7 +6,8 @@ anchored on their boards (tools/board_order.py).
   build_quests4u.py [--hp-table N] [--package PKG] [--out DIR] [--only ID]
 
 Writes (default DIR = shared/4u/quests/romfs), per quest of package.toml: the quest arc, loose questData / questLink
-and the 7 GMDs. With --package, the batch's quests with a ported boss instead (quests.toml `owner`: the allocations.toml
+and the 7 GMDs; for a `dropped` quest none, and its files of an earlier build are deleted. With --package, the
+batch's quests with a ported boss instead (quests.toml `owner`: the allocations.toml
 entry that holds the quest, an entry of monster package PKG; default DIR = that package's romfs, its build.py step
 `batch`): the owner's boss is named by its stand-in (its standin_alt in a quest with a real one), another port's
 boss by its guest_in row, as the guests and Apex intruders of the package's own quests (PORTED, ported()); each
@@ -194,8 +195,18 @@ def main():
     for k, q in enumerate(qs):
         e = toml[q['from_4u']]
         assert e['quest'] == q['quest'] and 'owner' not in e, (q, 'package.toml against quests.toml', e['quest'])
-        if a.only in (None, q['quest']):
-            build_one(ctx, e, q, K0 + k, a.out or os.path.join(PKG, 'romfs'), a.hp_table)
+        if a.only not in (None, q['quest']): continue
+        out = a.out or os.path.join(PKG, 'romfs')
+        if q.get('dropped'):                # its files of an earlier build leave the RomFS the release zips
+            sid, nx = '%07d' % q['quest'], os.path.join(out, 'nativeNX')
+            for p in [os.path.join(nx, 'loc', 'arc', 'quest', 'q%s.arc' % sid),
+                      os.path.join(nx, 'loc', 'quest', 'questData', 'questData_%s.ext' % sid),
+                      os.path.join(nx, 'loc', 'quest', 'questLink', 'questLink_%s.qdl' % sid)] + \
+                     [os.path.join(nx, lang, 'quest', 'questData', 'questData_%s_%s.gmd' % (sid, lang))
+                      for lang in quest4u.QLANGS]:
+                if os.path.exists(p): os.remove(p)
+            continue
+        build_one(ctx, e, q, K0 + k, out, a.hp_table)
 
 
 if __name__ == '__main__':

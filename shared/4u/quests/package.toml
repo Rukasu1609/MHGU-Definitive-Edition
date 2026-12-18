@@ -3,6 +3,8 @@
 # tools/build_quests4u.py through the frenzy package's quest builder. Its quests are appended to GU's quest list after
 # every monster's (allocations.toml [[shared]] quests, the [[quest]] tables below, same order); GU's own quests stay
 # untouched. The pilot first (11 quests, 2026-12-18): every rank of the village and the hub, no map alias, no frenzy.
+# dropped = true: a shipped quest taken out (notes/placement.md, Dropped after release). Its table stays so every later
+# quest keeps its list index (a player's cleared bit): nothing of it is built, and the core lists the placeholder.
 name = "quests"
 kind = "utility"           # a shared package (shared/<game>/<name>): the installer's Utility kind
 title = "MH4U Quests"
@@ -33,10 +35,12 @@ zh_CN = "GU已有怪物的MH4U原版任务"
 [[quest]]
 quest = 350
 from_4u = 502
+dropped = true
 
 [[quest]]
 quest = 524
 from_4u = 410
+dropped = true
 
 [[quest]]
 quest = 741
@@ -53,6 +57,7 @@ from_4u = 60003
 [[quest]]
 quest = 10339
 from_4u = 10308
+dropped = true
 
 [[quest]]
 quest = 10689
@@ -92,22 +97,27 @@ map = "sunken_hollow"
 [[quest]]
 quest = 346
 from_4u = 407
+dropped = true
 
 [[quest]]
 quest = 347
 from_4u = 412
+dropped = true
 
 [[quest]]
 quest = 444
 from_4u = 411
+dropped = true
 
 [[quest]]
 quest = 445
 from_4u = 414
+dropped = true
 
 [[quest]]
 quest = 450
 from_4u = 417
+dropped = true
 
 [[quest]]
 quest = 526
@@ -117,6 +127,7 @@ map = "heavens_mount"
 [[quest]]
 quest = 527
 from_4u = 515
+dropped = true
 
 [[quest]]
 quest = 528
@@ -126,6 +137,7 @@ map = "sunken_hollow"
 [[quest]]
 quest = 650
 from_4u = 501
+dropped = true
 
 [[quest]]
 quest = 652
@@ -144,10 +156,12 @@ from_4u = 601
 [[quest]]
 quest = 655
 from_4u = 604
+dropped = true
 
 [[quest]]
 quest = 656
 from_4u = 618
+dropped = true
 
 [[quest]]
 quest = 657
@@ -157,10 +171,12 @@ map = "heavens_mount"
 [[quest]]
 quest = 658
 from_4u = 626
+dropped = true
 
 [[quest]]
 quest = 660
 from_4u = 2602
+dropped = true
 
 [[quest]]
 quest = 731
@@ -293,22 +309,27 @@ map = "sunken_hollow"
 [[quest]]
 quest = 10131
 from_4u = 10116
+dropped = true
 
 [[quest]]
 quest = 10132
 from_4u = 10210
+dropped = true
 
 [[quest]]
 quest = 10233
 from_4u = 10212
+dropped = true
 
 [[quest]]
 quest = 10234
 from_4u = 10213
+dropped = true
 
 [[quest]]
 quest = 10236
 from_4u = 10215
+dropped = true
 
 [[quest]]
 quest = 10237
@@ -318,18 +339,22 @@ map = "sunken_hollow"
 [[quest]]
 quest = 10238
 from_4u = 10219
+dropped = true
 
 [[quest]]
 quest = 10336
 from_4u = 10301
+dropped = true
 
 [[quest]]
 quest = 10337
 from_4u = 10302
+dropped = true
 
 [[quest]]
 quest = 10338
 from_4u = 10306
+dropped = true
 
 [[quest]]
 quest = 10340
@@ -344,14 +369,17 @@ map = "heavens_mount"
 [[quest]]
 quest = 10346
 from_4u = 10313
+dropped = true
 
 [[quest]]
 quest = 10347
 from_4u = 10316
+dropped = true
 
 [[quest]]
 quest = 10348
 from_4u = 10317
+dropped = true
 
 [[quest]]
 quest = 10349

@@ -201,10 +201,11 @@ def packages():
     for b in paths.bundles():               # bundles/<name>: no files (an empty zip), `requires` only
         out.append(dict(paths.package_toml(b), entries=[], alloc=None, data=[], romfs=None))
     for s in paths.shared():                # shared/<game>/<name>: always installed (the whole mod ships), shown with the
-        qs = [t['quest'] for t in alloc.pkg_quests() if t['pkg'] == s]   # monsters when card = true; its quests
+        qs = [t for t in alloc.pkg_quests() if t['pkg'] == s]   # monsters when card = true; its quests
         out.append(dict(paths.package_toml(s), entries=[], alloc=None, romfs=os.path.join(paths.package_dir(s), 'romfs'),
                         data=[e for e in alloc.data_entries() if alloc.package(e) == s],
-                        tours=qs, boards=qs))   # (allocations.toml [[shared]]) are listed like a map's tours
+                        tours=[t['quest'] for t in qs],   # (allocations.toml [[shared]]) are listed like a map's
+                        boards=[t['quest'] for t in qs if not t['dropped']]))   # tours; a dropped one ships nothing
     return out
 
 

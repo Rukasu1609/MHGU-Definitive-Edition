@@ -37,23 +37,30 @@ package). Generated 2026-12-18 from the 4U quest files and GU's boards; numbers 
 - m62212: 4U em 79 is White Fatalis (the maintainer, 2026-12-18; 4U names it Fatalis like em 77 / 78).
 - Dropped 2026-12-18: m01022 (village High Rank, Chaotic Gore Magala: 4U names em97 like Gore Magala, its quests
   break the right and left wingarm apart; GU has Chaotic Gore Magala in no village quest).
+- Dropped after release (6.1.0-pre.1; community report, the maintainer, 2026-12-18): the 26 Low Rank quests on
+  Ancestral Steppe, Volcanic Hollow, Primal Forest and Frozen Seaway. GU opens these maps in High Rank only: its first
+  quests there are village ★6 rank class 3 and hub ★4 (C, v1.4 RomFS). m00407 m00412 m00502 (village ★3), m00411
+  m00414 m00417 (★4), m00410 m00515 (★5), m00501 m00604 m00618 m00626 m02602 (★6), m10116 m10210 (hub ★1), m10212
+  m10213 m10215 m10219 (★2), m10301 m10302 m10306 m10308 m10313 m10316 m10317 (★3). Their package.toml [[quest]]
+  tables stay with `dropped = true`, so every later quest keeps its list index (a player's cleared bit). The Sunken
+  Hollow quests stay: a 4U map GU does not have, which only borrows the Primal Forest's stage number.
 
 ## Boards
 
 | Board | Quests |
 |---|---|
 | Village ★2 | 1 |
-| Village ★3 | 5 |
-| Village ★4 | 3 |
-| Village ★5 | 5 |
-| Village ★6 | 14 |
+| Village ★3 | 2 |
+| Village ★4 | 0 |
+| Village ★5 | 3 |
+| Village ★6 | 9 |
 | Village ★7 | 6 |
 | Village ★8 | 8 |
 | Village ★9 | 7 |
 | Village ★10 | 8 |
-| Hub ★1 | 4 |
-| Hub ★2 | 6 |
-| Hub ★3 | 11 |
+| Hub ★1 | 2 |
+| Hub ★2 | 2 |
+| Hub ★3 | 4 |
 | Hub ★4 | 9 |
 | Hub ★5 | 5 |
 | Hub ★6 | 16 |

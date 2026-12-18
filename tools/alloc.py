@@ -62,7 +62,8 @@ described by the map's package.toml [[tour]] tables: tours()), appended to the q
 the monster `append_after` (module/quest.c).
 [[shared]] entries: a shared package (shared/<game>/<name>) that owns quest IDs (the frenzy package's quests): `quests`,
 described by its package.toml [[quest]] tables {quest, from_4u: its 4U quest (none: the package's own quest), map: the
-map package whose stage alias it runs on, optional}, appended after the quests and tours of the monster
+map package whose stage alias it runs on, optional; dropped = true: shipped, then taken out: it keeps its list index,
+nothing of it is built, the core lists the placeholder}, appended after the quests and tours of the monster
 `append_after`, like a map's tours (pkg_quests()). A shared package may append items too (`items` + `[shared.append]
 items`, as a monster): it then has a data file nativeNX/mhgu_de/<name>.bin (shared/<game>/<name>/gen, tools/portdata.py),
 which the core loads like a monster's (module/port.c data index PORT_N + k), and its records follow those of
@@ -203,13 +204,14 @@ def data_entry(name, reg=None):
 
 def pkg_quests(reg=None):
     """every quest a map or shared package owns, in quest-list order: the tours (tours()), then the shared packages'
-    quests; dict(quest, pkg = the owning package, map = the map package of its stage alias or None, after, tour)"""
-    out = [dict(t, pkg=t['map'], tour=True) for t in tours(reg)]
+    quests; dict(quest, pkg = the owning package, map = the map package of its stage alias or None, after, tour,
+    dropped: a shared quest taken out, which keeps its place in the list but ships no file)"""
+    out = [dict(t, pkg=t['map'], tour=True, dropped=False) for t in tours(reg)]
     for e in shared(reg):
         if package(e) != e['name']: continue        # a second entry of a package (its quests are the first's)
         for q in paths.package_toml(e['name']).get('quest', []):
             out.append(dict(quest=q['quest'], pkg=e['name'], map=q.get('map'), after=e.get('append_after'), spec=q,
-                            tour=False))
+                            tour=False, dropped=q.get('dropped', False)))
     return out
 
 
@@ -659,8 +661,10 @@ def check_shared(reg, seen):
             errs.append('shared %s: quests %s, its package.toml [[quest]] tables name %s (same order)' % (
                 name, e.get('quests'), [q.get('quest') for q in qs]))
         for q in qs:
-            extra = set(q) - {'quest', 'from_4u', 'map'}
+            extra = set(q) - {'quest', 'from_4u', 'map', 'dropped'}
             if extra: errs.append('shared %s: quest %s: unknown keys %s' % (name, q.get('quest'), sorted(extra)))
+            if q.get('dropped', True) is not True:
+                errs.append('shared %s: quest %s: dropped is true or absent' % (name, q.get('quest')))
             if 'from_4u' in q and not isinstance(q['from_4u'], int):   # none: a quest of the package's own (apex_deviants)
                 errs.append('shared %s: quest %s: from_4u is no 4U quest number' % (name, q.get('quest')))
             mp = q.get('map')
