@@ -123,14 +123,17 @@ def rem_4u(q, row, gu_item):
     is 1 / 2; GU 0x381d30 draws slot 0's condition-4 group in the same states of sQuest+0x52, its first entry fixed as
     4U's): it becomes a condition-4 group after the main one, as GU's own Fatalis rows (q11456 rem_131131)."""
     lst = struct.unpack_from('<I', q, row)[0]
+    if not lst:                                 # no list (4U m00821's row B): GU's empty rem, as its rem_000000
+        return struct.pack('<fI', 1.0, 1) + bytes(176)
     flags, off = struct.unpack_from('<II', q, lst)
     assert flags in (0x8000, 0x8003), 'unexpected 4U reward list'
     groups = [(2 if flags == 0x8003 else 1, _rem_group(q, row, off, gu_item))]
     if struct.unpack_from('<H', q, lst + 8)[0] != 0xFFFF:
         flags, off = struct.unpack_from('<II', q, lst + 8)
-        assert row == 0x1c and flags == 4 and struct.unpack_from('<H', q, lst + 16)[0] == 0xFFFF, \
+        assert row in (0x1c, SUB_ROW_4U) and flags == 4 and struct.unpack_from('<H', q, lst + 16)[0] == 0xFFFF, \
             'unexpected 4U reward list'
-        groups.append((4, _rem_group(q, row, off, gu_item)))
+        if row == 0x1c:     # GU draws a condition-4 group on slot 0 only: a subquest row's repel list is left out (S;
+            groups.append((4, _rem_group(q, row, off, gu_item)))    # 4U m60109, Kushala Daora)
     head = b''.join(bytes([c, len(e)]) for c, e in groups)
     body = b''.join(b''.join(struct.pack('<HBB', *x) for x in e) + struct.pack('<HBB', 0, 0, 0xFF) for _, e in groups)
     d = struct.pack('<fI', 1.0, 1) + head + bytes(16 - len(head)) + body

@@ -102,8 +102,9 @@ STAGE_GU = {1: 11, 2: 13, 3: 13, 4: 14, 5: 24, 6: 26, 7: 18, 8: 18, 9: 19, 10: 2
 # of their map package's alias (its package.toml gu_stage), for the 4U quest batch (shared/4u/quests)
 MAP_4U = {2: 'sunken_hollow', 5: 'heavens_mount', 6: 'great_desert', 7: 'tower_summit', 8: 'speartip_crag',
           18: 'dunes_night', 19: 'battlequarters'}  # 4U stage -> the map package of its GU stage alias ([[quest]] map)
-NAME_4U = {43: 'Savage Deviljho', 45: 'Furious Rajang', 97: 'Chaotic Gore Magala'}   # 4U emName names these
-# variants like their base (tour4u); 97: S, its quests break its right and left wingarm apart
+NAME_4U = {43: 'Savage Deviljho', 45: 'Furious Rajang', 97: 'Chaotic Gore Magala', 79: 'White Fatalis'}   # 4U
+# emName names these variants like their base (tour4u); 97: S, its quests break its right and left wingarm apart;
+# 79: the maintainer (2026-12-18; its own archive and battle theme bgm_em079, em 78 no theme of its own)
 INTRUDER_FLAG = quest4u.INTRUDER_FLAG   # questData +0x16F bit 3: set exactly with +0xCC (C)
 URGENT = 0x1
 QD_INTRUDE = quest4u.QD_INTRUDE
@@ -127,6 +128,84 @@ PART_CODE = {
     (21, 4): 3,     # Tetsucabra back (C: q10224's subquest text names the back)
     (17, 8): 3,     # Congalala tail (G: GU's Congalala break record has groups 10 / 20 / 30, its subquests name only
                     # 1 crest and 2 claws; the third taken for the tail)
+    # the 4U quest batch (shared/4u/quests, 2026-12-18): traced by English subquest lines (C), the part named in GU's
+    # one-part or combined codes (S; combined codes list their digits ascending, not in the text's order)
+    (1, 2): 1,    # Rathian head (S: GU's combined codes)
+    (1, 4): 3,    # Rathian back (S: GU's one-part subquest of that part)
+    (1, 7): 7,    # Rathian tail (S: GU's one-part subquest of that part)
+    (2, 3): 2,    # Rathalos wing (S: GU's one-part subquest of that part)
+    (2, 7): 7,    # Rathalos tail (S: GU's one-part subquest of that part)
+    (5, 1): 1,    # Gold Rathian head (S: GU's one-part subquest of that part)
+    (5, 2): 2,    # Gold Rathian wing (S: GU's combined codes)
+    (5, 3): 3,    # Gold Rathian back (S: GU's combined codes)
+    (5, 7): 7,    # Gold Rathian tail (S: GU's combined codes)
+    (6, 3): 3,    # Silver Rathalos back (S: GU's combined codes)
+    (7, 2): 1,    # Yian Kut-Ku head (S: GU's one-part subquest of that part)
+    (9, 2): 1,    # Gypceros crest (S: GU's one-part subquest of that part)
+    (19, 3): 2,    # Rajang tail (S: GU's one-part subquest of that part)
+    (20, 2): 1,    # Kecha Wacha ear (S: GU's one-part subquest of that part)
+    (21, 2): 1,    # Tetsucabra jaw (S: GU's one-part subquest of that part)
+    (21, 3): 2,    # Tetsucabra hind leg (S: GU's combined codes)
+    (23, 2): 1,    # Najarala head (S: GU's one-part subquest of that part)
+    (23, 4): 3,    # Najarala back (S: GU's one-part subquest of that part)
+    (23, 5): 4,    # Najarala tail (S: GU's one-part subquest of that part)
+    (25, 2): 1,    # Seltas horn (C: GU's subquest line is 4U's)
+    (26, 2): 1,    # Seltas Queen head (S: GU's combined codes)
+    (26, 5): 4,    # Seltas Queen tail (S: GU's one-part subquest of that part)
+    (28, 2): 1,    # Gore Magala feeler (C: GU's subquest line is 4U's)
+    (28, 4): 3,    # Gore Magala wingarm (S: GU's combined codes)
+    (28, 5): 4,    # Gore Magala wing (S: GU's combined codes)
+    (29, 0): 1,    # Shagaru Magala horn (C: GU's subquest line is 4U's)
+    (31, 0): 1,    # Kushala Daora head (S: GU's combined codes)
+    (31, 7): 7,    # Kushala Daora tail (S: GU's one-part subquest of that part)
+    (32, 0): 1,    # Teostra head (S: GU's one-part subquest of that part)
+    (32, 1): 2,    # Teostra wingtalon (S: GU's combined codes)
+    (33, 0): 1,    # Akantor head (S: GU's combined codes)
+    (33, 1): 2,    # Akantor back (S: GU's one-part subquest of that part)
+    (36, 2): 1,    # Khezu head (S: GU's combined codes)
+    (36, 3): 2,    # Khezu body (S: GU's one-part subquest of that part)
+    (40, 2): 1,    # Gravios head (S: GU's one-part subquest of that part)
+    (40, 5): 4,    # Gravios wing (S: GU's combined codes)
+    (42, 2): 1,    # Deviljho head (S: GU's one-part subquest of that part)
+    (42, 7): 7,    # Deviljho tail (S: GU's one-part subquest of that part)
+    (43, 1): 1,    # Deviljho head (S: GU's one-part subquest of that part)
+    (44, 2): 1,    # Brachydios head (S: GU's one-part subquest of that part)
+    (44, 7): 7,    # Brachydios tail (S: GU's one-part subquest of that part)
+    (45, 1): 1,    # Rajang horn (S: GU's one-part subquest of that part)
+    (47, 2): 1,    # Lagombi head (S: GU's one-part subquest of that part)
+    (48, 7): 7,    # Zinogre tail (S: GU's one-part subquest of that part)
+    (88, 2): 1,    # Seregios horn (S: GU's one-part subquest of that part)
+    (88, 3): 2,    # Seregios wing (S: GU's combined codes)
+    (97, 4): 3,    # Gore Magala wingarm (S: GU's one-part subquest of that part)
+    (97, 5): 4,    # Gore Magala wingarm (S: GU's one-part subquest of that part)
+    (98, 1): 1,    # Raging Brachydios head (S: GU's one-part subquest of that part)
+    (99, 2): 1,    # Diablos horn (S: GU's one-part subquest of that part)
+    (99, 3): 2,    # Diablos back (S: GU's one-part subquest of that part)
+    (103, 0): 1,    # Chameleos horn (S: GU's one-part subquest of that part)
+    (103, 1): 2,    # Chameleos wing (S: GU's combined codes)
+    (103, 7): 7,    # Chameleos tail (S: GU's one-part subquest of that part)
+    (107, 2): 1,    # Daimyo Hermitaur shell (S: GU's one-part subquest of that part)
+    (107, 3): 2,    # Daimyo Hermitaur claw (S: GU's combined codes)
+    (2, 4): 3,     # Rathalos back (S by analogy: as Gold Rathian / Silver Rathalos; the maintainer, 2026-12-18)
+    (6, 1): 1,     # Silver Rathalos head (S by analogy: 4U's part 1 as Gold Rathian's; the maintainer, 2026-12-18)
+    (6, 7): 7,     # Silver Rathalos tail (S by analogy: 4U's part 7 as Gold Rathian's; the maintainer, 2026-12-18)
+    (17, 2): 1,     # Congalala comb (S by analogy: GU's crest; the maintainer, 2026-12-18)
+    (116, 0): 1,     # Ukanlos chin (S by analogy: GU's jaw; the maintainer, 2026-12-18)
+    (98, 2): 2,     # Raging Brachydios front leg (S by analogy: Brachydios' (44, 3); the maintainer, 2026-12-18)
+    (28, 7): 7,     # Gore Magala tail (S by analogy: every GU tail code is 7; the maintainer, 2026-12-18)
+    (33, 7): 7,     # Akantor tail (S by analogy: every GU tail code is 7; the maintainer, 2026-12-18)
+    (88, 7): 7,     # Seregios tail (S by analogy: every GU tail code is 7; the maintainer, 2026-12-18)
+    (99, 7): 7,     # Diablos tail (S by analogy: every GU tail code is 7; the maintainer, 2026-12-18)
+    # GU break code digit = GU break group = bui cond / 10 - 1 (result.arc quest\bui\bui_s<rank>, module/items.c)
+    (40, 4): 3,     # Gravios chest (C: 4U group 4 = GU cond 40, Black Gravios' items_em005_01.py)
+    (22, 4): 3,     # Zamtrios front leg (C: 4U group 4 = GU cond 40, Tigerstripe's items_em067_01.py)
+    (27, 2): 1,     # Nerscylla claw (C: 4U group 2 = GU cond 20, Shrouded's items_em070_01.py)
+    (105, 2): 1,    # Cephadrome top fin (S: GU cond 20 holds 4U group 2's item, bui_s2 and bui_s4)
+    (33, 2): 3,     # Akantor belly (S: GU cond 40 holds most of 4U group 2's items, s2 and s4; groups 0 / 1 =
+                    # conds 20 / 30 = head 1 / back 2, as GU's subquests)
+    (116, 3): 4,    # Ukanlos front leg (S: GU cond 50 = its 'claws' code 4 holds 4U group 3's items, s2 and s4)
+    (30, 3): 2,     # Yian Garuga ears (S: GU cond 30 holds 4U group 3's items at G; the digit GU's subquests
+                    # leave free: head 1, wingtalon 3, back 4)
 }
 
 # Quests by 4U number: tpl (optional: pick_template), star (the GU board, checked against the template), rank (village
@@ -310,13 +389,16 @@ class GU:
 
 
 def pick_template(G, star, obj, stage, targets):
-    """a regular quest of G's board (and rank class) of that star with that objective type (1 hunt, 2 capture; else a hunt), not urgent, no aura:
-    on the stage first, then with as many targets (1 / 2), then the lowest ID"""
-    want = obj if obj in (1, 2) else 1
+    """a regular quest of G's board (and rank class) of that star with that objective type (1 hunt, 2 capture, 3 hunt
+    all: GU's are multi-monster quests, type 5 with a wave spawn type at +0xB2; else a hunt), not urgent, no aura: on
+    the stage first, then with as many targets (1 / 2), then the lowest ID. A capture where GU has none at that star
+    (village ★2 / ★5 Low Rank, hub ★1): a hunt's, its objective is rewritten anyway"""
+    want = obj if obj in (1, 2, 3) else 1
     c = [(G.rank is not None and d[0x11] != 10, G.qd[q][0x14] != stage, (d[0x24] != 0) != (targets == 2), q)
-         for q, d in G.qd.items() if d[0x12] == star and d[0x10] in (0, 2) and d[0x1F] == want
-         and not any(r[2] for r in G.recs(d)) and G.regular(q, False) and not any(d[0xAD:0xCC])]
-    return min(c)[-1]
+         for q, d in G.qd.items() if d[0x12] == star and d[0x10] in ((5,) if want == 3 else (0, 2)) and d[0x1F] == want
+         and not any(r[2] for r in G.recs(d)) and G.regular(q, False) and not any(d[0xAD:0xB2] + d[0xB3:0xCC])
+         and (want == 3 or not d[0xB2])]
+    return min(c)[-1] if c or want != 2 else pick_template(G, star, 1, stage, targets)
 
 
 def link_names(f, qid):
@@ -364,7 +446,9 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
 
     # --- template: questData (stars, rank class, start area, flags, money), then 4U's values
     n_targets = 2 if len(objs) == 2 or (q4[0xA0] == 8 and sum(b['count'] == 1 for b in bosses) == 2) else 1
-    tpl_id = spec.get('tpl') or pick_template(G, star, {1: 1, 0x81: 2}.get(objs[0][0], 1), stage, n_targets)
+    hunt_all = q4[0xA0] == 8 and sum(b['count'] == 1 for b in bosses) > 2   # GU's hunt all (objectives below)
+    tpl_id = spec.get('tpl') or pick_template(G, star, 3 if hunt_all else {1: 1, 0x81: 2}.get(objs[0][0], 1), stage,
+                                              n_targets)
     tpl = G.arc(tpl_id)
     qd = bytearray(tpl['loc\\quest\\questData\\questData_%07d' % tpl_id][1])
     assert len(qd) == quest4u.QD_SIZE and qd[0x12] == star and (tpl_id < 10000) == village, (tpl_id, 'template stars')
@@ -418,6 +502,8 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         sub = struct.pack('<BHH', 5, gu_item(e), n)
     elif t in (1, 0x101):                                   # 0x101 slay (small monsters too): GU's hunt
         sub = struct.pack('<BHH', 1, gid_of(e), n)
+    elif t == 0x81:     # capture: GU's main objective type 2, never a subquest in GU (4U m10911; the maintainer, untested)
+        sub = struct.pack('<BHH', 2, gid_of(e), n)
     elif t == 0x4004:                                       # suppress the frenzy N times: our type (module/frenzy.c)
         sub = struct.pack('<BHH', quest4u.SUBQ_FRENZY, gid_of(e), n)
     else:                                                   # topple while mounted: GU's own type, 4U's count (0: once)
@@ -518,7 +604,8 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         for slot, e in zip(quest4u.INTRUDER_SLOTS, intr):
             gid = gid_of(e['em'])
             found = G.base_record(gid, star, ('intruder',))
-            bq, br = found or G.nearest_record(gid, star)
+            src = G if any(r[0] == gid and not r[2] for d in G.qd.values() for r in G.recs(d)) else H   # no village
+            bq, br = found or src.nearest_record(gid, star)     # record (Savage Deviljho, 4U m00807): the hub's bytes
             rows4, rq = ((br[4], br[5], br[6]), bq) if found else G.intruder_rows(star)
             size = stats_block(q4, e['block'])[0] or 100
             recs[slot] = struct.pack('<HBBBBBBBHBB', gid, 0, 0, 1, *rows4, br[7], size, br[9], br[10])
