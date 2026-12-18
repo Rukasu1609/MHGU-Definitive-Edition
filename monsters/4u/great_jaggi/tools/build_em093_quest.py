@@ -16,16 +16,23 @@ Quests (C, 4U quest00 / 01.arc with em 15 as a boss and a hunt objective, study-
   10136  m10110 guild 1 (Low): hunt him, Ancestral Steppe area 6; subquest wound his head (4U 0x204 {15, part 2})
   10452  m10415 guild 4 (High): hunt 2 Great Jaggi (areas 6 and 4), Ancestral Steppe; subquest slay 6 Jaggia
 Placement (S, Brute's rules): caravan N -> village N, guild N -> hub N (GU's own Great Maccao / Jaggi quests sit on
-  village 2 / hub 1 / hub 4: q206 / q10106 / q10421, C).
+  village 2 / hub 1 / hub 4: q206 / q10106 / q10421, C). The Ancestral Steppe opens in High Rank only in GU (its first
+  quests there: village 7 class 3, hub 4, C), so his Low Rank quests on it go to High Rank on the same map (placement
+  v2, the maintainer, 2026-12-18, community report): 235 village 2 -> 7, 10136 and 10137 hub 1 -> 4, with the reward
+  rows of his 4U High Rank quest of that board (Brute's rem_4u: m00713 village, m10415 hub; 4U's rows are his Low
+  Rank materials).
 Templates (a GU quest of the same board family, star, rank tier and kind; re-staged, Brute's tpl_stage):
-  235    q212 (village 2 one-target hunt on the Dunes, fee 100 = m00208's; its subquest is a slay too: its money)
+  235    q728 (village 7 High one-target Great Maccao hunt, stage 24, fee 200, 4U 100: the template's money); sub
+         money q705 (village 7 High slay subquest)
   745    q732 (village 7 High two-target hunt on the Dunes, fee 800, 4U 400: the template's money); sub money q706
          (village 7 High delivery subquest)
-  10136  q10111 (hub 1 one-target hunt with a wound subquest, fee 300, 4U 200: the template's money)
+  10136  q10409 (hub 4 one-target hunt on the Steppe, fee 500, 4U 200: the template's money); sub money q10421 (hub 4
+         wound subquest, Great Maccao's head)
   10452  q10421 (hub 4 two-Great-Maccao hunt, board 8, fee 400 = m10415's); sub money q10423 (hub 4 slay subquest)
 Boss records (Brute's rule: the role's record in a GU quest of the same star / rank; species bytes 9 / 10 of his stand-in
-  Great Maccao 0x55): 235 q206 slot 0 (GU's village 2 Great Maccao hunt), 745 q732 slots 0 / 1 (GU's village 7 two-target
-  hunt), 10136 q10106 slot 0 (GU's hub 1 Great Maccao hunt), 10452 q10421 slots 0 / 1 (GU's hub 4 two-Maccao hunt).
+  Great Maccao 0x55): 235 q728 slot 0 (GU's village 7 High Great Maccao hunt), 745 q732 slots 0 / 1 (GU's village 7
+  two-target hunt), 10136 q10410 slot 0 (GU's hub 4 Great Maccao capture on the Steppe), 10452 q10421 slots 0 / 1 (GU's
+  hub 4 two-Maccao hunt).
 Subquest codes: 10136 wound the head -> GU code 1 = Great Maccao's head code (q208 / q728 / q10421 '08 55 00 01 00',
   C); that his arc's break data answers code 1 with the head is not traced (S: the GU class runs Maccao's part list on
   his bodydata until his own class exists).
@@ -54,11 +61,13 @@ Intruder quests (2026-12-15, user "Eindringling-Quests auch einbauen"; C: 4U que
          in the small-monster set: no GU monster, left out (as Brute's Dunes quests).
   10137  m10103 "Local Yolk" guild 1 (Low), Ancestral Steppe: deliver 4 Gargwa Eggs (GU 2105; GU has no egg item
          point, its Gargwa drop the eggs, S: 4U's set has Gargwa); he intrudes 100 % in area 6 (4U 100 / minute 2 /
-         90); subquest deliver 1 Gold Gargwa Egg; tpl q10118 (hub 1 delivery with an intruder slot, fee 200 = 4U's),
-         re-staged 2 -> 11. Hub: no gate.
-  His record in each: the role quest's intruder record (q210 / q309 slot 4 / q816 / q10109: Great Maccao's or the
+         90); subquest deliver 1 Gold Gargwa Egg; hub 4 (placement v2, above): tpl q10419 (hub 4 delivery with an
+         intruder slot and a delivery subquest, fee 300, 4U 200: the template's money), re-staged 13 -> 11; his record
+         and rows GU's hub 4 Great Maccao intruder (q10409 slot 2), not his 4U Low Rank rows. Hub: no gate.
+  His record in each: the role quest's intruder record (q210 / q309 slot 4 / q816 / q10409: Great Maccao's or the
   star's intruder row) for bytes 3 / 7, his HP / attack / other rows = his 4U stat block's em_nando_tbl rows mapped to
-  GU's equal rows (stats_4u, Dah'ren Mohran's rule; 845's other row 102 -> GU 12 is the nearest, logged), size 4U's.
+  GU's equal rows (stats_4u, Dah'ren Mohran's rule; 845's other row 102 -> GU 12 is the nearest, logged; 10137: the
+  record's own rows, above), size 4U's.
   Board icons: the objective's (GU q207 Rhenoplos 92, q520 Remobra 88, q327 Gargwa Egg) or Seltas' (q703), then
   GU's intruder icon 106. Not built: m00210 "Crystal Clearing" (deliver 4 Sulfur Crystals: no GU item, and the
   Sunken Hollow drops it from its gathering points, C: maps/4u/sunken_hollow build_sunken_hollow.py ITEM_DROPPED).
@@ -86,12 +95,12 @@ BNAHABRA_4U, RHENOPLOS_4U, REMOBRA_4U = 71, 51, 61           # 4U emName (C)
 GENDROME_4U, PINK_4U = 13, 3                                 # Gendrome; Pink Rathian (a port: guest, see setup)
 TROPICAL_BERRY_4U, GARGWA_EGG_4U, GOLD_GARGWA_EGG_4U = 1726, 812, 813   # 4U item IDs (C: the quests' records)
 QUESTS = [
-    dict(k=0, num=208, tpl=212, tpl_stage=5, star=2, tier=0, roles=[(206, 0, 0x55)],
-         sub=('slay', JAGGIA_4U), gate=True),
+    dict(k=0, num=208, tpl=728, tpl_stage=24, star=7, tier=3, roles=[(728, 0, 0x55)],
+         sub=('slay', JAGGIA_4U), sub_money=705, rem_4u=713, fee_tpl=True, gate=True),
     dict(k=1, num=713, tpl=732, tpl_stage=5, star=7, tier=3, roles=[(732, 0, 0x13), (732, 1, 0x2c)],
          sub=('deliver', B.LWT), sub_money=706, fee_tpl=True, gate=True),
-    dict(k=2, num=10110, tpl=10111, tpl_stage=5, star=1, tier=1, roles=[(10106, 0, 0x55)],
-         sub=('break', EM_4U, 2, 1), fee_tpl=True, gate=False),
+    dict(k=2, num=10110, tpl=10409, tpl_stage=11, star=4, tier=3, roles=[(10410, 0, 0x55)],
+         sub=('break', EM_4U, 2, 1), sub_money=10421, rem_4u=10415, fee_tpl=True, gate=False),
     dict(k=3, num=10415, tpl=10421, tpl_stage=1, board=8, star=4, tier=3, roles=[(10421, 0, 0x55), (10421, 1, 0x55)],
          sub=('slay', JAGGIA_4U), sub_money=10423, gate=False),
     # his 4U intruder-only quests (user 2026-12-15 "Eindringling-Quests auch einbauen"; docstring: Intruder quests)
@@ -105,9 +114,9 @@ QUESTS = [
          intruders={EM_4U: (816, 2, 0x25), GENDROME_4U: (816, 2, 0x25), PINK_4U: (828, 2, 0x1)},
          objective='slay', obj_small=REMOBRA_4U, obj_icon=520, sub=('deliver', TROPICAL_BERRY_4U), sub_money=833,
          fee_tpl=True, stats_4u=True, set_vv=50, gate=True),
-    dict(k=7, num=10103, tpl=10118, tpl_stage=2, type=3, star=1, tier=1, roles=[], intruder_only=True,
-         intruders={EM_4U: (10109, 2, 0x55)}, objective='deliver', obj_item=GARGWA_EGG_4U, obj_icon=327,
-         sub=('deliver', GOLD_GARGWA_EGG_4U), stats_4u=True, set_vv=55, gate=False),
+    dict(k=7, num=10103, tpl=10419, tpl_stage=13, type=3, star=4, tier=3, roles=[], intruder_only=True,
+         intruders={EM_4U: (10409, 2, 0x55)}, objective='deliver', obj_item=GARGWA_EGG_4U, obj_icon=327,
+         sub=('deliver', GOLD_GARGWA_EGG_4U), rem_4u=10415, fee_tpl=True, set_vv=55, gate=False),
 ]
 
 

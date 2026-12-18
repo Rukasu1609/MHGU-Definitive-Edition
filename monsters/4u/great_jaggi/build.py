@@ -50,7 +50,7 @@ STEPS = [
     ('weapons', 'weapon model + sound arcs', weapons),
     ('gearw', 'weapon table records (his 8 lines GU lacks)', lambda: [py(os.path.join(T, 'gear_weapons_em093.py'))]),
     ('notes', "Hunter's Notes entry (150)", lambda: [py(os.path.join(T, 'notes_em093.py'), flags=('-B',))]),
-    ('quest', '235 village 2 + 745 village 7 + 10136 hub 1 + 10452 hub 4, intruder quests 236 / 351 / 845 / 10137 '
+    ('quest', '235 village 7 + 745 village 7 + 10136 hub 4 + 10452 hub 4, intruder quests 236 / 351 / 845 / 10137 '
      '+ QGAT',
      lambda: [py(os.path.join(T, 'build_em093_quest.py'), flags=('-I', '-B'))]),
     ('pack', 'gen/*.sec -> gen/great_jaggi.bin', lambda: [py('tools/portdata.py', 'pack', NAME)]),

@@ -92,7 +92,9 @@ Sources (C unless marked):
                start item moved, no Map added, no GU box. Before: village one Map at the start, hub a GU hub box
                (q10705 / q10703 / q11445).
   Rewards      his own materials (items_em032_01.py), the guests' (quest4u.port_items) and the other 4U items as its
-               OTHER_4U_GU, else by English name; a 4U item GU lacks is left out, logged.
+               OTHER_4U_GU, else by English name; a 4U item GU lacks is left out, logged. Opt-in rem_4u (a 4U quest):
+               its reward and subquest rows instead, for a 4U Low Rank quest moved to High Rank (Great Jaggi's, his
+               4U High Rank quest's rows: the maintainer, 2026-12-18).
   Gate         village quests: their GU monsters met once (tools/quest_gates.py); Savage Deviljho never (Purple
                Gypceros' rule). Hub quests none.
   Small monsters 4U's first set per area (the Desert Seltas' esl_4u).
@@ -155,7 +157,8 @@ SET_BASE = 10                       # 30 met the Black Diablos / other ports' De
 # sub_money_tier = the sub money quest's rank tier when GU has none at the quest's. Opt-in keys none of his quests use
 # (Great Jaggi's intruder quests, monsters/4u/great_jaggi/tools/build_em093_quest.py): intruder_only (the monster is only
 # in the 4U intruder list), objective 'slay' + obj_small (4U small em), obj_item (a delivery objective's 4U item),
-# obj_icon (the GU quest whose first board icon is the objective's), stats_4u (his record's rows = his 4U rows), set_vv
+# obj_icon (the GU quest whose first board icon is the objective's), stats_4u (his record's rows = his 4U rows), set_vv,
+# rem_4u (the 4U quest whose reward rows it takes)
 QUESTS = [
     dict(k=0, num=611, tpl=901, tpl_stage=14, board=10, star=9, tier=3, roles=[(914, 0, 0x20)],
          intruders={21: (914, 2, 0x11)}, sub=None, fee_tpl=True, frenzy={12: 2, 21: 1}, gate=True),
@@ -543,13 +546,14 @@ def build(R, ems, gu_item, names, zmap, others, fz, out, spec, hp_table=None):
     esl = ['z_m%02dd_%d' % (stage, qid), 'z_m00d_000', 'z_m00d_000']
     res.append(('quest\\zako\\emSetList\\' + esl[0], T_ESL, esl_data))
     res.append(('quest\\zako\\emSetList\\z_m00d_000', T_ESL, tpl['quest\\zako\\emSetList\\z_m00d_000'][1]))
-    ptr = lambda o: struct.unpack_from('<I', q4, o)[0]
+    q_rem = DS.quest_4u(spec['rem_4u']) if 'rem_4u' in spec else q4
+    ptr = lambda o: struct.unpack_from('<I', q_rem, o)[0]
     rrows = {'rem_%sa' % m4: REWARD_ROWS_4U[0], 'rem_%sb' % m4: REWARD_ROWS_4U[1]}
     sub_name = 'rem_%sa' % m4
     if ptr(SUB_ROW_4U) and ptr(SUB_ROW_4U) != ptr(REWARD_ROWS_4U[0]):
         sub_name = 'rem_%ss' % m4
         rrows[sub_name] = SUB_ROW_4U
-    rems = {name: quest4u.rem_4u(q4, row, gu_item) for name, row in rrows.items()}
+    rems = {name: quest4u.rem_4u(q_rem, row, gu_item) for name, row in rrows.items()}
     assert not set(rems) & set(tnames), 'reward row names taken by the template'
     rems['rem_000000'] = REM_EMPTY
     assert tpl.get('quest\\rem\\rem_000000', (0, REM_EMPTY))[1] == REM_EMPTY, "GU's rem_000000 is not the empty row"

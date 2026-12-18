@@ -9,7 +9,8 @@ C = read in code / data, S = strong, G = guess.
 - Data file: name, 6 materials + break rewards, Hunter's Notes, quest gates; zh_TW / zh_CN texts (lang/).
 - Theme: 4U bgm_mid01 (bgm_em093.py; registration in code still open, see below).
 - Quests (build_em093_quest.py): 235 village 2 (m00208), 745 village 7 with Gendrome (m00713), 10136 hub 1 (m10110),
-  10452 hub 4 two Great Jaggi (m10415). Supply boxes 4U's. Brute Tigrex's builder runs them; it got the opt-in subquest
+  10452 hub 4 two Great Jaggi (m10415). Since 2026-12-18 (placement v2, community report: GU opens the Ancestral Steppe
+  in High Rank only) 235 village 7 and 10136 / 10137 hub 4, with his 4U High Rank quests' rewards (m00713 / m10415). Supply boxes 4U's. Brute Tigrex's builder runs them; it got the opt-in subquest
   kind 'slay' (Brute + Molten outputs byte-identical after it).
 - Ran on GU's Great Maccao class until 0.2.0 (now his own class em093, below).
 

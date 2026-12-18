@@ -2329,6 +2329,8 @@ quests = [235, 745, 10136, 10452, 236, 351, 845, 10137]   # 4U caravan m00208 "J
                                         # and Pink Rathian) -> village 8 = 845; m10103 "Local Yolk" (guild 1, Steppe) ->
                                         # hub 1 = 10137. Same checks in every worktree, the RomFS and the catalog (C,
                                         # scratch gjd/free.py: 344 / 10129 are older worktrees' Sunken Hollow set).
+                                        # 2026-12-18 (placement v2): 235 on village 7, 10136 / 10137 on hub 4 (GU opens
+                                        # the Steppe in High Rank only), same IDs
                                         # Not built: m00210 (its delivery item, Sulfur Crystal, is no GU item and the
                                         # Sunken Hollow drops it from its gathering points, C)
 quest_append = true                     # new quest list entries after GU's (module/quest.c)
