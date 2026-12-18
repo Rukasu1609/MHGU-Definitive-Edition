@@ -8,7 +8,7 @@ Stage 18 = GU's Sanctuary, which loads Speartip Crag (folder m29, build_speartip
 
 Writes (default DIR = monsters/4u/dalamadur/romfs), per quest: the quest arc, loose questData / questLink and the 5 GMDs
 (tools/quest4u.py assemble / write). The quests show up through the module's quest_group hook (allocations.toml
-quests / quest_slots: entry dalamadur quests[0..3], shah_dalamadur quests[0..1], in QUESTS order).
+quests + quest_append: entry dalamadur quests[0..3], shah_dalamadur quests[0..1], in QUESTS order).
 
 Sources (C): rank bytes (questData 0x12 star, 0x13 class, 0x1A, 0x2E-0x30), board, questPlus, the
 generic reward rows of slots 3 / 4 and the GMD unk word: the GU template's; text (5 languages), fee / reward /

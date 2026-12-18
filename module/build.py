@@ -143,9 +143,8 @@ HOOKS = [
     ('stage_name_list', 0x614840), ('stage_name_quest', 0x6149C8),  # stage-name index stores: the alias's name
     ('stage_name_board', 0x613410),                                 # for its quests (stage_alias.c)
     ('quest_unlocked', 0x3B2194),   # in 0x3b2174(_, id), before its check call: 1 for our quests (MID_EXIT)
-    ('quest_clear_fix', 0x388D40),  # results-scene clear write: rename the freshly loaded quest list first
-    ('quest_group_append', 0x39BB6C),  # quest_group parser exit (r4 = the list): append the quest_append quests,
-                                       # then the quest_slots renames (placeholder 1011009 -> quest 11491)
+    ('quest_clear_fix', 0x388D40),  # results-scene clear write: logs the list index of a ported quest's bit
+    ('quest_group_append', 0x39BB6C),  # quest_group parser exit (r4 = the list): append the quest_append quests
     ('tour_board', 0x3BB318),    # a listed quest onto its star board: our tours lead theirs (quest.c)
     # the Hub counter's Frenzy row (apex_tab.c): the category builder's cursor setup, its input 0x7838c0 and draw
     # 0x616164 by our rows, the confirm's row -> GU's slot
@@ -1391,7 +1390,7 @@ def monsters_c(stub=False):
     owner_pkg = {qid: alloc.package(o) for o in MONSTERS + alloc.shared() for qid in o.get('quests', [])}   # quest ->
     # owner's package (a [[shared]] one's too: the 4U quests' guests)
     for m in MONSTERS:
-        q, s = [(m.get(k, []) + [0] * QUESTS_PER_ENTRY)[:QUESTS_PER_ENTRY] for k in ('quests', 'quest_slots')]
+        q = (m.get('quests', []) + [0] * QUESTS_PER_ENTRY)[:QUESTS_PER_ENTRY]
         st = stage_alias(m)
         stage = stages.index(alloc.stage_map(m)) + 1 if st else 0
         sz = package(m).get('size', {}).get(m['name'], [])
@@ -1413,11 +1412,11 @@ def monsters_c(stub=False):
         guest_no_standin = sum(1 << k for k, qid in enumerate(m.get('guest_in', [])) if qid in ns)
         assert len(ns) == bin(guest_no_standin).count('1') and not guest_no_standin & ~guest_other, (m['name'], ns)
         assert not guest_other or m['em_id'] < 0x1000, (m['name'], 'notes.c GUEST_KEY: 0xe000 | em ID')
-        out.append('    {"%s", 0x%x, %d, %d, 0x%x, %d, 0x%x, %d, %d, {%s}, {%s}, %s, %d, '
+        out.append('    {"%s", 0x%x, %d, %d, 0x%x, %d, 0x%x, %d, %d, {%s}, %s, %d, '
                    '%d, {%s}, %d, 0x%x, 0x%x, %d, {%s}, 0x%x, 0x%x, 0x%x},' % (
             m['name'], m['em_id'], m['registry_index'], m['donor_index'], m.get('standin_id', 0), si,
             0x1064 + si - 105 if si else 0, m['name_entry'], m.get('notes_entry', 0),
-            ', '.join('%d' % v for v in q), ', '.join('%d' % v for v in s),
+            ', '.join('%d' % v for v in q),
             '%s_register_class' % package(m)['code'] if m in own else '0', port.get(m.get('companion_of'), -1),
             stage, ', '.join('%rf' % float(v) for v in sz), int(m.get('quest_append', False)), alt[0], alt_mask,
             int(m.get('save') == 'lease'), ', '.join('%d' % v for v in gq), stage_mask, guest_other,

@@ -138,8 +138,7 @@ struct port_monster {
     const char *name;                     /* data file + log name */
     uint16_t em_id, index, donor_index, standin_id;   /* standin 0 = none */
     uint16_t save_index, save_id, name_entry, notes_entry;   /* notes_entry 0 = none (a companion) */
-    uint32_t quests[PORT_QUESTS], quest_slots[PORT_QUESTS];   /* 0 = none; any cleared opens the Notes entry; slots
-                                                                 = the quest list entries renamed (module/quest.c) */
+    uint32_t quests[PORT_QUESTS];         /* 0 = none; any cleared opens the Notes entry */
     void (*register_class)(void);         /* 0 = a GU class runs it (package.toml gu_class), or an earlier entry
                                              registered the same class */
     int owner;                            /* a companion (allocations.toml companion_of): its owner's port index;
@@ -149,7 +148,7 @@ struct port_monster {
     float size[4];                        /* package.toml [size]: 4U base size (cm), mini / silver / gold ratios
                                              (0 = no crowns); base 0 = none (module/main.c size_data) */
     uint8_t quest_append;                 /* allocations.toml quest_append: its quests are new quest list entries
-                                             after GU's (module/quest.c quest_group_append), no quest_slots */
+                                             after GU's (module/quest.c quest_group_append) */
     uint16_t standin_alt, standin_alt_mask;   /* allocations.toml standin_alt = [ID, quest...]: in those quests
                                              (bit k = quests[k]) its boss record names this stand-in instead, so
                                              standin_id can be a real GU boss next to it; 0 = none */

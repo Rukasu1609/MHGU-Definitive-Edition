@@ -12,7 +12,8 @@ Entries: one [[monster]] = one registry index. Optional keys: `package` (the mon
 several entries can share one package), `companion_of` (a second enemy spawned with its owner's monster, e.g. a tail
 half: registry index, em ID, donor and files of its own; its owner's name entry; a save tally slot that companions may
 share with each other, never with a monster; no Notes entry, quests, items or gear), `quest_append = true` (its quests
-are new quest list entries after GU's, module/quest.c quest_group_append, instead of renaming `quest_slots`),
+are new quest list entries after GU's, module/quest.c quest_group_append; every entry with quests has it: no GU DUMMY
+entry is renamed, the maintainer's rule 2026-12-18),
 `notes = false` (no Hunter's Notes entry, as a companion: module/notes.c skips notes_entry 0; a forgotten notes_entry
 still fails; entries from 128 have no save bit, module/notes.c), `save = "lease"` (no save_index: the monster borrows a free
 save slot for each quest and its hunts, captures and size records go to the mod's store, module/save.c; every
@@ -80,12 +81,12 @@ import paths
 TOML = os.path.join(paths.ROOT, 'allocations.toml')
 GU_PAIRS, GU_COUNT = 0x1597EA4, 137      # GU registry (id, index) pairs (module/build.py REG_TABLES)
 RANGES = ('file_ids', 'items', 'decorations')           # [first, last] per monster
-LISTS = ('quests', 'quest_slots', 'bgm_ids')            # explicit values per monster
+LISTS = ('quests', 'bgm_ids')                           # explicit values per monster
 SCALARS = ('save_index', 'name_entry', 'ui_icon')       # one value per monster, unique
 ORDERED = ('registry_index', 'notes_entry')             # consecutive in [[monster]] order (a notes_entry given
                                                         # after later ones shipped follows them all: check())
 QUESTS_PER_ENTRY = 12                                   # module/port.h PORT_QUESTS
-QUEST_PLACEHOLDER = 1111010      # module/quest.c QG_PLACEHOLDER: an appended quest not installed (never renamed)
+QUEST_PLACEHOLDER = 1111010      # module/quest.c QG_PLACEHOLDER: an appended quest not installed
 ICON_PAGE2 = 196            # UI index of our atlas' cell 0 = 4U's '?' (tools/ui_icons.py, module/icons.c ICON_PAGE2)
 # fixed cells at the end of that atlas (monsters' ui_icon cells grow from its start): 4U's OUTBREAK board icons, which
 # 4U lists after the boss icons of a frenzy quest (4U board value 88, cmn_micon 88) and an Apex quest (123 = index 122 + 1)
@@ -278,7 +279,7 @@ def is_small(em_id):
 def check(reg=None, gu_main=paths.GU_MAIN):
     reg = reg or load()
     pools, ms, errs = reg['pools'], reg['monster'], []
-    if QUEST_PLACEHOLDER in pools['quests'] + pools['quest_slots']:
+    if QUEST_PLACEHOLDER in pools['quests']:
         errs.append('quest %d is the appended quests\' placeholder (module/quest.c)' % QUEST_PLACEHOLDER)
     seen = {}
     by_name = {m.get('name'): m for m in ms}
@@ -316,7 +317,7 @@ def check(reg=None, gu_main=paths.GU_MAIN):
                 errs.append('%s: companion_of %r is not a monster entry' % (m['name'], comp))
             elif package(o) != package(m) or m.get('name_entry') != o.get('name_entry'):
                 errs.append('%s: a companion shares its owner\'s package and name entry' % m['name'])
-            for key in ('notes_entry', 'quests', 'quest_slots', 'quest_append', 'items', 'decorations', 'append',
+            for key in ('notes_entry', 'quests', 'quest_append', 'items', 'decorations', 'append',
                         'armor_models', 'weapon_models', 'bgm_ids', 'stage_alias'):
                 if key in m: errs.append('%s: a companion has no %s (its owner holds them)' % (m['name'], key))
         elif 'save_index' in m and m.get('name_entry') != m['save_index']:
@@ -335,8 +336,8 @@ def check(reg=None, gu_main=paths.GU_MAIN):
         for key in RANGES + LISTS + SCALARS + ORDERED:
             taken = {}
             for v in values(m, key):
-                lo, hi = (pools[key][0], pools[key][-1]) if key not in ('quests', 'quest_slots') else (None, None)
-                if key in ('quests', 'quest_slots') and v not in pools[key]:
+                lo, hi = (pools[key][0], pools[key][-1]) if key != 'quests' else (None, None)
+                if key == 'quests' and v not in pools[key]:
                     errs.append('%s: %s %d not in the pool %s' % (m['name'], key, v, pools[key]))
                 elif lo is not None and not lo <= v <= hi and not (key == 'items' and m.get('append', {}).get('items')) \
                         and not (key == 'name_entry' and ('variant_alias' in m or v >= NAME_GU_COUNT)):   # the parent's /
@@ -394,10 +395,8 @@ def check(reg=None, gu_main=paths.GU_MAIN):
                     m['name'], c, v, c))
         if m.get('quest_append', False) not in (True, False):
             errs.append('%s: quest_append is true or false' % m['name'])
-        elif m.get('quest_append'):                     # appended (module/quest.c): nothing renamed
-            if m.get('quest_slots'): errs.append('%s: quest_append takes no quest_slots' % m['name'])
-        elif len(m.get('quest_slots', [])) != len(m.get('quests', [])):
-            errs.append('%s: one quest_slot per quest' % m['name'])
+        elif m.get('quests') and not m.get('quest_append'):     # module/quest.c appends them, renames nothing
+            errs.append('%s: quests need quest_append = true' % m['name'])
         if len(m.get('quests', [])) > QUESTS_PER_ENTRY:
             errs.append('%s: more than %d quests' % (m['name'], QUESTS_PER_ENTRY))
         ne = m.get('name_entry', 0)                     # one of monsterName's dummy entries, first or second list
@@ -754,7 +753,7 @@ def header(reg=None):
         if 'file_ids' in m: d += [('FILE_ID_FIRST', '0x%xu' % m['file_ids'][0]), ('FILE_ID_LAST', '0x%xu' % m['file_ids'][1])]
         for key, c in (('items', 'ITEM'), ('decorations', 'DECO')):
             if key in m: d += [(c + '_FIRST', '%du' % m[key][0]), (c + '_LAST', '%du' % m[key][1])]
-        for key, c, f in (('quests', 'QUEST', '%du'), ('quest_slots', 'QUEST_SLOT', '%du'), ('bgm_ids', 'BGM_ID', '0x%xu')):
+        for key, c, f in (('quests', 'QUEST', '%du'), ('bgm_ids', 'BGM_ID', '0x%xu')):
             for i, v in enumerate(m.get(key, [])): d.append(('%s%d' % (c, i), f % v))
         if 'stage_alias' in m: d += [('STAGE_FROM', '%du' % m['stage_alias'][0]), ('STAGE_FOLDER', '%du' % m['stage_alias'][1])]
         out.append('/* %s */' % m.get('title', m['name']))

@@ -134,8 +134,8 @@ void notes_guest_spawned(int m)
          port_monsters[m].name, q, GUEST_KEY(m), k);
 }
 
-/* list index of quests[k] (k < PORT_QUESTS) / guest_in[k - PORT_QUESTS] of port monster m; 0 = not in the list
- * (a quest_slots monster not installed: its quests stay DUMMY), as GU's lookup takes index 0 for none */
+/* list index of quests[k] (k < PORT_QUESTS) / guest_in[k - PORT_QUESTS] of port monster m; 0 = not in the list,
+ * as GU's lookup takes index 0 for none */
 static uint16_t s_qidx[PORT_N][2 * PORT_QUESTS];
 static int s_indexed;
 
@@ -144,7 +144,7 @@ static uint32_t notes_quest(int m, int k)
     return k < PORT_QUESTS ? port_monsters[m].quests[k] : port_monsters[m].guest_in[k - PORT_QUESTS];
 }
 
-/* quest.c quest_group_append_c: list grp parsed, appended and renamed. Once: every parse gives the same order. */
+/* quest.c quest_group_append_c: list grp parsed and appended. Once: every parse gives the same order. */
 void notes_quest_list(uint32_t grp)
 {
     uint32_t n = FIELD(uint32_t, grp, 0x64), e = FIELD(uint32_t, grp, 0x6c), found = 0;

@@ -311,8 +311,8 @@ testable alone (a smithy check or one quest).
   per-monster drop sets as a slot-149 override (em089_drop_set). Break rewards: hook 0x3a3874 answers the monster's
   own bui record (conditions = table 0x162a736 by break group).
 - **Quests.** tools/build_gog_quest.py --source <4U quest> (fee, rewards, HRP, subquest = GU type 8, digit = break
-  group or 7 tail sever); board slots by renaming DUMMY quest_group entries (allocations.toml quest_slots,
-  module/quest.c, only while the monster is installed); 4U spawn byte 3 sits where GU keeps the Hyper flag: keep
+  group or 7 tail sever); board slots: quest_group entries appended after GU's (allocations.toml quest_append,
+  module/quest.c; it renamed DUMMY entries until 2026-12-18); 4U spawn byte 3 sits where GU keeps the Hyper flag: keep
   GU's 0 and return 4U's value from code. Reward lists (G-rank Crimson Fatalis' plan.md 10): a 4U row A with a
   second list of flag 4 (slay-or-repel quests: Fatalis, Jhen / Dah'ren Mohran, Lao-Shan) holds the **repel**
   rewards, drawn instead of the main list; GU's twin is slot 0's condition-4 group, which tools/quest4u.py rem_4u

@@ -11,7 +11,7 @@ by module/frenzy.c) with its 4U text. Ranked as 11493 (G3, the maintainer).
 
 Writes (default DIR = monsters/4u/tigerstripe_zamtrios/romfs): the quest arc, loose questData / questLink and the 5 GMDs
 (tools/quest4u.py assemble / write). All new files; the quest shows up through the module's quest_group hook
-(allocations.toml quest_slots).
+(allocations.toml quests + quest_append).
 
 Sources:
   GU template  q0011327 (G3 Hub Dunes, stage 5, one hunt): questData fields (stars 13), money (fee 1400z, reward

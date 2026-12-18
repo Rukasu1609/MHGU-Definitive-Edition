@@ -1,8 +1,7 @@
-/* The ported monsters' quests on GU's boards (monsters/4u/gogmazios/notes/stage.md section 8; for Gogmazios quests
- * 11491 / 11492, monsters/4u/gogmazios/tools/build_gog_quest.py). Two ways (allocations.toml): quest_slots = each
- * installed monster's quests take unused DUMMY entries of the quest list (a monster that is not installed keeps them
- * DUMMY); quest_append = its quests are new entries after GU's (quest_group_append, monsters/4u/stygian_zinogre/notes/
- * quests.md 3). quest_group (loc/arc/village/common.arc) in memory: [[0x188ad90]+0xb4], count +0x64, entries +0x6c
+/* The ported monsters' quests on GU's boards (allocations.toml quest_append): new entries after GU's
+ * (quest_group_append, monsters/4u/stygian_zinogre/notes/quests.md 3); no GU DUMMY entry is renamed (the
+ * maintainer's rule, 2026-12-18: Gogmazios', Tigerstripe Zamtrios' and the Dalamadurs' quests renamed 10 of them
+ * until then). quest_group (loc/arc/village/common.arc) in memory: [[0x188ad90]+0xb4], count +0x64, entries +0x6c
  * (12 B: +4 quest ID, +8 group byte, +9, +10 name colour row). The loader step 0x3b7de8 walks it and loads loose
  * questData_%07d.ext for Hub G-rank IDs, then 0x3bb318 sorts them onto the star boards. Nothing real is replaced.
  * A map's Harvest Tours (port_tours: allocations.toml [[map]], maps/<game>/<map>/package.toml [[tour]]) are appended too, right
@@ -28,49 +27,11 @@ static uint8_t qg_colour(uint32_t id)
     return id < 700 || (id >= 10000 && id < 11000) ? 0 : 1;
 }
 
-static void quest_group_rename(uint32_t grp)
-{
-    uint32_t n, e, i, j, np = 0, lo = ~0u, hi = 0;
-    uint16_t pair[PORT_N * PORT_QUESTS];       /* m * PORT_QUESTS + k */
-    if (!grp) return;
-    n = FIELD(uint32_t, grp, 0x64);
-    e = FIELD(uint32_t, grp, 0x6c);
-    if (!e) return;
-    /* The slots, gathered before the list instead of checked for every entry: every entry against every monster's
-     * slots cost ~2 M instructions a call, which MHGURecomp runs in its interpreter (issue #30; its docs/STATUS.md).
-     * Same order as the per-entry loops it replaces. */
-    for (int m = 0; m < PORT_N; m++)
-        for (uint32_t k = 0; k < PORT_QUESTS; k++) {
-            uint32_t s = port_monsters[m].quest_slots[k];
-            /* slot 0 = none (a quest_append entry has no slots): GU's own quest 0 is entry 0 */
-            if (!s || !port_monsters[m].quests[k]) continue;
-            pair[np++] = (uint16_t)(m * PORT_QUESTS + k);
-            if (s < lo) lo = s;
-            if (s > hi) hi = s;
-        }
-    for (i = 0; i < n; i++) {
-        volatile uint8_t *p = (volatile uint8_t *)(uintptr_t)(e + 12 * i);
-        uint32_t id = *(volatile uint32_t *)(p + 4);
-        if (id < lo || id > hi) continue;
-        for (j = 0; j < np; j++) {
-            int m = pair[j] / PORT_QUESTS;
-            uint32_t k = pair[j] % PORT_QUESTS;
-            const struct port_monster *pm = &port_monsters[m];
-            if (id != pm->quest_slots[k] || !port_installed(m)) continue;
-            *(volatile uint32_t *)(p + 4) = pm->quests[k];
-            p[8] = 0;                              /* group: regular */
-            p[10] = qg_colour(pm->quests[k]);      /* the DUMMY slot's 1 -> GU's row for the quest's rank */
-            logf("mhgu-de: quest_group entry %u: %u -> %u (%s)", i, pm->quest_slots[k], pm->quests[k], pm->name);
-        }
-    }
-}
-
 /* 0x388d40(this): the results scene's clear write (results state machine 0x384848 -> 0x384af0 -> 0x384f8c): looks
  * the running quest [mgr+0xe0] up in the quest list and sets its bit in the cleared map [0x1897f78]+0x42c (0x523f30;
  * failed map +0x62c via 0x526b98 on state 4). The results scene loads its own fresh list (0x6a1f64 -> 0x3b190c) that
- * a loader-step rename never saw, so 11491 was not found and the clear went to bit 0 (quest-clear helper, C).
- * Renamed, it is at its slot's index (11491 at 1412, 11492 at 1407), the bit the board and the Notes read. Every list
- * is renamed at its parse now (quest_group_append); this rename only finds nothing left to do.
+ * a loader-step rename never saw, so 11491 was not found and the clear went to bit 0 (quest-clear helper, C). Every
+ * list gets the appended quests at its parse (quest_group_append), this one too.
  * Logged for a ported quest: the list index it is found at = the bit the write sets (an appended quest: 1509..). */
 int quest_clear_fix_c(uint32_t *regs)
 {
@@ -78,7 +39,6 @@ int quest_clear_fix_c(uint32_t *regs)
              id = port_quest_id(), n, e, i;
     int t = port_tour_of(id);
     (void)regs;
-    quest_group_rename(grp);
     if (grp && (port_quest_owner(id, 0) >= 0 || t >= 0)) {
         n = FIELD(uint32_t, grp, 0x64);
         e = FIELD(uint32_t, grp, 0x6c);
@@ -96,8 +56,8 @@ typedef void (*qg_delete_t)(void *block);
 #define qg_dtor FN(qg_entry_t, 0x37a684)     /* entry dtor */
 #define qg_delete FN(qg_delete_t, 0x37a628)  /* delete[](entries - 8) */
 #define QG_MAX (PORT_N * PORT_QUESTS + PORT_TOUR_N)
-#define QG_PLACEHOLDER 1111010u              /* a vanilla DUMMY entry (index 1460, group 127, +10 = 1): in no
-                                                quest_slots list (tools/alloc.py QUEST_PLACEHOLDER) */
+#define QG_PLACEHOLDER 1111010u              /* a vanilla DUMMY entry's ID (index 1460, group 127, +10 = 1):
+                                                tools/alloc.py QUEST_PLACEHOLDER */
 
 /* 0x39bb6c: quest_group's parser 0x39bb30 (f32 4.0, u32 count, count x {u32 ID, u8 group, u8, u8}) at its common exit
  * `mov r0, r8` (r4 = this). Every load passes here (the boards' list and the results scene's fresh list, both via
@@ -161,14 +121,9 @@ static void quest_group_append(uint8_t *grp)
     if (s_logged++ < 4) logf("mhgu-de: quest_group: %u entries + %u appended (indexes %u..%u)", n, N, n, n + N - 1);
 }
 
-/* The quest_slots renames run here too, once per parsed list: they ran in the loader step 0x3b7de8, which the loader
- * thread 0x3b7cf8 calls in a loop while it waits for the questData files, a rename each time (~250 M instructions a
- * hub load in MHGU Recomp's interpreter, MHGU_INTERP_STATS 2026-12-06), and the step reads the IDs only after the
- * parse. */
 int quest_group_append_c(uint32_t *regs)
 {
     quest_group_append((uint8_t *)(uintptr_t)regs[R4]);
-    quest_group_rename(regs[R4]);
     notes_quest_list(regs[R4]);      /* the Notes read cleared bits by these indexes while no list is loaded */
     return 0;
 }

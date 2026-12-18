@@ -599,7 +599,7 @@ def moved_ids():
             cur = now[n].get(k) if n in now else None
             if k == 'append' and cur is not None:
                 cur = {t: v for t, v in cur.items() if t in shipped_tables}
-            grown = k in ('quests', 'quest_slots') and isinstance(cur, list) and cur[:len(o.get(k, []))] == o.get(k, [])
+            grown = k == 'quests' and isinstance(cur, list) and cur[:len(o.get(k, []))] == o.get(k, [])
             # a Notes page given after later ones shipped (Delex, 6.0.1) takes the next entry, icon and strings past
             # them all (tools/alloc.py check, tools/notes4u.py), moving none of theirs
             if k in ('ui_icon', 'notes_entry') and o.get(k) is None:

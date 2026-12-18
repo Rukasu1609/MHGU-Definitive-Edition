@@ -20,7 +20,7 @@ behind, and they are added too):
 | Armor (box entry types 1..5, layered looks) | ID 1287 and up (armorSeriesData) |
 | Weapon (box types 7..21 = class 0..14) | ID at or past GU's count of the class: 137 129 132 127 109 0 110 127 110 115 108 126 112 83 81 |
 | Palico gear (Palico box types 22 weapon, 23 head, 24 body) | weapon ID 509 and up (otWeaponData), armor ID 527 and up (otArmorData) |
-| Quest | the renamed GU slots (allocations.toml `quest_slots`, at their quest_group index) and the appended block from index 1509 |
+| Quest | the appended block from index 1509 (allocations.toml `quest_append`; until 2026-12-18 also renamed GU DUMMY slots, `quest_slots`) |
 | Smithy and other bit maps | bits at or past GU's count (table below) |
 
 ## Where the split looks

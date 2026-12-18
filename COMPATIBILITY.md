@@ -63,7 +63,7 @@ released, so a mod that uses one of them has to move instead.
 | Armor | ID 1287 and up (armorSeriesData) |
 | Weapons | each class past GU's count: 137 129 132 127 109 0 110 127 110 115 108 126 112 83 81 (classes 0..14) |
 | Quests | the IDs in `allocations.toml` `quests` (village, hub and G-rank IDs GU leaves free) |
-| Quest list slots | the `quest_slots` entries of `quest_group` (renamed in memory), and entries appended from index 1509 |
+| Quest list slots | entries appended to `quest_group` from index 1509 |
 | monsterName text | entries 105..111, 221..227, 249, and appended from 268 |
 | Hunter's Notes | entries 123 and up |
 | BGM sequence IDs | 0x900 to 0x9ff |
