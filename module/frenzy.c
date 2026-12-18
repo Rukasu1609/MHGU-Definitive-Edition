@@ -1704,6 +1704,17 @@ static void eye_undo(struct frz *f, void *self)
 int frenzy_frame_c(uint32_t *regs)
 {
     void *self = (void *)regs[R0];
+#ifdef TEST_HP_PCT
+    {   /* test builds (GOG_DEFINES="TEST_HP_PCT=5"): every large monster starts at that share of its max HP, the first
+         * update it is full (the ported monsters' own switches do it for theirs; this reaches GU's monsters too) */
+        uint8_t *rec = FIELD(uint8_t *, self, EN_RECORD);
+        int32_t mx = rec ? FIELD(int32_t, rec, REC_HP + 4) : 0;
+        if (!FIELD(uint8_t, self, EN_ID + 7) && mx > 0 && FIELD(int32_t, rec, REC_HP) == mx) {
+            FIELD(int32_t, rec, REC_HP) = mx * TEST_HP_PCT / 100;
+            logf("test HP: %x %d / %d", FIELD(uint16_t, self, EN_ID), mx * TEST_HP_PCT / 100, mx);
+        }
+    }
+#endif
     struct frz *f = state_of(self);
     if (!f) return 0;
     eye_undo(f, self);
