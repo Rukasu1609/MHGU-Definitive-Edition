@@ -52,12 +52,13 @@ Bosses and waves: 4U's spawn lists (+0x28, every list until a 0 pointer, C: the 
 Intruders: as tools/tour4u.py (tools/quest4u.py intruders_4u): 4U's entries of weight > 0 in boss slots 2..4 with their
   weights, 4U's chance and timing (+0xCC..+0xD4), +0x16F bit 3; their rows = GU's intruder record of the species at
   that star, else GU's most common intruder rows at that star (intruder_rows); size % from 4U's stat block 2 + i.
-Objectives: hunt (1), capture (0x81 -> GU 2), deliver (2 -> GU 5 {GU item, count}), 4U's hunt all (+0xA0 8): hunt
+Objectives: hunt (1), slay (0x101 -> GU 1, as every GU quest of an elder dragon and the ports' builders: C),
+  capture (0x81 -> GU 2), deliver (2 -> GU 5 {GU item, count}), 4U's hunt all (+0xA0 8): hunt
   targets on every boss but a companion, up to two (rule +0x1D = 1 for two), more: GU's "hunt all" type 3 of the
   template (2628). 62201's wound objective (0x204, the maintainer: kept) -> GU type 8 {ID, break code} as a main
   objective, which no GU quest has (C): G whether GU's clear check reads it.
 Subquests: 0x204 wound / break {em, 4U part} -> GU type 8 {ID, break code} (PART_CODE: GU's subquest texts of the
-  species, C where the texts match, S from GU's combined codes); 2 deliver -> GU 5; 1 hunt -> GU 1; 0x2004 topple while
+  species, C where the texts match, S from GU's combined codes); 2 deliver -> GU 5; 1 hunt / 0x101 slay -> GU 1; 0x2004 topple while
   mounted -> GU 9 (GU's state word for type 9 is 4U's 0x2004, C; 4U's count 0 = once in both, 0x3a8b34 / 4U's
   condition code); 0x4004 suppress the frenzy N times -> our type 14 {ID, 4U's count} (quest4u.SUBQ_FRENZY, counted by
   module/frenzy.c). Texts: 4U's. Sub money: the template's when it has a subquest of that GU type (ours: a wound's, 8),
@@ -92,12 +93,15 @@ from romfs import RomFS             # noqa: E402
 from build_em057_01_quest import quest_4u, zako_4u, esl_gu, objectives_4u   # noqa: E402 (via tour4u's path)
 
 NAME = 'frenzy'
-STAGE_GU = {1: 11, 2: 13, 3: 13, 4: 14, 5: 24, 11: 9, 15: 12, 16: 16}
+STAGE_GU = {1: 11, 2: 13, 3: 13, 4: 14, 5: 24, 6: 26, 7: 18, 8: 18, 9: 19, 10: 25, 11: 9, 12: 10, 15: 12, 16: 16, 17: 5,
+            18: 5, 19: 26, 20: 20}
 # 4U stages: Ancestral Steppe, Sunken Hollow (GU 13 = the sunken_hollow alias of the Primal Forest, its [[quest]] map),
 # Primal Forest, Frozen Seaway, Heaven's Mount (GU 24 = the heavens_mount alias, its [[quest]] map), Arena, Volcanic
 # Hollow, Sanctuary (GU 16, where GU's own Shagaru Magala quests 10334 / 10701 / 11408 are, C; the CSV's 18 is not
-# Shagaru's)
-MAP_4U = {2: 'sunken_hollow', 5: 'heavens_mount'}  # 4U stage -> the map package of its GU stage alias ([[quest]] map)
+# Shagaru's). 6 / 7 / 8 / 18 / 19 (Great Desert, Tower Summit, Speartip Crag, night Dunes, Battlequarters): the GU stage
+# of their map package's alias (its package.toml gu_stage), for the 4U quest batch (shared/4u/quests)
+MAP_4U = {2: 'sunken_hollow', 5: 'heavens_mount', 6: 'great_desert', 7: 'tower_summit', 8: 'speartip_crag',
+          18: 'dunes_night', 19: 'battlequarters'}  # 4U stage -> the map package of its GU stage alias ([[quest]] map)
 NAME_4U = {43: 'Savage Deviljho', 45: 'Furious Rajang'}   # 4U emName names these variants like their base (tour4u)
 INTRUDER_FLAG = quest4u.INTRUDER_FLAG   # questData +0x16F bit 3: set exactly with +0xCC (C)
 URGENT = 0x1
@@ -333,10 +337,11 @@ def pick(nando, col, target, floor):
     return min((abs(nando[k][col] - target), k) for k in range(len(nando)) if nando[k][col] >= floor - 1e-3)[1]
 
 
-def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=None):
-    """G: GU's quests of the quest's board (village below 10000, with the spec's rank class), H: the hub's (icons)"""
+def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=None, spec=None):
+    """G: GU's quests of the quest's board (village below 10000, with the spec's rank class), H: the hub's (icons);
+    spec: QUESTS' entry of the quest, or another package's (shared/4u/quests/tools/build_quests4u.py)"""
     qid, num = spec_q['quest'], spec_q['from_4u']
-    spec = QUESTS[num]
+    spec = spec or QUESTS[num]
     village = qid < 10000
     assert village == ('rank' in spec), (num, 'a village quest names its rank class, a hub quest none')
     G.rank = spec.get('rank')
@@ -385,8 +390,8 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         assert len(objs) == 1 and gu_item(objs[0][1]) is not None, (m4, objs)
         targets, kind = [(5, gu_item(objs[0][1]), objs[0][2])], 'deliver'
     else:
-        assert all(t in (1, 0x81) for t, _, _ in objs) and len(objs) <= 2, (m4, objs)
-        targets = [(1 if t == 1 else 2, gid_of(e), n) for t, e, n in objs]
+        assert all(t in (1, 0x81, 0x101) for t, _, _ in objs) and len(objs) <= 2, (m4, objs)
+        targets = [(2 if t == 0x81 else 1, gid_of(e), n) for t, e, n in objs]   # 0x101 slay: GU's hunt
         kind = 'capture' if objs[0][0] == 0x81 else 'hunt'
     if targets is None:                                     # more than two targets: GU's hunt all (the template's)
         assert tpl['loc\\quest\\questData\\questData_%07d' % tpl_id][1][0x1F] == 3, (tpl_id, 'no hunt-all template')
@@ -410,7 +415,7 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
     elif t == 2:
         assert gu_item(e) is not None, (m4, 'subquest item %d' % e)
         sub = struct.pack('<BHH', 5, gu_item(e), n)
-    elif t == 1:
+    elif t in (1, 0x101):                                   # 0x101 slay (small monsters too): GU's hunt
         sub = struct.pack('<BHH', 1, gid_of(e), n)
     elif t == 0x4004:                                       # suppress the frenzy N times: our type (module/frenzy.c)
         sub = struct.pack('<BHH', quest4u.SUBQ_FRENZY, gid_of(e), n)
