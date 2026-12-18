@@ -331,13 +331,6 @@ star = 9
 rank = 3
 ref = [906]
 
-[[quest]]   # Village ★9 High: Gore Magala
-quest = 943
-from_4u = 1022
-star = 9
-rank = 3
-ref = [1022]
-
 [[quest]]   # Village ★9 High: Zamtrios
 quest = 944
 from_4u = 1027
@@ -1072,7 +1065,7 @@ from_4u = 10929
 star = 14
 ref = [10929]
 
-[[quest]]   # Hub G4: Gore Magala
+[[quest]]   # Hub G4: Chaotic Gore Magala
 quest = 11273
 from_4u = 11001
 star = 14
@@ -1144,7 +1137,7 @@ from_4u = 11026
 star = 14
 ref = [11026]
 
-[[quest]]   # Hub G4: Gore Magala
+[[quest]]   # Hub G4: Chaotic Gore Magala
 quest = 11285
 from_4u = 11029
 star = 14

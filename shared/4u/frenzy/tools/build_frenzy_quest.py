@@ -102,7 +102,8 @@ STAGE_GU = {1: 11, 2: 13, 3: 13, 4: 14, 5: 24, 6: 26, 7: 18, 8: 18, 9: 19, 10: 2
 # of their map package's alias (its package.toml gu_stage), for the 4U quest batch (shared/4u/quests)
 MAP_4U = {2: 'sunken_hollow', 5: 'heavens_mount', 6: 'great_desert', 7: 'tower_summit', 8: 'speartip_crag',
           18: 'dunes_night', 19: 'battlequarters'}  # 4U stage -> the map package of its GU stage alias ([[quest]] map)
-NAME_4U = {43: 'Savage Deviljho', 45: 'Furious Rajang'}   # 4U emName names these variants like their base (tour4u)
+NAME_4U = {43: 'Savage Deviljho', 45: 'Furious Rajang', 97: 'Chaotic Gore Magala'}   # 4U emName names these
+# variants like their base (tour4u); 97: S, its quests break its right and left wingarm apart
 INTRUDER_FLAG = quest4u.INTRUDER_FLAG   # questData +0x16F bit 3: set exactly with +0xCC (C)
 URGENT = 0x1
 QD_INTRUDE = quest4u.QD_INTRUDE

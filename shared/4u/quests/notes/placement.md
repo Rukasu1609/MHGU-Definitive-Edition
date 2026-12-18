@@ -1,6 +1,6 @@
 # 4U quest batch: placement proposal (for review, nothing built)
 
-217 4U quests (195 GU monsters only -> the new shared package `quests`; 22 with a ported monster -> that monster's
+216 4U quests (194 GU monsters only -> the new shared package `quests`; 22 with a ported monster -> that monster's
 package). Generated 2026-12-18 from the 4U quest files and GU's boards; numbers and monster names only.
 
 ## Rule
@@ -21,6 +21,8 @@ package). Generated 2026-12-18 from the 4U quest files and GU's boards; numbers 
 - Dropped: m62103 (4U stage 21, not ported); rank gaps m60135 (Oroshi Kirin, High Rank), m00406 m00514 (Zamtrios),
   m00510 (Seltas Queen), m02614 (Teostra), m02625 (Kushala Daora), m02627 (Rajang): village Low Rank, where GU has
   these species only in its ★6 High Rank class (the frenzy port left m00514 out for this reason).
+- Dropped 2026-12-18: m01022 (village High Rank, Chaotic Gore Magala: 4U names em97 like Gore Magala, its quests
+  break the right and left wingarm apart; GU has Chaotic Gore Magala in no village quest).
 
 ## Boards
 
@@ -33,7 +35,7 @@ package). Generated 2026-12-18 from the 4U quest files and GU's boards; numbers 
 | Village ★6 | 10 |
 | Village ★7 | 13 |
 | Village ★8 | 5 |
-| Village ★9 | 4 |
+| Village ★9 | 3 |
 | Village ★10 | 13 |
 | Hub ★1 | 4 |
 | Hub ★2 | 6 |
@@ -97,7 +99,6 @@ package). Generated 2026-12-18 from the 4U quest files and GU's boards; numbers 
 | m00821 | caravan | 8 | Village ★8 | 850 | alias dunes_night | quests | Rathian: [8] -> GU [6, 8, 9, 10] | m00811 |
 | m00822 | caravan | 8 | Village ★9 | 912 | GU 13 P.Forest | quests | Gravios: [8, 9] -> GU [9, 10] | self |
 | m00906 | caravan | 9 | Village ★9 | 942 | Everwood (chain per quest) | quests | Yian Garuga: [9] -> GU [6, 8, 9, 10] | self |
-| m01022 | caravan | 10 | Village ★9 | 943 | alias heavens_mount | quests | Gore Magala: [10] -> GU [6, 9] | self |
 | m01027 | caravan | 10 | Village ★9 | 944 | GU 14 F.Seaway | quests | Zamtrios: [8, 10] -> GU [6, 8, 9] | self |
 | m00903 | caravan | 9 | Village ★10 | 1066 | GU 13 P.Forest | quests | Zinogre: [8, 9] -> GU [6, 9, 10]; Gravios: [8, 9] -> GU [9, 10] | m00823, m00822 |
 | m01005 | caravan | 10 | Village ★10 | 1067 | GU 9 Arena | quests | Brachydios: [9, 10] -> GU [6, 10] | self |
@@ -237,7 +238,7 @@ package). Generated 2026-12-18 from the 4U quest files and GU's boards; numbers 
 | m10913 | guild | 9 | Hub G4 | 11269 (moved) | alias heavens_mount | quests | Seregios: [9, 10] -> GU [14]; Rathalos: [9] -> GU [12, 13, 14] | m10901, m10910 |
 | m10920 | guild | 9 | Hub G4 | 11271 (moved) | GU 5 Dunes | quests | Diablos: [9] -> GU [14] | self |
 | m10929 | guild | 9 | Hub G4 | 11272 (moved) | GU 14 F.Seaway | quests | Brachydios: [9, 10] -> GU [14] | self |
-| m11001 | guild | 10 | Hub G4 | 11273 (moved) | alias heavens_mount | quests | Gore Magala: [9, 10] -> GU [13, 14] | self |
+| m11001 | guild | 10 | Hub G4 | 11273 (moved) | alias heavens_mount | quests | Chaotic Gore Magala: [10] -> GU [14] | self |
 | m11002 | guild | 10 | Hub G4 | 11274 (moved) | GU 13 P.Forest | quests | Chameleos: [10] -> GU [14] | self |
 | m11003 | guild | 10 | Hub G4 | 11275 (moved) | alias battlequarters | quests | Chameleos: [10] -> GU [14] | m11002 |
 | m11004 | guild | 10 | Hub G4 | 11276 (moved) | GU 5 Dunes | quests | Teostra: [10] -> GU [14] | self |
@@ -249,7 +250,7 @@ package). Generated 2026-12-18 from the 4U quest files and GU's boards; numbers 
 | m11013 | guild | 10 | Hub G4 | 11282 (moved) | GU 11 Steppe | quests | Chameleos: [10] -> GU [14] | m11002 |
 | m11015 | guild | 10 | Hub G4 | 11283 (moved) | GU 16 Sanctuary | quests | Shagaru Magala: [10] -> GU [14] | self |
 | m11026 | guild | 10 | Hub G4 | 11284 (moved) | GU 19 Ingle Isle | quests | Akantor: [10] -> GU [14] | self |
-| m11029 | guild | 10 | Hub G4 | 11285 (moved) | alias heavens_mount | quests | Gore Magala: [9, 10] -> GU [13, 14] | m11001 |
+| m11029 | guild | 10 | Hub G4 | 11285 (moved) | alias heavens_mount | quests | Chaotic Gore Magala: [10] -> GU [14] | m11001 |
 | m11033 | guild | 10 | Hub G4 | 11286 (moved) | GU 19 Ingle Isle | quests | Raging Brachydios: [10] -> GU [14] | self |
 | m11034 | guild | 10 | Hub G4 | 11287 (moved) | GU 20 Polar Field | quests | Ukanlos: [10] -> GU [14] | m11008 |
 | m60203 | event | 9 | Hub G4 | 11289 (moved) | GU 9 Arena | Shrouded Nerscylla | Khezu: [8, 9] -> GU [12, 13, 14]; Shrouded Nerscylla: [9] -> GU [13] | m10835, m10902 |
