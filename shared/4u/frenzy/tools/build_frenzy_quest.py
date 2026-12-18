@@ -138,13 +138,13 @@ QUESTS = {
     # no GU village Low Rank multi Tigrex (★6 single 605 only): multi vs multi, GU's ★6 two-boss rows (607 Rathian +
     # Rathalos, 11/19/5, as 611) for both, Tigrex's own record bytes (605); 4U 0.95 / 0.91 of m10318 (4U's only plain
     # Low Rank two-boss Tigrex quest, Tigrex + Zinogre), floored
-    615: dict(star=6, rank=3, rows={0: ('partner', 1), 1: ('none',)}, rem_from={0: 710, 1: 804},
+    615: dict(star=8, rank=3, rows={0: ('partner', 1), 1: ('none',)}, rem_from={0: 710, 1: 804},
                 rem_sub=10704),
     # Zamtrios has no GU Low Rank quest (GU brings him in High Rank only; 4U 514 is left out for it), so this 4U Low
-    # Rank quest moves to GU's first village High Rank board with Zamtrios in a multi quest (the maintainer,
-    # 2026-12-04): ★6 class 3, his rows GU's multi record there (630), the Tetsucabra (no GU record at ★6 High Rank) by
-    # 4U's ratio to him here; rewards GU's High Rank rows of both (710 / 804's A), the delivery subquest GU's plain High
-    # Rank subquest row (rem_220070: 10635 / 10636 / 10704)
+    # Rank quest moves to village High Rank (the maintainer, 2026-12-04), on ★8 (the maintainer, 2026-12-18: the
+    # village ★6 board reads as Low Rank to players, community report; ★6 class 3 before): his rows GU's record there
+    # (base_record: 804 / 831), the Tetsucabra by 4U's ratio to him here; rewards GU's High Rank rows of both (710 /
+    # 804's A), the delivery subquest GU's plain High Rank subquest row (rem_220070: 10635 / 10636 / 10704)
     616: dict(star=6, rank=0, rows={0: ('ref', 502), 1: ('none',)}),
     # Iodrome: GU's village ★6 multi record (616, two Iodrome + Najarala); Gore Magala (no frenzy, 4U list 1 = second
     # round): GU's ★6 Gore (602) as is. Not the CSV's ★5: its q519 is a type-4 quest (no regular record of either at ★5)

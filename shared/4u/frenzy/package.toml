@@ -11,7 +11,10 @@ card = true                # ... and ticked like a monster: its own installer ca
 title = "Frenzy"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 icon_4u = 88               # the installer's icon: 4U's purple OUTBREAK icon of frenzy quests (tools/ui_icons.py)
-version = "0.1.6"          # bump on every published change of its arcs or quests
+version = "0.1.7"          # bump on every published change of its arcs or quests
+                           # 0.1.7 (2026-12-18, community report): 4U m00615 (quest 430, Zamtrios + Tetsucabra,
+                           #        High Rank) moves from village ★6 to ★8 (the ★6 board reads as Low Rank):
+                           #        template q804, rows GU's ★8 records
                            # 0.1.5 (5.0.0): the virus patches' sound table is our copy em071_15u (record 30's
                            #        request silenced, the core plays the hum); the reworked Wystones' items
                            # 0.1.4 (4.1.0): GU Gore's virus area effects in every frenzy arc
