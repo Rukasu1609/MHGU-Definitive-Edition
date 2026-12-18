@@ -14,7 +14,11 @@ icon_4u = 88               # the installer's icon: 4U's purple OUTBREAK icon of 
 version = "0.1.7"          # bump on every published change of its arcs or quests
                            # 0.1.7 (2026-12-18, community report): 4U m00615 (quest 430, Zamtrios + Tetsucabra,
                            #        High Rank) moves from village ★6 to ★8 (the ★6 board reads as Low Rank):
-                           #        template q804, rows GU's ★8 records
+                           #        template q804, rows GU's ★8 records; the frenzied Tigrex of
+                           #        the Steppe's quests 642 / 644 / 10793 leaves areas by 4U em011's routes
+                           #        (AR4U / AR4S / AR4W for map 11, only with a frenzy state: tools/leave4u.py
+                           #        FRENZY_MOVES): weakened in area 7 he walks to 4U's point on the lower floor,
+                           #        not up GU's wall
                            # 0.1.5 (5.0.0): the virus patches' sound table is our copy em071_15u (record 30's
                            #        request silenced, the core plays the hum); the reworked Wystones' items
                            # 0.1.4 (4.1.0): GU Gore's virus area effects in every frenzy arc

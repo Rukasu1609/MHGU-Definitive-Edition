@@ -65,6 +65,7 @@
 #include "util.h"
 #include "game.h"
 #include "port.h"
+#include "frenzy.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR, SP0 };
 
@@ -198,6 +199,7 @@ static struct step_walk {         /* a move that walks 4U's route steps (AR4W, a
                                    * position */
     float vavg;                   /* PASSES_4U: the smoothed ground speed now (units / frame, PASS_EMA, PASS_VCAP) */
     uint8_t moved;                /* PASSES_4U: last[] holds a position */
+    uint8_t k1_said;              /* log only: step + 1 of the last area4u_kind1 line */
 } s_sw[PICKS];
 
 static void new_run(void)
@@ -220,6 +222,15 @@ static uint32_t where_now(uint32_t en)
 {
     const struct port_stage *s = port_running_alias();
     return s ? s->folder : FIELD(uint8_t, en, EN_STAGE);
+}
+
+/* a record's where byte w for en at `where`: bit 7 (tools/leave4u.py WHERE_FRENZY) = the frenzy package's moves of a
+ * GU monster (the frenzied Tigrex on the Steppe, 2026-12-18), for one with a frenzy state only: GU's own quests of the
+ * species on that map keep GU's moves */
+#define WHERE_FRENZY  0x80u
+static int where_ok(uint32_t en, uint32_t w, uint32_t where)
+{
+    return (w & ~WHERE_FRENZY) == where && (!(w & WHERE_FRENZY) || frenzy_rowed((void *)en));
 }
 
 static int cond_ok(uint32_t en, const uint8_t *e, uint32_t k_at, uint32_t mask_at)
@@ -266,7 +277,8 @@ static const uint8_t *find(uint32_t en, uint32_t from, uint32_t to, int passing)
             if (4 + n * AR_SIZE > size) continue;
             for (uint32_t i = 0; i < n; i++) {
                 e = sec + 4 + i * AR_SIZE;
-                if (FIELD(uint16_t, e, 0) != id || e[2] != where || e[3] != from || e[4] != to || !(e[5] & st))
+                if (FIELD(uint16_t, e, 0) != id || !where_ok(en, e[2], where) || e[3] != from || e[4] != to ||
+                    !(e[5] & st))
                     continue;
                 if (!cond_ok(en, e, 8, 12)) continue;
                 return e;
@@ -326,7 +338,9 @@ static struct pick *cached(uint32_t en, uint32_t from, uint32_t to)
                                    * u32 mask */
 #define AW_FLAGS      11          /* AR4W head byte: walk flags (tools/leave4u.py WALK_PASSES_4U) */
 #define AW_PASSES_4U  0x01u
-#define AW_STEP       20          /*       + count x {f32 x, y, z, f32 radius, u8 start flag, u8 tag, 2 pad} */
+#define AW_STEP       20          /*       + count x {f32 x, y, z, f32 radius, u8 start flag, u8 tag, u8 kind-1
+                                   *         script (AW_KIND1), pad} */
+#define AW_KIND1      18
 #define FN_FOLLOW     0x97130u    /* GU's route follower (enemy) -> 1 arrived at +0xb9e0 */
 #define FN_PLAN       0xb4b10u    /* (enemy, 1): the path to +0xb9e0 (the setup's call 0x8f0f4) */
 #define FN_RAY        0x182f70u   /* (col, from, to, area, pos out, normal out, info out, kind, mask, x) -> 1 = a hit */
@@ -580,6 +594,7 @@ static void step_walk_set(uint32_t en, const uint8_t *e, uint32_t from, uint32_t
     w->pass_t = -1.0f;
     w->vmax = w->vavg = 0.0f;
     w->moved = 0;
+    w->k1_said = 0;
 }
 
 static float vsqrt4u(float d)                       /* no libm in the module (frenzy.c) */
@@ -1238,6 +1253,29 @@ int area4u_route_walk(uint32_t en)
     return p && p->e && (p->e[6] & AR_EXIT) && FIELD(float, p->e, 20) - FIELD(float, rec, REC_POS_X + 4) > ROUTE_UP;
 }
 
+/* 4U's step script on the leg walked now (2026-12-18, Great Jaggi at the Steppe's hole; tools/leave4u.py STEP_KIND1):
+ * 4U runs the step's group-2 script on the way to each step (0x9411a8 -> 0x93d584(this, 2, step +8)); GU's walk asks
+ * kind 1 of the area_act_tbl record (0xb4e58(en, 1, 1)) for every pass. While en's move walks its AR4W steps (the walk
+ * phase of the hop it was picked for, as area4u_follow tests) toward a step with a kind-1 script (byte AW_KIND1), that
+ * script is the answer (patrol4u.c's 0xb4e58 hook asks); 0 = GU's own kind 1. A lookup before the follower's first
+ * call picks the start step here, as the follower would. */
+uint32_t area4u_kind1(uint32_t en)
+{
+    struct step_walk *w = step_walk_of(en);
+    const uint8_t *rec = FIELD(const uint8_t *, en, EN_RECORD);
+    uint32_t s;
+    if (!w || !rec || FIELD(uint16_t, en, EN_ID) != w->id || !FIELD(uint8_t, en, EN_MOVE_RUN) ||
+        FIELD(uint8_t, en, EN_MOVE_PHASE) || FIELD(uint8_t, en, EN_AREA_NOW) != w->from ||
+        FIELD(uint8_t, en, EN_NEXT) != w->to || !step_walks(FIELD(uint16_t, en, EN_MOVE_TYPE)))
+        return 0;
+    if (!w->started) step_start(en, w, rec);
+    if (w->k < w->e || !(s = step_at(w, w->k)[AW_KIND1])) return 0;
+    if (w->k1_said != w->k + 1 && (w->k1_said = (uint8_t)(w->k + 1)) && log_ok())
+        logf("area4u: em %x area %u -> %u: leg to step %u%s walks with 4U's step script (g1 s%u for GU's kind 1)",
+             w->id, w->from, w->to, w->k, w->k == w->e ? " (its exit)" : "", s);
+    return s;
+}
+
 /* the GU map en is on as AR4U / SP4U name it (an alias map's folder, else the stage) */
 uint32_t area4u_where(uint32_t en)
 {
@@ -1309,7 +1347,8 @@ static const uint8_t *by_start(const char *tag, uint32_t en, uint32_t origin, ui
             if (4 + n * AS_SIZE > size) continue;
             for (uint32_t i = 0; i < n; i++) {
                 e = sec + 4 + i * AS_SIZE;
-                if (FIELD(uint16_t, e, 0) != id || e[2] != where || e[3] != r || !(FIELD(uint16_t, e, 4) >> origin & 1)
+                if (FIELD(uint16_t, e, 0) != id || !where_ok(en, e[2], where) || e[3] != r ||
+                    !(FIELD(uint16_t, e, 4) >> origin & 1)
                     || (area < 16 && !(FIELD(uint16_t, e, 6) >> area & 1)))
                     continue;
                 if (cond_ok(en, e, 8, 12)) return e;

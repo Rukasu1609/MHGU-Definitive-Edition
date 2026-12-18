@@ -43,7 +43,7 @@ sys.path.insert(0, os.path.join(ROOT, 'monsters', '4u', 'dalamadur', 'tools'))
 import build_dalamadur_arc as DA                    # noqa: E402  (pel_slot_end, manifest readers; registers 'solid_e1')
 sys.path.insert(0, os.path.join(ROOT, 'monsters', '4u', 'dahren_mohran', 'tools'))
 import build_em092_arc as DM                        # noqa: E402  (textures(), std_int(), visibility_xfs())
-import alloc, arcpack, efl4u2gu, emc, emdata4u, lcm4u2gu, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, \
+import alloc, arcpack, efl4u2gu, emc, emdata4u, lcm4u2gu, leave4u, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, \
     portdata, snd4u2gu, tex
 
 T = DA.T
@@ -239,6 +239,7 @@ G20_4U = bytes.fromhex('88 6f0000 6f0101 142a 6f02 143f 6fff ff'.replace(' ', ''
 G20_GU = bytes.fromhex('88 a00000 a100 ff'.replace(' ', ''))
 PATROL_4U = bytes.fromhex('4e00 4e02 360000 4eff 4d00'.replace(' ', ''))
 PATROL_GU = bytes.fromhex('4e00 4e02 960000 4eff 9700'.replace(' ', ''))
+HOLE_SCRIPT = leave4u.STEP_KIND1['em015'][4]   # his group-1 copy of 4U g2 s4 (area_scripts)
 COND_REASON = 0x40                  # his class's condition id for the move reason (em093.c), unused by his 4U table (C)
 ROUTE_OPS = {0x06}                  # 4U's route op (0x9411a8) in the stage switches dropped from sleep / meat
 FOUR_ONLY = {0x03, 0x05, 0x06, 0x36, 0x40, 0x46, 0x49, 0x4a, 0x4d, 0x5d, 0x7e, 0x8a, 0x8b, 0x8c, 0x8d}
@@ -314,6 +315,14 @@ def area_scripts(groups, lens):
         groups[1].append(s)
     for kind in (11, 18, 19):
         out[kind] = out[0]
+    # 4U's step script g2 s4 (turn 2/11, then walk 2/15 / run 2/22 when weakened, both with W+0x978 = no stage
+    # collision) for the legs at the Steppe's hole: GU's kind 1 there (tools/leave4u.py STEP_KIND1, module/area4u.c
+    # area4u_kind1); its `5d` (4U's route pass flag) dropped as in kind 1
+    hole = [t for t in tok(groups[2][4]) if t != b'\x5d']
+    assert [t for t in hole if t[0] == 0] == [b'\x00\x02\x0b', b'\x00\x02\x16', b'\x00\x02\x0f'], \
+        ('4U g2 s4 changed', groups[2][4].hex())
+    assert not {t[0] for t in hole} & FOUR_ONLY and len(groups[1]) == HOLE_SCRIPT, ('g2 s4', len(groups[1]))
+    groups[1].append(b''.join(hole))
     return out
 
 
@@ -415,8 +424,8 @@ def cmd_table(S, img, notes, kinds_out=None):
     # PR 89 Nachtrag 3 (2026-12-15): every action 4U em015_cmd starts on his maps is started by a reachable script of
     # ours (roots g0 s0, groups 2.., his area kinds), but GAP_4U (Oroshi Kirin's rule, tools/ai4u.py)
     import ai4u
-    ai4u.check_reach(groups, out_groups, lens, REACH_STAGES, sorted(set(kinds.values())), GAP_4U, notes,
-                     label='Great Jaggi')
+    ai4u.check_reach(groups, out_groups, lens, REACH_STAGES, sorted(set(kinds.values()) | {HOLE_SCRIPT}), GAP_4U,
+                     notes, label='Great Jaggi')
     out = emc.build(out_groups, ver)
     notes.append('command table: %d groups (%s scripts), %d em-number switch tokens (op 0x46) reduced to em 15; op-0x2a '
                  'stage cases 4U -> GU %s; area moves in GU\'s form (g0 s0 / s5 / s6, g20 s0); area-move kinds '

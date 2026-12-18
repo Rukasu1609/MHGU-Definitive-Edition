@@ -2247,6 +2247,11 @@ int frenzy_active(void *self)
     return !f ? 0 : f->apex ? 2 : f->on ? 1 : 0;
 }
 
+int frenzy_rowed(void *self)
+{
+    return find(self) != 0;
+}
+
 /* a port class's own 4U frenzy writes (PR 89 Nachtrag 4, first user Great Jaggi em093: his class plays 4U's 1/42..45
  * and 10/217 / 10/225 itself when its AI asks for them, the core's start / overcome actions play the same chain):
  * the pose byte W+0x790d, the frenzy on of vt47 (W+0x53a = 1, 0x9482d4: frenzy_start), 0x937664 (frenzy_overcome),

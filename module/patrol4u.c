@@ -31,6 +31,7 @@
  *   patrol4u_kind @0xb4e58 (entry: (enemy, kind, 1) -> the group-1 script): KIND_FAR = the step's far script,
  *     KIND_ARR = its arrive script, and then the next step through GU's own vt+0x400 (+0x73d2 = this step, idx + 1,
  *     wrap to 0, phase 0): the arrive script runs once per step as in 4U. As GU's own: +0xba44 bit 3 cleared.
+ *     The same hook answers kind 1 on an area-move leg with 4U's step script (module/area4u.c area4u_kind1).
  * Our route objects only; every other monster, map and call runs GU's code unchanged.
  * Multiplayer: op 0x96 / 0x97 run in the AI interpreter, on the controlling machine only (+0x7420, 4U W+0x1d9; the
  * same path as the other 4U lookups, area4u.c); the walk and the scripts' actions travel as GU's own (the target and
@@ -241,6 +242,11 @@ int patrol4u_kind_c(uint32_t *regs)
     uint32_t en = regs[R0], kind = regs[R1] & 0xffu, idx;
     struct route *r;
     const uint8_t *s;
+    if (en && kind == 1 && (idx = area4u_kind1(en)) != 0) {    /* 4U's step script on an area-move leg (area4u.c) */
+        FIELD(uint32_t, en, EN_FLAGS44) &= ~8u;
+        regs[R0] = idx;
+        return 1;
+    }
     if (!en || (kind != KIND_FAR && kind != KIND_ARR) || !(r = ours(en))) return 0;
     idx = FIELD(uint8_t, en, EN_IDX);
     if (idx >= r->head[3]) return 0;

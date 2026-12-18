@@ -221,6 +221,8 @@ int area4u_walks(uint32_t en);
 int area4u_fly_in(uint32_t en);
 int area4u_walk_exit(uint32_t en);
 int area4u_route_walk(uint32_t en);   /* 1 = walking 4U's route steps to its exit right now */
+/* the group-1 script 4U's step script becomes as kind 1 on the leg walked now, 0 = GU's kind 1 (area4u.c) */
+uint32_t area4u_kind1(uint32_t en);
 /* 4U's flight up (area4u.c, WAY_FLY_UP): 1 = the move just picked is one; the stage number its script's case has in
  * GU's table while that script runs (0 = none); its per-frame net */
 int area4u_flies_up(uint32_t en);

@@ -60,6 +60,9 @@ int frenzy_apex_state(void *self, int *level);
 /* 1 = the monster is frenzied now, 2 = Apex now (4U's W+0x53a / Apex bit 0x20 tests), 0 = neither or no state (any
  * pointer: never dereferenced) */
 int frenzy_active(void *self);
+/* 1 = the monster has a frenzy state (a frenzy row of the running quest, frenzied now or not), 0 = none (any pointer:
+ * never dereferenced) */
+int frenzy_rowed(void *self);
 
 /* a port class's own 4U frenzy writes (frenzy.c, PR 89 Nachtrag 4: Great Jaggi): pose byte W+0x790d, frenzy on (vt47),
  * 0x937664 + its MEF post, a start-family MEF post, the start sting 0x2fd110; no-ops for a monster without a state */

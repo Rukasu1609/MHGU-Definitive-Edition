@@ -387,7 +387,12 @@ static struct walk_move {
     uint8_t from, to;
     float best, stall;            /* the least distance to the exit's edge so far (-1 = not read yet), frames since */
     uint32_t seen;                /* s_walk_calls when the watch last saw it */
+    uint8_t climb;                /* GU's vine kind seen during the walk (WALK_CLIMB) */
 } s_walk[WALK_TRACK];
+/* bit 3 of +0xba44: GU's kind lookup 0xb4e58 clears it on entry and sets it only where it swaps the walk (kind 1) for
+ * vine up 18 (0xb50d8: target far above, ground attribute bit 3) or vine down 19 (0xb4ff8), C; logged per followed
+ * walk (the frenzied Tigrex's climb in the Steppe's area 7, 2026-12-18) */
+#define WALK_CLIMB    0x8u
 static uint32_t s_walk_n, s_walk_quest, s_walk_run, s_walk_log, s_walk_calls;
 #define WALK_GONE     20000u      /* watch calls without its monster: gone (killed mid-move), its slot free again */
 
@@ -472,6 +477,7 @@ static void walk_follow(uint32_t k, uint32_t en, uint32_t t, uint32_t run, uint3
     s_walk[k].best = -1.0f;
     s_walk[k].stall = 0.0f;
     s_walk[k].seen = s_walk_calls;
+    s_walk[k].climb = 0;
     s_walk_n++;
 }
 
@@ -552,7 +558,7 @@ int stage_walk_c(uint32_t *regs)
     uint32_t en = regs[R4], t, from, to, i, k = WALK_TRACK, walks;
     if (!en) return 0;
     t = regs[R0] = area4u_pick(en, regs[R0]);   /* 4U's exit / entry points and its way (module/area4u.c), every map */
-    if (s || port_by_em(FIELD(uint16_t, en, EN_ID)) >= 0) move_log(s, en, t);
+    if (s || port_by_em(FIELD(uint16_t, en, EN_ID)) >= 0 || frenzy_rowed((void *)en)) move_log(s, en, t);
     walks = (t == 1 || t == 5) && area4u_walks(en);
     if (!walks && !(s && s->walk)) return 0;
     walk_run();
@@ -626,8 +632,19 @@ int stage_walk_watch_c(uint32_t *regs)
     if (s_walk[i].id != FIELD(uint16_t, en, EN_ID) || !FIELD(uint8_t, en, EN_MOVE_RUN) ||
         FIELD(uint16_t, en, EN_MOVE_TYPE) != s_walk[i].run || FIELD(uint8_t, en, EN_MOVE_PHASE) ||
         FIELD(uint8_t, en, EN_AREA) != s_walk[i].from || !(rec = FIELD(const uint8_t *, en, EN_RECORD))) {
+        if (s_walk[i].id == FIELD(uint16_t, en, EN_ID) && s_walk[i].run != MOVE_WALK && walk_log())
+            logf("port: %s area move of em %x from area %u to %u: walk followed to its end (phase %u, area %u), GU's "
+                 "vine kind %s", walk_where(port_running_alias()), s_walk[i].id, s_walk[i].from, s_walk[i].to,
+                 FIELD(uint8_t, en, EN_MOVE_PHASE), FIELD(uint8_t, en, EN_AREA),
+                 s_walk[i].climb ? "taken" : "never taken");
         walk_drop(i);                            /* past the edge, ended, or another monster at that address */
         return 0;
+    }
+    if ((FIELD(uint32_t, en, EN_MOVE_FLAGS) & WALK_CLIMB) && !s_walk[i].climb) {
+        s_walk[i].climb = 1;
+        if (walk_log())
+            logf("port: %s area move of em %x from area %u to %u: GU swapped its walk for a vine kind (+0xba44 bit 3)",
+                 walk_where(port_running_alias()), s_walk[i].id, s_walk[i].from, s_walk[i].to);
     }
     dx = FIELD(float, rec, REC_POS_X) - FIELD(float, en, EN_MOVE_EXIT);
     dz = FIELD(float, rec, REC_POS_X + 8) - FIELD(float, en, EN_MOVE_EXIT + 8);

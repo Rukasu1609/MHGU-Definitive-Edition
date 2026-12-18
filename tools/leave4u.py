@@ -126,6 +126,15 @@ WAY_JUMP_AT = 4            # module/area4u.c: leaps (GU's take-off) from the ste
 # not looked at). GU's Kecha take-off (kind 7 = 2/1 + 3/26) is used in its place from the step above, as for Zinogre.
 JUMP_STEP_SCRIPTS = {'em048': {3}, 'em049': {3}, 'em114': {3}, 'em020': {1, 7}, 'em090': {1, 8}}
 JUMP_TYPES = (1, 5, 0, 6)  # GU move types with take-off kind scripts
+# Step scripts GU's kind 1 does not walk as 4U does (2026-12-18, community report: Great Jaggi runs against the rock
+# at the Steppe's hole, 4 -> 9; C unless marked): 4U em015 walks every leg to an own point at the hole (stage 1:
+# area 4 route 7 -> 9, area 9 route 0, area 3 route 2 and area 8 route 3 -> 4) with g2 s4 = turn 2/11, then walk 2/15
+# (run 2/22 when weakened); 2/15 = 0x717d8c(10), 2/22 = 0x71860c(2) set W+0x978 = 1 and W+0x55a = 1 every frame, and
+# W+0x978 = 1 makes 0x915b3c skip the stage collision 0x955ad8 (GU's twin 0xa62d4: rec+0x918 skips 0xa71ac), so he
+# passes the rock into the hole. The port walks every leg with his kind 1 (g2 s0: 2/43 / 2/45, collision on). Here:
+# 4U g2 script -> the group-1 script of the built table that runs it as kind 1 on such a leg (AR4W step byte 18,
+# module/area4u.c area4u_kind1; monsters/4u/great_jaggi/tools/build_em093_arc.py appends it and asserts the index)
+STEP_KIND1 = {'em015': {4: 85}}
 _DIABLOS = ({0, 1}, {0, 1})
 DIG_STEP_SCRIPTS = {'em099': _DIABLOS, 'em100': _DIABLOS, 'em101': _DIABLOS, 'em119': _DIABLOS,
                     'em102': _DIABLOS,      # White Monoblos: em102.arc ships em101_cmd (one table, C)
@@ -1333,7 +1342,7 @@ WALK_HEAD = struct.Struct('<HBBBBBBBBBBI')     # byte 10 = pre-points (round 2, 
 # test); the other stage-13 records and every other map keep 0 (byte-identical sections).
 WALK_PASSES_4U = 1
 PASSES_4U_EMS = {0x10b}
-WALK_STEP = struct.Struct('<4fBB2x')
+WALK_STEP = struct.Struct('<4fBBBx')          # byte 18: STEP_KIND1's script (0 = GU's kind 1)
 WALK_HEAD_FIELDS = 12
 assert WALK_HEAD.size == 16 and WALK_STEP.size == 20
 
@@ -1557,8 +1566,9 @@ def walk_records(em, stage, recs, notes, variants=None):
             else:
                 e = 0
             if r['steps'][e][0] >= len(P.get(a, [])) or tuple(P[a][r['steps'][e][0]][:3]) != tuple(ex): continue
-            steps = [(P[a][pt][:3], rad) + F[a][i][j] for j, (pt, rad) in enumerate(r['steps'])
-                     if pt < len(P.get(a, []))]
+            k1 = STEP_KIND1.get(em, {})
+            steps = [(P[a][pt][:3], rad) + F[a][i][j] + ((k1[r['g2'][j]],) if r['g2'][j] in k1 else ())
+                     for j, (pt, rad) in enumerate(r['steps']) if pt < len(P.get(a, []))]
             if len(steps) != count: continue        # a step past the area's own points: 4U would read past its list
             found.append((e, tuple(steps)))
         if len(set(found)) != 1:
@@ -1700,8 +1710,8 @@ def walk_section(walks):
         if len(head) == WALK_HEAD_FIELDS - 1:      # no walk flags given: 0 (every record but records13's)
             head = head[:10] + (0,) + head[10:]
         b += WALK_HEAD.pack(*head)
-        for xyz, rad, start, tag in steps:
-            b += WALK_STEP.pack(*xyz, rad, start, tag)
+        for st in steps:
+            b += WALK_STEP.pack(*st[0], *st[1:4], st[4] if len(st) > 4 else 0)
     return b
 
 
@@ -1976,6 +1986,15 @@ PORTS = {
 # the GU monsters ([stage_area3.monsters_4u]) AND of the ports of its quests ([stage_area3.port_routes]: the ports'
 # own packages stay as they are).
 BQ = 28
+# The frenzy package's own moves (2026-12-18, community report: the frenzied Tigrex of the Steppe's frenzy quests 642 /
+# 644 / 10793 climbs the wall in area 7 and never leaves). Its Tigrex is GU's em032 with GU's map-11 area files, so a
+# weakened 7 -> 4 walks to GU's leave point #0 on the upper ledge (633, 3054, 2565), ~1250 above the floor, and GU's
+# kind lookup 0xb4e58 swaps the walk for the vine-up kind 18 (0xb50d4, C), which fails; 4U em011 on stage 1 walks to
+# its own point 3 on the lower floor at the 4 exit and flies (the maintainer's choice: 4U's route). Only the move
+# sections (not places(): no 4U patrol / spots / route walks), and only for a monster with a frenzy state: the where
+# byte carries WHERE_FRENZY (module/area4u.c where_ok), so GU's own Tigrex quests on the Steppe keep GU's moves.
+FRENZY_MOVES = {'frenzy': [(0x20, 11, 'em011', 1)]}
+WHERE_FRENZY = 0x80
 MAP_ALIASES = {'sunken_hollow': (SH, 2), 'heavens_mount': (HM, 5), 'dunes_night': (DN, 18),
                'battlequarters': (BQ, 19)}
 MOVE_TAGS = (TAG_KIND, TAG_WALK, TAG_STOP, TAG_DIRECT, TAG_DEST, TAG_PRE, TAG_OWN, TAG)
@@ -2019,7 +2038,7 @@ def places(name):
 def write_for(name):
     """gen AR4U.sec of data entry `name` (portdata.pack calls it first); None when it carries none"""
     import portdata
-    pl = places(name)
+    pl = places(name) or FRENZY_MOVES.get(name, [])
     if not pl:                             # none (a map without its switch): no section file of an earlier build stays
         for tag in MOVE_TAGS:
             stale = os.path.join(portdata.sec_dir(name), tag + '.sec')
@@ -2063,6 +2082,10 @@ def write_for(name):
         recs += r
         dl += d
         walks += walk_records(e4, stage, r0 + r, notes, pvs)    # AR4W: 4U's route steps of those entries (+ AR4V)
+    if name in FRENZY_MOVES:               # every record's byte 2 is its where
+        fz = lambda x: x[:1] + (x[1] | WHERE_FRENZY,) + x[2:]
+        recs, kinds, cuts, zs, dl = ([fz(x) for x in xs] for xs in (recs, kinds, cuts, zs, dl))
+        walks, pvs = ([(fz(h), s) for h, s in xs] for xs in (walks, pvs))
     for n in notes: print(n)
     sec = portdata.Section(TAG_OWN)        # only the entries whose 4U scripts name own points (OWN_POINTS)
     ops = [r for em_id, where, e4, stage in pl if name in OWN_POINTS

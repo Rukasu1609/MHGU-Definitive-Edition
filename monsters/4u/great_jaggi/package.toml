@@ -4,7 +4,11 @@ kind = "monster"
 title = "Great Jaggi"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Bird Wyvern"      # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.4.6"          # 0.4.6 (2026-12-16, PR 89 Nachtrag 11, not played): 4U's in-area route walks of his
+version = "0.4.7"          # 0.4.7 (2026-12-18, community report, not played): on the Steppe he walks his legs
+                           # at the hole (3 / 8 / 9 -> 4, 4 -> 9) with 4U's step script g2 s4 (turn 2/11, walk
+                           # 2/15 / run 2/22: no stage collision, W+0x978) instead of his kind 1, which ran him
+                           # into the rock (his table's g1 s85, AR4W step byte; needs the core's area4u_kind1);
+                           # 0.4.6 (2026-12-16, PR 89 Nachtrag 11, not played): 4U's in-area route walks of his
                            # g1 s14 / s41 (`06`, section RT4U, tools/route4u.py; needs core 5.1.0 part 30);
                            # 0.4.5 (2026-12-16, PR 89 Nachtrag 9, not played): 4U's sound conditions 104 / 96 of
                            # his call table (module/em093.c em093_sndvar, on Stygian's em057_01_sndvar site; the
