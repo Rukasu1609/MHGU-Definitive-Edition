@@ -16,8 +16,9 @@ GU 1.4 main (tools/gu.py), C unless noted:
   Every loop over the list is bounded by an immediate (module/build.py WORD_PATCHES); two of them are unrolled by two
   and read one record past the end, so the copy carries a padding record (em 0xffff, type 0xff).
 Text: the monster's HN_MonsterListMsg strings (description, tips page if any; allocations.toml [monster.append]
-notes_text = their count) appended after GU's 220 and those of the monsters before it (TXTA: module/gear.c appends
-them only while the loaded file holds exactly that base).
+notes_text = their count) appended after GU's 220 and those of the entries before it in notes_entry order (TXTA:
+module/gear.c appends them only while the loaded file holds exactly that base; an entry given after later ones shipped,
+Delex's 151, appends after them all, moving none of their strings, lang/ keys included).
 4U sources: description = emExp[4U em] (GU's description of a monster both games have is 4U's emExp text, e.g.
 Kushala); tips page = 4U HunterNote strings in GU's "title\\r\\n\\r\\nbody" page layout.
 """
@@ -33,6 +34,8 @@ GU_TEXT = 220                            # HN_MonsterListMsg strings in GU
 UNLOCK_QUEST = 2                         # unlock kind, never read: GU's 0x554da4 (kind 1 = a quest cleared, 2 = an
                                          # event quest cleared) reads only entries < 123; module/notes.c opens a
                                          # ported entry by its quests itself
+UNLOCK_WITH_ENTRY = 4                    # ours (GU's kinds are 0..3): the entry opens with Notes entry `value`
+                                         # (module/notes.c NOTES_WITH_ENTRY: a small port, no quests of its own)
 
 
 def gu_record(entry):
@@ -40,10 +43,11 @@ def gu_record(entry):
     return struct.unpack_from('<IHBBHHBBBB', bytes(gu.MEM), LIST + 16 * entry)
 
 
-def sections(name, kind, threat, after, quest, desc, tips=None, large=3, capturable=0, sizes=0, check_after=None):
+def sections(name, kind, threat, after, quest, desc, tips=None, large=3, capturable=0, sizes=0, check_after=None,
+             unlock=UNLOCK_QUEST):
     """[NOTE, TXTA] of monster `name`: list type `kind`, `threat` stars, listed after GU entry `after` (check_after =
-    its expected (name entry, em ID)), unlocked by clearing `quest`; desc / tips(msg4u dict) -> 4U text, tips None =
-    no tips page (0xffff)."""
+    its expected (name entry, em ID)), unlocked by clearing `quest` (unlock UNLOCK_WITH_ENTRY: `quest` is the Notes
+    entry it opens with); desc / tips(msg4u dict) -> 4U text, tips None = no tips page (0xffff)."""
     a = alloc.monster(name)
     M = bytes(gu.MEM)
     order = list(struct.unpack_from('<%dI' % N, M, ORDER))
@@ -51,12 +55,13 @@ def sections(name, kind, threat, after, quest, desc, tips=None, large=3, captura
     if check_after: assert gu_record(after)[:2] == check_after, gu_record(after)
     n_text = 1 + (tips is not None)
     assert a.get('append', {}).get('notes_text') == n_text, 'allocations.toml [monster.append] notes_text = %d' % n_text
-    t0 = GU_TEXT + alloc.offset(name, 'notes_text')
+    t0 = GU_TEXT + sum(o.get('append', {}).get('notes_text', 0) for o in alloc.monsters()
+                       if o.get('notes_entry', a['notes_entry']) < a['notes_entry'])
     # NOTE: list record, unlock record, the entry it is listed after (module/notes.c builds the tables from GU's)
     note = portdata.Section('NOTE')
     note.raw(struct.pack('<IHBBHHBBBB', a['name_entry'], a['em_id'], kind, threat, t0,
                          t0 + 1 if tips is not None else 0xFFFF, large, capturable, sizes, 0))
-    note.raw(struct.pack('<IB3x', quest, UNLOCK_QUEST))
+    note.raw(struct.pack('<IB3x', quest, unlock))
     note.u32(after)
     strs = [[gu_text(desc(msg4u(lang)))] + ([gu_text(tips(msg4u(lang)))] if tips is not None else [])
             for lang in LANGS]

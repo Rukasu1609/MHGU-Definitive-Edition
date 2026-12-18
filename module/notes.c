@@ -21,6 +21,9 @@
 #define GU_ORDER   0x1631ef4u
 #define GU_COUNT   123
 #define NOTES_COUNT (GU_COUNT + (int)PORT_NOTES_COUNT)
+#define NOTES_WITH_ENTRY 4                 /* unlock kind (ours, GU's are 0..3): open while entry `value` is (a small
+                                            * port has no quests of its own: Delex opens with Dah'ren Mohran, whose
+                                            * quests all spawn it; tools/notes4u.py UNLOCK_WITH_ENTRY) */
 
 uint8_t notes_list[(NOTES_COUNT + 1) * 16] __attribute__((aligned(4)));   /* + the padding record */
 uint8_t notes_unlock[NOTES_COUNT * 8] __attribute__((aligned(4)));
@@ -174,6 +177,7 @@ static int notes_live(uint32_t e)
     uint32_t q = 0, idx = 0, mgr = *(volatile uint32_t *)MAIN(0x188ad90u);
     int open = 0, list = mgr && FIELD(uint32_t, mgr, 0xb4);
     if (!save) return 0;
+    if (notes_unlock[8 * e + 4] == NOTES_WITH_ENTRY) open = notes_live(FIELD(uint32_t, notes_unlock, 8 * e));
     for (int m = 0; m < PORT_N && !open; m++) {
         if (port_monsters[m].notes_entry != e) continue;
         for (int k = 0; k < 2 * PORT_QUESTS && !open; k++)

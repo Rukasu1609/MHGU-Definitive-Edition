@@ -346,7 +346,10 @@ testable alone (a smithy check or one quest).
   file), by list indexes kept from the quest list's parse, since GU frees that list during a quest; the NEW mark stays
   off and nothing is written. Entries 123..127 once used save bits 123..127 through their unlock record, whose kind 2
   is an event quest cleared, so they never opened. Texts: description = 4U emExp[em number], tips
-  page = 4U HunterNote tip under its title.
+  page = 4U HunterNote tip under its title. A small monster is in the same list (record +12 = 2, in its type's group
+  before the large ones); a small port has no quests, so its entry opens with another entry (unlock kind 4,
+  notes_delex.py). An entry given after later ones shipped takes the next free number and its texts come after
+  theirs (Notes-entry order, tools/notes4u.py; module/gear.c appends such a TXTA in a second pass).
 - **Smithy order.** A ported record comes after GU's in its create table, so GU's list builder 0x6f9438 would list it
   last. gear.c smithy_list_c, on the builder's exit, moves ported entries to their rarity among GU's (before GU's event
   tail), in the list only: record numbers and the save's "listed" bits stay. Nothing to do per monster; see

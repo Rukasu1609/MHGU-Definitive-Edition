@@ -77,7 +77,8 @@ GU_PAIRS, GU_COUNT = 0x1597EA4, 137      # GU registry (id, index) pairs (module
 RANGES = ('file_ids', 'items', 'decorations')           # [first, last] per monster
 LISTS = ('quests', 'quest_slots', 'bgm_ids')            # explicit values per monster
 SCALARS = ('save_index', 'name_entry', 'ui_icon')       # one value per monster, unique
-ORDERED = ('registry_index', 'notes_entry')             # consecutive in [[monster]] order
+ORDERED = ('registry_index', 'notes_entry')             # consecutive in [[monster]] order (a notes_entry given
+                                                        # after later ones shipped follows them all: check())
 QUESTS_PER_ENTRY = 12                                   # module/port.h PORT_QUESTS
 QUEST_PLACEHOLDER = 1111010      # module/quest.c QG_PLACEHOLDER: an appended quest not installed (never renamed)
 ICON_PAGE2 = 196            # UI index of our atlas' cell 0 = 4U's '?' (tools/ui_icons.py, module/icons.c ICON_PAGE2)
@@ -278,6 +279,7 @@ def check(reg=None, gu_main=paths.GU_MAIN):
     by_name = {m.get('name'): m for m in ms}
     companions = {m.get('name') for m in ms if 'companion_of' in m}
     order = {'registry_index': 0, 'notes_entry': 0}     # next position of each ORDERED key
+    late = []                   # Notes entries given after the next ones shipped (Delex): past them all, no gap
     for k, m in enumerate(ms):
         comp = m.get('companion_of')
         lease = m.get('save') == 'lease'
@@ -317,6 +319,9 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             errs.append('%s: name_entry %s != save_index %d (the size record names the save slot)' % (
                 m['name'], m.get('name_entry'), m['save_index']))
         for key in ORDERED:
+            if key == 'notes_entry' and key in m and m[key] != pools[key][0] + order[key]:
+                late.append(m)
+                continue
             if key in m and m[key] != pools[key][0] + order[key]:
                 errs.append('%s: %s %d, expected %d (consecutive in [[monster]] order)' %
                             (m['name'], key, m[key], pools[key][0] + order[key]))
@@ -413,6 +418,10 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             if m.get('items') != [first, first + n_app - 1]:
                 errs.append('%s: items %s, expected [%d, %d] (append items = %d)' % (m['name'], m.get('items'),
                                                                                     first, first + n_app - 1, n_app))
+    for k, m in enumerate(late):
+        if m['notes_entry'] != pools['notes_entry'][0] + order['notes_entry'] + k:
+            errs.append('%s: notes_entry %d, expected %d (in [[monster]] order, or the next past them all)' %
+                        (m['name'], m['notes_entry'], pools['notes_entry'][0] + order['notes_entry'] + k))
     for m in ms:                                    # guest_in: quests of another entry (of its package, or of another
                                                     # package: the core swaps it in only while it is installed)
         gq = m.get('guest_in', [])

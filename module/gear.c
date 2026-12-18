@@ -559,6 +559,9 @@ void gmd_text_loaded(uint8_t *msg, const char *name, uint32_t lang)
         if (d == n_names) return;
     }
     int noted = 0;
+    /* pass 1 appends what pass 0 left for later: strings whose base is past those of entries after it in the data
+     * order (Delex's Notes text, given after later monsters' had shipped: tools/notes4u.py) */
+    for (int pass = 0; pass < 2; pass++)
     for (int j = 0; j < PORT_DATA_N; j++) {  /* the TBLA order (gear_tables_loaded) */
         int m = port_data_order[j];
         const uint8_t *s;
@@ -566,6 +569,8 @@ void gmd_text_loaded(uint8_t *msg, const char *name, uint32_t lang)
             for (uint32_t i = 0, n = PORT_U32(s, 0); i < n; i++) {
                 const uint8_t *t = s + 4 + 16 * i;
                 if (!str_eq(name, (const char *)s + PORT_U32(t, 0))) continue;
+                if (pass ? PORT_U32(t, 4) < FIELD(uint32_t, msg, 0x88) : PORT_U32(t, 4) > FIELD(uint32_t, msg, 0x88))
+                    continue;
                 if (!noted++) gmd_live_note(msg, (const char *)s + PORT_U32(t, 0));
                 uint32_t cnt = PORT_U32(t, 8);
                 gmd_append(msg, PORT_U32(t, 4), s, s + PORT_U32(t, 12) + 4 * cnt * lang, cnt, name);

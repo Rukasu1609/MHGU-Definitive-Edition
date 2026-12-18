@@ -1981,7 +1981,19 @@ donor_index = 100                       # Zamite ems044_00 (GU pair 0x102c -> 10
 file_ids = [0x11040, 0x1107f]           # after the highest range of every worktree (0x11000..0x1103f, C, 2026-12-11)
 save = "lease"                          # small kills are tallied by registry index too (0x3a75c8): a leased slot
 name_entry = 278                        # appended to monsterName after Dah'ren Mohran's 277
-notes = false                           # no Hunter's Notes entry yet (GU's small monsters have pages: phase 3 decides)
+ui_icon = 228                           # the next free cell after Great Jaggi's 227 (2026-12-18, with its Notes page;
+                                        # until then the donor Zamite's icon)
+icon_4u = 63                            # 4U cmn_micon index 63: 4U's small icons are em + 1 (Rhenoplos 51 .. Conga 63:
+                                        # m10109 / m00202 / m00307 / m10304 / m10305 / m10208 +0xE8, C); the cell's art
+                                        # is Delex's (looked at, 2026-12-18)
+notes_entry = 151                       # Monster List page (2026-12-18, a community report: Delex missing there):
+                                        # given after 146..150 shipped, so the next past them all (tools/alloc.py);
+                                        # no save bit: it opens with Dah'ren Mohran's entry, whose quests all spawn
+                                        # Delex (module/notes.c, monsters/4u/delex/tools/notes_delex.py)
+
+[monster.append]
+notes_text = 1                          # description (4U emExp[62]); HN_MonsterListMsg 249: Notes texts go in
+                                        # notes_entry order (tools/notes4u.py), after Great Jaggi's 248
 
 [[monster]]
 name = "oroshi_kirin"                   # 4U em035, run by 4U's Kirin class uEm034 with Kirin (em034) (monsters/

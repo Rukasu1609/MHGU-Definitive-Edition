@@ -29,6 +29,7 @@ STEPS = [
             'effects, sounds, carves, area placeholders) + manifest + FILE',
      lambda: [py(os.path.join(T, 'build_delex_arc.py'))]),
     ('name', 'TXTA monsterName (4U names, 5 languages)', lambda: [py(os.path.join(T, 'name_delex.py'))]),
+    ('notes', "Hunter's Notes entry (151)", lambda: [py(os.path.join(T, 'notes_delex.py'), flags=('-B',))]),
     ('pack', 'gen/*.sec -> gen/delex.bin', lambda: [py('tools/portdata.py', 'pack', NAME)]),
 ]
 
