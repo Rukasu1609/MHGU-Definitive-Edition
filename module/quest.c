@@ -337,9 +337,10 @@ typedef void (*board_put_t)(void *boards, uint32_t id, uint32_t star, void *reco
 #define board_put FN(board_put_t, 0x3bb318)
 #define QD_TYPE_TOUR 3
 #define REGULAR_MAX 20000u                    /* board quest IDs: village < 10000, hub 10000..19999 */
-#define BOARD_MAX 255                         /* port_board_n rows handled (6.0.0 ships 170; 128 left rows 128.. at their
-                                               * boards' ends, behind the Prowler quests); s_order is u8. module/build.py
-                                               * BOARD_ROWS_MAX fails the build past it */
+#define BOARD_MAX 511                         /* port_board_n rows handled (6.0.0 ships 170; 128 left rows 128.. at their
+                                               * boards' ends, behind the Prowler quests; 255 until the 4U quest batch
+                                               * of 2026-12-18, ~224 more rows). module/build.py BOARD_ROWS_MAX fails
+                                               * the build past it */
 
 /* the quest list's entries (quest_group in memory): count, entry k's ID */
 static uint32_t qg_list(uint32_t *e)
@@ -374,7 +375,7 @@ static void board_place_ported(void *boards, uint32_t id, uint32_t star)
 {
     static uint32_t s_e, s_n, s_cur, s_last;  /* the list the anchors were found in; cursor; last call's index */
     static uint32_t s_aidx[BOARD_MAX];        /* each anchor's list index (0xffffffff = not listed) */
-    static uint8_t s_order[BOARD_MAX];        /* port_boards rows by anchor index */
+    static uint16_t s_order[BOARD_MAX];       /* port_boards rows by anchor index */
     static uint8_t s_done[BOARD_MAX], s_logged[BOARD_MAX];
     static void *s_boards;
     uint32_t e, n = qg_list(&e), idx, k;
@@ -391,7 +392,7 @@ static void board_place_ported(void *boards, uint32_t id, uint32_t star)
                      port_boards[b].after);
             int j = b;                        /* insertion by anchor index, ties in table order */
             while (j > 0 && s_aidx[s_order[j - 1]] > s_aidx[b]) { s_order[j] = s_order[j - 1]; j--; }
-            s_order[j] = (uint8_t)b;
+            s_order[j] = (uint16_t)b;
         }
     }
     for (k = 0; k < n; k++) {                 /* this quest's index: the builder walks the list in order */

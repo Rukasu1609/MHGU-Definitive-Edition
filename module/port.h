@@ -104,8 +104,9 @@ extern const struct port_tour port_tours[];         /* out/port_monsters.c */
  * shared packages' quests. */
 struct port_board {
     uint32_t quest, after;
-    uint8_t monster, k;                   /* port_monsters index, its quests[] index; PORT_BOARD_PKG = a shared
-                                             package's quest, k = its port_tours index */
+    uint8_t monster;                      /* port_monsters index; PORT_BOARD_PKG = a shared package's quest */
+    uint16_t k;                           /* its quests[] index, or its port_tours index (past 255 since the
+                                             4U quest batch) */
 };
 #define PORT_BOARD_PKG 255
 extern const struct port_board port_boards[];       /* out/port_monsters.c */
