@@ -108,6 +108,9 @@ def text4u(q):
     return out
 
 
+EMPTY_REM = struct.pack('<fI', 1.0, 1) + bytes(176)     # GU's empty rem (its rem_000000): no reward group
+
+
 def rem_4u(q, row, gu_item):
     """one 4U reward row (quest header offset) -> GU rem, 184 B: f32 1.0, u32 1, 8 x {u8 condition, u8 entries}
     groups, then each group's {u16 item, u8 count, u8 chance} entries closed by {0, 0, 0xFF}. A 4U row is one group;
@@ -123,8 +126,8 @@ def rem_4u(q, row, gu_item):
     is 1 / 2; GU 0x381d30 draws slot 0's condition-4 group in the same states of sQuest+0x52, its first entry fixed as
     4U's): it becomes a condition-4 group after the main one, as GU's own Fatalis rows (q11456 rem_131131)."""
     lst = struct.unpack_from('<I', q, row)[0]
-    if not lst:                                 # no list (4U m00821's row B): GU's empty rem, as its rem_000000
-        return struct.pack('<fI', 1.0, 1) + bytes(176)
+    if not lst:                                 # no list (4U m00821's row B)
+        return EMPTY_REM
     flags, off = struct.unpack_from('<II', q, lst)
     assert flags in (0x8000, 0x8003), 'unexpected 4U reward list'
     groups = [(2 if flags == 0x8003 else 1, _rem_group(q, row, off, gu_item))]
@@ -134,6 +137,9 @@ def rem_4u(q, row, gu_item):
             'unexpected 4U reward list'
         if row == 0x1c:     # GU draws a condition-4 group on slot 0 only: a subquest row's repel list is left out (S;
             groups.append((4, _rem_group(q, row, off, gu_item)))    # 4U m60109, Kushala Daora)
+    groups = [(c, e) for c, e in groups if e]
+    if not groups:                             # nothing GU has
+        return EMPTY_REM
     head = b''.join(bytes([c, len(e)]) for c, e in groups)
     body = b''.join(b''.join(struct.pack('<HBB', *x) for x in e) + struct.pack('<HBB', 0, 0, 0xFF) for _, e in groups)
     d = struct.pack('<fI', 1.0, 1) + head + bytes(16 - len(head)) + body
@@ -153,6 +159,7 @@ def _rem_group(q, row, off, gu_item):
         else:
             ents.append([gu, count, chance])
         off += 6
+    if not ents: return []                     # no item with a GU twin (m60221's subquest: a Recruitment Poster)
     max(ents, key=lambda e: e[2])[2] += lost
     # a 4U row above 100 % (event m60213 row A: 102): read as rolled out of 100 down the list (G: 4U's roll not
     # traced), so what lies past 100 is cut, entries past it are unreachable and left out

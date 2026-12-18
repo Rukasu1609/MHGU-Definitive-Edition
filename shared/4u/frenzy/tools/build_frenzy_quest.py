@@ -109,6 +109,8 @@ INTRUDER_FLAG = quest4u.INTRUDER_FLAG   # questData +0x16F bit 3: set exactly wi
 URGENT = 0x1
 QD_INTRUDE = quest4u.QD_INTRUDE
 COMPANION_RESTORE = 5               # GU's Queen quests' Seltas (10605 / 10727 / 11305, C)
+PAW_PASS_4U = 786                   # 4U's Paw Pass Ticket: delivering it is GU's hunt-a-thon objective, type 7 (S: GU
+THON_RESTORE = 10                   # 411's objective line names the ticket), its boss back 10 times (407 / 411 / 11349)
 # GU break codes (subquest type 8: decimal digits, one per break group) of 4U's 0x204 parts, per 4U em: C where a GU
 # subquest's English text is 4U's; S from GU's combined codes (e.g. Zinogre 13 = head + front legs -> front legs 3)
 PART_CODE = {
@@ -441,6 +443,7 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
     stage = STAGE_GU[q4[0xC4]]
     assert spec_q.get('map') == MAP_4U.get(q4[0xC4]), (m4, 'package.toml map against the 4U stage')
     objs, sub4 = objectives_4u(q4)
+    objs = [o for o in objs[:2] if o[0]]                    # +0xCB can count the subquest record too (m10421: 3)
     star = spec['star']
     multi = len(bosses) >= 2
 
@@ -464,7 +467,12 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
 
     # --- objectives
     companion = lambda b: b['count'] > 1
-    if q4[0xA0] == 8:                                       # 4U's hunt all: every boss but a companion
+    thon = objs[0][:2] == (2, PAW_PASS_4U)                  # one endless boss (count 99), 4U's subquest kept
+    if thon:                                                # (the maintainer, 2026-12-18: 4U m10421 / m60221)
+        assert len(objs) == 1 and len(bosses) == 1, (m4, objs, 'hunt-a-thon')
+        targets, kind = [(7, 0, 1)], 'hunt-a-thon'
+        qd[0x10] = 4
+    elif q4[0xA0] == 8:                                       # 4U's hunt all: every boss but a companion
         hunted = [b for b in bosses if not companion(b)]
         targets = [(1, b['gid'], 1) for b in hunted] if len(hunted) <= 2 else None
         kind = 'hunt all'
@@ -584,7 +592,9 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         hp_of[i] = (hp, atk, other)
         if hp_table is not None: hp = hp_table
         restore = bytes_r[3]
-        if companion(b):
+        if thon:
+            restore = THON_RESTORE
+        elif companion(b):
             restore = restore if restore > 1 else COMPANION_RESTORE
         size = r4[0] or 100
         recs[b['slot']] = struct.pack('<HBBBBBBBHBB', b['gid'], 0, 0, restore, hp, atk, other, bytes_r[7], size,
@@ -643,7 +653,7 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
     res.append(('quest\\boss\\setEmMain\\b_m00em000_00', T_SET, tpl['quest\\boss\\setEmMain\\b_m00em000_00'][1]))
     zak, gone = [], set()
     for r in zako_4u(q4):
-        nm = names4[r[0]]
+        nm = names4[r[0]] if r[0] < len(names4) else 'em%d' % r[0]    # 4U names none (em 123 of m62207)
         if nm in em_gu and em_gu[nm] & 0x1000: zak.append((em_gu[nm],) + r[1:])
         else: gone.add(nm)
     esl_name = 'z_m%02dd_%d' % (stage, qid)
