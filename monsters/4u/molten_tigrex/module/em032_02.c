@@ -86,7 +86,7 @@ typedef void (*animPlay_t)(void *mat, uint32_t slot, uint32_t index);
 #define animPlay FN(animPlay_t, 0xb0cab0)
 
 /* ---- per monster state (two Molten in one quest at most: four slots), reset with the quest ---- */
-struct mt_state { void *self; uint8_t mat; uint32_t look; uint8_t lv1, pend; uint16_t serial; uint32_t t; };
+struct mt_state { void *self; uint8_t mat, mat_wait; uint32_t look; uint8_t lv1, pend; uint16_t serial; uint32_t t; };
 static struct mt_state s_st[4];
 static uint32_t s_st_next, s_st_quest = 0xffffffffu;
 
@@ -136,6 +136,14 @@ static void glow_vis(void *self)
 {
     uint32_t *bits = &FIELD(uint32_t, self, EN_GROUP_VIS);
     const uint32_t n = sizeof k_vis / sizeof *k_vis;
+    static uint32_t s_drawn = 0xffffffffu, s_vn;   /* log only (2026-12-18, no red veins seen in rage): what the last
+                                                    * frame drew, rage = 17 20 25 27 on, 16 off; calm 16 17 27 */
+    if (bits[0] != s_drawn && s_vn < 20) {
+        s_drawn = bits[0];
+        s_vn++;
+        logf("mtig: glow groups drawn %08x (16 %u, 17 %u, 20 %u, 25 %u, 27 %u)", s_drawn, s_drawn >> 16 & 1,
+             s_drawn >> 17 & 1, s_drawn >> 20 & 1, s_drawn >> 25 & 1, s_drawn >> 27 & 1);
+    }
     for (uint32_t i = 0; i < n;) {                  /* mode 0: hidden while the cond holds; 1: while it does not */
         uint32_t g = k_vis[i].group, show = 1;
         for (; i < n && k_vis[i].group == g; i++)
@@ -162,15 +170,33 @@ static void mat_play(void *self, const char *name)
     if (++s_n <= 40) logf("mtig: glow material %s on %d material(s)", name, done);
 }
 
+/* log only (2026-12-18, no red veins seen in rage): the glow material's animation slot 0 (index u16 +0x50, frame
+ * f32 +0x54, G: the trace's reading) 30 frames after a play: the played index with its frame moving on */
+static void mat_check(void *self)
+{
+    uint32_t n = FIELD(uint32_t, self, 0xfc);
+    for (uint32_t i = 0; i < n; i++) {
+        void *m = matGet(self, i);
+        if (!m || ((FIELD(uint32_t, m, 0x18) >> 22) & 0xff) != MAT_TYPE) continue;
+        void *set = FIELD(void *, m, 0x74);
+        if (!set || animFind(set, "Gekkou") < 0) continue;
+        logf("mtig: glow material %u after 30 frames: slot 0 anim %u (Normal %d, Gekkou %d, Angry %d) frame x100 %d", i,
+             FIELD(uint16_t, m, 0x50), animFind(set, "Normal"), animFind(set, "Gekkou"), animFind(set, "Angry"),
+             (int)(FIELD(float, m, 0x54) * 100.0f));
+    }
+}
+
 static void glow_mat(void *self, struct mt_state *st)
 {
+    if (st->mat_wait && !--st->mat_wait) mat_check(self);
     if (gekkouOn(self)) {
-        if (st->mat != 2) { st->mat = 2; mat_play(self, "Gekkou"); }
+        if (st->mat != 2) { st->mat = 2; mat_play(self, "Gekkou"); st->mat_wait = 30; }
     } else if (rageOn(self)) {
-        if (st->mat != 1) { st->mat = 1; mat_play(self, "Angry"); }
+        if (st->mat != 1) { st->mat = 1; mat_play(self, "Angry"); st->mat_wait = 30; }
     } else if (st->mat != 0) {
         st->mat = 0;
         mat_play(self, "Normal");
+        st->mat_wait = 30;
     }
 }
 

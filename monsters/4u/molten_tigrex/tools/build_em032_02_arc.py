@@ -140,6 +140,15 @@ def glow_model(rom, G, notes):
     want = [mrl.name_hash(n) for n in ('Normal', 'Gekkou', 'Angry')]
     assert names == want, ('his 4U glow animations changed', [hex(n) for n in names])
     gu = mrl_anim.gu_entries(entries4, cbw)
+    # test switch (2026-12-18, the maintainer: 4U's rage veins are bright red, ours unseen): MTIG_GLOW_X=k scales the
+    # Angry / Gekkou emission (4U (2, 0, 0)) by k; unset = 4U's value. GU's own Tigrex veins are ~4x brighter (S)
+    glow_x = float(os.environ.get('MTIG_GLOW_X', '1'))
+    for e in gu:
+        if e['name'] == mrl.name_hash('Normal'): continue
+        for t in e['tracks']:
+            if mrl_anim.var_name(0x22, t['cb'], t['var']) == ('$Globals', 'fEmissionColor'):
+                t['keys'] = [(k[0],) + tuple(v * glow_x for v in k[1:4]) + tuple(k[4:]) for k in t['keys']]
+    if glow_x != 1.0: notes.append('TEST: rage / Gekkou glow emission x%g (MTIG_GLOW_X)' % glow_x)
     for e in gu:
         if e['name'] == mrl.name_hash(AUTOPLAY): e['flags'] |= mrl_anim.FLAG_AUTOPLAY
     dropped = sum(1 for e in entries4 for t in e['tracks']
