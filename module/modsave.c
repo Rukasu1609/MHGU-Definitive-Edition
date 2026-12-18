@@ -761,17 +761,22 @@ int ms_merge(uint8_t *slot, uint8_t *ext, const uint8_t *f, uint32_t len, const 
 
 #define PAST(b) ((b) != NONE && (b) >= EQBOX_N)
 
-int ms_eq_split(uint8_t *slot, const uint8_t *entries, uint32_t link, uint32_t seq, uint8_t *file, uint32_t cap,
+int ms_eq_split(uint8_t *slot, const uint8_t *data, uint32_t link, uint32_t seq, uint8_t *file, uint32_t cap,
                 int clean)
 {
     struct out w = { file, cap, MS_HEADER, 0, slot, clean };
-    uint32_t worn[7], k, j, c = 0, n = 0, got = NONE, starter = 0;
+    uint32_t worn[7], k, j, c = 0, n = 0, sn = 0, got = NONE, starter = 0;
+    const uint8_t *entries = data, *sets = data ? data + MS_EQ_BYTES : 0;
     uint8_t e[ENTRY], b[2];
     for (k = 0; entries && k < MS_EQ_N; k++)
         if (any(entries + ENTRY * k, ENTRY)) n = k + 1;
-    if (cap < MS_HEADER + ENTRY * n) return -1;
+    for (k = 0; sets && k < MS_EQ_SET_N; k++)
+        if (any(sets + MS_EQ_SET * k, MS_EQ_SET)) sn = k + 1;
+    if (cap < MS_HEADER + ENTRY * n + MS_EQ_SET * sn) return -1;
     cpy(file + MS_HEADER, entries, ENTRY * n);
     w.n += ENTRY * n;
+    cpy(file + w.n, sets, MS_EQ_SET * sn);
+    w.n += MS_EQ_SET * sn;
     for (k = 0; k < 7; k++) worn[k] = rd16(slot + WORN + 2 * k);
     /* the worn weapon: a vanilla one below 2000 of its class, of any class, a starter in the first empty entry, none */
     if (PAST(worn[0])) {
@@ -836,41 +841,53 @@ int ms_eq_split(uint8_t *slot, const uint8_t *entries, uint32_t link, uint32_t s
         slot[MS_RESERVED + 15] = (uint8_t)(seq >> 16);
     }
     file[0] = 'M'; file[1] = 'H'; file[2] = 'E'; file[3] = 'Q';
-    wr16(file + 4, 1); wr16(file + 6, 0); wr32(file + 8, w.n);
-    wr32(file + 16, link); wr32(file + 20, seq); wr16(file + 24, n); wr16(file + 26, 0); wr32(file + 28, 0);
+    wr16(file + 4, sn ? 2 : 1); wr16(file + 6, 0); wr32(file + 8, w.n);   /* version 1: no set, as before the sets */
+    wr32(file + 16, link); wr32(file + 20, seq); wr16(file + 24, n); wr16(file + 26, sn); wr32(file + 28, 0);
     wr32(file + 12, ms_fnv(file + 16, w.n - 16, ms_fnv(file, 12, 0x811C9DC5u)));
     return (int)w.n;
 }
 
-int ms_eq_parse(const uint8_t *f, uint32_t len, uint32_t *used, uint32_t *link, uint32_t *seq, uint32_t *n)
+int ms_eq_parse(const uint8_t *f, uint32_t len, uint32_t *used, uint32_t *link, uint32_t *seq, uint32_t *n,
+                uint32_t *sn)
 {
-    if (!f || len < MS_HEADER || f[0] != 'M' || f[1] != 'H' || f[2] != 'E' || f[3] != 'Q' || rd16(f + 4) != 1)
+    if (!f || len < MS_HEADER || f[0] != 'M' || f[1] != 'H' || f[2] != 'E' || f[3] != 'Q' ||
+        (rd16(f + 4) != 1 && rd16(f + 4) != 2))
         return -1;
-    uint32_t u = rd32(f + 8), c = rd16(f + 24), o;
+    uint32_t u = rd32(f + 8), c = rd16(f + 24), s = rd16(f + 26), o;
     if (u < MS_HEADER || u > len || rd32(f + 12) != ms_fnv(f + 16, u - 16, ms_fnv(f, 12, 0x811C9DC5u))) return -1;
-    if (c > MS_EQ_N || MS_HEADER + ENTRY * c > u) return -1;
-    for (o = MS_HEADER + ENTRY * c; o < u; o += 4 + rd16(f + o + 2)) {   /* bytes records only, inside the slot */
+    if (c > MS_EQ_N || s > MS_EQ_SET_N || (s && rd16(f + 4) == 1) || MS_HEADER + ENTRY * c + MS_EQ_SET * s > u)
+        return -1;
+    for (o = MS_HEADER + ENTRY * c + MS_EQ_SET * s; o < u; o += 4 + rd16(f + o + 2)) {   /* bytes records only */
         if (o + 10 > u) return -1;
         uint32_t at = rd32(f + o + 4), m = rd16(f + o + 8);
         if (f[o] != K_BYTES || rd16(f + o + 2) != 6 + 2 * m || o + 10 + 2 * m > u || at > MS_SLOT_SIZE ||
             m > MS_SLOT_SIZE - at)
             return -1;
     }
-    *used = u; *link = rd32(f + 16); *seq = rd32(f + 20); *n = c;
+    *used = u; *link = rd32(f + 16); *seq = rd32(f + 20); *n = c; *sn = s;
     return 0;
 }
 
-int ms_eq_merge(uint8_t *slot, uint8_t *entries, const uint8_t *f, uint32_t len, uint8_t *journal, uint32_t jcap,
-                uint32_t *jlen, struct ms_stats *st)
+int ms_eq_merge(uint8_t *slot, uint8_t *data, const uint8_t *f, uint32_t len, int moved, uint8_t *journal,
+                uint32_t jcap, uint32_t *jlen, struct ms_stats *st)
 {
-    uint32_t used, link, seq, n, o;
+    uint32_t used, link, seq, n, sn, o, k, x;
+    uint8_t *sets = data + MS_EQ_BYTES;
     struct jrn jr = { journal, jcap, 0, 0 };
     *jlen = 0;
     zero((uint8_t *)st, sizeof *st);
-    if (ms_eq_parse(f, len, &used, &link, &seq, &n)) return -1;
-    cpy(entries, f + MS_HEADER, ENTRY * n);
-    zero(entries + ENTRY * n, ENTRY * (MS_EQ_N - n));
-    for (o = MS_HEADER + ENTRY * n; o < used; o += 4 + rd16(f + o + 2)) {
+    if (ms_eq_parse(f, len, &used, &link, &seq, &n, &sn)) return -1;
+    cpy(data, f + MS_HEADER, ENTRY * n);
+    zero(data + ENTRY * n, ENTRY * (MS_EQ_N - n));
+    cpy(sets, f + MS_HEADER + ENTRY * n, MS_EQ_SET * sn);
+    zero(sets + MS_EQ_SET * sn, MS_EQ_SET * (MS_EQ_SET_N - sn));
+    for (k = 0; moved && k < sn; k++)
+        for (x = 0; x < 7 && any(sets + MS_EQ_SET * k, MS_EQ_SET); x++) {   /* not stored: zeros, no index 0 */
+            uint8_t *p = sets + MS_EQ_SET * k + 0x2A + 2 * x;
+            uint32_t b = rd16(p);
+            if (b < EQBOX_N && s_moved[b] != NONE) wr16(p, s_moved[b]);
+        }
+    for (o = MS_HEADER + ENTRY * n + MS_EQ_SET * sn; o < used; o += 4 + rd16(f + o + 2)) {
         uint32_t at = rd32(f + o + 4), m = rd16(f + o + 8);
         const uint8_t *orig = f + o + 10, *van = orig + m;
         if (same(slot + at, orig, m)) continue;
@@ -889,14 +906,14 @@ int ms_eq_merge(uint8_t *slot, uint8_t *entries, const uint8_t *f, uint32_t len,
 int ms_eq_pick(const uint8_t *slot, const uint8_t *f0, uint32_t n0, const uint8_t *f1, uint32_t n1, uint32_t *out)
 {
     const uint8_t *f[2] = { f0, f1 };
-    uint32_t len[2] = { n0, n1 }, seq[2], cand[2], link, gen, state, used, l, n, i, name = 0, bad = 0;
+    uint32_t len[2] = { n0, n1 }, seq[2], cand[2], link, gen, state, used, l, n, sn, i, name = 0, bad = 0;
     int linked = ms_link(slot, &link, &gen, &state), pick = -1, exact = 0;
     if (linked) name = rd32(slot + MS_RESERVED + 12) >> 8;
     uint32_t top = name;
     for (i = 0; i < 2; i++) {
         cand[i] = 0;
         if (!f[i]) continue;
-        if (ms_eq_parse(f[i], len[i], &used, &l, &seq[i], &n)) { bad = 1; continue; }
+        if (ms_eq_parse(f[i], len[i], &used, &l, &seq[i], &n, &sn)) { bad = 1; continue; }
         cand[i] = linked && l == link;
         if (!cand[i]) continue;
         if (seq[i] > top) top = seq[i];

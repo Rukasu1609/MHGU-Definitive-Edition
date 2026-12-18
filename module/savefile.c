@@ -92,8 +92,8 @@ static uint32_t s_box_entries;             /* the equipment box's entries this s
 /* the equipment pair, gate on: one block from sEquipBox's heap at the first read (equipbox_alloc) */
 static uint8_t *s_eqf[SLOTS];              /* the pair file ms_eq_pick took for slot k (MS_EQ_FILE_SIZE) */
 static uint8_t *s_eq_spare;                /* the other file's read, the split's output; swapped in when written */
-static uint8_t *s_eq_live[SLOTS];          /* entries 2000.. as slot k was last packed (MS_EQ_BYTES) */
-static uint8_t *s_eq_entries;              /* the parse's merge: entries 2000.. for the loader hook (MS_EQ_BYTES) */
+static uint8_t *s_eq_live[SLOTS];          /* entries 2000.., sets 40.. as slot k was last packed (MS_EQ_DATA) */
+static uint8_t *s_eq_entries;              /* the parse's merge: entries 2000.., sets 40.. for the loader hooks */
 static uint32_t s_eqf_n[SLOTS];            /* bytes used of the taken file, 0 = none */
 static uint32_t s_eq_to[SLOTS], s_eq_seq[SLOTS];   /* the next write's file (0 / 1) and sequence */
 static uint8_t s_eq_leftover[SLOTS];       /* the file not taken is newer than the taken one: write it at the next save */
@@ -167,17 +167,19 @@ static uint32_t ext_stacks(const uint8_t *x)
  * what the slot's taken pair file holds (the slot, before GU packs it, linked as that file), else none */
 static void eq_pack(uint32_t base, uint32_t k, int live)
 {
-    uint32_t used, link, seq, n = 0, slink, gen, state;
+    uint32_t used, link, seq, n = 0, sn = 0, slink, gen, state;
     if (live) {
         equipbox_live(s_eq_live[k]);
         return;
     }
     uint8_t *slot = slot_ptr(base, (int)k);
     int own = slot && s_eqf_n[k] && ms_link(slot, &slink, &gen, &state) &&
-              !ms_eq_parse(s_eqf[k], s_eqf_n[k], &used, &link, &seq, &n) && link == slink;
+              !ms_eq_parse(s_eqf[k], s_eqf_n[k], &used, &link, &seq, &n, &sn) && link == slink;
     for (uint32_t i = 0; i < MS_EQ_BYTES; i++) s_eq_live[k][i] = own && i < 36 * n ? s_eqf[k][MS_HEADER + i] : 0;
-    logf("mhgu-de: save: slot %u packed while the live box is another's: its equipment entries past 1999 from %s",
-         k + 1, own ? "its taken pair file" : "nowhere (none)");
+    for (uint32_t i = 0; i < MS_EQ_SET_BYTES; i++)
+        s_eq_live[k][MS_EQ_BYTES + i] = own && i < MS_EQ_SET * sn ? s_eqf[k][MS_HEADER + 36 * n + i] : 0;
+    logf("mhgu-de: save: slot %u packed while the live box is another's: its equipment entries past 1999 and My Sets "
+         "past 40 from %s", k + 1, own ? "its taken pair file" : "nowhere (none)");
 }
 
 /* 0x3e0ea4(scene, stream {vtable, bit, pointer, image}, flag): one character packed into its slot */
@@ -222,11 +224,18 @@ void save_box_new(void)
 
 /* ---------------------------------------------------------------------------------------------- write */
 
-/* path written whole (created once at size) */
+/* path written whole (created once at size). A write never extends a file: one smaller than n (a pair file from before
+ * My Sets 40..199, 0x18000 B) is deleted and created again at size; the file written is never the one a load takes */
 static int write_path(uint32_t k, const char *path, uint32_t size, const uint8_t *f, uint32_t n)
 {
     fs_file h;
     int opt = 0;
+    int64_t have = 0;
+    if (!fs_open(&h, path, 2) && (fs_size(&have, h) || have < (int64_t)n)) {
+        fs_close(h);
+        logf("mhgu-de: save: slot %u: %s holds %u B, %u needed: created again at %u B (delete %x)", k + 1, path,
+             (uint32_t)have, n, size, fs_delete(path));
+    }
     if (fs_open(&h, path, 2)) {
         uint32_t r = fs_create(path, size);
         if (r || fs_open(&h, path, 2)) {
@@ -378,17 +387,19 @@ static int write_pending(uint32_t base, const char *name)
  * and no pair: nothing (the slot stays as it is) */
 static void eq_write(uint8_t *slot, uint32_t k)
 {
-    uint32_t link, gen, state, used = 0, flink, tseq = 0, tn, name = 0;
+    uint32_t link, gen, state, used = 0, flink, tseq = 0, tn, tsn, name = 0;
     if (!ms_link(slot, &link, &gen, &state) && !(link = s_link[k]))
         link = s_link[k] = (tick() * 2654435761u ^ (k + 1) * 0x9E3779B9u) | 1u;   /* as the main split makes one */
-    int have = s_eqf_n[k] && !ms_eq_parse(s_eqf[k], s_eqf_n[k], &used, &flink, &tseq, &tn) && flink == link;
+    int have = s_eqf_n[k] && !ms_eq_parse(s_eqf[k], s_eqf_n[k], &used, &flink, &tseq, &tn, &tsn) &&
+               flink == link;
     int n = ms_eq_split(slot, s_eq_live[k], link, s_eq_seq[k], s_eq_spare, MS_EQ_FILE_SIZE, 0);
     if (n < 0 || (!have && n == (int)MS_HEADER)) return;
     int changed = !have || (uint32_t)n != used || !same_bytes(s_eq_spare + 24, s_eqf[k] + 24, used - 24);
     if (have) name = tseq;
     if (changed || s_eq_leftover[k]) {
         char path[40];
-        uint32_t to = s_eq_to[k], seq = s_eq_seq[k], r = 1, en = FIELD(uint16_t, s_eq_spare, 24);
+        uint32_t to = s_eq_to[k], seq = s_eq_seq[k], r = 1, en = FIELD(uint16_t, s_eq_spare, 24),
+                 esn = FIELD(uint16_t, s_eq_spare, 26);
         pair_path(path, k, to);
         if (write_path(k, path, MS_EQ_FILE_SIZE, s_eq_spare, (uint32_t)n) && (r = fs_commit("savedata")))
             logf("mhgu-de: save: slot %u: committing %s failed (%x)", k + 1, path, r);
@@ -402,8 +413,8 @@ static void eq_write(uint8_t *slot, uint32_t k)
             s_eq_leftover[k] = 0;
             name = seq;
         }
-        logf("mhgu-de: save: slot %u: equipment pair %s (%u bytes, %u entries past 1999, sequence %u%s)%s", k + 1, path,
-             (uint32_t)n, en, seq, changed ? "" : ", a leftover overwritten",
+        logf("mhgu-de: save: slot %u: equipment pair %s (%u bytes, %u entries past 1999, %u sets past 40, sequence "
+             "%u%s)%s", k + 1, path, (uint32_t)n, en, esn, seq, changed ? "" : ", a leftover overwritten",
              r ? ": NOT written, the slot keeps naming the file before (what changed past 1999 since is in no file; "
                  "the live box keeps it for the next save)" : " written and committed");
     }
@@ -494,7 +505,7 @@ int save_write_c(uint32_t *regs)
 /* ---------------------------------------------------------------------------------------------- read */
 
 #define GATE_PROBE "savedata:\\mhgu_de_gate"
-#define EQ_BLOCK (4u * MS_EQ_FILE_SIZE + 4u * MS_EQ_BYTES)
+#define EQ_BLOCK (4u * MS_EQ_FILE_SIZE + 4u * MS_EQ_DATA)
 
 /* the pair's buffers, once: without them the box keeps 2000 entries (nothing past 1999 could be saved) */
 static void eq_buffers(void)
@@ -508,11 +519,11 @@ static void eq_buffers(void)
     }
     for (uint32_t k = 0; k < SLOTS; k++) {
         s_eqf[k] = p + k * MS_EQ_FILE_SIZE;
-        s_eq_live[k] = p + 4 * MS_EQ_FILE_SIZE + k * MS_EQ_BYTES;
+        s_eq_live[k] = p + 4 * MS_EQ_FILE_SIZE + k * MS_EQ_DATA;
         s_eq_seq[k] = 1;                           /* a read that found no save picks nothing: sequence 0 names none */
     }
     s_eq_spare = p + 3 * MS_EQ_FILE_SIZE;
-    s_eq_entries = p + 4 * MS_EQ_FILE_SIZE + 3 * MS_EQ_BYTES;
+    s_eq_entries = p + 4 * MS_EQ_FILE_SIZE + 3 * MS_EQ_DATA;
     logf("mhgu-de: equip box: the pair's %u B from sEquipBox's heap at %x", EQ_BLOCK, (uint32_t)p);
 }
 
@@ -565,7 +576,7 @@ static uint32_t read_pair(uint32_t k, uint32_t which, uint8_t *buf, int *exists,
  * the slot's pair until the game closes: never merged nor written, that character's box at 2000 entries */
 static void eq_read(uint32_t base, uint32_t k)
 {
-    uint32_t n0, n1, out[3] = { 0, 1, 0 }, used, link, seq = 0, n = 0;
+    uint32_t n0, n1, out[3] = { 0, 1, 0 }, used, link, seq = 0, n = 0, sn = 0;
     int e0, e1, failed = 0, pick = -1;
     uint8_t *slot = slot_ptr(base, (int)k);
     s_eqf_n[k] = 0;
@@ -584,7 +595,7 @@ static void eq_read(uint32_t base, uint32_t k)
         s_eqf[k] = s_eq_spare;
         s_eq_spare = t;
     }
-    if (pick >= 0 && !ms_eq_parse(s_eqf[k], pick ? n1 : n0, &used, &link, &seq, &n)) s_eqf_n[k] = used;
+    if (pick >= 0 && !ms_eq_parse(s_eqf[k], pick ? n1 : n0, &used, &link, &seq, &n, &sn)) s_eqf_n[k] = used;
     s_eq_to[k] = out[0];
     s_eq_seq[k] = out[1];
     s_eq_leftover[k] = (uint8_t)out[2];
@@ -712,11 +723,13 @@ static void parse_main(uint8_t *slot, int k)
 static void parse_pair(uint8_t *slot, uint32_t k)
 {
     struct ms_stats ms;
-    uint32_t link, gen, state, used, flink, seq, n, jl = 0;
+    uint32_t link, gen, state, used, flink, seq, n, sn, jl = 0;
     if (!s_eqf_n[k] || !ms_link(slot, &link, &gen, &state) ||
-        ms_eq_parse(s_eqf[k], s_eqf_n[k], &used, &flink, &seq, &n) || flink != link)
+        ms_eq_parse(s_eqf[k], s_eqf_n[k], &used, &flink, &seq, &n, &sn) || flink != link)
         return;
-    int r = ms_eq_merge(slot, s_eq_entries, s_eqf[k], s_eqf_n[k], s_journal + s_jlen, JOURNAL - s_jlen, &jl, &ms);
+    /* s_merged: parse_main's ms_merge ran on this slot, so its moved pieces are this slot's */
+    int r = ms_eq_merge(slot, s_eq_entries, s_eqf[k], s_eqf_n[k], s_merged == slot, s_journal + s_jlen,
+                        JOURNAL - s_jlen, &jl, &ms);
     if (r) {
         s_eq_blocked[k] = 1;
         logf("mhgu-de: save: slot %u: equipment pair merge refused (%d): not merged nor written this session, its box at "
@@ -728,8 +741,8 @@ static void parse_pair(uint8_t *slot, uint32_t k)
     s_jlen += jl;
     s_merged = slot;
     s_eq_ready = 1;
-    logf("mhgu-de: save: slot %u: equipment pair merged (sequence %u): %u entries past 1999, %u placed, %u kept as GU "
-         "has them, journal %u bytes", k + 1, seq, n, ms.placed, ms.kept, jl);
+    logf("mhgu-de: save: slot %u: equipment pair merged (sequence %u): %u entries past 1999, %u sets past 40, %u placed, "
+         "%u kept as GU has them, journal %u bytes", k + 1, seq, n, sn, ms.placed, ms.kept, jl);
 }
 
 /* 0x3e0db8(scene, stream): one slot parsed into the live character */

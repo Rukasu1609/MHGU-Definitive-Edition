@@ -136,30 +136,35 @@ The exact case (GU's slot unchanged since the split: its hash matches) places ev
 `merge(split(x)) == x` byte for byte, tools/modsave.py test. A restored save that still holds added things
 merges the same way: what is already there counts once.
 
-## The equipment pair (entries 2000..3999)
+## The equipment pair (entries 2000..3999, My Sets 40..199)
 
 The equipment box holds 4000 entries on PC and emulators (notes/equip-box.md: the gate, 2000 on a Switch); GU's slot
 keeps its 2000 (0x62EE). Entries 2000..3999 live in two files per character, `mhgu_de_<slot>_eq0.bin` and
 `_eq1.bin`, written alternately, each in its own commit just before GU's save (not in GU's commit: no file of 72 KB
 goes into a Switch's journal, and the pair never depends on the main file being written). The main file and its
-records are unchanged.
+records are unchanged. Since #91 the pair also keeps My Sets 40..199 (notes/equip-box.md "200 sets"): GU's slot keeps
+sets 0..39.
 
 | Offset | Size | |
 |---|---|---|
 | 0 | 4 | "MHEQ" |
-| 4 | 2 | version 1 (a reader refuses any other: never merged; overwritten only as the file not taken while the slot names a valid one, as a torn file is) |
+| 4 | 2 | version: 2 with sets stored, else 1 (a file without sets is the same as before the sets); a reader refuses any other: never merged; overwritten only as the file not taken while the slot names a valid one, as a torn file is. A reader from before the sets refuses version 2 the same way: the slot's pair blocks, nothing is damaged |
 | 6 | 2 | flags, 0 |
 | 8 | 4 | bytes used, header included |
 | 12 | 4 | FNV-1a 32 of bytes 0..11 and 16..used (plain: no reader before this magic exists to refuse it) |
 | 16 | 4 | link ID (the character's, as in the main file) |
 | 20 | 4 | sequence: the pair's own counter, + 1 at each pair write, named by GU's slot (24 bits) |
 | 24 | 2 | N: the last entry holding any byte + 1 (0..2000) |
-| 26 | 2 + 4 | 0 |
+| 26 | 2 | S: the last of My Sets 40..199 not all zero + 1 (0..160; 0 in version 1) |
+| 28 | 4 | 0 |
 | 32 | 36 N | entries 2000..2000+N-1, each the 36 B of GU's own file layout (the saver 0x14b1c4: 2, 2, 2, 6, 24 B) |
-| 32 + 36 N | | bytes records (kind 3 of the main file: u32 offset, u16 n, the n original bytes, the n bytes GU's slot got): the box indexes past 1999 GU's slot lost, below |
+| 32 + 36 N | 136 S | My Sets 40..40+S-1 in sEquipBox's layout (+0x2a 7 x u16 box index, +0x38 7 x 3 x u16 decoration copies: GU's file has the same bytes 6 later); a set all zero is not stored, the loader gives it GU's default |
+| 32 + 36 N + 136 S | | bytes records (kind 3 of the main file: u32 offset, u16 n, the n original bytes, the n bytes GU's slot got): the box indexes past 1999 GU's slot lost, below |
 
-Each file is created at 96 KiB (`EQ_FILE_SIZE`; the largest is 82,890 B: 72,032 of entries, 10,858 of records) and
-only the bytes in use are written. An empty pair (N = 0, no record) is 32 B: it is written when a character that had
+Each file is created at 104 KiB (`EQ_FILE_SIZE` 0x1A000; the largest is 104,650 B: 72,032 of entries, 21,760 of
+sets, 10,858 of records) and only the bytes in use are written. A write never extends a file: one from before the sets
+(96 KiB) is deleted and created again at the new size when it is the file to write (savefile.c write_path; it is
+never the file taken). An empty pair (N = 0, no record) is 32 B: it is written when a character that had
 a pair has nothing past 1999 any more.
 
 **No index past 1999 in GU's slot.** Vanilla GU's player loader takes an index past its box as a null entry and
@@ -184,7 +189,9 @@ index past 1999 (and never touches one: it tests `< 2000`); it keeps the name, a
 
 **The merge**, after the main merge (the main merge's `moved` never applies past 1999): each record goes back where
 GU's slot still holds what the split gave it; where it holds something else (the player changed it on a Switch or
-without the mod) GU's wins. The entries go to the box's own indexes 2000.., which GU never sees.
+without the mod) GU's wins. The entries go to the box's own indexes 2000.., which GU never sees, the sets to sets
+40..; a set's index below 2000 of a piece the main merge put back at another entry follows it, as the main merge's
+own sets 0..39 do (only when that merge ran on this slot in the same parse).
 
 **Which file**: the valid files of the slot's link; the one whose sequence GU's slot names; else the newest (no name:
 a release before the pair saved the slot; a name no file has: an older GU save restored); none when the slot has no

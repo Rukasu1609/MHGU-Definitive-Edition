@@ -20,11 +20,12 @@
 //! every copy of the save. A character the installer has nothing to do for keeps both files as they are. A file that
 //! cannot be read blocks the save (never overwritten).
 //!
-//! The equipment box's entries 2000..3999 (the 4000-entry box on PC and emulators) live in the character's pair,
-//! `mhgu_de_<slot>_eq0.bin` / `_eq1.bin` (notes/mod-save-format.md "The equipment pair"): the view takes the file
-//! `eq_pick` takes and merges it after the mod file, so steps and cleaning reach those entries as they reach the first
-//! 2000; a character written gets the pair's split first and its new file before any other. A Switch's save (a JKSV /
-//! Checkpoint backup) has no pair, as the game there has none: nothing of it is read or written.
+//! The equipment box's entries 2000..3999 (the 4000-entry box on PC and emulators) and My Sets 40..199 live in the
+//! character's pair, `mhgu_de_<slot>_eq0.bin` / `_eq1.bin` (notes/mod-save-format.md "The equipment pair"): the view
+//! takes the file `eq_pick` takes and merges it after the mod file, so steps and cleaning reach those entries and sets
+//! as they reach the first 2000 and sets 0..39; a character written gets the pair's split first and its new file
+//! before any other. A Switch's save (a JKSV / Checkpoint backup) has no pair, as the game there has none: nothing of
+//! it is read or written.
 
 use crate::i18n::{tr, trf};
 use crate::modsave::{self as ms, Quest};
@@ -317,8 +318,9 @@ fn map_ext(ext: &mut [u8], n: &mut Counts, f: impl Fn(u16) -> Option<u16>) {
     }
 }
 
-/// Apply one step to one character (`eq`: its box entries 2000.., `box_len`).
-fn apply_step(s: &mut Save, base: usize, eq: &mut [u8], st: &Step, n: &mut Counts) {
+/// Apply one step to one character (`eq`: its box entries 2000.., `box_len`; `sets`: its My Sets 40.., `ms::EQ_SET`
+/// each).
+fn apply_step(s: &mut Save, base: usize, eq: &mut [u8], sets: &mut [u8], st: &Step, n: &mut Counts) {
     let items_map: HashMap<u16, u16> = st.items.iter().chain(&st.decorations).copied().collect();
     let armor: HashMap<u16, u16> = st.armor.iter().copied().collect();
     let weapons: HashMap<(u8, u16), u16> = st.weapons.iter().map(|&(c, o, nw)| ((c, o), nw)).collect();
@@ -365,6 +367,14 @@ fn apply_step(s: &mut Save, base: usize, eq: &mut [u8], st: &Step, n: &mut Count
             }
         }
     }
+    for set in sets.as_chunks_mut::<{ ms::EQ_SET }>().0 {
+        for d in set[ms::EQ_SET_DECO..ms::EQ_SET_DECO + 42].as_chunks_mut::<2>().0 {
+            if let Some(&v) = items_map.get(&u16::from_le_bytes(*d)) {
+                *d = v.to_le_bytes();
+                n.sets += 1;
+            }
+        }
+    }
 }
 
 // ------------------------------------------------------------------------------------------ cleaning
@@ -381,13 +391,14 @@ pub enum Clean {
     Unequip,
 }
 
-/// Clean one character of what `o` owns (`eq`: its box entries 2000.., `box_len`). Layered looks of their armor go
-/// back to the own look in every mode; a worn weapon of theirs is swapped for another weapon of the box (a hunter
-/// always holds one): Err when there is none.
+/// Clean one character of what `o` owns (`eq`: its box entries 2000.., `box_len`; `sets`: its My Sets 40..,
+/// `ms::EQ_SET` each). Layered looks of their armor go back to the own look in every mode; a worn weapon of theirs is
+/// swapped for another weapon of the box (a hunter always holds one): Err when there is none.
 fn clean_character(
     s: &mut Save,
     base: usize,
     eq: &mut [u8],
+    sets: &mut [u8],
     o: &Owned,
     mode: Clean,
     n: &mut Counts,
@@ -434,6 +445,18 @@ fn clean_character(
                 for d in 0..3 {
                     s.set_u16(rec + 0x3E + 6 * j + 2 * d, 0);
                 }
+                n.sets += 1;
+            }
+        }
+    }
+    // a set all zero is empty (not stored in the pair): its zeros name no entry 0
+    for set in sets.as_chunks_mut::<{ ms::EQ_SET }>().0.iter_mut().filter(|set| set.iter().any(|&x| x != 0)) {
+        for j in 0..7 {
+            let at = ms::EQ_SET_IDX + 2 * j;
+            let i = u16::from_le_bytes([set[at], set[at + 1]]);
+            if i != NONE && theirs.get(i as usize).copied().unwrap_or(false) {
+                set[at..at + 2].copy_from_slice(&NONE.to_le_bytes());
+                set[ms::EQ_SET_DECO + 6 * j..ms::EQ_SET_DECO + 6 * j + 6].fill(0);
                 n.sets += 1;
             }
         }
@@ -532,11 +555,13 @@ struct SlotView {
     /// the item box's slots 2300..4599 from the file (`ms::EXT_BYTES`; empty when not merged)
     ext: Vec<u8>,
     /// the equipment pair as the game reads it (None: not read, a Switch's save or a release before the mod's files):
-    /// which file it takes and where the next write goes, the taken file as on disk, and the box's entries
-    /// 2000..3999 merged into the view (`ms::EQ_BYTES`, zeros without a taken file; empty when not read)
+    /// which file it takes and where the next write goes, the taken file as on disk, the box's entries 2000..3999
+    /// merged into the view (`ms::EQ_BYTES`, zeros without a taken file; empty when not read) and My Sets 40..199
+    /// (`ms::EQ_SET_BYTES`, the same; apart from `eq`, which `box_len` reads)
     eq_pick: Option<ms::EqPick>,
     eq_taken: Option<Vec<u8>>,
     eq: Vec<u8>,
+    eq_sets: Vec<u8>,
 }
 
 /// A save as the game sees it: `view` has every character's mod file merged in; `disk` is GU's file as read.
@@ -556,6 +581,8 @@ fn open_view(f: &Path, q: Option<&[Quest]>, pair: bool) -> Result<View, String> 
     for slot in (0..3).filter(|&k| disk.slot_used(k)) {
         let base = disk.base(slot);
         let mut v = SlotView { slot, raw: disk.get(base, ms::SLOT_SIZE).to_vec(), ..Default::default() };
+        // where the mod file's merge put the hunter box's pieces back: My Sets 40.. follow them as sets 0..39 do
+        let mut moved = vec![];
         let p = dir.join(mod_file(slot));
         if let Some(q) = q
             && p.is_file()
@@ -572,7 +599,8 @@ fn open_view(f: &Path, q: Option<&[Quest]>, pair: bool) -> Result<View, String> 
             };
             if take {
                 let mut s = v.raw.clone();
-                let (_, aside, ext) = ms::merge(&mut s, &b, q).expect("parsed");
+                let (st, aside, ext) = ms::merge(&mut s, &b, q).expect("parsed");
+                moved = st.gear_moved;
                 view.put(base, &s);
                 v.merged = true;
                 v.aside = aside;
@@ -603,9 +631,12 @@ fn open_view(f: &Path, q: Option<&[Quest]>, pair: bool) -> Result<View, String> 
                 ));
             }
             v.eq = vec![0; ms::EQ_BYTES];
+            v.eq_sets = vec![0; ms::EQ_SET_BYTES];
             if let Some(k) = pick.pick {
                 let mut s = view.get(base, ms::SLOT_SIZE).to_vec();
-                v.eq = ms::eq_merge(&mut s, files[k].as_deref().expect("picked")).expect("picked").1;
+                let mut data = ms::eq_merge(&mut s, files[k].as_deref().expect("picked"), &moved).expect("picked").1;
+                v.eq_sets = data.split_off(ms::EQ_BYTES);
+                v.eq = data;
                 view.put(base, &s);
                 v.eq_taken = files[k].take();
             }
@@ -881,10 +912,11 @@ pub fn apply(
         let before = s.get(base, ms::SLOT_SIZE).to_vec();
         let mut ext = sv.ext.clone();
         let mut eq = sv.eq.clone();
+        let mut sets = sv.eq_sets.clone();
         let lv = level(&s, base).unwrap_or(0);
         let todo: Vec<&Step> = steps.iter().filter(|st| st.step > lv).collect();
         for st in &todo {
-            apply_step(&mut s, base, &mut eq, st, &mut done.counts);
+            apply_step(&mut s, base, &mut eq, &mut sets, st, &mut done.counts);
             let m: HashMap<u16, u16> = st.items.iter().chain(&st.decorations).copied().collect();
             map_ext(&mut ext, &mut done.counts, |id| m.get(&id).copied());
         }
@@ -892,7 +924,7 @@ pub fn apply(
             set_level(&mut s, base, last.step);
         }
         if let Some((o, mode)) = clean.filter(|(o, _)| !o.is_empty()) {
-            clean_character(&mut s, base, &mut eq, o, mode, &mut done.counts)
+            clean_character(&mut s, base, &mut eq, &mut sets, o, mode, &mut done.counts)
                 .map_err(|e| trf("character {}: {}", &[&(slot + 1), &e]))?;
             if mode == Clean::RemoveAll {
                 map_ext(&mut ext, &mut done.counts, |id| o.item(id).then_some(0));
@@ -903,7 +935,7 @@ pub fn apply(
             out.put(base, &after); // a release from before the mod's files: GU's file holds everything
             continue;
         };
-        if after == before && ext == sv.ext && eq == sv.eq && !needs_split(sv, &after, q) {
+        if after == before && ext == sv.ext && eq == sv.eq && sets == sv.eq_sets && !needs_split(sv, &after, q) {
             continue; // GU's slot and the files stay as they are
         }
         let (link, generation) = link_for(sv);
@@ -915,7 +947,8 @@ pub fn apply(
             // taken file. Nothing past 1999 and no pair: no file.
             let taken =
                 sv.eq_taken.as_deref().map(|t| (t, ms::eq_parse(t).expect("picked"))).filter(|(_, h)| h.link == link);
-            let file = ms::eq_split(&mut g, Some(&eq), link, pick.seq, false);
+            let data = [&eq[..], &sets[..]].concat();
+            let file = ms::eq_split(&mut g, Some(&data), link, pick.seq, false);
             if taken.is_some() || file.len() > ms::HEADER {
                 let name = match taken {
                     Some((t, h)) if t[24..h.used] == file[24..] && !pick.leftover => h.seq,
@@ -926,7 +959,7 @@ pub fn apply(
                         pick.seq
                     }
                 };
-                ms::eq_split(&mut g, Some(&eq), link, name, true);
+                ms::eq_split(&mut g, Some(&data), link, name, true);
             }
         }
         match ms::split(&mut g, Some(&ext), q, link, generation, &sv.aside, ms::FILE_SIZE, true) {
@@ -1168,7 +1201,10 @@ mod tests {
             ..Default::default()
         };
         let mut n = Counts::default();
-        apply_step(&mut s, b, &mut [], &st, &mut n);
+        let mut sets = vec![0u8; ms::EQ_SET_BYTES]; // set 41: the chest's decoration copy
+        sets[ms::EQ_SET + ms::EQ_SET_DECO + 6..][..2].copy_from_slice(&2889u16.to_le_bytes());
+        apply_step(&mut s, b, &mut [], &mut sets, &st, &mut n);
+        assert_eq!((&sets[ms::EQ_SET + ms::EQ_SET_DECO + 6..][..2], n.sets), (&3060u16.to_le_bytes()[..], 1));
         assert_eq!(items::get(&s, b, Store::Box, 5), items::Stack { id: 3050, count: 4 });
         assert_eq!(items::get(&s, b, Store::Pouch, 0).id, 3050);
         assert!(obtained(&s, b, 3050) && !obtained(&s, b, 2977) && obtained(&s, b, 3011) && !obtained(&s, b, 3010));
@@ -1208,7 +1244,21 @@ mod tests {
         let worn = |s: &Save| (0..7).map(|k| s.u16(b + eq::WORN + 2 * k)).collect::<Vec<_>>();
         // unequip: nothing deleted, the weapon swapped for the GU one, the look back to its own
         let mut s = base();
-        clean_character(&mut s, b, &mut [], &o, Clean::Unequip, &mut Counts::default()).unwrap();
+        let mut sets = vec![0u8; ms::EQ_SET_BYTES]; // set 200: head = entry 1 with a decoration copy, legs = entry 4
+        let last = ms::EQ_SET * (ms::EQ_SET_N - 1);
+        for (j, i) in [NONE, 1, NONE, 4, NONE, NONE, NONE].into_iter().enumerate() {
+            sets[last + ms::EQ_SET_IDX + 2 * j..][..2].copy_from_slice(&i.to_le_bytes());
+        }
+        sets[last + ms::EQ_SET_DECO + 6..][..2].copy_from_slice(&2889u16.to_le_bytes());
+        let mut n = Counts::default();
+        clean_character(&mut s, b, &mut [], &mut sets, &o, Clean::Unequip, &mut n).unwrap();
+        assert_eq!(&sets[last + ms::EQ_SET_IDX + 2..][..2], NONE.to_le_bytes());
+        assert_eq!(&sets[last + ms::EQ_SET_IDX + 6..][..2], 4u16.to_le_bytes(), "a GU piece stays");
+        assert!(sets[last + ms::EQ_SET_DECO + 6..][..6].iter().all(|&x| x == 0));
+        assert!(sets[..last].iter().all(|&x| x == 0), "an empty set stays empty");
+        let mut n0 = Counts::default();
+        clean_character(&mut base(), b, &mut [], &mut [], &o, Clean::Unequip, &mut n0).unwrap();
+        assert_eq!(n.sets, n0.sets + 1);
         assert_eq!(worn(&s), [2, NONE, NONE, NONE, NONE, 4, NONE]);
         assert!(!eq::get(&s, b, Owner::Hunter, 0).is_empty() && !eq::get(&s, b, Owner::Hunter, 3).is_empty());
         assert_eq!(eq::get(&s, b, Owner::Hunter, 4).transmog(), 0);
@@ -1217,19 +1267,19 @@ mod tests {
         assert_eq!(items::get(&s, b, Store::Box, 0).id, 2980);
         // worn only: the worn pieces deleted, the box keeps the chest
         let mut s = base();
-        clean_character(&mut s, b, &mut [], &o, Clean::RemoveWorn, &mut Counts::default()).unwrap();
+        clean_character(&mut s, b, &mut [], &mut [], &o, Clean::RemoveWorn, &mut Counts::default()).unwrap();
         assert!(eq::get(&s, b, Owner::Hunter, 0).is_empty() && eq::get(&s, b, Owner::Hunter, 1).is_empty());
         assert!(!eq::get(&s, b, Owner::Hunter, 3).is_empty());
         // all: every piece, decoration and item of theirs
         let mut s = base();
-        clean_character(&mut s, b, &mut [], &o, Clean::RemoveAll, &mut Counts::default()).unwrap();
+        clean_character(&mut s, b, &mut [], &mut [], &o, Clean::RemoveAll, &mut Counts::default()).unwrap();
         assert!([0, 1, 3].iter().all(|&i| eq::get(&s, b, Owner::Hunter, i).is_empty()));
         assert_eq!(eq::get(&s, b, Owner::Hunter, 4).decos(), [0, 0, 0]);
         assert_eq!(items::get(&s, b, Store::Box, 0).id, 100, "their items removed, the box packed");
         // no other weapon: refused
         let mut s = base();
         eq::set(&mut s, b, Owner::Hunter, 2, &Entry { raw: [0; eq::ENTRY] });
-        assert!(clean_character(&mut s, b, &mut [], &o, Clean::Unequip, &mut Counts::default()).is_err());
+        assert!(clean_character(&mut s, b, &mut [], &mut [], &o, Clean::Unequip, &mut Counts::default()).is_err());
     }
 
     #[test]
@@ -1523,7 +1573,7 @@ mod tests {
         assert!(["0", "1"].iter().all(|c| (0..2).all(|w| snap.join(c).join(eq_file(0, w)).is_file())));
         assert_eq!(worn_past_1999(&f), (0, 0));
         let e0 = std::fs::read(d.join("save/0").join(eq_file(0, 0))).unwrap();
-        assert_eq!(ms::eq_parse(&e0).unwrap(), ms::EqHeader { used: ms::HEADER, link: 77, seq: 3, n: 0 });
+        assert_eq!(ms::eq_parse(&e0).unwrap(), ms::EqHeader { used: ms::HEADER, link: 77, seq: 3, n: 0, sets: 0 });
         std::fs::remove_dir_all(&d).unwrap();
     }
 

@@ -13,8 +13,9 @@ code under unicorn on a synthetic slot and on every slot of the GU `system` file
 - Palico gear (the Palico box, the Palicoes' and the Palico sets' references, the card, a Prowler's header copy, the
   Palico Smithy) goes like the hunter's, and a careful merge moves the Palicoes' references with their piece;
 - the equipment pair (ms_eq_split, ms_eq_merge, ms_eq_pick and Rust's): the same pair file and cleaned slot (worn gear
-  and My Sets past 1999, each worn weapon fallback), the main split on top of it as Python's, both merged back give the
-  slot and the entries, a short journal is refused, GU's change wins, and every pick case of tools/modsave.py.
+  and My Sets past 1999, each worn weapon fallback; My Sets 40.. in the file), the main split on top of it as Python's,
+  both merged back give the slot, the entries and the sets, a short journal is refused, GU's change wins, and every
+  pick case of tools/modsave.py.
 Also refuses ARMv8 CRC instructions in modsave.c's code. Exit 1 on any failure.
 
   python3 tools/test_modsave.py [SYSTEM ...]
@@ -92,7 +93,7 @@ def main(paths):
     uc, log = emulator(img)
     for base, size in ((SLOT, 0x120000 + 0x1000), (FILE, 0x10000), (QTAB, 0x10000), (JRN, JCAP), (ASIDE, ACAP),
                        (OUT, 0x1000), (EXT, M.EXT_BYTES), (EXT_OUT, M.EXT_BYTES), (EQF, M.EQ_FILE_SIZE),
-                       (ENTS, M.EQ_BYTES), (ENTS_OUT, M.EQ_BYTES), (F0, M.EQ_FILE_SIZE), (F1, M.EQ_FILE_SIZE)):
+                       (ENTS, M.EQ_DATA), (ENTS_OUT, M.EQ_DATA), (F0, M.EQ_FILE_SIZE), (F1, M.EQ_FILE_SIZE)):
         uc.mem_map(base, (size + 0xFFF) & ~0xFFF)
     quests = M.quest_bits()
     uc.mem_write(QTAB, b''.join(struct.pack('<II', i, q) for i, q in quests))
@@ -268,8 +269,9 @@ def main(paths):
         """the pair file of `slot` by C and Rust against Python's, then the main split on the cleaned slot (one())"""
         ps = bytearray(slot)
         pf = M.eq_split(ps, ents, 0xC0FFEE, 3)
+        full = ents + bytes(M.EQ_DATA - len(ents))   # C reads the whole payload: entries, then the sets
         uc.mem_write(SLOT, slot)
-        uc.mem_write(ENTS, ents)
+        uc.mem_write(ENTS, full)
         n0 = call(uc, syms['ms_eq_split'], SLOT, ENTS, 0xC0FFEE, 3, EQF, M.EQ_FILE_SIZE, 0)
         if bytes(uc.mem_read(EQF, max(n0, 0))) != pf: bad.append('%s: C compute-only pair file != Python\'s' % name)
         if bytes(uc.mem_read(SLOT, M.SLOT_SIZE)) != slot: bad.append('%s: ms_eq_split changed the slot' % name)
@@ -280,17 +282,18 @@ def main(paths):
             d = next(i for i in range(M.SLOT_SIZE) if cs[i] != ps[i])
             bad.append('%s: C cleaned slot != Python\'s at %#x' % (name, d))
             return
-        r = call(uc, syms['ms_eq_merge'], SLOT, ENTS_OUT, EQF, n, JRN, JCAP, OUT, OUT + 0x100)
+        r = call(uc, syms['ms_eq_merge'], SLOT, ENTS_OUT, EQF, n, 0, JRN, JCAP, OUT, OUT + 0x100)
         ms, lk = bytes(uc.mem_read(SLOT, M.SLOT_SIZE)), slice(M.RESERVED, M.RESERVED + M.LINK_N)
         if r or ms[:lk.start] + ms[lk.stop:] != slot[:lk.start] + slot[lk.stop:]:
             bad.append('%s: C eq merge(eq split) is not the slot (%d)' % (name, r))
-        if bytes(uc.mem_read(ENTS_OUT, M.EQ_BYTES)) != ents: bad.append('%s: C eq merge: the entries differ' % name)
+        if bytes(uc.mem_read(ENTS_OUT, M.EQ_DATA)) != full:
+            bad.append('%s: C eq merge: the entries or sets differ' % name)
         call(uc, syms['ms_restore'], SLOT, JRN, struct.unpack('<I', bytes(uc.mem_read(OUT, 4)))[0])
         if bytes(uc.mem_read(SLOT, M.SLOT_SIZE)) != cs: bad.append('%s: ms_restore after the eq merge' % name)
         placed = struct.unpack('<5I', bytes(uc.mem_read(OUT + 0x100, 20)))[1]
         if placed > 1:
             uc.mem_write(SLOT, cs)
-            if call(uc, syms['ms_eq_merge'], SLOT, ENTS_OUT, EQF, n, JRN, 16, OUT, OUT + 0x100) != -2 or \
+            if call(uc, syms['ms_eq_merge'], SLOT, ENTS_OUT, EQF, n, 0, JRN, 16, OUT, OUT + 0x100) != -2 or \
                     bytes(uc.mem_read(SLOT, M.SLOT_SIZE)) != cs:
                 bad.append('%s: a short journal merged or changed the slot' % name)
         if exe:
@@ -302,7 +305,7 @@ def main(paths):
             if rd('ef0') != pf or rd('es0') != slot: bad.append('%s: Rust compute-only eq split differs' % name)
             if rd('ef') != pf or rd('es') != bytes(ps): bad.append('%s: Rust eq split differs' % name)
             r, out = rust(exe, rtmp, 'eq-merge', 'es', 'ef', 'em', 'ee')
-            if r or rd('em')[:lk.start] + rd('em')[lk.stop:] != slot[:lk.start] + slot[lk.stop:] or rd('ee') != ents:
+            if r or rd('em')[:lk.start] + rd('em')[lk.stop:] != slot[:lk.start] + slot[lk.stop:] or rd('ee') != full:
                 bad.append('%s: Rust eq merge(eq split) differs (%d)' % (name, r))
         one('%s, then the main split' % name, bytes(ps))
 
@@ -316,7 +319,7 @@ def main(paths):
         _, placed, kept = M.eq_merge(want, f)
         uc.mem_write(SLOT, bytes(s))
         uc.mem_write(EQF, f)
-        r = call(uc, syms['ms_eq_merge'], SLOT, ENTS_OUT, EQF, len(f), JRN, JCAP, OUT, OUT + 0x100)
+        r = call(uc, syms['ms_eq_merge'], SLOT, ENTS_OUT, EQF, len(f), 0, JRN, JCAP, OUT, OUT + 0x100)
         st = struct.unpack('<5I', bytes(uc.mem_read(OUT + 0x100, 20)))
         if r or bytes(uc.mem_read(SLOT, M.SLOT_SIZE)) != bytes(want) or (st[1], st[3]) != (placed, kept) or kept != 1:
             bad.append('eq: GU\'s changed worn weapon: C %s, Python placed %d kept %d' % (st, placed, kept))

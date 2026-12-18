@@ -220,9 +220,11 @@ fn main() {
         //   modsave split SLOT QUESTS LINK GENERATION FILE_OUT SLOT_OUT [--compute] [--ext EXT]   exit 5: not split
         //   modsave merge SLOT FILE QUESTS SLOT_OUT [EXT_OUT]                                         prints the counts
         //   modsave eq-split SLOT ENTRIES LINK SEQ FILE_OUT SLOT_OUT [--compute]    the equipment pair (- = no entries)
-        //   modsave eq-merge SLOT FILE SLOT_OUT ENTRIES_OUT                                           prints the counts
+        //   modsave eq-merge SLOT FILE SLOT_OUT ENTRIES_OUT [MOVED]                                   prints the counts
         //   modsave eq-pick SLOT FILE0 FILE1                                     (- = no file) prints the pick as JSON
-        // SLOT = one character's bytes (modsave::SLOT_SIZE), QUESTS = JSON [[list index, quest ID], ...]
+        // SLOT = one character's bytes (modsave::SLOT_SIZE), QUESTS = JSON [[list index, quest ID], ...], ENTRIES = the
+        // pair's payload (modsave::EQ_BYTES or EQ_DATA; eq-merge writes EQ_DATA), MOVED = JSON [[box index, now], ...]
+        // (the merge's gear_moved)
         Some("modsave") => modsave_cmd(&args[1..]),
         _ => usage(),
     }
@@ -282,8 +284,17 @@ fn modsave_cmd(a: &[String]) {
         }
         Some("eq-merge") if a.len() >= 5 => {
             let mut slot = read(&a[1]);
+            let mut moved = vec![];
+            if let Some(p) = a.get(5) {
+                let v: Vec<(usize, u32)> =
+                    serde_json::from_slice(&read(p)).unwrap_or_else(|e| fail(format!("{p}: {e}")));
+                for (i, j) in v {
+                    moved.resize(moved.len().max(i + 1), 0xFFFF); // none
+                    moved[i] = j;
+                }
+            }
             let (st, ents) =
-                modsave::eq_merge(&mut slot, &read(&a[2])).unwrap_or_else(|| fail("not a valid file".into()));
+                modsave::eq_merge(&mut slot, &read(&a[2]), &moved).unwrap_or_else(|| fail("not a valid file".into()));
             write(&a[3], &slot);
             write(&a[4], &ents);
             println!("{{\"placed\": {}, \"kept\": {}}}", st.placed, st.kept);

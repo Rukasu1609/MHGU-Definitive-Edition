@@ -7,7 +7,7 @@ extension the loader hook would (save_parsed_ext), a save writes `system` then `
 after the write hook), a boot reads `system`. nn::fs is a dict that outlives the sessions and can refuse a write.
 Each scenario then loads the characters again and checks the stacks past slot 2299 (notes/item-box.md, "Full" paths;
 notes/mod-save-format.md, In the module). The equipment pair (notes/mod-save-format.md "The equipment pair"): the live
-box's entries 2000.. are a stub of equipbox.c (the loader hook's laying modelled: the parse puts save_parsed_eq there),
+box's entries 2000.. and My Sets 40.. are a stub of equipbox.c (the loader hook's laying modelled: the parse puts save_parsed_eq there),
 CommitSaveData is recorded, the heap block is the stub's; scenarios check the entries and worn indexes past 1999
 across saves, the alternation, the unchanged save, the leftover, a blocked pair, the gate off and no heap. Exit 1 on
 any failure.
@@ -34,10 +34,10 @@ uint8_t g_live_ext[MS_EXT_BYTES];
 const uint8_t *itembox_ext_live(void) { return g_live_ext; }
 void itembox_loaded(void) {}
 void equipbox_loaded(void) {}
-uint8_t g_live_eq[MS_EQ_BYTES];
-uint8_t g_heap[4u * MS_EQ_FILE_SIZE + 4u * MS_EQ_BYTES];
+uint8_t g_live_eq[MS_EQ_DATA];
+uint8_t g_heap[4u * MS_EQ_FILE_SIZE + 4u * MS_EQ_DATA];
 uint32_t g_heap_fail;
-void equipbox_live(uint8_t *out) { for (uint32_t i = 0; i < MS_EQ_BYTES; i++) out[i] = g_live_eq[i]; }
+void equipbox_live(uint8_t *out) { for (uint32_t i = 0; i < MS_EQ_DATA; i++) out[i] = g_live_eq[i]; }
 void *equipbox_alloc(uint32_t n) { return g_heap_fail || n > sizeof g_heap ? 0 : g_heap; }
 '''
 MAINB = 0x40000000
@@ -47,7 +47,7 @@ IMAGE_SIZE = 0x4EB898
 IMG, MGR, ST, REGS = 0x30000000, 0x2F000000, 0x2F010000, 0x2F020000
 SLOT_OFF = [0x1000 + k * 0x120000 for k in range(3)]
 Z = bytes(M.EXT_BYTES)
-ZE = bytes(M.EQ_BYTES)
+ZE = bytes(M.EQ_DATA)
 
 
 def build_elf(out):
@@ -142,6 +142,7 @@ class Game:
             p = self.handles[r[0]]
             self.ops.append(('write', p))
             if p in self.fail: ret = 0x1234
+            elif off + stk[1] > len(self.disk[p]): ret = 0x2EE              # nn::fs never extends a file opened so
             else: self.disk[p][off:off + stk[1]] = bytes(uc.mem_read(stk[0], stk[1]))
         elif op == 'delete':
             self.disk.pop(self.cstr(r[0]), None)
@@ -167,7 +168,7 @@ class Game:
 
     def ext(self): return bytes(self.uc.mem_read(self.syms['g_live_ext'], M.EXT_BYTES))
     def set_ext(self, b): self.uc.mem_write(self.syms['g_live_ext'], b)
-    def eq(self): return bytes(self.uc.mem_read(self.syms['g_live_eq'], M.EQ_BYTES))
+    def eq(self): return bytes(self.uc.mem_read(self.syms['g_live_eq'], M.EQ_DATA))
     def set_eq(self, b): self.uc.mem_write(self.syms['g_live_eq'], b)
     def stream(self, k): self.uc.mem_write(ST, struct.pack('<4I', 0, 0, IMG + SLOT_OFF[k], IMG))
 
@@ -179,7 +180,7 @@ class Game:
         p = self.call('save_parsed_ext')
         self.set_ext(bytes(self.uc.mem_read(p, M.EXT_BYTES)) if p else Z)
         p = self.call('save_parsed_eq')                                   # equipbox.c equip_box_load_c lays them
-        self.set_eq(bytes(self.uc.mem_read(p, M.EQ_BYTES)) if p else ZE)
+        self.set_eq(bytes(self.uc.mem_read(p, M.EQ_DATA)) if p else ZE)
         self.big = self.call('save_equip_big')
         self.hook('save_parsed_c')
         return self
@@ -310,7 +311,7 @@ def main():
     HEAD, PROBE = M.WORN + 2, 'savedata:\\mhgu_de_gate'
 
     def eqs(k, *more):
-        b = bytearray(M.EQ_BYTES)
+        b = bytearray(M.EQ_DATA)
         b[M.ENTRY * 600: M.ENTRY * 601] = M.eq_entry(1, 40 + k)          # entry 2600: a head piece, worn
         for i, e in more: b[M.ENTRY * i: M.ENTRY * (i + 1)] = e
         return bytes(b)
@@ -360,6 +361,24 @@ def main():
     check('pair: stopped between its commit and GU\'s write: the named file at the load, the leftover overwritten at '
           'the next save', h.eq() == eqs(0, (5, M.eq_entry(2, 77))) and ('write', pair(0, 0)) in h.ops and
           files(disk)[pair(0, 0)] != left and load(disk, 0).eq() == eqs(0, (5, M.eq_entry(2, 77))), h)
+
+    # My Sets 40..199 (#91): in the pair as they are; a pair file from before them (96 KiB) is created again at the
+    # new size when the file to write outgrows it (every entry, every set and 40 sets of GU's past 1999: 103,872 B)
+    big = bytearray(M.EQ_DATA)
+    for i in range(M.EQ_N): big[M.ENTRY * i: M.ENTRY * (i + 1)] = M.eq_entry(1, 1 + i % 50)
+    for k in range(M.EQ_SET_N):
+        big[M.EQ_BYTES + M.EQ_SET * k: M.EQ_BYTES + M.EQ_SET * (k + 1)] = M.eq_set(b'Set %d' % (41 + k), (k, 2000 + k))
+    c = eq_char(40)
+    for m in range(M.MYSET_N):
+        struct.pack_into('<7H', c, M.MYSETS + M.MYSET * m + 0x30, *[2001 + j for j in range(7)])
+        struct.pack_into('<21H', c, M.MYSETS + M.MYSET * m + 0x3E, *[2890] * 21)
+    disk = {pair(0, 0): bytearray(0x18000)}
+    g = Game(elf, syms, disk)
+    g.new_character(c); g.set_eq(bytes(big)); g.pack(0); g.save()
+    h = load(disk, 0)
+    check('pair: My Sets 40..199 back at the load; a 96 KiB file from before them created again at %d B' %
+          M.EQ_FILE_SIZE, h.eq() == bytes(big) and len(disk[pair(0, 0)]) == M.EQ_FILE_SIZE and
+          struct.unpack_from('<H', disk[pair(0, 0)], 26)[0] == M.EQ_SET_N and h.big, g)
 
     disk, _ = eq_world()
     g = load(disk, 0); g.pack(1); g.save()

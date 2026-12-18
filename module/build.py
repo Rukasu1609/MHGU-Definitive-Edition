@@ -131,6 +131,7 @@ HOOKS = [
                                  # type skipped (equipbox.c, MID_EXIT)
     ('equip_box_boot', 0x3D9280),  # the boot's creation of sEquipBox, before its ctor (r0 = the object, 0 = no room)
     ('equip_box_load', 0x14B0B0),  # sEquipBox's loader (one caller, in 0x3e77b0): entries 2000.. cleared, the pair's laid
+    ('myset_count', 0x714C3C),     # the hunter set list's setup 0x714be4: its count of sets, 200 or 40 (equipbox.c)
     ('save_write', 0x877C58),    # 0x877c20 after the mount (r4 = the manager): the split, the mod's file written
     ('save_read', 0x877B60),     # 0x8778cc's common exit (r4 = the manager): the mod's files read
     ('set_action', 0x76154),   # enemy setAction(this, cat, num, mode): diagnostic log of em089 action changes
@@ -1122,6 +1123,44 @@ EQUIP_BOX_PAIRS = [   # (site, second site, GU value, ours): one offset, count o
     (0x708A94, 0x708A98, 0x399FC, 0x6AB80),   # 708258
     (0x72475C, 0x724760, 0x399FC, 0x6AB80),   # 723ea0
 ]
+# My Sets at 200 (#91, notes/equip-box.md "200 sets"): the 40 sets (+0x3e04c, 136 B each) grow in place to 200 over
+# the Palico sets and the tail words, which move up with everything after them by MYSET_SHIFT: the growth (160 x 136 =
+# 0x5500) rounded up to the first value every add + add site encodes (split_imm). GU's loader and saver keep sets
+# 0..39 (GU's file), the equipment pair 40..199 (savefile.c); the set list shows 200 where the pair is kept
+# (equipbox.c myset_count_c). Every word is asserted against GU's.
+MYSET_SHIFT = 0x5654
+EQUIP_BOX_PAIRS = [(a, b, gu, v + MYSET_SHIFT if 0x3FBF4 <= v < 0x100000 else v) for a, b, gu, v in EQUIP_BOX_PAIRS]
+EQUIP_BOX_PAIRS += [(a, b, gu, gu + MYSET_SHIFT) for a, b, gu in (   # the Palico sets (+0x3f58c) and the tail words
+    (0x141430, 0x14143C, 0x3FBF0), (0x141C9C, 0x141CAC, 0x3F5B5), (0x142588, 0x142590, 0x3F5B8),
+    (0x14280C, 0x142818, 0x3F5B8), (0x1436D8, 0x1436DC, 0x3F5BA), (0x143CD0, 0x143CD4, 0x3F5BA),
+    (0x146BC4, 0x146BC8, 0x3F5B6), (0x146BDC, 0x146BE0, 0x3F5B8), (0x146BF0, 0x146BF4, 0x3F5BA),
+    (0x147CC0, 0x147CC4, 0x3F58C), (0x147CD0, 0x147CDC, 0x3F5B5), (0x147CE4, 0x147CEC, 0x3F5B6),
+    (0x147CF4, 0x147CFC, 0x3F5BC), (0x147D04, 0x147D0C, 0x3F5BF), (0x147D14, 0x147D1C, 0x3F5C4),
+    (0x147D24, 0x147D2C, 0x3F5B8), (0x147D34, 0x147D3C, 0x3F5BD), (0x147D44, 0x147D4C, 0x3F5C0),
+    (0x147D54, 0x147D5C, 0x3F5C8), (0x147D64, 0x147D6C, 0x3F5BA), (0x147D74, 0x147D7C, 0x3F5BE),
+    (0x147D84, 0x147D8C, 0x3F5C1), (0x147D94, 0x147D9C, 0x3F5CC), (0x147E20, 0x147E28, 0x3F5BA),
+    (0x147EE4, 0x147EF0, 0x3F58C), (0x147FD8, 0x147FDC, 0x3F58C), (0x148068, 0x14806C, 0x3F58C),
+    (0x1480D4, 0x1480E0, 0x3F58C), (0x148348, 0x148350, 0x3F5BA), (0x148438, 0x14843C, 0x3F5B6),
+    (0x14845C, 0x148460, 0x3F5BA), (0x14848C, 0x148490, 0x3F58C), (0x1484C0, 0x1484C8, 0x3F58C),
+    (0x1484D0, 0x1484D8, 0x3F5B5), (0x1484E0, 0x1484E8, 0x3F5BC), (0x1484F0, 0x1484F4, 0x3F5C4),
+    (0x1484FC, 0x148500, 0x3F5BF), (0x148508, 0x148510, 0x3F5BD), (0x148518, 0x14851C, 0x3F5C8),
+    (0x148524, 0x148528, 0x3F5C0), (0x148530, 0x148534, 0x3F5BA), (0x14853C, 0x148540, 0x3F5BE),
+    (0x148548, 0x14854C, 0x3F5CC), (0x148554, 0x148558, 0x3F5C1), (0x148728, 0x148734, 0x3F5C4),
+    (0x148DF0, 0x148E04, 0x3FBEC), (0x149A30, 0x149A34, 0x3FBF0), (0x149A60, 0x149A64, 0x3FBF0),
+    (0x14A930, 0x14A934, 0x3FBEC), (0x14B1AC, 0x14B1B4, 0x3F58C), (0x14B2B0, 0x14B2B8, 0x3F58C),
+    (0x14B474, 0x14B484, 0x3F5B6), (0x14B490, 0x14B494, 0x3F5C1), (0x14B4A0, 0x14B4A4, 0x3F5CC),
+    (0x14B4AC, 0x14B4B0, 0x3F5BE), (0x14B4BC, 0x14B4C0, 0x3F5C0), (0x14B4C8, 0x14B4CC, 0x3F5B8),
+    (0x14B4D4, 0x14B4D8, 0x3F5BD), (0x14B4E4, 0x14B4E8, 0x3F5BF), (0x14B4F4, 0x14B4F8, 0x3F5BA),
+    (0x14B504, 0x14B508, 0x3F5BC), (0x14B510, 0x14B514, 0x3F5B5), (0x14B520, 0x14B524, 0x3F58C)
+)]   # (+0x3fbec, +0x3fbf0): every site of tools/study/equip_box_scan.py offsets, the Palico branch of each function
+EQUIP_BOX_SIZE += MYSET_SHIFT
+MYSET_BOUNDS = [(s, 39, 199) for s in (   # cmp #39: the last set (sEquipBox's methods, the MHX import 0x14b46c aside)
+    0x145804, 0x146438, 0x14656C, 0x146C0C, 0x146CE4, 0x14725C, 0x14750C, 0x147FE4, 0x14807C, 0x1482D4, 0x1482D8,
+    0x148564, 0x1487E0)] + [(s, 40, 200) for s in (0x1437D0, 0x14640C, 0x147B88, 0x147EC8, 0x147F78, 0x1483B4, 0x148660)] + [
+    (s, 560, 2800) for s in (0x142560, 0x14256C, 0x1427C4, 0x142864)] + [   # the sort's remap: 14 B a set
+    (s, 5440, 0x6A00) for s in (0x141C84, 0x143E6C)]   # 40 x 136; 27200 does not encode: `blo` below, past 199 x 136
+MYSET_BLO = (0x141C94, 0x143E70)   # their `bne` (each loop adds 136 before it compares)
+MYSET_CLEAR = (0x141438, 0x1BA0)   # the ctor's clear from +0x3e04c: My Sets and the Palico sets, + MYSET_SHIFT
 EQUIP_BOX_BOUNDS = [(s, 2000, 4000) for s in (   # mov / cmp #2000 over the hunter box (notes/equip-box.md bounds)
     0x1413C0, 0x141458, 0x1417F8, 0x14186C, 0x141D38, 0x141DAC, 0x141EF8, 0x142288, 0x142460, 0x1424D4, 0x142528,
     0x1428E4, 0x145798, 0x148888, 0x148B0C, 0x14966C, 0x149938, 0x1499D0, 0x149A20, 0x149AC0, 0x3E8768, 0x3E9054,
@@ -1190,6 +1229,19 @@ def equip_box_patches(img):
         assert (w & 0xFDE00000) in (0xE1A00000, 0xE1400000) and w & 0x02000000 and arm_imm(w, gu) == w, \
             'equip box bound %x: %08x' % (site, w)    # mov / cmp #imm
         out.append((site, w, arm_imm(w, ours)))
+    for site, gu, ours in MYSET_BOUNDS:
+        w = word(site)
+        assert (w & 0x0DE00000) in (0x01A00000, 0x01400000) and w & 0x02000000 and arm_imm(w, gu) == w, \
+            'my sets bound %x: %08x' % (site, w)      # mov / cmp #imm, any condition
+        out.append((site, w, arm_imm(w, ours)))
+    for site in MYSET_BLO:
+        w = word(site)
+        assert w >> 24 == 0x1A, 'my sets bne %x: %08x' % (site, w)
+        out.append((site, w, w & 0x0FFFFFFF | 0x30000000))
+    site, gu = MYSET_CLEAR
+    w = word(site)
+    assert (w & 0x0FF00000) == 0x03000000 and imm16(w) == gu, 'my sets clear %x: %08x' % (site, w)
+    out.append((site, w, with16(w, gu + MYSET_SHIFT)))
     for site, _ in EQUIP_SIZE_CALLS:
         w = word(site)
         off = w & 0xFFFFFF

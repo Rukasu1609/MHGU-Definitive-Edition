@@ -558,3 +558,43 @@ Still GU's, interpreted:
   against ~600 (C). Its loop over the box does nothing for an entry whose type is not 6 but fetch it:
   `alchemy_skip` (equipbox.c, a hook at the loop's head 0x6e0fac) moves on to the next type-6 entry. After it:
   ~230000 a call, 595..597 frames, the same list (C). The sort stays GU's (one per call).
+
+## 200 sets (#91)
+
+My Sets go from 40 to 200 (25 pages of 8) where the equipment pair is kept (the platform gate on, the pair not
+blocked); a Switch keeps 40: three characters' sets 40..199 (21,760 B each) do not fit the room its save has left.
+C unless marked.
+
+- **Layout.** A set is 136 B (+0 name, 42 B, the default message 148 through 0x55bc4c; +0x2a 7 x u16 box
+  index, 0xffff none; +0x38 7 x 3 x u16 decoration copies; +0x64..+0x87 per-piece bytes). The 40 sets at +0x3e04c grow
+  in place to 200 (+0x44a8c); the Palico sets (24 x 68), the tail words (+0x3fbec: the object 0x140d60 takes, +0x3fbf0:
+  a count rounded to 100 by 0x149a60) and every region of the 4000-entry box after them (C, F, E) move up by
+  `MYSET_SHIFT` 0x5654: the growth 0x5500 rounded up to the first value every add + add site encodes (0x44a8c and the
+  like have no two-add split). The object: 0x73828 -> 0x78e7c B. Palico sets +0x44be0, tail +0x45240 / +0x45244, C
+  +0x45248, F +0x701d4, E +0x7117c.
+- **Sites** (module/build.py): the 75 table values past GU's end shift; 63 Palico-set and tail pairs (41 movw / movt, 22
+  add + add, every one of `tools/study/equip_box_scan.py offsets`, each on its function's Palico branch: kind != 0 or a
+  #23 / #24 bound; none an add + load, so no 8-bit offset limit); 29 bounds: 13 `cmp #39` -> 199, 7 `#40` -> 200, the
+  sort's remap scratch (14 B a set: 560 -> 2800, 0x142560 / 0x14256c / 0x1427c4 / 0x142864), the two loops over every
+  set by 136 B (0x141c84 new character, 0x143e6c the index swap: `cmp #5440; bne` -> `cmp #0x6a00; blo`, 27200 does
+  not encode and each loop adds before it compares) and the ctor's clear of the sets (0x141438, 0x1ba0 -> 0x71f4).
+  Kept: GU's loader / saver (5440 B: sets 0..39, GU's file), the MHX import (0x14b46c: 40 MHX sets), every Palico
+  bound. "No set" is 0xff (0x148340, 0x1436c0): all 11 UI callers test `cmp #255`, 199 is below.
+- **Nothing outside sEquipBox builds a set offset** (scan of the whole binary for 0x3c000..0x40000 immediates and
+  literal pools); the rest of the game reaches sets through its methods: the save-area strip 0x3e8254 -> 0x143390 ->
+  0x1436c0, the Melding Pot 0x6ddf38 -> 0x1436c0, sell / delete 0x70301c -> 0x147b80. Multiplayer, the Guild Card and
+  the slot select carry no set.
+- **The list.** 0x714be4 sets the hunter set list's cursor with 0x553a74(cursor, 40, 1 column, 8 rows), the 40 at
+  0x714c38; 0x553a74 computes the pages (sdiv 0x553a98), a set's index is page x 8 + row (u16). The hook after it
+  (`myset_count`, 0x714c3c) makes it 200 where save_equip_big() holds, else 40. The `moveq #39 / movne #40` pairs
+  of 0x726408, 0x726f5c, 0x727744, 0x728014 are no count: an argument of 0x718a0c (stored at +0x364, handed to 0x65e794,
+  S: the button guide), 39 when the set holds gear.
+- **The save.** Sets 40..199 are in the equipment pair (notes/mod-save-format.md, version 2) in this layout. The loader
+  hook (0x14b0b0) lays the stored ones and resets the rest with GU's 0x147250 (bound 199); the pack takes the live
+  ones (equipbox_live). Their indexes may be past 1999: they never enter GU's slot.
+- **MHGU Recomp.** 21 more sEquipBox functions run interpreted (~513 -> ~534 of 1024, S). 0x148340 ("which set holds
+  entry i", 7 compares a set, now 200 sets) runs once per entry in the box list 0x5b7744 and the Melding Pot's
+  builders: measure it with MHGU_INTERP_STATS (G: it may need a C replacement, the last matching set, 0xff none).
+- **Open (test).** The page indicator at 25 pages; load / register / rename / delete / swap past set 40; the box sort,
+  the Melding Pot and sell / delete with gear in those sets; default names past set 40 after a load; the pair round
+  trip and an old 96 KiB pair file re-created; TEST_EQUIP_GATE_OFF: 40 sets.

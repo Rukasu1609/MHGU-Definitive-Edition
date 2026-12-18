@@ -1,8 +1,9 @@
 /* equipbox.c: the Equipment Box at 4000 entries (notes/equip-box.md "Built"). sEquipBox grows in place on every
- * platform (build.py EQUIP_BOX_PAIRS / EQUIP_BOX_BOUNDS: 0x3fbf4 -> 0x73828 B from cSystem's heap, which GU points at
+ * platform (build.py EQUIP_BOX_PAIRS / EQUIP_BOX_BOUNDS: 0x3fbf4 -> 0x78e7c B from cSystem's heap, which GU points at
  * the "Resource" MtScalableAllocator, S: notes); its size calls (build.py EQUIP_SIZE_CALLS) give 2000 + 400 per
  * upgrade / flag where the save keeps entries 2000.. (savefile.c save_equip_big: the platform gate, the character's
- * pair readable), else GU's 1000 + 200. GU's save keeps entries 0..1999; the loader hook lays the pair's 2000.. The
+ * pair readable), else GU's 1000 + 200. GU's save keeps entries 0..1999; the loader hook lays the pair's 2000.., and
+ * My Sets 40..199 (200 in place, build.py MYSET_SHIFT; the set list shows them where the pair is kept). The
  * heap lines say what the heap holds at boot and at each character load; TEST_HEAP_LOG follows its low-water mark
  * through every allocation (the heap keeps no peak of its own, S). */
 #include "port.h"
@@ -13,18 +14,22 @@
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
 #define DTI_sEquipBox ((MtDTI *)MAIN(0x1856fc8))
-#define SIZE 0x73828u                  /* the object at 4000 entries (build.py EQUIP_BOX_SIZE) */
+#define SIZE 0x78e7cu                  /* the object at 4000 entries and 200 sets (build.py EQUIP_BOX_SIZE) */
 #define VT_SCALABLE 0x177e9d4u         /* MtScalableAllocator (ctor 0x152134) */
 #define ENTRY(box, k) ((box) + 0x1c + 44u * (k))   /* A: the hunter box, 44 B per entry, +4..+0x27 GU's 36 file bytes */
 #define PALICO 0x2af9cu                /* B: the Palico box (GU +0x157dc), 44 B per entry as A */
-#define SORTED 0x3fbf4u                /* C: the sort's copies (GU +0x203bc), 44 B per entry as A */
+#define SORTED 0x45248u                /* C: the sort's copies (GU +0x203bc), 44 B per entry as A */
+#define SET(box, k) ((box) + 0x3e04c + 136u * (k))   /* My Sets, 200 in place (GU's 40; build.py MYSET_SHIFT) */
+#define SET_GU 40u                     /* sets 0..39: GU's file */
 
 typedef void *(*heap_alloc_t)(uint32_t heap, uint32_t size, uint32_t align, uint32_t id);
 typedef void (*entry_fn_t)(uint32_t entry);
 typedef uint32_t (*box_size_t)(uint32_t box, uint32_t kind);
+typedef void (*set_reset_t)(uint32_t box, uint32_t k);
 #define entry_clear FN(entry_fn_t, 0xdac14)     /* GU's clear of an entry (the ctor's, the new character's) */
 #define entry_loaded FN(entry_fn_t, 0xddd48)    /* GU's loader runs it on each entry once its fields are read */
 #define box_size FN(box_size_t, 0x1418e0)       /* (box, kind): 0 = the hunter box's entries (the size calls) */
+#define set_reset FN(set_reset_t, 0x147250)     /* GU's reset of set k: the default name (message 148), no piece */
 
 static uint32_t s_heap;                /* sEquipBox's heap, from the boot line on */
 #ifdef TEST_HEAP_LOG
@@ -129,8 +134,32 @@ int equip_box_load_c(uint32_t *regs)
         entry_loaded(e);
         if (any) n++, last = MS_EQ_N + k;
     }
-    logf("mhgu-de: equip box: entries %u..%u cleared, %u laid from the pair%s (last %u)", MS_EQ_N, 2 * MS_EQ_N - 1, n,
-         m ? "" : " (none merged)", last);
+    /* My Sets 40..199, which GU's loader never touches either: the pair's as stored (sEquipBox's layout), a set it
+     * does not store GU's default */
+    uint32_t sets = 0;
+    for (uint32_t k = 0; k < MS_EQ_SET_N; k++) {
+        const uint8_t *v = m ? m + MS_EQ_BYTES + MS_EQ_SET * k : 0;
+        uint32_t any = 0;
+        for (uint32_t i = 0; v && i < MS_EQ_SET; i++) any |= v[i];
+        if (!any) {
+            set_reset(box, SET_GU + k);
+            continue;
+        }
+        for (uint32_t i = 0; i < MS_EQ_SET; i++) FIELD(uint8_t, SET(box, SET_GU + k), i) = v[i];
+        sets++;
+    }
+    logf("mhgu-de: equip box: entries %u..%u cleared, %u laid from the pair%s (last %u); My Sets %u..%u: %u from the "
+         "pair, the rest GU's default", MS_EQ_N, 2 * MS_EQ_N - 1, n, m ? "" : " (none merged)", last, SET_GU,
+         SET_GU + MS_EQ_SET_N - 1, sets);
+    return 0;
+}
+
+/* the hunter set list's setup 0x714be4 (from 0x713db8), after its `mov r1, #40` (0x714c38): the cursor's count of
+ * sets, from which 0x553a74 computes the pages (8 rows each). 200 (25 pages) where the pair keeps sets 40..199, else
+ * GU's 40: a Switch, a blocked pair (savefile.c save_equip_big) */
+int myset_count_c(uint32_t *regs)
+{
+    regs[R1] = save_equip_big() ? SET_GU + MS_EQ_SET_N : SET_GU;
     return 0;
 }
 
@@ -184,12 +213,14 @@ int alchemy_skip_c(uint32_t *regs)
     return 1;
 }
 
-/* a pack (savefile.c): entries 2000..3999 of the live box in GU's file layout, 36 B each */
+/* a pack (savefile.c): the pair's payload of the live box, entries 2000..3999 in GU's file layout (36 B each), then
+ * My Sets 40..199 as they are */
 void equipbox_live(uint8_t *out)
 {
     uint32_t box = box_global();
     for (uint32_t k = 0; k < MS_EQ_N; k++)
         for (uint32_t o = 0; o < 36; o++) out[36 * k + o] = FIELD(uint8_t, ENTRY(box, MS_EQ_N + k), 4 + o);
+    for (uint32_t i = 0; i < MS_EQ_SET_BYTES; i++) out[MS_EQ_BYTES + i] = FIELD(uint8_t, SET(box, SET_GU), i);
 }
 
 /* after a character's parse (savefile.c save_parsed_c, sUserInfo loaded): the box and the heap */

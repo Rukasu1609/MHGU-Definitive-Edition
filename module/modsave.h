@@ -57,28 +57,35 @@ int ms_link(const uint8_t *slot, uint32_t *link, uint32_t *gen, uint32_t *state)
 /* bytes 13..15 (the equipment pair's name) are kept when the slot is linked already */
 void ms_set_link(uint8_t *slot, uint32_t link, uint32_t gen, uint32_t state);
 
-/* the equipment pair (notes/mod-save-format.md "The equipment pair"): the box's entries 2000..3999 in
- * mhgu_de_<slot>_eq0.bin / _eq1.bin, written alternately, each in its own commit before GU's */
+/* the equipment pair (notes/mod-save-format.md "The equipment pair"): the box's entries 2000..3999 and My Sets
+ * 40..199 in mhgu_de_<slot>_eq0.bin / _eq1.bin, written alternately, each in its own commit before GU's. A pair's
+ * payload: the entries, then the sets */
 #define MS_EQ_N 2000u
 #define MS_EQ_BYTES (36u * MS_EQ_N)  /* GU's 36-B file layout of each entry */
-#define MS_EQ_FILE_SIZE 0x18000u     /* each pair file's fixed size: the largest file fits */
+#define MS_EQ_SET_N 160u             /* My Sets 40..199: GU's file keeps sets 0..39 */
+#define MS_EQ_SET 0x88u              /* sEquipBox's layout of a set: +0x2a 7 x u16 box index, +0x38 decoration copies */
+#define MS_EQ_SET_BYTES (MS_EQ_SET * MS_EQ_SET_N)
+#define MS_EQ_DATA (MS_EQ_BYTES + MS_EQ_SET_BYTES)
+#define MS_EQ_FILE_SIZE 0x1A000u     /* each pair file's size: the largest file fits (a smaller one is re-created) */
 
-/* the pair file of a slot as packed and entries[MS_EQ_BYTES] (0 = empty): every box index past 1999 in the worn gear
- * and My Sets is replaced (tools/modsave.py eq_split), the originals kept in the file. With clean the slot gets the
- * replacements and its link record (made "full", generation 0, when it has none) names seq. Run before ms_split.
- * Returns the size, -1 when cap is too small (MS_EQ_FILE_SIZE never is). */
-int ms_eq_split(uint8_t *slot, const uint8_t *entries, uint32_t link, uint32_t seq, uint8_t *file, uint32_t cap,
+/* the pair file of a slot as packed and data[MS_EQ_DATA] (0 = empty; a set all zero is not stored): every box index
+ * past 1999 in the worn gear and My Sets 0..39 is replaced (tools/modsave.py eq_split), the originals kept in the
+ * file. With clean the slot gets the replacements and its link record (made "full", generation 0, when it has none)
+ * names seq. Run before ms_split. Returns the size, -1 when cap is too small (MS_EQ_FILE_SIZE never is). */
+int ms_eq_split(uint8_t *slot, const uint8_t *data, uint32_t link, uint32_t seq, uint8_t *file, uint32_t cap,
                 int clean);
 
-/* the pair file's header fields; 0 = a valid file of this version */
-int ms_eq_parse(const uint8_t *file, uint32_t len, uint32_t *used, uint32_t *link, uint32_t *seq, uint32_t *n);
+/* the pair file's header fields (n entries, sn sets stored); 0 = a valid file of version 1 or 2 */
+int ms_eq_parse(const uint8_t *file, uint32_t len, uint32_t *used, uint32_t *link, uint32_t *seq, uint32_t *n,
+                uint32_t *sn);
 
-/* run after ms_merge: the file's entries into entries[MS_EQ_BYTES], its records back where GU's slot still holds what
- * the split gave it (st: placed, kept). Every overwritten byte goes to journal[jcap] first (*jlen): placed right after
- * a main merge's journal, one ms_restore of both lengths puts the slot back. 0 = merged, -1 = not a valid file, -2 =
- * the journal is full (the slot is then put back as it was) */
-int ms_eq_merge(uint8_t *slot, uint8_t *entries, const uint8_t *file, uint32_t len, uint8_t *journal, uint32_t jcap,
-                uint32_t *jlen, struct ms_stats *st);
+/* run after ms_merge: the file's payload into data[MS_EQ_DATA] (the sets not stored all zero), its records back where
+ * GU's slot still holds what the split gave it (st: placed, kept). With moved, the sets' indexes follow the pieces the
+ * last ms_merge put back at another entry, as that merge's sets 0..39 do. Every overwritten byte goes to
+ * journal[jcap] first (*jlen): placed right after a main merge's journal, one ms_restore of both lengths puts the slot
+ * back. 0 = merged, -1 = not a valid file, -2 = the journal is full (the slot is then put back as it was) */
+int ms_eq_merge(uint8_t *slot, uint8_t *data, const uint8_t *file, uint32_t len, int moved, uint8_t *journal,
+                uint32_t jcap, uint32_t *jlen, struct ms_stats *st);
 
 /* which pair file a load takes (f0 / f1 = _eq0 / _eq1, 0 = no file): 0 or 1, -1 none, -2 blocked (the name GU's slot
  * holds is in no valid file and some file can't be read: merge nothing, write nothing this session). out[3] = the
