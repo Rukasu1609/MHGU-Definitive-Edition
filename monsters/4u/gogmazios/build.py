@@ -35,6 +35,8 @@ STEPS = [
     ('armor', 'armor model arcs (352 / 353)', lambda: armor(ROMFS, (352, 353))),
     ('weapons', 'weapon model arcs', lambda: [weapon(ROMFS, int(c), a, a[-3:]) for c, a in WEAPONS]),
     ('wsnd', 'weapon sound arcs', lambda: [py('tools/wsnd4u2gu.py', 'gogma', os.path.join(GS, 'weapons', '4u', 'data'))]),
+    ('batch', '11296 (4U m60216; the 4U quest batch, shared/4u/quests/quests.toml owner)',
+     lambda: [py('shared/4u/quests/tools/build_quests4u.py', '--package', 'gogmazios')]),
     ('pack', 'gen/*.sec -> gen/gogmazios.bin', lambda: [py('tools/portdata.py', 'pack', 'gogmazios')]),
 ]
 

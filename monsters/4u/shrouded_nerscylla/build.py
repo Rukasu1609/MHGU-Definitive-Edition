@@ -48,6 +48,8 @@ STEPS = [
     ('notes', "Hunter's Notes entry 131", lambda: [py(os.path.join(T, 'notes_em070_01.py'), flags=('-B',))]),
     ('quest', '1062 11370 11371 (4U m01014 caravan, m10902 m10914 guild)',
      lambda: [py(os.path.join(T, 'build_em070_01_quest.py'), flags=('-I', '-B'))]),
+    ('batch', '11170 11289 (4U m60243 m60203; the 4U quest batch, shared/4u/quests/quests.toml owner)',
+     lambda: [py('shared/4u/quests/tools/build_quests4u.py', '--package', 'shrouded_nerscylla')]),
     ('pack', 'gen/*.sec -> gen/shrouded_nerscylla.bin', lambda: [py('tools/portdata.py', 'pack', 'shrouded_nerscylla')]),
 ]
 

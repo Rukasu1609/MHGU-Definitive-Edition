@@ -65,6 +65,8 @@ STEPS = [
     ('quest', '1069 / 1070 village + 10796..10799 / 10679 hub 7 + 11396 / 11397 hub G3 + 11398 G4 board (4U m00904, '
               'm00912, m10602, m10609, m10613, m10617, m10905, m10917, m11012, m10724) + QGAT',
      lambda: [py(os.path.join(T, 'build_em002_01_quest.py'), flags=('-I', '-B'))]),
+    ('batch', '10568 (4U m60101; the 4U quest batch, shared/4u/quests/quests.toml owner)',
+     lambda: [py('shared/4u/quests/tools/build_quests4u.py', '--package', 'azure_rathalos')]),
     ('pack', 'gen/*.sec -> gen/azure_rathalos.bin', lambda: [py('tools/portdata.py', 'pack', 'azure_rathalos')]),
 ]
 

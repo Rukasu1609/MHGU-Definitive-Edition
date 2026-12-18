@@ -67,6 +67,8 @@ STEPS = [
     ('notes', "Hunter's Notes entry 149", lambda: [py(os.path.join(T, 'notes_em032_02.py'), flags=('-B',))]),
     ('quest', '1080 village G + 10683 hub 7 + 11153 hub G4 + QGAT',
      lambda: [py(os.path.join(T, 'build_em032_02_quest.py'), flags=('-I', '-B'))]),
+    ('batch', '10579 (4U m60130; the 4U quest batch, shared/4u/quests/quests.toml owner)',
+     lambda: [py('shared/4u/quests/tools/build_quests4u.py', '--package', 'molten_tigrex')]),
     ('pack', 'gen/*.sec -> gen/molten_tigrex.bin', lambda: [py('tools/portdata.py', 'pack', NAME)]),
 ]
 

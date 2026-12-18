@@ -49,6 +49,8 @@ STEPS = [
     ('notes', "Hunter's Notes entries 132 / 133", lambda: [py(os.path.join(T, 'notes_seltas.py'), flags=('-B',))]),
     ('quest', '1068 11138 11139 11140 11374 11373 (4U m01030 caravan, m10805 m10815 m10818 m10924 m10928 guild)',
      lambda: [py(os.path.join(T, 'build_seltas_quest.py'), flags=('-I', '-B'))]),
+    ('batch', '11175 (4U m62204; the 4U quest batch, shared/4u/quests/quests.toml owner)',
+     lambda: [py('shared/4u/quests/tools/build_quests4u.py', '--package', 'desert_seltas')]),
     ('pack', 'gen/**/*.sec -> the entries\' data files', lambda: [py('tools/portdata.py', 'pack', n) for n in ENTRIES]),
 ]
 

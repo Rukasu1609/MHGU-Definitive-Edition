@@ -63,6 +63,8 @@ STEPS = [
     ('notes', "Hunter's Notes entry (146)", lambda: [py(os.path.join(T, 'notes_em011_01.py'), flags=('-B',))]),
     ('quest', '1074 village 10 G (4U m01010, Everwood) + hub G3 copy 11154 (not in 4U) + QGAT',
      lambda: [py(os.path.join(T, 'build_em011_01_quest.py'), flags=('-I', '-B'))]),
+    ('batch', '11297 (4U m60217; the 4U quest batch, shared/4u/quests/quests.toml owner)',
+     lambda: [py('shared/4u/quests/tools/build_quests4u.py', '--package', 'oroshi_kirin')]),
     ('pack', 'gen/*.sec -> gen/oroshi_kirin.bin', lambda: [py('tools/portdata.py', 'pack', NAME)]),
 ]
 

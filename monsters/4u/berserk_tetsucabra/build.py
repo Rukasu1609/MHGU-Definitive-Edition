@@ -54,6 +54,8 @@ STEPS = [
     ('gearw', 'weapon table records (4 lines, 8 weapons)', lambda: [py(os.path.join(T, 'gear_weapons_berserk.py'))]),
     ('notes', "Hunter's Notes entry 141", lambda: [py(os.path.join(T, 'notes_berserk.py'), flags=('-B',))]),
     ('quest', '11141 11254 (4U m10803 m10916 guild)', lambda: [py(os.path.join(T, 'build_berserk_quest.py'), flags=('-I', '-B'))]),
+    ('batch', '11168 11159 (4U m60239 m60223; the 4U quest batch, shared/4u/quests/quests.toml owner)',
+     lambda: [py('shared/4u/quests/tools/build_quests4u.py', '--package', 'berserk_tetsucabra')]),
     ('pack', 'gen/*.sec -> the entry\'s data file', lambda: [py('tools/portdata.py', 'pack', NAME)]),
 ]
 

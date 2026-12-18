@@ -208,6 +208,14 @@ PART_CODE = {
     (116, 3): 4,    # Ukanlos front leg (S: GU cond 50 = its 'claws' code 4 holds 4U group 3's items, s2 and s4)
     (30, 3): 2,     # Yian Garuga ears (S: GU cond 30 holds 4U group 3's items at G; the digit GU's subquests
                     # leave free: head 1, wingtalon 3, back 4)
+    # the batch's quests with a ported boss (shared/4u/quests --package): GU's code = a break group digit, cond / 10 - 1
+    (3, 4): 3,      # Pink Rathian back (C: the Rath class's 3 back, q11248; her 4U group 4, cond 40)
+    (12, 7): 7,     # Brute Tigrex tail (C: the Tigrex class's 7, q10602; Brute's builder, m10610)
+    (35, 0): 1,     # Oroshi Kirin horn (S: his one break group, cond 20; GU has no Kirin wound subquest, C)
+    (80, 7): 7,     # Molten Tigrex tail (S: the Tigrex class's 7)
+    (89, 1): 3,     # Gogmazios back (C: his part 1 = break group 3, build_gog_quest.py, tested in 11491)
+    (90, 2): 1,     # Ash Kecha Wacha ears (C: her builder, 4U m10804's part 2 = ears, GU's 1, q10411)
+    (90, 4): 3,     # Ash Kecha Wacha tail (C: GU's Kecha Wacha 3 tail, q11244 "ears and tail" 13; her cond 40)
 }
 
 # Quests by 4U number: tpl (optional: pick_template), star (the GU board, checked against the template), rank (village
@@ -434,10 +442,14 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
     q4 = quest_4u(num)
     sp = spawns_4u(q4)
     names4 = msg4u('eng')['emName']
-    # another port's monster (spec guests {4U em: (ID naming it, species of its rows, ID at spawn)}): named by its
-    # stand-in or alt_in ID, swapped / upgraded at spawn by the core (module/main.c standin_swap)
+    # a ported monster (spec guests {4U em: (ID naming it, species of its rows, ID at spawn)}, a boss or an intruder):
+    # named by its stand-in, standin_alt or alt_in ID, swapped / upgraded at spawn by the core (module/main.c
+    # standin_swap); an objective, a subquest or a frenzy row names its ID at spawn (it dies as that ID: the quest-end
+    # tally compares the killed ID, the Apex package's apex_targets); its board icon is spec icons' {4U em: byte}
     guests = spec.get('guests', {})
     gid_of = lambda em: guests[em][0] if em in guests else em_gu[NAME_4U.get(em, names4[em])]
+    rid_of = lambda em: guests[em][1] if em in guests else gid_of(em)
+    tid_of = lambda em: guests[em][2] if em in guests else gid_of(em)
     order = sorted({(s[4], s[5]) for s in sp})
     bosses = [dict(em=s[0], gid=gid_of(s[0]), count=s[1], area=s[2], pos=s[3], round=order.index((s[4], s[5])),
                    state=s[6], block=i, slot=i) for i, s in enumerate(sp)]
@@ -477,17 +489,17 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         qd[0x10] = 4
     elif q4[0xA0] == 8:                                       # 4U's hunt all: every boss but a companion
         hunted = [b for b in bosses if not companion(b)]
-        targets = [(1, b['gid'], 1) for b in hunted] if len(hunted) <= 2 else None
+        targets = [(1, tid_of(b['em']), 1) for b in hunted] if len(hunted) <= 2 else None
         kind = 'hunt all'
-    elif objs[0][0] == 0x204:                               # 62201: a wound objective (the maintainer: kept)
-        assert len(objs) == 1, (m4, objs)
-        targets, kind = [(8, gid_of(objs[0][1]), PART_CODE[objs[0][1], objs[0][2]])], 'wound'
+    elif objs[0][0] == 0x204:                               # 62201: a wound objective (the maintainer: kept); 62202
+        assert all(t == 0x204 for t, _, _ in objs), (m4, objs)   # two (both, as two hunt targets)
+        targets, kind = [(8, tid_of(e), PART_CODE[e, n]) for _, e, n in objs], 'wound'
     elif objs[0][0] == 2:
         assert len(objs) == 1 and gu_item(objs[0][1]) is not None, (m4, objs)
         targets, kind = [(5, gu_item(objs[0][1]), objs[0][2])], 'deliver'
     else:
         assert all(t in (1, 0x81, 0x101) for t, _, _ in objs) and len(objs) <= 2, (m4, objs)
-        targets = [(2 if t == 0x81 else 1, gid_of(e), n) for t, e, n in objs]   # 0x101 slay: GU's hunt
+        targets = [(2 if t == 0x81 else 1, tid_of(e), n) for t, e, n in objs]   # 0x101 slay: GU's hunt
         kind = 'capture' if objs[0][0] == 0x81 else 'hunt'
     if targets is None:                                     # more than two targets: GU's hunt all (the template's)
         assert tpl['loc\\quest\\questData\\questData_%07d' % tpl_id][1][0x1F] == 3, (tpl_id, 'no hunt-all template')
@@ -507,16 +519,16 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
     if t == 0:
         sub = bytes(5)
     elif t == 0x204:
-        sub = struct.pack('<BHH', 8, gid_of(e), PART_CODE[e, n])
+        sub = struct.pack('<BHH', 8, tid_of(e), PART_CODE[e, n])
     elif t == 2:
         assert gu_item(e) is not None, (m4, 'subquest item %d' % e)
         sub = struct.pack('<BHH', 5, gu_item(e), n)
     elif t in (1, 0x101):                                   # 0x101 slay (small monsters too): GU's hunt
-        sub = struct.pack('<BHH', 1, gid_of(e), n)
+        sub = struct.pack('<BHH', 1, tid_of(e), n)
     elif t == 0x81:     # capture: GU's main objective type 2, never a subquest in GU (4U m10911; the maintainer, untested)
-        sub = struct.pack('<BHH', 2, gid_of(e), n)
+        sub = struct.pack('<BHH', 2, tid_of(e), n)
     elif t == 0x4004:                                       # suppress the frenzy N times: our type (module/frenzy.c)
-        sub = struct.pack('<BHH', quest4u.SUBQ_FRENZY, gid_of(e), n)
+        sub = struct.pack('<BHH', quest4u.SUBQ_FRENZY, tid_of(e), n)
     else:                                                   # topple while mounted: GU's own type, 4U's count (0: once)
         assert (t, e) == (0x2004, 0), (m4, sub4)
         sub = struct.pack('<BHH', quest4u.SUBQ_MOUNT, 0, n)
@@ -547,9 +559,9 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
     tiers = lambda m: ('multi', 'single', 'intruder') if m else ('single', 'multi', 'intruder')
     hp_of = {}
     for i, b in sorted(enumerate(bosses), key=lambda ib: spec['rows'][ib[0]][0] in ('partner', 'as', 'wave')):   # those last
-        found = G.base_record(b['gid'], star, tiers(multi))
+        found = G.base_record(rid_of(b['em']), star, tiers(multi))
         base_q, base = found if found else (None, None)
-        bytes_q, bytes_r = found if found else G.nearest_record(b['gid'], star)
+        bytes_q, bytes_r = found if found else G.nearest_record(rid_of(b['em']), star)
         if i in spec.get('rows_from', {}):
             base_q = spec['rows_from'][i]
             d = G.qd[base_q]
@@ -605,7 +617,7 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         info.append('slot %d %#x %d/%d/%d restore %d size %d round %d (%s%s)' % (
             b['slot'], b['gid'], hp, atk, other, restore, size, b['round'], note,
             '' if found else '; record bytes of q%d' % bytes_q))
-        if b['state']: frenzy.append((b['slot'], b['gid'], b['state']))
+        if b['state']: frenzy.append((b['slot'], tid_of(b['em']), b['state']))
     info.sort()                                             # slot order
     flags = struct.unpack_from('<H', qd, 0x16F)[0]
     intr_info = []
@@ -616,7 +628,7 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         flags |= INTRUDER_FLAG
         for slot, e in zip(quest4u.INTRUDER_SLOTS, intr):
             gid = gid_of(e['em'])
-            rid = guests[e['em']][1] if e['em'] in guests else gid
+            rid = rid_of(e['em'])
             found = G.base_record(rid, star, ('intruder',))
             src = G if any(r[0] == rid and not r[2] for d in G.qd.values() for r in G.recs(d)) else H   # no village
             bq, br = found or src.nearest_record(rid, star)     # record (Savage Deviljho, 4U m00807): the hub's bytes
@@ -628,14 +640,15 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
             intr_info.append('slot %d %#x weight %d state %d rows %d/%d/%d size %d (q%d%s)' % (
                 slot, gid, e['weight'], e['state'], *rows4, size, rq,
                 '' if found else ": GU's common intruder rows at that star"))
-            if e['state']: frenzy.append((slot, guests[e['em']][2] if e['em'] in guests else gid, e['state']))
+            if e['state']: frenzy.append((slot, tid_of(e['em']), e['state']))
         intr_info.insert(0, '%d %% from minute %d at %d %%' % (chance, minute, start))
     else:
         qd[QD_INTRUDE:QD_INTRUDE + 10] = bytes(10)
         flags &= ~INTRUDER_FLAG
     struct.pack_into('<H', qd, 0x16F, flags)
     qd[0x64:0x64 + 65] = b''.join(recs)
-    quest4u.board_icons(qd, [H.icon(b['gid']) for b in bosses if not b.get('intruder')], q4)
+    icons = spec.get('icons', {})
+    quest4u.board_icons(qd, [icons.get(b['em']) or H.icon(b['gid']) for b in bosses if not b.get('intruder')], q4)
     for i, lang in enumerate(quest4u.QLANGS):
         qd[0xDF + 20 * i:0xDF + 20 * (i + 1)] = ref(quest4u.T_GMD, '%s_%s' % (sid, lang))
 
@@ -654,7 +667,9 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
         assert _SETS.setdefault(n, bytes(se)) == bytes(se), ('setEmMain %s differs between quests' % n)
         res.append(('quest\\boss\\setEmMain\\' + n, T_SET, bytes(se)))
         setrefs[b['slot']] = n
-    res.append(('quest\\boss\\setEmMain\\b_m00em000_00', T_SET, tpl['quest\\boss\\setEmMain\\b_m00em000_00'][1]))
+    empty = 'quest\\boss\\setEmMain\\b_m00em000_00'   # a hunt-all template with 5 bosses has none: another quest's
+    res.append((empty, T_SET, tpl[empty][1] if empty in tpl else next(G.arc(q)[empty][1] for q in sorted(G.qd)
+                                                                       if empty in G.arc(q))))
     zak, gone = [], set()
     for r in zako_4u(q4):
         nm = names4[r[0]] if r[0] < len(names4) else 'em%d' % r[0]    # 4U names none (em 123 of m62207)

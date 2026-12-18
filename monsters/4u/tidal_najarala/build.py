@@ -47,6 +47,8 @@ STEPS = [
     ('notes', "Hunter's Notes entry 130", lambda: [py(os.path.join(T, 'notes_em068_01.py'), flags=('-B',))]),
     ('quest', '11368 11453 (4U guild m10822 m11022)',
      lambda: [py(os.path.join(T, 'build_em068_01_quest.py'), flags=('-I', '-B'))]),
+    ('batch', '11298 (4U m60218; the 4U quest batch, shared/4u/quests/quests.toml owner)',
+     lambda: [py('shared/4u/quests/tools/build_quests4u.py', '--package', 'tidal_najarala')]),
     ('pack', 'gen/*.sec -> gen/tidal_najarala.bin', lambda: [py('tools/portdata.py', 'pack', 'tidal_najarala')]),
 ]
 

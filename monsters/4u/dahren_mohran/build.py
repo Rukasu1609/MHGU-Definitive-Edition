@@ -65,7 +65,7 @@ STEPS = [
     ('weapons', 'weapon model + sound arcs', weapons),
     ('gearw', 'weapon table records (11 lines, 39 weapons)', lambda: [py(os.path.join(T, 'gear_weapons_em092.py'))]),
     ('notes', "Hunter's Notes entry (145)", lambda: [py(os.path.join(T, 'notes_em092.py'), flags=('-B',))]),
-    ('quest', '8 quests: village 648 / 649 / 1072, hub 10345 / 10676 / 10677, hub G4 events 11150 / 11151 + QGAT '
+    ('quest', '9 quests: village 648 / 649 / 1072, hub 10345 / 10676 / 10677, hub G4 events 11150 / 11151, hub 3 event 10350 + QGAT '
               '(the events from $EXTDATA_4U, else dump/4u/extdata_4u)',
      lambda: [py(os.path.join(T, 'build_em092_quest.py'), flags=('-I', '-B'))]),
     ('walksec', 'WALK: 4U walk triangles for the back (em092_walk.c)', lambda: [py(os.path.join(T, 'walk_em092.py'))]),

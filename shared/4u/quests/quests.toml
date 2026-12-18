@@ -1,6 +1,7 @@
-# The 4U quest batch (the maintainer's approved placement, 2026-12-18; notes/placement.md has the rule and the
-# 22 quests of the batch that go to a ported monster's package): one [[quest]] per 4U quest, built by
-# tools/build_quests4u.py once its GU ID is in package.toml [[quest]] (and allocations.toml [[shared]] quests).
+# The 4U quest batch (the maintainer's approved placement, 2026-12-18; notes/placement.md has the rule): one [[quest]]
+# per 4U quest, built by tools/build_quests4u.py once its GU ID is in package.toml [[quest]] (and allocations.toml
+# [[shared]] quests), or in its owner's quests. The 22nd quest with a ported boss, Dah'ren Mohran's m60011 (10350), is a
+# row of his own builder's QUESTS (monsters/4u/dahren_mohran/tools/build_em092_quest.py: the Great Desert's fortress).
 #   quest    GU quest ID (pools.quests): the star's block where one was free, else the nearest of the same rank
 #   from_4u  the 4U quest
 #   star     GU board: village 1..10, hub 1..7, G1..G4 = 11..14
@@ -8,6 +9,8 @@
 #   ref      per boss of the 4U quest (its distinct monsters, spawn order): the plain (one-monster) 4U quest of that
 #            monster, place and rank at the nearest star, its stat rows' reference (the frenzy package's 'ref' rule);
 #            the quest's own number = GU's own rows (the quest itself is that plain quest, or 4U has none)
+#   owner    a quest with a ported boss: the allocations.toml entry whose quests hold it; built into that entry's
+#            monster package (build_quests4u.py --package, the package's build.py step `batch`), not this one
 
 [[quest]]   # Village ★2 Low: Gendrome
 quest = 238
@@ -1211,3 +1214,152 @@ quest = 11181
 from_4u = 62212
 star = 14
 ref = [62212]
+
+# The quests with a ported boss (owner), by board
+
+[[quest]]   # Hub ★5: Congalala, Emerald Congalala (owner emerald_congalala)
+quest = 10575
+from_4u = 60124
+star = 5
+ref = [10422, 10409]
+owner = "emerald_congalala"
+
+[[quest]]   # Hub ★7: Azure Rathalos, Gold Rathian (owner azure_rathalos)
+quest = 10568
+from_4u = 60101
+star = 7
+ref = [10602, 10711]
+owner = "azure_rathalos"
+
+[[quest]]   # Hub ★7: Tigrex, Brute Tigrex (owner brute_tigrex)
+quest = 10572
+from_4u = 60113
+star = 7
+ref = [10522, 10604]
+owner = "brute_tigrex"
+
+[[quest]]   # Hub ★7: Molten Tigrex (owner molten_tigrex)
+quest = 10579
+from_4u = 60130
+star = 7
+ref = [10714]
+owner = "molten_tigrex"
+
+[[quest]]   # Hub G2 (moved from G1: GU has no G1 hunt-all template; G2 11241 on the Arena, the maintainer 2026-12-18): Plum Daimyo Hermitaur (owner plum_daimyo_hermitaur)
+quest = 11162
+from_4u = 60228
+star = 12
+ref = [10820]
+owner = "plum_daimyo_hermitaur"
+
+[[quest]]   # Hub G1: Ash Kecha Wacha (owner ash_kecha_wacha)
+quest = 11167
+from_4u = 60238
+star = 11
+ref = [10804]
+owner = "ash_kecha_wacha"
+
+[[quest]]   # Hub G1: Tetsucabra, Berserk Tetsucabra (owner berserk_tetsucabra)
+quest = 11168
+from_4u = 60239
+star = 11
+ref = [10813, 10803]
+owner = "berserk_tetsucabra"
+
+[[quest]]   # Hub G1: Kecha Wacha, Ash Kecha Wacha (owner ash_kecha_wacha)
+quest = 11174
+from_4u = 62202
+star = 11
+ref = [10814, 10804]
+owner = "ash_kecha_wacha"
+
+[[quest]]   # Hub G2: Berserk Tetsucabra, Blue Yian Kut-Ku (owner berserk_tetsucabra)
+quest = 11159
+from_4u = 60223
+star = 12
+ref = [10803, 60223]
+owner = "berserk_tetsucabra"
+
+[[quest]]   # Hub G2: Khezu, Red Khezu (owner red_khezu)
+quest = 11172
+from_4u = 60248
+star = 12
+ref = [10835, 10836]
+owner = "red_khezu"
+
+[[quest]]   # Hub G2: Pink Rathian (owner pink_rathian)
+quest = 11288
+from_4u = 60202
+star = 12
+ref = [10833]
+owner = "pink_rathian"
+
+[[quest]]   # Hub G2: Iodrome, Purple Gypceros, Nerscylla (owner purple_gypceros)
+quest = 11299
+from_4u = 60219
+star = 12
+ref = [60219, 10812, 10825]
+owner = "purple_gypceros"
+
+[[quest]]   # Hub G3: Zamtrios, Tigerstripe Zamtrios (owner tigerstripe_zamtrios)
+quest = 11156
+from_4u = 60220
+star = 13
+ref = [10827, 10821]
+owner = "tigerstripe_zamtrios"
+
+[[quest]]   # Hub G3: Shrouded Nerscylla (owner shrouded_nerscylla)
+quest = 11170
+from_4u = 60243
+star = 13
+ref = [10902]
+owner = "shrouded_nerscylla"
+
+[[quest]]   # Hub G3: Tigerstripe Zamtrios, Congalala (owner tigerstripe_zamtrios)
+quest = 11171
+from_4u = 60245
+star = 13
+ref = [10821, 10819]
+owner = "tigerstripe_zamtrios"
+
+[[quest]]   # Hub G3: Desert Seltas, Desert Seltas Queen (owner desert_seltas)
+quest = 11175
+from_4u = 62204
+star = 13
+ref = [10805, 62204]
+owner = "desert_seltas"
+
+[[quest]]   # Hub G3: Oroshi Kirin (owner oroshi_kirin)
+quest = 11297
+from_4u = 60217
+star = 13
+ref = [60217]
+owner = "oroshi_kirin"
+
+[[quest]]   # Hub G3: Tidal Najarala, Lagombi, Desert Seltas Queen, Desert Seltas (owner tidal_najarala)
+quest = 11298
+from_4u = 60218
+star = 13
+ref = [10822, 10826, 60218, 10805]
+owner = "tidal_najarala"
+
+[[quest]]   # Hub G4: Emerald Congalala, Kecha Wacha, Furious Rajang (owner emerald_congalala)
+quest = 11158
+from_4u = 60222
+star = 14
+ref = [10811, 10814, 11009]
+owner = "emerald_congalala"
+
+[[quest]]   # Hub G4: Khezu, Shrouded Nerscylla (owner shrouded_nerscylla)
+quest = 11289
+from_4u = 60203
+star = 14
+ref = [10835, 10902]
+owner = "shrouded_nerscylla"
+
+[[quest]]   # Hub G4: Gogmazios (owner gogmazios)
+quest = 11296
+from_4u = 60216
+star = 14
+ref = [11014]
+owner = "gogmazios"

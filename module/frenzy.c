@@ -480,6 +480,8 @@ static const struct frenzy_quest s_quests[] = {
     { 11272, 0x344, 20, 5 },   /* 4U m10929 */
     { 11369, 0x1, 1, 4 },   /* 4U m10901 */
     { 11369, 0x20, 1, 5 },   /* 4U m10901 */
+    { 10572, 0x20, 2, 1 },   /* 4U m60113, Brute Tigrex's (build_quests4u.py --package) */
+    { 10572, 0x120, 2, 2 },   /* 4U m60113 */
     { 0 },
 };
 

@@ -61,6 +61,8 @@ STEPS = [
     ('notes', "Hunter's Notes entry 137", lambda: [py(os.path.join(T, 'notes_em009_01.py'), flags=('-B',))]),
     ('quest', '738 village 7 + 10451 hub 4 + 11142 hub G1 (4U m00708, m10408, m10812) + QGAT',
      lambda: [py(os.path.join(T, 'build_em009_01_quest.py'), flags=('-I', '-B'))]),
+    ('batch', '11299 (4U m60219; the 4U quest batch, shared/4u/quests/quests.toml owner)',
+     lambda: [py('shared/4u/quests/tools/build_quests4u.py', '--package', 'purple_gypceros')]),
     ('pack', 'gen/*.sec -> gen/purple_gypceros.bin', lambda: [py('tools/portdata.py', 'pack', 'purple_gypceros')]),
 ]
 

@@ -63,6 +63,8 @@ STEPS = [
     ('notes', "Hunter's Notes entry (143)", lambda: [py(os.path.join(T, 'notes_em019_01.py'), flags=('-B',))]),
     ('quest', '11146 / 11147 hub G1 (4U m10820, m10829) + QGAT',
      lambda: [py(os.path.join(T, 'build_em019_01_quest.py'), flags=('-I', '-B'))]),
+    ('batch', '11162 (4U m60228; the 4U quest batch, shared/4u/quests/quests.toml owner)',
+     lambda: [py('shared/4u/quests/tools/build_quests4u.py', '--package', 'plum_daimyo_hermitaur')]),
     ('pack', 'gen/*.sec -> gen/plum_daimyo_hermitaur.bin', lambda: [py('tools/portdata.py', 'pack', NAME)]),
 ]
 

@@ -20,6 +20,7 @@ Quests (C, every 4U quest of quest00 / 01.arc that spawns em 46, 2026-12-10; all
   10677  m10717 guild 7 "Advanced: More Mohran" (high)                         -> hub 7
   11150  m60206 event (DLC) "Desert Strike" (star 10 = G)                     -> hub G4 (star byte 14, ID 111NN)
   11151  m62206 event (DLC) "Bonus: Into Eternity!" (star 10 = G)             -> hub G4 (star byte 14, ID 111NN)
+  10350  m60011 event (DLC, rank byte 1 = low; the 4U quest batch, 2026-12-18) -> hub 3 (as m10325: template q10331)
   The two event quests (2026-12-14) come from the user's 4U DLC extdata (tools/extdata4u.py; folder: $EXTDATA_4U, else
   dump/4u/extdata_4u), placed as Stygian Zinogre's / Dalamadur's event quests (4U G event -> GU hub G4), template q11413
   (GU hub G4 Kushala Daora, Rusted Kushala Daora's template). "Bonus" (C, the two files compared): m62206 has m60206's
@@ -136,7 +137,8 @@ QUESTS = [dict(k=0, num=608, tpl=915, bytes=(1, 10, 9, 3), sub=0, sub_money=SUB_
           dict(k=4, num=10707, tpl=10756, bytes=(1, 10, 7, 3), sub=0),
           dict(k=5, num=10717, tpl=10756, bytes=(1, 10, 7, 3), sub=None),
           dict(k=6, num=60206, tpl=11413, bytes=(1, 10, 14, 5), sub=2),      # 4U DLC event (extdata)
-          dict(k=7, num=62206, tpl=11413, bytes=(1, 10, 14, 5), sub=None)]   # 4U DLC event "Bonus" (extdata)
+          dict(k=7, num=62206, tpl=11413, bytes=(1, 10, 14, 5), sub=None),   # 4U DLC event "Bonus" (extdata)
+          dict(k=8, num=60011, tpl=10331, bytes=(1, 10, 3, 1), sub=0)]       # 4U DLC event, low (extdata)
 EXTDATA = os.environ.get('EXTDATA_4U') or extdata4u.EXTDATA   # the user's 4U extdata folder (event quests)
 _SETS = {}
 

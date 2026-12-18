@@ -49,6 +49,8 @@ STEPS = [
     ('notes', "Hunter's Notes entry 140", lambda: [py(os.path.join(T, 'notes_em021_01.py'), flags=('-B',))]),
     ('quest', '740 village 7 + 10554 / 10555 hub 5 + 11261 hub G2 + 11262 G3 board (4U m00702, m10409, m10418, m10811, '
      'm10919) + QGAT', lambda: [py(os.path.join(T, 'build_em021_01_quest.py'), flags=('-I', '-B'))]),
+    ('batch', '10575 11158 (4U m60124 m60222; the 4U quest batch, shared/4u/quests/quests.toml owner)',
+     lambda: [py('shared/4u/quests/tools/build_quests4u.py', '--package', 'emerald_congalala')]),
     ('pack', 'gen/*.sec -> gen/emerald_congalala.bin', lambda: [py('tools/portdata.py', 'pack', 'emerald_congalala')]),
 ]
 

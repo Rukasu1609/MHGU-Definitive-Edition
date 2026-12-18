@@ -230,7 +230,7 @@ name_entry = 105
 ui_icon = 197                           # menus' icon (module/icons.c); the quest board shows 4U's '?' (cell 0)
 icon_4u = 0                             # 4U icon index of its art: 4U has no Gogmazios icon, its quests show '?'
 notes_entry = 123
-quests = [11491, 11492]                 # 4U m11014, m11035
+quests = [11491, 11492, 11296]          # 4U m11014, m11035
 quest_append = true                     # new quest list entries after GU's (module/quest.c)
 items = [2977, 2985]
 decorations = [2889, 2892]
@@ -296,7 +296,8 @@ icon_4u = 101                           # its quest's board icon (4U m10821 +0xE
 notes_entry = 124
 items = [2986, 2990]                    # 4U 1357..1361 (T.Zamtrios Shard, Piel, Grandfin, Sawtooth+, Tailbrand)
 standin_id = 0x43                       # its quests name Zamtrios (loader-visible), swapped to 0x143 at spawn
-quests = [11493, 11376]                 # 4U m10821, m10830 (its frenzied spawn: the core's frenzy engine, 2026-11-29)
+quests = [11493, 11376, 11156, 11171]   # 4U m10821, m10830 (its frenzied spawn: the core's frenzy engine, 2026-11-29)
+standin_alt = [0x11, 11156]             # 4U m60220 has a real Zamtrios next to him: that quest names him by Cephadrome
 quest_append = true                     # new quest list entries after GU's (module/quest.c)
 armor_models = [436, 437]               # 4U Zamtrios Z Blademaster / Gunner (unused in GU)
 guest_in = [11370, 11152]               # Shrouded Nerscylla's 4U m10902 (G2 -> hub G3, the Dunes): its 4U intruder
@@ -694,7 +695,7 @@ guest_no_standin = [11259, 11272]       # ... but GU's Najarala has no area data
                                         # holds it on stage 14; her package's map-14 records are hers): without her
                                         # package GU's intruder roll leaves her slot out (module/main.c
                                         # port_intruder_strip), its share goes to the Tetsucabra
-quests = [11368, 11453]                 # 4U m10822 / m11022: guild quests only, so hub only; no Arena quest (m11016 out) (the user, 2026-11-08)
+quests = [11368, 11453, 11298]          # 4U m10822 / m11022: guild quests only, so hub only; no Arena quest (m11016 out) (the user, 2026-11-08)
                                         # 4U m10822 (hub G1) -> GU hub G3 11368, m11022 (hub G3, Apex there) -> hub G4 11453
                                         # (11368 = the next free G3 ID; both: no q%07d.arc in the v1.4 RomFS, no quest_group
                                         # entry, C). Not ported: m11016 (hub G3, Arena, with Zinogre, Tigrex, Gravios) and
@@ -747,7 +748,7 @@ name_entry = 226                        # 'dummy6' of monsterName's second list 
 ui_icon = 207
 icon_4u = 105                           # her quests' board icon: 4U m01014 / m10902 / m10914 +0xE8 list 106 = index + 1 (right block)
 notes_entry = 131                       # past the save map: no save bit (module/notes.c)
-quests = [1062, 11370, 11371]           # 4U m01014 caravan -> village; m10902 / m10914 guild -> hub (the user, 2026-11-08)
+quests = [1062, 11370, 11371, 11289, 11170] # 4U m01014 caravan -> village; m10902 / m10914 guild -> hub (the user, 2026-11-08)
                                         # 4U m01014 (caravan ★10) -> GU village ★10 G 1062 (the free run 1056..1099 of
                                         # stygian_zinogre/notes/quests.md 3.); m10902 and m10914 (hub G2) -> hub G3 11370 / 11371
                                         # (GU's rank of its solo Nerscylla hunt q11332; free: no q%07d.arc in the v1.4 RomFS, no
@@ -809,7 +810,7 @@ ui_icon = 208
 icon_4u = 103                           # his quests' board icon: 4U m01030 / m10805 / m10924 +0xE8 list 104 = index + 1
                                         # (right block; m10924 lists 105 for the Queen next to it)
 notes_entry = 132                       # past the save map: no save bit (module/notes.c)
-quests = [1068, 11138, 11139, 11140]    # 4U m01030 caravan -> village; m10805 / m10815 / m10818 guild -> hub (the
+quests = [1068, 11138, 11139, 11140, 11175] # 4U m01030 caravan -> village; m10805 / m10815 / m10818 guild -> hub (the
                                         # contributor, 2026-11-08): m01030 (caravan ★10 G, Dunes) -> village ★10 G 1068;
                                         # m10805 (G1, Anc. Steppe), m10815 (G1, Dunes: slay 30 Bnahabra, he comes at
                                         # 100 %), m10818 (G1, Anc. Steppe, with a Seltas) -> hub G1 11138 / 11139 /
@@ -821,7 +822,7 @@ ai_stage_maps = ["dunes_night"]         # his 4U stage-18 cases (GU's 248, his c
 quest_append = true                     # new quest list entries after GU's (module/quest.c)
 standin_alt = [0x45, 11140]             # m10818 has a real Seltas next to him: that quest names him by Seltas Queen
                                         # (none in it), swapped like standin_id (module/port.c port_standin)
-guest_in = [11374, 11373, 11142]        # the Queen's quests, where he is the second boss under his standin_id
+guest_in = [11374, 11373, 11142, 11298] # the Queen's quests, where he is the second boss under his standin_id
                                         # (module/port.c port_guest; same package: installed with her); 11142: an
                                         # intruder of Purple Gypceros' 4U m10812 (another package: swapped in only
                                         # while installed, else GU's Seltas comes, module/main.c standin_swap: GU's
@@ -862,6 +863,7 @@ quests = [11374, 11373]                 # 4U m10924 (G2, night Dunes) and m10928
                                         # with her Desert Seltas) -> hub G3, GU's lowest G rank of its Seltas Queen (q11305
                                         # / q11346). Guild quests only, so she has no village quest (the contributor's
                                         # rule). m10924 was 11372 until Heaven's Mount's G3 tour took it (not shipped)
+guest_in = [11298, 11175]               # the 4U quest batch: a further boss of another entry's quest (shared/4u/quests/quests.toml owner)
 quest_maps = [[11374, "dunes_night"]]   # 4U m10924 on the night Dunes (GU's Dunes 5 -> folder m32, 2026-12-08)
 quest_append = true                     # new quest list entries after GU's (module/quest.c)
 items = [3058, 3062]                    # her 5 materials, 4U 1397..1401 (4U 1396 D.S.QueenConcentrate is GU's item 1032:
@@ -1034,6 +1036,7 @@ quests = [737, 10450, 11255]            # 4U m00707 (caravan 7, High Rank, Ances
                                         # left out); it gives his G materials and G gear a source. m00707's text, map,
                                         # time, intruders and subquest; rank, rows, box, money from GU's G2 quests,
                                         # constructed G reward rows (build_em008_01_quest.py)
+guest_in = [11159]                      # the 4U quest batch: a further boss of another entry's quest (shared/4u/quests/quests.toml owner)
 quest_append = true                     # new quest list entries after GU's (module/quest.c)
 items = [3066, 3069]                    # appended after Black Diablos': its 4 materials, 4U 376 / 377 (High Rank) and
                                         # 1290 / 1291 (G rank)
@@ -1249,7 +1252,7 @@ name_entry = 268                        # monsterName has no dummy or empty entr
 ui_icon = 212
 icon_4u = 39                            # 4U cmn_micon index 39 (m10511 / m10516 / m10836 +0xE8: 39; Khezu is 38)
 notes_entry = 136                       # past the save map: no save bit (module/notes.c)
-quests = [842, 10549, 10550, 11256, 11259]   # 4U m00810 (caravan 8, Frozen Seaway, with Lagombi) -> village 8, where
+quests = [842, 10549, 10550, 11256, 11259, 11172] # 4U m00810 (caravan 8, Frozen Seaway, with Lagombi) -> village 8, where
                                         # GU's High Rank Khezu quests sit (4U Khezu's own caravan 8 quest m00802 is the
                                         # same level); m10511 (Sunken Hollow) / m10516 (Frozen Seaway, with Khezu) guild
                                         # 5 -> hub 5, GU's lowest High Rank hub Khezu quests (his hunt q10515; q10504 is a
@@ -1261,7 +1264,7 @@ quests = [842, 10549, 10550, 11256, 11259]   # 4U m00810 (caravan 8, Frozen Seaw
                                         # quests. m10836 was 11257 until #58 took
                                         # that ID (2026-11-30, never shipped)
 quest_append = true                     # new quest list entries after GU's (module/quest.c)
-standin_alt = [0x0e, 10550]             # 4U m10516 has a real Khezu next to him, and GU has no second ID of the Khezu
+standin_alt = [0x0e, 10550, 11172]      # 4U m10516 has a real Khezu next to him, and GU has no second ID of the Khezu
                                         # class (C: registry pairs): that quest names him by Velocidrome (em014_00, another
                                         # class, as Dalamadur's tails stand on Gendrome and Gogmazios on Kushala), swapped
                                         # like standin_id (module/port.c port_standin). The smallest GU boss arc no port
@@ -1331,7 +1334,7 @@ name_entry = 269                        # appended to monsterName after Red Khez
 ui_icon = 213
 icon_4u = 10                            # 4U cmn_micon index 10 (m00708 / m10408 / m10812 +0xE8: 10; Gypceros is 9)
 notes_entry = 137                       # past the save map: no save bit (module/notes.c)
-quests = [738, 10451, 11142]            # 4U m00708 (caravan 7, Sunken Hollow) -> village 7, where GU's High Rank
+quests = [738, 10451, 11142, 11299]     # 4U m00708 (caravan 7, Sunken Hollow) -> village 7, where GU's High Rank
                                         # Gypceros hunt q709 sits (4U Gypceros' caravan 7 m00709 is the same level);
                                         # m10408 (Primal Forest) guild 4 -> hub 4, GU's lowest High Rank Gypceros hunt
                                         # q10415 (4U Gypceros' lowest High Rank guild quests m10419 / m10421 are guild 4,
@@ -1399,7 +1402,7 @@ icon_4u = 2                             # 4U cmn_micon index 2 (m00812 / m10501 
 notes_entry = 138                       # past the save map: no save bit (module/notes.c)
 items = [3090, 3093]                    # appended after Purple Gypceros': her 4 materials, 4U 496 / 497 (High Rank) and
                                         # 1269 / 1270 (G rank); 3078..3081 until #58 was merged (2026-12-01)
-quests = [843, 10552, 10553, 11260, 11395, 10678]   # 4U m00812 (caravan 8, Dunes at night) -> village 8, where GU's High Rank
+quests = [843, 10552, 10553, 11260, 11395, 10678, 11288] # 4U m00812 (caravan 8, Dunes at night) -> village 8, where GU's High Rank
                                         # village Rathian hunts sit (q807; 4U Rathian's High Rank caravan quests are
                                         # caravan 8 too); m10501 / m10512 (guild 5, Sunken Hollow) -> hub 5, GU's lowest
                                         # High Rank hub Rathian quests (q10507 / q10508; 4U Rathian's lowest High Rank
@@ -1416,7 +1419,7 @@ quests = [843, 10552, 10553, 11260, 11395, 10678]   # 4U m00812 (caravan 8, Dune
 quest_append = true                     # new quest list entries after GU's (module/quest.c)
 stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/4u/sunken_hollow)
 stage_alias_quests = [10552, 10553]     # ... for her Sunken Hollow quests; 843 on the night Dunes, 11260 on GU's Dunes (5)
-quest_maps = [[11395, "heavens_mount"], [843, "dunes_night"], [10678, "tower_summit"]]   # 4U m10915 on
+quest_maps = [[11395, "heavens_mount"], [843, "dunes_night"], [10678, "tower_summit"], [11288, "dunes_night"]] # 4U m10915 on
                                         # Heaven's Mount (the Ruined Pinnacle 24 -> folder m30), 4U m00812 on the night
                                         # Dunes (GU's Dunes 5 -> folder m32, 2026-12-08), 4U m10723 on Tower Summit
                                         # (the Sanctuary 18 -> folder m34, 2026-12-13)
@@ -1499,7 +1502,7 @@ icon_4u = 5                             # 4U cmn_micon index 5 (m00904 / m10602 
 notes_entry = 139                       # past the save map: no save bit (module/notes.c)
 items = [3094, 3100]                    # appended after Pink Rathian's: his 7 materials, 4U 510..513 (High Rank) and
                                         # 1280..1282 (G rank); 3082..3088 until #58 was merged (2026-12-01)
-quests = [1069, 1070, 10796, 10797, 10798, 10799, 11396, 11397, 11398, 10679]
+quests = [1069, 1070, 10796, 10797, 10798, 10799, 11396, 11397, 11398, 10679, 10568]
                                         # 4U m00904 / m00912 (caravan 9, Volcanic Hollow) -> village 10: 4U Rathalos'
                                         # lowest High Rank caravan hunt is caravan 8 (m00824), GU's lowest High Rank
                                         # village Rathalos hunts village 9 (q903 / q917), one level up (Stygian's /
@@ -1596,7 +1599,7 @@ icon_4u = 19                            # 4U cmn_micon index 19 (m00702 / m10409
                                         # index + 1: the rendered atlas has 19 green, 18 = Congalala's pink one, which
                                         # m00709 lists; 18 showed his pink icon, user test 2026-12-06)
 notes_entry = 140                       # past the save map: no save bit (module/notes.c)
-quests = [740, 10554, 10555, 11261, 11262]
+quests = [740, 10554, 10555, 11261, 11262, 10575, 11158]
                                         # 4U m00702 (caravan 7, Sunken Hollow) -> village 7, where GU's High Rank
                                         # village Congalala hunts q713 / q714 sit (4U Congalala's High Rank caravan
                                         # quest m00709 is caravan 7 too); m10409 / m10418 (Sunken Hollow, the second
@@ -1610,6 +1613,7 @@ quests = [740, 10554, 10555, 11261, 11262]
                                         # Left out: m10416 (a Goldenfish delivery, it only intrudes), m10831 (a Najarala
                                         # hunt, it only intrudes). IDs: no q%07d.arc, no loose questData, no other
                                         # claim here (2026-12-05, C).
+standin_alt = [0x1e, 10575]             # 4U m60124 has a real Congalala next to her: that quest names her by Bulldrome
 quest_append = true                     # new quest list entries after GU's (module/quest.c)
 stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/4u/sunken_hollow, 4U
                                         # m02) for his Sunken Hollow quests (as Purple Gypceros')
@@ -1656,7 +1660,7 @@ name_entry = 273                        # appended to monsterName after Emerald 
 ui_icon = 218
 icon_4u = 100                           # 4U cmn_micon index 100 (m10803 / m10916 +0xE8: 101 = index + 1)
 notes_entry = 141                       # past the save map: no save bit (module/notes.c)
-quests = [11141, 11254]                 # the IDs kept free for it since 3.0.0 (see [pools] quests): 4U guild quests ->
+quests = [11141, 11254, 11159, 11168]   # the IDs kept free for it since 3.0.0 (see [pools] quests): 4U guild quests ->
                                         # hub: m10803 (G1, Sunken Hollow: hunt it, a Tetsucabra or a Rajang intrudes)
                                         # -> hub G1 11141, on the Sunken Hollow map (stage_alias); m10916 (G2, Volcanic
                                         # Hollow: it, then a Rathalos, then a Gravios) -> hub G2 11254 on GU's Volcanic
@@ -1664,7 +1668,7 @@ quests = [11141, 11254]                 # the IDs kept free for it since 3.0.0 (
 quest_append = true                     # new quest list entries after GU's (module/quest.c)
 stage_alias = [13, 31]                  # the Primal Forest (13) loads folder m31 = Sunken Hollow (maps/4u/sunken_hollow)
 stage_alias_quests = [11141]            # ... for its Sunken Hollow quest only: 11254 runs on GU's Volcanic Hollow (12)
-standin_alt = [0x442, 11141]            # m10803 has a real Tetsucabra intruder: that quest names it by Drilltusk
+standin_alt = [0x442, 11141, 11168]     # m10803 has a real Tetsucabra intruder: that quest names it by Drilltusk
                                         # Tetsucabra (none in it), swapped like standin_id (module/port.c port_standin)
 guest_in = [11142, 11397]               # an intruder of other packages' 4U quests: Purple Gypceros' 11142 (4U m10812,
                                         # 30 %; its builder left it out: added while it is installed, [[monster.guest_add]]
@@ -1717,7 +1721,7 @@ registry_index = 167                    # the first of the four (Ash, Plum Daimy
                                         # NAME_GU_COUNT); ui_icon and file_ids were set per monster (gaps allowed)
 donor_index = 53                        # Kecha Wacha em065_00 (GU pair 0x41 -> 53)
 standin_id = 0x41                       # its quests name Kecha Wacha (loader-visible), swapped to 0x141 at spawn
-standin_alt = [0x22, 11143, 11144]      # 4U m10804 has a real Kecha Wacha intruder (80 %), m10817 one next to it, and
+standin_alt = [0x22, 11143, 11144, 11174] # 4U m10804 has a real Kecha Wacha intruder (80 %), m10817 one next to it, and
                                         # GU has no second ID of the
                                         # Kecha Wacha class (C: registry pairs hold 0x41 only): those quests name it by
                                         # Giadrome (em034_00, another class), Red Khezu's rule: the smallest GU boss arc
@@ -1733,7 +1737,7 @@ icon_4u = 99                            # 4U cmn_micon index 99 (m01020 / m10804
                                         # block from 98 is index + 1: rendered, 99 = the grey-blue Kecha Wacha, 22 =
                                         # Kecha Wacha's orange one, 100 = Berserk Tetsucabra's; 2026-12-10)
 notes_entry = 142                       # past the save map: no save bit (module/notes.c)
-quests = [1071, 11143, 11144, 11145]
+quests = [1071, 11143, 11144, 11145, 11167, 11174]
                                         # 4U m01020 (caravan 10 "Advanced: Beyond the Pale", Ancestral Steppe) ->
                                         # village 10 (G class); m10804 (G1, Ancestral Steppe: it, Kecha Wacha 80 /
                                         # Rajang 20 intrude), m10817 (G1, Primal Forest: a Kecha Wacha and it) and m10832
@@ -1791,7 +1795,7 @@ icon_4u = 116                           # 4U cmn_micon index 116 (m10820 / m1082
                                         # index + 1: rendered, 116 = the purple Daimyo Hermitaur, 115 = Daimyo
                                         # Hermitaur's red one (m10829 +0xE8: 116); 2026-12-10)
 notes_entry = 143                       # past the save map: no save bit (module/notes.c)
-quests = [11146, 11147]                 # 4U m10820 (G1 "Hit List", Dunes: it; Cephadrome 50 / Daimyo Hermitaur 40 /
+quests = [11146, 11147, 11162]          # 4U m10820 (G1 "Hit List", Dunes: it; Cephadrome 50 / Daimyo Hermitaur 40 /
                                         # Rajang 10 intrude) and m10829 (G1 "Claw Clash", Dunes: a Daimyo Hermitaur and
                                         # it) -> hub G1: 4U Daimyo Hermitaur's lowest G quest (m10801) is G1, GU's lowest
                                         # G Daimyo Hermitaur hub quests q11111 / q11113 are hub G1 (C). No caravan quest
@@ -1924,7 +1928,7 @@ ui_icon = 219                           # final (issue text)
 icon_4u = 47                            # 4U cmn_micon index 47 (all six quests +0xE8: 0x2f = 47; the left block below 98
                                         # is the index itself, Emerald / Red Khezu rule; rendered: notes/plan.md)
 notes_entry = 145                       # past the save map: no save bit (module/notes.c)
-quests = [648, 649, 1072, 10345, 10676, 10677, 11150, 11151]
+quests = [648, 649, 1072, 10345, 10676, 10677, 11150, 11151, 10350]
                                         # 11150 / 11151 (2026-12-14): its two 4U G event quests from the user's DLC
                                         # extdata (tools/extdata4u.py), m60206 "Desert Strike" and m62206 "Bonus: Into
                                         # Eternity!" (both star 10 = G, Great Desert) -> hub G4 board (star byte 14),
@@ -2036,13 +2040,13 @@ ui_icon = 223                           # the next free cell (216 is a gap an ea
 icon_4u = 37                            # 4U cmn_micon index 37 (m01010 +0xE8 = 37; the left block below 98 is the
                                         # index itself, Emerald / Red Khezu rule)
 notes_entry = 146                       # past the save map: no save bit (module/notes.c)
-quests = [1074, 11154]                  # 4U m01010 "Advanced: A Hero's Icy Test" (caravan 10, G, Everwood) -> village
+quests = [1074, 11154, 11297]           # 4U m01010 "Advanced: A Hero's Icy Test" (caravan 10, G, Everwood) -> village
                                         # 10 (G class); its only 4U quest (C: every boss / intruder list of quest00 /
                                         # quest01.arc); any one cleared opens the Notes entry. 11154 = its hub G3 copy
                                         # (multiplayer): NOT in 4U, an addition as Monoblos' hub copies (the user's
                                         # wish, 2026-12-14); G3 = GU Kirin's only hub G star (q11316..q11318, C)
 quest_append = true                     # new quest list entries after GU's (module/quest.c)
-quest_maps = [[1074, "everwood_kirin"], [11154, "everwood_kirin"]]   # 4U m01010's chain of Everwood pieces
+quest_maps = [[1074, "everwood_kirin"], [11154, "everwood_kirin"], [11297, "tower_summit"]] # 4U m01010's chain of Everwood pieces
                                         # (maps/4u/everwood_kirin: 7 / 2 / 4 / 5), the hub copy on the same chain
 ai_stage_maps = ["everwood_kirin"]     # his 4U stage-13 case (GU's 250: his own g0 s1, the calm walk g1 s71, 0.7.2) on
                                         # the alias (module/stage_alias.c port_ai_stage; tools/ai_em011_01.py)
@@ -2148,7 +2152,7 @@ em_id = 0x120                           # Tigrex (em 0x20) variant 1: GU's own c
 registry_index = 174                    # after White Monoblos' 173
 donor_index = 27                        # Tigrex em032_00 (GU pair 0x20 -> 27, as Apex Tigrex)
 standin_id = 0x20                       # its quests name Tigrex (loader-visible), swapped to 0x120 at spawn
-standin_alt = [0x420, 1078, 1079, 10681]   # 4U m01008 / m01026 / m10610 have a real Tigrex next to him: they name
+standin_alt = [0x420, 1078, 1079, 10681, 10572] # 4U m01008 / m01026 / m10610 have a real Tigrex next to him: they name
                                         # him by Grimclaw Tigrex (em032_04, the same GU class uEm032_00, none in them),
                                         # swapped like standin_id (module/port.c port_standin; Pink Rathian's rule)
 file_ids = [0x11140, 0x1117f]           # the study's proposal (0x11100..0x1113f stay free for Molten Tigrex), in no
@@ -2159,7 +2163,7 @@ ui_icon = 225                           # the next free cell after White Monoblo
 icon_4u = 12                            # 4U cmn_micon index 12 (m00611 / m10604 +0xE8 = 12; the left block below 98 is
                                         # the index itself; Tigrex = 11 in m01026, C)
 notes_entry = 148                       # past the save map: no save bit (module/notes.c)
-quests = [651, 1077, 1078, 1079, 10680, 10681, 10682, 11152]
+quests = [651, 1077, 1078, 1079, 10680, 10681, 10682, 11152, 10572]
                                         # 4U caravan m00611 (6, HR, Volcanic Hollow) -> village 6 (HR; 4U Tigrex's
                                         # lowest HR caravan quest m00606 is caravan 6, GU's lowest HR village Tigrex
                                         # hunts q626 / q629 village 6); m00905 (9, G, Heaven's Mount), m01008 / m01026
@@ -2241,7 +2245,7 @@ name_entry = 282                        # appended to monsterName after Brute Ti
 ui_icon = 226                           # the next free cell after Brute Tigrex's 225
 icon_4u = 13                            # 4U cmn_micon index 13 (m01003 / m10714 / m11025 +0xE8 = 13, C)
 notes_entry = 149                       # past the save map: no save bit (module/notes.c)
-quests = [1080, 10683, 11153]           # 4U caravan m01003 (10, rank byte 2 = High, Tower Summit) -> village 10
+quests = [1080, 10683, 11153, 10579]    # 4U caravan m01003 (10, rank byte 2 = High, Tower Summit) -> village 10
                                         # High Rank; guild m10714 (HR 7) -> hub 7 (questData star 7 under a 106NN
                                         # ID: no 107NN ID free, as Pink Rathian's 10678); guild m11025 (G1) -> hub G1
                                         # (111NN). Left out: event m60130 (the user's decision 2026-12-14: no event
@@ -2250,7 +2254,7 @@ quests = [1080, 10683, 11153]           # 4U caravan m01003 (10, rank byte 2 = H
                                         # ../*/allocations.toml or package.toml, not a quest ID of the catalog 0x1595e98
                                         # (C, scratch molten/free.py): the next free IDs after Brute Tigrex's
 quest_append = true                     # new quest list entries after GU's (module/quest.c)
-quest_maps = [[1080, "tower_summit"], [10683, "tower_summit"], [11153, "tower_summit"]]
+quest_maps = [[1080, "tower_summit"], [10683, "tower_summit"], [11153, "tower_summit"], [10579, "tower_summit"]]
                                         # every 4U quest of his plays on 4U stage 7 (quest +0xC4 = 7, C): Tower Summit
                                         # (the Sanctuary 18 -> folder m34, as Pink Rathian's 10678)
 ai_stage_maps = ["tower_summit"]        # his 4U stage-7 case (GU's 17, g0 s22 of his cmdtbl) on the alias (module/

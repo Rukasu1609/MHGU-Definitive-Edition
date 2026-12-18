@@ -61,6 +61,8 @@ STEPS = [
     ('notes', "Hunter's Notes entry (PROVISIONAL 142)", lambda: [py(os.path.join(T, 'notes_em065_01.py'), flags=('-B',))]),
     ('quest', '1071 village 10 + 11143 / 11144 / 11145 hub G1 (4U m01020, m10804, m10817, m10832) + QGAT',
      lambda: [py(os.path.join(T, 'build_em065_01_quest.py'), flags=('-I', '-B'))]),
+    ('batch', '11167 11174 (4U m60238 m62202; the 4U quest batch, shared/4u/quests/quests.toml owner)',
+     lambda: [py('shared/4u/quests/tools/build_quests4u.py', '--package', 'ash_kecha_wacha')]),
     ('pack', 'gen/*.sec -> gen/ash_kecha_wacha.bin', lambda: [py('tools/portdata.py', 'pack', NAME)]),
 ]
 

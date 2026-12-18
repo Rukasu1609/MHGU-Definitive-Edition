@@ -28,6 +28,9 @@ package). Generated 2026-12-18 from the 4U quest files and GU's boards; numbers 
   ★5), m60229 (G3 -> G4); by the same rule m00820 (★7 -> ★9), m10831 (G1 -> G2), m10904 (G2 -> G3),
   m10918 (G3 -> G4). Rank gaps dropped: m00209 m00623 (no village Low Rank Seltas in GU), m01019 (Furious
   Rajang: GU's only village one is a ★10 class-5 quest). The maintainer, 2026-12-18.
+- The 22 with a ported monster (2026-12-18): built into their owner's package (quests.toml `owner`,
+  `build_quests4u.py --package`; m60011 by Dah'ren Mohran's own builder). m60228 (three Plum Daimyo Hermitaur, hunt
+  all) moved G1 -> G2: GU has no G1 hunt-all quest to build it on; G2's q11241 is on the Arena too (the maintainer).
 - m62212: 4U em 79 is White Fatalis (the maintainer, 2026-12-18; 4U names it Fatalis like em 77 / 78).
 - Dropped 2026-12-18: m01022 (village High Rank, Chaotic Gore Magala: 4U names em97 like Gore Magala, its quests
   break the right and left wingarm apart; GU has Chaotic Gore Magala in no village quest).
@@ -209,7 +212,7 @@ package). Generated 2026-12-18 from the 4U quest files and GU's boards; numbers 
 | m60201 | event | 8 | Hub G1 | 11136 | GU 13 P.Forest | quests | Seltas: [8, 9] -> GU [11, 12, 13, 14] | self |
 | m60221 | event | 8 | Hub G1 | 11157 | GU 11 Steppe | quests | Yian Kut-Ku: [8] -> GU [11, 12] | self |
 | m60226 | event | 8 | Hub G1 | 11160 | GU 9 Arena | quests | Velocidrome: [8] -> GU [11, 12]; Deviljho: [8, 10] -> GU [11, 12, 13, 14] | -, m62203 |
-| m60228 | event | 8 | Hub G1 | 11162 | GU 9 Arena | Plum Daimyo Hermitaur | Plum Daimyo Hermitaur: [8] -> GU [11] | m10820 |
+| m60228 | event | 8 | Hub G2 | 11162 (moved) | GU 9 Arena | Plum Daimyo Hermitaur | Plum Daimyo Hermitaur: [8] -> GU [11] | m10820 |
 | m60237 | event | 8 | Hub G1 | 11166 | GU 5 Dunes | quests | Cephadrome: [8, 9] -> GU [11, 12, 13] | m10802 |
 | m60238 | event | 8 | Hub G1 | 11167 | GU 9 Arena | Ash Kecha Wacha | Ash Kecha Wacha: [8] -> GU [11] | m10804 |
 | m60239 | event | 8 | Hub G1 | 11168 | GU 9 Arena | Berserk Tetsucabra | Tetsucabra: [8] -> GU [11, 12, 13]; Berserk Tetsucabra: [8, 9] -> GU [11, 12] | m10813, m10803 |

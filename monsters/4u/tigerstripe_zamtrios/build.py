@@ -37,6 +37,8 @@ STEPS = [
     ('gear', 'armor + weapon table records', lambda: [py(os.path.join(T, 'gear_em067_01.py'))]),
     ('armor', 'armor model arcs (Zamtrios Z 436 / 437)', lambda: armor(ROMFS, (436, 437))),
     ('weapons', 'weapon model arcs', lambda: [weapon(ROMFS, int(c), a, a[-3:]) for c, a in WEAPONS]),
+    ('batch', '11156 11171 (4U m60220 m60245; the 4U quest batch, shared/4u/quests/quests.toml owner)',
+     lambda: [py('shared/4u/quests/tools/build_quests4u.py', '--package', 'tigerstripe_zamtrios')]),
     ('pack', 'gen/*.sec -> gen/tigerstripe_zamtrios.bin', lambda: [py('tools/portdata.py', 'pack', 'tigerstripe_zamtrios')]),
 ]
 
