@@ -36,6 +36,33 @@ Instructions for AI coding assistants working in this repo (Claude Code, Codex, 
 - Releases are the maintainer's (`CONTRIBUTING.md`, Releases): one release on this repository (the installer and the
   mod's zip), left as a draft for the maintainer.
 
+## Code changes
+Code here is maintained by hand: every line you add is a line someone maintains.
+- Do what the issue asks and no more: no refactors, renames, reformatting, helpers or abstractions beyond it,
+  nothing designed for later. A pre-existing bug, duplication or slowdown you notice goes in the PR's AI notes
+  as a follow-up, not in the diff.
+- Reuse before writing: `tools/gulib/` (GU readers), `tools/steps.py` (build steps), `tools/paths.py`, the hooks
+  already in `module/`, and earlier ports' tools (`notes/porting-guide.md`). Search with `rg` first.
+- Validate at the boundaries (dumped files, `package.toml`, `allocations.toml`, command-line arguments, save
+  files) and fail with an error naming the file and what is wrong. No fallback or default that hides a missing or
+  wrong input, and no handling for cases that cannot happen.
+- Nothing half-finished ships: no stub, no TODO left in the code. Test-only behaviour goes behind an `#ifdef`
+  switch that is off by default.
+- Comments say why, with the evidence: the GU / 4U / 3U address, the source game's function, the measurement.
+- Mod code (`module/`): read `CONTRIBUTING.md`, MHGU Recomp limits (module size, interpreted functions, speed,
+  NEON) before adding a hook or growing the module.
+
+## Quality control
+- Build what you touched (the monster's `build.py` steps, `module/build.py`, `tools/ci_compile.py`) and run every
+  check `CONTRIBUTING.md` (Checks) lists for the files you changed.
+- A change to shipped output is compared against the last release; explain every difference. A refactor
+  leaves the output byte for byte the same.
+- Report what you ran and its result, with the full output when it fails; name what you did not run and why.
+  Say "untested in game" when that is the case.
+- Add a test only where the repo already keeps one for that area (`tools/test_*.py`, `installer/tests/`), about
+  one per stated behaviour. Scratch checks stay out of the repo.
+- Read your own diff before committing: no debug logging, no test switch on, no stray files.
+
 ## Commits
 - Subject: `<Monster or area>: <what changed>`, lowercase after the colon, no full stop, about 50 to 72 characters,
   saying what is different now, with the issue or PR as `(#N)` at its end. Details go in the body, not the subject.

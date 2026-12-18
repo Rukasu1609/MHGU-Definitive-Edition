@@ -260,6 +260,8 @@ The PR template has this list too:
   both, say which one you used.
 - [ ] MHGU Recomp's `log.txt` has no `[forge] [WARN]` line naming `subsdk1`. The Recomp logs each such bad access by
   the mod's code there, even though the mod is no Forge plugin; `python3 tools/logreport.py` lists them.
+- [ ] Mod code changed: the module still fits MHGU Recomp ([MHGU Recomp limits](#mhgu-recomp-limits)): `module/build.py`
+  passes, and `log.txt`'s count of functions run in the interpreter leaves room for cheats.
 - [ ] Notes and docs updated: `monsters/<game>/<name>/notes/`, `ARCHITECTURE.md`, `CONTRIBUTING.md` if the setup
   changed.
 
@@ -278,6 +280,34 @@ The PR template has this list too:
   listed as such.
 - Everything is **added** to GU: never replace a GU monster, quest or item.
 - Releases are matched sets: core and monster zips from different releases are never mixed.
+
+## Code changes
+
+Code here is maintained by hand: every line you add is a line someone maintains.
+
+- Do what the issue asks and no more: no refactors, renames, reformatting, helpers or abstractions beyond it, nothing
+  designed for later. A pre-existing bug, duplication or slowdown you notice goes in the PR as a follow-up, not in
+  the diff.
+- Reuse before writing: `tools/gulib/` (GU readers), `tools/steps.py` (build steps), `tools/paths.py`, the hooks
+  already in `module/`, and earlier ports' tools (`notes/porting-guide.md`). Search the repo first.
+- Validate at the boundaries (dumped files, `package.toml`, `allocations.toml`, command-line arguments, save files)
+  and fail with an error naming the file and what is wrong. No fallback or default that hides a missing or wrong
+  input, and no handling for cases that cannot happen.
+- Nothing half-finished ships: no stub, no TODO left in the code. Test-only behaviour goes behind an `#ifdef` switch
+  that is off by default ([Quick start](#quick-start)).
+- Comments say why, with the evidence: the GU / 4U / 3U address, the source game's function, the measurement.
+- Mod code (`module/`) has limits on MHGU Recomp that Ryujinx does not show ([MHGU Recomp limits](#mhgu-recomp-limits)).
+
+### Quality control
+
+- Build what you touched (the monster's `build.py` steps, `module/build.py`, `tools/ci_compile.py`) and run every
+  check [Checks](#checks) lists for the files you changed.
+- A change to shipped output is compared against the last release (`tools/release.py`); explain every difference.
+  A refactor leaves the output byte for byte the same.
+- Say what you ran and its result, and what you did not run and why; "untested in game" when that is the case.
+- Add a test only where the repo already keeps one for that area (`tools/test_*.py`, `installer/tests/`), about one
+  per stated behaviour. Scratch checks stay out of the repo.
+- Read your own diff before committing: no debug logging, no test switch on, no stray files.
 
 ## Checks
 
@@ -306,6 +336,29 @@ The PR template has this list too:
   there is none. Issues and PRs from before the check, the maintainer's own and those of the logins exempted in the
   workflow are left out.
   `python3 tools/human_note.py FILE` checks a description you saved.
+
+## MHGU Recomp limits
+
+MHGU Recomp runs GU recompiled, but the mod's own code and every GU function the mod patches run in its interpreter.
+That brings limits Ryujinx does not have; check them after a change to `module/`:
+
+- **Module size.** The module must end by guest 0x3000000, after the room Recomp keeps for GU's own subsdk0: its
+  image (data offset + data size + bss, page-rounded) stays at or below 0x2ab000 bytes, or Recomp exits with code 23
+  ("no room for exefs/subsdk1 ... in the code region"). `module/build.py` refuses a bigger module, and only warns
+  when built with switches (`GOG_DEFINES`), whose test builds may be Ryujinx only. A hook whose site + 8 has the same
+  remainder mod 0x40000 as another hook's needs a second 256 KiB entry window; move one of them by an instruction
+  (`flyin4u_plane` in `module/build.py`, `notes/equip-box.md`, Playtest).
+- **Interpreted functions.** Each GU function a hook sits in or an IPS word patches takes a slot in a table of 1024
+  (512 before Recomp 0.22.4), shared with the player's cheats. `log.txt` gives the mod's count ("[mods] ...: N
+  function(s) run in the interpreter now"); a cheat left without room logs "cannot take effect". A new hook in an
+  already-hooked function costs nothing.
+- **Speed.** The whole GU function around a hook runs interpreted, so a hook in a hot or long one (list loaders, box
+  methods, GUI fixups) slows the game on Recomp; that was the cause of every Recomp slowdown so far. Put the hook
+  in the caller, a vtable copy or a C replacement instead, and measure before and after with `MHGU_INTERP_STATS=1`
+  (add `MHGU_JIT=0` for the worst case).
+- **NEON.** The interpreter lacks NEON widening ops (`vaddw`, `vaddl`, `vmull`, ...), which clang's auto-vectorizer
+  emits by itself; Recomp stops with "unsupported neon 3diff". `module/build.py` refuses them and names the function:
+  put `#pragma clang loop vectorize(disable) interleave(disable)` on the loop.
 
 ## Releases (maintainer)
 

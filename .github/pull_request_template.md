@@ -25,4 +25,6 @@ in-game; for output changes, what differs from the last release and why), and wh
   crash an emulator
 - [ ] No `[forge] [WARN]` line naming `subsdk1` in MHGU Recomp's `log.txt` (the mod's bad memory accesses;
   `python3 tools/logreport.py` lists them)
+- [ ] Mod code changed: the module still fits MHGU Recomp (`module/build.py` passes; the interpreted-function count
+  in `log.txt` leaves room for cheats; CONTRIBUTING.md, MHGU Recomp limits)
 - [ ] Notes / docs updated (`monsters/<game>/<name>/notes/`, `ARCHITECTURE.md`, `CONTRIBUTING.md` if the setup changed)

@@ -1618,6 +1618,10 @@ def run(*a):
     return r.stdout
 
 
+# MHGU Recomp's loader puts subsdk1 after the room it keeps for GU's subsdk0 and needs it to end by guest 0x3000000:
+# 0x3000000 - 0x2d55000. Past it Recomp exits 23, "no room for exefs/subsdk1 ... in the code region" (2026-12-05)
+RECOMP_IMAGE_MAX = 0x2ab000
+
 # NEON "3 registers, different lengths" ops (widening / narrowing / long multiply): MHGU Recomp's interpreter stops
 # on them ("unsupported neon 3diff", frenzy Test 1, 2026-11-29), and clang's auto-vectorizer emits them by itself
 NEON_3DIFF = re.compile(r'\tv(?:r?addhn|r?subhn|add[lw]|sub[lw]|abal|abdl|mlal|mlsl|mull|qdml[as]l|qdmull)\.')
@@ -1836,6 +1840,12 @@ def main():
     syms = syms2
     neon_check(elf)
     data = nso.elf2nso(open(elf, 'rb').read())
+    image = (sum(struct.unpack_from('<3I', data, 0x34)) + 0xfff) & ~0xfff   # data segment's address + size + bss
+    if image > RECOMP_IMAGE_MAX:
+        msg = 'module image 0x%x B > 0x%x B: MHGU Recomp will not start it (CONTRIBUTING.md, MHGU Recomp limits)' % (
+            image, RECOMP_IMAGE_MAX)
+        if not EXTRA_DEFINES: sys.exit(msg)
+        print('warning: ' + msg + '; Ryujinx only')   # test switches (TEST_NEXT_ACTION) may grow it past Recomp's room
     open(os.path.join(OUT, 'subsdk1'), 'wb').write(data)
 
     # IPS32: offsets are NSO image offsets + 0x100 (header), as in Atmosphere/Ryujinx
