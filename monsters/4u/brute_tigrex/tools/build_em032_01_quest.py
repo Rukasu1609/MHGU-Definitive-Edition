@@ -38,9 +38,9 @@ no 107NN free); G2 -> the hub G4 board (questData star 14, GU's only G Tigrex hu
 Sources (C unless marked):
   Template     per quest (QUESTS tpl): a GU quest of the same board family, star and kind, not urgent, no Hyper
                record; re-staged where GU has none on the stage (tpl_stage):
-                 651    q624 (village 6 High Rank one-target hunt with intruder slots, board 5: GU's village 6 High Rank
-                        quests sit on boards 5..8, none on board 10 but three type-5 ones; fee 600, 4U 1300), re-staged
-                        2 -> 12
+                 651    q901 (village 9 High Rank one-target hunt without subquest, as 4U's (every village 9 one with
+                        intruder slots has one); the maintainer, 2026-12-18: village 6 reads as Low Rank, so 9; was
+                        q624 on village 6), re-staged 14 -> 12
                  1077   q1003 (village 10 High one-target hunt on stage 12, fee 900 = m00905's), re-staged 12 -> 24
                  1078   q1054 (village 10 High delivery quest, type 3, objective type 5 {item, n}; fee 600, 4U 800),
                         re-staged 22 -> 5
@@ -53,8 +53,8 @@ Sources (C unless marked):
   Money        the template's money words where its fee is not 4U's (fee_tpl: Stygian's rule)
   Boss records the role's record in a GU quest, GU Tigrex's size table / stamina bytes 9 / 10 (species_bytes) and 4U's
                size %:
-                 651    him q626 slot 0 (GU's village 6 High Rank Tigrex record, 20 / 53 / 31); Tetsucabra q624 slot 2
-                        (GU's village 6 High Rank intruder record, 20 / 46 / 51)
+                 651    him q914 slot 0 (GU's village 9 High Rank Tigrex record); Tetsucabra q914 slot 2 (its village
+                        9 High Rank intruder record)
                  1077   him q1003 slot 0 (37 / 66 / 19), Seregios q1033 slot 2 (29 / 66 / 19)
                  1078   Tigrex and him q1032's two (GU's village 10 High two-boss hunt, 27 / 67 / 19)
                  1079   both q1044's (GU's village 10 G two-boss hunt, 40 / 98 / 83)
@@ -155,8 +155,8 @@ SET_BASE = 10                       # 30 met the Black Diablos / other ports' De
 # in the 4U intruder list), objective 'slay' + obj_small (4U small em), obj_item (a delivery objective's 4U item),
 # obj_icon (the GU quest whose first board icon is the objective's), stats_4u (his record's rows = his 4U rows), set_vv
 QUESTS = [
-    dict(k=0, num=611, tpl=624, tpl_stage=2, board=5, star=6, tier=3, roles=[(626, 0, 0x20)],
-         intruders={21: (624, 2, 0xe)}, sub=None, fee_tpl=True, frenzy={12: 2, 21: 1}, gate=True),
+    dict(k=0, num=611, tpl=901, tpl_stage=14, board=10, star=9, tier=3, roles=[(914, 0, 0x20)],
+         intruders={21: (914, 2, 0x11)}, sub=None, fee_tpl=True, frenzy={12: 2, 21: 1}, gate=True),
     dict(k=1, num=905, tpl=1003, tpl_stage=12, star=10, tier=3, roles=[(1003, 0, 0x3f)],
          intruders={88: (1033, 2, 0x41)}, sub=('break', EM_4U, 3, 1), arc_only={0x4d}, gate=True),
     dict(k=2, num=1008, tpl=1054, tpl_stage=22, type=3, star=10, tier=3, roles=[(1032, 0, 0x1), (1032, 1, 0x2)],

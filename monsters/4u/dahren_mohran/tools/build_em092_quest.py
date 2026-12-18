@@ -11,8 +11,9 @@ GMDs (tools/quest4u.py assemble / write); and gen/QGAT-quest.sec (no gates).
 
 Quests (C, every 4U quest of quest00 / 01.arc that spawns em 46, 2026-12-10; all on 4U stage 6, 35 min, one em-46 spawn,
 4U board icon 47):
-  648    m00608 caravan 6 "Advanced: Shipping Out" (low, rank byte 1)        -> village 6
-  649    m02607 caravan 6 "Advanced: Fleet Action" (low)                       -> village 6
+  648    m00608 caravan 6 "Advanced: Shipping Out" (low, rank byte 1)        -> village 9 High Rank
+  649    m02607 caravan 6 "Advanced: Fleet Action" (low)                       -> village 9 High Rank
+         (the maintainer, 2026-12-18: village 6 reads as Low Rank; both were on village 6 class 3)
   1072   m01012 caravan 10 "Advanced: Moving Mountains" (G, rank byte 3)       -> village 10 (G class)
   10345  m10325 guild 3 "Advanced: Sand Sailor" (low)                          -> hub 3
   10676  m10707 guild 7 "Advanced: Fleet Action" (high, rank byte 2)           -> hub 7 (star byte 7; ID 106NN: no 107NN free)
@@ -29,7 +30,8 @@ Quests (C, every 4U quest of quest00 / 01.arc that spawns em 46, 2026-12-10; all
   to m00608, C), not a copy of m10707: other subquest, money and stats (study, allocations.toml).
 Sources:
   Template     GU Kushala Daora quests of the same board, star and kind (Kushala = GU's elder of the same rank band):
-               village 6 q633, village 10 q1009, hub 3 q10331, hub 7 q10756, hub G4 q11413: board, star / class bytes, flags, +0x1A,
+               village 9 q915 (Kirin: GU has no village 9 Kushala quest), village 10 q1009, hub 3 q10331,
+               hub 7 q10756, hub G4 q11413: board, star / class bytes, flags, +0x1A,
                GMD unk word, re-staged to 26. Its subquest cleared, 4U's set where 4U has one (below).
   Boss record  the stand-in Lao-Shan Lung (allocations.toml standin_id 0xc), swapped to 0x5c at spawn; its species bytes
                (restore +3, +7, size table +9, stamina +10) from GU's own Lao-Shan quest q11319 (1 / 0 / 0 / 3, C);
@@ -123,11 +125,12 @@ OTHER_4U_GU = {1643: 351}           # Strong Armor Sphere -> King Armor Sphere (
 # (module/em092_slots.c break_install: part 0 = the horn -> group 1, part 2 = the blowhole -> group 3; GU's 0x3a6f54
 # decodes the code as break group digits, Gogmazios' rule, confirmed in game there on its own records)
 SUB_CODE = {0: 1, 2: 3}
-SUB_MONEY_V6 = 620          # GU village 6 hunt with a type-8 subquest (1200 / 120 / 40): no village 6 class-3 quest has one
+SUB_MONEY_V9 = 905          # GU village 9 hunt with a type-8 subquest (2400 / 240 / 50, as every village 9 one): no
+                            # village 9 type-1 quest has one, so a type-0 hunt's (was 620 on village 6)
 # k = index in allocations.toml quests; num = 4U quest; tpl = GU template and its (type, board, star, class) bytes;
 # sub = 4U part of its 0x204 subquest (restored as GU type 8), 'delex' = 4U's "slay 5 Delex" (dropped), None = none
-QUESTS = [dict(k=0, num=608, tpl=633, bytes=(1, 7, 6, 3), sub=0, sub_money=SUB_MONEY_V6),
-          dict(k=1, num=2607, tpl=633, bytes=(1, 7, 6, 3), sub=2, sub_money=SUB_MONEY_V6),
+QUESTS = [dict(k=0, num=608, tpl=915, bytes=(1, 10, 9, 3), sub=0, sub_money=SUB_MONEY_V9),
+          dict(k=1, num=2607, tpl=915, bytes=(1, 10, 9, 3), sub=2, sub_money=SUB_MONEY_V9),
           dict(k=2, num=1012, tpl=1009, bytes=(1, 10, 10, 5), sub='delex'),
           dict(k=3, num=10325, tpl=10331, bytes=(1, 10, 3, 1), sub=0),
           dict(k=4, num=10707, tpl=10756, bytes=(1, 10, 7, 3), sub=0),
@@ -258,7 +261,8 @@ def build(R, gu_item, names, others, lao, out, spec, hp_table=None):
             sub_money = "the template's"
         else:
             mq = DS.quest_data(R, spec['sub_money'])
-            assert (mq[0x10], mq[0x12], mq[0x29]) == (qd[0x10], qd[0x12], 8) and spec['sub_money'] < 10000 and \
+            assert mq[0x10] in (0, qd[0x10]) and (mq[0x12], mq[0x29]) == (qd[0x12], 8) and \
+                spec['sub_money'] < 10000 and \
                 TPL < 10000, ('sub money quest of another type / star / kind', spec['sub_money'])
             assert not any(r[0] and r[2] for r in DS.boss_records(mq)), ('sub money of a Hyper quest', spec['sub_money'])
             for o in (0x3D, 0x49, 0x51): qd[o:o + 4] = mq[o:o + 4]
