@@ -9,8 +9,12 @@
  *
  * (1) Mesh groups (C, every 4U row of em080's emd, evaluator 0x948378): GU draws through parts states and slot 132
  *     applies none for variant 2 (C: e25530 only branches for variants 0 and 4), so every group with a 4U row is set
- *     here every frame in EN_GROUP_VIS (k_vis; groups without a row stay drawn as they start). The evaluator walks the
- *     group's rows: mode 0 = hidden while the condition holds, mode 1 = hidden while it does not, no row = drawn (C).
+ *     here every frame in EN_GROUP_VIS (k_vis; groups without a row stay drawn as they start). After slot 132 (its call
+ *     at ae860 in ae42c) GU's ae418 -> 0x6f5a4 applies the base parts state every frame for every variant (0x72d34 with
+ *     this+0xb614 = 2, set at spawn by e2373c 0x71454(this, 2, 4, 3); C); 0x72d34 writes only the groups the state
+ *     lists, so his arc's states must not list the glow groups (build_em032_02_arc.py; until 2026-12-18 they hid them
+ *     in every state, and no glow was ever drawn: the log word kept bits 16..27 clear). The evaluator walks the group's
+ *     rows: mode 0 = hidden while the condition holds, mode 1 = hidden while it does not, no row = drawn (C).
  *     Conditions: 0 W+0x7a1a (GU rec+0x5d02, S), 1 the part flags W+0x42c (rec+0x3b4, C), 6 part rank >= threshold
  *     (0x94741c = GU 0x9d428, C), 7 the look word W+0x7814 (rec+0x5cfc, which GU's e23764 still computes for variant
  *     2, C: e237b8 `cmp variant, #2`; no other GU reader but e3777c's bit 0, C). His 14 glow meshes: 4U 16..24 / 4 /
@@ -141,7 +145,7 @@ static void glow_vis(void *self)
     if (bits[0] != s_drawn && s_vn < 20) {
         s_drawn = bits[0];
         s_vn++;
-        logf("mtig: glow groups drawn %08x (16 %u, 17 %u, 20 %u, 25 %u, 27 %u)", s_drawn, s_drawn >> 16 & 1,
+        logf("mtig: glow groups drawn %x (16 %u, 17 %u, 20 %u, 25 %u, 27 %u)", s_drawn, s_drawn >> 16 & 1,
              s_drawn >> 17 & 1, s_drawn >> 20 & 1, s_drawn >> 25 & 1, s_drawn >> 27 & 1);
     }
     for (uint32_t i = 0; i < n;) {                  /* mode 0: hidden while the cond holds; 1: while it does not */
@@ -337,10 +341,10 @@ static float mt_sqrt(float x)
     return r;
 }
 
-/* GU's rock request as e2dc44 builds it (r3 0: joint 50; mode != 1: aimed in world space; C), kind MT_ROCK_KIND of
- * his family (shellswap): +4 [this+0xcac8], +8 kind, +0xc owner, +0x10 point, +0x1c 0, +0x20 pitch = rec+0x50 +
- * (aim - rec+0x50, 0x8001..0xdfff -> 0xe000), +0x24 rec+0x54, +0x28 0, +0x2c 0, +0x2e group */
-static void rock_post(void *self, const float *jp, uint32_t group)
+/* GU's rock request as e2dc44 builds it (r3 0 / 1: joint 50 / 40, here the caller's; mode != 1: aimed in world space;
+ * C), kind MT_ROCK_KIND of his family (shellswap): +4 [this+0xcac8], +8 kind, +0xc owner, +0x10 point, +0x1c 0, +0x20
+ * pitch = rec+0x50 + (aim - rec+0x50, 0x8001..0xdfff -> 0xe000), +0x24 rec+0x54, +0x28 0, +0x2c 0, +0x2e group */
+static void rock_post(void *self, const float *jp, uint32_t joint, uint32_t group)
 {
     uint8_t *rec = REC(self), *w = FIELD(uint8_t *, self, EN_WORK);
     void *mgr = MT_SHELL_MGR;
@@ -350,7 +354,7 @@ static void rock_post(void *self, const float *jp, uint32_t group)
     float dx = FIELD(float, rec, REC_TARGET) - jp[0], dz = FIELD(float, rec, REC_TARGET + 8) - jp[2];
     float aim = atan2f_gu(-(ty - jp[1]), mt_sqrt(dx * dx + dz * dz));
     float m[16];
-    mtJointMtx(self, MT_ROCK_JOINT, m);
+    mtJointMtx(self, joint, m);
     uint32_t x0 = FIELD(uint32_t, rec, REC_ANGLES);
     uint32_t d = (uint32_t)(int32_t)(aim * 10430.378f + 0.5f) - x0;
     if ((uint32_t)((d & 0xffff) - 0x8001u) < 0x5fffu) d = 0xe000;
@@ -371,7 +375,8 @@ static void rock_post(void *self, const float *jp, uint32_t group)
     mtShellRequest(mgr, p, 0, 0);
     static uint32_t s_n;
     if (++s_n <= 30)
-        logf("mtig: 7/58 frame 70: rock kind %u (4U uShell001 19) family %u from %d %d %d pitch %x group %x", MT_ROCK_KIND,
+        logf("mtig: 7/%u joint %u: rock kind %u (4U uShell001 19) family %u from %d %d %d pitch %x group %x",
+             FIELD(uint8_t, self, EN_ACT_NUM), joint, MT_ROCK_KIND,
              FIELD(uint32_t, self, EN_SHELL00), (int32_t)FIELD(float, p, 0x10), (int32_t)FIELD(float, p, 0x14),
              (int32_t)FIELD(float, p, 0x18), (x0 + d) & 0xffff, group);
 }
@@ -395,8 +400,39 @@ int em032_02_rock_c(uint32_t *regs)
     static uint32_t s_n;
     if (++s_n <= 30) logf("mtig: 7/58 frame 70: burst (uShell003 137) at %d %d %d group %x -> %x", (int32_t)jp[0],
                           (int32_t)jp[1], (int32_t)jp[2], group, (uint32_t)b);
-    rock_post(self, jp, group);                                         /* 0x7137c4(this, 50, group) */
+    rock_post(self, jp, MT_ROCK_JOINT, group);                          /* 0x7137c4(this, 50, group) */
     return 0;
+}
+
+/* ---- his 7/59 rock (2026-12-18, the maintainer: "the attack he did just before closing had no rock"; C unless
+ * marked): 4U 7/36, 37, 59 = 0x70d944 r1 0 / 1 / 2; at step 0 it makes the action's group into the holder's +0x2c
+ * (0x70da58, GU twin e3196c keeps it: e31a50..e31a5c). In step 1, r1 2 only (0x70dbf4..0x70dcac): motion 0x21a ->
+ * frame 70, joint 50, else frame 68, joint 40 (0x70d9cc / 0x70da8c); at that frame the burst (0x663c58 137 at the
+ * joint, area W+0x14c, that group), 4 frames later 0x7137c4(this, joint, group): the 7/58 rock (kind 19 for 7/58 and
+ * 7/59 alike: 0x7152ec table, 0x715508). GU's twin keeps both frame tests and the aim (e31b2c..e31bd8) but posts
+ * nothing. Posted from slot 132 as the blasts (okAtFrame reads the motion, not the caller: S). */
+#define W_GROUP 0x2c                               /* u16 holder: the action's group */
+#define MT_MOT_59A 0x21a                           /* the motion that throws from joint 50 (4U 0x70d9cc, GU e319fc) */
+
+static void rock59(void *self)
+{
+    uint8_t *w = FIELD(uint8_t *, self, EN_WORK);
+    if (FIELD(uint8_t, self, EN_ACT_CAT) != 7 || FIELD(uint8_t, self, EN_ACT_NUM) != 59 || !w) return;
+    if (FIELD(uint8_t, REC(self), REC_STEP0) != 1) return;
+    int a = curMotion(self) == MT_MOT_59A;
+    uint32_t joint = a ? 50 : 40, group = FIELD(uint16_t, w, W_GROUP);
+    float f = a ? 70.0f : 68.0f, jp[4];
+    if (mtAtFrame(self, f)) {
+        jointPos(self, joint, jp);
+        void *b = mt_burst_post(self, jp, FIELD(uint8_t, self, MT_EN_AREA), group);
+        static uint32_t s_n;
+        if (++s_n <= 30) logf("mtig: 7/59 frame %u: burst (uShell003 137) at joint %u %d %d %d group %x -> %x",
+                              (uint32_t)f, joint, (int32_t)jp[0], (int32_t)jp[1], (int32_t)jp[2], group, (uint32_t)b);
+    }
+    if (mtAtFrame(self, f + 4.0f)) {
+        jointPos(self, joint, jp);
+        rock_post(self, jp, joint, group);
+    }
 }
 
 /* ---- (7) rage diagnostics (0.1.7, issue #93): a reporter says 4U's second enrage (Gekkou) opens with the charged
@@ -478,6 +514,7 @@ int em032_02_frame_c(uint32_t *regs)
     glow_vis(self);
     glow_mat(self, st);
     blasts(self);
+    rock59(self);
     return 0;
 }
 

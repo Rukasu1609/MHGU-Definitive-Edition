@@ -21,9 +21,10 @@ still computes his 4U look bits for variant 2). His own files:
   mod\\em032_02_BM                         his 4U colours on GU em032_00's albedo detail (recolour_em032_02.py)
   mod\\em032_02_02_BM                      4U em080_02_BM (his glow texture, 256 x 256, converted)
   mod\\em032_02_BM+A, _NM_MIRROR, _blood_BM  GU em032_00's under his paths
-  mod\\em032_02 XFS                        GU em032_00's parts states, the glow groups hidden in every state (GU runs
-                                           no parts state for variant 2: module/em032_02.c sets every group from his
-                                           4U visibility rows, C per row there)
+  mod\\em032_02 XFS                        GU em032_00's parts states unchanged: none lists his glow groups, since
+                                           GU applies the base state (2) every frame after slot 132 for every variant
+                                           (0x6f5a4, C) and module/em032_02.c sets every group from his 4U visibility
+                                           rows there (C per row); a state listing them would hide them again
   cmd_tbl\\em032_02_cmdtbl                 his own AI table (tools/ai_em032_02.py)
   dt_tune / dt_base (em032_02)            GU em032_00's with 4U em080's values where 4U em011 and em080 differ (Brute's
                                            dt_merge, Tigerstripe's rule); dt_tune + his 4U Gekkou block (gekkou_block)
@@ -163,7 +164,7 @@ def glow_model(rom, G, notes):
                  'material %d %s on \'%s\' (4U states %s; strip x mask), texture em032_02_02_BM (4U em080_02_BM) on '
                  'tAlbedoMap + tAlbedoBlendMap, animations Normal (autoplay) / Gekkou / Angry, %d 4U tracks '
                  'without a GU equivalent dropped' % (nv, sorted(groups), gi, GLOW, GLOW_TEMPLATE, states, dropped))
-    return mod_out, mrl_out, [(tpath, tdata)], sorted(groups)
+    return mod_out, mrl_out, [(tpath, tdata)]
 
 
 def gu_model(G, rom, notes, mod_out, mrl_out, tex4):
@@ -201,18 +202,6 @@ def gu_model(G, rom, notes, mod_out, mrl_out, tex4):
     notes.append('model: GU em032_00 MOD / MRL / textures (and its tail model) under em032_02 paths, albedo maps %s '
                  'in his 4U colours' % sorted(recoloured))
     return out
-
-
-def parts_xfs(gu_xfs, glow, notes):
-    """GU em032_00's parts states with his glow groups hidden in every state (module/em032_02.c sets them)"""
-    r, states = emdata4u.parse_xfs_states(gu_xfs)
-    data, nobj = emdata4u.xfs_states(states)
-    assert data == gu_xfs[r:], 'XFS round trip differs: emdata4u.xfs_states no longer matches GU files'
-    data, nobj = emdata4u.xfs_states([st + [(g, 0) for g in glow] for st in states])
-    head = bytearray(gu_xfs[:r])
-    struct.pack_into('<I', head, 8, nobj)
-    notes.append('parts states: GU em032_00\'s %d, glow groups %s hidden in all' % (len(states), glow))
-    return bytes(head) + data
 
 
 def gekkou_block(data, notes):
@@ -326,12 +315,12 @@ def main():
     own, ents = {}, []
     for k, stem in MODEL_FIELDS.items():
         assert gpath(k) == (P0 + 'mod' + BS + stem, T['MOD']), ('field %d is not GU\'s %s' % (k, stem))
-    mod_out, mrl_out, tex4, glow = glow_model(rom, G, notes)
+    mod_out, mrl_out, tex4 = glow_model(rom, G, notes)
     ents += gu_model(G, rom, notes, mod_out, mrl_out, tex4)
     for k, stem in MODEL_FIELDS.items():
         own[k] = (P + 'mod' + BS + stem.replace('em032_00', 'em032_02'), T['MOD'])
     assert gpath(3) == (P0 + 'mod' + BS + 'em032_00', T['XFS'])
-    ents.append((P + 'mod' + BS + 'em032_02', T['XFS'], parts_xfs(gfile(3), glow, notes)))
+    ents.append((P + 'mod' + BS + 'em032_02', T['XFS'], gfile(3)))
     own[3] = (P + 'mod' + BS + 'em032_02', T['XFS'])
     # his AI table
     import ai_em032_02

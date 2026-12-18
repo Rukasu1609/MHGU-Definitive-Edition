@@ -454,7 +454,6 @@
   "recolour: 4980 GU triangles matched to their 4U twin (corners within 2e-04), 55 to the nearest whole 4U triangle; 64 with twins on different UV places",
   "recolour: em032_00_BM (1024, 1024), 78.7 % of the texels inside a triangle, detail scale 4.0",
   "model: GU em032_00 MOD / MRL / textures (and its tail model) under em032_02 paths, albedo maps ['em032_00_BM'] in his 4U colours",
-  "parts states: GU em032_00's 13, glow groups [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] hidden in all",
   "g8 s0: 4U's `0a CASE 0 -> 1/0` around GU's body (GU cut it)",
   "AI table: GU-only scripts beyond 4U's counts emptied (unreachable without GU's hyper state or Grimclaw's variant case: g0 s50..s52, g1 s88..s169 except the area kinds [150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164]); hyper blocks [(0, 6), (1, 19), (1, 20)] -> their else bodies",
   "AI table: GU em032_00_cmdtbl reduced to variant 2 (GU's language for 4U's scripts) with 4U em080's root arms g0 s0 -> g0 s22 back, groups 10 / 18 emptied (4U: none), 4U's g17 s0 (Apex block -> else); 137 actions; GU-only actions left: [(0, 255), (3, 33)] (in GU's area kind scripts g1 s150..s164: [(0, 255), (3, 33)]; elsewhere: []); 4U actions GU's variant-2 table never starts and this one does: [(1, 0)]",

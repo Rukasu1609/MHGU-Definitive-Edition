@@ -60,8 +60,12 @@ tools/ai_em032_02.py: g8 s0 = 4U's (`0a CASE 0 -> 1/0` while no hunter is notice
   everywhere, grey RGB; 4U 5 mips, ours 9: only the far ones differ). So the brightness is 4U's formula; why it looks
   darker than in 4U is not found (G: GU's brighter lit body under an additive layer). Next: a 4U footage check.
 - GU's own rage-vein layer (group 4) is always hidden for him: em080 has no such material (C).
-- GU runs no parts states for variant 2 (C): module/em032_02.c applies all 4U em080 visibility rows every frame
-  (breaks, tail, look bits; conditions read in 4U 0x948378, C, cond 0 mapping S).
+- GU's slot 132 runs no parts states for variant 2 (C): module/em032_02.c applies all 4U em080 visibility rows every
+  frame (breaks, tail, look bits; conditions read in 4U 0x948378, C, cond 0 mapping S).
+- 2026-12-18 (no glow ever seen, calm or rage): after slot 132 GU applies the base parts state every frame for every
+  variant (ae418 -> 0x6f5a4 -> 0x72d34 with this+0xb614 = 2, set at spawn by e2373c; C), and his XFS listed the glow
+  groups hidden in every state, so they were cleared before every draw (log: bits 16..27 always 0). The XFS is now
+  GU em032_00's unchanged (no state lists 16..27); 0x72d34 writes only the groups a state lists (C).
 - DEVIATION (G, look point): his fine relief (normal / specular) is GU Tigrex's.
 
 ## 4. Attacks, shells, effects, sounds
@@ -73,6 +77,11 @@ tools/ai_em032_02.py: g8 s0 = 4U's (`0a CASE 0 -> 1/0` while no hunter is notice
   (Capcom's port of 4U kind 3) with 4U record 70's hit, ef slots em080_002 / 004 / 003 (mask 1), GU kind 1's sound
   rows on his own PTS em032_02u. The flight is GU's kind-1 class (S); which ef slot is wall / ground is S. Posts go
   through GU's shell request like GU Tigrex's own rock (online sync as GU's).
+- 2026-12-18: his 7/59 rock (the maintainer saw an attack without its rock): 4U 7/59 = 0x70d944 r1 2 (C) posts the
+  same burst + kind-19 rock as 7/58 (frame 70 from joint 50 in motion 0x21a, else frame 68 from joint 40; the rock 4
+  frames after the burst; group = holder +0x2c, made at the action start). GU's twin e3196c keeps the frames and the
+  aim and posts nothing; module/em032_02.c rock59 posts both from slot 132 (S: as the blasts). 7/36 / 37 (r1 0 / 1)
+  take the other branch (three 0x712e1c calls, GU's three e2dc44 posts; not touched).
 - uShell041 (his blast shot): class and all 18 post sites ported (module/em032_02_shell.c, C per site); its family
   is a copy of GU em032_00_shell01 with 4U's hit record (tools/shells_em032_02.py).
 - 4U 7/86, 7/87, 7/88 are Apex Tigrex's (C): 4U starts them only inside op 0x91 (Apex) blocks, which never run
