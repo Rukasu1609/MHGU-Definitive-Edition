@@ -28,6 +28,24 @@ body:
       options: [Ryujinx, Yuzu / Eden, Switch (Atmosphère), MHGU PC Recomp, Other emulator / platform]
     validations:
       required: true
+  - type: checkboxes
+    id: recomp
+    attributes:
+      label: MHGU PC Recomp
+      description: Only if you play on MHGU PC Recomp. Do both before reporting, then answer the next question.
+      options:
+        - label: I updated the Recomp to the latest version, and it is v0.22.4 or later
+        - label: I cleared the Recomp's cache/ folder and relaunched the game
+  - type: dropdown
+    id: recomp_result
+    attributes:
+      label: After both of the above
+      options:
+        - I don't use the MHGU PC Recomp, this doesn't apply to me
+        - Both done, the issue still happens
+        - Both done, the issue is gone
+    validations:
+      required: true
   - type: dropdown
     id: mode
     attributes:

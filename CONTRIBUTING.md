@@ -25,7 +25,8 @@ On GitHub or in #bug-reports on the [Discord server](https://discord.gg/9J4H4x8F
 
 1. Say which release you run and how you installed it: with the installer (it shows the release at the top, e.g.
    2.0.0) or by hand (`core-x.y.z` and every zip, all from the same release). Then on which emulator or console, and
-   solo or online.
+   solo or online. On MHGU PC Recomp, first update it to the latest version (v0.22.4 or later), clear its `cache/`
+   folder and relaunch the game, and say whether the issue is still there.
 2. Give the steps: quest, monster, what you did, and what happened versus what you expected (4U behaviour if you
    know it).
 3. Attach the **log** of the session. In Ryujinx: File > Open Logs Folder, then the newest file. A screenshot or
