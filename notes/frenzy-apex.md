@@ -754,6 +754,13 @@ Scan of all 620 4U quests (500 ROM, 120 DLC; table in dump/frenzy_quests.csv, gi
   Zamtrios GU has in High Rank only (the rule above had checked the Tetsucabra alone). Village ★6 High Rank and hub
   ★6, GU's first boards with Zamtrios in a multi quest; rewards GU's High Rank rows of both species
   (build_frenzy_quest.py QUESTS rem_from / rem_sub).
+- Placement v2 (the maintainer, 2026-12-18, after a community report; the 4U quest batch's rule,
+  shared/4u/quests/notes/placement.md): 4U's star number kept where GU has the map, every boss and a record of one at
+  that star, else the nearest star where it has. GU opens the Ancestral Steppe, Volcanic Hollow, Primal Forest and
+  Frozen Seaway in High Rank only, so their Low Rank quests go to High Rank with GU's High Rank rewards (rem_from /
+  rem_sub, as 615; a one-boss quest both rows of its GU quest): 431 village 4 -> 8, 642 / 644 village 6 -> 9, 643
+  -> 10, 647 -> 8, 10342 hub 3 -> 6. Also moved: 525 village 5 -> 6, 1063 village 10 -> 9, 10235 hub 6 -> 5, 10793
+  hub 7 -> 6, 11315 G3 -> G2 (GU has Nerscylla from G2).
 - Intruder-only frenzy: restored only in the shipped port quests (10805, 10821, 10822, 10902, 10923, 10930); no quest
   added for an intruder alone.
 - 2628 (Caravaneer's finale: Furious Rajang + frenzied Zinogre + Shagaru Magala): a hard HR multi-boss quest. 62201
@@ -767,10 +774,10 @@ Scan of all 620 4U quests (500 ROM, 120 DLC; table in dump/frenzy_quests.csv, gi
   for their GU-native bosses on m30 (in the frenzy arc). Subquest 0x2004 (610, 909, 60244) = topple while mounted = GU
   type 9.
 - Sunken Hollow (frenzy / apex packages, although maps/4u/sunken_hollow/notes/sunken-hollow.md lists them among its
-  future quests; not verified in game): 525 = 4U m00609 (village 5 Low Rank, Gendrome 1 + Khezu 2, hunt all, wound
-  Gendrome's head; rows 21/25/4 (4U 1.73 / 1.26 over m00408 on q522's) and 19/24/4 (Khezu: 4U ratio to the Gendrome,
-  no GU village 5 record)), 11315 = 4U m10837 (G3, Nerscylla 1 + Tetsucabra 1, wound Tetsucabra's back = 3; rows
-  61/94/86 and 58/97/86 on q11348's multi rows), both frenzy package with map = "sunken_hollow" (the package requires
+  future quests; not verified in game): 525 = 4U m00609 (village 6 Low Rank, Gendrome 1 + Khezu 2, hunt all, wound
+  Gendrome's head; rows 32/29/5 (4U 1.73 / 1.26 over m00408 on q604's) and 29/28/5 (Khezu: 4U ratio to the Gendrome,
+  no GU village 6 record)), 11315 = 4U m10837 (G2, Nerscylla 1 + Tetsucabra 1, wound Tetsucabra's back = 3; rows
+  70/86/85 and 56/88/85 on q11209's / q11235's), both frenzy package with map = "sunken_hollow" (the package requires
   it; module/port.c port_tour_present keeps them off without the map); 11394 = 4U m11018 (apex package, G4, Apex Tigrex
   9, wound head; 89/111/87, 4U 1.09 / 1.44 over m60229 on q11405), apex_tigrex's, its map from allocations.toml
   quest_maps (module/port.c port_quest_stage; monsters/4u/apex/notes/plan.md). No intruders in the three. Routes: every

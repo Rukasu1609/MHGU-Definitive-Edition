@@ -10,14 +10,16 @@ build_seltas_quest.py), with the intruders of tools/tour4u.py. Every boss is a G
 state (4U spawn byte +0xF) has no field in GU's boss record: module/frenzy.c s_quests holds it (the rows this tool
 prints, `frenzy row`). Marks: C = read in data / code, S = strong, G = guess.
 
-Placement (the maintainer's rule, notes/frenzy-apex.md "Frenzy quests"; research table dump/frenzy_quests.csv): each 4U
-quest at the level of its species' plain 4U quests among GU's quests of that species; Low / High Rank stay Low / High,
-G stays G. 4U's caravan quests (numbers below 10000) go to GU's village as single-player quests (the ports' rule,
+Placement (the maintainer's rule, notes/frenzy-apex.md "Frenzy quests"; placement v2 since 2026-12-18, the 4U quest
+batch's: shared/4u/quests/notes/placement.md): 4U's star number kept where GU has the map, every boss and a record of
+one at that star, else the nearest star where it has; Low / High Rank stay Low / High but on a map GU opens in High Rank
+only, G stays G. 4U's caravan quests (numbers below 10000) go to GU's village as single-player quests (the ports' rule,
 allocations.toml pools.quests; the maintainer, 2026-11-29), placed among GU's VILLAGE quests of the species; its guild
 quests to the hub. GU's loader filter 0x3b8090 passes loose village questData at ★1..10 (C, notes/porting-guide.md).
-Village ★6 holds rank classes 0 (Low, 601..621) and 3 (High, 622..641), ★10 classes 3 and 5 (G): a village quest names
-its class (QUESTS rank), and every search on the village (template, base, intruder rows, supply box, sub money) keeps to it (GU.rank).
-  star      the GU board (questData +0x12, from the template); the CSV's placement except where marked in QUESTS.
+Village ★6 holds rank classes 0 (Low, 601..621) and 3 (High, 622..641), ★10 classes 3 and 5: a village quest names its
+class (QUESTS rank), and every search on the village (template, base, intruder rows, supply box, sub money) keeps to it
+(GU.rank).
+  star      the GU board (questData +0x12, from the template): placement v2 (above); the CSV's before 2026-12-18.
   tpl       GU template: its stars, rank class, money, flags, start area, questPlus and board (an explicit one, or
             pick_template: a regular quest of that board (village: that rank class, one on every village board
             +0x11 = 10 first) of that star with that objective type, on the quest's stage first, then the lowest ID;
@@ -68,8 +70,9 @@ Rewards: 4U's rows A / B (and the subquest row when it differs from A) through q
   (a 4U item GU lacks is left out, its chance to the row's most likely item); slots 3 / 4 the template's. No 4U quest
   reward row holds a frenzy crystal (C). rem_from (QUESTS, boss index: GU quest), for a 4U Low Rank quest moved to
   High Rank, whose 4U rows hold Low Rank materials: rows A / B = the row A of that boss's GU quest (GU's one High Rank
-  row per species), as GU's two-boss quests (10704: A the first boss's, B the second's); slots 3 / 4 none, as GU's
-  quests of those rows (710 / 804); rem_sub (GU quest): its subquest row (the maintainer, 2026-12-04).
+  row per species), as GU's two-boss quests (10704: A the first boss's, B the second's), and a one-boss quest that
+  GU quest's rows A and B, as GU's own (914); slots 3 / 4 none, as GU's quests of those rows (710 / 804); rem_sub (GU
+  quest): its subquest row (the maintainer, 2026-12-04).
 Supply box: the template's when it is on the quest's stage, else a GU quest's of that board, star (village: rank class)
   and stage (+0x58 delivery groups with it), else the template's (logged). Village boxes come from village quests: 0
   (Sanctuary) or 1 Map at the start, the hub's 4 (asserted; porting guide).
@@ -223,16 +226,18 @@ PART_CODE = {
 # quests only: the rank class, questData +0x13), rows per boss in spawn order (intruders take base_record): {index:
 # ('ref', 4U quest) | ('partner', index) | ('as', index) | ('rows', hp, atk) | ('none',)}. Notes after each line: the re-checked placement.
 QUESTS = {
-    513: dict(star=4, rank=0, rows={0: ('ref', 10217), 1: ('ref', 10217)}),
-    # GU's village Khezu hunts: ★3 single (323), ★4 two Khezu (423): multi vs multi, its rows for both (4U 0.66 / 0.75
-    # of m10217, floored). Not the CSV's ★5: its q507 is a type-4 quest (Khezu not a target, no regular record at ★5)
-    517: dict(star=6, rank=0, rows={0: ('ref', 518)}),
-    # 517 / 603 / 606 / 620 / 622: GU's village ★6 Low Rank (class 0) records of the species (605 / 610 / 607 / 603)
-    603: dict(star=6, rank=0, rows={0: ('ref', 2602)}),
-    606: dict(star=6, rank=0, rows={0: ('ref', 10318), 1: ('ref', 10318)}, rows_from={0: 607, 1: 607}),
-    # no GU village Low Rank multi Tigrex (★6 single 605 only): multi vs multi, GU's ★6 two-boss rows (607 Rathian +
-    # Rathalos, 11/19/5, as 611) for both, Tigrex's own record bytes (605); 4U 0.95 / 0.91 of m10318 (4U's only plain
-    # Low Rank two-boss Tigrex quest, Tigrex + Zinogre), floored
+    513: dict(star=8, rank=3, rows={0: ('ref', 10217), 1: ('ref', 10217)}, rem_from={0: 805, 1: 805}, rem_sub=805),
+    # the Frozen Seaway, which GU opens in village High Rank only (its first village quest there is ★8 class 3, C):
+    # village High Rank ★8 (placement v2, the maintainer, 2026-12-18; ★4 Low Rank before), GU's ★8 Khezu record
+    # (805 / 831), 4U 0.66 / 0.75 of m10217; rewards and subquest row GU's High Rank Khezu (805), as 615
+    517: dict(star=9, rank=3, rows={0: ('ref', 518)}, rem_from={0: 914}, rem_sub=914),
+    # 517 / 603 / 606 / 616 (placement v2, the maintainer, 2026-12-18; village ★6 Low Rank before): Ancestral Steppe,
+    # Volcanic Hollow and Primal Forest open in village High Rank only (C), so village High Rank at the star nearest
+    # 4U's where GU has a record of the species: Tigrex ★9 (914 / 929 / 932; none at ★7 / ★8), Brachydios ★10 (1003;
+    # none at ★8 / ★9), Iodrome ★8 (840). Rewards and subquest row: GU's village High Rank quests of the species, as 615
+    603: dict(star=10, rank=3, rows={0: ('ref', 2602)}, rem_from={0: 1003}, rem_sub=1003),
+    606: dict(star=9, rank=3, rows={0: ('ref', 10318), 1: ('ref', 10318)}, rem_from={0: 914, 1: 914}, rem_sub=914),
+    # 4U 0.95 / 0.91 of m10318 (4U's only plain Low Rank two-boss Tigrex quest, Tigrex + Zinogre), floored
     615: dict(star=8, rank=3, rows={0: ('partner', 1), 1: ('none',)}, rem_from={0: 710, 1: 804},
                 rem_sub=10704),
     # Zamtrios has no GU Low Rank quest (GU brings him in High Rank only; 4U 514 is left out for it), so this 4U Low
@@ -240,18 +245,20 @@ QUESTS = {
     # village ★6 board reads as Low Rank to players, community report; ★6 class 3 before): his rows GU's record there
     # (base_record: 804 / 831), the Tetsucabra by 4U's ratio to him here; rewards GU's High Rank rows of both (710 /
     # 804's A), the delivery subquest GU's plain High Rank subquest row (rem_220070: 10635 / 10636 / 10704)
-    616: dict(star=6, rank=0, rows={0: ('ref', 502), 1: ('none',)}),
-    # Iodrome: GU's village ★6 multi record (616, two Iodrome + Najarala); Gore Magala (no frenzy, 4U list 1 = second
-    # round): GU's ★6 Gore (602) as is. Not the CSV's ★5: its q519 is a type-4 quest (no regular record of either at ★5)
+    616: dict(star=8, rank=3, rows={0: ('ref', 502), 1: ('partner', 0)}, rem_from={0: 941, 1: 916}, rem_sub=941),
+    # Iodrome: GU's village ★8 record (840); Gore Magala (no frenzy, 4U list 1 = second round) has no village ★8 High
+    # Rank record: rows by 4U's ratio to the Iodrome here (the partner rule), record bytes of his nearest.
+    # Rewards: GU's village High Rank quests led by each (941 Iodrome, 916 Gore Magala, both ★9)
     620: dict(star=6, rank=0, rows={0: ('ref', 511)}, rows_from={0: 605}),
     # one Rathalos (the Rathian is an intruder): single vs single (4U m00511, single). GU's only ★6 village LR Rathalos
     # is the two-boss 607 (11/19/5): GU's ★6 single rows instead, Tigrex's (605, 17/18/5, as every ★6 LR single), the
     # Rathalos's own record bytes (607)
     622: dict(star=6, rank=0, rows={0: ('ref', 624)}),
+    # 620 / 622: GU's village ★6 Low Rank (class 0) records of the species (607 / 603)
     908: dict(star=10, rank=3, rows={0: ('ref', 10605)}),
     # 908 / 909 / 910 / 2628: GU's village ★10 High Rank (class 3; ★10 also holds class 5 = G) records
     909: dict(star=10, rank=3, rows={0: ('ref', 10702)}),
-    910: dict(star=10, rank=3, rows={0: ('ref', 10724), 1: ('partner', 0), 2: ('partner', 1)}),
+    910: dict(star=9, rank=3, rows={0: ('ref', 10724), 1: ('partner', 0), 2: ('partner', 1)}),
     # Rathalos: GU's village ★10 HR multi record (1032); no village HR Seltas Queen at ★10 (★9 only): her rows by 4U's
     # ratio to the Rathalos here (1.0), her record bytes from her ★9 quest
     2628: dict(star=10, rank=3, tpl=1046, rows={0: ('as', 2), 1: ('as', 2), 2: ('none',)}),
@@ -259,15 +266,17 @@ QUESTS = {
     # its LR HP rows are not used, as on the hub): all three on GU's top village ★10 HR main-boss rows, Shagaru's (1004,
     # 37 / 66 / 19, as GU's ★10 HR Rajang 1006). Furious Rajang has no village HR record, Zinogre only a hunt-all one
     # (1049, 24). Template: GU's village ★10 HR hunt-all 1046 (type 5, lowest ID; none on the Sanctuary)
-    10319: dict(star=6, rows={0: ('partner', 1), 1: ('none',)}, rem_from={0: 10420, 1: 10514},
+    10319: dict(star=5, rows={0: ('partner', 1), 1: ('none',)}, rem_from={0: 10420, 1: 10514},
                   rem_sub=804),
     # as 615: GU's first hub High Rank board with Zamtrios in a multi quest, ★6 (10635; ★5 has him single only), his
     # rows GU's multi record there, the Tetsucabra's by 4U's ratio to him, floored at GU's own ★6 multi (10636);
     # rewards GU's High Rank rows of both (10420 / 10514's A), the wound-Zamtrios subquest GU's Zamtrios subquest row
     # (804's rem_220172; 10514's subquest is another species')
-    10322: dict(star=3, rows={0: ('ref', 10308)}),
+    10322: dict(star=6, rows={0: ('ref', 10308)}, rem_from={0: 10602}, rem_sub=10602),
+    # the Frozen Seaway opens in hub High Rank only (C): hub ★6, the nearest High Rank star to 4U's ★3 with a GU Tigrex
+    # record (10602; none at ★4 / ★5; placement v2, 2026-12-18, ★3 before); rewards GU's High Rank Tigrex (10602)
     10323: dict(star=3, rows={0: ('ref', 10310)}),
-    10522: dict(star=7, rows={0: ('ref', 10531)}),
+    10522: dict(star=6, rows={0: ('ref', 10531)}),
     10528: dict(star=6, rows={0: ('ref', 10520)}),
     10529: dict(star=6, rows={0: ('ref', 824)}),
     # base: GU's ★6 single Rathalos (10603 / 10620, 40 / 53 / 56), not the CSV's intruder record of 10601 (31)
@@ -287,18 +296,17 @@ QUESTS = {
     62201: dict(star=12, rows={0: ('ref', 10819)}),
     62203: dict(star=14, rows={0: ('ref', 60226)}),
     # Sunken Hollow (map sunken_hollow, 2026-11-29: once PR #60 brought the map)
-    609: dict(star=5, rank=0, rows={0: ('ref', 408), 1: ('partner', 0)}),
+    609: dict(star=6, rank=0, rows={0: ('ref', 408), 1: ('partner', 0)}),
     # Gendrome (frenzy 1) then Khezu (frenzy 2, 4U list 1 = second round), hunt all. 4U's caravan 6-star finale of both
     # species, above all their plain 4U Low Rank quests (513, two frenzied Khezu at 4U 5 stars, is GU's village 4):
     # GU's top village Low Rank multi records are Gendrome 5 (522, 11 / 14 / 4) and Khezu 4 (423), and 5 is GU's top
     # village Low Rank star with Khezu at all (q507, a type-4 quest: no regular record): village 5, multi vs multi.
     # Gendrome by 4U's ratio over m00408 (4U's caravan Congalala + Gendrome, multi); Khezu has no GU record at village 5:
     # his rows by 4U's ratio to the Gendrome here (the partner rule), record bytes of his nearest (423)
-    10837: dict(star=13, rows={0: ('ref', 60219), 1: ('ref', 10813)}, rows_from={0: 11348, 1: 11348}),
-    # Nerscylla + Tetsucabra (frenzy 1 both), both targets. GU has Nerscylla in G2..G4 and Tetsucabra in G1..G3, its
-    # only G multi record of either is Nerscylla's G3 11348 (58 / 94 / 86, the Primal Forest): G3 (the CSV's), multi
-    # vs multi, 11348's rows for both (Tetsucabra has only intruder records at G3: his record bytes from them); 4U
-    # ratios over m60219 / m10813 (the CSV's plain G references), floored
+    10837: dict(star=12, rows={0: ('ref', 60219), 1: ('ref', 10813)}),
+    # Nerscylla + Tetsucabra (frenzy 1 both), both targets: 4U's G1, moved up to G2 where GU has Nerscylla (G2..G4;
+    # placement v2, the maintainer, 2026-12-18; G3 before); 4U ratios over m60219 / m10813 (the CSV's plain G
+    # references), floored
 }
 _SETS = {}           # setEmMain name -> data over every quest built: one content per name, as GU's
 
@@ -700,6 +708,9 @@ def build(G, H, exe, nando, gu_item, map_id, em_gu, out, k, spec_q, hp_table=Non
                 m4, rq, 'rem_from: a GU quest of that rank class whose first boss is boss %d' % i)
             rem[i] = link_names(rf, rq)[1][8]
             rems[rem[i]] = rf['quest\\rem\\' + rem[i]][1]
+            if len(bosses) == 1:            # one boss: its GU quest's rows A and B, as GU's one-boss quests (914)
+                rem[1] = link_names(rf, rq)[1][9]
+                rems[rem[1]] = rf['quest\\rem\\' + rem[1]][1]
         rem[2] = rem[3] = 'rem_000000'
         sq = spec['rem_sub']
         sf = G.arc(sq)
