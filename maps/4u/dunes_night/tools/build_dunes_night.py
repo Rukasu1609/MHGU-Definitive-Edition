@@ -73,6 +73,7 @@ PKG = os.path.dirname(HERE)                          # maps/4u/dunes_night
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(PKG)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import paths                                         # noqa: E402
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 sys.path.insert(0, paths.GU_PY)
 import alloc, arcpack, sbc, sdl, sis, snd_bgm        # noqa: E402
 import stage4u2gu as s4                              # noqa: E402
@@ -288,7 +289,7 @@ def keep_alpha(out):
             if img[..., 3].min() < 255 and texlib.decode(d)[..., 3].min() == 255:
                 fmt = 'rgba8' if '_GSM' in p else 'bc3'
                 hg = texlib.parse(d)
-                d = texlib.encode_gu(img, fmt, mips=hg['mips'])
+                d = texlib.encode_gu(hdtex.get(img, p, scale=2), fmt, mips=hg['mips'])   # HD: the 2x of stage4u2gu
                 fixed.append('%s -> %s' % (p.split('\\')[-1], fmt))
         res.append((p, t, d))
     return res, fixed

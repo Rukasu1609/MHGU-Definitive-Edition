@@ -46,6 +46,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(PKG)))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import paths                                         # noqa: E402
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 sys.path.insert(0, paths.GU_PY)
 import arcpack, sis, tex, tomllib                    # noqa: E402
 import mapui4u2gu as mu                              # noqa: E402
@@ -373,6 +374,7 @@ def write_area_maps(out, imgs, preview):
         if preview:
             from PIL import Image
             Image.fromarray(img).save(os.path.join(preview, 'm%02da%02d_map.png' % (FOLDER, k)))
+        img = hdtex.get(img, 'ui\\map\\m%02da%02d' % (FOLDER, k), 'ui', scale=2)   # HD: 2x the GU texture, as Monkbreh's HD UI minimaps
         tex_img = tex.encode_gu(img, 'bc3', mips=1)
         for lang in LANGS:
             ents = arcpack.read(hmu.gu_arc('%s/arc/stage/mapUI/%sd/a%02d_ui_%s.arc' % (lang, G, k, lang)))[1]
@@ -380,7 +382,7 @@ def write_area_maps(out, imgs, preview):
             for p, t, d in ents:
                 base = p.split('\\')[-1]
                 if base == 'HD_%sa%02ddn_BM_NOMIP' % (G, k):
-                    assert len(d) == len(tex_img); d = tex_img; hit += 1
+                    assert hdtex.active() or len(d) == len(tex_img); d = tex_img; hit += 1
                 elif base == '%sa%02ddn' % (G, k) and t == T_GUI:
                     _, items = mu.gui_items(d)
                     e = {i: (OFFSCREEN, -OFFSCREEN) for i in items

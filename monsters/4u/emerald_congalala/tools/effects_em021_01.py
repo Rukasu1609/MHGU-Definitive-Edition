@@ -222,7 +222,8 @@ def convert(S, notes):
         out.append((EFL_HIS % n, T_EFL, d))
         need |= set(efl4u2gu.efl_paths(d4))
     conv, log = {'TEX': {}, 'EAN': {}, 'MRL': {}, 'MOD': {}}, []
-    efl4u2gu.resources(S, need, conv, log, {'solid_fills': {EFFECT_MODEL: SOLID_FILL}})
+    efl4u2gu.resources(S, need, conv, log, {'solid_fills': {EFFECT_MODEL: SOLID_FILL}},
+                       {p: d for p, t, d in out if t == T_EFL})
     assert not [l for l in log if 'MISSING' in l or 'NOT converted' in l], log
     notes += ['  ' + l for l in log if l.startswith('MODEL')]
     res = [(p, efl4u2gu.T[k], conv[k][p]) for k in ('TEX', 'EAN', 'MRL', 'MOD') for p in sorted(conv[k])]

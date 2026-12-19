@@ -48,6 +48,7 @@ MON = os.path.dirname(HERE)                         # monsters/4u/molten_tigrex
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(MON)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
 import alloc, arcpack, emc, emdata4u, frenzy_arc, mod as modlib, mod4u2gu, mrl, mrl_anim, portdata, snd4u2gu, tex
@@ -117,7 +118,7 @@ def glow_model(rom, G, notes):
     assert src == P4 + 'mod' + BS + 'em080_02_BM', src
     tpath = P0 + 'mod' + BS + 'em032_00_02_BM'
     assert tpath not in {p for p, t in G}
-    tdata = tex.encode_gu(tex.decode(S4[(src, T['TEX'])]), 'bc3')
+    tdata = tex.encode_gu(hdtex.get(tex.decode(S4[(src, T['TEX'])]), src), 'bc3')
     idx = len(rg['textures']) + 1
     maps4 = {n: v for n, t, v in mm['params'] if t == 3 and n in ('tAlbedoMap', 'tExtendMap', 'tProceduralMap')}
     assert maps4 == {'tAlbedoMap': maps4['tAlbedoMap'], 'tExtendMap': maps4['tAlbedoMap'], 'tProceduralMap': 0}, (

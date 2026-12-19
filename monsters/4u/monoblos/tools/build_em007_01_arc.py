@@ -106,7 +106,7 @@ def fileid_entry(img, fid):
     return struct.unpack_from('<II', img, FILEID_TABLE + 8 * fid)
 
 
-def textures(S, r4, slots, out, gu_tex, spec_type=1):
+def textures(S, r4, slots, out, gu_tex, spec_type=1, hd_tag=''):
     """the GU texture paths of one 4U material's albedo / normal maps (converted on first use into `out`), the rules of
     stygian_zinogre/tools/build_em057_01_arc.py textures(): albedo -> BC3 + its '+A' specular map in R, G, B (alpha
     255; the 4U specular mask = the BM alpha for iMaterialStdSpecularMaskType 1, the normal map's left half alpha for
@@ -119,7 +119,7 @@ def textures(S, r4, slots, out, gu_tex, spec_type=1):
         src = r4['textures'][v - 1][1]
         name = src.split('\\')[-1]
         if src not in gu_tex:
-            t0 = tex.decode(S[(src, T['TEX'])]); t = hdtex.get(t0, src)
+            t0 = tex.decode(S[(src, T['TEX'])]); t = hdtex.get(t0, hd_tag + src)
             path = P + 'mod\\em007_01_' + name.split('em101_')[-1]
             if slot == 'tAlbedoMap':
                 m = t[..., 3]
@@ -141,7 +141,7 @@ def textures(S, r4, slots, out, gu_tex, spec_type=1):
     return paths_of
 
 
-def model(S, rom, src_name, dst_name, gu_tex, notes, nm_key='solid_nm'):
+def model(S, rom, src_name, dst_name, gu_tex, notes, nm_key='solid_nm', hd_tag=''):
     """one em101 MOD + MRL (+ the textures it is the first to use) -> [(path, type, data)], the parsed 4U MOD.
     Templates as stygian_zinogre's model(): additive -> 'add', normal-mapped -> 'solid_nm', emissive (4U CBMaterialStd
     emission > 0, diffuse 0) -> 'unlit', else 'solid'; alpha-tested (MRL w7 bit 24 on BSSolid) -> 'solid_at' / 'tar'.
@@ -149,7 +149,8 @@ def model(S, rom, src_name, dst_name, gu_tex, notes, nm_key='solid_nm'):
     the first frame of its first one, the resting state 4U's class plays at spawn (his rage veins: alpha 0, module
     em007_01_mat.c). Until 0.4.5 both went through 'add' with alpha 1. Every 4U material animation is converted. MRL
     before MOD, as in GU's arcs. nm_key: the normal-mapped template ('solid_nm'; White Monoblos passes 'diablos_body',
-    monsters/4u/white_monoblos/tools/build_em007_05_arc.py)."""
+    monsters/4u/white_monoblos/tools/build_em007_05_arc.py). hd_tag: put before the 4U paths in the HD texture names
+    (tools/hdtex.py), for an arc whose own pictures sit under em101's paths (White Monoblos' em102.arc: 'em102_')."""
     d4 = S[(P4 + 'mod\\' + src_name, T['MOD'])]
     d4m = S[(P4 + 'mod\\' + src_name, T['MRL'])]
     m4, r4 = modlib.parse(d4), mrl.read(d4m)
@@ -165,7 +166,7 @@ def model(S, rom, src_name, dst_name, gu_tex, notes, nm_key='solid_nm'):
         spec_type = struct.unpack_from('<I', mm['block'], std[0] + 4 * spec_at)[0] if std else 1
         assert spec_type in (0, 1, 2), (mname, spec_type)
         gp = textures(S, r4, {n: v for n, _, v in mm['params'] if n in ('tAlbedoMap', 'tNormalMap')}, out, gu_tex,
-                      spec_type)
+                      spec_type, hd_tag)
         slots = {}
         for slot, path in gp.items():
             if path not in tex_index:

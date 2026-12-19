@@ -59,6 +59,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(MON)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 sys.path.insert(0, HERE)
 import paths
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
 import alloc, arcpack, efl4u2gu, emc, emdata4u, frenzy_arc, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build
@@ -199,7 +200,9 @@ def fur_mask_hd(t, G, notes):
     assert own.sum() * 100 < R.sum(), ('Ash\'s fur mask differs from Kecha Wacha\'s on the tuft islands', own.sum())
     R &= ~own
     assert not (cg & ~R & c90 & c20).any()
-    rgb = np.asarray(Image.fromarray(np.ascontiguousarray(t[..., :3])).resize((1024, 1024), Image.BICUBIC))
+    up = hdtex.get(t, P4 + 'mod\\em090_01_BM')            # HD_TEX: its 4x upscale instead of the bicubic
+    rgb = up[..., :3] if up.shape[:2] == (1024, 1024) else \
+        np.asarray(Image.fromarray(np.ascontiguousarray(t[..., :3])).resize((1024, 1024), Image.BICUBIC))
     a = np.repeat(np.repeat(a90, 4, 0), 4, 1)
     R4 = np.repeat(np.repeat(R, 4, 0), 4, 1)
     a[R4] = g[..., 3][R4]
@@ -236,6 +239,8 @@ def textures(S, r4, slots, out, done, spec_type, hd=None, opaque=False):
                 t = tex.nm_mirror_4u_to_gu(t, tex.decode(S[(r4['textures'][slots['tAlbedoMap'] - 1][1], T['TEX'])]).shape)
             if slot == 'tAlbedoMap' and hd and name in hd:
                 t = hd[name](t)
+            else:
+                t = hdtex.get(t, src)        # after the mirror: the normal map's half is the albedo's layout
             done[(src, 'img')] = t
         if slot == 'tAlbedoMap' and opaque:
             if (src, 'opaque') not in done:
@@ -254,12 +259,12 @@ def textures(S, r4, slots, out, done, spec_type, hd=None, opaque=False):
         if slot == 'tAlbedoMap':
             key = ('spec', src, nm_src)
             if key not in done:
-                t = tex.decode(S[(src, T['TEX'])])
+                t0 = tex.decode(S[(src, T['TEX'])]); t = hdtex.get(t0, src)
                 m = t[..., 3]
                 if nm_src:
-                    n = tex.decode(S[(nm_src, T['TEX'])])
-                    assert n.shape[0] == t.shape[0] and n.shape[1] == 2 * t.shape[1], (src, nm_src, n.shape, t.shape)
-                    m = n[:, :t.shape[1], 3]
+                    n = tex.decode(S[(nm_src, T['TEX'])])          # its alpha only: 4U size, then t's (HD)
+                    assert n.shape[0] == t0.shape[0] and n.shape[1] == 2 * t0.shape[1], (src, nm_src, n.shape, t0.shape)
+                    m = hdtex.mask(n[:, :t0.shape[1], 3], t)
                 sp = np.empty_like(t); sp[..., 0] = sp[..., 1] = sp[..., 2] = m; sp[..., 3] = 255
                 k = sum(1 for x in done if isinstance(x, tuple) and x[1] == src)
                 done[key] = base + ('+A' if not k else '+A%d' % (k + 1))

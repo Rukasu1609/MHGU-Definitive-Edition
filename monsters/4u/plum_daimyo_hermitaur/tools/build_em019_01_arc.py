@@ -67,6 +67,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(MON)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 sys.path.insert(0, HERE)
 import paths
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
 import alloc, arcpack, emc, emdata4u, frenzy_arc, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, portdata, routes4u, tex
@@ -170,6 +171,7 @@ def textures(S, r4, slots, out, done, spec_type):
             if slot == 'tNormalMap':     # the right half of its 2:1 4U map (looks pass 2026-12-10, tex.nm_mirror_4u_to_gu:
                 # the whole map squeezed over the albedo gave the shell random normals)
                 t = tex.nm_mirror_4u_to_gu(t, tex.decode(S[(r4['textures'][slots['tAlbedoMap'] - 1][1], T['TEX'])]).shape)
+            t = hdtex.get(t, src)            # after the mirror: the normal map's half is the albedo's layout
             path = P + 'mod\\em019_01_' + name.split('em108_')[-1]
             out.append((path, T['TEX'], tex.encode_gu(t, 'bc5' if slot == 'tNormalMap' else 'bc3')))
             done[src] = path
@@ -177,12 +179,12 @@ def textures(S, r4, slots, out, done, spec_type):
         if slot == 'tAlbedoMap':
             key = ('spec', src, nm_src)
             if key not in done:
-                t = tex.decode(S[(src, T['TEX'])])
+                t0 = tex.decode(S[(src, T['TEX'])]); t = hdtex.get(t0, src)
                 m = t[..., 3]
                 if nm_src:
-                    n = tex.decode(S[(nm_src, T['TEX'])])
-                    assert n.shape[0] == t.shape[0] and n.shape[1] == 2 * t.shape[1], (src, nm_src, n.shape, t.shape)
-                    m = n[:, :t.shape[1], 3]
+                    n = tex.decode(S[(nm_src, T['TEX'])])          # its alpha only: 4U size, then t's (HD)
+                    assert n.shape[0] == t0.shape[0] and n.shape[1] == 2 * t0.shape[1], (src, nm_src, n.shape, t0.shape)
+                    m = hdtex.mask(n[:, :t0.shape[1], 3], t)
                 sp = np.empty_like(t); sp[..., 0] = sp[..., 1] = sp[..., 2] = m; sp[..., 3] = 255
                 k = sum(1 for x in done if isinstance(x, tuple) and x[1] == src)
                 done[key] = done[src] + ('+A' if not k else '+A%d' % (k + 1))

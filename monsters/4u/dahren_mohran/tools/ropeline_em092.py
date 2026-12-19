@@ -49,7 +49,7 @@ def main():
     open(os.path.join(OUT_DIR, NAME + '.mrl'), 'wb').write(gmrl)
     for k, p in enumerate(tex_paths):
         assert tex_map(p).endswith('_%d' % k)
-        open(os.path.join(OUT_DIR, '%s_%d.tex' % (NAME, k)), 'wb').write(E.convert_tex(S[(p, E.T['TEX'])]))
+        open(os.path.join(OUT_DIR, '%s_%d.tex' % (NAME, k)), 'wb').write(E.convert_tex(S[(p, E.T['TEX'])], p))
     print('%s.mod: mesh %d alone (%d vertices, material %s), z %.0f..%.0f, radius %.2f; %d bytes; .mrl %d bytes; '
           '%d textures' % (NAME, MESH, x['numVertices'], m['material_names'][x['material']], lo[2], hi[2],
                             float(max(hi[0], hi[1])), len(gmod), len(gmrl), len(tex_paths)))

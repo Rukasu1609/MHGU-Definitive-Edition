@@ -51,6 +51,7 @@ MON = os.path.dirname(HERE)                         # monsters/4u/berserk_tetsuc
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(MON)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
 import alloc, arcpack, ctr, efl4u2gu, emc, emdata4u, frenzy_arc, lmt, mod as modlib, mod4u2gu, mrl, mrl_anim, mrl_build, portdata, snd4u2gu, tex, xfs
@@ -184,7 +185,7 @@ def textures(e, S, r4, slots, out, gu_tex, sharp=None):
         src = r4['textures'][v - 1][1]
         name = src.split('\\')[-1]
         if src not in gu_tex:
-            t = tex.decode(S[(src, T['TEX'])])
+            t = hdtex.get(tex.decode(S[(src, T['TEX'])]), src)
             path = e.P + 'mod\\%s_' % e.c['ours'] + name.split(e.c['em4u'] + '_')[-1]
             sp = np.empty_like(t); sp[..., 0] = sp[..., 1] = sp[..., 2] = t[..., 3]; sp[..., 3] = 255
             if sharp and src in sharp:
@@ -293,7 +294,7 @@ def model(e, S, rom, gu_tex, notes):
             ext_tex = r4['textures'][ext[0] - 1][1]
             if ext_tex not in gu_tex:
                 path = e.P + 'mod\\%s_' % e.c['ours'] + ext_tex.split(e.c['em4u'] + '_')[-1]
-                out.append((path, T['TEX'], tex.encode_gu(tex.decode(S[(ext_tex, T['TEX'])]), 'bc3')))
+                out.append((path, T['TEX'], tex.encode_gu(hdtex.get(tex.decode(S[(ext_tex, T['TEX'])]), ext_tex), 'bc3')))
                 gu_tex[ext_tex] = path
             if gu_tex[ext_tex] not in tex_index:
                 tex_paths.append(gu_tex[ext_tex]); tex_index[gu_tex[ext_tex]] = len(tex_paths)

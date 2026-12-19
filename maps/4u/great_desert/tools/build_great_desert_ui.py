@@ -40,6 +40,7 @@ PKG = os.path.dirname(HERE)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(PKG)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import paths                                         # noqa: E402
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 sys.path.insert(0, paths.GU_PY)
 import arcpack, sis, tex, tomllib                    # noqa: E402
 import mapui4u2gu as mu                              # noqa: E402
@@ -160,6 +161,7 @@ def main():
             from PIL import Image
             os.makedirs(a.preview, exist_ok=True)
             Image.fromarray(img).save(os.path.join(a.preview, 'm%02da%02d_map.png' % (FOLDER, area)))
+        img = hdtex.get(img, 'ui\\map\\m%02da%02d' % (FOLDER, area), 'ui', scale=2)   # HD: 2x the GU texture, as Monkbreh's HD UI minimaps
         tex_img = tex.encode_gu(img, 'bc3', mips=1)
         moved = []
         for lang in LANGS:
@@ -168,7 +170,7 @@ def main():
             for p, t, d in ents:
                 base = p.split('\\')[-1]
                 if base == 'HD_%sa%02ddn_BM_NOMIP' % (G, area):
-                    assert len(d) == len(tex_img); d = tex_img; hit += 1
+                    assert hdtex.active() or len(d) == len(tex_img); d = tex_img; hit += 1
                 elif base == 'HD_gmk_%s_BM_NOMIP' % G:
                     d = mu.blank_like(d)
                 elif base == '%sa%02ddn' % (G, area) and t == T_GUI:

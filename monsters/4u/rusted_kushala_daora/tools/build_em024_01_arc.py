@@ -53,6 +53,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(MON)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 sys.path.insert(0, HERE)
 import paths
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
 import alloc, arcpack, emc, emdata4u, mod as modlib, mod4u2gu, mrl, mrl_build, portdata, snd4u2gu, tex
@@ -141,12 +142,13 @@ def maps(S, rom, out, done, notes):
     nm4 = P4 + 'mod\\em082_01_NM_MIRROR'
     n = tex.decode(S[(nm4, T['TEX'])])
     assert n.shape[0] == a4.shape[0] and n.shape[1] == 2 * a4.shape[1], (n.shape, a4.shape)
-    m = n[:, :a4.shape[1], 3]
-    sp = np.empty_like(a4); sp[..., 0] = sp[..., 1] = sp[..., 2] = m; sp[..., 3] = 255
     # its normal map at the albedo's UVs: the right half (tex.nm_mirror_4u_to_gu; looks pass 2026-12-10: the whole 2:1
     # map, squeezed over the albedo, gave the body random normals)
     ng = tex.nm_mirror_4u_to_gu(n, a4.shape)
     assert ng.shape[:2] == a4.shape[:2], ng.shape
+    ng = hdtex.get(ng, nm4)                                  # HD_TEX: after the mirror (the albedo's layout)
+    m = hdtex.mask(n[:, :a4.shape[1], 3], ng)                # 4U size, then the normal map's (HD)
+    sp = np.empty_like(ng); sp[..., 0] = sp[..., 1] = sp[..., 2] = m; sp[..., 3] = 255
     out += [(P + 'mod\\em024_01_BM', T['TEX'], tex.encode_gu(alb, 'bc3')),
             (P + 'mod\\em024_01_BM+A', T['TEX'], tex.encode_gu(sp, 'bc3')),
             (P + 'mod\\em024_01_NM_MIRROR', T['TEX'], tex.encode_gu(ng, 'bc5'))]

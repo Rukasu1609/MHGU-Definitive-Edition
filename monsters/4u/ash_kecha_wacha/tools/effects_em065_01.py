@@ -329,7 +329,7 @@ def add(ents, S, K, gfile, gpath, notes):
     back = E.pel_lists(out)
     assert back[0] == lists[0] and back[2] == lists[2] and back[1][0] == lists[1][0] + len(ASH_IDS)
     conv, log = {'TEX': {}, 'EAN': {}, 'MRL': {}, 'MOD': {}}, []
-    E.resources(S, need, conv, log, {})
+    E.resources(S, need, conv, log, {}, new_efl)
     assert not [l for l in log if 'MISSING' in l or 'NOT converted' in l], log
     res = [(p, E.T[k], conv[k][p]) for k in ('TEX', 'EAN', 'MRL', 'MOD') for p in sorted(conv[k])]
     have = {(p, t) for p, t, _ in ents}

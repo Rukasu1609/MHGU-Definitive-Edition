@@ -515,7 +515,9 @@ def hd_check(conv):
 
 def hd_unit(blk, utype):
     """a unit drawing an HD effect texture (see hd_ean): texel pivot x / y (+0x60 / +0x64) times hdtex.SCALE, and a
-    billboard's sizes (+0x28..+0x34, size curve keys {frame, value, range}) divided by it."""
+    billboard's sizes (+0x28..+0x34, size curve keys {frame, value, range}) divided by it. The curve (C, GU 0xaf7958,
+    read by 0xa6a2d0): header byte 0 = key count, keys always 3 words; bits 24..30 pick its time, interpolation and
+    looping (Oroshi Kirin's em035_003: 0x3, Gogmazios': 0x40000203), each interpolation linear in the key values."""
     s, out = hdtex.SCALE, bytearray(blk)
     for o in (0x60, 0x64):
         struct.pack_into('<I', out, o, struct.unpack_from('<I', blk, o)[0] * s)
@@ -525,7 +527,7 @@ def hd_unit(blk, utype):
         a = struct.unpack_from('<H', blk, 0x3a)[0]
         if a:
             h = struct.unpack_from('<I', blk, a)[0]
-            assert (h >> 8) & 0xFF == 2 and h >> 24 == 0x40, 'unexpected size curve header %#x' % h
+            assert h & 0xFF and a + 4 + 12 * (h & 0xFF) <= len(blk), 'size curve header %#x past the unit' % h
             for i in range(h & 0xFF):
                 for o in (a + 8 + 12 * i, a + 12 + 12 * i):
                     struct.pack_into('<f', out, o, struct.unpack_from('<f', blk, o)[0] / s)
@@ -1210,7 +1212,7 @@ def effect_set(spec, log):
         for tp in texs:      # a model the effect converter could not read (Dah'ren's em046_missle: vertex format
             if tp not in conv['TEX']:   # 0x6180300a) brought no textures: its own come from the 4U sources here
                 assert (tp, T['TEX']) in S, (p, tp)
-                conv['TEX'][tp] = convert_tex(S[(tp, T['TEX'])])
+                conv['TEX'][tp] = convert_tex(S[(tp, T['TEX'])], tp)
         assert all(t in conv['TEX'] for t in texs), (p, texs)
         conv['MOD'][p], conv['MRL'][p] = gmod, gmrl
         log.append('MODEL %s: stage material (model renderer): %s' % (p, '; '.join(' '.join(map(str, r)) for r in rows)))

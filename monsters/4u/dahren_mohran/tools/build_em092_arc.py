@@ -48,6 +48,7 @@ MON = os.path.dirname(HERE)                         # monsters/4u/dahren_mohran
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(MON)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))     # core converters + paths.py
 import paths
+import hdtex                      # HD_TEX: upscaled textures (hd-textures branch test)
 sys.path.insert(0, paths.GU_PY)
 from romfs import RomFS
 sys.path.insert(0, HERE)
@@ -114,7 +115,7 @@ def textures(S, r4, slots, out, gu_tex, mask_type, opaque=False):
         src = r4['textures'][v - 1][1]
         name = src.split('\\')[-1]
         if src not in gu_tex:
-            t = tex.decode(S[(src, T['TEX'])])
+            t = hdtex.get(tex.decode(S[(src, T['TEX'])]), src)
             path = P + 'mod\\%s_%s' % (GU, name.split(EM4 + '_')[-1])
             out.append((path, T['TEX'], tex.encode_gu(t, 'bc5' if slot == 'tNormalMap' else 'bc3')))
             gu_tex[src] = path
@@ -122,13 +123,13 @@ def textures(S, r4, slots, out, gu_tex, mask_type, opaque=False):
         if slot == 'tAlbedoMap':
             key = ('spec', src, nm_src)
             if key not in gu_tex:
-                t = tex.decode(S[(src, T['TEX'])])
+                t0 = tex.decode(S[(src, T['TEX'])]); t = hdtex.get(t0, src)
                 m = t[..., 3]
                 if nm_src:
                     n = tex.decode(S[(nm_src, T['TEX'])])   # em046's NM_MIRROR maps are the BM's size (C): the
-                    assert n.shape[0] == t.shape[0] and n.shape[1] in (t.shape[1], 2 * t.shape[1]), \
-                        (src, nm_src, n.shape, t.shape)       # whole alpha; a double-width map: its left half
-                    m = n[:, :t.shape[1], 3]
+                    assert n.shape[0] == t0.shape[0] and n.shape[1] in (t0.shape[1], 2 * t0.shape[1]), \
+                        (src, nm_src, n.shape, t0.shape)      # whole alpha; a double-width map: its left half
+                    m = hdtex.mask(n[:, :t0.shape[1], 3], t)  # (4U size, then t's: HD)
                 s = np.empty_like(t); s[..., 0] = s[..., 1] = s[..., 2] = m; s[..., 3] = 255
                 k = sum(1 for x in gu_tex if isinstance(x, tuple) and x[1] == src)
                 gu_tex[key] = gu_tex[src] + ('+A' if not k else '+A%d' % (k + 1))
@@ -139,7 +140,7 @@ def textures(S, r4, slots, out, gu_tex, mask_type, opaque=False):
                 if (t[..., 3] == 0).any():
                     key = (src, 'opaque')               # not ('..', src): the '+A' count above reads x[1]
                     if key not in gu_tex:
-                        o = t.copy(); o[..., 3] = 255
+                        o = hdtex.get(t, src).copy(); o[..., 3] = 255
                         gu_tex[key] = gu_tex[src] + '_op'
                         out.append((gu_tex[key], T['TEX'], tex.encode_gu(o, 'bc3')))
                     paths_of[slot] = gu_tex[key]

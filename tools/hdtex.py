@@ -30,6 +30,9 @@ MAX_BODY = 1024                   # largest side of an HD model texture (get)
 MAX_EFX = 256                     # effect textures up to this side go 4x, larger ones stay (get, has_efx): GU's
                                   # 1024 cap; an EAN's rescale is all-or-nothing (efl4u2gu.hd_ean)
 KINDS = ('body', 'efx', 'ui')
+EFX_KEEP = {                      # effect textures kept at 4U size (get, has_efx): a fix in their 4U texels
+    'effect\\base\\em\\em035\\em035_000_BM_NOMIP',   # Oroshi Kirin's aura: its cleared wrap rows (build_em011_01_arc.py)
+}
 
 
 def active():
@@ -47,7 +50,7 @@ def _file(d, kind, path):
 def has_efx(path):
     """whether the build uses an upscaled effect texture for path (efl4u2gu rescales the units drawing it and their
     EANs): HD_TEX holds one, of a 4U texture up to MAX_EFX"""
-    if not active():
+    if not active() or path in EFX_KEEP:
         return False
     f = _file(os.environ['HD_TEX'], 'efx', path)
     if not os.path.exists(f):
@@ -92,7 +95,7 @@ def get(img, path, kind='body', clamp=False, scale=SCALE):
         scale = min(scale, body_scale(img))
         if scale == 1:
             return img
-    elif kind == 'efx' and max(h, w) > MAX_EFX:
+    elif kind == 'efx' and (max(h, w) > MAX_EFX or path in EFX_KEEP):
         return img
     g = os.environ.get('HD_TEX_GRAB')
     if g:
@@ -135,32 +138,26 @@ def ui_art(img, key, s):
 
 # ------------------------------------------------------------------ grab
 
-TEX_STEPS = ('arc', 'arcs', 'armor', 'weapons', 'stage', 'mapui', 'ui')   # the steps that convert 4U textures
+TEX_STEPS = ('arc', 'arcs', 'armor', 'weapons', 'stage', 'mapui', 'ui', 'models')   # the steps that convert 4U textures
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GROUPS = ('maps', 'monsters', 'shared')
 
 
 def _build_all(env):
-    """every package's texture steps under env; apex last (Apex Tidal copies Tidal Najarala's built arc, and
-    build_apex_arc.py refuses one built in the other HD mode). Returns the packages that failed."""
-    import importlib.util, subprocess
+    """every package's texture steps under env, in release.build_order() (Apex after Tidal Najarala, whose built arc
+    it copies: build_apex_arc.py refuses one built in the other HD mode). Returns the packages that failed."""
+    import subprocess, paths, release
     failed = []
-    for group in GROUPS:
-        for pkg in sorted(os.listdir(os.path.join(ROOT, group)), key=lambda n: (n == 'apex', n)):
-            b = os.path.join(ROOT, group, pkg, 'build.py')
-            if not os.path.exists(b):
-                continue
-            spec = importlib.util.spec_from_file_location('build_' + pkg, b)
-            m = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(m)
-            steps = [s[0] for s in m.STEPS if s[0] in TEX_STEPS]
-            if not steps:
-                continue
-            print('%s/%s: %s' % (group, pkg, ' '.join(steps)), flush=True)
-            if subprocess.run([sys.executable, b] + steps, env=env, cwd=ROOT).returncode:
-                failed.append(pkg)
+    for name in release.build_order():
+        b = os.path.join(paths.package_dir(name), 'build.py')
+        listed = subprocess.run([sys.executable, b, '--list'], check=True, capture_output=True, text=True).stdout
+        steps = [s for s in (l.split('\t')[0] for l in listed.splitlines()) if s in TEX_STEPS]
+        if not steps:
+            continue
+        print('%s: %s' % (name, ' '.join(steps)), flush=True)
+        if subprocess.run([sys.executable, b] + steps, env=env, cwd=ROOT).returncode:
+            failed.append(name)
     return failed
 
 
@@ -184,11 +181,10 @@ def grab(out):
 
 def _snapshot():
     """{file under a package's romfs/: md5}"""
-    import hashlib
+    import glob, hashlib
     snap = {}
-    for group in GROUPS:
-        for pkg in sorted(os.listdir(os.path.join(ROOT, group))):
-            top = os.path.join(ROOT, group, pkg, 'romfs')
+    for group in ('maps', 'monsters', 'shared'):
+        for top in sorted(glob.glob(os.path.join(ROOT, group, '*', '*', 'romfs'))):
             for r, _, fs in os.walk(top):
                 for f in fs:
                     p = os.path.join(r, f)

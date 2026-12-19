@@ -195,7 +195,8 @@ def model_files(rom, notes):
         # his normal-mapped materials on GU Diablos' own body material (Capcom's conversion of the same 4U material,
         # tools/mrl_build.py 'diablos_body'): Rathian's 'solid_nm' with his flat 255 4U mask drew an oily sheen
         # (user test 2026-12-14). Look change, White Monoblos only; Monoblos keeps 'solid_nm'
-        files, m = MB.model(S, rom, src_name, dst_name, gu_tex, mnotes, nm_key='diablos_body')
+        files, m = MB.model(S, rom, src_name, dst_name, gu_tex, mnotes, nm_key='diablos_body',
+                            hd_tag='em102_')   # HD_TEX: em102.arc's own pictures under em101's paths
         m4 = m4 or m
         for p, t, d in files:
             if t == T['MRL']:

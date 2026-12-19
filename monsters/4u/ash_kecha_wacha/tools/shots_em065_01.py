@@ -165,7 +165,7 @@ def pel_u(G, S4, notes):
         assert not E.check_efl(new[p])[1], p
         need |= set(E.efl_paths(d4))
     conv, log = {'TEX': {}, 'EAN': {}, 'MRL': {}, 'MOD': {}}, []
-    E.resources(S4, need, conv, log, {})
+    E.resources(S4, need, conv, log, {}, new)
     assert not [l for l in log if 'MISSING' in l or 'NOT converted' in l], log
     res = [(p, E.T[k], conv[k][p]) for k in ('TEX', 'EAN', 'MRL', 'MOD') for p in sorted(conv[k])]
     notes.append('shots: PEL u %s = GU em065_00u, list-2 records %s on its 4U EFLs (mask -1); %d resources converted' % (
