@@ -143,20 +143,38 @@ TEX_STEPS = ('arc', 'arcs', 'armor', 'weapons', 'stage', 'mapui', 'ui', 'models'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def _build_all(env):
-    """every package's texture steps under env, in release.build_order() (Apex after Tidal Najarala, whose built arc
-    it copies: build_apex_arc.py refuses one built in the other HD mode). Returns the packages that failed."""
-    import subprocess, paths, release
-    failed = []
+def _build_all(env, jobs=4):
+    """every package's texture steps under env, up to `jobs` packages at once (4: an HD build holds 4x textures), each
+    started once its release.build_deps() are built (Apex after Tidal Najarala, whose built arc it copies:
+    build_apex_arc.py refuses one built in the other HD mode), none after a failure; a package's output is printed
+    when it ends. Returns the packages that failed."""
+    import subprocess, concurrent.futures, paths, release
+    deps, todo = release.build_deps(), []
     for name in release.build_order():
         b = os.path.join(paths.package_dir(name), 'build.py')
         listed = subprocess.run([sys.executable, b, '--list'], check=True, capture_output=True, text=True).stdout
-        steps = [s for s in (l.split('\t')[0] for l in listed.splitlines()) if s in TEX_STEPS]
-        if not steps:
-            continue
-        print('%s: %s' % (name, ' '.join(steps)), flush=True)
-        if subprocess.run([sys.executable, b] + steps, env=env, cwd=ROOT).returncode:
-            failed.append(name)
+        todo.append((name, [b] + [s for s in (l.split('\t')[0] for l in listed.splitlines()) if s in TEX_STEPS]))
+
+    def run(job):
+        if len(job[1]) == 1:
+            return 0, ''
+        r = subprocess.run([sys.executable] + job[1], env=env, cwd=ROOT, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True)
+        return r.returncode, '%s: %s\n%s' % (job[0], ' '.join(job[1][1:]), r.stdout)
+    done, running, failed = set(), {}, []
+    with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
+        while (todo and not failed) or running:
+            for job in [j for j in todo if set(deps[j[0]]) <= done and not failed][:jobs - len(running)]:
+                todo.remove(job)
+                running[ex.submit(run, job)] = job
+            if not running:
+                assert failed, ('build: nothing can start', [j[0] for j in todo])
+                break
+            for f in concurrent.futures.wait(running, return_when=concurrent.futures.FIRST_COMPLETED)[0]:
+                name = running.pop(f)[0]
+                rc, out = f.result()
+                print(out, end='', flush=True)
+                (failed.append if rc else done.add)(name)
     return failed
 
 
@@ -164,7 +182,7 @@ def grab(out):
     import tempfile
     env = dict(os.environ, HD_TEX_GRAB=os.path.abspath(out))
     env.pop('HD_TEX', None)
-    failed = _build_all(env)
+    failed = _build_all(env, jobs=1)                # packages compare their textures in the same PNG files
     os.environ['HD_TEX_GRAB'] = env['HD_TEX_GRAB']
     import ui_icons
     with tempfile.TemporaryDirectory() as t:
