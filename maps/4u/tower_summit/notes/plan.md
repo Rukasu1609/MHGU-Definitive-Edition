@@ -43,7 +43,12 @@ next map port does not have to search again.
   shown by ui257_map (UV 0..1); highlight ui257_area01 pos (-62, -62) size 44. 4U's breakable markers
   ui287a01_koware01 / 02 exist (not drawn by us: open, as on Speartip).
 - Music: str_m07.stq sequences 0 -> stream 0 (m07_a00d, -2.5 dB), 1 -> 1 (m07_a01d, 1.5 dB), 20 -> 2 (rain, not
-  used). bgm_st_07.stq / bgm_map_07 / bgm_stage_07 exist (the jingle and battle theme): NOT used, see open points.
+  used). bgm_st_07.stq / bgm_map_07 / bgm_stage_07 exist (the jingle and battle theme). Battle theme (0.2.0):
+  bgm_stage_07 (bgm_st_07 request 11, looping) as the map's battle STQR sound\bgm\battle\bgm_m34 (sequence 0x913,
+  Heaven's Mount's build_battle_theme) for every monster without a theme of its own. GU answers nothing on the
+  Sanctuary (its stage switch 0x4e63c4 sends 18 to 0x4e61a4, which writes neither has nor id, C), so module/bgm.c
+  map_theme gives the map's sequence where GU left it empty (core 6.1.0). Seen: Oroshi Kirin's 11297 had no battle
+  music at all (test 2026-12-19: jingle, GU's spotted loop, then silence). The jingle bgm_map_07: not used.
 - Board name: 4U mapName[7] = "T. Summit" / "Pinacle" / "Turmspitze" / "Torre supr." / "Cima Torre"
   (tools/stage_name_map.py, questMessage 125). Chinese: 塔之秘境 (ours, G: 4G's kanji 塔の秘境).
 
@@ -72,9 +77,8 @@ next map port does not have to search again.
   quest_group entry, no u32 in main, in no worktree's allocations.toml / package.toml (C).
 
 ## Open
-- 4U's stage battle theme bgm_stage_07 / jingle bgm_map_07 are not used: GU's Sanctuary has no stage theme
-  (module/bgm.c gu_stage_theme(18) = 0), so the map_theme swap never fires there; it needs a core change (module/bgm.c)
-  to give a 2-area host a theme. What GU plays for Raths on 18: not seen (G).
+- 4U's jingle bgm_map_07 is not used. Whether GU's Raths on 18 answer a theme of their own (then they keep it): not
+  seen (G); the battle theme is in since 0.2.0 (Music).
 - Weather / rain filter variant (-f01 / -f02): when 4U uses them is not traced (G).
 - 4U's breakable markers on the area-1 map are not drawn.
 - The Rath's 4U HP rows differ per slot (43 / 33 / 40); GU's hub 7 record gives all three 28 (logged deviation).

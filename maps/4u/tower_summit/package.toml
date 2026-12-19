@@ -6,13 +6,16 @@ name = "tower_summit"
 kind = "map"
 title = "Tower Summit"
 game = "4u"                # the game it is ported from: "4u" or "3u"
-version = "0.1.0"          # bump on every published change of the map's files
+version = "0.2.0"          # bump on every published change of the map's files
+                           # 0.2.0 (2026-12-19, not played): its 4U battle theme bgm_stage_07 for monsters without
+                           # a theme of their own (Oroshi Kirin's 11297 was silent: neither GU's Kirin nor the
+                           # Sanctuary has one); needs core 6.1.0 (module/bgm.c map_theme on a themeless host)
                            # 0.1.0 (2026-12-13): first build, not played: camp + arena with 4U m07's models, set
                            # scheduler, lights, area sounds and streams; its two hit-breakable rocks (4U KowareObj
                            # mId 1 / 2) as GU KowareObj area 1 k01 / k02; collision, area info, the one gathering point
                            # and its item lists (GU items), whole-map offsets of 4U m07 (notes/plan.md)
-requires_core = "5.1.0"    # the core it is built and checked on (module/core.toml); stage aliases need 2.0.0, a map's
-                           # own data file (board name) 3.2.0
+requires_core = "6.1.0"    # the core it is built and checked on (module/core.toml); stage aliases need 2.0.0, a map's
+                           # own data file (board name) 3.2.0, its battle theme on the themeless Sanctuary 6.1.0
 gu_stage = 18              # the GU stage it is an alias of (the Sanctuary, 2 areas as 4U m07); Speartip Crag (m29) is
                            # an alias of it too: each map has its own folder, the quest decides (allocations.toml
                            # quest_maps)

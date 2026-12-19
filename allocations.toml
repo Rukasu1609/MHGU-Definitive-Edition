@@ -2443,10 +2443,11 @@ name = "tower_summit"                   # maps/4u/tower_summit (4U m07, the top 
                                         # stage 18, folder m34), for Pink Rathian's 10678 / Azure Rathalos' 10679
                                         # (2026-12-13)
 append = {stage_name = 1}               # its own data file (maps/4u/tower_summit/gen/tower_summit.bin): the board name
-                                        # "Tower Summit" (TXTA); no Harvest Tours (4U has none on m07, C), no bgm_ids:
-                                        # GU picks no stage theme on the Sanctuary (module/bgm.c gu_stage_theme 18 -> 0),
-                                        # so module/bgm.c map_theme would never swap one in (maps/4u/tower_summit/notes/
-                                        # plan.md: open)
+                                        # "Tower Summit" (TXTA); no Harvest Tours (4U has none on m07, C)
+bgm_ids = [0x913]                       # its own battle theme, 4U bgm_stage_07 (bgm_st_07 request 11), for monsters
+                                        # without a theme of their own: the Sanctuary has none (module/bgm.c map_theme,
+                                        # a themeless host; Oroshi Kirin's 11297 was silent, 2026-12-19). The next free
+                                        # sequence ID past 0x912, in no worktree (C)
 
 [[map]]
 name = "everwood"                       # maps/4u/everwood (4U m13, the Everwood; stage alias of GU's Ruined Pinnacle, stage

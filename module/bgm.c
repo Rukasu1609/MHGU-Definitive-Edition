@@ -63,8 +63,10 @@ static int has_type(const uint8_t *types, uint32_t n, uint32_t t)
  * every monster without one of its own, as 4U's stages). GU gives such a monster its stage's theme (0x4e63c4, C:
  * stage 1..15 / 17 / > 27 -> the stage number, 16 -> 0x11, 19 -> 8, 20 -> 0xe, 22..24 -> stage + 100, 0 / 18 / 21 /
  * 25..27 -> none). On the alias that is the host stage's: GU's selector runs first (a plugin's hook on it too), and
- * only its host-stage answer becomes the map's sequence, served from the map's STQR by bgm_stqr_c. An arena host
- * (9 / 10 / 15) answers its arena themes before that switch: not handled. */
+ * only its host-stage answer becomes the map's sequence, served from the map's STQR by bgm_stqr_c. A host with no
+ * theme (18, 21: 0x4e61a4 returns without writing *has / *id, C) gets the map's sequence where GU answered nothing:
+ * the battle was silent there (Oroshi Kirin on Tower Summit, 2026-12-19). An arena host (9 / 10 / 15) answers its
+ * arena themes before that switch: not handled. */
 #define T_STQR 0x167dbbffu          /* rSoundStreamRequest */
 typedef void (*theme_select_t)(void *ctl, const uint16_t *entry, uint8_t *has, uint32_t *id);
 #define themeSelect FN(theme_select_t, 0x4e60d4)
@@ -86,15 +88,21 @@ static int map_theme(uint32_t *regs)
     if (!s || !s->bgm_id) return 0;
     uint8_t *has = (uint8_t *)regs[R2];
     uint32_t *id = (uint32_t *)regs[R3];
+    uint8_t had = *has;
+    *has = 0;                                   /* tells "GU answered nothing" (0x4e61a4) apart */
     themeSelect((void *)regs[R0], (const uint16_t *)regs[R1], has, id);
-    uint32_t gu = *id, host = gu_stage_theme(s->from);
-    if (*has && host && gu == host) {
+    uint32_t host = gu_stage_theme(s->from), gu = *has ? *id : 0;
+    if (host ? *has && gu == host : !*has) {
         int loaded = port_resource(s->bgm_stqr, T_STQR) != 0;
-        if (loaded) *id = s->bgm_id;
+        if (loaded) {
+            *has = 1;
+            *id = s->bgm_id;
+        }
         if (++s_n <= 20)
-            logf("port: %s bgm theme %x -> %x (entry em %x)%s", s->name, gu, *id, *(const uint16_t *)regs[R1],
-                 loaded ? "" : ": its STQR not loaded, GU theme kept");
+            logf("port: %s bgm theme %x -> %x (entry em %x)%s", s->name, gu, loaded ? *id : gu,
+                 *(const uint16_t *)regs[R1], loaded ? "" : ": its STQR not loaded, GU theme kept");
     }
+    if (!*has) *has = had;
     return 1;                                   /* the selector ran here: the caller's call is skipped */
 }
 

@@ -4,6 +4,7 @@
                                           DIR/nativeNX/arc/stage/m34d/{m34d,a00,a01}.arc
                                           DIR/nativeNX/loc/arc/stage/map_com/m34.arc
                                           DIR/nativeNX/sound/bgm/map/m34d/wav/m34a00d.opus, m34a01d.opus
+                                          DIR/nativeNX/sound/bgm/battle/wav/bgm_stage_m34.opus
                                         report: dump/converted/tower_summit/tower_summit_report.json
 
 Route: Speartip Crag's (maps/4u/speartip_crag/tools/build_speartip.py, the same host stage): our arcs keep the
@@ -27,7 +28,8 @@ unchanged. Every 4U fact and where it was read: maps/4u/tower_summit/notes/plan.
   stage arc m34d.arc (GU m18d.arc): every GU KowareObj scheduler m18a01d-k01..k03 and its models go; 4U's two
     breakable rocks m07a01d-k01 / -k02 (mId 1 / 2, mAtType 1, mAtRadius 300: broken by hits, C) take GU slots
     k01 / k02 (Heaven's Mount's route: stage4u2gu convert_kobj, Effect controllers dropped, their models / collision);
-    area stream STQR bgm_m18d <- 4U str_m07 streams.
+    area stream STQR bgm_m18d <- 4U str_m07 streams; the map's battle STQR <- 4U bgm_stage_07 (bgm_st_07 request 11),
+    for monsters without a theme of their own (Sunken Hollow's rule; module/bgm.c map_theme, a themeless host).
   map_com m34.arc (GU m18.arc): area collision (5 kinds per area; the camp has no shells in 4U -> its main files,
     Speartip's rule), area info SIS (verbatim; no kind-3 point, so the Sanctuary's ballistae never spawn), item pops
     (4U m07d IPS verbatim: one gathering point in area 1; the three IPL lists with GU item IDs by English name),
@@ -43,8 +45,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(MON)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import paths                                         # noqa: E402
 sys.path.insert(0, paths.GU_PY)
-import arcpack, sbc, sdl, snd_area, snd_bgm          # noqa: E402
+import alloc, arcpack, sbc, sdl, snd_area, snd_bgm   # noqa: E402
 import stage4u2gu as s4                              # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, 'maps', '4u', 'heavens_mount', 'tools'))
+import build_heavens_mount as hm                     # noqa: E402  (build_battle_theme, stq4u)
 
 A4 = 7                                               # 4U stage number
 S4 = 'm%02d' % A4
@@ -476,7 +480,8 @@ def stq4u_db(path):
 
 def build_streams(outroot, rep):
     """4U str_m07 area streams -> GU opus (m34d paths) + the stage STQR (GU m18's sequences, our streams); level =
-    4U dB + the median battle-theme delta (tools/snd_bgm.py levels), Speartip's"""
+    4U dB + the median battle-theme delta (tools/snd_bgm.py levels), Speartip's. Returns (the stage STQR, the map's
+    battle STQR)"""
     log = []
     med, _ = snd_bgm.levels(log)
     q4 = stq4u_db(os.path.join(STR4U, 'str_%s.stq' % S4))
@@ -510,7 +515,9 @@ def build_streams(outroot, rep):
     rep['streams'] = dict(log=log, sequences=[(hex(struct.unpack_from('<I', q, 0)[0]),
                                                struct.unpack_from('<I', q, 92)[0],
                                                round(struct.unpack_from('<f', q, 36)[0], 2)) for q in seqs])
-    return out
+    st4 = u4('sound\\bgm\\stage\\bgm_st_%s' % S4[1:], hm.T_STQ4U)
+    _, jseq = hm.stq4u(st4)
+    return out, hm.build_battle_theme(outroot, 'tower_summit', st4, jseq, med, rep, os.path.dirname(REPORT))
 
 
 def main():
@@ -528,8 +535,8 @@ def main():
         ents = build_area(k, rep)
         open(os.path.join(sdir, 'a%02d.arc' % k), 'wb').write(arcpack.build(ents))
         print('built a%02d.arc: %d entries (%s)' % (k, len(ents), rep['a%02d' % k]['sound']), flush=True)
-    stqr = build_streams(a.out, rep)
-    ents = build_stage_arc(stqr, rep)
+    stqr, battle = build_streams(a.out, rep)
+    ents = build_stage_arc(stqr, rep) + [(alloc.battle_stqr_path(FOLDER), T_STQR, battle)]
     open(os.path.join(sdir, 'm%02dd.arc' % FOLDER), 'wb').write(arcpack.build(ents))
     print('built m%02dd.arc: %d entries, kobj %s' % (FOLDER, len(ents), [r[:3] for r in rep['stage_arc']['kobj']]))
     if rep.get('unresolved_resources'): print('unresolved kobj resources:', rep['unresolved_resources'])
