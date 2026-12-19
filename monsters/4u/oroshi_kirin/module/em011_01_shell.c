@@ -36,8 +36,7 @@
  *       at age >= 70: +0xf3 = 1, em035_200 (46/10) on the shell (flags 0x500), sound 217, age = 0. +0xf3 1: age >= 420
  *       -> state 2; age > 30 -> +0xf4 = 1; timer +628 (0x9aad4c) fires with +0xf4 set -> +628 = 60, sound 213.
  *     kill: attack off, em035_201 (46/11) at the point with the angles, sound 216.
- *     What a hunter on the patch suffers is not in these three functions (G: a hunter-side test such as 0x689b94;
- *     OPEN, notes/plan.md 13).
+ *     What a hunter on the patch suffers is on the hunter's side (0.8.0, ok_patch_hunter_tick below).
  * Effects: the 4U posts "on the shell" are posted here as world records at the shell's point with its angles (the
  * shells never move, S: the same place), finished at the shell's kill (S: a 4U effect ends with its target; their
  * flags 0x100 / 0x500 not traced, G). Sounds through the owner's request (GU em011_00's request holds 212 / 213 / 216 /
@@ -545,6 +544,106 @@ static ok_patches *patches_of(void *self)
     ok_patches *p = &s_pp[s_pp_next++ & 3];
     *p = (ok_patches){self, {0, 0}};
     return p;
+}
+
+/* ---- the patch on the local hunter: Snowman (0.8.0) ----
+ * 4U (C): the hunter's per-frame function 0xb2f73c, block 0xb30530..0xb306ec, for the local hunter only (0xd04fbc):
+ *   skip while snowed (status S+0x224 > 0) or in a snowman action (kind 6: 39, 40, 42..47, 63);
+ *   0x689b94: any em 35 whose 0xd01724 finds one of its two kept patches (request +0x4c / +0x50) with 0xd10680: patch
+ *     state 1, step 1 (70 frames in), the hunter's area, |hunter - patch|^2 <= 360000 (600 units, x y z);
+ *   outside every patch: timer S+556 = 0. Inside: S+0x319 set, kind 2 action 13 (0xd057b4), kind 8 (0xb4f698) or HP
+ *   <= 0 -> timer 0; skill 251 Negate Mud/Snow or the flags 0x1000000 / 0x2000000 (0xb3b2c0) -> nothing; else
+ *   timer += dt (0xb052c4) and above 60 (0xb301bc): S+0x224 = 1, S+552 = 1800, timer 0, action (6, 0, 0) (0xb23c98).
+ * GU (C unless marked): its kinds are 1 << 4U's (64 = 4U 6, 4 = 2, 0x100 = 8); snow flag pl+0x2924, duration +0x2928
+ *   (its action 39 sets 1800 too, 0x1629a30); 0x2a0124 = the snowed / snowman-action test (list 39, 40, 42..47, 63);
+ *   its own snow reaction (damage reaction 0x2ee508 case 21, 0x2eed3c) guards with skills 15 and 0x142, vt+0x208 with
+ *   0x1000000 / 0x2000000 and vt+0x1b0(pl, -, 0, 128) before +0x2924 = 1: those guards stand for 4U's skill 251 and
+ *   0xb3b2c0 here (GU's rules, as the tar port takes GU's web rules); +0x3274 = 4U S+0x319 (cleared together by GU
+ *   0x2f70f0 = 4U 0xb2b300, S); kind 0x100 test 0x2a67f4; HP s16 +0x13d6; position +0x40; area +0x1054; dt +0x1c
+ *   (0x53aa70 = 4U 0xb052c4); action start 0x2831e0(pl, kind, action, flags) -> vt+0x2f8 with GU's network action
+ *   message (S). GU (64, 0) is the same short reaction; GU's neutral picker then starts snowman action 39 for a hunter
+ *   with +0x2924 >= 1 (0x2add18), as 4U (S). GU's hunter has no such block (no partner of 0xb30530): it runs here,
+ *   once per frame from Oroshi's slot 130 (several Oroshi: one of them, the first to call), not as a hook in GU's 4 KB
+ *   per-frame hunter function 0x2a49c0 (MHGU Recomp would interpret it). NOT ported: 4U 0xd01724's monster byte
+ *   W+0x143 test (not traced, G: a live flag; a patch ends with its owner anyway). */
+#define PL_POS        0x40      /* float x, y, z (em092_rope.c, C) [4U [e30]+0x10] */
+#define PL_DT         0x1c      /* float frame delta (0x53aa70) */
+#define PL_AREA       0x1054    /* u8 [4U [e30]+0x9] */
+#define PL_HP         0x13d6    /* s16 [4U [e30]+0x34c] */
+#define PL_KIND       0x2506    /* u16 action kind (1 << 4U kind) */
+#define PL_ACTION     0x250a    /* u16 action number */
+#define PL_SNOW       0x2924    /* s32 snowman [4U S+0x224] */
+#define PL_SNOW_TIME  0x2928    /* float snowman duration [4U S+552] */
+#define PL_HOLD       0x3274    /* u8 [4U S+0x319] (S) */
+#define PATCH_R2      360000.0f /* 4U [0xd106e4] */
+#define SNOW_AFTER    60.0f     /* 4U [0xb301bc] */
+#define SNOW_TIME     1800.0f   /* 4U s17 of 0xb2f73c */
+typedef int (*ok_pl_t)(void *pl);
+#define okPlSnowed    FN(ok_pl_t, 0x2a0124)
+#define okPlKind100   FN(ok_pl_t, 0x2a67f4)
+typedef int (*ok_skill_t)(void *pl, uint32_t skill);
+#define okPlSkill     FN(ok_skill_t, 0x2864c4)      /* [0xd04f5c] */
+typedef void (*ok_act_t)(void *pl, uint32_t kind, uint32_t action, uint32_t flags);
+#define okPlAction    FN(ok_act_t, 0x2831e0)        /* [0xb23c98] */
+typedef int (*ok_vflag_t)(void *pl, uint32_t flag);
+typedef int (*ok_v1b0_t)(void *pl, uint32_t a, uint32_t b, uint32_t c);
+#define PL_VT(pl, off) ((*(void ***)(pl))[(off) / 4])
+
+/* 4U 0x689b94 -> 0xd01724 -> 0xd10680: a kept patch of any Oroshi holds the point */
+static int in_patch(const float *p, uint32_t area)
+{
+    if (port_quest_id() != s_pp_quest) return 0;
+    for (int i = 0; i < 4; i++)
+        for (int k = 0; k < 2; k++) {
+            void *s = s_pp[i].p[k];
+            if (!is_live(s) || FIELD(uint8_t, s, P_STATE) != 1 || FIELD(uint8_t, s, P_STEP) != 1 ||
+                FIELD(uint8_t, s, SH_AREA) != area)
+                continue;
+            const float *q = VEC(s, SH_POS);
+            float dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2];
+            if (dx * dx + dy * dy + dz * dz <= PATCH_R2) return 1;
+        }
+    return 0;
+}
+
+static int snow_blocked(void *pl)   /* GU 0x2eed3c..0x2eedb8: GU's own snow guards (4U skill 251, 0xb3b2c0) */
+{
+    return okPlSkill(pl, 15) || okPlSkill(pl, 0x142) ||
+           ((ok_vflag_t)PL_VT(pl, 0x208))(pl, 0x1000000) || ((ok_vflag_t)PL_VT(pl, 0x208))(pl, 0x2000000) ||
+           ((ok_v1b0_t)PL_VT(pl, 0x1b0))(pl, 0, 0, 128);
+}
+
+void ok_patch_hunter_tick(void *self)
+{
+    static void *s_tick, *s_pl;
+    static uint32_t s_calls, s_q = 0xffffffffu, s_n;
+    static float s_t;                                     /* 4U S+556 */
+    if (port_quest_id() != s_q) { s_q = port_quest_id(); s_tick = s_pl = 0; s_calls = 0; s_t = 0.0f; }
+    if (self != s_tick) {                                 /* one Oroshi runs it; another takes over when it stops */
+        if (s_tick && ++s_calls < 2) return;
+        s_tick = self;
+    }
+    s_calls = 0;
+    uint8_t *root = *(uint8_t **)PLAYER_ROOT, *pl = root ? *(uint8_t **)(root + 0x58) : 0;
+    if (!pl) return;
+    if (pl != s_pl) { s_pl = pl; s_t = 0.0f; }
+    if (okPlSnowed(pl)) return;                                                  /* 0xb30544 / 0xb30558 */
+    if (!in_patch(VEC(pl, PL_POS), FIELD(uint8_t, pl, PL_AREA))) { s_t = 0.0f; return; }   /* 0xb306e4 */
+    uint32_t kind = FIELD(uint16_t, pl, PL_KIND), act = FIELD(uint16_t, pl, PL_ACTION);
+    if (FIELD(uint8_t, pl, PL_HOLD) || (kind == 4 && act == 13) || okPlKind100(pl) || FIELD(int16_t, pl, PL_HP) <= 0) {
+        s_t = 0.0f;                                                              /* 0xb30584..0xb3063c */
+        return;
+    }
+    if (snow_blocked(pl)) return;                                                /* 0xb30640..0xb30684 */
+    s_t += FIELD(float, pl, PL_DT);                                              /* 0xb30694 */
+    if (s_t <= SNOW_AFTER) return;
+    FIELD(int32_t, pl, PL_SNOW) = 1;                                             /* 0xb306b4 */
+    FIELD(float, pl, PL_SNOW_TIME) = SNOW_TIME;
+    s_t = 0.0f;
+    okPlAction(pl, 64, 0, 0);                                                    /* 0xb306d4: 4U (6, 0, 0) */
+    if (++s_n <= 20)
+        logf("okport: patch: local hunter snowed at %d %d %d (area %u)", (int32_t)FIELD(float, pl, PL_POS),
+             (int32_t)FIELD(float, pl, PL_POS + 4), (int32_t)FIELD(float, pl, PL_POS + 8), FIELD(uint8_t, pl, PL_AREA));
 }
 
 /* hook em011_01_patch: GU 0xd76354 (mid, r4 = this, returns 0) = 4U 0x7e9f18..0x7e9fd0 */

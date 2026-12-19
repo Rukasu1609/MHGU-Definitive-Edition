@@ -18,6 +18,13 @@ arcs.py, ai2.py, loot.py, gun.py, gear2.py, gear3.py, q1010.py).
   (section 13 item 1's "a sphere on bone 255 ignores them" was wrong), so the capsule pointed to world +z whatever his
   facing (GU turns bone-255 volumes by the shell's angles, Tidal Najarala's jet, 0x16f4cc). em011_01_shell.c now keeps
   the request's angles; the arc is unchanged.
+- 2026-12-19 (0.8.0, not played): the 7/57 frost patch's effect on hunters, open since 0.5.0, found and ported: 4U's
+  hunter per-frame function 0xb2f73c (block 0xb30530..0xb306ec, local hunter only) asks 0x689b94 -> 0xd01724 ->
+  0xd10680 whether a patch (70 frames in, same area) holds the hunter within 600 units; 60 frames inside -> Snowman
+  (status S+0x224 = 1, duration 1800, action 6/0), unless skill 251 Negate Mud/Snow (4U text, C) or already snowed.
+  The patch itself has no hit in 4U either. GU's hunter has no such block; em011_01_shell.c ok_patch_hunter_tick runs
+  it once per frame from his slot 130 with GU's snow fields and GU's own snow guards (its header has the addresses).
+  Not ported: 0xd01724's monster byte W+0x143 (not traced).
 - 2026-12-15 (0.7.1, not played): 4U's 7/62 arm of g1 s45 back in his AI table (GU's class already runs 7/62 -> 7/63;
   it needs quest rank 6, which none of his quests has in 4U or GU), GU's g1 s73 repeat guard out; section "0.7.1".
 - 2026-12-14 night (0.6.3, not played, study-kirin-behaviour.md 1, C): GU slot 130 0xd710dc posts GU Kirin's
@@ -65,9 +72,9 @@ arcs.py, ai2.py, loot.py, gun.py, gear2.py, gear3.py, q1010.py).
   core 5.1.0 part 9 (five hooks). Not played.
 - 2026-12-14 (fifth run): 0.5.0 = its own shells (section 13): the ice burst's hit uShell003 108 + 4 sounds, the
   ice strikes uShell039 (GU posted none for it), 7/57's ice patch uShell054. Not played.
-- NOT done (OPEN): what the ice patch does to a hunter (section 13), the
+- NOT done (OPEN): the
   lightning request of GU variant 1 (section 1), the ice element of its hits (section 10), 4U's idle walk 2/0
-  (section 0.7.1), the in-quest map picture of everwood_kirin, 4U's hunter-side "near Oroshi" check 0x689b94.
+  (section 0.7.1), the in-quest map picture of everwood_kirin, 0x689b94's second caller 0x98d524 (State 0.8.0).
   (7/62: in since 0.7.1, section 0.7.1.)
 
 ## 0. Identity (C)
@@ -89,7 +96,7 @@ arcs.py, ai2.py, loot.py, gun.py, gear2.py, gear3.py, q1010.py).
 | 0x7ed1b8 (GU 0xd754f4 S) | em 35 (and r6 != 0): next action 7/79, else 7/51 | d756c8: `variant == 1 -> 7/79` | kept (C) |
 | slot 77 0x7ede8c (GU slot 170 0xd70784 S) | em 34 / 35 cases | d707b4: variant 1 / 0 cases | kept (C for the test; bodies not compared) |
 | uEnemy slot 94 0x9431f4 (GU uEnemy slot 282 0xb1d1c W) | em 35 (with 37, 39, 41, 43, 49, 80) takes the other branch at 0x94383c | GU's twin tests the em byte (b26c0 `cmp #21`, `#70`, `#44` ...): not compared yet | OFFEN |
-| 0x689b94 (shared, no GU partner) | loops the monsters: an em 35 present and 0xd01724(pos, area) true -> 1. Callers 0x98d524 (hunter side, no GU partner; on 0 it stores a float at +0x88c of a hunter object) and 0xb2f73c (GU 0x29edf4 W) | none found | OFFEN (G: a hunter-side "near Oroshi" check, cold?) |
+| 0x689b94 (shared, no GU partner) | loops the monsters: an em 35 present and 0xd01724(pos, area) true -> 1. Callers 0x98d524 (hunter side, no GU partner; on 0 it stores a float at +0x88c of a hunter object) and 0xb2f73c (GU 0x29edf4 W) | none found | 0.8.0: 0x689b94 = "a frost patch holds this point"; 0xb2f73c's use (Snowman) ported (State). 0x98d524 (after 60 frames inside: action 3/151 through 0x977640, G: the Palico, its callees pair with GU 0x112xxxx) NOT ported |
 | 0x7e8b80 | an em-35 compare whose base is not shown to be W | - | OFFEN |
 | em-34 tests: 0x7e9a88 (4), slot 46 0x7ed440 (6, GU slot 127 0xd70328 S), slot 48 0x7ed7f0 (2, GU slot 130 0xd710dc W), 0x7ede8c | Kirin-only cases | not compared | OFFEN |
 
@@ -202,7 +209,7 @@ Every 4U attack of the class is Kirin's (one class, one AI table, one attack dat
    lightning, C). Would need: its EFLs converted (tools/efl4u2gu.py) and its own PEL / PSL (Ash Kecha Wacha's
    effects_em065_01.py route). OFFEN.
 4. Ice element of its hits / iceblight: how 4U switches the element is OFFEN (attack data is shared, C).
-5. The hunter-side check 0x689b94: OFFEN.
+5. The hunter-side check 0x689b94: hunters done in 0.8.0 (State); 0x98d524 open.
 Not one attack can be called "wie 4U" in play yet: nothing is built, nothing tested.
 
 ## 8. ID plan (checked free 2026-12-14 against this worktree's allocations.toml and every Workspace worktree's)
@@ -431,11 +438,11 @@ d70e70 (map ray, on a hit point + ground-normal angles, d70f8c; a miss goes to d
 Multiplayer: no net test in 4U's posters / classes (C); GU runs the processor and 7/57 on every machine, each posts its
 own shells (the other ports' way).
 ### Still OPEN after round 5
-- What the ice patch does to a hunter (no hit in uShell054; G: a hunter-side test such as 0x689b94 / 0xd01724).
+- What the ice patch does to a hunter: Snowman after 60 frames inside (0.8.0, State).
 - Ice element of the body hits (part 4, time-boxed again): 0x9431f4's em-35 lists at 0x943800 / 0x94383c are per-species
   case lists (reaction kinds), not an element switch (C); attackdata stays shared (record 5 byte 12 = 0x40 in both, C).
   Not found; nothing changed.
-- 7/62 (not in GU's table), the hunter-side 0x689b94, the IG line 22..25 (part 6 not reached), the map picture.
+- 7/62 (not in GU's table), 0x689b94's caller 0x98d524, the IG line 22..25 (part 6 not reached), the map picture.
 
 ### 0.6.4 = TEST BUILD (2026-12-14 night, not played): the white streaks
 Aura (0.6.3) and map ruled out (study-white-streaks-2.md, C). Suspect (S): em035_001 entry 1, the only line unit per
@@ -548,7 +555,7 @@ calm aura B) is the only Oroshi effect alive; field by field it reads as 4U's (S
   0.5.0: uShell039 ported at GU's computed points (C for 4U, not played).
 - Ice effects (0.3.0, section 11): 1/6, the timed aura, 7/29 / 7/41..44 / 7/63 posted at 4U's frames (C for 4U, not
   played); the ice burst's HIT (uShell003 108) and its 4 sounds: 0.5.0 (section 13); 7/57's ice patch (uShell054,
-  no hit of its own): 0.5.0; what the patch does to a hunter: OFFEN.
+  no hit of its own): 0.5.0; what the patch does to a hunter (Snowman): 0.8.0.
 - Kirin's lightning slots on motions 0x402..0x404 / 0x409: out for Oroshi (0.3.0, S).
 - Ice element of the hits: OFFEN (section 10: the dttune bytes are hitzones, S; no data switch found, C).
 

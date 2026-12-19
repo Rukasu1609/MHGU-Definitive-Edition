@@ -41,3 +41,5 @@ void *ok_burst_post(void *owner, const float *pos, const uint32_t *angles, uint3
 void *ok_strike_post(void *owner, uint32_t subtype, const float *pos, const uint32_t *angles, uint32_t area);
 /* 4U 0x662c20(mgr, this, 0, 0xffff, &pos, &angles): the ice patch at the target (uShell054) */
 void *ok_patch_post(void *owner, const float *pos, const uint32_t *angles);
+/* every frame from slot 130: the local hunter in a patch for 60 frames becomes a snowman (4U 0xb30530) */
+void ok_patch_hunter_tick(void *self);

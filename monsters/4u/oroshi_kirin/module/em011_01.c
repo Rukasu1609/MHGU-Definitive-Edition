@@ -178,6 +178,7 @@ int em011_01_aura_c(uint32_t *regs)
 {
     void *self = (void *)regs[R0];
     if (!is_oroshi(self)) return 0;
+    ok_patch_hunter_tick(self);                 /* 0.8.0: the frost patch's Snowman, a hunter-side test in 4U */
     ok_state *s = state_of(self);
     /* 0.6.2: GU's EmBase rule (gogmazios port-checklist "Effect handle lifetime", C): a kept effect handle is polled
      * every frame and dropped once its unit is dead, so live_on / live_off never stop a freed (reused) unit. 0.6.1
