@@ -25,6 +25,12 @@ arcs.py, ai2.py, loot.py, gun.py, gear2.py, gear3.py, q1010.py).
   The patch itself has no hit in 4U either. GU's hunter has no such block; em011_01_shell.c ok_patch_hunter_tick runs
   it once per frame from his slot 130 with GU's snow fields and GU's own snow guards (its header has the addresses).
   Not ported: 0xd01724's monster byte W+0x143 (not traced).
+  Test 1 (quest 11297, Recomp): "snowed" logged twice, but the hunter only fell: GU's (64, 0) is a fall, not 4U's
+  (6, 0). Now GU's own snowman start, as its neutral picker (0x2adce8): (64, 39) with pl+0x13cc bit 0 (0x27bcd0),
+  else (64, 40); kind-64 table 0x2b9ac0 sends both to the snow handler 0x2bf3ac (C). The ice spikes' fall in the same
+  test is their data: 4U uShell039 record 0 = attack type 2, power 50, the type Capcom kept for Kirin's lightning
+  (4U uShell003 106 = GU em011_00 HDS entry 4 in bytes 0..0x0c, C). The quest was silent: GU's Kirin has no theme
+  and the Sanctuary none (Tower Summit 0.2.0 + core: the map's 4U theme).
 - 2026-12-15 (0.7.1, not played): 4U's 7/62 arm of g1 s45 back in his AI table (GU's class already runs 7/62 -> 7/63;
   it needs quest rank 6, which none of his quests has in 4U or GU), GU's g1 s73 repeat guard out; section "0.7.1".
 - 2026-12-14 night (0.6.3, not played, study-kirin-behaviour.md 1, C): GU slot 130 0xd710dc posts GU Kirin's

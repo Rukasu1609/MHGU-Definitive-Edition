@@ -8,7 +8,8 @@ version = "0.8.0"       # bump on every published change of this monster's files
                         # (2026-12-19, community report, not played): the ice burst's hit (the two ice rows of the
                         # rearing attack) turns with him: its capsule pointed to world +z whatever his facing
                         # (module/em011_01_shell.c, notes/plan.md State); a hunter who stays 2 s in his frost
-                        # patch (7/57) becomes a snowman, as in 4U (it had no effect on hunters); 0.7.9
+                        # patch (7/57) becomes a snowman, as in 4U (it had no effect on hunters; test 1 only made
+                        # him fall: GU's snowman action is 64/39 or 64/40, not 64/0); 0.7.9
                         # (2026-12-18): 4U event quest 11297 (m60217), the 4U quest batch; 0.7.8
                         # (2026-12-16, PR 89 update): the test builds' log-only lines okprobe and bushprobe (0.7.3,
                         # 0.7.6, 0.7.7; module/em011_01.c) are removed, nothing else changes. User test 2026-12-16
