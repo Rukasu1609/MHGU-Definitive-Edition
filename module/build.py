@@ -937,6 +937,9 @@ if 'CHEST_BOARD_OFF' not in os.environ.get('GOG_DEFINES', '').split():
               ('chest_board_row', 0x73723C)]     # uUILobbyHud_vt9 after its prompt rows (r4 = the HUD)
 # + on a quest result page: every reward to the box, the rest sold, the result pages run through (resultskip.c)
 HOOKS += [('result_new', 0x3839E4)]   # uUIResult's constructor's vptr store: a vtable copy whose update skips
+# a Hunting Horn's melodies on the quest HUD (melody_hud.c)
+HOOKS += [('hud_new', 0x6656D4)]      # uUIHud's in-place constructor's vptr store: a vtable copy whose setup adds GU's list
+HOOKS += [('hud_hide', 0x6667DC)]     # uUIHud's hide of its slots one by one (quest end): the list's slot too
 if 'NET_GEAR_LOG' in os.environ.get('GOG_DEFINES', '').split():   # diagnostic: gear packets in a lobby (itembox.c)
     HOOKS += [('net_gear_send', 0x227D68)]
 # the Battlequarters' fourth area (4U m19 area 2; maps/4u/battlequarters/package.toml [stage_area3], stage_alias.c "More
@@ -1797,7 +1800,7 @@ def main():
                                             'wystone_ui.c', 'wystone_ot.c', 'se4u.c', 'itembox.c', 'equipbox.c',
                                             'apex_tab.c', 'title.c', 'area4u.c', 'area_kinds.c', 'flyin4u.c',
                                             'spots4u.c', 'small_port.c', 'emc4u.c', 'patrol4u.c', 'route4u.c',
-                                            'resultskip.c')]
+                                            'resultskip.c', 'melody_hud.c')]
     for d in mods:                                     # every registered monster's code, registry order
         srcs += sorted(glob.glob(os.path.join(d, '*.c')))
     srcs += [os.path.join(OUT, 'port_monsters.c'), os.path.join(OUT, 'tables.S')]

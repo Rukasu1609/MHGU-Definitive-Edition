@@ -17,3 +17,10 @@ void wystone_ui_items(const uint8_t *msg);
 uint32_t wui_lang(void);
 /* the bottom help line shows text until GU sets its own (apex_tab.c) */
 void wui_help(const char *text);
+
+/* the raw .gui helpers (before GU's fixup), also melody_hud.c's: a string at pool offset off, instance i, len bytes
+ * inserted at offset at (src or zeros; the section offsets past it move; out has room), n rounded up to 16 */
+const char *gui_name(const uint8_t *f, uint32_t off);
+uint8_t *gui_inst(uint8_t *f, uint32_t i);
+void gui_insert(uint8_t *out, uint32_t *size, uint32_t at, const uint8_t *src, uint32_t len);
+uint32_t pad16(uint32_t n);

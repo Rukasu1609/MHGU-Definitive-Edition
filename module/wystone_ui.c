@@ -58,6 +58,7 @@
 #include "wystone.h"
 #include "wystone_ui.h"
 #include "title.h"
+#include "melody_hud.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
@@ -363,12 +364,12 @@ static void set_text(uint8_t *menu, uint32_t elem, const char *text)
 /* the raw rGUI file (before rGUI_vt16's fixup): u32 at offset o */
 #define G32(f, o) FIELD(uint32_t, f, o)
 
-static const char *gui_name(const uint8_t *f, uint32_t off)
+const char *gui_name(const uint8_t *f, uint32_t off)
 {
     return (const char *)f + G32(f, GUI_STRINGS) + off;
 }
 
-static uint8_t *gui_inst(uint8_t *f, uint32_t i)
+uint8_t *gui_inst(uint8_t *f, uint32_t i)
 {
     return f + G32(f, GUI_INSTS) + GUI_INST_SIZE * i;
 }
@@ -399,7 +400,7 @@ static float gui_float(uint8_t *f, int p)
 }
 
 /* insert len bytes at file offset at; every section offset at or past it moves (out has room) */
-static void gui_insert(uint8_t *out, uint32_t *size, uint32_t at, const uint8_t *src, uint32_t len)
+void gui_insert(uint8_t *out, uint32_t *size, uint32_t at, const uint8_t *src, uint32_t len)
 {
     for (uint32_t i = *size; i-- > at;) out[i + len] = out[i];
     for (uint32_t i = 0; i < len; i++) out[at + i] = src ? src[i] : 0;
@@ -430,7 +431,7 @@ static const struct { uint8_t i; char name[12]; } s_layout[] = {
     { 30, "Anm_mesS_05" }, { 31, "Anm_mesM_08" },
 };
 
-static uint32_t pad16(uint32_t n) { return (n + 15) & ~15u; }
+uint32_t pad16(uint32_t n) { return (n + 15) & ~15u; }
 
 /* rGUI_vt16 0xb7f988 (the file fixup; res+0x64 the loaded raw file), before GU's code: menu_left gets s_add's
  * instances, in a larger copy from the resource's own allocator that res+0x64 then holds (the fixup reads it from
@@ -531,8 +532,8 @@ static void gui_patch(uint8_t *res)
 
 /* The fixup runs once per .gui load, and a hook inside it kept the whole 4.7 KB function in MHGU Recomp's interpreter:
  * ~82000 instructions a load, ~60 a Hub arrival (MHGU_INTERP_STATS, 2026-12-06). So each new rGUI gets a copy of the
- * vtable in which slot 16 runs gui_patch and title.c's title_gui, then GU's fixup; GU's vtable is not written
- * (items.c, rGUIMessage, says why), and 0xb7f988's own bytes, whose first 0x10 Switch Axe Amped checks (issue #70),
+ * vtable in which slot 16 runs gui_patch, title.c's title_gui and melody_hud.c's melody_gui, then GU's fixup; GU's
+ * vtable is not written (items.c, rGUIMessage, says why), and 0xb7f988's own bytes, whose first 0x10 Switch Axe Amped checks (issue #70),
  * stay GU's. Slots 0..21, then the next vtable's header. Mid hook at the factory 0xb7f1d4's only vptr store 0xb7f218 (`str r1, [r0]`, r1 = GU's
  * vptr): r1 becomes the copy's. The destructors (0xb7f260, 0xb7f2e0) store GU's vptr again before they run. */
 #define RGUI_VT 0x1794c9cu
@@ -543,6 +544,7 @@ static uint32_t gui_fixup(void *self, uint32_t a1, uint32_t a2, uint32_t a3)
 {
     gui_patch((uint8_t *)self);
     title_gui((uint8_t *)self);
+    melody_gui((uint8_t *)self);
     return FN(gui_fixup_t, RGUI_FIXUP)(self, a1, a2, a3);
 }
 
