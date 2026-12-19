@@ -4,11 +4,15 @@
  *
  * (A) uShell003 subtype 108, the ice burst's hit (posted by em011_01.c's ice_attack, 4U 0x7edf2c -> 0x663c58 ->
  *     0x661c5c): uShell003's default init / frame path (init 0xc544d0 -> 0xc54ad4, frame 0xc54b04 -> 0xc54b88; no
- *     case for 108 in either, C): position = the request's, angles 0 (S: a sphere on bone 255 ignores them), arm
+ *     case for 108 in either, C): position and angles = the request's (ctor 0xc55b60 / 0xc55b88: request +0x8 the
+ *     point, +0xc the monster's angles W+424 -> shell +0x110 = SH_ANGLES, C), arm
  *     0x9ab120(records 0x101f230, volumes 0x101efbc, 108, a 31, b 2) = HDS OK_HDS_BURST (window 0 + 50, power 80,
- *     element byte 0x81 = ice by the 0x41 thunder / 0x21 dragon pattern, S, sphere r280), no effect (0x101dfcc[108]
+ *     element byte 0x81 = ice by the 0x41 thunder / 0x21 dragon pattern, S; volume 0x5a = a capsule (type 1) on bone
+ *     255, r280, local (0, 0, 210) .. (0, 0, 1000), C: the two ice rows ahead of him), no effect (0x101dfcc[108]
  *     = ffff), no sound (0x101e7c4[108] = -1); per frame age += dt, end when the attack slot is no longer active
- *     (+0x16d) or age >= 200 (as G-rank Crimson Fatalis' em013_06_shell003.c).
+ *     (+0x16d) or age >= 200 (as G-rank Crimson Fatalis' em013_06_shell003.c). GU turns a bone-255 volume by the
+ *     shell's angles (Tidal Najarala's jet, 0x16f4cc, C): until 0.8.0 they were 0 here and the capsule pointed to
+ *     world +z whatever his facing, so the rows hit only when he faced +z (community report 2026-12-19).
  * (B) uShell039, its ice strike (vtable 0xe6e39c, slots 22..24 at +0x58: ctor 0xc850d8, init 0xc84c0c, frame 0xc84d40, kill 0xc84ff4),
  *     posted by the strike processor 0x7ebaa8 with r1 = 1 (em 35) through 0x662728 (type 39) at 0x7ec3ec:
  *     request {owner, subtype (0; 2 for kinds 12 / 13), &pos, &angles, area, byte W+0x5f3 (kept at +0x26c, read by
@@ -119,8 +123,9 @@ static void live_del(void *s)
 #define B_AREA    (SHELL_FIELDS + 0x02)
 #define B_AGE     (SHELL_FIELDS + 0x04)
 #define B_SERIAL  (SHELL_FIELDS + 0x08)
-#define B_START   (SHELL_FIELDS + 0x0c)
-#define B_SIZE    (SHELL_FIELDS + 0x20)
+#define B_START   (SHELL_FIELDS + 0x0c)   /* float[3] request point */
+#define B_ANG     (SHELL_FIELDS + 0x18)   /* u32[3] request angles */
+#define B_SIZE    (SHELL_FIELDS + 0x30)
 
 static shcls_t s_cls003;
 static uint32_t s_serial003;
@@ -140,15 +145,15 @@ static int b_setup(void *self, void *param)
     FIELD(uint8_t, self, SH_AREA) = FIELD(uint8_t, self, B_AREA);
     float *pos = VEC(self, SH_POS), *st = VEC(self, B_START), *p2 = VEC(self, SH_POS2);
     for (int i = 0; i < 3; i++) pos[i] = p2[i] = st[i];
-    for (int i = 0; i < 3; i++) FIELD(uint32_t, self, SH_ANGLES + 4 * i) = 0;
+    for (int i = 0; i < 3; i++) FIELD(uint32_t, self, SH_ANGLES + 4 * i) = FIELD(uint32_t, self, B_ANG + 4 * i);
     FIELD(uint8_t, self, B_STATE) = 1;
     FIELD(float, self, B_AGE) = 0.0f;
     FIELD(uint8_t, self, B_ARMED) = (uint8_t)shell_arm(&ok_shells, self, OK_HDS_BURST, 31, 2, 0xffff);
     static uint32_t s_n;
     if (++s_n <= 30)
-        logf("okport: burst %u (uShell003 108) at %d %d %d area %u hit %u", FIELD(uint32_t, self, B_SERIAL),
-             (int32_t)pos[0], (int32_t)pos[1], (int32_t)pos[2], FIELD(uint8_t, self, SH_AREA),
-             FIELD(uint8_t, self, B_ARMED));
+        logf("okport: burst %u (uShell003 108) at %d %d %d yaw %x area %u hit %u", FIELD(uint32_t, self, B_SERIAL),
+             (int32_t)pos[0], (int32_t)pos[1], (int32_t)pos[2], FIELD(uint32_t, self, SH_ANGLES + 4),
+             FIELD(uint8_t, self, SH_AREA), FIELD(uint8_t, self, B_ARMED));
     return 1;
 }
 
@@ -166,9 +171,9 @@ static void *b_new(MtDTI *dti) { (void)dti; return shell_new(&s_cls003); }
 static MtDTI *b_dti(void *self) { (void)self; return &s_cls003.dti; }
 static void b_delete(void *self) { shell_free(&s_cls003, self); }
 
-void *ok_burst_post(void *owner, const float *pos, uint32_t area)
+void *ok_burst_post(void *owner, const float *pos, const uint32_t *angles, uint32_t area)
 {
-    if (!pos) return 0;
+    if (!pos || !angles) return 0;
     if (!s_cls003.registered)
         shell_register(&s_cls003, &ok_shells, "uShellOk003", B_SIZE, b_new, b_delete, b_dti, b_move, b_setup, 0);
     void *param = shell_param(&ok_shells, owner, "burst");
@@ -178,6 +183,7 @@ void *ok_burst_post(void *owner, const float *pos, uint32_t area)
     FIELD(uint8_t, shell, B_AREA) = (uint8_t)area;
     float *st = VEC(shell, B_START);
     st[0] = pos[0]; st[1] = pos[1]; st[2] = pos[2];
+    for (int i = 0; i < 3; i++) FIELD(uint32_t, shell, B_ANG + 4 * i) = angles[i] & 0xffff;
     FIELD(uint32_t, shell, B_SERIAL) = ++s_serial003;
     return shell_start(&ok_shells, shell, param, "burst");
 }

@@ -11,6 +11,13 @@ only, no game data): the session scratchpad (outside the repo, not kept): oroshi
 arcs.py, ai2.py, loot.py, gun.py, gear2.py, gear3.py, q1010.py).
 
 ## State
+- 2026-12-19 (0.8.0, not played): community report "the two rows of ice after the rearing attack don't do any damage,
+  I can stand in the middle of them". Cause (C): the burst's hit uShell003 108 is a CAPSULE, not a sphere (4U volume
+  0x5a of 0x101efbc: type 1, bone 255, r280, local (0, 0, 210) .. (0, 0, 1000)), and 4U gives the shell the monster's
+  angles (0x7edfd4 W+424 -> 0x663c58 request +0xc -> uShell003 ctor 0xc55b88 -> shell +0x110). Ours set the angles to 0
+  (section 13 item 1's "a sphere on bone 255 ignores them" was wrong), so the capsule pointed to world +z whatever his
+  facing (GU turns bone-255 volumes by the shell's angles, Tidal Najarala's jet, 0x16f4cc). em011_01_shell.c now keeps
+  the request's angles; the arc is unchanged.
 - 2026-12-15 (0.7.1, not played): 4U's 7/62 arm of g1 s45 back in his AI table (GU's class already runs 7/62 -> 7/63;
   it needs quest rank 6, which none of his quests has in 4U or GU), GU's g1 s73 repeat guard out; section "0.7.1".
 - 2026-12-14 night (0.6.3, not played, study-kirin-behaviour.md 1, C): GU slot 130 0xd710dc posts GU Kirin's
@@ -398,7 +405,8 @@ d70e70 (map ray, on a hit point + ground-normal angles, d70f8c; a miss goes to d
 14.. -> d70b9c (request point). Every point path meets at d70b9c (4U 0x7ec3c0, the post); this at sp+0x1c.
 ### What 0.5.0 does (C for the 4U side unless marked)
 1. Ice burst hit (part 1): uShell003 108 at the burst point (4U 0x7edfec, before em035_006 as 4U): default uShell003
-   path (no init / frame case for 108), window 0 + 50, power 80, ice 0x81, sphere r280 on bone 255, arm (31, 2), no
+   path (no init / frame case for 108), window 0 + 50, power 80, ice 0x81, capsule r280 on bone 255 from local z 210 to
+   1000, turned by the monster's angles (corrected in 0.8.0: 0.5.0 read a sphere and gave angles 0), arm (31, 2), no
    effect / sound of its own; ends when the attack slot is off or at age 200. Status bytes = 4U's (copied).
 2. Burst sounds (part 5): 4 sounds, not 2: 256 and 261 at the point, 262 at point + 500, 263 at point + 1000 ahead
    (0x7ee0b4 / 0x7ee0e4 / 0x7ee128 / 0x7ee16c, offset 2.5 x the turned (0, 0, 200)). All in GU em011_00's request

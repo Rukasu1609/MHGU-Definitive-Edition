@@ -115,7 +115,7 @@ static void ice_attack(void *self, uint32_t site)
     for (int i = 0; i < 3; i++) pos[i] = FIELD(float, rec, REC_POS_X + 4 * i) + ofs[i];
     for (int i = 0; i < 3; i++) rot[i] = (float)(FIELD(uint32_t, rec, REC_ANGLES + 4 * i) & 0xffff) * 0x1.921fb6p-14f;
     uint32_t area = FIELD(uint8_t, self, 0x1054);
-    void *hit = ok_burst_post(self, pos, area);                              /* 4U 0x7edfec */
+    void *hit = ok_burst_post(self, pos, &FIELD(uint32_t, rec, REC_ANGLES), area);   /* 4U 0x7edfec, angles W+424 */
     void *e = efx_world(self, OK_EFX_ICE, pos, rot);
     float p[3] = {pos[0], pos[1], pos[2]};
     shell_snd_pos(self, 256, p, area);                                       /* 4U 0x7ee0b4 */

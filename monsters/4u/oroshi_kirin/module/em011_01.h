@@ -28,15 +28,15 @@ extern const struct shell_family ok_shells;     /* em011_01_shell.c, log prefix 
 
 /* HDS entries (shells_em011_01.py SHELL_HDS, same order) */
 enum {
-    OK_HDS_BURST = 0,          /* uShell003 108: window 0 + 50, power 80, ice, sphere r280 */
+    OK_HDS_BURST = 0,          /* uShell003 108: window 0 + 50, power 80, ice, capsule r280 from z 210 to 1000 ahead */
     OK_HDS_STRIKE = 1,         /* uShell039 record 0: window 20 + 8, power 50, ice, sphere r160 */
     OK_HDS_STRIKE2 = 2,        /* record 1: window 28 + 99, power 30, ice, sphere r200 (quest rank below 4) */
     OK_HDS_STRIKE2_G = 3,      /* record 2: as 1 with byte 0x0b 20 (rank 4 and up) */
 };
 
 int ok_is_oroshi(const void *self);
-/* 4U 0x663c58(mgr, this, 108, &point, angles, area, 0xffff): the ice burst's hit */
-void *ok_burst_post(void *owner, const float *pos, uint32_t area);
+/* 4U 0x663c58(mgr, this, 108, &point, angles, area, 0xffff): the ice burst's hit, turned by the monster's angles */
+void *ok_burst_post(void *owner, const float *pos, const uint32_t *angles, uint32_t area);
 /* 4U 0x662728(mgr, this, subtype, 0xffff, area, &pos, byte, &angles): one ice strike (uShell039) */
 void *ok_strike_post(void *owner, uint32_t subtype, const float *pos, const uint32_t *angles, uint32_t area);
 /* 4U 0x662c20(mgr, this, 0, 0xffff, &pos, &angles): the ice patch at the target (uShell054) */
