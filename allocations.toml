@@ -258,8 +258,9 @@ w14 = 27
 armor_series = 2
 armor_create = 1                        # per armorCreateA00..A04
 armor_process = 5                       # armorProcessA00 level rows (the template's)
-skill_tree = 1
-skill = 1
+skill_tree = 1                          # tree 206, Arcana: the first past GU's 0..205 (tools/gear4u.py ARCANA_TREE,
+                                        # a fixed ID: any package whose gear has Arcana ships the same record)
+skill = 1                               # skill 328, Enlightened Blade: the first past GU's 0..327 (ARCANA_SKILL)
 decoration = 4
 kireaji = 3
 notes_text = 2                          # HN_MonsterListMsg strings: description, tips page (tools/notes4u.py)

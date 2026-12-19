@@ -60,6 +60,7 @@ released, so a mod that uses one of them has to move instead.
 | File IDs (file-ID table) | 0x10700 to 0x13fff (0x14000 and up are free for other mods) |
 | Items | 2977 to 2990 (GU's DUMMY materials), then appended from 2991 |
 | Decorations | 2889 to 2899 (GU's DUMMY decorations) |
+| Skills | skill tree 206 (Arcana) and skill 328 (Enlightened Blade), the first IDs past GU's (skillTypeData, skillData) |
 | Armor | ID 1287 and up (armorSeriesData) |
 | Weapons | each class past GU's count: 137 129 132 127 109 0 110 127 110 115 108 126 112 83 81 (classes 0..14) |
 | Quests | the IDs in `allocations.toml` `quests` (village, hub and G-rank IDs GU leaves free) |
