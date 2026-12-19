@@ -17,7 +17,9 @@
   PYTHON tools/hdtex.py upscale SRC OUT MODEL     SRC/<kind>/*.png -> OUT/<kind>/*.png at 4x through MODEL (a 4x
                                                   spandrel model file, e.g. 4x-UltraSharpV2.safetensors); PYTHON = one
                                                   with torch + spandrel (chaiNNer's bundled python has both). Resumes:
-                                                  existing outputs are kept.
+                                                  an output is kept while its source is the one it was made from
+                                                  (OUT/<kind>/<name>.png.src: that source's pixel hash; an output
+                                                  without one is taken as made from today's source).
 
 Kinds: body = model textures (monster, stage, armor, weapons): RGB through the model, alpha (specular mask / cut-out)
 Lanczos, normal maps (*_NM*) Lanczos only (a model bends the vectors); efx = effect textures: RGB and alpha through
@@ -327,6 +329,14 @@ def pack(hd, out):
 PAD, TILE, OVERLAP = 16, 576, 32   # whole up to 544 px (512 + padding), as chaiNNer: DAT windows shift between tiles; 576^2 ~ 5 GB RAM
 
 
+def _src_hash(f):
+    """md5 of a PNG's size and RGBA pixels (upscale: an output is redone once its source changes)"""
+    import hashlib
+    from PIL import Image
+    im = Image.open(f).convert('RGBA')
+    return hashlib.md5(b'%dx%d ' % im.size + im.tobytes()).hexdigest()
+
+
 def upscale(src, out, model_file):
     import time, torch
     from PIL import Image
@@ -355,17 +365,31 @@ def upscale(src, out, model_file):
         y = infer(x)[p * SCALE:-p * SCALE or None, p * SCALE:-p * SCALE or None]
         return (y * 255 + 0.5).astype(np.uint8)
 
-    jobs = []
+    jobs, changed, recorded = [], [], 0
     for k in KINDS:
         d = os.path.join(src, k)
         for n in sorted(os.listdir(d)) if os.path.isdir(d) else ():
-            if n.endswith('.png') and not os.path.exists(os.path.join(out, k, n)):
-                jobs.append((k, n, Image.open(os.path.join(d, n)).size))
-    work = lambda k, n, s: 0 if k == 'body' and '_NM' in n else s[0] * s[1] * (1 if k == 'body' else 2)
+            if not n.endswith('.png'):
+                continue
+            o, h = os.path.join(out, k, n), _src_hash(os.path.join(d, n))
+            if os.path.exists(o):
+                if not os.path.exists(o + '.src'):
+                    open(o + '.src', 'w').write(h)
+                    recorded += 1
+                    continue
+                if open(o + '.src').read() == h:
+                    continue
+                changed.append(os.path.join(k, n))
+            jobs.append((k, n, Image.open(os.path.join(d, n)).size, h))
+    if recorded:
+        print('%d outputs without a source hash: taken as made from today\'s source' % recorded)
+    if changed:
+        print('%d sources changed since their upscale, redone: %s' % (len(changed), ' '.join(changed)))
+    work = lambda k, n, s, _: 0 if k == 'body' and '_NM' in n else s[0] * s[1] * (1 if k == 'body' else 2)
     total = sum(work(*j) for j in jobs) or 1
     done, t0 = 0, time.time()
     print('%d textures to upscale (%.2f Mpx of model work), %s' % (len(jobs), total / 1e6, model_file), flush=True)
-    for i, (k, n, size) in enumerate(jobs):
+    for i, (k, n, size, src_h) in enumerate(jobs):
         img = np.asarray(Image.open(os.path.join(src, k, n)).convert('RGBA'))
         w, h = size
         if k == 'body' and '_NM' in n:
@@ -382,7 +406,8 @@ def upscale(src, out, model_file):
         tmp = os.path.join(out, k, n + '.part')
         Image.fromarray(o, 'RGBA').save(tmp, 'PNG')
         os.replace(tmp, os.path.join(out, k, n))         # a killed run leaves no half file
-        done += work(k, n, size)
+        open(os.path.join(out, k, n + '.src'), 'w').write(src_h)
+        done += work(k, n, size, src_h)
         el = time.time() - t0
         rate = done / el if el else 0
         eta = (total - done) / rate if rate else 0
