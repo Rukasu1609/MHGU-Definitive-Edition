@@ -13,6 +13,10 @@ main).
                              release goes first in the bug report form's release list
                              (.github/ISSUE_TEMPLATE/bug_report.yml): commit that file with the release
   release.py all [DIR] [--pre N] [-j N]   build + package
+  --hd PACK (package, all)   also the HD texture pack Zip-MHGU-Definitive-Edition-HD-<release>.zip: PACK = the folder
+                             `tools/hdtex.py pack` wrote, zipped as its own mod folder 'MHGU Definitive Edition HD'
+                             (extracted by hand beside Monkbreh's HD Textures; the installer and manifest.json leave
+                             it out); publish uploads it when DIR has it
   release.py publish [DIR] [--yes]
                              REPO's draft v<release> (drafted by .github/workflows/installer.yml on the tag, with the
                              installer's files) gets DIR's zip(s), update zips, icons zip, manifest.json and mod.json
@@ -68,6 +72,7 @@ INSTALLER_MIN = '6.0.0'    # oldest installer that installs this release (it ask
                            # 4.0.1: the mod file's box record (format version 2, older installers refuse the file);
                            # 4.0.2: the Equipment Box's pair files (mhgu_de_<slot>_eq0/1.bin)
 ICONS = 'Zip-icons-%s.zip'  # the installer's icons zip (its Zip- prefix: write_all_in_one)
+HD_ZIP = 'Zip-%s-HD-%s.zip' % (MOD_NAME.replace(' ', '-'), '%s')   # the HD texture pack (package --hd)
 UPDATE = 'Zip-update-%s-to-%s-installer-only.zip'   # an update zip (write_updates): never extracted by hand
 UPDATES_SINCE = (4, 0, 3)  # the first release with update zips: an X.Y.0 / X.0.0 starts one from it on (4.1.0, 5.0.0)
 LEGACY_NAME = 'MH4U Port'  # the mod's folder before 2.0.0 (installer/core/src/places.rs LEGACY_FOLDER)
@@ -688,7 +693,7 @@ def mod_json(rel):
                 description='Monster Hunter Generations Ultimate, the birthday opus we all deserved')  # the repo's
 
 
-def package(out, pre=None):
+def package(out, pre=None, hd=None):
     bad = check()
     if bad:
         sys.exit('not releasable:\n  ' + '\n  '.join(bad))
@@ -724,12 +729,21 @@ def package(out, pre=None):
         zips = write_all_in_one(out, rel, [m for ms in by.values() for m in ms])
         updates = upd.result()
     icons = write_icons(os.path.join(out, ICONS % rel))
+    hd_zip = None
+    if hd:
+        rf = os.path.join(hd, 'romfs')
+        if not os.path.isfile(os.path.join(rf, 'nativeNX', 'mhgu_de', 'hd_files.lst')):
+            sys.exit('--hd %s: no romfs/nativeNX/mhgu_de/hd_files.lst (tools/hdtex.py pack HD %s)' % (hd, hd))
+        hd_zip = HD_ZIP % rel
+        write_zip(os.path.join(out, hd_zip), [(MOD_NAME + ' HD/romfs/' + os.path.relpath(os.path.join(d, f), rf)
+                                               .replace(os.sep, '/'), os.path.join(d, f))
+                                              for d, _, fs in os.walk(rf) for f in fs])
     m = manifest(rel, pre, c, pk, out, icons, files, zips, updates)
     with open(os.path.join(out, 'manifest.json'), 'w', encoding='utf-8') as f:
         json.dump(m, f, indent=1, ensure_ascii=False)
         f.write('\n')
     with open(os.path.join(out, 'NOTES.md'), 'w', encoding='utf-8') as f:
-        f.write(notes(c, pk, rel, pre, zips, updates))
+        f.write(notes(c, pk, rel, pre, zips, updates, hd_zip))
     for f in sorted(os.listdir(out)):
         print('%10d %s' % (os.path.getsize(os.path.join(out, f)), os.path.join(out, f)))
     if bug_form(rel):
@@ -802,7 +816,7 @@ def installer_version():
     return toml(os.path.join(ROOT, 'installer', 'Cargo.toml'))['workspace']['package']['version']
 
 
-def notes(c, pk, rel, pre, zips, updates):
+def notes(c, pk, rel, pre, zips, updates, hd=None):
     """the release's text (the page players land on): what the mod is, What's new, the monsters and their quests, how
     to install (the installer's files, or the zip or its parts by hand, never an update zip), the tips"""
     v, f = c['version'], 'MHGU-Definitive-Edition-Installer-%s' % installer_version()
@@ -830,6 +844,10 @@ def notes(c, pk, rel, pre, zips, updates):
               % (whole, 'everything in one zip' if len(zips) == 1 else 'the whole mod in %d parts, each a zip of its own'
                  % len(zips), MOD_NAME, LEGACY_NAME,
                  'the zip' if len(zips) == 1 else 'every part: they fill the same `%s` folder' % MOD_NAME), '']
+    if hd:
+        lines += ['**HD textures** (optional, designed to go along [Monkbreh\'s HD Textures]'
+                  '(https://github.com/Monkbreh/MHGU-HD-Project)): download `%s` and extract it in the same mod folder. '
+                  'It adds its own `%s HD` folder, used only while his HD Textures is installed.' % (hd, MOD_NAME), '']
     if updates:
         lines += ['> [!WARNING]',
                   '> The `%s` files are for the installer alone: each holds only the files that changed since an '
@@ -850,6 +868,7 @@ def publish(out, yes):
     files = [os.path.join(out, n) for n in [z['name'] for z in m['zips'] + m.get('updates', [])] +
              [m['icons'], 'manifest.json', MOD_JSON]]
     assert all(os.path.exists(f) for f in files), 'package %s again' % out
+    files += [f for f in [os.path.join(out, HD_ZIP % m['release'])] if os.path.exists(f)]
     v = json.load(open(os.path.join(out, MOD_JSON), encoding='utf-8'))['version']
     if v != m['release']:
         sys.exit('%s: version %s, the release is %s: package %s again' % (MOD_JSON, v, m['release'], out))
@@ -879,6 +898,11 @@ def main():
         i = a.index('--pre')
         pre = int(a[i + 1]); assert pre > 0, '--pre N: N from 1'
         del a[i:i + 2]
+    hd = None
+    if '--hd' in a:
+        i = a.index('--hd')
+        hd = a[i + 1]
+        del a[i:i + 2]
     jobs = None
     if '-j' in a:
         i = a.index('-j')
@@ -894,7 +918,7 @@ def main():
         print('releasable' if not bad else 'not releasable:\n  ' + '\n  '.join(bad))
         sys.exit(1 if bad else 0)
     if a[0] in ('package', 'all'):
-        package(a[1] if len(a) > 1 else default_out, pre)
+        package(a[1] if len(a) > 1 else default_out, pre, hd)
     if a[0] == 'publish':
         publish(a[1] if len(a) > 1 and not a[1].startswith('--') else default_out, '--yes' in a)
 
