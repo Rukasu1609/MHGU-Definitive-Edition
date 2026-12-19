@@ -9,9 +9,11 @@
   python3 tools/hdtex.py grab [OUT]               every package's texture steps with HD_TEX_GRAB=OUT (default
                                                   dump/hd/src), plus the icon atlases of tools/ui_icons.py
   python3 tools/hdtex.py pack HD OUT              the HD pack: every package's texture steps with HD_TEX=HD (the
-                                                  upscale's OUT); each arc that changes -> OUT/romfs/<path>_hd.arc,
-                                                  the HD icon atlases -> <name>_hd.tex (module/hd.c, icons.c); then
-                                                  the normal build again, checked to give back every file
+                                                  upscale's OUT); each texture that changes -> OUT/romfs/<its
+                                                  path>_hd[N].tex + mhgu_de/hd_files.lst, an arc whose effect lists
+                                                  or animations change too -> <path>_hd.arc, the HD icon atlases ->
+                                                  <name>_hd.tex (module/hd.c, icons.c); then the normal build again,
+                                                  checked to give back every file
   PYTHON tools/hdtex.py upscale SRC OUT MODEL     SRC/<kind>/*.png -> OUT/<kind>/*.png at 4x through MODEL (a 4x
                                                   spandrel model file, e.g. 4x-UltraSharpV2.safetensors); PYTHON = one
                                                   with torch + spandrel (chaiNNer's bundled python has both). Resumes:
@@ -189,11 +191,68 @@ def _snapshot():
     return snap
 
 
+def fnv(b):
+    """FNV-1a 32 of bytes b (module/hd.c fnv)"""
+    h = 2166136261
+    for c in b:
+        h = ((h ^ c) * 16777619) & 0xFFFFFFFF
+    return h
+
+
+def _split(pairs, out):
+    """(normal arc, HD arc) pairs -> out/romfs: an arc whose changes are textures only -> each changed texture loose as
+    nativeNX/<its path>_hd[N].tex (N > 1: the same path with another HD picture in another arc, as the 4U map overlays
+    that reuse GU's names) and a line of nativeNX/mhgu_de/hd_files.lst (module/hd.c: loaded before the arc, which
+    then reuses it); an arc whose effect lists or animations change too (rescaled for 4x textures: an effect list
+    loaded alone could miss its textures) -> nativeNX/<path>_hd.arc whole. Returns (loose files, whole arcs)."""
+    import shutil, struct, arcpack
+    tex = 0x241F5DEB
+    variants, arcs, whole = {}, {}, 0
+    for normal, hd in pairs:
+        rel = os.path.relpath(normal, os.path.join(normal[:normal.index(os.sep + 'romfs' + os.sep)], 'romfs'))
+        a = {(p, t): d for p, t, d in arcpack.read(open(normal, 'rb').read())[1]}
+        ch = [(p, t, d) for p, t, d in arcpack.read(open(hd, 'rb').read())[1] if a.get((p, t)) != d]
+        assert ch and all((p, t) in a for p, t, _ in ch), ('HD arc entries differ from the normal arc\'s', hd)
+        if any(t != tex for _, t, _ in ch):
+            dst = os.path.join(out, 'romfs', rel[:-len('.arc')] + '_hd.arc')
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(hd, dst)
+            whole += 1
+            continue
+        assert rel.startswith('nativeNX' + os.sep), rel
+        name = rel[len('nativeNX' + os.sep):-len('.arc')].replace(os.sep, '\\')
+        recs = []
+        for p, t, d in ch:
+            v = variants.setdefault(p, [])
+            if d not in v:
+                v.append(d)
+                n = len(v)
+                assert n <= 9, ('more than 9 HD pictures under one texture path (module/hd.c hd_rename)', p)
+                dst = os.path.join(out, 'romfs', 'nativeNX', *p.split('\\')) + '_hd' + ('%d' % n if n > 1 else '') + '.tex'
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                open(dst, 'wb').write(d)
+            recs.append((fnv(p.encode('latin1')), t, v.index(d) + 1))
+        assert len({h for h, _, _ in recs}) == len(recs), ('two texture paths of one arc share a hash', rel)
+        h = fnv(name.encode('latin1'))
+        assert h not in arcs, ('two arc paths share a hash', rel)
+        arcs[h] = sorted(recs)
+    lst = [b'HDF1', struct.pack('<2I', len(arcs), sum(map(len, arcs.values())))]
+    first = 0
+    for h in sorted(arcs):
+        lst.append(struct.pack('<3I', h, first, len(arcs[h])))
+        first += len(arcs[h])
+    for h in sorted(arcs):
+        lst += [struct.pack('<3I', *r) for r in arcs[h]]
+    assert len(arcs) <= 4096 and first <= 8192, 'hd_files.lst past module/hd.c LIST_ARCS / LIST_FILES'
+    os.makedirs(os.path.join(out, 'romfs', 'nativeNX', 'mhgu_de'), exist_ok=True)
+    open(os.path.join(out, 'romfs', 'nativeNX', 'mhgu_de', 'hd_files.lst'), 'wb').write(b''.join(lst))
+    return sum(map(len, variants.values())), whole
+
+
 def pack(hd, out):
-    """HD_TEX=hd build of every package's texture steps: each arc that differs from the normal build goes to
-    out/romfs/<its path>_hd.arc (module/hd.c loads it while an HD texture mod is installed), the HD icon atlases to
-    out/romfs/nativeNX/mhgu_de/<name>_hd.tex (module/icons.c); then the normal build again, which must give back
-    every package file as it was."""
+    """HD_TEX=hd build of every package's texture steps; the arcs that differ from the normal build are kept aside,
+    the normal build runs again (it must give back every package file as it was), then _split turns them into the
+    pack in out/romfs; the HD icon atlases go to out/romfs/nativeNX/mhgu_de/<name>_hd.tex (module/icons.c)."""
     import shutil, tempfile
     hd = os.path.abspath(hd)
     for k in KINDS:
@@ -215,11 +274,12 @@ def pack(hd, out):
         raise SystemExit('pack: the HD build changed files other than arcs: %s' % other[:8])
     if os.path.isdir(out):
         shutil.rmtree(out)
-    for p in changed:
-        rel = os.path.relpath(p, os.path.join(p[:p.index(os.sep + 'romfs' + os.sep)], 'romfs'))
-        dst = os.path.join(out, 'romfs', rel[:-len('.arc')] + '_hd.arc')
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copyfile(p, dst)
+    aside = os.path.join(out, 'hd_arcs')
+    os.makedirs(aside)
+    pairs = []
+    for i, p in enumerate(changed):
+        pairs.append((p, os.path.join(aside, '%d.arc' % i)))
+        shutil.copyfile(p, pairs[-1][1])
     os.environ['HD_TEX'] = hd
     import ui_icons
     icons = os.path.join(out, 'romfs', 'nativeNX', 'mhgu_de')
@@ -230,7 +290,7 @@ def pack(hd, out):
             if name.endswith('_hd.tex'):
                 shutil.copyfile(os.path.join(t, name), os.path.join(icons, name[:-len('.tex')] + '_hd.tex'))
     del os.environ['HD_TEX']
-    print('pack: %d HD arcs + icon atlases in %s; normal build again' % (len(changed), out), flush=True)
+    print('pack: %d HD arcs kept aside; normal build again' % len(changed), flush=True)
     env.pop('HD_TEX')
     failed = _build_all(env)
     back = _snapshot()
@@ -238,7 +298,10 @@ def pack(hd, out):
     if failed or diff:
         raise SystemExit('pack: the normal rebuild %s: package outputs differ from before the pack: %s' % (
             'failed in ' + ', '.join(failed) if failed else 'ran', diff[:8]))
-    print('pack: package outputs back as they were')
+    print('pack: package outputs back as they were', flush=True)
+    loose, whole = _split(pairs, out)
+    shutil.rmtree(aside)
+    print('pack: %d HD textures loose + hd_files.lst, %d whole arcs, icon atlases in %s' % (loose, whole, out))
 
 
 # ------------------------------------------------------------------ upscale
