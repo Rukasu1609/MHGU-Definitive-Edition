@@ -355,12 +355,16 @@ AURA_TEX_COLS = ((0, 65, 'entry 0, 0.6.8'), (64, 129, 'entry 1, 0.6.9'))    # [c
 
 
 def aura_tex_users(out, H, W):
-    """every unit of the converted arc `out` textured with AURA_TEX: (file, entry, EAN entry, rect); asserts that each
-    cell lies in rows 0..64 (away from AURA_TEX_WRAP_ROWS) and that the wrapped rows its flipped / bilinear edge reads
-    are cleared texels (AURA_TEX_COLS)"""
+    """every unit of the converted arc `out` textured with AURA_TEX (H x W, 4U's 128 x 256 or HD_TEX's s times it, the
+    EAN rects s times 4U's: efl4u2gu.hd_ean): (file, entry, EAN entry, rect); asserts that each cell lies in rows
+    0..64 s (away from AURA_TEX_WRAP_ROWS) and that the wrapped rows its flipped / bilinear edge reads (a margin in
+    texels of this texture, whatever its size) are cleared texels (AURA_TEX_COLS, s times)"""
     import efl4u2gu
     T = efl4u2gu.T
-    clear = {(r, c) for r in AURA_TEX_WRAP_ROWS for c0, c1, _ in AURA_TEX_COLS for c in range(c0, c1)}
+    s = W // 256
+    assert (H, W) == (128 * s, 256 * s), (H, W)
+    clear = {(r, c) for r in range(AURA_TEX_WRAP_ROWS[0] * s, (AURA_TEX_WRAP_ROWS[-1] + 1) * s)
+             for c0, c1, _ in AURA_TEX_COLS for c in range(c0 * s, c1 * s)}
     users = []
     for (p, t), d in out.items():
         if t != T['EFL']:
@@ -380,7 +384,7 @@ def aura_tex_users(out, H, W):
                 off, cnt = struct.unpack_from('<II', ean, 0x10 + 32 * ei)
                 for f in range(cnt & 0xFFFF):
                     x, y, w, h = struct.unpack_from('<HHHH', ean, 0x10 + off + 24 * f)
-                    assert y + h <= 64 < AURA_TEX_WRAP_ROWS[0], ('aura texture cell reaches the cleared rows', p, i, ei)
+                    assert y + h <= 64 * s < AURA_TEX_WRAP_ROWS[0] * s, ('aura texture cell reaches the cleared rows', p, i, ei)
                     # read box: u x-1 .. x+w, v y-1 .. y+h (flip offsets of 0xa7e768) + one bilinear neighbour
                     rows = {r % H for r in range(y - 2, y + h + 1)}
                     cols = {c % W for c in range(x - 2, x + w + 1)}
@@ -392,24 +396,30 @@ def aura_tex_users(out, H, W):
     return users
 
 
-def aura_tex_wrap_clear(d, notes, users):
-    """the aura texture (GU rgba8, 1 mip) with AURA_TEX_WRAP_ROWS x AURA_TEX_COLS at alpha 0 (were 255, asserted);
-    every other texel unchanged (asserted)"""
+def aura_tex_wrap_clear(d, a4, notes, users):
+    """the aura texture (GU rgba8, 1 mip; 4U's pixels, or HD_TEX's upscale: s x 4U's size) with AURA_TEX_WRAP_ROWS x
+    AURA_TEX_COLS (s times) at alpha 0; the 4U texture a4 had alpha 255 there (asserted); every other texel unchanged
+    (asserted)"""
     a = tex.decode(d)
-    assert a.shape == (128, 256, 4) and tex.encode_gu(a, 'rgba8', mips=1) == d, 'aura texture layout changed'
-    rows = list(AURA_TEX_WRAP_ROWS)
-    cols = sorted({c for c0, c1, _ in AURA_TEX_COLS for c in range(c0, c1)})
-    assert (a[rows][:, cols, 3] == 255).all() and (a[61:67][:, cols, 3] == 0).all(), 'aura texture rows changed'
+    s = a.shape[1] // 256
+    assert a4.shape == (128, 256, 4) and a.shape == (128 * s, 256 * s, 4) and (s > 1 or (a == a4).all()) and \
+        tex.encode_gu(a, 'rgba8', mips=1) == d, 'aura texture layout changed'
+    rows4 = list(AURA_TEX_WRAP_ROWS)
+    cols4 = sorted({c for c0, c1, _ in AURA_TEX_COLS for c in range(c0, c1)})
+    assert (a4[rows4][:, cols4, 3] == 255).all() and (a4[61:67][:, cols4, 3] == 0).all(), 'aura texture rows changed'
+    rows = list(range(rows4[0] * s, (rows4[-1] + 1) * s))
+    cols = sorted({c for c0, c1, _ in AURA_TEX_COLS for c in range(c0 * s, c1 * s)})
     b = a.copy()
     for r in rows:
         b[r, cols, 3] = 0
     out = tex.encode_gu(b, 'rgba8', mips=1)
     back = tex.decode(out)
-    assert (back == b).all() and int((back != a).any(axis=2).sum()) == len(rows) * len(cols)
+    # HD: the last row blends 4U's row 127 with its wrapped row 0, so some of it may be clear already
+    assert (back == b).all() and int((back != a).any(axis=2).sum()) == int((a[rows][:, cols, 3] != 0).sum())
     for c0, c1, what in AURA_TEX_COLS:
         notes.append('0.6.8 / 0.6.9: aura texture %s rows %s x columns %d..%d alpha 255 -> 0 (%s: the texels a '
-                     'flipped puff wraps to at its edge = the white streaks)' % (AURA_TEX.split('\\')[-1], rows, c0,
-                                                                                c1 - 1, what))
+                     'flipped puff wraps to at its edge = the white streaks)' % (AURA_TEX.split('\\')[-1], rows, c0 * s,
+                                                                                c1 * s - 1, what))
     notes.append('  aura texture users (file, entry, EAN entry, rect): %s' % users)
     return out
 
@@ -434,7 +444,8 @@ def effects(S, gfile, gpath, notes):
     log = []
     out = efl4u2gu.effect_set(spec, log)
     k = (AURA_TEX, efl4u2gu.T['TEX'])
-    out[k] = aura_tex_wrap_clear(out[k], notes, aura_tex_users(out, 128, 256))
+    h = tex.parse(out[k])
+    out[k] = aura_tex_wrap_clear(out[k], tex.decode(S[k]), notes, aura_tex_users(out, h['height'], h['width']))
     k = (CHARGE_LINE[0], efl4u2gu.T['EFL'])
     out[k] = charge_line_off(out[k], notes)
     mine = efl4u2gu.pel_lists(out.pop((PEL_U, T4['PEL'])))

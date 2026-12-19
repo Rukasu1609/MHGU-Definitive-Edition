@@ -30,9 +30,6 @@ MAX_BODY = 1024                   # largest side of an HD model texture (get)
 MAX_EFX = 256                     # effect textures up to this side go 4x, larger ones stay (get, has_efx): GU's
                                   # 1024 cap; an EAN's rescale is all-or-nothing (efl4u2gu.hd_ean)
 KINDS = ('body', 'efx', 'ui')
-EFX_KEEP = {                      # effect textures kept at 4U size (get, has_efx): a fix in their 4U texels
-    'effect\\base\\em\\em035\\em035_000_BM_NOMIP',   # Oroshi Kirin's aura: its cleared wrap rows (build_em011_01_arc.py)
-}
 
 
 def active():
@@ -50,7 +47,7 @@ def _file(d, kind, path):
 def has_efx(path):
     """whether the build uses an upscaled effect texture for path (efl4u2gu rescales the units drawing it and their
     EANs): HD_TEX holds one, of a 4U texture up to MAX_EFX"""
-    if not active() or path in EFX_KEEP:
+    if not active():
         return False
     f = _file(os.environ['HD_TEX'], 'efx', path)
     if not os.path.exists(f):
@@ -95,7 +92,7 @@ def get(img, path, kind='body', clamp=False, scale=SCALE):
         scale = min(scale, body_scale(img))
         if scale == 1:
             return img
-    elif kind == 'efx' and (max(h, w) > MAX_EFX or path in EFX_KEEP):
+    elif kind == 'efx' and max(h, w) > MAX_EFX:
         return img
     g = os.environ.get('HD_TEX_GRAB')
     if g:
