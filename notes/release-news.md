@@ -14,10 +14,26 @@ written for players; write the section before `release.py package`.
 - MH4U's hunt-a-thons.
 - Purple Gypceros has MH4U's frenzy look.
 - The new quests are in Traditional and Simplified Chinese too.
+- An HD texture pack for the ported monsters, maps and effects, designed to go along
+  [Monkbreh's HD Textures](https://github.com/Monkbreh/MHGU-HD-Project): a separate download, shown only while his
+  HD Textures is installed.
+- Hunting Horn melodies on the quest HUD.
+- The Palico Board on A at every Item Box.
+- 200 My Sets, on 25 pages of the Equipment Box.
+- Oroshi Kirin's frost patch turns hunters into snowmen.
+- Tower Summit plays MH4U's battle theme for monsters without their own.
+- Berserk Tetsucabra in the Ring Hollow on hub G★3.
 
 **Fixed**
 - The Battlequarters' keep behind the north ledge is back.
 - Shadows in the dark corner of the Battlequarters' area 3 no longer glow.
+- Delivery quests show their item on the quest board, not a monster.
+- No Low Rank quests on the maps GU opens in High Rank; 4U quests sit at their MH4U star.
+- Great Jaggi's Steppe quests are High Rank, with High Rank rewards.
+- Every ported quest counts toward its board star's clear award.
+- Oroshi Kirin's ice burst hits where it is drawn.
+- My Sets past 40 are kept.
+- GU's own Chinese names for Konchu, Cephalos, Aces and the Elder Hall.
 
 ## v6.0.1
 **Fixed**

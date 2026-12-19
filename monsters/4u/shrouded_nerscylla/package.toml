@@ -4,7 +4,8 @@ title = "Shrouded Nerscylla"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Temnoceran"       # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
 # 0.1.20 (4.0.2): its aura records (tools/frenzy_arc.py aura) end mode +0x3a 0, issue #73
-version = "0.1.28"      # 0.1.28 (2026-12-18): 4U event quests 11170 / 11289 (m60243 / m60203), the 4U quest batch;
+version = "0.1.29"      # 0.1.29 (2026-12-19, 6.1.0-pre.2): Chinese quest text with GU's own names;
+                        # 0.1.28 (2026-12-18): 4U event quests 11170 / 11289 (m60243 / m60203), the 4U quest batch;
                         # 0.1.27 (2026-12-16, PR 89 Nachtrag 10, not played): her arc builds again (it failed
                         # since Nachtrag 6, so the test folder still had the 10:09 arc): 4U's g1 s44 names own
                         # points only in its Sunken Hollow / Primal Forest cases, her Dunes case is `14 15` alone

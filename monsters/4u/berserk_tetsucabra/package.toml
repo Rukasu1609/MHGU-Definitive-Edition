@@ -4,7 +4,8 @@ kind = "monster"
 title = "Berserk Tetsucabra"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Amphibian"        # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "0.3.13"      # 0.3.13 (2026-12-18): 4U event quests 11168 / 11159 (m60239 / m60223), the 4U quest batch;
+version = "0.3.14"      # 0.3.14 (2026-12-19, 6.1.0-pre.2): Ring Hollow on hub G3;
+                        # 0.3.13 (2026-12-18): 4U event quests 11168 / 11159 (m60239 / m60223), the 4U quest batch;
                         # 0.3.12 (2026-12-16, PR 89 Nachtrag 8, not played): 4U's patrol rounds (emd word 7, section
                         # PT4U, tools/patrol4u.py; needs core 5.1.0 part 27);
                         # 0.3.11(2026-12-15, PR 89 Nachtrag 4, not played: 4U's arrival g20 s0 as his kind 5

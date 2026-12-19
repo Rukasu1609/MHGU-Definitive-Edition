@@ -6,7 +6,8 @@ kind = "monster"
 title = "Dalamadur"
 game = "4u"                # the game it is ported from: "4u" or "3u"
 class = "Elder Dragon"     # its class, GU's name (monsterName 253..267): the installer's subtitle in every language
-version = "1.0.11"      # bump on every published change of this package's files (data, assets or code); 1.0.11
+version = "1.0.12"      # bump on every published change of this package's files (data, assets or code); 1.0.12
+                        # (2026-12-19, 6.1.0-pre.2): Chinese quest text with GU's own names; 1.0.11
                         # (2026-12-17, Discord reports, not played): module/dala_walk.c carries the local hunter
                         # with the joint he stands on, 4U 0x681e44 (Dalamadur, Shah and Dah'ren's back alike;
                         # before, only his height followed the body); the six quests' supply boxes are 4U's own
