@@ -3,7 +3,9 @@
   HD_TEX=<dir>        the converters take each 4U texture from <dir>/<kind>/<name>.png instead (name = the 4U path,
                       or the ui key, with '\\' -> '__'), made 4x by `upscale`; unset: the build is unchanged.
                       Scales as Monkbreh's HD Project: monsters and effects 4x (GU's monster size), stages and
-                      minimaps 2x, gear 2x for its albedo of 128 px and up only (each converter's hdtex.get call).
+                      minimaps 2x, gear 2x for its albedo of 128 px and up only (each converter's hdtex.get call);
+                      a model texture already at the cap (body_scale 1) goes through the model at its own size, as
+                      Monkbreh sharpened GU's 1024 monsters.
   HD_TEX_GRAB=<dir>   the converters save each 4U texture they use as <dir>/<kind>/<name>.png (the build is unchanged)
 
   python3 tools/hdtex.py grab [OUT]               every package's texture steps with HD_TEX_GRAB=OUT (default
@@ -72,7 +74,7 @@ def _lanczos(img, w, h):
 
 def body_scale(img):
     """the most get scales a model texture: GU's model textures stop at 1024 (its monsters; Monkbreh's HD Monsters
-    keeps that size), so 4U's big sheets (Gogmazios' 1024x512 body) stay as they are"""
+    keeps that size), so 4U's big sheets (Gogmazios' 1024x512 body) keep their size (get sharpens them at it)"""
     return min(SCALE, max(1, MAX_BODY // max(img.shape[:2])))
 
 
@@ -94,8 +96,8 @@ def get(img, path, kind='body', clamp=False, scale=SCALE):
     h, w = img.shape[:2]
     if kind == 'body':
         scale = min(scale, body_scale(img))
-        if scale == 1:
-            return img
+        if scale == 1 and '_NM' in path:
+            return img      # a normal map's 4x is Lanczos only (upscale): back at its own size it is itself
     elif kind == 'efx' and max(h, w) > MAX_EFX:
         return img
     g = os.environ.get('HD_TEX_GRAB')
