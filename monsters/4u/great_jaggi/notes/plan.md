@@ -164,3 +164,15 @@ module/em093_pack.c (12 hooks, list and evidence in its header; core module/buil
 - Multiplayer (S): see em093_pack.c's header (records filled from the leader's synced fields on every machine).
 - Spawn table (S): a WAITING spawn entry carries the quest's stand-in 0x55 (Great Maccao), not 0x5d; the called Jaggi
   (1/12) are small and unaffected.
+
+## Ground set of his motion effects (2026-12-20, not played)
+His step and dust records (qe006_*) drew their plain, wet and lava sets at once (C: record mask -1, no request set). Tidal Najarala's
+PSL hook (em068_01_fx.c ground_set_only) now gives them 4U's set for the ground under the monster; on plain and wet
+ground no dust record is left without an element (C, data).
+The leaves 100..105 (qe006_050 / 053, ground word 0x20 only) now show on grass alone, as in 4U. They are pairs, one per leaf
+colour, by 4U's ground bits 30 / 31 (MEF byte 0, 0x3934b8, C): em093_slots.c em093_00_b0port posts 100 / 102 / 104 on the
+Steppe and the Everwood, 101 / 103 / 105 on the Sunken Hollow, none on the Dunes.
+
+## Dust on the Sunken Hollow (2026-12-20, not played)
+The own 4U dust takes 4U's soil of each area there (maps/4u/dunes_night/notes/dunes-night.md, Dust colours) and
+stays as it was on every other map.

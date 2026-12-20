@@ -218,3 +218,11 @@ MP: the chain is the map package's fixed build, chosen by the quest ID (quest_ma
 hop13 runs 0x68eb34 in unicorn and asserts it equals a Python model; map_info's areas = the stay areas. Result (C,
 emulated, EXPECT asserts): m36 (Oroshi, m01010) 3 -> 2 100 %, area 4 no stay area (4 -> 3 kept as a way out); m37 (White
 Monoblos, m01021) 2 -> 3 100 %, stay [2, 3, 4]; m35 (Apex Seregios, m01001) unchanged.
+
+## Dust colours (2026-12-20, not played)
+All three chains hold 4U's soil colour of each piece in the dust palette instead of the Ruined Pinnacle's
+(maps/4u/dunes_night/notes/dunes-night.md, Dust colours; the user's wish).
+
+HUD map (2026-12-20, the user: MH4U always shows the near area map here): the core keeps GU's HUD map on the area map
+(module/stage_alias.c stage_nearmap); the START -> GOAL diagram stays where GU shows the whole map while loading.
+Untested in game.

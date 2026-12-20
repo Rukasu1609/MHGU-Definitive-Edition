@@ -3,7 +3,7 @@
  "entry": "great_jaggi",
  "donor": "em085_00",
  "file_id_base": "0x11180",
- "file_count": 32,
+ "file_count": 31,
  "manifest": [
   {
    "field": 0,
@@ -364,9 +364,7 @@
    "source": "own"
   }
  ],
- "extra": {
-  "bgm_stqr": "0x1119f"
- },
+ "extra": {},
  "files": [
   {
    "file_id": "0x11180",
@@ -553,12 +551,6 @@
    "path": "enemy\\hagi\\hagi_s4_em093_00",
    "type": "0x33a84e14",
    "path_hash": "0x061790fc"
-  },
-  {
-   "file_id": "0x1119f",
-   "path": "sound\\bgm\\battle\\bgm_em093",
-   "type": "0x167dbbff",
-   "path_hash": "0x47cc6204"
   }
  ],
  "notes": [
@@ -580,6 +572,7 @@
   "  PEL effect\\pel\\em\\em093_00u: 45 records x 2 lists; PSL x3 from LMT event group 2",
   "MEF slot mode 2 (repeat interval, NOT mapped: the PEL tail end mode stays; Phase 3 checks whether a code post must repeat them): (id, interval) [(1013, 40.0), (1014, 20.0), (1015, 30.0), (1018, 55.0)]",
   "PEL list 1: end mode 1 on the 0 records of MEF slot mode 1: ",
+  "4U dust on the 4U maps' palettes: qe006_001, qe006_003, qe006_004, qe006_007, qe006_020",
   "em015 sound: 63 waves (63 used by the bank), bank 7 groups / 181 entries, request 248 entries (20 common-bank entries from GU Great Maccao, 0 converted), sound call 19319 B",
   "XFS: 7 states, visible at spawn [0, 2, 4, 100], hidden [1, 3, 50]",
   "data: 16 attacks, 9 hitsize groups, bodydata 18 / cambodydata 14 records (4U em015)",
@@ -601,7 +594,8 @@
   "field 42: enemy\\map_info\\em093_00 = donor em085_00's with GU maps [11, 5] from 4U em015 (tools/routes_native.py)",
   "field 43: enemy\\area_select\\em093_00 = donor em085_00's with GU maps [11, 5] from 4U em015 (tools/routes_native.py)",
   "area_patrol: donor records + own points (key 127) map 11 (4U stage 1): area 2 14, area 3 15, area 4 13, area 6 8, area 8 15, area 9 18; map 5 (4U stage 17): area 1 9, area 3 10, area 4 16, area 5 9",
-  "arc: 137 own files + 377 donor chain files",
+  "no C:\\Users\\admin-lwe\\Desktop\\MHGU Mod Project\\Workspace\\MH4U-particles-610\\dump/converted/em015/bgm_em093.stqr yet (tools/bgm_em093.py): no theme",
+  "arc: 136 own files + 377 donor chain files",
   "aura: MEF 1013 -> PEL u list 2 record 4013, em015_001 element 0, joint 3, every 40 f, scale 1.00, offset [0, 0, 50]",
   "aura: MEF 1014 -> PEL u list 2 record 4014, em015_001 element 1, joint 3, every 20 f, scale 1.00, offset [0, 0, 40]",
   "aura: MEF 1015 -> PEL u list 2 record 4015, em015_001 element 2, joint 4, every 30 f, scale 0.85, offset [0, 0, 30]",

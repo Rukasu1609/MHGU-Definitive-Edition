@@ -1039,3 +1039,14 @@ int stage_wholeicon_c(uint32_t *regs)
                          s->node_y[area]);
     return 1;
 }
+
+/* The HUD map of the Everwood never shows the whole map (user, 2026-12-20: MH4U always shows the area there; GU's whole
+ * map is only a piece of the node diagram). cUIOQuestMap's update 0x61d794 (this = r4) compares its mode +0x4c (0 = whole
+ * map +0x58, 1 = area map +0x5c; the button's toggle 0x61da9c writes it) with the last one +0x50 and swaps the two maps
+ * (C). Hook stage_nearmap @0x61d7b0, before that read and only when both maps exist: the mode is always 1. Display only. */
+int stage_nearmap_c(uint32_t *regs)
+{
+    const struct port_stage *s = port_running_stage();
+    if (s && s->node_n) FIELD(uint32_t, regs[R4], 0x4c) = 1;
+    return 0;
+}
