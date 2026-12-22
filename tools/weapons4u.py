@@ -61,7 +61,15 @@ Rules (notes section 8; port choices made for Gogmazios, kept for every monster)
     line is its own tree: the first weapon from its create recipe, each next one an upgrade of the previous one. A
     class may hold several lines (one class spec each, in order; allocations.toml [monster.append.weapon_lines]
     wNN = their count, default 1): they follow each other in every table, one create row per line.
-  - One level per weapon (mMaxLv 1, mMaxLvForLimit 0, one LevelData row); a weapon with a child derives at level 1.
+  - Trees (#108): the steps of a line that share all GU keeps per weapon (model, element, phial ...: BaseData) are the
+    levels of the first one's record, as GU's own weapons; the next model or element starts the next record, derived
+    from at the last level. The other steps' records (IDs do not move) are retired: whole and valid, one level each,
+    for a save or another hunter that still holds one, but with no upgrade into or out of them. The module gives level
+    k the name, the description and the price of record head + k (module/gear.c tree_step), GU having three names per
+    weapon. KatSmithy 2.0.0 reads the tables itself: it leaves out a weapon whose first name is "DUMMY" (its
+    text 0x53ad0) and refuses a class with a weapon without a level row (0x52568), so a retired record has both. It has
+    no process row (as GU's weapon 0): step k's recipe stays the row of its weapon's place in the line, for the save
+    keeps the upgrades listed once by process row (1024 bits per class, 0x6ffd40).
   - Every record is a copy of the stand-in's with fields set; the stand-in's final level row for LevelData; create
     records are built whole (create_record).
   - mModelID = mSrqrNo = the 4U record's model number (GU kept 4U's numbers; arcs from tools/weapon4u2gu.py, sounds
@@ -526,6 +534,19 @@ def weapon_lines(m, wkey):
     return a.get('weapon_lines', {}).get(wkey, 1)
 
 
+TREES = ('dalamadur', 'dahren_mohran')     # the packages whose lines are trees (#108); elsewhere a step is a weapon
+PER_STEP = ('mIndex', 'mRare', 'mPrice', 'mSortID')     # BaseData fields that may differ between a tree's levels
+
+
+def tree_heads(name, bases):
+    """per step of a line, the index of the step whose record holds it: the first of the run sharing its BaseData"""
+    key = lambda b: {f: v for f, v in b.items() if f not in PER_STEP}
+    heads = []
+    for k, b in enumerate(bases):
+        heads.append(heads[-1] if name in TREES and k and key(b) == key(bases[k - 1]) else k)
+    return heads
+
+
 def merge_lines(entries):
     """the tables / texts of a class's second and later lines joined to its first line's entry (one appended block per
     table and monster): an entry with the path of an earlier one continues it (asserted: its base is that one's end)"""
@@ -611,7 +632,7 @@ def build(spec, exact=None):
     # rows of this monster's earlier lines of the same class (a class may hold several lines: one class spec each, in
     # order; allocations.toml [monster.append.weapons] counts all their weapons, [monster.append.weapon_lines] the
     # lines of a class with more than one, default 1)
-    done, done_lines = {}, {}
+    done, done_lines, done_levels = {}, {}, {}
     for cs in classes:
         nn, ids4u, sid = cs['nn'], cs['ids4u'], cs['standin']
         short, txt, ptab, ctype = CLASS_INFO[nn]
@@ -622,6 +643,7 @@ def build(spec, exact=None):
         assert set(too) <= set(ids4u[1:]), (nn, too)
         done[nn], done_lines[nn] = own + len(ids4u), own_lines + 1 + len(too)
         off = alloc.offset(name, 'weapons', wkey) + own            # rows of the earlier monsters' and lines' weapons
+        lv_off = off + alloc.offset(name, 'weapon_levels', wkey) + done_levels.get(nn, 0)   # and their trees' levels
         lines = sum(weapon_lines(m, wkey) for m in prior) + own_lines   # one create row per line
         w4 = [weapon_4u(exe, nn, ptab, i) for i in ids4u]
         rec4 = recipes_4u(exe, t4['eng'], ctype, ids4u, nn, cs.get('first_upgrade', False))
@@ -636,7 +658,7 @@ def build(spec, exact=None):
         assert ids[-1] <= 255 and base[sid]['mIndex'] == sid
         sort0 = max(b['mSortID'] for b in base) + off
         rows = [r for r in lv if r['mNo'] == sid]
-        bout, lout = [], []
+        bases, steps, own_kire = [], [], []
         for k, (i4, w) in enumerate(zip(ids4u, w4)):
             b = dict(base[sid])
             b.update(mIndex=ids[k], mModelID=w['model'], mSrqrNo=cs.get('srqr', w['model']), mSndMaterial=SND_MATERIAL, mMaxLv=1,
@@ -644,14 +666,8 @@ def build(spec, exact=None):
                      mSortID=sort0 + 1 + k, mNamed=0, mSpecialSkill=0)
             for j in range(5):
                 b['mDeriveLv[%d]' % j] = b['mDeriveID[%d]' % j] = 0
-            kids = [(ids4u[k + 1], ids[k + 1])] if k + 1 < len(ids) else []
-            if i4 in cs.get('links', {}):                # 4U children in another package, in 4U's slot order
-                order = children_4u(exe, nn, i4)
-                kids = sorted(kids + cs['links'][i4], key=lambda x: order.index(x[0]))
-            for j, (_, cg) in enumerate(kids):
-                b['mDeriveLv[%d]' % j], b['mDeriveID[%d]' % j] = 1, cg
             r = dict(rows[-1])
-            r.update(mIndex=ln + off + len(lout), mNo=ids[k], mLevel=1, mDefense=w['defense'], mAffinity=w['aff'] & 0xff, mSlotCount=w['slots'],
+            r.update(mNo=ids[k], mLevel=1, mDefense=w['defense'], mAffinity=w['aff'] & 0xff, mSlotCount=w['slots'],
                      mAttack=w['raw'] if 'raw_scale' not in cs else 10 * round(w['raw'] * cs['raw_scale'] / 10))     # optional class spec raw_scale, elem_scale: gu_scale
             if nn in (4, 6):
                 ammo, no_slot = ammo_4u(w)
@@ -754,7 +770,7 @@ def build(spec, exact=None):
                             ' (the same index: GU\'s copy of that entry)' if r['mKireType'] == w['sharp'] else '')
                         if note not in log: log.append(note)
                     else:
-                        exact.append((nn, ids[k], r['mLevel'], r['mKireType'], slash))
+                        own_kire.append((k, r['mKireType'], slash))
                 if nn == 11:
                     elem2, val2 = db_second_4u(exe, w, status)
                     b.update(mElement1=elem, mElement2=elem2)
@@ -786,13 +802,35 @@ def build(spec, exact=None):
                 elif nn == 13:
                     assert w['extra'] == cs.get('insect_4u', 0), w   # 0 Cutting (default), 1 Impact
                     b['mInsectType'] = cs['insect']
-            bout.append(bl.enc(b))
-            lout.append(ll.enc(r))
+            bases.append(b)
+            steps.append(r)
             summary.append((short, ids[k], t4['eng'][txt + 'Name'][i4], b, r, rec4[k], k))
+        heads = tree_heads(name, bases)
+        size = [heads.count(k) for k in range(len(ids))]            # a head's levels, 0 = retired
+        place = lambda k: (ids[heads[k]], k - heads[k] + 1)         # step k's weapon ID and level
+        for k, i4 in enumerate(ids4u):
+            h, lvl = bases[heads[k]], k - heads[k] + 1
+            # GU's three names: level 1, from mMaxLv on, the last limit-broken level
+            if size[k] > 1:
+                h.update(mMaxLv=min(size[k], max(2, size[k] - 1)), mMaxLvForLimit=int(size[k] > 2))
+            kids = [(ids4u[k + 1], ids[k + 1])] if k + 1 < len(ids) and size[k + 1] else []
+            if i4 in cs.get('links', {}):                # 4U children in another package, in 4U's slot order
+                order = children_4u(exe, nn, i4)
+                kids = sorted(kids + cs['links'][i4], key=lambda x: order.index(x[0]))
+            for _, cg in kids:
+                j = [h['mDeriveID[%d]' % j] for j in range(5)].index(0)
+                h['mDeriveLv[%d]' % j], h['mDeriveID[%d]' % j] = lvl, cg
+        # level rows by weapon ID: a head's levels, a retired record's own one
+        at = [(ids[k], j + 1, k + j) for k in range(len(ids)) for j in range(size[k] or 1)]
+        lout = [ll.enc(dict(steps[s], mIndex=ln + lv_off + i, mNo=no, mLevel=lvl)) for i, (no, lvl, s) in enumerate(at)]
+        bout = [bl.enc(b) for b in bases]
+        if exact is not None:
+            exact += [(nn, no, lvl, row, slash) for no, lvl, s in at for k, row, slash in own_kire if k == s]
+        done_levels[nn] = done_levels.get(nn, 0) + len(at) - len(ids)
         tables.append(('table\\weapon%02dBaseData' % nn, cls('rWeapon%02dBaseData' % nn, bd[:4], 'gear_w%02d_base' % nn),
                        bl.size, n + off, bout))
         tables.append(('table\\weapon%02dLevelData' % nn, cls('rWeapon%02dLevelData' % nn, ld[:4], 'gear_w%02d_level' % nn),
-                       ll.size, ln + off, lout))
+                       ll.size, ln + lv_off, lout))
         # name index (one per language arc, the same in all) and names (6 strings per weapon)
         mi = {lang: lres[lang]['%s\\table\\weapon%02dMsgData' % (lang, nn)] for lang in LANGS}
         mn, mrecs = table(mi['eng'], MSGIDX)
@@ -805,8 +843,13 @@ def build(spec, exact=None):
             ln_ = struct.unpack_from('<I', g, 0x24)[0]
             if g[0x28:0x28 + ln_] != b'weapon%02dMsgData' % nn or len(gmd(g)) != 6 * n:
                 sys.exit('weapon%02dMsgData_%s: name %r, %d strings != 6 x %d' % (nn, lang, g[0x28:0x28 + ln_], len(gmd(g)), n))
-            strs.append(sum([[t4[lang][txt + 'Name'][i], t4[lang][txt + 'Exp'][exp_4u(exe, EXP_4U[nn], i)]] * 3
-                             for i in ids4u], []))
+            text = [[t4[lang][txt + 'Name'][i], t4[lang][txt + 'Exp'][exp_4u(exe, EXP_4U[nn], i)]] for i in ids4u]
+            named = []
+            for k, own_text in enumerate(text):
+                last = k + max(size[k], 1) - 1
+                named.append((own_text if size[k] else ['DUMMY', own_text[1]]) +
+                             text[k + bases[k]['mMaxLv'] - 1] + text[last])
+            strs.append(sum(named, []))
         texts.append(('weapon%02dMsgData' % nn, 6 * (n + off), strs))
         # recipes: create (first weapon), process (one level-1 record per weapon)
         cd, pd = bs['table\\weaponCreateW%02d' % nn], bs['table\\weaponProcessW%02d' % nn]
@@ -821,7 +864,8 @@ def build(spec, exact=None):
             v = struct.unpack_from('<8H', exe, hit[0] + 8 - EXE_BASE)
             cr = [(t4['eng']['itemName'][it], n_) for it, n_ in zip(v[0::2], v[1::2]) if it]
             k2 = ids4u.index(i4)
-            crows.append(CREATE.enc(create_record(ids[k2], cr, gu_item, gear_scrap(name, w4[k2]['rare'], cr, gu_item))))
+            c = create_record(place(k2)[0], cr, gu_item, gear_scrap(name, w4[k2]['rare'], cr, gu_item))
+            crows.append(CREATE.enc(dict(c, mLv=place(k2)[1])))
             log.append('%s %d %s: its own 4U create recipe too %s' % (short, ids[k2], t4['eng'][txt + 'Name'][i4], cr))
         ptpl = [p for p in prc if p['mNo'] == sid and p['mLv'] == 1]
         assert len(ptpl) == 1
@@ -831,7 +875,7 @@ def build(spec, exact=None):
             up0 = [(t4['eng']['itemName'][it], c) for it, c in zip(v[0::2], v[1::2]) if it]
         pout = []
         for k in range(len(ids)):
-            p = dict(ptpl[0], mNo=ids[k], mLv=1, mCategory=0, mRank=0)
+            p = dict(ptpl[0], mNo=place(k)[0], mLv=place(k)[1], mCategory=0, mRank=0)
             mats = rec4[k] if k else up0
             for j in range(4):
                 nm, cnt = mats[j] if j < len(mats) else (None, 0)
@@ -849,6 +893,8 @@ def build(spec, exact=None):
         wkey = 'w%02d' % nn
         assert m_alloc['append']['weapons'].get(wkey) == done[nn], 'allocations.toml weapons.%s' % wkey
         assert weapon_lines(m_alloc, wkey) == done_lines[nn], 'allocations.toml weapon_lines.%s' % wkey
+        assert m_alloc['append'].get('weapon_levels', {}).get(wkey, 0) == done_levels[nn], \
+            'allocations.toml weapon_levels.%s: %d expected' % (wkey, done_levels[nn])
     tables, texts = merge_lines(tables), merge_lines(texts)
     # the create / process classes (one each, 14 files) and kireajiData
     cc = cls('rWeaponCreateData', bs['table\\weaponCreateW00'][:4], 'gear_w_create')

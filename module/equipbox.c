@@ -224,9 +224,9 @@ void equipbox_live(uint8_t *out)
 }
 
 /* after a character's parse (savefile.c save_parsed_c, sUserInfo loaded): the box and the heap */
-void equipbox_loaded(void)
+uint32_t equipbox_loaded(void)
 {
-    uint32_t box = box_global(), size = box_size(box, 0), held = 0, past = 0, beyond = 0;
+    uint32_t box = box_global(), size = box_size(box, 0), held = 0, past = 0, beyond = 0, trees = 0;
 #ifdef TEST_EQUIP_FILL
     /* test: every empty entry below the size gets a copy of the first piece of the box (36 B, GU's per-entry step) */
     uint32_t src = 0, filled = 0, filled_past = 0;
@@ -248,10 +248,16 @@ void equipbox_loaded(void)
         held++;
         past += k >= MS_EQ_N;
         beyond += k >= size;
+        if (gear_tree_entry(ENTRY(box, k))) {
+            entry_loaded(ENTRY(box, k));
+            trees++;
+        }
     }
     logf("mhgu-de: equip box: %u entries (%u pages), %u held, %u past %u, %u past the size", size, (size + 99) / 100,
          held, past, MS_EQ_N - 1, beyond);
+    if (trees) logf("mhgu-de: equip box: %u weapon(s) from a save made before the trees now their tree's level", trees);
     if (s_heap) heap_log("character loaded");
+    return trees;
 }
 
 #ifdef TEST_HEAP_LOG

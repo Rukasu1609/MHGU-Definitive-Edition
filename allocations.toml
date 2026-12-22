@@ -432,6 +432,22 @@ w12 = 5
 w13 = 6
 w14 = 5
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 3
+w01 = 3
+w02 = 3
+w03 = 3
+w04 = 3
+w06 = 3
+w07 = 3
+w08 = 3
+w09 = 3
+w10 = 3
+w11 = 3
+w12 = 3
+w13 = 4
+w14 = 3
+
 [[monster]]
 name = "shah_dalamadur"
 package = "dalamadur"
@@ -1989,6 +2005,16 @@ w08 = 6                                 # Permanence .. Watatsumi; sharpness: GU
 w09 = 4                                 # row + its 4U row (KIRX)
 w10 = 4
 w14 = 4
+
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w01 = 4
+w02 = 3
+w04 = 4
+w07 = 4
+w08 = 4
+w09 = 3
+w10 = 3
+w14 = 3
 
 [monster.append.weapon_lines]           # create rows of a class with more than one line (tools/weapons4u.py; default 1)
 w01 = 2

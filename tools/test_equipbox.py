@@ -47,6 +47,7 @@ const uint8_t *g_eq;
 int save_equip_big(void) { return (int)g_big; }
 const uint8_t *save_parsed_eq(void) { return g_eq; }
 uint8_t g_eq_buf[72000];
+int gear_tree_entry(uint32_t e) { (void)e; return 0; }
 '''
 
 
