@@ -17,6 +17,8 @@ T = os.path.join(MON, 'tools')
 ROMFS = os.path.join(MON, 'romfs')
 # Najarala Z 432 / 433 (tools/gear_em068_01.py)
 ARMOR = (432, 433)
+# --alpha-test-4u (#102): without it sleeves took a GU template that tests alpha at 128 where 4U tests at 30 (male
+# Blademaster body) or 8 (female Gunner), and the albedo alpha, 4U's specular mask, cut most of them away
 # class, 4U arc prefix, models (tools/gear_weapons_em068_01.py): every model arc of the line. No sound arcs: each 4U arc holds a
 # sound set GU ships (checked there)
 WEAPONS = (('01', 'one', ('102',)), ('03', 'lan', ('088',)), ('04', 'hbg', ('045',)), ('07', 'swo', ('085',)),
@@ -41,7 +43,7 @@ STEPS = [
     ('name', 'NAME (4U names, 5 languages)', lambda: [py(os.path.join(T, 'name_em068_01.py'))]),
     ('items', 'TBLA + TXTA (materials) + BUI4', lambda: [py(os.path.join(T, 'items_em068_01.py'))]),
     ('gear', 'armor records (Najarala Z)', lambda: [py(os.path.join(T, 'gear_em068_01.py'))]),
-    ('armor', 'armor model arcs (20)', lambda: armor(ROMFS, ARMOR)),
+    ('armor', 'armor model arcs (20)', lambda: armor(ROMFS, ARMOR, '--alpha-test-4u')),
     ('weapons', 'weapon model + sound arcs', weapons),
     ('gearw', 'weapon table records (7 lines, 17)', lambda: [py(os.path.join(T, 'gear_weapons_em068_01.py'))]),
     ('notes', "Hunter's Notes entry 130", lambda: [py(os.path.join(T, 'notes_em068_01.py'), flags=('-B',))]),
