@@ -773,8 +773,9 @@ def convert_model(path, mod4, mrl4, solid_fill=(127, 127, 127, 255), solid_templ
             std = [v for n, t, v in mm['params'] if t == 1 and n == 'CBMaterialStd'][0]
             consts = {k: v for k, v in mrl_anim.static_constants(mm['block'][std:]).items()
                       if k != ('$Globals', 'fSpecularColor')}
-            # 4U emission 0 (the shared rock chunks qe000_001) drew flat white in GU: no lit effect material of GU's has
-            # 0, Capcom's conversions of 4U's zeros carry 0.5, the template's value (screenshots 2026-12-20)
+            # 4U emission 0 (the shared rock chunks qe000_001) drew flat white in GU (screenshots
+            # 2026-12-20): of GU's 63 lit effect materials 56 carry 0.5, the template's value, 6 carry 1.0 and one 0
+            # (cm202_020_g)
             if not any(consts.get(('$Globals', 'fEmissionColor'), (1,))[:3]):
                 consts.pop(('$Globals', 'fEmissionColor'))
             mats.append((name, 'efx_solid', slots, states, consts))
