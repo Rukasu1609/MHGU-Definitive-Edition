@@ -845,7 +845,7 @@ def notes(c, pk, rel, pre, zips, updates):
                  % len(zips), MOD_NAME, LEGACY_NAME,
                  'the zip' if len(zips) == 1 else 'every part: they fill the same `%s` folder' % MOD_NAME), '',
               '**HD textures** (optional, designed to go along [Monkbreh\'s HD Textures]'
-              '(https://github.com/Monkbreh/MHGU-HD-Project), used only while his HD Textures is installed): the '
+              '(https://github.com/Monkbreh/MHGU-HD-Project), used only while an HD texture mod is installed): the '
               'installer adds them while its HD textures box is ticked. By hand: download `%s` and extract it in the '
               'same mod folder; it adds its own `%s` folder.' % (HD_ZIP % rel, HD_FOLDER), '']
     if updates:

@@ -129,8 +129,8 @@ msgid "HD textures"
 msgstr "Textures HD"
 
 #: gui/ui/app.slint
-msgid "Needs Monkbreh's"
-msgstr "Avec celles de Monkbreh"
+msgid "Needs an HD texture mod"
+msgstr "Avec un mod de textures HD"
 
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Cancel"

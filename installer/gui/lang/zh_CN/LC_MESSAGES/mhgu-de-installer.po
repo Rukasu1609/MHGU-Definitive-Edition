@@ -129,8 +129,8 @@ msgid "HD textures"
 msgstr "高清材质"
 
 #: gui/ui/app.slint
-msgid "Needs Monkbreh's"
-msgstr "需要 Monkbreh 的材质"
+msgid "Needs an HD texture mod"
+msgstr "需要高清材质模组"
 
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Cancel"
