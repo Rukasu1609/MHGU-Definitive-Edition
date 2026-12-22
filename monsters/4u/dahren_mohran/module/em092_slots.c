@@ -59,6 +59,7 @@
 #define SL_SANDFX_ON 0x08 /* u8 4U uMhEffCtrl000 +0x31: the em046_015 effect is wanted / posted (sand_fx) */
 #define SL_ARW_ROW 0x10   /* u8[3] k_arrow row + 1 of the live arrow effect idx (0 = none) */
 #define SL_SANDFX  0x14   /* void * 4U uMhEffCtrl000 +0x3c: the live em046_015 effect (sand_fx) */
+#define SL_INHALE  0x20   /* void * the live em046_001 effect of 7.21 (inhale_fx); 0x18..0x1c: em092_slots_48.c */
 #define SLOTS(T, self, off) FIELD(T, self, F_SLOTS + (off))
 
 /* ---- GU functions (4U pair in brackets) ---- */
@@ -223,6 +224,7 @@ void em092_spawn_setup(void *self, uint32_t flag)
      * per-frame work is sand_fx below (state cleared here, the controller's ctor values) */
     SLOTS(void *, self, SL_SANDFX) = 0;
     SLOTS(uint8_t, self, SL_SANDFX_ON) = 0;
+    SLOTS(void *, self, SL_INHALE) = 0;
     /* port-only */
     dah_vis_apply(self);
     dah_walk_spawn(self);
@@ -275,7 +277,7 @@ static void arrow_set(void *self, uint32_t idx, uint32_t row)
     }
 }
 
-/* the deleting destructor (em092.c): the arrow effects and the em046_015 effect go with their monster */
+/* the deleting destructor (em092.c): the arrow effects, em046_015 and em046_001 go with their monster */
 void dah_arrows_release(void *self)
 {
     for (uint32_t i = 0; i < 3; i++) {
@@ -288,6 +290,8 @@ void dah_arrows_release(void *self)
     if (s && efx_alive(s)) efx_kill(s);
     SLOTS(void *, self, SL_SANDFX) = 0;
     SLOTS(uint8_t, self, SL_SANDFX_ON) = 0;
+    efx_kill(SLOTS(void *, self, SL_INHALE));
+    SLOTS(void *, self, SL_INHALE) = 0;
 }
 
 /* ---- the effect controller of slot 39 (4U 0xc08290(mgr 0x10572a4, 5, this) -> 0xc09688 kind 0 -> uMhEffCtrl000, 72
@@ -368,6 +372,28 @@ static void sand_fx(void *self)
              (uint32_t)self, want ? "on" : "off", curMotion(self), FIELD(uint8_t, self, EN_ACT_CAT),
              FIELD(uint8_t, self, EN_ACT_NUM), (uint32_t)*h, (int32_t)pos[1], (int32_t)p[1], (int32_t)POS(self)[1]);
     }
+}
+
+/* 7.21's sand flowing into the mouth, em046_001 (uEffect002 27). Two of its three emitters repeat until they are
+ * stopped, and 4U stops it from the effect's own update (0x1b4f50, C): it finishes (0x1b65e4 -> 0xc470dc) once
+ * 0x831e00(owner) fails = not in 7.21, or the motion at frame 1500 or later (0x91ab1c kind 2 = frame < s0, 0xb06dc8).
+ * Without this it stayed at his head after the beam (#98). */
+void dah_inhale_post(void *self)
+{
+    SLOTS(void *, self, SL_INHALE) = efx_self(self, DAH_EFX_SPRAY_A);
+}
+
+static void inhale_fx(void *self)
+{
+    void **h = &SLOTS(void *, self, SL_INHALE);
+    if (*h && !efx_alive(*h)) *h = 0;
+    if (!*h) return;
+    uint32_t cat = FIELD(uint8_t, self, EN_ACT_CAT), num = FIELD(uint8_t, self, EN_ACT_NUM);
+    if (cat == 7 && num == 21 && motionCheck(self, 2, 0, 1500.0f, 0.0f)) return;
+    efx_finish(*h);
+    *h = 0;
+    static uint32_t s_n;
+    if (++s_n <= 10) logf("dahport: %x 7.21 inhale em046_001 finished (action %u/%u)", (uint32_t)self, cat, num);
 }
 
 static void arrows(void *self)
@@ -461,6 +487,7 @@ void em092_state_frame(void *self)
     if ((*fl & 8) && !(FIELD(uint8_t, self, EN_ACT_CAT) == 6 && FIELD(uint8_t, self, EN_ACT_NUM) == 10))
         *fl &= (uint16_t)~8;
     sand_fx(self);   /* port-only call site: 4U's effect controller runs every frame on its own (slot 39 above) */
+    inhale_fx(self); /* port-only call site: 4U's effect tests it in its own update */
     break_install(self);   /* port-only: em046's break records into the dtbparts object (once per resource) */
 }
 
