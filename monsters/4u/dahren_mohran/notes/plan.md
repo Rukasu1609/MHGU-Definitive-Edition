@@ -1,5 +1,21 @@
 # Dah'ren Mohran (4U em046) as a GU port: state and plan
 
+## Four points of issue #98 (2026-12-22, no version bump): built, untested in game. Marks C / S / G.
+- **Inhale sand stayed at his head after the beam.** em046_001 (7.21, frame 200) has two emitters that repeat until
+  they are stopped (C, its EFL). 4U stops it in the effect's own update (0x1b4f50 -> 0x831e00: only while 7.21 runs
+  before frame 1500, else 0x1b65e4 finishes it, C); the port posted it and never stopped it. Now `inhale_fx`
+  (em092_slots.c). Log `7.21 inhale em046_001 finished`.
+- **The rock in the ship showed inside the camp.** Camp and ship share one coordinate space; 4U draws an effect model
+  only in its parent shell's area (0x34a490 / 0x34a3bc, C). Now `model_draw` (em092_shell020.c). Log `rock20 N hidden`.
+- **HUD map after the move to area 2.** GU opens on the whole map, which has one picture per stage (area 1's ship);
+  4U has one view and two ship pictures (C; layer 02 in area 2: S). Now `hud_map` (em092_area.c) switches to the area
+  map in area 2 with GU's own switch 0x61da9c. The map button still switches back. Log `HUD map: area 2's area map`.
+- **After a faint the hunter left the camp by himself.** GU's cart ride (0x2c25a0) moves him 5.0 forward a frame for
+  180 frames; the camp's exit begins 480 ahead of the arrival. 4U has the same ride (0xb5ee10) but its placement
+  leaves it out on stages 6, 14 and 21 (0xb6bc28, C). Now hook `dah_cart` (0x2c249c, em092_rope.c). Log `no cart ride`.
+- OPEN: from area 2 of stage 6, 4U returns a fainted hunter to area 2's deck, not to the camp (0xd00ac0; 0x6c2b94 =
+  (9960, 230, 300), angle 49152, C). GU returns him to the camp, from where the exit leads to area 2. Not changed.
+
 ## Prowler on the sand (0.2.22, 2026-12-17, Discord report "prowler can walk on sand"): built, NOT played. Marks C / S / G.
 - The hunter's rope and deck reactions skip a local Prowler (`wystone_is_prowler`): its own kind-1 switch vt+0x318 =
   0x1207e6c has real actions at 386 / 387, the IDs the rope and the crawl use (C).

@@ -656,6 +656,26 @@ int dah_faint_c(uint32_t *regs)
     return 0;
 }
 
+/* hook at 0x2c249c (entry; r0 = a hunter): GU's handler of kind 0x200, every hunter on every machine (#98). After a
+ * faint GU's placement 0x2ad6fc starts its action 0, the cart ride (0x2c25a0: 5.0 forward a frame for 180 frames),
+ * which carries the hunter from the camp's arrival (z 150, facing the exit) into the exit (z 930, r 300). 4U has the
+ * same ride (0xb5ee10) but its placement leaves it out on stages 6, 14 and 21 (0xb6bc28) for the idle change
+ * 0xb402f0(h, 0, 0, 0, 2, 1, 0); GU's twin is vt+0x68c. Before the ride's first step, so its camera request
+ * (0x2a0698(h, 3)) is not made either. 1 = GU's handler skipped (C) */
+int dah_cart_c(uint32_t *regs)
+{
+    void *pl = (void *)(uintptr_t)regs[0];
+    if (!dah_on_desert() || FIELD(uint16_t, pl, H_ACT) != 0) return 0;
+    typedef void (*idle_t)(void *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+    ((idle_t)(*(uint32_t **)pl)[0x68c / 4])(pl, 0, 0, 0, 2, 1, 0);
+    static uint32_t s_n;
+    if (++s_n <= 10)
+        logf("rope: %s hunter %x back after a faint at (%d, %d, %d) in area %u: no cart ride (4U stage 6)",
+             isLocal(pl) ? "local" : "other", (uint32_t)(uintptr_t)pl, (int)FIELD(float, pl, H_POS),
+             (int)FIELD(float, pl, H_POS + 4), (int)FIELD(float, pl, H_POS + 8), FIELD(uint8_t, pl, H_AREA));
+    return 1;
+}
+
 /* GU 0x27c354's own drawn-offset branch (0x27c3a8..0x27c404, C, read 2026-12-14) with our y: the drawn state is
  * built at y (0x53a850, vt+0x4c, vt+0x268, vt+0x50), then the saved y goes back into +0x44, +0xa4 and +0xe4, as GU's
  * branch does. The logic position stays the sand height (4U: W.y snapped, only h+0xd14 is drawn, C), so GU's camera,

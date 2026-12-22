@@ -197,6 +197,8 @@ HOOKS = [
                                         # (em092_deck.c), then GU's common tail (MID_EXIT); else GU's neutral
     ('dah_faint', 0x2C312C),            # hunter handler of the faint kind 0x100 (entry, r0 = the hunter): on the
                                         # Great Desert's sand a fainting hunter sinks (4U 0xb2172c; em092_rope.c)
+    ('dah_cart', 0x2C249C),             # hunter handler of kind 0x200 (entry, r0 = the hunter): on the Great Desert no
+                                        # cart ride after a faint (4U 0xb6bc28, stage 6; em092_rope.c)
     ('dah_camp_exit', 0x50012C),        # hunter exit loop 0x50005c, per exit (r0 = the exit): on the Great
                                         # Desert camp only the exit of Dah'ren's fight section (em092_slots.c, MID_EXIT)
     ('stage_cart_request', 0x497040), ('stage_cart_avail', 0x495B40), ('stage_cart_tick', 0x495D0C),  # stage_cart.c
