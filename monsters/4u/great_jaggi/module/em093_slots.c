@@ -25,6 +25,17 @@
 #define EN_REASON     0x73f5   /* u8 the move's reason = 4U W+0x1f3 (tools/leave4u.py STOP_REASONS, module/area4u.c) */
 #define EN_DEST       0x73f6   /* u8 the move's destination (module/area4u.c EN_DEST) */
 
+/* ---- the broken frill (4U em015 emd +0x88 rows, evaluator 0x948378 cond 6, C): group 2 (whole) hidden and group 3
+ * (broken) shown once part 0's break count reaches 3. 4U tests the rows every frame on every machine; his arc's parts
+ * states all hold the spawn look and GU's uFestaEnemy slot 132 is empty, so nothing else switches them. ---- */
+static void head_break_look(void *self)
+{
+    uint32_t *vis = &FIELD(uint32_t, self, EN_GROUP_VIS);
+    if (partRank(self, 0) < 3 || !(*vis & 1u << 2)) return;
+    *vis = (*vis & ~(1u << 2)) | 1u << 3;
+    logf("gjport: %x head broken: count %u, reward flags %x", (uint32_t)self, partRank(self, 0), REC(self)[0x5cbe]);
+}
+
 /* ---- 4U slot 48 0x71b83c = GU 130 (C): curMotion 0x90f994; on the frame 0x94a50c = atFrameB: 0x910c6c(this, -1, 8)
  * = camShakeJoint(self, -1, 8, 0) (Monoblos / Dalamadur, C). Frames from the pool 0x71b9c4..0x71b9e4: 7 / 14: 6,
  * 32: 5, 35: 16 and 151, 38: 8, 517: 80, 524: 146, 531: 28, 773: 14. Motion numbers are 4U's (the arc keeps his
@@ -32,6 +43,7 @@
 int em093_slot130(void *self)
 {
     float f, f2 = -1.0f;
+    head_break_look(self);
     switch (curMotion(self)) {
     case 7: case 14: f = 6.0f; break;
     case 32: f = 5.0f; break;

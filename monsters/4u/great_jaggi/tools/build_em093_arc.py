@@ -23,9 +23,10 @@ collision. C = read in code / data, S = strong, G = guess.
       hagi s0..s4 (tools/hagi_em093.py)
       extras (no manifest field, IDs after the fields'): bgm_stqr (tools/bgm_em093.py)
   donor (Great Maccao em085_00, registry index 70; 31 of his 34 bone IDs are Maccao's, C): renamed under em093_00
-      paths: dtbparts, actiontune (placeholders), area_link / eat / map_info / select (Maccao's with GU maps 11 / 5 from
-      his 4U data, area()), area_patrol (Maccao's + his 4U own points, patrol_file()); its effect / sound chain under
-      its original paths and file IDs (pts c / u, pel c). Field 36 keeps the donor's -2.
+      paths: dtbparts (with his own break record, dtbparts()), actiontune (placeholder), area_link / eat / map_info /
+      select (Maccao's with GU maps 11 / 5 from his 4U data, area()), area_patrol (Maccao's + his 4U own points,
+      patrol_file()); its effect / sound chain under its original paths and file IDs (pts c / u, pel c). Field 36
+      keeps the donor's -2.
   gen/AATO.sec: his own area-move kinds (area_kinds_section(), core module/area_kinds.c)
 """
 import collections, json, os, re, struct, sys
@@ -71,6 +72,9 @@ GU_RS = DM.GU_RS
 STAGE_CASE = {1: 11, 2: 254, 13: 250, 17: 5}
 REACH_STAGES = [(1, 11), (2, 254), (17, 5)]    # his quests' maps: Ancestral Steppe, Sunken Hollow alias, Dunes
 GAP_4U = {}
+# dtbparts (field 34): u8 break record count at +8, the 4-byte records at +77 (GU loader 0x5575c, tools/gu_schema.py)
+DTBPARTS_FIELD, BRK_COUNT_AT, BRK_AT = 34, 8, 77
+DONOR_BREAKS = bytes((0, 2, 2, 1, 2, 2, 3, 2))      # Great Maccao's: part 0 count 2 group 1, part 2 count 2 / 3 group 2
 # his area files (fields 40..43, 2026-12-15): Great Maccao's with GU's maps 11 / 5 from his 4U data (tools/
 # routes_native.py: hop table, stay timers, AI routing of the stage case); (4U stage, sleep areas, eating areas) =
 # uEm015 slot 66 0x71c098 (stage 1 sleep 9 / eat 9, stage 17 sleep 5 / eat 4, C; the same areas spots4u finds for 1/3
@@ -176,6 +180,25 @@ def model(S, rom, notes):
     assert [m[0] for m in mats] == modlib.parse(mod_bytes)['material_names'], 'MOD / MRL material lists differ'
     out += [(P + 'mod\\' + GU, T['MRL'], mrl_bytes), (P + 'mod\\' + GU, T['MOD'], mod_bytes)]
     return out, m4
+
+
+def dtbparts(gu, emd, notes):
+    """the donor's dtbparts with his 4U break records (emd word 32: 32-byte rows {u8 part, u8 count, .., u8 group at
+    +4}, closed by part 0xff; 4U 0x944e80) as GU's {part, Low count, High count, group} (0x99f98). GU group = 4U group
+    - 1, as GU's own versions of 4U monsters (group 2, the head, is GU's 1: reward cond 20, subquest code 1); 4U's
+    group 8 has no reward (0x6a895c) and no GU row. The donor's gave his head Great Maccao's count 2 (issue #110)."""
+    assert gu[BRK_COUNT_AT] == 2 and gu[BRK_AT:BRK_AT + 8] == DONOR_BREAKS, 'GU %s_dtbparts: break records' % DONOR
+    p, rows = emdata4u.hw(emd, 32), []
+    while emd[p] != 0xFF:
+        part, count, group = emd[p], emd[p + 1], emd[p + 4]
+        if group != 8: rows.append((part, count, count, group - 1))
+        p += 32
+    assert rows == [(0, 3, 3, 1)], ('4U %s break records' % EM4, rows)
+    out = bytearray(gu[:BRK_AT] + b''.join(map(bytes, rows)) + gu[BRK_AT + 8:])
+    out[BRK_COUNT_AT] = len(rows)
+    notes.append('field %d: donor %s\'s dtbparts with his 4U break records %s (part, Low / High count, GU group)' % (
+        DTBPARTS_FIELD, DONOR, rows))
+    return bytes(out)
 
 
 def data_files(mod4, notes):
@@ -538,6 +561,9 @@ def main():
             continue
         if k == 44:
             own[k] = (new, typ); ext.append((new, typ, patrol_file(D[(path, typ)], notes)))
+            continue
+        if k == DTBPARTS_FIELD:
+            own[k] = (new, typ); ext.append((new, typ, dtbparts(D[(path, typ)], emd, notes)))
             continue
         own[k] = (new, typ); ext.append((new, typ, D[(path, typ)]))
         notes.append('field %d: placeholder %s (donor %s, renamed)' % (k, path, DONOR))

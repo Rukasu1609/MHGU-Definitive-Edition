@@ -13,7 +13,7 @@ Quests (C, 4U quest00 / 01.arc with em 15 as a boss and a hunt objective, study-
          Jaggia (4U 0x101 {57, 3} -> GU {0x1023, 3}); fee 100
   745    m00713 caravan 7 (rank 2 = High): hunt him (area 4) and a Gendrome (area 7), Dunes (17 -> GU 5); subquest
          deliver 1 Large Wyvern Tear; fee 400
-  10136  m10110 guild 1 (Low): hunt him, Ancestral Steppe area 6; subquest wound his head (4U 0x204 {15, part 2})
+  10136  m10110 guild 1 (Low): hunt him, Ancestral Steppe area 6; subquest wound his head (4U 0x204 {15, group 2})
   10452  m10415 guild 4 (High): hunt 2 Great Jaggi (areas 6 and 4), Ancestral Steppe; subquest slay 6 Jaggia
 Placement (S, Brute's rules): caravan N -> village N, guild N -> hub N (GU's own Great Maccao / Jaggi quests sit on
   village 2 / hub 1 / hub 4: q206 / q10106 / q10421, C). The Ancestral Steppe opens in High Rank only in GU (its first
@@ -34,8 +34,8 @@ Boss records (Brute's rule: the role's record in a GU quest of the same star / r
   two-target hunt), 10136 q10410 slot 0 (GU's hub 4 Great Maccao capture on the Steppe), 10452 q10421 slots 0 / 1 (GU's
   hub 4 two-Maccao hunt).
 Subquest codes: 10136 wound the head -> GU code 1 = Great Maccao's head code (q208 / q728 / q10421 '08 55 00 01 00',
-  C); that his arc's break data answers code 1 with the head is not traced (S: the GU class runs Maccao's part list on
-  his bodydata until his own class exists).
+  C) = GU break group 1, his own head record's (build_em093_arc.py dtbparts). 4U's second word is the break group too
+  (0x6a8920, C): 2 = his head record's group (emd word 32).
 Supply box: the 4U quest's (quest4u.box_4u, 2026-12-14 user rule), deliveries by 4U's triggers.
 Gate: village quests their GU monsters met once (tools/quest_gates.py): 745 Gendrome; 235 has no other monster, so
   none. Hub quests none.
