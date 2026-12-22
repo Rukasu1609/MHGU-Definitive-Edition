@@ -233,6 +233,26 @@ static void hunter_move(void *self)
              "+0x4a / +0x51 / +0x1a4 bit 1) after %u frames", (uint32_t)self, from, ROUTE_TO, s_ar.waits);
 }
 
+/* The HUD's map in the second section (#98). GU's HUD map (uUIHud slot 17: +0x4c = the view, 0 whole map (its default)
+ * / 1 area map; +0x58 / +0x5c the two maps, C 0x61d794) has one whole-map picture per stage, area 1's ship, so after the
+ * move it stayed on the wrong map. 4U has one view on stage 6 (0xb8975c refuses the switch, C) and two ship pictures;
+ * GU's area map of area 2 has the second one (maps/4u/great_desert build_great_desert_ui.py PICS). So in area 2 the
+ * area map is the only view, through GU's own switch 0x61da9c, once that map is set up (its area +0x98, its icons
+ * +0x60, 0x61c63c: a switch before that is lost, 0x61d7ac). Display only, this machine's HUD. */
+#define G_UI          0x1899458u   /* *: the UI manager (0x6669f8) */
+#define uiPage        FN(void *(*)(uint32_t, uint32_t), 0x55d2b4)
+#define uiSlot        FN(void *(*)(void *, uint32_t), 0x65cb3c)
+#define mapSwitch     FN(uint32_t (*)(void *), 0x61da9c)
+
+static void hud_map(void *self)
+{
+    void *hud = uiPage(*(uint32_t *)MAIN(G_UI), 2), *map = hud ? uiSlot(hud, 17) : 0;
+    void *am = map ? FIELD(void *, map, 0x5c) : 0;
+    if (!am || FIELD(uint32_t, am, 0x98) != ROUTE_TO || !FIELD(void *, am, 0x60) || FIELD(uint32_t, map, 0x4c)) return;
+    mapSwitch(map);
+    if (log_ok()) logf("dahport: %x HUD map: area %u's area map shown, not the whole map", (uint32_t)self, ROUTE_TO);
+}
+
 /* per frame (slot 119) */
 void dah_area_frame(void *self)
 {
@@ -240,4 +260,5 @@ void dah_area_frame(void *self)
     mine(self);
     route_end(self);
     hunter_move(self);
+    hud_map(self);
 }
