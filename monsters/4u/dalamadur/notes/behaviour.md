@@ -349,7 +349,7 @@ word is 4U W+0x7a14.
   tail's spawn link to its head (0x89ff90 -> 0x9554c8, W+0x78e7 = 4, W+0x78e8 = head) makes the attack loop's owner
   test 0xb6fca8 skip the other half, for body attacks and shells, both ways (C). GU's twin 0x16938c reads rec+0x5c2f /
   0x5c30, which the port doesn't set; slot 209 (dala_hit_ok) compares the owner instead, on every machine. That the
-  beam is what hit in the report's video is inferred from its timing. Log "own attack". Untested in game.
+  beam is what hit in the report's video is inferred from its timing. Log "own attack". Tested in game: 13 hits refused.
 - Rage, 4U (common-branches.md): end of the 4U damage function 0x920104: r9 = the hit's rage damage -> 0x933b30(this,
   r9) (rage meter W+0x528 += n with the params of 0x93863c()+0x28, default threshold 600; skipped while the stage-8
   hold W+0x539 is set) and, when enraged, 0x93674c. Then tail 83 / 111: the meter's delta of this hit (W+0x528 after -

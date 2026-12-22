@@ -165,7 +165,7 @@ module/em093_pack.c (12 hooks, list and evidence in its header; core module/buil
 - Spawn table (S): a WAITING spawn entry carries the quest's stand-in 0x55 (Great Maccao), not 0x5d; the called Jaggi
   (1/12) are small and unaffected.
 
-## Head break (2026-12-22, #110, untested in game)
+## Head break (2026-12-22, #110, tested in game)
 - Report (6.1.0-pre.2, Recomp): the head never breaks, no King's Frill. Cause (C): his arc's dtbparts was Great Maccao's
   file, so GU 0x99f98 broke his head on Maccao's record (part 0, count 2, group 1 = reward cond 20), and BUI cond 20 held
   4U group 0, his capture row; group 2 (King's Frill) sat on cond 40, which nothing sets; captures (cond 10, 0x3a6bc4;

@@ -1,6 +1,7 @@
 # Dah'ren Mohran (4U em046) as a GU port: state and plan
 
-## Four points of issue #98 (2026-12-22, no version bump): built, untested in game. Marks C / S / G.
+## Four points of issue #98 (2026-12-22, no version bump)
+Marks C / S / G. Tested in game: the sand and the HUD map; not yet: the rock in the camp and the faint.
 - **Inhale sand stayed at his head after the beam.** em046_001 (7.21, frame 200) has two emitters that repeat until
   they are stopped (C, its EFL). 4U stops it in the effect's own update (0x1b4f50 -> 0x831e00: only while 7.21 runs
   before frame 1500, else 0x1b65e4 finishes it, C); the port posted it and never stopped it. Now `inhale_fx`

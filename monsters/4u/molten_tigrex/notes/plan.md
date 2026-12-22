@@ -66,7 +66,7 @@ tools/ai_em032_02.py: g8 s0 = 4U's (`0a CASE 0 -> 1/0` while no hunter is notice
   variant (ae418 -> 0x6f5a4 -> 0x72d34 with this+0xb614 = 2, set at spawn by e2373c; C), and his XFS listed the glow
   groups hidden in every state, so they were cleared before every draw (log: bits 16..27 always 0). The XFS is now
   GU em032_00's unchanged (no state lists 16..27); 0x72d34 writes only the groups a state lists (C).
-- 2026-12-22 (#100, untested in game): head break sound and subquest came before the wound showed. 4U em080's head
+- 2026-12-22 (#100, tested in game): head break sound and subquest came before the wound showed. 4U em080's head
   breaks at count 3 (emd word 32; em011 / em012: 2) and his rows show the wound at 3 (C), but he shared GU Tigrex's
   dtbparts (count 2). Now his own dtbparts (file 0x11112, field 34) with 3 / 3, and list-2 record 1002 in his PEL u
   (GU posts the break effect and its sound by count; GU Tigrex's PEL only has count 2's 1001). So the head takes one
@@ -145,7 +145,7 @@ tools/ai_em032_02.py: g8 s0 = 4U's (`0a CASE 0 -> 1/0` while no hunter is notice
   level change and every 300 frames in rage; "mtig: lv2 act" per action in Gekkou (with AI group / script); 30 frames
   after a level change "mtig: mult x100" (attack, speed, damage rate) and "mtig: meat" (parts 0 / 3 / 7: N / R row).
 
-- 2026-12-22 (#100, untested in game): battle music = Tower Summit's 4U theme (0x913), not GU Tigrex's. 4U 0x30e16c
+- 2026-12-22 (#100, tested in game): battle music = Tower Summit's 4U theme (0x913), not GU Tigrex's. 4U 0x30e16c
   gives em 11 / 12 / 80 / 121 the stage's theme on stages 7 / 11 / 12 and Tigrex's own elsewhere (C); module/bgm.c
   map_theme does so for GU em type 0x20 on Tower Summit. Log: "port: tower_summit bgm theme .. -> 913".
 
