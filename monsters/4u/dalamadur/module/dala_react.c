@@ -272,9 +272,22 @@ void dala_hit_landed(void *self, uint8_t *hit, void *attacker, uint32_t kind)
     hitLanded(self, hit, attacker, kind);
     if (hit) hit[0xb5] |= HIT_GROUP;
 }
+/* His own attacks never hit his other half (C). 4U: the tail's spawn links it to its head (0x89ff90 -> 0x9554c8,
+ * mode 4: W+0x78e7 / 0x78e8), and the loop's owner test 0xb6fca8 skips an enemy linked with the attack's owner, either
+ * way round, for body attacks and shells. GU has the same test (0x16938c on rec+0x5c2f / 0x5c30), but the port leaves
+ * that link unset (GU also places a linked enemy by it), so the owner is compared here. Owner: hit +0xc when +0x10 is
+ * 1 (enemy), else the shell's owner +0x70 when +0x6e is 1; +0x30 bits 0xc0 = the attack may hit its own side. */
 int dala_hit_ok(void *self, const uint8_t *hit)
 {
-    if (!hit || !(hit[0xb5] & HIT_GROUP)) return 1;
+    if (!hit) return 1;
+    void *owner = hit[0x10] == 1 ? FIELD(void *, hit, 0xc) : hit[0x6e] == 1 ? FIELD(void *, hit, 0x70) : 0;
+    if (owner && !(hit[0x30] & 0xc0) && owner == dala_partner(self)) {
+        static uint32_t s_own;
+        if (++s_own <= 20) logf("dalaport: own attack %x of %x skipped on its other half %x", (uint32_t)hit,
+                                (uint32_t)owner, (uint32_t)self);
+        return 0;
+    }
+    if (!(hit[0xb5] & HIT_GROUP)) return 1;
     static uint32_t s_n;
     if (++s_n <= 20) logf("dalaport: hit record %x already hit the other half: %x skipped", (uint32_t)hit, (uint32_t)self);
     return 0;
