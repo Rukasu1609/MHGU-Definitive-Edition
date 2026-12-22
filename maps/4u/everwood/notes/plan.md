@@ -225,4 +225,4 @@ All three chains hold 4U's soil colour of each piece in the dust palette instead
 
 HUD map (2026-12-20): 4U starts on the area map here (its constructor 0xb95200 on quest bit 30, C) and the button still
 shows the START -> GOAL diagram (0xb8975c, C). GU starts on the whole map, so the core sets the area map once per quest
-(module/stage_alias.c stage_nearmap). Untested in game.
+(module/stage_alias.c stage_nearmap). Tested in game (1076, MHGU Recomp, 2026-12-22).
