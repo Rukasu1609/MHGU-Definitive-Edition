@@ -124,6 +124,14 @@ msgstr "重新尋找"
 msgid "A portable emulator or MHGU PC Recomp: add its folder. An SD card shows up once it is inserted."
 msgstr "可攜式模擬器或 MHGU PC Recomp：請新增其資料夾。SD 卡插入後就會出現。"
 
+#: gui/ui/app.slint
+msgid "HD textures"
+msgstr "高畫質材質"
+
+#: gui/ui/app.slint
+msgid "Needs an HD texture mod"
+msgstr "需要高畫質材質模組"
+
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Cancel"
 msgstr "取消"
@@ -735,6 +743,14 @@ msgid "Replaced by a clean {}"
 msgstr "將替換為乾淨的 {}"
 
 #: gui/src/main.rs
+msgid "Adds the HD textures"
+msgstr "加入高畫質材質"
+
+#: gui/src/main.rs
+msgid "Removes the HD textures"
+msgstr "移除高畫質材質"
+
+#: gui/src/main.rs
 msgid "Old folder left"
 msgstr "舊資料夾仍在"
 
@@ -767,6 +783,10 @@ msgstr "已新增"
 #: gui/src/main.rs
 msgid "Old “MH4U Port” folder: removed by the next install"
 msgstr "舊的“MH4U Port”資料夾：下次安裝時會移除"
+
+#: gui/src/main.rs
+msgid "HD textures extracted by hand: replaced by the next install"
+msgstr "手動解壓縮的高畫質材質：下次安裝時會取代"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
@@ -990,6 +1010,16 @@ msgstr "將 {} 更新至 {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
+msgid "Add the HD textures to {}"
+msgstr "將高畫質材質加入 {}"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "Remove the HD textures from {}"
+msgstr "從 {} 移除高畫質材質"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
 msgid "Repair {}"
 msgstr "修復 {}"
 
@@ -1045,6 +1075,16 @@ msgstr "{}：舊的“MH4U Port”資料夾"
 #: gui/src/main.rs
 msgid "The mod's name before 2.0.0. It is deleted, or the game would load the mod twice."
 msgstr "2.0.0 之前的模組名稱。它會被刪除，否則遊戲會載入兩次模組。"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "{}: HD textures extracted by hand"
+msgstr "{}：手動解壓縮的高畫質材質"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "Their folder, “{}”, is deleted: they now come inside the mod's own."
+msgstr "會刪除它們的資料夾“{}”：現在改放在模組自己的資料夾裡。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs

@@ -51,4 +51,5 @@ the maintainer trusts footage).
 
 ## Data (C)
 16 attack records (no shells), 9 hitsize groups, bodydata 18 / cambodydata 14, 3 materials, 20 meshes, 34 bones, 63
-waves; break groups 0 / 1 (frenzy row) / 2; quest m10110's sub "wound the head" = 4U part 2.
+waves; break groups 0 (capture) / 1 (frenzy row) / 2 (head: part 0, count 3, emd word 32); quest m10110's sub "wound
+the head" = 4U group 2.

@@ -10,10 +10,11 @@ common category of the GU items with the same icon (Emerald Congalala's rule).
 Break rewards (C, 2026-12-14, scratch gjb/brk.py): 4U's break lookup (items4u.breaks_em) gives em 15 three groups (the
 per-em bases step by 12 = 3 groups x 4 ranks from em 13 to em 16): group 0 (G.Jaggi Claw / Hide, Great Jaggi Head,
 Screamer Sac, Bird Wyvern Gem), group 1 (Frenzy Shard / Crystal), group 2 (King's Frill, Great Jaggi Head, Screamer
-Sac, Bird Wyvern Gem). Which part each group belongs to is not read yet (S: group 2 = the frill / head break, his only
-breakable part, quest m10110's sub "wound the head" = part 2); group 1 is 4U's frenzied-monster row (S): GU has no
-frenzied Great Jaggi, left out. GU cond per group: 10 x (group + 2) (Dalamadur's rule, module-defined: the own class
-sets them; G). Ranks: 4U rank 1 = low, 2 high (rank 0 is a copy of rank 2, asserted) -> BUI1 / BUI2; no G rank (4U has
+Sac, Bird Wyvern Gem). Group 0 = the capture reward (C: 4U 0x6aaf10 / 0x6ad870 add group 0 on a capture; GU's twin
+0x3a6bc4 gives cond 10), group 1 = 4U's frenzied-monster row (C: 0x6aadf8; GU has no frenzied Great Jaggi, left out),
+group 2 = the head / frill break (C: his only rewarding break record, emd word 32: part 0, count 3). GU cond of the head
+= 20 = {10, 20, 30, ..}[GU break group 1] (GU 0x3a6f54), the group build_em093_arc.py dtbparts() gives his record.
+Ranks: 4U rank 1 = low, 2 high (rank 0 is a copy of rank 2, asserted) -> BUI1 / BUI2; no G rank (4U has
 no G Great Jaggi quest, C).
 """
 import collections, os, struct, sys
@@ -47,7 +48,7 @@ OTHER_4U_GU = {324: 586,     # Jaggi Scale
                911: 2180,    # Great Jaggi Scrap
                1660: 2181}   # Great Jaggi Scrap+
 NO_GU_4U = set()   # every other item of his tables is a GU item (items4u's name map)
-BREAK_GROUPS = [(0, 20), (2, 40)]                       # (4U group, GU cond); group 1 (frenzy row) left out
+BREAK_GROUPS = [(0, 10), (2, 20)]                       # (4U group, GU cond): capture, head; group 1 left out
 RANK_GU = {1: 1, 2: 2}                                  # 4U rank -> GU bui_s<r> (docstring)
 
 

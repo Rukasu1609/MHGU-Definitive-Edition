@@ -376,27 +376,27 @@ package.)
 2. Bump the versions: `module/core.toml` (core), the `package.toml` of each changed package (`requires_core` too when
    it needs the new core), and `installer/Cargo.toml` to the same version (the workflow refuses a tag that does not
    match it). Build the installer once so `installer/Cargo.lock` follows (CI builds `--locked`), and commit all of it.
-3. `python3 tools/release.py all`: builds everything without test switches, checks it and packages
-   `dump/release/v<version>/` (the all-in-one zip or its parts, the update zips, the icons zip, `manifest.json`,
-   `NOTES.md`: the release's text). The update zips are made against the `manifest.json` of each earlier release in
+3. `python3 tools/release.py all --hd <pack>`: builds everything without test switches, checks it and packages
+   `dump/release/v<version>/` (the all-in-one zip or its parts, the update zips, the HD zip, the icons zip,
+   `manifest.json`, `NOTES.md`: the release's text). The update zips are made against the `manifest.json` of each earlier release in
    `dump/release/`.
    Test that folder in game through the installer (`MHGU_DE_RELEASES`, above), on MHGU Recomp and on Ryujinx, with
    no `[forge] [WARN]` line naming `subsdk1` in the Recomp's `log.txt` ([Before a PR](#before-a-pr)).
    It also puts the release first in the bug report form's release list
    (`.github/ISSUE_TEMPLATE/bug_report.yml`): commit that file before the tag.
-   The HD texture pack: `tools/hdtex.py pack <upscaled> <pack>` (from the maintainer's upscaled textures, see
-   `tools/hdtex.py`), then `release.py all --hd <pack>` adds `Zip-MHGU-Definitive-Edition-HD-<version>.zip`, a mod
-   folder of its own players extract by hand beside Monkbreh's HD Textures; the installer leaves it out.
+   The HD texture pack comes first: `tools/hdtex.py pack <upscaled> <pack>` (from the maintainer's upscaled textures,
+   see `tools/hdtex.py`). It becomes `Zip-MHGU-Definitive-Edition-HD-<version>.zip`: a mod folder of its own for
+   players who extract by hand, files of the mod's folder for the installer.
 4. Tag `main`: `git tag v<version> && git push origin v<version>`. The Installer workflow builds the .exe and the
    AppImage for x86_64 and arm64, starts each on its system (Windows, Windows 11 on ARM, Linux, Linux on ARM) and
    drafts the release "MHGU Definitive Edition <version>" here.
 5. `python3 tools/release.py publish`: adds the all-in-one zip (or its parts), the update zips, the icons zip,
-   the HD zip when there is one and `manifest.json` to
+   the HD zip and `manifest.json` to
    the draft and gives it `NOTES.md` as its text. The release stays a draft: until it has them, the installer has
    nothing to install from it.
 6. Check the draft, then publish it: it becomes this repository's Latest release, which the installer installs.
 
-Pre-releases: `release.py all --pre N` (version `<core>-pre.N`), published as GitHub pre-releases; the installer
+Pre-releases: `release.py all --hd <pack> --pre N` (version `<core>-pre.N`), published as GitHub pre-releases; the installer
 offers them only when its Settings switch is on.
 
 ## Human note and AI notes

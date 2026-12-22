@@ -119,6 +119,14 @@ msgstr ""
 msgid "A portable emulator or MHGU PC Recomp: add its folder. An SD card shows up once it is inserted."
 msgstr ""
 
+#: gui/ui/app.slint
+msgid "HD textures"
+msgstr ""
+
+#: gui/ui/app.slint
+msgid "Needs an HD texture mod"
+msgstr ""
+
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Cancel"
 msgstr ""
@@ -729,6 +737,14 @@ msgid "Replaced by a clean {}"
 msgstr ""
 
 #: gui/src/main.rs
+msgid "Adds the HD textures"
+msgstr ""
+
+#: gui/src/main.rs
+msgid "Removes the HD textures"
+msgstr ""
+
+#: gui/src/main.rs
 msgid "Old folder left"
 msgstr ""
 
@@ -760,6 +776,10 @@ msgstr ""
 
 #: gui/src/main.rs
 msgid "Old “MH4U Port” folder: removed by the next install"
+msgstr ""
+
+#: gui/src/main.rs
+msgid "HD textures extracted by hand: replaced by the next install"
 msgstr ""
 
 #: gui/src/main.rs
@@ -984,6 +1004,16 @@ msgstr ""
 
 #: gui/src/main.rs
 #. placeholders: {} in order, {0} {1} by position
+msgid "Add the HD textures to {}"
+msgstr ""
+
+#: gui/src/main.rs
+#. placeholders: {} in order, {0} {1} by position
+msgid "Remove the HD textures from {}"
+msgstr ""
+
+#: gui/src/main.rs
+#. placeholders: {} in order, {0} {1} by position
 msgid "Repair {}"
 msgstr ""
 
@@ -1038,6 +1068,16 @@ msgstr ""
 
 #: gui/src/main.rs
 msgid "The mod's name before 2.0.0. It is deleted, or the game would load the mod twice."
+msgstr ""
+
+#: gui/src/main.rs
+#. placeholders: {} in order, {0} {1} by position
+msgid "{}: HD textures extracted by hand"
+msgstr ""
+
+#: gui/src/main.rs
+#. placeholders: {} in order, {0} {1} by position
+msgid "Their folder, “{}”, is deleted: they now come inside the mod's own."
 msgstr ""
 
 #: gui/src/main.rs

@@ -156,6 +156,8 @@ static void hurt_area(void *self)
 #define unitAdd        FN(void (*)(void *, uint32_t, void *, uint64_t), 0xc067ec)
 #define VT(o, off)     ((*(uint32_t **)(o))[(off) / 4])
 #define M_FLAGS        0xcu
+#define M_DRAWN        (1u << 11)         /* draw bit (em092_gong.c bachi_draw) */
+#define playerArea     FN(uint32_t (*)(void), 0x4971c)
 #define M_POS          0x40u
 #define M_QUAT         0x50u
 
@@ -222,11 +224,26 @@ static void qmul(float *o, const float *a, const float *b)   /* Hamilton, (x, y,
     o[0] = x; o[1] = y; o[2] = z; o[3] = w;
 }
 
+/* Drawn only while the local player is in the rock's area: the camp and the ship share one coordinate space, so the
+ * rock showed inside the camp (#98). 4U's effect model does the same (C): its frame 0x256fb4 -> 0x34a490 takes the
+ * parent shell's area (+0x130, 0x34a31c), and 0x34a3bc shows it only where that is the stage's +0xc90. */
+static void model_draw(void *self, uint8_t *m)
+{
+    static uint32_t s_n;
+    uint32_t f = FIELD(uint32_t, m, M_FLAGS), vis = playerArea() == FIELD(uint8_t, self, SH_AREA);
+    uint32_t nf = vis ? (f | M_DRAWN) : (f & ~M_DRAWN);
+    if (nf == f) return;
+    FIELD(uint32_t, m, M_FLAGS) = nf;
+    if (++s_n <= 10) logf("dahport: rock20 %u %s (player area %u)", FIELD(uint32_t, self, R_SERIAL),
+                          vis ? "shown" : "hidden", playerArea());
+}
+
 /* the model on the shell's own matrix: its position, its u16 angles (x, y, z) as 0xd076b0 reads them */
 static void model_pose(void *self)
 {
     uint8_t *m = FIELD(uint8_t *, self, R_MODEL);
     if (!model_alive(m)) { FIELD(uint8_t *, self, R_MODEL) = 0; return; }
+    model_draw(self, m);
     const float *p = VEC(self, SH_POS);
     for (int i = 0; i < 3; i++) FIELD(float, m, M_POS + 4 * i) = p[i];
     FIELD(float, m, M_POS + 12) = 0.0f;

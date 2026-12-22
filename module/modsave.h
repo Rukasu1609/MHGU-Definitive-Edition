@@ -62,6 +62,9 @@ void ms_set_link(uint8_t *slot, uint32_t link, uint32_t gen, uint32_t state);
  * payload: the entries, then the sets */
 #define MS_EQ_N 2000u
 #define MS_EQ_BYTES (36u * MS_EQ_N)  /* GU's 36-B file layout of each entry */
+/* the weapon count of GU's class t (category - 7): a ported weapon's ID is from there on */
+uint32_t ms_gu_weapons(uint32_t t);
+
 #define MS_EQ_SET_N 160u             /* My Sets 40..199: GU's file keeps sets 0..39 */
 #define MS_EQ_SET 0x88u              /* sEquipBox's layout of a set: +0x2a 7 x u16 box index, +0x38 decoration copies */
 #define MS_EQ_SET_BYTES (MS_EQ_SET * MS_EQ_SET_N)

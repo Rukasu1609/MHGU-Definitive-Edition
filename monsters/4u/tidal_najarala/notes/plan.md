@@ -260,6 +260,12 @@ Shiny triggers: the mechanic is monsters/4u/monoblos/notes/plan.md "Shiny drops"
 
 ## Gear
 Armor Najarala Z (4U), Blademaster + Gunner, models 432 / 433, template GU Najarala X (867, 868): defense 88 -> 115, 47 -> 68, the template's level rows. tools/gear_em068_01.py lists tree and item substitutions (PunishDraw -> Punish Draw, Rhenoplos Bone -> Large Herbivore Bone).
+2026-12-22, #102, see-through sleeves (armor arcs built with --alpha-test-4u, tested in game). C: 4U materials without
+an exact Capcom pair took the nearest GU template whatever its alpha test (MRL w7 bit 24, reference bits 8-15): m body432
+sym 30 -> 128 (84 % of its sampled texels under 128, 9 % under 30), m leg432 sym 20 -> 128, m helm432 30 -> 64, f
+helm / body / leg433 sym 8 -> 128, f arm433 sym none -> 128, the arm / waist433 env 8 (f) or 10 (m) -> 15; and four
+pieces alpha-tested in 4U were drawn opaque. Every BSSolid material now has 4U's test and reference. The skin materials
+(type 2) did not change: the holes showed where no skin mesh lies under the sleeve.
 Weapons: 7 lines, 17 records (tools/gear_weapons_em068_01.py): SnS Lepis Prism line, Lance Jingana line, HBG Azure Blast line, LS Hyddra line, SA Cryoseism line, HH Naja Warning line, IG Medusa line (kinsect Mauldrone: tools/weapons4u.py insect_4u). Values = 4U's. Recipes: 4U's, items GU lacks =
 substitutes (list in the tool, a guess, for review). No sound arcs: each 4U arc's set is one GU ships.
 

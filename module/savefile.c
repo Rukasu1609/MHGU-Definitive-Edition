@@ -18,6 +18,9 @@
  *   (s_keep stays set until the game closes, whatever a later read finds).
  * - D10: the first split of a character from before 3.0.0 first copies GU's file as it is on disk (the save before
  *   the split) to `system_premigration`, once (premigration_copy).
+ * - The first save after equipbox_loaded turned weapons of an older save into their tree's levels (#108) first copies
+ *   that character's files as last read to `mhgu_de_<slot>_before_trees.bin` (and `.._eq_before_trees.bin`), once
+ *   (trees_backup).
  * - The item box's slots 2300..4599 (notes/item-box.md) are in no GU byte: pack snapshots them from the live box (every
  *   pack serializes the live character, its box included, into the slot: 0x3e75f8, so the live box's are that
  *   slot's), the split writes them first as the extension record, the parse's merge hands them to the loader hook
@@ -98,6 +101,7 @@ static uint32_t s_eqf_n[SLOTS];            /* bytes used of the taken file, 0 = 
 static uint32_t s_eq_to[SLOTS], s_eq_seq[SLOTS];   /* the next write's file (0 / 1) and sequence */
 static uint8_t s_eq_leftover[SLOTS];       /* the file not taken is newer than the taken one: write it at the next save */
 static uint8_t s_eq_blocked[SLOTS];        /* neither merged nor written this session, its box at 2000 entries */
+static uint8_t s_trees[SLOTS];             /* weapons of slot k's box became tree levels: trees_backup before its write */
 static uint8_t s_eq_ready;                 /* s_eq_entries holds the parsed slot's entries */
 
 static void path_of(char *p, uint32_t k)   /* GU's own form: savedata:\system */
@@ -423,6 +427,31 @@ static void eq_write(uint8_t *slot, uint32_t k)
     ms_eq_split(slot, s_eq_live[k], link, name, s_eq_spare, MS_EQ_FILE_SIZE, 1);
 }
 
+/* the slot's files as they were read, before the first write of a box whose weapons became tree levels, committed on
+ * their own as the pair is. A copy already there is kept: it is the older one. Without room (a Switch may refuse the
+ * new file, as premigration_copy) the save goes on: an older core reads a converted weapon as its tree's first step */
+static void trees_backup(uint32_t k)
+{
+    static const char *const ends[2] = { "_before_trees.bin", "_eq_before_trees.bin" };
+    const uint8_t *file[2] = { s_cache[k], s_eqf[k] };
+    const uint32_t n[2] = { s_cache_n[k], s_eqf_n[k] }, size[2] = { MS_FILE_SIZE, MS_EQ_FILE_SIZE };
+    for (uint32_t i = 0; i < 2; i++) {
+        char path[48], *p = path;
+        fs_file h;
+        if (!n[i]) continue;
+        path_of(path, k);
+        while (*p != '.') p++;
+        for (const char *s = ends[i]; (*p = *s); s++) p++;
+        if (!fs_open(&h, path, 1)) {
+            fs_close(h);
+            logf("mhgu-de: save: %s is there already: kept", path);
+        } else if (write_path(k, path, size[i], file[i], n[i])) {
+            uint32_t r = fs_commit("savedata");
+            logf("mhgu-de: save: slot %u: %s written (%u bytes, commit %x)", k + 1, path, n[i], r);
+        }
+    }
+}
+
 /* 0x877c58 (r4 = the save manager, savedata mounted): GU is about to write its fields to the file named at +0xe98 */
 int save_write_c(uint32_t *regs)
 {
@@ -437,6 +466,10 @@ int save_write_c(uint32_t *regs)
         uint8_t *slot = slot_ptr(base, (int)k);
         uint32_t l, g, st;
         linked_before[k] = slot && ms_link(slot, &l, &g, &st);
+        if (s_marked[k] && s_trees[k]) {
+            s_trees[k] = 0;
+            trees_backup(k);
+        }
         if (slot && s_marked[k] && FIELD(uint8_t, base, 4 + k) && s_eq_live[0] && !s_eq_blocked[k]) eq_write(slot, k);
     }
     int written = write_pending(base, name);
@@ -773,7 +806,7 @@ int save_parsed_c(uint32_t *regs)
 {
     (void)regs;
     itembox_loaded();
-    equipbox_loaded();
+    if (equipbox_loaded() && s_box_owner >= 0 && s_box_owner < (int)SLOTS) s_trees[s_box_owner] = 1;
     s_ext_ready = 0;
     s_eq_ready = 0;
     if (!s_merged) return 0;

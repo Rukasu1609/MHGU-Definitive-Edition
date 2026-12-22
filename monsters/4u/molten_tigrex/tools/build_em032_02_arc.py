@@ -36,8 +36,9 @@ still computes his 4U look bits for variant 2). His own files:
   shell00 (extra file ID, 0.1.4)          his rock family: GU em032_00_shell00 + kind 18 = his 4U 7/58 rock
                                            (shells_em032_02.rock_family; swapped in by module/shellswap.c)
   sound\\pts\\em\\em032_02u (extra, field 15)  GU's tied SE list + his rock effects' rows (effects_em032_02.rock_pts)
+  dt_base\\em032_02_dtbparts (extra, field 34)  GU em032_00's with his 4U head break count (head_break)
   shared, GU em032_00 (original paths + file IDs): motion banks, camera, PEL c, PSL banks 1 / 3, GU's shells, attack /
-      hit / body / cambody data, dtbparts, area data (his three quests play on Tower Summit, one arena area: no area
+      hit / body / cambody data, area data (his three quests play on Tower Summit, one arena area: no area
       move, no sleep / eat spot in 4U stage 7, C, study).
 Inputs besides the arcs: dump/converted/em080/dt_*/ (build.py step dt).
 """
@@ -71,7 +72,9 @@ P4 = 'enemy\\em080\\'
 P0 = 'enemy\\em032\\em032_00\\'
 P = 'enemy\\em032\\em032_02\\'
 OWN_ORDER = [0, 1, 3, 37, 33, 32, 17, 18, 20, 13, 46, 47, 48, 49, 50]
-EXTRA_ORDER = ['shell01', 'shell00', 'pts_u']      # 0.1.4: his rock family and tied SE list after shell01 (IDs stay)
+EXTRA_ORDER = ['shell01', 'shell00', 'pts_u',      # 0.1.4: his rock family and tied SE list after shell01 (IDs stay)
+               'dtbparts']                         # 2026-12-22: his break records, last for the same reason
+DTBPARTS_FIELD = 34
 MODEL_FIELDS = {0: 'em032_00', 1: 'em032_00_tail'}
 AI_FIELD = 37
 DT_DIR = os.path.join(ROOT, 'dump/converted/em080')
@@ -285,6 +288,22 @@ def clash_fields(data, gu, c11, c80, clash, notes):
     return bytes(out)
 
 
+def head_break(gu, notes):
+    """GU em032_00's dtbparts with his 4U head break count. Break records {part, LR count, HR count, group} start at
+    file 0x4d (GU's loader -> obj+0x64, C). 4U em080's head breaks at count 3 (emd word 32), em011's at 2, and his 4U
+    visibility rows show the wound at 3 (k_vis); with GU Tigrex's 2 the break sound and the subquest came one flinch
+    before the wound (issue #100). GU's own variant-2 code still tests 3 too (e237f4: glow bit 16 until count > 2)."""
+    recs = []
+    for em in ('em011', 'em080'):
+        d = emdata4u.load_4u(em)['emd']
+        o = emdata4u.hw(d, 32)
+        recs.append([tuple(d[o + 32 * i:o + 32 * i + 2]) for i in range(3)])
+    assert recs == [[(0, 2), (4, 1), (6, 1)], [(0, 3), (4, 1), (6, 1)]], ('4U break counts', recs)
+    assert gu[0x4d:0x59] == bytes([0, 2, 2, 1, 4, 1, 1, 2, 6, 1, 1, 2]), 'GU em032_00_dtbparts: break records moved'
+    notes.append("dtbparts: GU em032_00's, head break count 2 -> 3 (4U em080 emd word 32)")
+    return gu[:0x4e] + bytes([3, 3]) + gu[0x50:]
+
+
 def check_4u(notes):
     """what lets his motions, attack / hit / body data stay GU Tigrex's: 4U em080 = em011 there (C)"""
     d11, d80 = emdata4u.load_4u('em011'), emdata4u.load_4u('em080')
@@ -347,6 +366,9 @@ def main():
         path ='enemy\\%s\\em032_02_%s' % (kind, kind.replace('_', ''))
         ents.append((path, typ, data))
         own[k] = (path, typ)
+    dtbparts = ('enemy\\dt_base\\em032_02_dtbparts', gpath(DTBPARTS_FIELD)[1],
+                head_break(gfile(DTBPARTS_FIELD), notes))
+    ents.append(dtbparts)
     import effects_em032_02              # his 4U effects (PEL u / PSL banks 0, 2, EFLs) and sounds
     files, late, fields = effects_em032_02.effects(gfile, gpath, notes)
     ents += files
@@ -387,7 +409,8 @@ def main():
     ents.append(pts)
     extras = {'shell01': (shells_em032_02.SHELL_DST, shells_em032_02.T_SHELL),
               'shell00': (shells_em032_02.ROCK_DST, shells_em032_02.T_SHELL),
-              'pts_u': pts[:2]}
+              'pts_u': pts[:2],
+              'dtbparts': dtbparts[:2]}
     ents = snd4u2gu.sound_order(ents)
     for p, t, d in ents:                         # a Tigrex next to him keeps every GU file as GU's
         if (p, t) in G:
@@ -424,6 +447,10 @@ def main():
     assert gman[effects_em032_02.PTS_FIELD] != -1
     manifest[effects_em032_02.PTS_FIELD] = extra_ids['pts_u']
     src_of[effects_em032_02.PTS_FIELD] = 'GU em032_00u tied SE list + rows for his 7/58 rock effects'
+
+    assert gman[DTBPARTS_FIELD] != -1
+    manifest[DTBPARTS_FIELD] = extra_ids['dtbparts']
+    src_of[DTBPARTS_FIELD] = 'GU em032_00 break records, head count 3 (4U em080)'
 
     # ---- verify before writing anything
     arc = arcpack.build(ents)

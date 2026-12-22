@@ -150,7 +150,8 @@ How it was found:
   exit highlights, fort / gimmick icon players and gimmick icons are moved off-screen / blanked (4U shows none).
   Whole map (GU has one picture per stage): layer 01's ship, wholemap_k = 60000 / 30000 = 2.0, GU's area01 / area02
   highlights and fort icons off-screen. DEVIATION: in area 2 GU's whole map still shows layer 01's picture (4U shows
-  layer 02 there, S). Visible new: the ship pictures replace the Fortress map pictures on the HUD map and the whole
+  layer 02 there, S); since 2026-12-22 (#98, tested in game) Dah'ren's module shows area 2's area map there instead
+  (em092_area.c hud_map). Visible new: the ship pictures replace the Fortress map pictures on the HUD map and the whole
   map. Release check passes.
 - **Camp camera: NOT converted (DEVIATION), reasons traced 2026-12-10.** 4U m06a00d-cam: one zone (id 10, type 1 =
   rail, corners x -1000..1000, z -1000..1500, one connection) and one rail block of two keys, each {camPos, f32,

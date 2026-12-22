@@ -1040,6 +1040,9 @@ export component AppWindow inherits Window {
     in property <bool> foot-primary;
     in property <bool> foot-enabled;
     in property <float> foot-progress;
+    // the HD textures' box: the release has them, the player wants them
+    in property <bool> hd-shown;
+    in property <bool> hd-on;
 
     // ---- dialogs: 0 none, 1 the generic one, 2 settings, 3 report a problem
     in property <int> dialog;
@@ -1088,6 +1091,7 @@ export component AppWindow inherits Window {
     callback open-discord();
     callback open-settings();
     callback act();
+    callback toggle-hd();
     callback cancel();
     callback info-action(string);
     callback info-close(string);
@@ -1702,6 +1706,42 @@ export component AppWindow inherits Window {
                             padding-top: 6px;
                             Bar {
                                 value: root.foot-progress;
+                            }
+                        }
+                    }
+                    if root.hd-shown && !root.busy: VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 0;
+                        Rectangle {
+                            accessible-role: checkbox;
+                            accessible-checkable: true;
+                            accessible-checked: root.hd-on;
+                            accessible-label: @tr("HD textures");
+                            HorizontalLayout {
+                                spacing: 10px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Check {
+                                        on: root.hd-on;
+                                    }
+                                }
+                                VerticalLayout {
+                                    Text {
+                                        text: @tr("HD textures");
+                                        font-size: 13px;
+                                    }
+                                    Text {
+                                        text: @tr("Needs an HD texture mod");
+                                        font-size: 11px;
+                                        color: Tok.muted;
+                                    }
+                                }
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.toggle-hd();
+                                }
                             }
                         }
                     }

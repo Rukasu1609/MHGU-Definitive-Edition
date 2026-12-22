@@ -66,7 +66,12 @@ static int has_type(const uint8_t *types, uint32_t n, uint32_t t)
  * only its host-stage answer becomes the map's sequence, served from the map's STQR by bgm_stqr_c. A host with no
  * theme (18, 21: 0x4e61a4 returns without writing *has / *id, C) gets the map's sequence where GU answered nothing:
  * the battle was silent there (Oroshi Kirin on Tower Summit, 2026-12-19). An arena host (9 / 10 / 15) answers its
- * arena themes before that switch: not handled. */
+ * arena themes before that switch: not handled.
+ * Tower Summit also takes it from the Tigrex family's own theme: 4U's selector 0x30e16c first tests the stage (0x30e190:
+ * 7 = Tower Summit, 11, 12) and gives em 11 / 12 / 80 / 121 (Tigrex, Brute, Molten, Apex: 0x30e1b8, 0x30e2dc, 0x30e304)
+ * the stage's theme there, their own (0x30e414) on every other stage (C; issue #100). */
+#define EM_TIGREX           0x20u   /* GU em type of all four */
+#define TOWER_SUMMIT_FOLDER 34      /* maps/4u/tower_summit/package.toml folder */
 #define T_STQR 0x167dbbffu          /* rSoundStreamRequest */
 typedef void (*theme_select_t)(void *ctl, const uint16_t *entry, uint8_t *has, uint32_t *id);
 #define themeSelect FN(theme_select_t, 0x4e60d4)
@@ -92,7 +97,8 @@ static int map_theme(uint32_t *regs)
     *has = 0;                                   /* tells "GU answered nothing" (0x4e61a4) apart */
     themeSelect((void *)regs[R0], (const uint16_t *)regs[R1], has, id);
     uint32_t host = gu_stage_theme(s->from), gu = *has ? *id : 0;
-    if (host ? *has && gu == host : !*has) {
+    int tigrex = s->folder == TOWER_SUMMIT_FOLDER && (*(const uint16_t *)regs[R1] & 0xff) == EM_TIGREX;
+    if (tigrex || (host ? *has && gu == host : !*has)) {
         int loaded = port_resource(s->bgm_stqr, T_STQR) != 0;
         if (loaded) {
             *has = 1;

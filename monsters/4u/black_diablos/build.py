@@ -16,6 +16,8 @@ from steps import DUMP, py, armor, weapon, weapon_sound, main
 T = os.path.join(MON, 'tools')
 ROMFS = os.path.join(MON, 'romfs')
 # Diablos Z 376 / 377 (tools/gear_em007_02.py); --opaque-tint: the 4U dye reaches every piece (prompt point 40)
+# --alpha-test-4u (#102): without it some pieces took a GU template with a stricter alpha test than 4U's, and the
+# albedo alpha, 4U's specular mask, cut them away
 ARMOR = (376, 377)
 # class, 4U arc prefix, models, sound models (tools/gear_weapons_em007_02.py): every model arc of the line, and the
 # sound set of each model whose 4U arc holds its own set (IG 041 holds 023, GU's own snd/023: none converted)
@@ -45,7 +47,7 @@ STEPS = [
     ('name', 'NAME (4U names, 5 languages)', lambda: [py(os.path.join(T, 'name_em007_02.py'))]),
     ('items', 'TBLA + TXTA (materials) + BUI4', lambda: [py(os.path.join(T, 'items_em007_02.py'))]),
     ('gear', 'armor records (Diablos Z)', lambda: [py(os.path.join(T, 'gear_em007_02.py'))]),
-    ('armor', 'armor model arcs (20)', lambda: armor(ROMFS, ARMOR, '--opaque-tint')),
+    ('armor', 'armor model arcs (20)', lambda: armor(ROMFS, ARMOR, '--opaque-tint', '--alpha-test-4u')),
     ('weapons', 'weapon model + sound arcs', weapons),
     ('gearw', 'weapon table records (8 lines, 14)', lambda: [py(os.path.join(T, 'gear_weapons_em007_02.py'))]),
     ('notes', "Hunter's Notes entry 134", lambda: [py(os.path.join(T, 'notes_em007_02.py'), flags=('-B',))]),

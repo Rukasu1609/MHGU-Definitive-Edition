@@ -100,8 +100,8 @@ def label_4u(texts):
     for table, entry, strs in texts:
         nn = int(table[6:8])
         ids = next(ids for c, sid, parent, ids, _ in LINES if c == nn)
-        strs = [[x + LABEL_4U.get((nn, ids[k // 6]), {}).get(lang, '') if k % 2 == 0 else x for k, x in enumerate(ss)]
-                for lang, ss in zip(gear4u.LANGS, strs)]
+        strs = [[x + LABEL_4U.get((nn, ids[k // 6]), {}).get(lang, '') if k % 2 == 0 and x != 'DUMMY' else x
+                 for k, x in enumerate(ss)] for lang, ss in zip(gear4u.LANGS, strs)]
         out.append((table, entry, strs))
     return out
 

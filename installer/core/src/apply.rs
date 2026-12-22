@@ -7,10 +7,11 @@
 //! - SD card: our old files that changed or leave deleted, the new ones written, the record last (other mods share
 //!   contents/<title>).
 //!   Every extracted file is checked against the manifest (path, size, sha256); a zip member outside every package's
-//!   files is refused. What a release before 2.0.0 left (the `MH4U Port` folder, places.rs legacy) goes too.
+//!   files is refused. What a release before 2.0.0 left (the `MH4U Port` folder, places.rs legacy) goes too, and so
+//!   does the HD pack's own mod folder (extracted by hand) when the install brings the HD textures.
 
 use crate::i18n::{tr, trf};
-use crate::manifest::{FileEntry, Manifest, Zip};
+use crate::manifest::{FileEntry, Kind, Manifest, Zip};
 use crate::places::{Layout, Place, TITLE_ID};
 use crate::plan::{Action, PlacePlan, plan};
 use crate::record::{self, State};
@@ -46,6 +47,13 @@ pub fn plan_for(
     }
     let mut p = plan(m, wanted, &state, remove_all);
     p.legacy = place.legacy(&m.mod_folder);
+    // the HD textures extracted by hand, a mod folder of their own: beside ours, the folders' order would pick a copy
+    if p.keep.iter().any(|n| m.package(n).is_some_and(|p| p.kind == Kind::Hd))
+        && let Layout::ModFolder(d) = place.layout(&m.hd_folder())
+        && d.exists()
+    {
+        p.legacy.push(d);
+    }
     (state, p)
 }
 
@@ -109,10 +117,20 @@ pub fn cached(m: &Manifest, z: &Zip, cache: &Path) -> bool {
     std::fs::metadata(cache.join(&m.release).join(&z.name)).is_ok_and(|md| md.len() == z.size)
 }
 
-/// What fetch() takes for `need`, the files the places take from a zip (their plans' from_zip): nothing for none; the
-/// release's zips when they are in the cache; else the smallest update zip holding all of `need` (a cached one first);
-/// else the release's zips.
+/// What fetch() takes for `need`, the files the places take from a zip (their plans' from_zip): the HD zip for a file
+/// of the HD textures, and for the others mod_zips().
 pub fn zips_for(m: &Manifest, need: &BTreeSet<String>, cache: &Path) -> Vec<Zip> {
+    let Some(hd) = &m.hd else { return mod_zips(m, need, cache) };
+    let files: HashSet<&str> = hd.package.files.iter().map(|f| f.path.as_str()).collect();
+    let (textures, need): (BTreeSet<String>, _) = need.iter().cloned().partition(|p| files.contains(p.as_str()));
+    let mut zips = mod_zips(m, &need, cache);
+    zips.extend((!textures.is_empty()).then(|| hd.zip.clone()));
+    zips
+}
+
+/// The zips for `need`, files of the mod: nothing for none; the release's zips when they are in the cache; else the
+/// smallest update zip holding all of `need` (a cached one first); else the release's zips.
+fn mod_zips(m: &Manifest, need: &BTreeSet<String>, cache: &Path) -> Vec<Zip> {
     if need.is_empty() {
         return vec![];
     }
@@ -211,7 +229,7 @@ impl Archive {
     /// `paths`: fetch()'s. Every member must be a file of one of the manifest's packages.
     fn open(m: &Manifest, paths: &[PathBuf]) -> Result<Archive, String> {
         let listed: HashSet<&str> = m.packages.iter().flat_map(|p| p.files.iter().map(|f| f.path.as_str())).collect();
-        let prefix = format!("{}/", m.mod_folder);
+        let folders = [format!("{}/", m.mod_folder), format!("{}/", m.hd_folder())];
         let (mut zips, mut members) = (vec![], HashMap::new());
         for (k, path) in paths.iter().enumerate() {
             let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -221,7 +239,7 @@ impl Archive {
                 if e.name.ends_with('/') {
                     continue;
                 }
-                let rel = e.name.strip_prefix(&prefix).filter(|r| listed.contains(r));
+                let rel = folders.iter().find_map(|f| e.name.strip_prefix(f)).filter(|r| listed.contains(r));
                 let rel = rel.ok_or_else(|| trf("{} holds {}, which its release does not list", &[&name, &e.name]))?;
                 members.insert(rel.to_string(), (k, e));
             }
@@ -615,6 +633,48 @@ mod tests {
         // a file the update zip lacks (a place further behind, a repair): the whole zip
         let zs = zips_for(&next, &set(&["exefs/subsdk1", "exefs/FB08.ips"]), &d.join("cache"));
         assert_eq!(zs.iter().map(|z| z.name.as_str()).collect::<Vec<_>>(), [next.zips[0].name.as_str()]);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn the_hd_textures_come_from_their_zip_and_leave_with_their_box() {
+        let d = tmp("hd");
+        let mut m = fake(&d.join("zips"));
+        let (path, data) = ("romfs/nativeNX/mhgu_de/hd_files.lst", b"HDF1");
+        let z = zipread::write(&[("MHGU Definitive Edition HD/romfs/nativeNX/mhgu_de/hd_files.lst", data)]);
+        std::fs::write(d.join("zips/hd.zip"), &z).unwrap();
+        let mut package = crate::manifest::tests::pkg("hd_textures", Kind::Hd, &[], &[]);
+        package.files = vec![FileEntry { path: path.into(), size: 4, sha256: hex(&Sha256::digest(data)) }];
+        let zip = Zip { name: "hd.zip".into(), size: z.len() as u64, sha256: hex(&Sha256::digest(&z)) };
+        m.packages.push(package.clone());
+        m.hd = Some(crate::manifest::Hd { zip, package });
+        let place =
+            |kind, dir: &str| Place { kind, name: String::new(), chip: String::new(), root: d.join(dir), custom: true };
+        let none = BTreeSet::new();
+        for p in [place(PlaceKind::Folder, "mods"), place(PlaceKind::SdCard, "sd")] {
+            let go = |hd: bool| {
+                let (state, plan) = plan_for(&p, &m, &m.whole(hd), false, &none);
+                let zips = zips_for(&m, &plan.from_zip, &d.join("cache"));
+                let paths: Vec<PathBuf> = zips.iter().map(|z| d.join("zips").join(&z.name)).collect();
+                install(&p, &m, &state, &plan, Some(&paths), &|_, _, _| {}, &AtomicBool::new(false)).unwrap();
+                (zips.into_iter().map(|z| z.name).collect::<Vec<_>>(), actions_of(&plan))
+            };
+            let file = p.target(&m.mod_folder, path);
+            assert_eq!(go(false).0, [m.zips[0].name.as_str()], "the box off: the mod alone");
+            assert!(!file.exists());
+            // a copy extracted by hand beside the mod goes when the release's comes (an SD card has one folder)
+            let hand = d.join("mods/MHGU Definitive Edition HD");
+            std::fs::create_dir_all(&hand).unwrap();
+            assert_eq!(go(true), (vec!["hd.zip".to_string()], vec!["hd_textures".to_string()]), "the HD zip alone");
+            assert_eq!(std::fs::read(&file).unwrap(), data);
+            assert_eq!(hand.exists(), p.kind == PlaceKind::SdCard);
+            assert!(plan_for(&p, &m, &m.whole(true), false, &none).1.is_empty());
+            // damaged: its package alone is repaired
+            std::fs::remove_file(&file).unwrap();
+            assert_eq!(go(true).1, ["hd_textures"]);
+            assert_eq!(go(false), (vec![], vec!["hd_textures".to_string()]), "nothing downloaded to take them out");
+            assert!(!file.exists() && p.target(&m.mod_folder, "exefs/subsdk1").is_file());
+        }
         std::fs::remove_dir_all(&d).unwrap();
     }
 

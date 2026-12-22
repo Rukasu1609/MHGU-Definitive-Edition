@@ -90,7 +90,7 @@ typedef void (*animPlay_t)(void *mat, uint32_t slot, uint32_t index);
 #define animPlay FN(animPlay_t, 0xb0cab0)
 
 /* ---- per monster state (two Molten in one quest at most: four slots), reset with the quest ---- */
-struct mt_state { void *self; uint8_t mat, mat_wait; uint32_t look; uint8_t lv1, pend; uint16_t serial; uint32_t t; };
+struct mt_state { void *self; uint8_t mat, mat_wait; uint32_t look; uint8_t lv1, pend, head; uint16_t serial; uint32_t t; };
 static struct mt_state s_st[4];
 static uint32_t s_st_next, s_st_quest = 0xffffffffu;
 
@@ -136,7 +136,7 @@ static int vis_cond(void *self, const vis_row *r)
     return 0;
 }
 
-static void glow_vis(void *self)
+static void glow_vis(void *self, struct mt_state *st)
 {
     uint32_t *bits = &FIELD(uint32_t, self, EN_GROUP_VIS);
     const uint32_t n = sizeof k_vis / sizeof *k_vis;
@@ -155,6 +155,11 @@ static void glow_vis(void *self)
         if (show) bits[g >> 5] |= 1u << (g & 31); else bits[g >> 5] &= ~(1u << (g & 31));
     }
     bits[0] = (bits[0] & ~(1u << 4)) | 1u << 27;   /* GU 4 hidden, GU 27 (4U glow 0) always */
+    uint32_t head = partRank(self, 0);
+    static uint32_t s_hn;
+    if (head != st->head && ++s_hn <= 20)          /* the break itself is at dtbparts' count (build_em032_02_arc.py) */
+        logf("mtig: head break count %u -> %u, wound %s", st->head, head, bits[0] >> 6 & 1 ? "shown" : "hidden");
+    st->head = head;
 }
 
 /* ================================================================ (2) glow material =========================== */
@@ -511,7 +516,7 @@ int em032_02_frame_c(uint32_t *regs)
         logf("mtig: look word %x -> %x (rage %d, Gekkou %d)", st->look, look, rageOn(self), gekkouOn(self));
     st->look = look;
     rage_log(self, st);
-    glow_vis(self);
+    glow_vis(self, st);
     glow_mat(self, st);
     blasts(self);
     rock59(self);

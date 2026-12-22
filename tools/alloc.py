@@ -410,6 +410,10 @@ def check(reg=None, gu_main=paths.GU_MAIN):
             if not (isinstance(v, int) and 2 <= v <= m['append'].get('weapons', {}).get(c, 0)):
                 errs.append('%s: weapon_lines.%s %r: 2 .. its weapons.%s (a class with one line needs none)' % (
                     m['name'], c, v, c))
+        for c, v in m.get('append', {}).get('weapon_levels', {}).items():   # LevelData rows past one per weapon
+            if not (isinstance(v, int) and 1 <= v < m['append'].get('weapons', {}).get(c, 0)):
+                errs.append('%s: weapon_levels.%s %r: 1 .. its weapons.%s - 1 (each retired step adds one row)' % (
+                    m['name'], c, v, c))
         if m.get('quest_append', False) not in (True, False):
             errs.append('%s: quest_append is true or false' % m['name'])
         elif m.get('quests') and not m.get('quest_append'):     # module/quest.c appends them, renames nothing

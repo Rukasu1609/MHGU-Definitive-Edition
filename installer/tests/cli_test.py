@@ -6,7 +6,7 @@ zip made as tools/release.py makes it, a manifest of schema 4) installed by mhgu
 Checks: the files land where each place wants them (Ryujinx, the yuzu family, the recomp, an SD card, a folder), maps
 come and go with their monsters, a hand-extracted install (or the `MH4U Port` folder of a release before 2.0.0) is
 replaced only when asked, releases before 4.0.0 (one zip per package) left out, an update to a newer release (its
-update zip alone downloaded), a pre-release only when asked,
+update zip alone downloaded), the HD textures from their own zip and out with --no-hd, a pre-release only when asked,
 a save migrated by a release's step (backed up, every copy), the gear of a removed monster taken off, a save that
 cannot be migrated stopping the install, the removal leaves other mods alone. The saves are synthetic (zeros with valid
 slot pointers). Exit 1 at the first failure.
@@ -31,6 +31,7 @@ PACKAGES = [   # name, kind, requires, files
     ('tours', 'bundle', ['arena'], []),
 ]
 KIT = 'romfs/nativeNX/arc/otomo/kit.arc'
+HD = 'romfs/nativeNX/mhgu_de/hd_files.lst'
 
 
 def sha(b):
@@ -67,9 +68,11 @@ def write_save(d, b):
             open(os.path.join(d, c, f), 'wb').write(b)
 
 
-def make_release(root, tag, version, pre=False, change=(), migrations=(), cleaning=None, save_format=None, base=None):
+def make_release(root, tag, version, pre=False, change=(), migrations=(), cleaning=None, save_format=None, base=None,
+                 hd=None):
     """a release folder root/<tag>/ with its one zip + manifest.json; `change`: packages whose files differ; `base`: an
-    earlier release (its tag), for an update zip of the files changed since (tools/release.py write_updates)"""
+    earlier release (its tag), for an update zip of the files changed since (tools/release.py write_updates); `hd`: the
+    contents of its one HD texture file, for an HD zip"""
     d = os.path.join(root, tag)
     os.makedirs(d)
     pkgs, assets = [], []
@@ -102,6 +105,14 @@ def make_release(root, tag, version, pre=False, change=(), migrations=(), cleani
                 z.writestr('%s/%s' % (MOD, f), full.read('%s/%s' % (MOD, f)))
         ub = open(os.path.join(d, uname), 'rb').read()
         m['updates'] = [dict(name=uname, size=len(ub), sha256=sha(ub), files=files)]
+    if hd:
+        hname = 'Zip-MHGU-Definitive-Edition-HD-%s.zip' % version
+        with zipfile.ZipFile(os.path.join(d, hname), 'w') as z:
+            z.writestr('%s HD/%s' % (MOD, HD), hd)
+        hb = open(os.path.join(d, hname), 'rb').read()
+        m['hd'] = dict(zip=dict(name=hname, size=len(hb), sha256=sha(hb)),
+                       package=dict(name='hd_textures', kind='hd', title='HD textures', version=version,
+                                    files=[dict(path=HD, size=len(hd), sha256=sha(hd.encode()))]))
     if save_format:
         m.update(save_format=save_format)
     json.dump(m, open(os.path.join(d, 'manifest.json'), 'w'), indent=1)
@@ -286,6 +297,29 @@ def main():
                   for c in '01'), "split: the item in the mod's file of each copy, out of GU's box")
         r = cli('install', *ry, '--monsters', 'gamma', '--anyway', ok=(0, 1))
         check('split' not in r.stdout, 'split once')
+        # the HD textures: with the mod by default, their zip alone downloaded, the copy extracted by hand replaced
+        hd1 = make_release(rel, 'v5.1.0', '5.1.0', migrations=[step1, step2], base='v5.0.0', hd='HD 1')
+        publish(rel, [v300, hd1])
+        by_hand = mods['yuzu'] + ' HD'
+        os.makedirs(by_hand)
+        cli('install', *places, '--yes', '--no-hd', '--anyway')
+        check(not os.path.exists(os.path.join(mods['yuzu'], HD)) and os.path.isdir(by_hand), '--no-hd: the mod alone')
+        shutil.rmtree(os.environ['MHGU_DE_CACHE'])
+        r = cli('install', *places, '--yes', '--anyway')
+        hds = [os.path.join(x, HD) for x in mods.values()] + [os.path.join(a, 'contents', TID, HD)]
+        check([read(f) for f in hds] == ['HD 1'] * 5, 'the HD textures in every place')
+        check(os.listdir(os.path.join(os.environ['MHGU_DE_CACHE'], '5.1.0')) == ['Zip-MHGU-Definitive-Edition-HD-5.1.0.zip'],
+              '... from their zip alone')
+        check('the HD textures extracted by hand' in r.stdout and not os.path.exists(by_hand),
+              '... in place of the folder extracted by hand')
+        hd2 = make_release(rel, 'v5.2.0', '5.2.0', migrations=[step1, step2], base='v5.1.0', hd='HD 2')
+        publish(rel, [v300, hd1, hd2])
+        cli('install', *places, '--yes', '--anyway')
+        check([read(f) for f in hds] == ['HD 2'] * 5, 'updated with the next release')
+        cli('install', *places, '--yes', '--no-hd', '--anyway')
+        check(not any(os.path.exists(f) for f in hds) and os.path.isfile(os.path.join(mods['yuzu'], 'exefs/subsdk1')),
+              '--no-hd takes them out, the mod stays')
+        cli('install', *places, '--yes', '--anyway')
         # removal
         cli('remove', *places, '--yes', '--anyway')
         check(all(not os.path.exists(d) for d in mods.values()), 'removed from every mod folder')

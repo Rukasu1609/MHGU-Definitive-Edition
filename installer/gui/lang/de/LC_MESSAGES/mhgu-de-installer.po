@@ -124,6 +124,14 @@ msgstr "Erneut suchen"
 msgid "A portable emulator or MHGU PC Recomp: add its folder. An SD card shows up once it is inserted."
 msgstr "Ein portabler Emulator oder MHGU PC Recomp: seinen Ordner hinzufügen. Eine SD-Karte erscheint, sobald sie eingesteckt ist."
 
+#: gui/ui/app.slint
+msgid "HD textures"
+msgstr "HD-Texturen"
+
+#: gui/ui/app.slint
+msgid "Needs an HD texture mod"
+msgstr "Braucht eine HD-Textur-Mod"
+
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Cancel"
 msgstr "Abbrechen"
@@ -735,6 +743,14 @@ msgid "Replaced by a clean {}"
 msgstr "Durch ein sauberes {} ersetzt"
 
 #: gui/src/main.rs
+msgid "Adds the HD textures"
+msgstr "Fügt die HD-Texturen hinzu"
+
+#: gui/src/main.rs
+msgid "Removes the HD textures"
+msgstr "Entfernt die HD-Texturen"
+
+#: gui/src/main.rs
 msgid "Old folder left"
 msgstr "Alter Ordner übrig"
 
@@ -767,6 +783,10 @@ msgstr "Hinzugefügt"
 #: gui/src/main.rs
 msgid "Old “MH4U Port” folder: removed by the next install"
 msgstr "Alter Ordner “MH4U Port”: wird bei der nächsten Installation entfernt"
+
+#: gui/src/main.rs
+msgid "HD textures extracted by hand: replaced by the next install"
+msgstr "Von Hand entpackte HD-Texturen: werden bei der nächsten Installation ersetzt"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
@@ -990,6 +1010,16 @@ msgstr "{} auf {} aktualisieren"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
+msgid "Add the HD textures to {}"
+msgstr "HD-Texturen zu {} hinzufügen"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "Remove the HD textures from {}"
+msgstr "HD-Texturen aus {} entfernen"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
 msgid "Repair {}"
 msgstr "{} reparieren"
 
@@ -1045,6 +1075,16 @@ msgstr "{}: der alte Ordner “MH4U Port”"
 #: gui/src/main.rs
 msgid "The mod's name before 2.0.0. It is deleted, or the game would load the mod twice."
 msgstr "Der Name der Mod vor 2.0.0. Er wird gelöscht, sonst würde das Spiel die Mod doppelt laden."
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "{}: HD textures extracted by hand"
+msgstr "{}: von Hand entpackte HD-Texturen"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "Their folder, “{}”, is deleted: they now come inside the mod's own."
+msgstr "Ihr Ordner “{}” wird gelöscht: Sie liegen jetzt im Ordner der Mod."
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs

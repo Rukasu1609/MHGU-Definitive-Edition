@@ -14,9 +14,9 @@ written for players; write the section before `release.py package`.
 - MH4U's hunt-a-thons.
 - Purple Gypceros has MH4U's frenzy look.
 - The new quests are in Traditional and Simplified Chinese too.
-- An HD texture pack for the ported monsters, maps and effects, designed to go along
-  [Monkbreh's HD Textures](https://github.com/Monkbreh/MHGU-HD-Project): a separate download, shown only while his
-  HD Textures is installed.
+- An HD texture pack for the ported monsters, maps and effects: the installer adds it, and it shows while an HD
+  texture mod is installed. We recommend [Monkbreh's HD Textures](https://github.com/Monkbreh/MHGU-HD-Project), which
+  it is designed to go along.
 - Hunting Horn melodies on the quest HUD.
 - The Palico Board on A at every Item Box.
 - 200 My Sets, on 25 pages of the Equipment Box.

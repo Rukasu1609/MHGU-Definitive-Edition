@@ -176,3 +176,16 @@ Steppe and the Everwood, 101 / 103 / 105 on the Sunken Hollow, none on the Dunes
 ## Dust on the Sunken Hollow (2026-12-20, not played)
 The own 4U dust takes 4U's soil of each area there (maps/4u/dunes_night/notes/dunes-night.md, Dust colours) and
 stays as it was on every other map.
+
+## Head break (2026-12-22, #110, tested in game)
+- Report (6.1.0-pre.2, Recomp): the head never breaks, no King's Frill. Cause (C): his arc's dtbparts was Great Maccao's
+  file, so GU 0x99f98 broke his head on Maccao's record (part 0, count 2, group 1 = reward cond 20), and BUI cond 20 held
+  4U group 0, his capture row; group 2 (King's Frill) sat on cond 40, which nothing sets; captures (cond 10, 0x3a6bc4;
+  S) gave nothing. The frill never changed: every parts state of his XFS holds the spawn look, and no code switched it.
+- 4U (C): emd word 32 = part 0, count 3, group 2 (and group 8 = no reward); emd +0x88 rows: mesh group 2 hidden, 3 shown
+  from part 0's count 3 on. Now: dtbparts = {0, 3, 3, 1} (build_em093_arc.py dtbparts()), BUI conds 10 = capture, 20 =
+  head, the mesh swap in em093_slots.c head_break_look (logs "head broken"). The wound subquest (code 1 = GU group 1)
+  answered on count 2, now 3.
+- Open: the reporter's blue "?" that vanishes after about a second. S: a shiny drop's pickup point (GU 0xac0ec, icon 31),
+  not the break, which spawns no item; why it vanishes is not known. A test log names each one ("item drop call").
+- Not ported: 4U's break effect on joint 3 (0x944e80 posts it from the record; GU's records have no effect fields).

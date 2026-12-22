@@ -331,6 +331,19 @@ def rock_tails(gu_list2, mine):
     return mine[0], b''.join(bytes([len(p)]) + p.encode('ascii') + bytes(r) for p, r in out)
 
 
+def head_break_fx(n, body):
+    """list 2 + the break effect of his head at count 3 (build_em032_02_arc.head_break). GU posts common effect 6 + 5 *
+    part + count at a break (0xa44e8 -> 0xa3e98): list-2 record 1000 + 5 * part + count - 1, whose tied SE row (1000..1039
+    all there, em032_00u) is the break sound. GU Tigrex's PEL has only his own counts (head 2: 1001; claws 1020 / 1030);
+    Grimclaw's (em032_04u, counts 3) has 1002 / 1022 / 1032 (C, data). 1002 = a copy of 1001."""
+    recs = records(n, body)
+    src = [(p, r) for p, r in recs if rid(r) == 1001]
+    assert len(src) == 1 and not [r for _, r in recs if rid(r) == 1002], 'GU em032_00u head break records changed'
+    p, r = src[0][0], bytearray(src[0][1])
+    struct.pack_into('<H', r, 2 + 0x30, 1002)
+    return n + 1, body + bytes([len(p)]) + p.encode('ascii') + bytes(r)
+
+
 def pts_rows(d):
     root = 0x18 + struct.unpack_from('<I', d, 0x14)[0]
     at = root + 8 + 8 + 6 + 4 + 8 + 5
@@ -502,7 +515,7 @@ def effects(gfile, gman_path, notes):
     assert p12[2] == gu_lists[2] and p80[2][0] == gu_lists[2][0] + len(code_fx()) and p80[2][1].startswith(
         gu_lists[2][1]), 'list 2 = GU\'s (+ code records)'
     p80 = list(p80)
-    p80[2] = rock_tails(gu_lists[2], p80[2])
+    p80[2] = head_break_fx(*rock_tails(gu_lists[2], p80[2]))
     files = dict(out12)
     for k, d in out80.items():
         assert files.get(k, d) == d, ('a resource converts differently in the two runs', k)
@@ -526,7 +539,8 @@ def effects(gfile, gman_path, notes):
         fields[k] = (PSL_OURS % bank, T_PSL)
     flist = [(p, t, d) for (p, t), d in files.items()]
     notes.append('effects: PEL u %s = GU em032_00u + %d own records (list 1: %s) + code records %d (list 2: '
-                 'em080_020) and %s (his 7/58 rock: em080_002 / 004 / 003); PSL banks %s; %d converted 4U files %s' % (
+                 'em080_020) and %s (his 7/58 rock: em080_002 / 004 / 003), 1002 (head break at count 3 = GU 1001); '
+                 'PSL banks %s; %d converted 4U files %s' % (
                      PEL_U, len(OWN_IDS), sorted(pel_id(i) for i in OWN_IDS), CODE_FX_ID, sorted(ROCK_FX),
                      list(OWN_BANKS),
                      len(flist), sorted(p.split(BS)[-1] for p, t, _ in flist if t == T_EFL)))

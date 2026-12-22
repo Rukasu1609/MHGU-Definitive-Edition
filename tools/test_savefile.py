@@ -33,7 +33,8 @@ uint32_t g_main_base = 0x40000000u;
 uint8_t g_live_ext[MS_EXT_BYTES];
 const uint8_t *itembox_ext_live(void) { return g_live_ext; }
 void itembox_loaded(void) {}
-void equipbox_loaded(void) {}
+uint32_t g_trees;
+uint32_t equipbox_loaded(void) { return g_trees; }
 uint8_t g_live_eq[MS_EQ_DATA];
 uint8_t g_heap[4u * MS_EQ_FILE_SIZE + 4u * MS_EQ_DATA];
 uint32_t g_heap_fail;
@@ -367,6 +368,23 @@ def main():
     check('pair: stopped between its commit and GU\'s write: the named file at the load, the leftover overwritten at '
           'the next save', h.eq() == eqs(0, (5, M.eq_entry(2, 77))) and ('write', pair(0, 0)) in h.ops and
           files(disk)[pair(0, 0)] != left and load(disk, 0).eq() == eqs(0, (5, M.eq_entry(2, 77))), h)
+
+    # weapons of the loaded box became tree levels (#108): the slot's files as read are kept once, before the write
+    def converted(disk, seed):
+        g = Game(elf, syms, disk)
+        g.uc.mem_write(syms['g_trees'], struct.pack('<I', 1))
+        g.parse(0); bump(g, seed); g.set_eq(eqs(0, (7, M.eq_entry(1, seed)))); g.pack(0); g.save()
+        return g
+    disk, _ = eq_world()
+    old = [bytes(disk[p]) for p in ('savedata:\\mhgu_de_1.bin', pair(0, 0))]
+    kept = lambda: [bytes(disk.get('savedata:\\mhgu_de_1%s_before_trees.bin' % e, b'')) for e in ('', '_eq')]
+    load(disk, 0).save()
+    none = kept() == [b'', b'']
+    g = converted(disk, 60)
+    first = kept() == old and bytes(disk['savedata:\\mhgu_de_1.bin']) != old[0]
+    g = converted(disk, 61)
+    check('weapons became tree levels: the files as read copied before the first write, kept at the next',
+          none and first and kept() == old, g)
 
     # My Sets 40..199 (#91): in the pair as they are; a pair file from before them (96 KiB) is created again at the
     # new size when the file to write outgrows it (every entry, every set and 40 sets of GU's past 1999: 103,872 B)

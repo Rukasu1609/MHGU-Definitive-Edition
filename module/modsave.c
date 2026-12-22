@@ -59,6 +59,7 @@ enum { K_ITEM = 1, K_GEAR, K_BYTES, K_REGION, K_BITS, K_QUESTS, K_ASIDE, K_EXT, 
                                            refuse it) */
 
 static const uint16_t GU_WEAPONS[15] = { 137, 129, 132, 127, 109, 0, 110, 127, 110, 115, 108, 126, 112, 83, 81 };
+uint32_t ms_gu_weapons(uint32_t t) { return GU_WEAPONS[t]; }
 static const uint16_t GU_ARMOR_CREATE[5] = { 563, 554, 538, 517, 548 };
 static const uint16_t GU_WEAPON_CREATE[15] = { 95, 82, 84, 86, 84, 0, 98, 82, 81, 80, 90, 86, 75, 66, 63 };
 static const uint32_t WEAPON_CLASS[2] = { 0x240u, 0x23B47u };

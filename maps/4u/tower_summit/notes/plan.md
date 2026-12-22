@@ -49,6 +49,8 @@ next map port does not have to search again.
   Sanctuary (its stage switch 0x4e63c4 sends 18 to 0x4e61a4, which writes neither has nor id, C), so module/bgm.c
   map_theme gives the map's sequence where GU left it empty (core 6.1.0). Seen: Oroshi Kirin's 11297 had no battle
   music at all (test 2026-12-19: jingle, GU's spotted loop, then silence). The jingle bgm_map_07: not used.
+  2026-12-22 (#100, tested in game): the Tigrex family (Molten's quests) takes it too, as 4U's stage-7 rule in
+  0x30e16c (C; module/bgm.c map_theme).
 - Board name: 4U mapName[7] = "T. Summit" / "Pinacle" / "Turmspitze" / "Torre supr." / "Cima Torre"
   (tools/stage_name_map.py, questMessage 125). Chinese: 塔之秘境 (ours, G: 4G's kanji 塔の秘境).
 

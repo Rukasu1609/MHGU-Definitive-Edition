@@ -240,6 +240,7 @@ int dah_walk_strip_query(const float *p, float up, float down, float *y_out, uin
 int dah_walk_live(void);                /* 1 = pieces registered here (dala_walk.c's hooks then include Dah'ren) */
 void *dah_walk_owner(void);             /* the live Dah'ren holding the walk pieces, or 0 (gong ring's effect owner) */
 void dah_arrows_release(void *self);    /* climb-arrow effects killed (deleting destructor, em092_slots.c) */
+void dah_inhale_post(void *self);       /* 7.21's em046_001, stopped where 4U stops it (em092_slots.c) */
 void dah_831d48_ship_hit(void *self, uint32_t idx);   /* 4U 0x831d48: ship damage {30,60,120,20}[idx] (em092_act7a.c) */
 void dah_82b44c_aim(const float *from, const float *to, float *out, float g, float tmin, float speed);
 void dah_83161c_rock(void *self, uint32_t idx, float radius);

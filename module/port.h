@@ -280,9 +280,12 @@ uint32_t save_equip_box_entries(void);
 int save_equip_big(void);
 /* savefile.c: entries 2000..3999 the parse's pair merge found (MS_EQ_BYTES, GU's file layout); 0 = none */
 const uint8_t *save_parsed_eq(void);
-/* equipbox.c: the box and heap lines after a character's parse (and the TEST_EQUIP_FILL fill); the live box's
- * entries 2000..3999 in GU's file layout (MS_EQ_BYTES); a block from sEquipBox's heap (0 = no room) */
-void equipbox_loaded(void);
+/* gear.c: a box entry (44 B in memory) holding a retired weapon record becomes its tree's level (#108); 1 = changed */
+int gear_tree_entry(uint32_t entry);
+/* equipbox.c: the box and heap lines after a character's parse (and the TEST_EQUIP_FILL fill), the entries
+ * gear_tree_entry changed as its result; the live box's entries 2000..3999 in GU's file layout (MS_EQ_BYTES); a block
+ * from sEquipBox's heap (0 = no room) */
+uint32_t equipbox_loaded(void);
 void equipbox_live(uint8_t *out);
 void *equipbox_alloc(uint32_t size);
 

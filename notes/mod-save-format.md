@@ -54,7 +54,7 @@ behind, and they are added too):
 | Smithy armor NEW, part p | 0x3907 + 576 p + 288 | the larger of 1287 and the listed bound (gear.c reads it by armor ID, MHGU_Editor names it by record: no vanilla mark is ever touched) |
 | Smithy weapon listed, type t | 0x36AF + 40 t (160 bits) | weaponCreate count: 95 82 84 86 84 0 98 82 81 80 90 86 75 66 63 |
 | Smithy weapon NEW, type t | 0x36AF + 40 t + 20 | the weapon count of the class |
-| Smithy weapons by ID, type t | 0x45DF + 128 t (1024 bits) | the weapon count of the class |
+| Smithy weapon upgrades listed, type t | 0x45DF + 128 t (1024 bits), bit = weaponProcess row (0x524b64 / 0x524b98, C) | the weapon count of the class (too low: GU's own rows past it move to the mod's file as well, and come back with it) |
 | Smithy armor by ID | 0x4D5F (5248 bits) | 1287 |
 | Smithy decorations listed / NEW | 0x31A7 / 0x31CB (288 bits) | 275 |
 | Hunter's Notes large monsters / NEW | 0x32B7 / 0x32C7 (128 bits) | 123 |
@@ -264,6 +264,10 @@ the release with the 4000-entry box raises `installer_min`.
 - The first split of a character from before 3.0.0 (no link, no file) first copies GU's `system` as it is on disk to
   `system_premigration`, once (an existing copy is kept). GU imports no free-space call, so the copy is tried:
   where the save's size is enforced (a Switch) creating it is expected to fail (not verified), and the split goes on without it.
+- The first save of a character whose box held weapons from before the trees (#108: each step of a ported line was a
+  weapon of its own; the load turns them into their tree's level, module/gear.c gear_tree_entry) first copies the
+  slot's file and the newer file of its equipment pair, as they are on disk, to `mhgu_de_<slot>_before_trees.bin` and
+  `mhgu_de_<slot>_eq_before_trees.bin`, once (savefile.c trees_backup).
 - The Item Box's slots 2300..4599 (module/itembox.c, notes/item-box.md): every pack serializes the live character
   (0x3e0ea4 -> 0x3e75f8, C), so the pack copies the live box's slots 2300.. for the slot packed, but only when the
   live box is that slot's character: the slot parsed last (every box load is a slot's parse: the loader 0x19a4ec has

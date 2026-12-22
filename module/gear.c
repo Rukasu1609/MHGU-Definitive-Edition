@@ -18,6 +18,7 @@
 #include "util.h"
 #include "game.h"
 #include "port.h"
+#include "modsave.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
@@ -233,6 +234,73 @@ int smithy_list_c(uint32_t *regs)
         logf("mhgu-de: smithy category %u: %u entries, %u ported by rarity, first at %u (rarity %u), tail at %u",
              cat, n, mine, s_before[0], s_rare[s_mine[0]] + 1, tail_at);
     }
+    return 0;
+}
+
+/* The crown of the equipment panel (#108). GU 0x58565c, its only drawer (0x56edb0), shows one when vt+0x80 says the
+ * weapon stands at mMaxLv or above (gold, red at the last limit-broken level). A ported weapon outside the trees below is
+ * one 4U weapon with one level, so every step of a line had it. The hook sits on that answer (r0; r5 = the box entry): a one-level weapon with
+ * an upgrade (mDeriveID, vt+0xd0) has none, the last of its line keeps it. GU has no one-level weapon (C, its 1592
+ * records), so its own are left alone. */
+#define WEAPON_CAT(cat) ((cat) >= 7u && (cat) <= 21u)
+#define GEAR_LEVELS_SLOT 37                     /* vt+0x94: mMaxLv + mMaxLvForLimit */
+#define GEAR_DERIVE_SLOT 52                     /* vt+0xd0 (k = 0..4): mDeriveID[k], 0 = none */
+typedef uint32_t (*gear_derive_t)(void *obj, uint32_t k);
+
+int gear_crown_c(uint32_t *regs)
+{
+    const uint8_t *e = (const uint8_t *)regs[R5];
+    uint32_t cat = FIELD(uint16_t, e, 4) & 0x1f, **obj;
+    if (regs[R0] != 1 || !WEAPON_CAT(cat)) return 0;
+    obj = gearObject(EQUIP_MGR, cat, FIELD(uint16_t, e, 6));
+    if (!obj || (((gear_rarity_t)(*obj)[GEAR_LEVELS_SLOT])(obj) & 0xff) != 1) return 0;
+    for (uint32_t k = 0; k < 5; k++)
+        if (((gear_derive_t)(*obj)[GEAR_DERIVE_SLOT])(obj, k) & 0xff) {
+            regs[R0] = 0;
+            break;
+        }
+    return 0;
+}
+
+/* The trees of the ported weapons (#108; tools/weapons4u.py "Trees"). A line's 4U weapons of one model and element are the
+ * levels of the first one's record, the head; the records behind it (head + 1 .. head + levels - 1, one level each) are
+ * retired, whole but for their first name. GU has one price and three names per weapon: a level k (0..) of a head answers
+ * with the retired record head + k at its only level, so each step keeps its 4U name, description and price. */
+#define GEAR_ID_SLOT 53                         /* vt+0xd4: mIndex, the weapon ID */
+#define GEAR_CAT_SLOT 6                         /* vt+0x18: the category, 7..21 */
+#define gear_ask(obj, slot) (((gear_rarity_t)(*(uint32_t **)(obj))[slot])(obj))
+
+static void tree_step(uint32_t *regs)           /* r0 = the weapon's object, r1 = the level */
+{
+    void *obj = (void *)regs[R0], *step;
+    uint32_t level = regs[R1] & 0xff, cat, id;
+    if (!level) return;
+    cat = gear_ask(obj, GEAR_CAT_SLOT);
+    id = gear_ask(obj, GEAR_ID_SLOT);
+    if (!WEAPON_CAT(cat) || id < ms_gu_weapons(cat - 7) || level >= (gear_ask(obj, GEAR_LEVELS_SLOT) & 0xff)) return;
+    step = gearObject(EQUIP_MGR, cat, id + level);
+    if (!step) return;
+    regs[R0] = (uint32_t)step;
+    regs[R1] = 0;
+}
+#define TREE_HOOK(name) int name##_c(uint32_t *regs) { tree_step(regs); return 0; }
+TREE_HOOK(gear_tree_name)        /* 0x126dd8, vt+0xbc */
+TREE_HOOK(gear_tree_text)        /* 0x126f24, vt+0xc0 */
+TREE_HOOK(gear_tree_price)       /* 0x12711c, vt+0x158 (the level the upgrade gives: 0x70a918) */
+
+/* A box entry (+4 type | level << 5, +6 ID) that holds a retired record, from a save made before the trees: the head at
+ * that step's level. A core from before them reads it as the head's first level (0x127070: a level past the weapon's
+ * count answers its first row, C). 1 = changed */
+int gear_tree_entry(uint32_t e)
+{
+    uint32_t w = FIELD(uint16_t, e, 4), cat = w & 0x1f, id = FIELD(uint16_t, e, 6), gu;
+    if (!WEAPON_CAT(cat) || id <= (gu = ms_gu_weapons(cat - 7)) || !gearObject(EQUIP_MGR, cat, id)) return 0;
+    for (uint32_t head = id - 1; head >= gu; head--)
+        if ((gear_ask(gearObject(EQUIP_MGR, cat, head), GEAR_LEVELS_SLOT) & 0xff) > id - head) {
+            FIELD(uint16_t, e, 4) = (uint16_t)((w & ~0x3e0u) | (id - head) << 5);
+            FIELD(uint16_t, e, 6) = (uint16_t)head;
+            return 1;
+        }
     return 0;
 }
 

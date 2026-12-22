@@ -318,9 +318,9 @@ void dah_h_82e2f4(void *self, uint32_t r1, uint32_t r2)
     if (atFrame(self, 200.0f))
         /* 0x82e390: 0xc07b6c(efx mgr *0x10572a4, id 27, area W+0x14c, this, joint 255, &zero offset, 0, scale 1.0, 0):
          * id 27 -> 4U table 0xfd0b94 = {group 55, element 1} = effect\efl\em\em046\em046_001 (C: table + flat list
-         * 0xef895c). Posted as GU's own code posts on the monster (efx_self: the record DAH_EFX_SPRAY_A, joint -1,
-         * plays once; build_em092_arc.py CODE_FX) */
-        efx_self(self, DAH_EFX_SPRAY_A);
+         * 0xef895c). Posted as GU's own code posts on the monster (efx_self: the record DAH_EFX_SPRAY_A, joint -1;
+         * build_em092_arc.py CODE_FX) and finished at frame 1500 or 7.21's end (em092_slots.c inhale_fx) */
+        dah_inhale_post(self);
     if (atFrame(self, 1480.0f))
         /* 0x82e460: 0xc088d8 request {vtable 0xe7f918, area 255, group 55, element 17 = em046_021, +0xc 44, masks -1,
          * offset / rotation zero, scale (1, 1, 1), +0x58 1, +0x59 1, +0x5a 0, owner this, joint 4} (C): record
