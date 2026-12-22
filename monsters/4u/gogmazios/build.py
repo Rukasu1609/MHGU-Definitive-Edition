@@ -32,7 +32,9 @@ STEPS = [
     ('gear', 'armor table records', lambda: [py(os.path.join(T, 'gear_em089.py'))]),
     ('gear_weapons', 'weapon table records', lambda: [py(os.path.join(T, 'gear_weapons_em089.py'))]),
     ('notes', "Hunter's Notes entry", lambda: [py(os.path.join(T, 'notes_em089.py'))]),
-    ('armor', 'armor model arcs (352 / 353)', lambda: armor(ROMFS, (352, 353))),
+    # --alpha-test-4u (#102): without it some pieces took a GU template with a stricter alpha test than 4U's, and the
+    # albedo alpha, 4U's specular mask, cut them away
+    ('armor', 'armor model arcs (352 / 353)', lambda: armor(ROMFS, (352, 353), '--alpha-test-4u')),
     ('weapons', 'weapon model arcs', lambda: [weapon(ROMFS, int(c), a, a[-3:]) for c, a in WEAPONS]),
     ('wsnd', 'weapon sound arcs', lambda: [py('tools/wsnd4u2gu.py', 'gogma', os.path.join(GS, 'weapons', '4u', 'data'))]),
     ('batch', '11296 (4U m60216; the 4U quest batch, shared/4u/quests/quests.toml owner)',

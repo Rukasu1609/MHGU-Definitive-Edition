@@ -17,6 +17,8 @@ T = os.path.join(MON, 'tools')
 ROMFS = os.path.join(MON, 'romfs')
 # Kut-Ku U 167 / 168, Kut-Ku Z 446 / 447 (tools/gear_em008_01.py); --opaque-tint: the 4U dye reaches every piece
 # (prompt point 40)
+# --alpha-test-4u (#102): without it some pieces took a GU template with a stricter alpha test than 4U's, and the
+# albedo alpha, 4U's specular mask, cut them away
 ARMOR = (167, 168, 446, 447)
 # helm XFS (hair and face shown per hairstyle; no 4U source, porting guide): each from its template's GU model (Kut-Ku /
 # Kut-Ku S 165 / 166, Kut-Ku X 358 / 359), not the default 354, whose male XFS (face flags 0x01ff) hid the face under
@@ -26,7 +28,7 @@ XFS_FROM = {167: 165, 168: 166, 446: 358, 447: 359}
 
 def armors():
     for n in ARMOR:
-        yield from armor(ROMFS, (n,), '--opaque-tint', '--xfs-from', XFS_FROM[n])
+        yield from armor(ROMFS, (n,), '--opaque-tint', '--xfs-from', XFS_FROM[n], '--alpha-test-4u')
 # class, 4U arc prefix, models (tools/gear_weapons_em008_01.py): every model arc of the line, each with its own sound
 # set (the G ends use their line's models); Dual Kut-Ku is GU's own DB model 9 (its arcs are GU's: none converted)
 WEAPONS = (('02', 'ham', ('063',)), ('06', 'lbg', ('013',)), ('10', 'bow', ('027',)))

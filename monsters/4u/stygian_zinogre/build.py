@@ -19,6 +19,8 @@ from steps import DUMP, py, armor, weapon, weapon_sound, main
 T = os.path.join(MON, 'tools')
 ROMFS = os.path.join(MON, 'romfs')
 # Zinogre U 169 / 170, Zinogre Z 438 / 439 (tools/gear_em057_01.py)
+# --alpha-test-4u (#102): without it some pieces took a GU template with a stricter alpha test than 4U's, and the
+# albedo alpha, 4U's specular mask, cut them away
 ARMOR = (169, 170, 438, 439)
 # class, 4U arc prefix, models, sound models (tools/gear_weapons_em057_01.py): every model arc of the line, and the
 # sound set of each model whose 4U arc holds its own set (the HBG's: GU's 019). lan054 / lbg030 need the converter's
@@ -52,7 +54,7 @@ STEPS = [
     ('stagename', "board name of Heaven's Mount (TXTA)", lambda: [py(os.path.join(T, 'stage_name_em057_01.py'), flags=('-B',))]),
     ('items', 'TBLA + TXTA (materials) + BUI2 / BUI4', lambda: [py(os.path.join(T, 'items_em057_01.py'))]),
     ('gear', 'armor records (Zinogre U, Zinogre Z)', lambda: [py(os.path.join(T, 'gear_em057_01.py'))]),
-    ('armor', 'armor model arcs (40)', lambda: armor(ROMFS, ARMOR)),
+    ('armor', 'armor model arcs (40)', lambda: armor(ROMFS, ARMOR, '--alpha-test-4u')),
     ('weapons', 'weapon model + sound arcs', weapons),
     ('gearw', 'weapon table records (12 Brimstren lines)', lambda: [py(os.path.join(T, 'gear_weapons_em057_01.py'))]),
     ('pack', 'gen/*.sec -> gen/stygian_zinogre.bin', lambda: [py('tools/portdata.py', 'pack', 'stygian_zinogre')]),

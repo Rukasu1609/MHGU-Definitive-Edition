@@ -19,6 +19,8 @@ T = os.path.join(MON, 'tools')
 ROMFS = os.path.join(MON, 'romfs')
 NAME = 'white_monoblos'
 # Monodevil 372 / 373 (tools/gear_em007_05.py), --opaque-tint (notes/porting-guide.md, armor colour)
+# --alpha-test-4u (#102): without it some pieces took a GU template with a stricter alpha test than 4U's, and the
+# albedo alpha, 4U's specular mask, cut them away
 ARMOR = (372, 373)
 # class, 4U arc prefix, models, sound sets (tools/gear_weapons_em007_05.py): every model arc of his weapons and the
 # sound set of each (each 4U arc holds its own model's set, checked there). His HBG's model 62 is Monoblos'
@@ -29,7 +31,7 @@ WEAPONS = (('00', 'two', ('115',), ('115',)), ('02', 'ham', ('113',), ('113',)),
 
 
 def armors():
-    yield from armor(ROMFS, ARMOR, '--opaque-tint')
+    yield from armor(ROMFS, ARMOR, '--opaque-tint', '--alpha-test-4u')
 
 
 def weapons():

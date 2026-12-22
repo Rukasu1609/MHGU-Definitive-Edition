@@ -16,6 +16,8 @@ from steps import DUMP, py, armor, weapon, weapon_sound, main
 T = os.path.join(MON, 'tools')
 ROMFS = os.path.join(MON, 'romfs')
 # Gravios U 185 / 186, Gravios Z 394 / 395 (tools/gear_em005_01.py)
+# --alpha-test-4u (#102): without it some pieces took a GU template with a stricter alpha test than 4U's, and the
+# albedo alpha, 4U's specular mask, cut them away
 ARMOR = (185, 186, 394, 395)
 # class, 4U arc prefix, models, sound models (tools/gear_weapons_em005_01.py): every model arc of the line, and the
 # sound set of each model whose 4U arc holds its own set (SnS 103: GU's 009; DB 094 holds 008's set)
@@ -42,7 +44,7 @@ STEPS = [
     ('name', 'NAME (4U names, 5 languages)', lambda: [py(os.path.join(T, 'name_em005_01.py'))]),
     ('items', 'TBLA + TXTA (materials) + BUI2 / BUI4', lambda: [py(os.path.join(T, 'items_em005_01.py'))]),
     ('gear', 'armor records (Gravios U, Gravios Z)', lambda: [py(os.path.join(T, 'gear_em005_01.py'))]),
-    ('armor', 'armor model arcs (40)', lambda: armor(ROMFS, ARMOR)),
+    ('armor', 'armor model arcs (40)', lambda: armor(ROMFS, ARMOR, '--alpha-test-4u')),
     ('weapons', 'weapon model + sound arcs', weapons),
     ('gearw', 'weapon table records (6 lines, 18)', lambda: [py(os.path.join(T, 'gear_weapons_em005_01.py'))]),
     ('notes', "Hunter's Notes entry 128", lambda: [py(os.path.join(T, 'notes_em005_01.py'), flags=('-B',))]),
