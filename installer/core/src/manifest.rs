@@ -1,7 +1,7 @@
 //! `manifest.json`, the release asset tools/release.py writes (schema 4: the core's `mod.json`): the
 //! release, its zips (every package's files: name, size, sha256), its update zips (4.0.3 on: the files changed since
 //! an earlier release), every package (core, monsters, maps, shared utility packages) with its requirements and every
-//! file it installs.
+//! file it installs, and the HD texture pack (`hd`) with its own zip.
 
 use crate::i18n::{tr, trf};
 use serde::{Deserialize, Serialize};
@@ -29,6 +29,8 @@ pub enum Kind {
     /// Harvest Tours: every map with tours). Shown after the monsters, without its maps under it. An installer that
     /// does not know the kind reads it as Utility.
     Bundle,
+    /// The HD texture pack (`Hd`): installed while the player's box for it is ticked.
+    Hd,
     /// Any other package (the shared utilities: frenzy, Apex Deviants, Palico gear): always installed, with what it
     /// requires, as the whole mod ships.
     #[serde(other)]
@@ -165,6 +167,15 @@ pub struct Update {
     pub files: BTreeSet<String>,
 }
 
+/// The HD texture pack: a package beside `packages`, where installers that do not know it (up to 6.1.0-pre.2) would
+/// install it always and look for its files in the release's zips. `parse` adds it to `packages`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Hd {
+    /// Its files under `Manifest::hd_folder`, the mod folder of its own that players extract by hand.
+    pub zip: Zip,
+    pub package: Package,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Manifest {
     pub schema: u32,
@@ -182,6 +193,8 @@ pub struct Manifest {
     /// Its update zips, one per earlier release they start from (older installers ignore them).
     #[serde(default)]
     pub updates: Vec<Update>,
+    #[serde(default)]
+    pub hd: Option<Hd>,
     pub packages: Vec<Package>,
     /// Save migration steps (filled once the installer migrates saves).
     #[serde(default)]
@@ -234,7 +247,8 @@ impl Manifest {
         if probe.get("schema").and_then(|s| s.as_u64()).is_some_and(|s| s > SCHEMA as u64) {
             return Err(tr("This release needs a newer installer: update the installer first"));
         }
-        let m: Manifest = serde_json::from_value(probe).map_err(|e| trf("Unreadable manifest ({})", &[&e]))?;
+        let mut m: Manifest = serde_json::from_value(probe).map_err(|e| trf("Unreadable manifest ({})", &[&e]))?;
+        m.packages.extend(m.hd.iter().map(|h| h.package.clone()));
         m.validate()?;
         Ok(m)
     }
@@ -246,7 +260,12 @@ impl Manifest {
         }
         if !safe_name(&self.mod_folder)
             || self.zips.is_empty()
-            || !self.zips.iter().chain(self.updates.iter().map(|u| &u.zip)).all(|z| safe_name(&z.name))
+            || !self
+                .zips
+                .iter()
+                .chain(self.updates.iter().map(|u| &u.zip))
+                .chain(self.hd.iter().map(|h| &h.zip))
+                .all(|z| safe_name(&z.name))
             || self.title_id.len() != 16
             || !self.title_id.chars().all(|c| c.is_ascii_hexdigit())
         {
@@ -289,6 +308,16 @@ impl Manifest {
 
     pub fn monsters(&self) -> impl Iterator<Item = &Package> {
         self.packages.iter().filter(|p| p.kind == Kind::Monster)
+    }
+
+    /// The whole mod, what the window installs: every package, the HD textures only with `hd`.
+    pub fn whole(&self, hd: bool) -> BTreeSet<String> {
+        self.packages.iter().filter(|p| hd || p.kind != Kind::Hd).map(|p| p.name.clone()).collect()
+    }
+
+    /// The mod folder the HD zip makes when extracted by hand (tools/release.py HD_FOLDER).
+    pub fn hd_folder(&self) -> String {
+        format!("{} HD", self.mod_folder)
     }
 
     /// What the player ticks: the monsters, then the bundles.
@@ -370,6 +399,7 @@ pub(crate) mod tests {
                 sha256: "00".into(),
             }],
             updates: vec![],
+            hd: None,
             packages: vec![
                 pkg("core", Kind::Core, &[], &["exefs/subsdk1", "exefs/FB08.ips", "romfs/nativeNX/mhgu_de/a.bin"]),
                 pkg("gogmazios", Kind::Monster, &["battlequarters"], &["romfs/nativeNX/arc/enemy/em089_00.arc"]),
@@ -525,6 +555,19 @@ pub(crate) mod tests {
         let names = |v: Vec<&Package>| v.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
         assert_eq!(names(m.needed_by("frenzy")), ["apex_deviants"]);
         assert_eq!(names(m.needed_by("battlequarters")), ["gogmazios", "frenzy"]);
+    }
+
+    #[test]
+    fn the_hd_textures_come_only_when_wanted() {
+        let mut m = sample();
+        m.hd = Some(Hd {
+            zip: Zip { name: "hd.zip".into(), size: 1, sha256: "00".into() },
+            package: pkg("hd_textures", Kind::Hd, &[], &["romfs/nativeNX/mhgu_de/hd_files.lst"]),
+        });
+        let m = Manifest::parse(&serde_json::to_vec(&m).unwrap()).unwrap();
+        assert_eq!(m.closure(&m.whole(true)).last().unwrap(), "hd_textures");
+        assert!(!m.closure(&m.whole(false)).contains(&"hd_textures".to_string()));
+        assert_eq!(m.closure(&m.whole(false)).len(), sample().packages.len());
     }
 
     fn sample_with_bundle() -> Manifest {

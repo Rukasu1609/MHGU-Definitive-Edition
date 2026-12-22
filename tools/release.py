@@ -13,10 +13,10 @@ main).
                              release goes first in the bug report form's release list
                              (.github/ISSUE_TEMPLATE/bug_report.yml): commit that file with the release
   release.py all [DIR] [--pre N] [-j N]   build + package
-  --hd PACK (package, all)   also the HD texture pack Zip-MHGU-Definitive-Edition-HD-<release>.zip: PACK = the folder
-                             `tools/hdtex.py pack` wrote, zipped as its own mod folder 'MHGU Definitive Edition HD'
-                             (extracted by hand beside Monkbreh's HD Textures; the installer and manifest.json leave
-                             it out); publish uploads it when DIR has it
+  --hd PACK (package, all)   needed: the HD texture pack Zip-MHGU-Definitive-Edition-HD-<release>.zip, PACK = the
+                             folder `tools/hdtex.py pack` wrote, zipped as its own mod folder 'MHGU Definitive
+                             Edition HD' for players who extract by hand; the installer (manifest.json `hd`) puts its
+                             files into the mod's folder, and a release without them would take them out of every place
   release.py publish [DIR] [--yes]
                              REPO's draft v<release> (drafted by .github/workflows/installer.yml on the tag, with the
                              installer's files) gets DIR's zip(s), update zips, icons zip, manifest.json and mod.json
@@ -73,6 +73,7 @@ INSTALLER_MIN = '6.0.0'    # oldest installer that installs this release (it ask
                            # 4.0.2: the Equipment Box's pair files (mhgu_de_<slot>_eq0/1.bin)
 ICONS = 'Zip-icons-%s.zip'  # the installer's icons zip (its Zip- prefix: write_all_in_one)
 HD_ZIP = 'Zip-%s-HD-%s.zip' % (MOD_NAME.replace(' ', '-'), '%s')   # the HD texture pack (package --hd)
+HD_FOLDER = MOD_NAME + ' HD'   # its mod folder (installer/core/src/manifest.rs hd_folder)
 UPDATE = 'Zip-update-%s-to-%s-installer-only.zip'   # an update zip (write_updates): never extracted by hand
 UPDATES_SINCE = (4, 0, 3)  # the first release with update zips: an X.Y.0 / X.0.0 starts one from it on (4.1.0, 5.0.0)
 LEGACY_NAME = 'MH4U Port'  # the mod's folder before 2.0.0 (installer/core/src/places.rs LEGACY_FOLDER)
@@ -504,8 +505,8 @@ def release_id(pre=None):
 
 
 def member_files(members):
-    """[{path below 'MHGU Definitive Edition/', size, sha256}] of a package's zip members, in zip order"""
-    return [dict(path=arc[len(MOD_NAME) + 1:], size=os.path.getsize(src), sha256=sha256(src))
+    """[{path below the zip's mod folder, size, sha256}] of a package's zip members, in zip order"""
+    return [dict(path=arc.split('/', 1)[1], size=os.path.getsize(src), sha256=sha256(src))
             for arc, src in sorted(members)]
 
 
@@ -641,10 +642,13 @@ def save_format():
     return dict(version=1, quests=[[i, q] for i, q in modsave.quest_bits()])
 
 
-def manifest(rel, pre, c, pk, out, icons, files, zips, updates):
+def manifest(rel, pre, c, pk, out, icons, files, zips, updates, hd_files):
     """manifest.json of the release in out (its zips written, named zips; its update zips, write_updates()): what the
-    installer reads; files = {package: its files}"""
+    installer reads; files = {package: its files}, hd_files = the HD zip's"""
     since = first_shipped(out)
+
+    def asset(n):
+        return dict(name=n, size=os.path.getsize(os.path.join(out, n)), sha256=sha256(os.path.join(out, n)))
 
     def pkg(name, kind, title, version, **more):
         return dict(name=name, kind=kind, title=title, version=version, since=since.get(name, rel), **more,
@@ -675,10 +679,9 @@ def manifest(rel, pre, c, pk, out, icons, files, zips, updates):
         ps.append(pkg(p['name'], p.get('kind', 'monster'), p['title'], p['version'], **more))
     return dict(schema=MANIFEST_SCHEMA, release=rel, prerelease=bool(pre), installer_min=INSTALLER_MIN,
                 title_id=TITLE_ID, mod_folder=MOD_NAME, icons=ICONS % rel,
-                zips=[dict(name=n, size=os.path.getsize(os.path.join(out, n)), sha256=sha256(os.path.join(out, n)))
-                      for n in zips],
-                updates=[dict(name=n, size=os.path.getsize(os.path.join(out, n)),
-                              sha256=sha256(os.path.join(out, n)), files=fs) for n, fs in updates], packages=ps,
+                zips=[asset(n) for n in zips], updates=[dict(asset(n), files=fs) for n, fs in updates], packages=ps,
+                hd=dict(zip=asset(HD_ZIP % rel), package=dict(name='hd_textures', kind='hd', title='HD textures',
+                                                              version=rel, files=hd_files)),
                 migrations=migrations(rel), save_format=save_format(),
                 cleaning={p['name']: cleaning(p) for p in pk if p.get('kind') not in ('map', 'bundle', 'utility')},
                 warnings=[w if isinstance(w, str) else w['en'] for w in c.get('warnings', [])],
@@ -693,7 +696,10 @@ def mod_json(rel):
                 description='Monster Hunter Generations Ultimate, the birthday opus we all deserved')  # the repo's
 
 
-def package(out, pre=None, hd=None):
+def package(out, pre, hd):
+    rf = os.path.join(hd, 'romfs')
+    if not os.path.isfile(os.path.join(rf, 'nativeNX', 'mhgu_de', 'hd_files.lst')):
+        sys.exit('--hd %s: no romfs/nativeNX/mhgu_de/hd_files.lst (tools/hdtex.py pack HD %s)' % (hd, hd))
     bad = check()
     if bad:
         sys.exit('not releasable:\n  ' + '\n  '.join(bad))
@@ -729,21 +735,15 @@ def package(out, pre=None, hd=None):
         zips = write_all_in_one(out, rel, [m for ms in by.values() for m in ms])
         updates = upd.result()
     icons = write_icons(os.path.join(out, ICONS % rel))
-    hd_zip = None
-    if hd:
-        rf = os.path.join(hd, 'romfs')
-        if not os.path.isfile(os.path.join(rf, 'nativeNX', 'mhgu_de', 'hd_files.lst')):
-            sys.exit('--hd %s: no romfs/nativeNX/mhgu_de/hd_files.lst (tools/hdtex.py pack HD %s)' % (hd, hd))
-        hd_zip = HD_ZIP % rel
-        write_zip(os.path.join(out, hd_zip), [(MOD_NAME + ' HD/romfs/' + os.path.relpath(os.path.join(d, f), rf)
-                                               .replace(os.sep, '/'), os.path.join(d, f))
-                                              for d, _, fs in os.walk(rf) for f in fs])
-    m = manifest(rel, pre, c, pk, out, icons, files, zips, updates)
+    hd_members = [(HD_FOLDER + '/romfs/' + os.path.relpath(os.path.join(d, f), rf).replace(os.sep, '/'),
+                   os.path.join(d, f)) for d, _, fs in os.walk(rf) for f in fs]
+    write_zip(os.path.join(out, HD_ZIP % rel), hd_members)
+    m = manifest(rel, pre, c, pk, out, icons, files, zips, updates, member_files(hd_members))
     with open(os.path.join(out, 'manifest.json'), 'w', encoding='utf-8') as f:
         json.dump(m, f, indent=1, ensure_ascii=False)
         f.write('\n')
     with open(os.path.join(out, 'NOTES.md'), 'w', encoding='utf-8') as f:
-        f.write(notes(c, pk, rel, pre, zips, updates, hd_zip))
+        f.write(notes(c, pk, rel, pre, zips, updates))
     for f in sorted(os.listdir(out)):
         print('%10d %s' % (os.path.getsize(os.path.join(out, f)), os.path.join(out, f)))
     if bug_form(rel):
@@ -816,7 +816,7 @@ def installer_version():
     return toml(os.path.join(ROOT, 'installer', 'Cargo.toml'))['workspace']['package']['version']
 
 
-def notes(c, pk, rel, pre, zips, updates, hd=None):
+def notes(c, pk, rel, pre, zips, updates):
     """the release's text (the page players land on): what the mod is, What's new, the monsters and their quests, how
     to install (the installer's files, or the zip or its parts by hand, never an update zip), the tips"""
     v, f = c['version'], 'MHGU-Definitive-Edition-Installer-%s' % installer_version()
@@ -843,11 +843,11 @@ def notes(c, pk, rel, pre, zips, updates, hd=None):
               'Location), delete `%s` (and `%s`, its name before 2.0.0) if there, then extract %s there.'
               % (whole, 'everything in one zip' if len(zips) == 1 else 'the whole mod in %d parts, each a zip of its own'
                  % len(zips), MOD_NAME, LEGACY_NAME,
-                 'the zip' if len(zips) == 1 else 'every part: they fill the same `%s` folder' % MOD_NAME), '']
-    if hd:
-        lines += ['**HD textures** (optional, designed to go along [Monkbreh\'s HD Textures]'
-                  '(https://github.com/Monkbreh/MHGU-HD-Project)): download `%s` and extract it in the same mod folder. '
-                  'It adds its own `%s HD` folder, used only while his HD Textures is installed.' % (hd, MOD_NAME), '']
+                 'the zip' if len(zips) == 1 else 'every part: they fill the same `%s` folder' % MOD_NAME), '',
+              '**HD textures** (optional, designed to go along [Monkbreh\'s HD Textures]'
+              '(https://github.com/Monkbreh/MHGU-HD-Project), used only while his HD Textures is installed): the '
+              'installer adds them while its HD textures box is ticked. By hand: download `%s` and extract it in the '
+              'same mod folder; it adds its own `%s` folder.' % (HD_ZIP % rel, HD_FOLDER), '']
     if updates:
         lines += ['> [!WARNING]',
                   '> The `%s` files are for the installer alone: each holds only the files that changed since an '
@@ -865,10 +865,9 @@ def publish(out, yes):
     assert os.path.exists(body) and os.path.exists(mf), 'package %s first' % out
     m = json.load(open(mf, encoding='utf-8'))
     tag = 'v' + m['release']
-    files = [os.path.join(out, n) for n in [z['name'] for z in m['zips'] + m.get('updates', [])] +
+    files = [os.path.join(out, n) for n in [z['name'] for z in m['zips'] + m.get('updates', []) + [m['hd']['zip']]] +
              [m['icons'], 'manifest.json', MOD_JSON]]
     assert all(os.path.exists(f) for f in files), 'package %s again' % out
-    files += [f for f in [os.path.join(out, HD_ZIP % m['release'])] if os.path.exists(f)]
     v = json.load(open(os.path.join(out, MOD_JSON), encoding='utf-8'))['version']
     if v != m['release']:
         sys.exit('%s: version %s, the release is %s: package %s again' % (MOD_JSON, v, m['release'], out))
@@ -911,6 +910,9 @@ def main():
     default_out = os.path.join(ROOT, 'dump', 'release', 'v' + release_id(pre))
     if not a or a[0] not in ('build', 'check', 'package', 'all', 'publish'):
         sys.exit(__doc__)
+    if a[0] in ('package', 'all') and not hd:
+        sys.exit('release.py %s needs --hd PACK (tools/hdtex.py pack): without the HD textures, the installer takes '
+                 'them out of every place that has them' % a[0])
     if a[0] in ('build', 'all'):
         build(jobs)
     if a[0] == 'check':

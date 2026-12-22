@@ -124,6 +124,14 @@ msgstr "重新查找"
 msgid "A portable emulator or MHGU PC Recomp: add its folder. An SD card shows up once it is inserted."
 msgstr "便携版模拟器或 MHGU PC Recomp：请添加其文件夹。SD 卡插入后就会出现。"
 
+#: gui/ui/app.slint
+msgid "HD textures"
+msgstr "高清材质"
+
+#: gui/ui/app.slint
+msgid "Needs Monkbreh's"
+msgstr "需要 Monkbreh 的材质"
+
 #: gui/src/main.rs gui/ui/app.slint
 msgid "Cancel"
 msgstr "取消"
@@ -735,6 +743,14 @@ msgid "Replaced by a clean {}"
 msgstr "将替换为干净的 {}"
 
 #: gui/src/main.rs
+msgid "Adds the HD textures"
+msgstr "添加高清材质"
+
+#: gui/src/main.rs
+msgid "Removes the HD textures"
+msgstr "移除高清材质"
+
+#: gui/src/main.rs
 msgid "Old folder left"
 msgstr "旧文件夹仍在"
 
@@ -767,6 +783,10 @@ msgstr "已添加"
 #: gui/src/main.rs
 msgid "Old “MH4U Port” folder: removed by the next install"
 msgstr "旧的“MH4U Port”文件夹：下次安装时会移除"
+
+#: gui/src/main.rs
+msgid "HD textures extracted by hand: replaced by the next install"
+msgstr "手动解压的高清材质：下次安装时会替换"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
@@ -990,6 +1010,16 @@ msgstr "将 {} 更新到 {}"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs
+msgid "Add the HD textures to {}"
+msgstr "将高清材质添加到 {}"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "Remove the HD textures from {}"
+msgstr "从 {} 移除高清材质"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
 msgid "Repair {}"
 msgstr "修复 {}"
 
@@ -1045,6 +1075,16 @@ msgstr "{}：旧的“MH4U Port”文件夹"
 #: gui/src/main.rs
 msgid "The mod's name before 2.0.0. It is deleted, or the game would load the mod twice."
 msgstr "2.0.0 之前的模组名称。它会被删除，否则游戏会加载两次模组。"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "{}: HD textures extracted by hand"
+msgstr "{}：手动解压的高清材质"
+
+#. placeholders: {} in order, {0} {1} by position
+#: gui/src/main.rs
+msgid "Their folder, “{}”, is deleted: they now come inside the mod's own."
+msgstr "会删除它们的文件夹“{}”：现在改放在模组自己的文件夹里。"
 
 #. placeholders: {} in order, {0} {1} by position
 #: gui/src/main.rs

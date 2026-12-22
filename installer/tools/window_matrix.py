@@ -330,7 +330,8 @@ def main():
         os.makedirs(os.path.join(fixture, 'releases'))
         os.makedirs(os.path.join(fixture, 'installer-releases'))
         # 4.0.0: the first release the installer takes, so the window shows a list to install
-        publish(os.path.join(fixture, 'releases'), [make_release(os.path.join(fixture, 'releases'), 'v4.0.0', '4.0.0')])
+        publish(os.path.join(fixture, 'releases'), [make_release(os.path.join(fixture, 'releases'), 'v4.0.0', '4.0.0',
+                                                                 hd='HD')])
         json.dump([dict(tag_name='v0.0.0', prerelease=False, draft=False, html_url='', published_at='', assets=[])],
                   open(os.path.join(fixture, 'installer-releases', 'releases.json'), 'w', encoding='utf-8'))
     n = 0

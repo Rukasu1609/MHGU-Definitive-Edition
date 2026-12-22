@@ -47,7 +47,9 @@ enum Act {
     Replace,
     /// an older release, or only some of the monsters
     Update,
-    /// files missing or damaged, or the folder of the mod's old name left
+    /// this release, the HD textures alone to add (true) or to take out
+    Hd(bool),
+    /// files missing or damaged, or a folder left: the mod's old name's, the HD textures extracted by hand
     Repair,
     /// a newer release than the one offered (a pre-release, with pre-releases off): left alone
     Newer,
@@ -57,7 +59,7 @@ enum Act {
 
 impl Act {
     fn acts(self) -> bool {
-        matches!(self, Act::Install | Act::Replace | Act::Update | Act::Repair)
+        matches!(self, Act::Install | Act::Replace | Act::Update | Act::Hd(_) | Act::Repair)
     }
 }
 
@@ -466,7 +468,7 @@ fn replan(app: &mut App) {
         app.planned = vec![None; app.places.len()];
         return;
     };
-    let wanted: BTreeSet<String> = m.packages.iter().map(|p| p.name.clone()).collect();
+    let wanted = m.whole(app.settings.hd_textures);
     app.planned = app
         .places
         .iter()
@@ -491,6 +493,13 @@ fn act_of(m: &Manifest, s: &State, p: &PlacePlan) -> Act {
         State::Recorded(r) if older(&m.release, &r.release) => Act::Newer,
         State::Recorded(_) if p.is_empty() => Act::None,
         State::Recorded(r) => {
+            if r.release == m.release
+                && let [c] = &p.changes[..]
+                && c.kind == Kind::Hd
+                && !matches!(c.action, Action::Update { .. })
+            {
+                return Act::Hd(c.action == Action::Add);
+            }
             let grows = p.changes.iter().any(|c| match &c.action {
                 Action::Add => true,
                 Action::Update { from } => *from != c.version,
@@ -531,8 +540,12 @@ fn verifiable(app: &App, i: usize) -> bool {
     app.places[i].found() && record_of(app, i).is_some()
 }
 
-fn has_legacy(app: &App, i: usize) -> bool {
-    app.planned.get(i).and_then(|p| p.as_ref()).is_some_and(|p| !p.plan.legacy.is_empty())
+/// The folders beside the mod's that the install removes from a place: (the mod's old name's, the HD textures
+/// extracted by hand).
+fn old_folders(app: &App, i: usize) -> (bool, bool) {
+    let (Some(m), Some(Some(p))) = (&app.manifest, app.planned.get(i)) else { return (false, false) };
+    let hd = p.plan.legacy.iter().filter(|d| d.ends_with(m.hd_folder())).count();
+    (p.plan.legacy.len() > hd, hd > 0)
 }
 
 /// The saves of `list` that the install updates: (place, save).
@@ -559,7 +572,7 @@ fn verb(app: &App, list: &[usize]) -> String {
     let anyway = app.warned_blocked && !blocked_saves(app, list).is_empty();
     if acts.iter().any(|a| matches!(a, Act::Install | Act::Replace)) {
         if anyway { tr("Install anyway") } else { tr("Install") }
-    } else if acts.contains(&Act::Update) {
+    } else if acts.iter().any(|a| matches!(a, Act::Update | Act::Hd(_))) {
         if anyway { tr("Update anyway") } else { tr("Update") }
     } else if anyway {
         tr("Repair anyway")
@@ -826,6 +839,8 @@ fn row_status(app: &App, i: usize) -> (String, String, i32, i32, f32) {
             };
             (a, b, 1, 0, -1.0)
         }
+        (Act::Hd(true), _) => (v, tr("Adds the HD textures"), 1, 0, -1.0),
+        (Act::Hd(false), _) => (v, tr("Removes the HD textures"), 1, 0, -1.0),
         (Act::Repair, _) => {
             let files = app.damaged.get(&p.id()).map_or(0, |d| d.1);
             let missing =
@@ -858,8 +873,14 @@ fn place_items(app: &App) -> Vec<PlaceItem> {
                 chips.push(tr("Added"));
             }
             let mut notes = vec![];
-            if has_legacy(app, i) && app.busy.as_ref().is_none_or(|b| !b.places.contains(&i)) {
-                notes.push(tr("Old “MH4U Port” folder: removed by the next install"));
+            let (old, hd) = old_folders(app, i);
+            if app.busy.as_ref().is_none_or(|b| !b.places.contains(&i)) {
+                if old {
+                    notes.push(tr("Old “MH4U Port” folder: removed by the next install"));
+                }
+                if hd {
+                    notes.push(tr("HD textures extracted by hand: replaced by the next install"));
+                }
             }
             if let State::Unreadable(why) = &app.states[i] {
                 notes.push(why.clone());
@@ -1134,6 +1155,14 @@ fn footer_of(app: &App, ui: &AppWindow) -> Foot {
     if !updates.is_empty() {
         parts.push(trf("Update {} to {}", &[&names(&updates), &m.release]));
     }
+    let adds = by(&[Act::Hd(true)]);
+    if !adds.is_empty() {
+        parts.push(trf("Add the HD textures to {}", &[&names(&adds)]));
+    }
+    let takes = by(&[Act::Hd(false)]);
+    if !takes.is_empty() {
+        parts.push(trf("Remove the HD textures from {}", &[&names(&takes)]));
+    }
     let repairs = by(&[Act::Repair]);
     if !repairs.is_empty() {
         parts.push(trf("Repair {}", &[&names(&repairs)]));
@@ -1167,6 +1196,8 @@ fn refresh(app: &App, ui: &AppWindow) {
     ui.set_busy(app.busy.is_some());
     ui.set_looking(app.looking);
     ui.set_infobars(model(infobars(app)));
+    ui.set_hd_shown(app.manifest.as_ref().is_some_and(|m| m.hd.is_some()));
+    ui.set_hd_on(app.settings.hd_textures);
     footer(app, ui);
 }
 
@@ -1257,9 +1288,15 @@ fn confirm(app: &mut App, ui: &AppWindow) {
                 None,
             ));
         }
-        if has_legacy(app, i) {
+        let (old, hd) = old_folders(app, i);
+        if old {
             let t = trf("{}: the old “MH4U Port” folder", &[&name]);
             let l = tr("The mod's name before 2.0.0. It is deleted, or the game would load the mod twice.");
+            secs.push((sec(1, 2, t, vec![l], String::new()), None));
+        }
+        if hd {
+            let t = trf("{}: HD textures extracted by hand", &[&name]);
+            let l = trf("Their folder, “{}”, is deleted: they now come inside the mod's own.", &[&m.hd_folder()]);
             secs.push((sec(1, 2, t, vec![l], String::new()), None));
         }
         if let Some(old) = app.places[i].old_recomp() {
@@ -1283,7 +1320,7 @@ fn confirm(app: &mut App, ui: &AppWindow) {
     let acts: Vec<Act> = act.iter().map(|&i| self::act(app, i)).collect();
     let title = if acts.iter().any(|x| matches!(x, Act::Install | Act::Replace)) {
         trf("Install {}?", &[&v])
-    } else if acts.contains(&Act::Update) {
+    } else if acts.iter().any(|a| matches!(a, Act::Update | Act::Hd(_))) {
         trf("Update to {}?", &[&v])
     } else {
         tr("Repair the mod?")
@@ -1341,9 +1378,14 @@ fn go(app: &mut App, ui: &AppWindow) {
         || !save_jobs(app, &act).is_empty()
         || act
             .iter()
-            .any(|&i| act_is(app, i, Act::Replace) || has_legacy(app, i) || app.places[i].old_recomp().is_some())
-        || m.prerelease
-        || !m.shown_warnings().is_empty();
+            .any(|&i| {
+                act_is(app, i, Act::Replace)
+                    || old_folders(app, i) != (false, false)
+                    || app.places[i].old_recomp().is_some()
+            })
+        // a place that has this release already took its warnings: not again for the HD textures
+        || (m.prerelease || !m.shown_warnings().is_empty())
+            && !act.iter().all(|&i| matches!(self::act(app, i), Act::Hd(_)));
     if ask { confirm(app, ui) } else { start_install(app, ui, None) }
 }
 
@@ -1481,7 +1523,7 @@ fn start_install(app: &mut App, ui: &AppWindow, remove: Option<usize>) {
     if app.busy.is_some() || list.is_empty() || list.iter().any(|&i| running(app, i)) {
         return;
     }
-    let wanted: BTreeSet<String> = m.packages.iter().map(|p| p.name.clone()).collect();
+    let wanted = m.whole(app.settings.hd_textures);
     // planned again: the files may have changed since the window last looked
     let jobs: Vec<(Place, State, PlacePlan)> = list
         .iter()
@@ -1624,9 +1666,10 @@ fn finished(app: &mut App, ui: &AppWindow, res: Result<(usize, Vec<String>), (St
                     action: Some((tr("Open backups"), Do::Backups)),
                 });
             } else if !b.first {
-                // a repair finds its zips in the cache and touches no save
-                let title =
-                    if b.skip_download && updated == 0 { tr("Repaired.") } else { trf("Updated to {}.", &[&v]) };
+                // a repair finds its zips in the cache and touches no save; so does taking the HD textures out
+                let hd = b.places.iter().any(|&i| matches!(act(app, i), Act::Hd(_)));
+                let repaired = b.skip_download && updated == 0 && !hd;
+                let title = if repaired { tr("Repaired.") } else { trf("Updated to {}.", &[&v]) };
                 let saves = if updated > 0 {
                     format!(
                         " · {}",
@@ -2213,6 +2256,15 @@ fn main() {
             let _ = settings::save(&app.settings);
             // what is new counts from the ticked places
             refresh_all(app, ui);
+        });
+    });
+    ui.on_toggle_hd(|| {
+        with(|app, ui| {
+            app.settings.hd_textures = !app.settings.hd_textures;
+            app.warned_blocked = false;
+            let _ = settings::save(&app.settings);
+            replan(app);
+            refresh(app, ui);
         });
     });
     ui.on_verify_place(|i| {

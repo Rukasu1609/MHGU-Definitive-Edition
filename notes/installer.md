@@ -25,6 +25,12 @@ and repaired, removed again, with the saves of those places migrated. Code map i
   newest X.Y.0 and the newest X.0.0, each once; X.Y.0 and X.0.0 from 4.0.3 on, so 4.1.0 and 5.0.0 are the first
   (tools/release.py update_bases, write_updates; the release's text warns against extracting one by hand). One past
   2 GiB is left out.
+- The HD textures, `Zip-MHGU-Definitive-Edition-HD-<release>.zip` (`release.py package --hd`): its own mod folder,
+  `MHGU Definitive Edition HD`, for players who extract by hand. The manifest's `hd` (its zip, and a package of kind
+  `hd` with its files) lets the installer put the same files into the mod's folder, as one more package: no path of
+  theirs is the mod's (`_hd` names). It is outside `packages`, so that installers before it ignore the pack instead of
+  looking for its files in the release's zips; they take it out of a place that holds it. A release without `hd` would
+  take it out everywhere: `release.py package` refuses to run without the pack.
 - `manifest.json` schema 4 (`installer/core/src/manifest.rs`; 4: the core's `mod.json`, a path older installers refuse): the release, `prerelease`, `installer_min`, its zip
   or its parts (`zips`: name, size, sha256 each), its update zips (`updates`: the same, with `files`, their paths;
   installers before 4.0.3 ignore them), every package (name, kind core / monster / map, title, subtitle, version, `since`
@@ -80,6 +86,11 @@ The recomp loads a new mod folder enabled unless mods/load_order.txt marks it `#
   `romfs/nativeNX/mh4uport` and `exefs_patches/MH4U Port`; its exefs files have the current names and are replaced). The
   emulator would load both, so it counts as a hand install and is removed after the install worked, or by a removal
   (places.rs `legacy`); the review says so.
+- **HD textures**: one box for every ticked place (`hd_textures` in the settings, on by default), shown when the
+  release has them. Ticked, the pack is one more package of the plan (plan.rs), its zip downloaded only for files the
+  places lack; unticked, it leaves with the next Update. A `MHGU Definitive Edition HD` folder extracted by hand is
+  removed once the installer's copy is in (apply.rs plan_for), after the review says so. The game shows them only
+  while an HD texture mod is installed (module/hd.c): the installer does not check for one.
 - **Install**: a file a place holds already (its record's path with the same sha256) stays; the others come from a
   zip: the smallest update zip when it holds all those of the ticked places, else the release's zips (these when they
   are in the cache already; apply.rs zips_for), downloaded into the cache and checked (size, sha256), read from disk
@@ -150,8 +161,8 @@ The recomp loads a new mod folder enabled unless mods/load_order.txt marks it `#
   hand; a newer release or an unreadable record is left alone), a ⋯ menu (verify the files, open the folder, remove
   the mod, forget an added folder), InfoBars (installer update, offline, the "everything comes together" notice,
   results), and one button that says what it does to the ticked places, or verifies their files when all are up to
-  date; it waits while the game runs. A dialog only when more than the mod's files change (saves, a copy extracted by
-  hand, the old folder, a pre-release, the release's warnings); "Ready to hunt!" after a first install.
+  date; it waits while the game runs. Beside it, the HD textures' box (hidden while a job runs). A dialog only when
+  more than the mod's files change (saves, a copy extracted by hand, the old folder, a pre-release, the release's warnings); "Ready to hunt!" after a first install.
 - Verify: each file of the install record checked (size, sha256), one file per core at a time; the damaged packages are
   repaired from the release.
 - Settings: installer updates at start, pre-releases (with a warning), language, UI scale (90 to 150 %, times the

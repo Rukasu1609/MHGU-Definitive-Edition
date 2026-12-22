@@ -30,7 +30,8 @@ pub struct Change {
 pub struct PlacePlan {
     /// Mod files without a record are removed first, then everything is installed fresh.
     pub replace_hand_install: bool,
-    /// What a release before 2.0.0 left (places.rs legacy), removed with the install (apply.rs plan_for fills it).
+    /// What a release before 2.0.0 left (places.rs legacy), and the HD textures extracted by hand when the install
+    /// brings the release's: removed with the install (apply.rs plan_for fills it).
     pub legacy: Vec<std::path::PathBuf>,
     pub changes: Vec<Change>,
     /// The packages the place holds afterwards (the record's), in install order.

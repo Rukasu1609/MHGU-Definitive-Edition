@@ -2,17 +2,18 @@
 //!
 //!   mhgu-de-cli places                                   the install places found, with what each holds
 //!   mhgu-de-cli releases [--pre]                         the mod releases this installer can install
-//!   mhgu-de-cli install --place KIND:PATH ... [--monsters a,b | all | none] [--pre] [--replace] [--yes]
+//!   mhgu-de-cli install --place KIND:PATH ... [--monsters a,b | all | none] [--no-hd] [--pre] [--replace] [--yes]
 //!                       [--clean unequip | worn | all | none] [--anyway]
 //!   mhgu-de-cli remove --place KIND:PATH ... [--yes]     the mod leaves those places (core included)
 //!
 //! KIND: ryujinx, yuzu, recomp, sdcard, folder (PATH = that place's root, places.rs). --monsters: monsters and
-//! bundles (the Harvest Tours); default: what the places hold, else all; the shared utilities always come. A hand-extracted install (or the mod's folder from before 2.0.0, `MH4U Port`) is replaced
-//! only with --replace (exit 3 otherwise). The places' saves get the release's migrations, and the gear of removed
-//! monsters is cleaned (--clean, default unequip: saves.rs), after a backup ($MHGU_DE_BACKUPS); a save that cannot be
-//! migrated stops the install unless --anyway (exit 4). Releases come from GitHub, or from $MHGU_DE_RELEASES (a folder
-//! with releases.json, source.rs); downloads are cached in $MHGU_DE_CACHE. Exit 0 done, 1 error, 2 usage, 3 needs
-//! --replace, 4 needs --anyway.
+//! bundles (the Harvest Tours); default: what the places hold, else all; the shared utilities always come. --no-hd:
+//! without the HD textures (they leave a place that holds them). A hand-extracted install (or the mod's folder from
+//! before 2.0.0, `MH4U Port`) is replaced only with --replace (exit 3 otherwise). The places' saves get the release's
+//! migrations, and the gear of removed monsters is cleaned (--clean, default unequip: saves.rs), after a backup
+//! ($MHGU_DE_BACKUPS); a save that cannot be migrated stops the install unless --anyway (exit 4). Releases come from
+//! GitHub, or from $MHGU_DE_RELEASES (a folder with releases.json, source.rs); downloads are cached in $MHGU_DE_CACHE.
+//! Exit 0 done, 1 error, 2 usage, 3 needs --replace, 4 needs --anyway.
 
 use mhgu_de_core::apply;
 use mhgu_de_core::manifest::Manifest;
@@ -32,7 +33,7 @@ fn usage() -> ! {
         include_str!("cli.rs")
             .lines()
             .skip(2)
-            .take(13)
+            .take(14)
             .map(|l| l.trim_start_matches("//!").trim_start_matches(' '))
             .collect::<Vec<_>>()
             .join("\n")
@@ -83,7 +84,7 @@ fn main() {
             let ma = rel.asset("manifest.json").unwrap();
             let m = Manifest::parse(&src.bytes(ma).unwrap_or_else(|e| fail(e))).unwrap_or_else(|e| fail(e));
             let states: Vec<State> = places.iter().map(|p| mhgu_de_core::record::read(p, &m.mod_folder)).collect();
-            let wanted: BTreeSet<String> = match values("--monsters").first().map(String::as_str) {
+            let mut wanted: BTreeSet<String> = match values("--monsters").first().map(String::as_str) {
                 Some("all") => m.tickable().map(|p| p.name.clone()).collect(),
                 Some("none") => BTreeSet::new(),
                 Some(list) => list.split(',').map(str::to_string).collect(),
@@ -91,6 +92,9 @@ fn main() {
             };
             if let Some(bad) = wanted.iter().find(|n| m.tickable().all(|p| &p.name != *n)) {
                 fail(format!("{bad} is no monster or bundle of release {}", m.release));
+            }
+            if !flag("--no-hd") {
+                wanted.extend(m.hd.iter().map(|h| h.package.name.clone()));
             }
             let remove_all = cmd == "remove";
             let plans: Vec<_> =
@@ -106,7 +110,12 @@ fn main() {
                     println!("  warning: MHGU PC Recomp {v} is too old: the mod needs {min} or later");
                 }
                 for old in &plan.legacy {
-                    println!("  remove {} (the mod from before 2.0.0)", old.display());
+                    let what = if old.ends_with(m.hd_folder()) {
+                        "the HD textures extracted by hand"
+                    } else {
+                        "the mod from before 2.0.0"
+                    };
+                    println!("  remove {} ({what})", old.display());
                 }
                 if plan.replace_hand_install {
                     println!("  replace the hand-extracted install");

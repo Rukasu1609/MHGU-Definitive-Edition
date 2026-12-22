@@ -11,6 +11,8 @@ use std::path::PathBuf;
 pub struct Settings {
     /// Offer the mod's pre-releases (the player accepted the warning).
     pub prereleases: bool,
+    /// Install the HD textures with the mod, in every ticked place.
+    pub hd_textures: bool,
     /// Look for a newer installer at start.
     pub check_updates: bool,
     /// "" = the system's language, else a catalog code (fr, de, es, it, zh_TW, zh_CN, en).
@@ -29,6 +31,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             prereleases: false,
+            hd_textures: true,
             check_updates: true,
             language: String::new(),
             ticked: vec![],
@@ -72,6 +75,6 @@ mod tests {
     #[test]
     fn missing_fields_take_their_default() {
         let s: Settings = serde_json::from_str(r#"{"prereleases": true}"#).unwrap();
-        assert!(s.prereleases && s.check_updates && s.ticked.is_empty());
+        assert!(s.prereleases && s.hd_textures && s.check_updates && s.ticked.is_empty());
     }
 }
