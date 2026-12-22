@@ -308,7 +308,7 @@ def create_record(no, recipe, item, scrap):
 def forge_rows(name, rows, materials):
     """the create rows of shared entry `name` ([shared.append.weapon_create]): rows [(class, package, its weapons
     tool, 4U weapon)], each that weapon's own 4U create recipe (items by English name: GU's, then the Materials
-    lists `materials`) -> (tables for sections(), [(class, GU weapon ID, 4U name, recipe)]); per class the rows
+    lists `materials`) -> (tables for sections(), [(class, GU weapon ID, level, 4U name, recipe)]); per class the rows
     follow the earlier entries' (weapon_lines)"""
     R = RomFS(GU_ROMFS)
     exe = open(EXE, 'rb').read()
@@ -317,7 +317,7 @@ def forge_rows(name, rows, materials):
     t4 = text4u('eng')
     names = gu_item_names(R, materials)
     prior = alloc.data_entries()[:[m['name'] for m in alloc.data_entries()].index(name)]
-    recs, done = {}, []
+    recs, done, summaries = {}, [], {}
     for nn, pkg, mod, i4 in rows:
         short, txt, ptab, ctype = CLASS_INFO[nn]
         recipe = recipes_4u(exe, t4, ctype, [i4], nn)[0]
@@ -325,9 +325,12 @@ def forge_rows(name, rows, materials):
         if missing:
             sys.exit('%s %d: recipe items in no GU itemData_eng or given materials: %s' % (short, i4, missing))
         no = port_weapon_id(res, nn, pkg, mod, i4)
+        if mod not in summaries:
+            summaries[mod] = build(importlib.import_module(mod).spec(R))[3]
+        no, lvl = tree_place(summaries[mod], short, no)
         scrap = scrap_id(scrap_family(pkg), weapon_4u(exe, nn, ptab, i4)['rare'], names.__getitem__)
-        recs.setdefault(nn, []).append(CREATE.enc(create_record(no, recipe, names.get, scrap)))
-        done.append((short, no, t4[txt + 'Name'][i4], recipe))
+        recs.setdefault(nn, []).append(CREATE.enc(dict(create_record(no, recipe, names.get, scrap), mLv=lvl)))
+        done.append((short, no, lvl, t4[txt + 'Name'][i4], recipe))
     own = alloc.data_entry(name)['append']['weapon_create']
     assert {'w%02d' % nn: len(v) for nn, v in recs.items()} == own, 'allocations.toml weapon_create %s' % own
     cc = gu_class('rWeaponCreateData', bs['table\\weaponCreateW00'][:4])
@@ -534,17 +537,24 @@ def weapon_lines(m, wkey):
     return a.get('weapon_lines', {}).get(wkey, 1)
 
 
-TREES = ('dalamadur', 'dahren_mohran')     # the packages whose lines are trees (#108); elsewhere a step is a weapon
 PER_STEP = ('mIndex', 'mRare', 'mPrice', 'mSortID')     # BaseData fields that may differ between a tree's levels
 
 
-def tree_heads(name, bases):
+def tree_heads(bases):
     """per step of a line, the index of the step whose record holds it: the first of the run sharing its BaseData"""
     key = lambda b: {f: v for f, v in b.items() if f not in PER_STEP}
     heads = []
     for k, b in enumerate(bases):
-        heads.append(heads[-1] if name in TREES and k and key(b) == key(bases[k - 1]) else k)
+        heads.append(heads[-1] if k and key(b) == key(bases[k - 1]) else k)
     return heads
+
+
+def tree_place(summary, short, no):
+    """(weapon ID, level) of weapon `no` of class `short` in build()'s summary: its own, or its tree's head and its level
+    there (as module/gear.c gear_tree_entry)"""
+    levels = {i: b['mMaxLv'] + b['mMaxLvForLimit'] for s, i, _, b, *_ in summary if s == short}
+    head = next((h for h in range(no - 1, min(levels) - 1, -1) if levels[h] > no - h), no)
+    return head, no - head + 1
 
 
 def merge_lines(entries):
@@ -805,7 +815,7 @@ def build(spec, exact=None):
             bases.append(b)
             steps.append(r)
             summary.append((short, ids[k], t4['eng'][txt + 'Name'][i4], b, r, rec4[k], k))
-        heads = tree_heads(name, bases)
+        heads = tree_heads(bases)
         size = [heads.count(k) for k in range(len(ids))]            # a head's levels, 0 = retired
         place = lambda k: (ids[heads[k]], k - heads[k] + 1)         # step k's weapon ID and level
         for k, i4 in enumerate(ids4u):

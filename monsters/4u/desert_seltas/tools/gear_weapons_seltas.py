@@ -204,7 +204,7 @@ def label_4u(name, text):
     if not lab: return text
     n = len(next(ids for nn, sid, parent, ids, gu in LINES[name] if nn == int(m.group(1))))
     assert all(len(ss) == 6 * n for ss in strs), (table, [len(ss) for ss in strs])
-    return table, entry, [[s + lab if i % 2 == 0 else s for i, s in enumerate(ss)] for ss in strs]
+    return table, entry, [[s + lab if i % 2 == 0 and s != 'DUMMY' else s for i, s in enumerate(ss)] for ss in strs]
 
 
 def main():

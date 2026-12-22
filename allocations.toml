@@ -282,6 +282,20 @@ w12 = 2
 w13 = 3
 w14 = 2
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 1
+w01 = 1
+w02 = 1
+w03 = 1
+w07 = 1
+w08 = 1
+w09 = 1
+w10 = 1
+w11 = 1
+w12 = 1
+w13 = 2
+w14 = 1
+
 [[monster]]
 name = "tigerstripe_zamtrios"           # folder monsters/4u/tigerstripe_zamtrios (4U em092)
 title = "Tigerstripe Zamtrios"
@@ -336,6 +350,17 @@ w10 = 2
 w11 = 2
 w13 = 3
 w14 = 2
+
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w01 = 1
+w02 = 1
+w03 = 1
+w08 = 1
+w09 = 1
+w10 = 1
+w11 = 1
+w13 = 2
+w14 = 1
 
 [[monster.guest_add]]                   # its 4U intruder entry in Shrouded Nerscylla's 11370 = 4U m10902 (G2 -> G3;
 quest = 11370                           # module/quest.c port_guest_add, asserted by tools/build_em067_01_quest.py)
@@ -572,6 +597,20 @@ w10 = 4
 w11 = 3
 w12 = 3
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 2
+w01 = 2
+w02 = 2
+w03 = 2
+w04 = 1
+w06 = 3
+w07 = 1
+w08 = 2
+w09 = 2
+w10 = 2
+w11 = 2
+w12 = 2
+
 [[monster]]
 name = "black_gravios"                  # folder monsters/4u/black_gravios (4U em041, run by 4U's uEm038 with Basarios,
                                         # Ruby Basarios and Gravios: notes/plan.md)
@@ -631,6 +670,14 @@ w04 = 3
 w09 = 3
 w11 = 4
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w01 = 1
+w02 = 2
+w03 = 1
+w04 = 2
+w09 = 2
+w11 = 2
+
 [[monster]]
 name = "monoblos"                       # folder monsters/4u/monoblos (4U em101, its own 4U class uEm101: notes/plan.md)
 title = "Monoblos"
@@ -686,6 +733,13 @@ w01 = 3
 w03 = 4
 w04 = 2
 w07 = 3
+
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 1
+w01 = 2
+w03 = 3
+w04 = 1
+w07 = 2
 
 [[monster]]
 name = "tidal_najarala"                 # folder monsters/4u/tidal_najarala (4U em093, run by 4U's uEm023 with Najarala and
@@ -750,6 +804,15 @@ w08 = 2
 w12 = 2
 w13 = 3
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w01 = 1
+w03 = 2
+w04 = 1
+w07 = 2
+w08 = 1
+w12 = 1
+w13 = 2
+
 [[monster]]
 name = "shrouded_nerscylla"             # folder monsters/4u/shrouded_nerscylla (4U em096, run by 4U's uEm027 with Nerscylla: notes/plan.md)
 title = "Shrouded Nerscylla"
@@ -809,6 +872,17 @@ w10 = 2
 w13 = 3
 w14 = 3
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 1
+w01 = 1
+w02 = 1
+w04 = 1
+w07 = 1
+w09 = 1
+w10 = 1
+w13 = 2
+w14 = 2
+
 # Package monsters/4u/desert_seltas: Desert Seltas (4U em094) and Desert Seltas Queen (em095) in one package (Dalamadur's
 # way): her quests always bring her Desert Seltas (guest_in), and GU's own classes run both as variant 1.
 [[monster]]
@@ -861,6 +935,10 @@ w01 = 3                                 # (monsters/4u/desert_seltas/tools/gear_
 w09 = 1                                 # (the table is full): mKireType GU's nearest rows, his bars the 4U rows (KIRX)
 w11 = 3
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w01 = 2
+w11 = 2
+
 [[monster]]
 name = "desert_seltas_queen"            # 4U em095, run by 4U's uEm026 with Seltas Queen (monsters/4u/desert_seltas/notes/plan.md)
 package = "desert_seltas"
@@ -904,6 +982,9 @@ w02 = 1                                 # (monsters/4u/desert_seltas/tools/gear_
 w06 = 1                                 # (the table is full): mKireType GU's nearest rows, her bars the 4U rows (KIRX)
 w09 = 1
 w10 = 2
+
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w10 = 1
 
 [[monster]]
 name = "g_crimson_fatalis"              # 4U em117, the G-rank Crimson Fatalis, run by 4U's uEm077 with Fatalis, Crimson
@@ -1025,6 +1106,14 @@ w10 = 1
 w11 = 2
 w13 = 1
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 1
+w01 = 1
+w03 = 1
+w04 = 1
+w08 = 1
+w11 = 1
+
 [[monster]]
 name = "blue_yian_kut_ku"               # 4U em008, run by 4U's uEm007 with Yian Kut-Ku (monsters/4u/blue_yian_kut_ku/notes/plan.md)
 title = "Blue Yian Kut-Ku"
@@ -1078,6 +1167,11 @@ w02 = 3                                 # (tools/gear_weapons_em008_01.py; the G
 w06 = 3
 w10 = 4
 w11 = 1
+
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w02 = 2
+w06 = 2
+w10 = 3
 
 
 # ---- the 8 Apex monsters (monsters/4u/apex, 2026-11-29; notes/apex-wystones.md, the maintainer's Phase 5 decisions):
@@ -1336,6 +1430,14 @@ w09 = 4
 w10 = 3
 w12 = 4
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 1
+w01 = 1
+w02 = 3
+w09 = 3
+w10 = 2
+w12 = 3
+
 [[monster]]
 name = "purple_gypceros"                # 4U em010, run by 4U's Gypceros class with Gypceros
 title = "Purple Gypceros"
@@ -1397,6 +1499,12 @@ w01 = 4                                 # (tools/gear_weapons_em009_01.py)
 w02 = 4
 w09 = 3
 w11 = 2
+
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w01 = 3
+w02 = 3
+w09 = 2
+w11 = 1
 
 [[monster]]
 name = "pink_rathian"                   # 4U em003, run by 4U's Rath class uEm001
@@ -1498,6 +1606,13 @@ w07 = 2
 w10 = 2
 w14 = 1
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 2
+w01 = 3
+w04 = 1
+w07 = 1
+w10 = 1
+
 [[monster]]
 name = "azure_rathalos"                 # 4U em004, run by 4U's Rath class uEm001 (monsters/4u/azure_rathalos/notes/
                                         # plan.md)
@@ -1592,6 +1707,14 @@ w06 = 4
 w08 = 2
 w14 = 2
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 4
+w02 = 1
+w03 = 1
+w06 = 3
+w08 = 1
+w14 = 1
+
 [monster.append.weapon_lines]           # create rows of a class with more than one line (tools/weapons4u.py; default 1)
 w00 = 2
 
@@ -1661,6 +1784,11 @@ w10 = 4                                 # (tools/gear_weapons_em021_01.py)
 w11 = 4
 w12 = 4
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w10 = 3
+w11 = 3
+w12 = 3
+
 [[monster]]
 name = "berserk_tetsucabra"             # 4U em091, run by 4U's uEm022 with Tetsucabra (em021) and Zamtrios (issue #75;
                                         # monsters/4u/berserk_tetsucabra/notes/plan.md)
@@ -1725,6 +1853,12 @@ w00 = 2                                 # (tools/gear_weapons_berserk.py); no sh
 w04 = 2                                 # full): mKireType GU's nearest rows, its bars the 4U rows (KIRX)
 w07 = 2
 w09 = 2
+
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 1
+w04 = 1
+w07 = 1
+w09 = 1
 
 [[monster]]
 name = "ash_kecha_wacha"                # 4U em090, run by 4U's Kecha Wacha class uEm020 with Kecha Wacha (em020)
@@ -1791,6 +1925,14 @@ w07 = 2
 w08 = 2
 w13 = 3
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 1
+w03 = 1
+w06 = 1
+w07 = 1
+w08 = 1
+w13 = 2
+
 [[monster]]
 name = "plum_daimyo_hermitaur"          # 4U em108, run by 4U's Daimyo Hermitaur class uEm107 with Daimyo Hermitaur
                                         # (em107) (monsters/4u/plum_daimyo_hermitaur/notes/plan.md, study-4u.md)
@@ -1854,6 +1996,14 @@ w09 = 2
 w10 = 2
 w12 = 2
 w13 = 2
+
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 1
+w03 = 1
+w09 = 1
+w10 = 1
+w12 = 1
+w13 = 1
 
 [[monster]]
 name = "rusted_kushala_daora"           # 4U em082, run by 4U's Kushala Daora class uEm031 with Kushala Daora (em031)
@@ -1925,6 +2075,9 @@ w11 = 1
 w12 = 1
 w13 = 3
 w14 = 1
+
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w13 = 2
 
 [[monster]]
 name = "dahren_mohran"                  # 4U em046, its own 4U class uEm046 (monsters/4u/dahren_mohran/notes/plan.md,
@@ -2109,6 +2262,13 @@ w08 = 2
 w11 = 2
 w13 = 1
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 2
+w01 = 1
+w06 = 2
+w08 = 1
+w11 = 1
+
 [[monster]]
 name = "white_monoblos"                 # 4U em102, run by 4U's Monoblos class uEm101 with Monoblos' AI table em101_cmd
                                         # (case 102) (monsters/4u/white_monoblos/notes/plan.md); his code is Monoblos'
@@ -2164,6 +2324,10 @@ w03 = 2                                 # Lance Ceramic Blos Lance, White Catast
 w04 = 1                                 # HBG Monodevilblaster
 w07 = 2                                 # LS White Mantis, Weiss Crescent
 w09 = 2                                 # GL Eutaxy Whitebolt, Sea Abyss (two lines)
+
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w03 = 1
+w07 = 1
 
 [monster.append.weapon_lines]           # create rows of a class with more than one line (tools/weapons4u.py)
 w09 = 2
@@ -2253,6 +2417,14 @@ w10 = 1
 w11 = 1
 w12 = 1
 
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 1
+w03 = 1
+w04 = 2
+w07 = 1
+w08 = 1
+w09 = 1
+
 [[monster]]
 name = "molten_tigrex"                  # 4U em080, run by 4U's Tigrex class uEm011 with its own AI table em080_cmd
                                         # (monsters/4u/molten_tigrex/notes/plan.md). Scrimas asked (issue #37, the user's
@@ -2319,6 +2491,12 @@ w08 = 1
 w09 = 1
 w11 = 3
 w12 = 3
+
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w01 = 1
+w04 = 3
+w11 = 2
+w12 = 2
 
 [[monster]]
 name = "great_jaggi"                    # 4U em015, its own 4U class uEm015 (monsters/4u/great_jaggi/notes/plan.md,
@@ -2400,6 +2578,14 @@ w08 = 3
 w09 = 3
 w11 = 2
 w12 = 1
+
+[monster.append.weapon_levels]          # LevelData rows past one per weapon: its trees' levels (tools/weapons4u.py)
+w00 = 1
+w01 = 3
+w06 = 3
+w08 = 2
+w09 = 2
+w11 = 1
 
 [monster.append.weapon_lines]           # create rows of a class (tools/weapons4u.py create_too: a later weapon with
 w01 = 2                                 # its own 4U create recipe adds one): Natch Knife, Merciless Rage, Jaggid

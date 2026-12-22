@@ -424,8 +424,8 @@ Common to all 28 entries:
   save bit would move (module/gear.c). Blue Kut-Ku Stave III, Gypcer Francisca, Gypcer Rammer, Thor Rigindora,
   Bleeding Basher+, Bloodcurdler+ (2026-12-14).
 - Names: A = B = C = the 4U name. MsgData index appended.
-- **Trees** (#108, 2026-12-22; Dalamadur and Dah'ren Mohran, tested in game; the other packages keep one weapon per
-  step): the steps of a line that share model, element and phial are the levels of the first one's record, the head
+- **Trees** (#108, 2026-12-22, tested in game with Dalamadur's, Dah'ren Mohran's, Gogmazios' and Blue Yian Kut-Ku's):
+  the steps of a line that share model, element and phial are the levels of the first one's record, the head
   (weapons4u, "Trees"). Head: mMaxLv = min(n, max(2, n - 1)), mMaxLvForLimit 1 past two levels, n LevelData rows
   (`append.weapon_levels` counts the rows past one per weapon). The other steps' records stay, retired: name A
   "DUMMY", one LevelData row, no process row, no link in or out.
@@ -434,6 +434,10 @@ Common to all 28 entries:
   - An entry of a retired record in a loaded box becomes the head at that level (gear_tree_entry).
   - KatSmithy 2.0.0 builds its trees from the same tables: tested with 1 to 4 levels. It reads names A, B and C only,
     so the second level of a tree of 4 or more shows the head's name there.
+  - 280 of the 521 ported weapons are levels: 178 trees of 2 to 5 levels, 63 weapons of one.
+  - A weapon forged mid-line (`create_too`, forge4u's `forge_rows`) is forged at its tree's level, as 127 of GU's own
+    create rows are above level 1.
+  - KIRX holds a step's own sharpness twice: for the tree's level and for the retired record.
   - Room: the save lists upgrades by process row, 1024 per class, and the fullest class is at 1004.
 - **IG hidden sleep:** GU has no Awaken. Options: (a) visible Sleep 8/10/11 (proposed), (b) mElement 0.
 

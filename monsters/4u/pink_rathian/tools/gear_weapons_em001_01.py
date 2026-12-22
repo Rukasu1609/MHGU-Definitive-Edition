@@ -172,8 +172,8 @@ def label_4u(text):
     ids = next(ids for c, sid, parent, ids, _ in LINES if c == nn)
     if not any((nn, i) in LABEL_4U for i in ids): return text
     assert all(len(ss) == 6 * len(ids) for ss in strs), (table, [len(ss) for ss in strs])
-    return table, entry, [[s + LABEL_4U.get((nn, ids[k // 6]), '') if k % 2 == 0 else s for k, s in enumerate(ss)]
-                          for ss in strs]
+    return table, entry, [[s + LABEL_4U.get((nn, ids[k // 6]), '') if k % 2 == 0 and s != 'DUMMY' else s
+                           for k, s in enumerate(ss)] for ss in strs]
 
 
 def other_materials(R, exe):
