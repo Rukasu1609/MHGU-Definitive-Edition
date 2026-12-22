@@ -140,6 +140,10 @@ tools/ai_em032_02.py: g8 s0 = 4U's (`0a CASE 0 -> 1/0` while no hunter is notice
   level change and every 300 frames in rage; "mtig: lv2 act" per action in Gekkou (with AI group / script); 30 frames
   after a level change "mtig: mult x100" (attack, speed, damage rate) and "mtig: meat" (parts 0 / 3 / 7: N / R row).
 
+- 2026-12-22 (#100, untested in game): battle music = Tower Summit's 4U theme (0x913), not GU Tigrex's. 4U 0x30e16c
+  gives em 11 / 12 / 80 / 121 the stage's theme on stages 7 / 11 / 12 and Tigrex's own elsewhere (C); module/bgm.c
+  map_theme does so for GU em type 0x20 on Tower Summit. Log: "port: tower_summit bgm theme .. -> 913".
+
 ## 5. Quests (tools/build_em032_02_quest.py: Brute's builder, his globals)
 - 1080 = m01003 "Terrible Tyrant" -> village 10 High Rank (4U rank byte 2 = High, C), template q1003 re-staged to
   the Sanctuary, subquest break his claws. 4U's box has no Map (kept as 4U's). Gate: the rule gives none (no GU
