@@ -3,7 +3,7 @@
  "id": "0x220",
  "registry_index": 175,
  "file_id_base": "0x11100",
- "file_count": 18,
+ "file_count": 19,
  "manifest": [
   {
    "field": 0,
@@ -218,10 +218,10 @@
   },
   {
    "field": 34,
-   "file_id": "0x7ae7",
-   "path": "enemy\\dt_base\\em032_00_dtbparts",
+   "file_id": "0x11112",
+   "path": "enemy\\dt_base\\em032_02_dtbparts",
    "type": "0x1bbc291e",
-   "source": "shared (GU em032_00, its file ID)"
+   "source": "GU em032_00 break records, head count 3 (4U em080)"
   },
   {
    "field": 35,
@@ -336,6 +336,7 @@
  "shell01": "0x1110f",
  "shell00": "0x11110",
  "pts_u": "0x11111",
+ "dtbparts": "0x11112",
  "files": [
   {
    "file_id": "0x11100",
@@ -444,6 +445,12 @@
    "path": "sound\\pts\\em\\em032_02u",
    "type": "0x4541367c",
    "path_hash": "0x8aeca0ad"
+  },
+  {
+   "file_id": "0x11112",
+   "path": "enemy\\dt_base\\em032_02_dtbparts",
+   "type": "0x1bbc291e",
+   "path_hash": "0x706b8529"
   }
  ],
  "notes": [
@@ -466,6 +473,7 @@
   "dt_tune: rage attack multiplier (file 0x19e) = 4U em080 1.2 x GU 1.3 / 4U em011 1.25 = 1.248",
   "dt_tune: his 4U Gekkou block (em080 etd word 34: 400 / 9000 frames, x1.4 / x1.3 / x0.9, HP curve) at file offset 0x67e -> obj+0xDC, header byte 52 = 0; GU loader check: 1810 / 1810 bytes read, rest unchanged",
   "dt_base: GU em032_00 + 4 bytes of 4U em011 -> em012 differences ['0x15', '0x16', '0x17', '0x1a']; GU's retunes of 4U Tigrex kept (15 bytes)",
+  "dtbparts: GU em032_00's, head break count 2 -> 3 (4U em080 emd word 32)",
   "4U em080: motions = Tigrex's; em080_000/012/016 = Tigrex's em011 files (GU's handling); his own used records [2, 3, 10, 12, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 27, 28, 2001, 2002, 2003, 2004, 3010, 3011, 3021, 3022, 3023, 3024, 3030, 3031, 3040, 3041, 3042]; uShell041 sub-kind 0 posts em080_020 (flat 62/19)",
   "effect area colour: 4U Tower Summit area 1 soil (131, 117, 97, 255)",
   "  PSL 0x9: GU dust (PEL c) [0, 1] out (4U Molten: his own record there, or none)",
@@ -553,7 +561,7 @@
   "  PSL 0x223: new entry, + [4002, 4003, 3023, 3024]",
   "  PSL 0x228: new entry, + [2004]",
   "  PSL bank 2: 41 entries (GU 31)",
-  "effects: PEL u effect\\pel\\em\\em032_02u = GU em032_00u + 31 own records (list 1: [2001, 2002, 2003, 2004, 3010, 3011, 3021, 3022, 3023, 3024, 3030, 3031, 3040, 3041, 3042, 4002, 4003, 4010, 4012, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4022, 4023, 4024, 4027, 4028]) + code records 6219 (list 2: em080_020) and [6204, 6205, 6206] (his 7/58 rock: em080_002 / 004 / 003); PSL banks [0, 2]; 37 converted 4U files ['em012_000', 'em012_002', 'em080_002', 'em080_003', 'em080_004', 'em080_005', 'em080_006', 'em080_007', 'em080_008', 'em080_009', 'em080_010', 'em080_011', 'em080_013', 'em080_014', 'em080_020']",
+  "effects: PEL u effect\\pel\\em\\em032_02u = GU em032_00u + 31 own records (list 1: [2001, 2002, 2003, 2004, 3010, 3011, 3021, 3022, 3023, 3024, 3030, 3031, 3040, 3041, 3042, 4002, 4003, 4010, 4012, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4022, 4023, 4024, 4027, 4028]) + code records 6219 (list 2: em080_020) and [6204, 6205, 6206] (his 7/58 rock: em080_002 / 004 / 003), 1002 (head break at count 3 = GU 1001); PSL banks [0, 2]; 37 converted 4U files ['em012_000', 'em012_002', 'em080_002', 'em080_003', 'em080_004', 'em080_005', 'em080_006', 'em080_007', 'em080_008', 'em080_009', 'em080_010', 'em080_011', 'em080_013', 'em080_014', 'em080_020']",
   "  EFL effect\\efl\\em\\em012\\em012_000: 25 entries, 17552 B -> 17552 B; entry 8: grey model ffffffff hidden; entry 9: grey model 50ffffff hidden; entry 16: grey model ffc1c1c1 hidden; entry 17: grey model ffcccccc hidden; entry 21: grey model fff2f2f2 hidden",
   "  EFL effect\\efl\\em\\em012\\em012_002: 6 entries, 4656 B -> 4656 B; entry 3: grey model ffffffff hidden; entry 4: grey model 3cffffff hidden",
   "  MODEL effect\\base\\cm\\cm000\\cm000_000: 1 materials",

@@ -66,6 +66,11 @@ tools/ai_em032_02.py: g8 s0 = 4U's (`0a CASE 0 -> 1/0` while no hunter is notice
   variant (ae418 -> 0x6f5a4 -> 0x72d34 with this+0xb614 = 2, set at spawn by e2373c; C), and his XFS listed the glow
   groups hidden in every state, so they were cleared before every draw (log: bits 16..27 always 0). The XFS is now
   GU em032_00's unchanged (no state lists 16..27); 0x72d34 writes only the groups a state lists (C).
+- 2026-12-22 (#100, untested in game): head break sound and subquest came before the wound showed. 4U em080's head
+  breaks at count 3 (emd word 32; em011 / em012: 2) and his rows show the wound at 3 (C), but he shared GU Tigrex's
+  dtbparts (count 2). Now his own dtbparts (file 0x11112, field 34) with 3 / 3, and list-2 record 1002 in his PEL u
+  (GU posts the break effect and its sound by count; GU Tigrex's PEL only has count 2's 1001). So the head takes one
+  flinch more to break, as in 4U. Log: "mtig: head break count 2 -> 3, wound shown".
 - DEVIATION (G, look point): his fine relief (normal / specular) is GU Tigrex's.
 
 ## 4. Attacks, shells, effects, sounds
