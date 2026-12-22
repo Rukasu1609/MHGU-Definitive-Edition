@@ -1040,13 +1040,20 @@ int stage_wholeicon_c(uint32_t *regs)
     return 1;
 }
 
-/* The HUD map of the Everwood never shows the whole map (user, 2026-12-20: MH4U always shows the area there; GU's whole
- * map is only a piece of the node diagram). cUIOQuestMap's update 0x61d794 (this = r4) compares its mode +0x4c (0 = whole
- * map +0x58, 1 = area map +0x5c; the button's toggle 0x61da9c writes it) with the last one +0x50 and swaps the two maps
- * (C). Hook stage_nearmap @0x61d7b0, before that read and only when both maps exist: the mode is always 1. Display only. */
+/* The HUD map of the Everwood starts on the area map, as in 4U: its HUD map's constructor 0xb95200 picks the area view
+ * when the quest has bit 30 (0x69aef8; the loader 0x69bb34 sets it for the Everwood) or bit 16 (C), and the button
+ * (0xb8975c) still switches to the whole map. GU's always starts on the whole map (0x61d420) and keeps the player's
+ * choice from area to area (0x61d874, 0x61da3c). cUIOQuestMap's update 0x61d794 (this = r4) compares its mode +0x4c
+ * (0 = whole map +0x58, 1 = area map +0x5c) with the last one +0x50 and swaps the two (C). Hook stage_nearmap @0x61d7b0,
+ * before that read: mode 1 once per quest, when the area map has its icons (+0x60). Display only. */
 int stage_nearmap_c(uint32_t *regs)
 {
+    static uint32_t s_quest, s_run;
     const struct port_stage *s = port_running_stage();
-    if (s && s->node_n) FIELD(uint32_t, regs[R4], 0x4c) = 1;
+    if (!s || !s->node_n || !FIELD(void *, FIELD(void *, regs[R4], 0x5c), 0x60)) return 0;
+    if (port_quest_id() == s_quest && port_quest_run() == s_run) return 0;
+    s_quest = port_quest_id();
+    s_run = port_quest_run();
+    FIELD(uint32_t, regs[R4], 0x4c) = 1;
     return 0;
 }

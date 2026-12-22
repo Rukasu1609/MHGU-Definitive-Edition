@@ -223,6 +223,6 @@ Monoblos, m01021) 2 -> 3 100 %, stay [2, 3, 4]; m35 (Apex Seregios, m01001) unch
 All three chains hold 4U's soil colour of each piece in the dust palette instead of the Ruined Pinnacle's
 (maps/4u/dunes_night/notes/dunes-night.md, Dust colours; the user's wish).
 
-HUD map (2026-12-20, the user: MH4U always shows the near area map here): the core keeps GU's HUD map on the area map
-(module/stage_alias.c stage_nearmap); the START -> GOAL diagram stays where GU shows the whole map while loading.
-Untested in game.
+HUD map (2026-12-20): 4U starts on the area map here (its constructor 0xb95200 on quest bit 30, C) and the button still
+shows the START -> GOAL diagram (0xb8975c, C). GU starts on the whole map, so the core sets the area map once per quest
+(module/stage_alias.c stage_nearmap). Untested in game.
