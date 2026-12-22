@@ -236,6 +236,31 @@ int smithy_list_c(uint32_t *regs)
     return 0;
 }
 
+/* The crown of the equipment panel (#108). GU 0x58565c, its only drawer (0x56edb0), shows one when vt+0x80 says the
+ * weapon stands at mMaxLv or above (gold, red at the last limit-broken level). A ported weapon is one 4U weapon with one
+ * level, so every step of a line had it. The hook sits on that answer (r0; r5 = the box entry): a one-level weapon with
+ * an upgrade (mDeriveID, vt+0xd0) has none, the last of its line keeps it. GU has no one-level weapon (C, its 1592
+ * records), so its own are left alone. */
+#define WEAPON_CAT(cat) ((cat) >= 7u && (cat) <= 21u)
+#define GEAR_LEVELS_SLOT 37                     /* vt+0x94: mMaxLv + mMaxLvForLimit */
+#define GEAR_DERIVE_SLOT 52                     /* vt+0xd0 (k = 0..4): mDeriveID[k], 0 = none */
+typedef uint32_t (*gear_derive_t)(void *obj, uint32_t k);
+
+int gear_crown_c(uint32_t *regs)
+{
+    const uint8_t *e = (const uint8_t *)regs[R5];
+    uint32_t cat = FIELD(uint16_t, e, 4) & 0x1f, **obj;
+    if (regs[R0] != 1 || !WEAPON_CAT(cat)) return 0;
+    obj = gearObject(EQUIP_MGR, cat, FIELD(uint16_t, e, 6));
+    if (!obj || (((gear_rarity_t)(*obj)[GEAR_LEVELS_SLOT])(obj) & 0xff) != 1) return 0;
+    for (uint32_t k = 0; k < 5; k++)
+        if (((gear_derive_t)(*obj)[GEAR_DERIVE_SLOT])(obj, k) & 0xff) {
+            regs[R0] = 0;
+            break;
+        }
+    return 0;
+}
+
 /* The armor "listed" save bits. 0x524980(sUserInfo, category, bit) sets, 0x5249f4 reads, for categories 1..5 with bit = 4 * create record + sub (the builder 0x6f9438 and its two other readers 0x6fa928, 0x74489c, C): 3 arrays of 288 B per part,
  * +0x16c8, +0x17e8, +0x1908 (S+0x1344.. for weapons: 160 records per class, the most any class holds is 105). So a part holds 576 records. Past them GU would run into the next array: a record 576 of the head would mark GU's own entries as new and, one array on,
  * the body's listed bits. The head is full with Tidal Najarala's record 575. A bit past the end lives in the mod's store (save.c save_bits_*), saved with the character like the store's other records: GU's arrays are never touched, an older core

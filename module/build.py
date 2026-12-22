@@ -166,6 +166,7 @@ HOOKS = [
     ('notes_list_visible', 0x5B0BD4), ('notes_list_new', 0x5B0A44),      # Notes list screen: an entry past the save map
     ('notes_new_clear', 0x5B0AD4), ('notes_em_unlocked', 0x524770),      # has no bit (notes.c; MID_EXIT below)
     ('smithy_list', 0x6F9644),  # smithy list builder 0x6f9438's exit: ported entries by rarity, display only (gear.c)
+    ('gear_crown', 0x5858BC),  # equipment panel 0x58565c, "at mMaxLv" answer: no crown on a ported weapon with an upgrade (gear.c)
     ('gear_kire_slash', 0xF4724),  # LevelData slash getter (vt+0x80), the sharpness table's only reader: KIRX rows (gear.c)
     ('utf8_null_guard', 0x7CA340),  # (out, s, n) UTF-8 helper: s = NULL -> "" (abandon crash safety net, stage.c)
     ('stage_gimmicks', 0x50249C),   # stage gimmick shell spawner (Fortress st003/004/006/007/008): log only (stage.c)

@@ -226,7 +226,12 @@ scraps).
 ## 5. Names (eng\table\weaponNNMsgData_eng.gmd in eng/arc/resident_eng.arc, every language)
 
 - **6 strings per weapon**: GMD entries 6*ID .. 6*ID+5 = [name A, desc A, name B, desc B, name C, desc C] (verified: entry count = 6n in all 14 classes). Ruled out: 3*k (an earlier script's assumption).
-- Name A covers Lv1..mMaxLv; B the limit-broken levels; C the final level (Iron Sword / Carbalite Sword / Eltalite Sword, Petrified / Scholarly / Sophos Blade), not verified.
+- Name by level (verified: 0x126dd8, vt+0xbc; description 0x126f24, vt+0xc0): A below mMaxLv, B from mMaxLv on, C at the
+  last limit-broken level (Iron Sword / Carbalite Sword / Eltalite Sword, Petrified / Scholarly / Sophos Blade). 1585 of
+  GU's 1592 weapons have three different names. Rarity (0xf6d08), model (0xf6d20) and price (0xf6d10) take no level.
+- Crown of the equipment panel (verified: 0x58565c, drawn by 0x56edb0): gold from mMaxLv on, red at the last limit-broken
+  level (0xdbd74). It doesn't mean "no upgrade left": 57 of GU's 798 upgrade links start at or past mMaxLv. The ports'
+  one-level weapons always had it; module/gear.c gear_crown_c hides it while the weapon has an upgrade (#108).
 - For the port's 1-level weapons, write the 4U name into A, B and C.
 - Index file eng\table\weaponNNMsgData (no _eng), rWeaponNNMsgData:
   - Layout: f32 2.0, u32 n, n x u32 mIndex (8-B mem record).
