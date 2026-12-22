@@ -3,7 +3,7 @@
  "entry": "great_jaggi",
  "donor": "em085_00",
  "file_id_base": "0x11180",
- "file_count": 31,
+ "file_count": 32,
  "manifest": [
   {
    "field": 0,
@@ -364,7 +364,9 @@
    "source": "own"
   }
  ],
- "extra": {},
+ "extra": {
+  "bgm_stqr": "0x1119f"
+ },
  "files": [
   {
    "file_id": "0x11180",
@@ -551,6 +553,12 @@
    "path": "enemy\\hagi\\hagi_s4_em093_00",
    "type": "0x33a84e14",
    "path_hash": "0x061790fc"
+  },
+  {
+   "file_id": "0x1119f",
+   "path": "sound\\bgm\\battle\\bgm_em093",
+   "type": "0x167dbbff",
+   "path_hash": "0x47cc6204"
   }
  ],
  "notes": [
@@ -594,8 +602,7 @@
   "field 42: enemy\\map_info\\em093_00 = donor em085_00's with GU maps [11, 5] from 4U em015 (tools/routes_native.py)",
   "field 43: enemy\\area_select\\em093_00 = donor em085_00's with GU maps [11, 5] from 4U em015 (tools/routes_native.py)",
   "area_patrol: donor records + own points (key 127) map 11 (4U stage 1): area 2 14, area 3 15, area 4 13, area 6 8, area 8 15, area 9 18; map 5 (4U stage 17): area 1 9, area 3 10, area 4 16, area 5 9",
-  "no C:\\Users\\admin-lwe\\Desktop\\MHGU Mod Project\\Workspace\\MH4U-particles-610\\dump/converted/em015/bgm_em093.stqr yet (tools/bgm_em093.py): no theme",
-  "arc: 136 own files + 377 donor chain files",
+  "arc: 137 own files + 377 donor chain files",
   "aura: MEF 1013 -> PEL u list 2 record 4013, em015_001 element 0, joint 3, every 40 f, scale 1.00, offset [0, 0, 50]",
   "aura: MEF 1014 -> PEL u list 2 record 4014, em015_001 element 1, joint 3, every 20 f, scale 1.00, offset [0, 0, 40]",
   "aura: MEF 1015 -> PEL u list 2 record 4015, em015_001 element 2, joint 4, every 30 f, scale 0.85, offset [0, 0, 30]",
